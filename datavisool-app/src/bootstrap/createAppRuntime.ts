@@ -1,10 +1,25 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
 import type {Plugin} from '@datavisool/sdk/plugin';
-import {Visloom} from '@/visloom';
+import {Visloom} from '../visloom/index.ts';
 
 export async function createAppRuntime(plugins: readonly Plugin[]): Promise<Visloom> {
     const runtime = new Visloom();
     await runtime.start(plugins);
     return runtime;
+}
+
+/** Prepare the activated application and roll back startup if preparation or mounting fails. */
+export async function mountAppRuntime(runtime: Visloom, container: HTMLElement): Promise<void> {
+    try {
+        await runtime.get('layout').prepareStartup();
+        runtime.get('ui').mount(container);
+    } catch (error) {
+        try {
+            await runtime.stop();
+        } catch (cleanupError) {
+            throw new AggregateError([error, cleanupError], 'DataVisool startup and rollback failed.');
+        }
+        throw error;
+    }
 }

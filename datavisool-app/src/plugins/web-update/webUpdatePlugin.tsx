@@ -1,0 +1,102 @@
+/* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
+
+import {lazy, useCallback, useSyncExternalStore} from 'react';
+import {homeRouteId, routeChangedKey, type RouteLocation} from '@datavisool/sdk/plugin/contracts/router';
+import {RoleType, sessionChangedKey, type IUserInfo} from '@datavisool/sdk/plugin/contracts/session';
+import type {Plugin} from '@datavisool/sdk/plugin';
+import {useScopedRequests} from '@/util/useScopedRequests.ts';
+
+interface WebUpdateOptions {
+    readonly loginPath: string;
+}
+
+interface UpdateScope {
+    readonly revision: number;
+    readonly userId: string;
+    readonly token: string;
+    readonly requests: AbortController;
+}
+
+/**
+ * 在应用根层向进入工作台的系统管理员提示 Web 更新，离开工作台或切换会话时取消请求。
+ * @pluginDocs
+ */
+export function createWebUpdatePlugin({loginPath}: WebUpdateOptions): Plugin {
+    const WebUpdateNotice = lazy(() => import('./WebUpdateNotice.tsx'));
+    return {
+        id: 'web-update',
+        requires: ['router', 'session', 'ui'],
+        provides: [],
+        activate(context) {
+            const {router, session, ui} = context;
+            const listeners = new Set<() => void>();
+            let scope: UpdateScope | null | undefined;
+            let revision = 0;
+            let accepting = true;
+
+            function getEligibleUser(location: RouteLocation | undefined): IUserInfo | null {
+                if (!location?.matchedRouteIds.includes(homeRouteId)) return null;
+                const user = session.getUserInfo();
+                return user?.token && user.roles?.includes(RoleType.SYSTEM_ADMIN) ? user : null;
+            }
+
+            function syncScope(location = router.getLocation()) {
+                const user = getEligibleUser(location);
+                if (scope !== undefined && scope?.token === user?.token && scope?.userId === user?.id) return;
+                scope?.requests.abort();
+                scope = user ? {revision: ++revision, userId: user.id, token: user.token, requests: new AbortController()} : null;
+            }
+
+            const notify = (location?: RouteLocation) => {
+                const previous = scope;
+                syncScope(location);
+                if (previous === scope) return;
+                for (const listener of listeners) listener();
+            };
+            const getScope = () => {
+                if (scope === undefined) syncScope();
+                return scope ?? null;
+            };
+            const subscribe = (listener: () => void) => {
+                listeners.add(listener);
+                return () => { listeners.delete(listener); };
+            };
+
+            function canOperate(current: UpdateScope) {
+                const user = getEligibleUser(router.getLocation());
+                return accepting && scope === current && user?.token === current.token && user.id === current.userId;
+            }
+
+            function ActiveNotice({current}: {readonly current: UpdateScope}) {
+                const isCurrent = useCallback(() => canOperate(current), [current]);
+                const beginRequest = useScopedRequests(current.requests.signal, isCurrent);
+                const onSessionExpiry = useCallback((token: string) => {
+                    if (token !== current.token || !canOperate(current)) return;
+                    session.removeUser();
+                    void router.navigate(loginPath);
+                }, [current]);
+                return <WebUpdateNotice token={current.token} beginRequest={beginRequest} onSessionExpiry={onSessionExpiry}/>;
+            }
+
+            function Overlay() {
+                const current = useSyncExternalStore(subscribe, getScope);
+                return current && <ActiveNotice key={current.revision} current={current}/>;
+            }
+
+            context.onDispose(context.on(routeChangedKey, notify));
+            context.onDispose(context.on(sessionChangedKey, () => notify()));
+            const overlay = ui.registerOverlay({id: 'web-update', View: Overlay});
+            context.onStop({
+                pause() { accepting = false; },
+                cancel() { accepting = true; },
+            });
+            context.onDispose(() => {
+                accepting = false;
+                scope?.requests.abort();
+                scope = null;
+                overlay.dispose();
+                listeners.clear();
+            });
+        },
+    };
+}

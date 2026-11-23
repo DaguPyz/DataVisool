@@ -1,8 +1,11 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
 import {createAppPlugins} from '@/bootstrap/appPlugins.ts';
-import {createAppRuntime} from '@/bootstrap/createAppRuntime.ts';
-import type {NavigationMenuEntry} from '@datavisool/sdk/plugin/contracts/navigation';
+import {createAppRuntime, mountAppRuntime} from '@/bootstrap/createAppRuntime.ts';
+import {useSyncExternalStore} from 'react';
+import {layoutResolvedKey, type LayoutCandidate} from '@datavisool/sdk/plugin/contracts/layout';
+import {createWorkbenchRegionRegistry, workbenchLayoutInterfaceVersion, type RegionRegistration} from '@datavisool/sdk/plugin/contracts/workbenchLayout';
+import type {NavigationMenuEntry, NavigationProps} from '@datavisool/sdk/plugin/contracts/navigation';
 import {homeRouteId, routeChangedKey} from '@datavisool/sdk/plugin/contracts/router';
 import type {Plugin} from '@datavisool/sdk/plugin';
 
@@ -46,22 +49,72 @@ function createReportsPlugin(): Plugin {
     };
 }
 
-function createAlternateLayoutPlugin(): Plugin {
+function createAlternateLayoutPlugin(
+    pluginId: string, layoutId: string, priority: number, isDefault = false, fails = false,
+): Plugin {
     return {
-        id: 'fixture-layout',
-        requires: [],
-        provides: ['homeLayout'],
+        id: pluginId,
+        requires: ['layout'],
+        provides: [],
         activate(context) {
-            context.provide('homeLayout', {
-                Layout({navigation, content}) {
-                    return (
-                        <div style={{display: 'grid', gridTemplateRows: '220px minmax(0, 1fr)', height: '100%'}}>
-                            <section aria-label="Alternate navigation" style={{overflow: 'auto'}}>{navigation}</section>
-                            <main aria-label="Alternate layout" style={{overflow: 'auto'}}>{content}</main>
-                        </div>
-                    );
+            const candidate: LayoutCandidate<'workbench'> = {
+                sceneId: 'workbench', layoutId, pluginId, priority, isDefault,
+                interfaceVersion: workbenchLayoutInterfaceVersion,
+                create() {
+                    if (fails) throw new Error('Fixture layout initialization failed.');
+                    const regions = createWorkbenchRegionRegistry();
+                    return {
+                        api: {
+                            layoutId,
+                            registerRegion: regions.registerRegion,
+                            View({outlet, location}) {
+                                const {logo, navigation, account, content} = useSyncExternalStore(regions.subscribe, regions.getSnapshot);
+                                return (
+                                    <div style={{display: 'grid', gridTemplateRows: '176px minmax(0, 1fr)', height: '100%'}}>
+                                        <header style={{
+                                            display: 'grid', gridTemplateColumns: 'minmax(0, 180px) minmax(0, 1fr) auto',
+                                            gap: 16, padding: '0 16px', background: '#0b1222', alignItems: 'center',
+                                        }}>
+                                            {logo && <logo.View compact={false}/>}
+                                            {navigation && <section aria-label="Alternate navigation" style={{maxHeight: '100%', overflow: 'auto'}}>
+                                                <navigation.View/>
+                                            </section>}
+                                            {account && <account.View compact={true}/>}
+                                        </header>
+                                        <main aria-label="Alternate layout" style={{overflow: 'auto'}}>
+                                            {content ? <content.View outlet={outlet} location={location}/> : outlet}
+                                        </main>
+                                    </div>
+                                );
+                            },
+                        },
+                        validateRegions: regions.validateRegions,
+                    };
                 },
-            });
+            };
+            context.onDispose(context.layout.registerLayout(candidate).dispose);
+        },
+    };
+}
+
+function createRegionConflictPlugin(): Plugin {
+    return {
+        id: 'fixture-region-conflict',
+        requires: ['layout'],
+        provides: [],
+        activate(context) {
+            const registrations: RegionRegistration[] = [];
+            context.onDispose(context.on(layoutResolvedKey, ({sceneId}) => {
+                if (sceneId !== 'workbench') return;
+                const workbench = context.layout.resolveLayout('workbench');
+                registrations.push(workbench.registerRegion('content', {
+                    id: 'fixture-content', View: () => <p>Conflicting content</p>,
+                }));
+                registrations.push(workbench.registerRegion('logo', {
+                    id: 'fixture-logo', View: () => <p>Conflicting logo</p>,
+                }));
+            }));
+            context.onDispose(() => registrations.forEach(registration => registration.dispose()));
         },
     };
 }
@@ -69,14 +122,14 @@ function createAlternateLayoutPlugin(): Plugin {
 function createAlternateNavigationPlugin(): Plugin {
     return {
         id: 'fixture-navigation',
-        requires: ['router', 'session'],
+        requires: ['layout', 'router', 'session'],
         provides: ['navigation'],
         activate(context) {
             const router = context.router;
             const session = context.session;
             const entries = new Set<NavigationMenuEntry>();
-            context.provide('navigation', {
-                Navigation({runTransition}) {
+            const navigation = {
+                Navigation({runTransition}: NavigationProps) {
                     const roles = session.getUserInfo()?.roles ?? [];
                     const active = router.getLocation()?.matchedRouteIds ?? [];
                     const visible = [...entries].filter(entry => !entry.roles || entry.roles.some(role => roles.includes(role)));
@@ -92,27 +145,56 @@ function createAlternateNavigationPlugin(): Plugin {
                         ))}
                     </nav>;
                 },
-                registerMenuEntries(items) {
+                registerMenuEntries(items: readonly NavigationMenuEntry[]) {
                     for (const item of items) entries.add(item);
                     return {
                         prepare() {},
                         dispose() { for (const item of items) entries.delete(item); },
                     };
                 },
-            });
+            };
+            context.provide('navigation', navigation);
+            let region: RegionRegistration | undefined;
+            context.onDispose(context.on(layoutResolvedKey, ({sceneId}) => {
+                if (sceneId === 'workbench') {
+                    region = context.layout.resolveLayout('workbench').registerRegion('navigation', {
+                        id: 'fixture-navigation', View: navigation.Navigation,
+                    });
+                }
+            }));
+            context.onDispose(() => region?.dispose());
         },
     };
 }
 
 async function mountFixture() {
     const options = new URLSearchParams(window.location.search);
-    const plugins = createAppPlugins().map(plugin => {
-        if (options.get('layout') === 'alternate' && plugin.provides.includes('homeLayout')) return createAlternateLayoutPlugin();
+    const top = createAlternateLayoutPlugin('fixture-top', 'workbench.top', 20, true);
+    const other = createAlternateLayoutPlugin('fixture-other', 'workbench.other', 20, true);
+    const duplicate = createAlternateLayoutPlugin('fixture-duplicate', 'workbench.top', 30);
+    const failed = createAlternateLayoutPlugin('fixture-fails', 'workbench.fails', 40, false, true);
+    const reserved = createAlternateLayoutPlugin('fixture-reserved', 'workbench.classic', 100);
+    const scenario = options.get('layout');
+    const preferences: Record<string, string> = {
+        alternate: 'workbench.top', unknown: 'workbench.missing', duplicate: 'workbench.top',
+        rejected: 'workbench.fails', classic: 'workbench.classic',
+    };
+    const choices: Record<string, Plugin[]> = {
+        alternate: [top, other], unknown: [top], duplicate: [top, duplicate],
+        tie: [top, other], rejected: [failed, top], unavailable: [failed, reserved], classic: [top],
+        conflict: [top, createRegionConflictPlugin()],
+    };
+    const preference = preferences[scenario ?? ''];
+    const candidates = choices[scenario ?? ''] ?? [];
+    if (options.has('reverse')) candidates.reverse();
+
+    const plugins = createAppPlugins({workbench: preference}).map(plugin => {
         if (options.get('navigation') === 'alternate' && plugin.provides.includes('navigation')) return createAlternateNavigationPlugin();
         return plugin;
     });
-    const runtime = await createAppRuntime([createReportsPlugin(), ...plugins]);
-    runtime.get('ui').mount(document.getElementById('root')!);
+    const runtime = await createAppRuntime([createReportsPlugin(), ...plugins, ...candidates]);
+    await mountAppRuntime(runtime, document.getElementById('root')!);
+    Object.assign(window, {readLayoutDiagnostics: runtime.get('layout').getDiagnostics});
 }
 
 void mountFixture();

@@ -241,7 +241,11 @@ export function createPluginDocArticles(locale = 'zh-CN', program = compileSourc
         i18n: 'Manages the interface language and translation catalog. Other plugins use `i18n` to translate text and subscribe to language changes.',
         router: 'Assembles pages registered by plugins and provides in-app navigation and the current location. Plugins declare the `router` dependency before using `ctx.router`.',
         login: 'Provides the workbench sign-in entry point. After sign-in, it stores the session through the session capability and navigates to the host-selected page. On shutdown, it cancels an in-flight sign-in request and removes its route registrations.',
-        'home-layout': 'Provides the workbench layout component. A replacement implements `Layout` through `homeLayout`; the workbench passes in navigation and the current business page.',
+        'layout-dispatcher': 'Selects a layout for each scene, publishes the selection, and validates contributed regions before the UI mounts.',
+        'home-layout': 'Registers the built-in `workbench.classic` fallback. It places the sidebar regions and manages the content transition.',
+        'workbench-route': 'Registers the workbench parent route and default redirect. It passes the current child page and location to the selected layout.',
+        'workbench-sidebar': 'Contributes the branding and account views to the selected workbench layout and accepts account menu entries.',
+        'web-update': 'Shows Web updates to system administrators at the application root while they are in the workbench. Leaving the workbench or changing sessions cancels pending requests.',
         navigation: 'Provides the workbench business menu. A replacement registers entries through `navigation`; the menu uses the user role and matched route to determine which entries to show and select.',
         console: 'Shows project, resource, and release summaries on the workbench home page and provides an entry point for creating a project.',
         'project-list': 'Displays and manages the project list, including search, pagination, project maintenance, and entry points to the designer.',
@@ -259,6 +263,17 @@ export function createPluginDocArticles(locale = 'zh-CN', program = compileSourc
             )),
         ];
         const views = [english ? '## Factory Signature' : '## 工厂签名', code([signature, factoryTypes].filter(Boolean).join('\n\n'))];
+        if (id === 'home-layout') {
+            const contract = program.getSourceFile(path.join(pluginContracts, 'workbenchLayout.ts'));
+            const api = contract?.statements.find(node => ts.isInterfaceDeclaration(node) && node.name.text === 'WorkbenchLayoutApi');
+            if (!api) throw new Error('缺少 WorkbenchLayoutApi 公开接口。');
+            watchFiles.add(contract.fileName);
+            views.push(
+                english ? '## Workbench Scene Contract' : '## 工作台场景契约',
+                inline('@datavisool/sdk/plugin/contracts/workbenchLayout'),
+                code([api.getText(), collectTypes(checker, api.members, watchFiles)].filter(Boolean).join('\n\n')),
+            );
+        }
         const routes = publicRoutes(factory);
         if (routes.length) {
             views.unshift(english ? '## Public Routes' : '## 公开路由', [

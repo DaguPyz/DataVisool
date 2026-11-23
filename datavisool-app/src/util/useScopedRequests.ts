@@ -2,15 +2,15 @@
 
 import {useCallback, useEffect, useRef} from 'react';
 
-export interface WorkbenchRequest {
+export interface ScopedRequest {
     readonly signal: AbortSignal;
     abort(): void;
     finish(): void;
 }
 
-export type BeginWorkbenchRequest = () => WorkbenchRequest | null;
+export type BeginScopedRequest = () => ScopedRequest | null;
 
-export function useWorkbenchRequests(signal: AbortSignal, canOperate: () => boolean): BeginWorkbenchRequest {
+export function useScopedRequests(signal: AbortSignal, canOperate: () => boolean): BeginScopedRequest {
     const pending = useRef(new Set<() => void>());
 
     useEffect(() => {

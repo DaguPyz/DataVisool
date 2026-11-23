@@ -14,7 +14,7 @@ const Setting = lazy(() => import('./Setting.tsx'));
 export function createSettingsPlugin(): Plugin {
     return {
         id: 'settings',
-        requires: ['i18n', 'navigation', 'router', 'session', 'workbench'],
+        requires: ['i18n', 'navigation', 'router', 'session', 'workbenchSidebar'],
         provides: [],
         activate(context) {
             const i18n = createI18nBinding(context);
@@ -51,7 +51,7 @@ export function createSettingsPlugin(): Plugin {
             }, {label: '设置', order: 90, icon: <SettingsIcon {...workbenchIconProps}/>, roles: [RoleType.SYSTEM_ADMIN]}, [
                 {id: 'app:user-info', path: 'userInfo', redirectTo: '../setting'},
             ]);
-            const account = context.workbench.registerAccountEntries([{routeId, label: '账号设置'}]);
+            const account = context.workbenchSidebar.registerAccountEntries([{routeId, label: '账号设置'}]);
             context.onStop(account);
             context.onDispose(account.dispose);
         },

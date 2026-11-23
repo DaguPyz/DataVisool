@@ -3,6 +3,7 @@
 import {expect, test, type Page} from '@playwright/test';
 import type {RouteDefinition} from '@datavisool/sdk/plugin/contracts/router';
 import type {Plugin} from '@datavisool/sdk/plugin';
+import type {LayoutDiagnostic, LayoutSelectionReason} from '@datavisool/sdk/plugin/contracts/layout';
 
 async function serveFixture(page: Page) {
     await page.addInitScript(() => {
@@ -35,6 +36,8 @@ test('替换布局提供者后，原有菜单和第三方子路由仍可用', as
     const consoleMenu = page.getByRole('region', {name: 'Alternate navigation'})
         .getByRole('menuitem', {name: '控制台', exact: true});
     await expect(consoleMenu).toBeVisible();
+    await expect(page.locator('header').getByRole('img', {name: '品牌主图'})).toBeVisible();
+    await expect(page.locator('header').getByRole('button', {name: '账号菜单'})).toBeVisible();
     await expect(alternateLayout.getByRole('heading', {name: 'Report 42'})).toBeVisible();
     await page.reload();
     await expect(alternateLayout.getByRole('heading', {name: 'Report 42'})).toBeVisible();
@@ -42,6 +45,53 @@ test('替换布局提供者后，原有菜单和第三方子路由仍可用', as
     await consoleMenu.click();
     await expect(page).toHaveURL('/home/console');
     await expect(alternateLayout.getByRole('heading', {name: '控制台', exact: true})).toBeVisible();
+});
+
+async function readLayoutDiagnostics(page: Page) {
+    return page.evaluate(() => (
+        window as Window & {readLayoutDiagnostics(): readonly LayoutDiagnostic[]}
+    ).readLayoutDiagnostics());
+}
+
+const layoutCases: readonly [string, string, LayoutSelectionReason, readonly LayoutDiagnostic['code'][]][] = [
+    ['unknown', 'workbench.top', 'priority', ['unavailable-config']],
+    ['duplicate', 'workbench.classic', 'fallback-empty', ['duplicate-layout', 'unavailable-config']],
+    ['tie', 'workbench.classic', 'fallback-tie', ['priority-tie']],
+    ['rejected', 'workbench.top', 'priority', ['initialization-failed']],
+    ['unavailable', 'workbench.classic', 'fallback-empty', ['reserved-layout', 'initialization-failed']],
+    ['classic', 'workbench.classic', 'configured', []],
+];
+
+for (const [scenario, layoutId, reason, warnings] of layoutCases) {
+    test(`布局准备后仍可挂载页面（${scenario}）`, async ({page}) => {
+        await serveFixture(page);
+        const run = async (reverse: boolean) => {
+            await page.goto('/home/reports/42?layout=' + scenario + (reverse ? '&reverse' : ''));
+            const layout = layoutId === 'workbench.classic'
+                ? page.locator('.home-content')
+                : page.getByRole('main', {name: 'Alternate layout'});
+            await expect(layout.getByRole('heading', {name: 'Report 42'})).toBeVisible();
+            return readLayoutDiagnostics(page);
+        };
+        const diagnostics = await run(false);
+        expect(diagnostics.map(item => item.code)).toEqual([...warnings, 'selected']);
+        expect(diagnostics.at(-1)).toMatchObject({sceneId: 'workbench', candidate: {layoutId}, reason});
+        if (scenario === 'tie' || scenario === 'duplicate') expect(await run(true)).toEqual(diagnostics);
+    });
+}
+
+test('单值区域冲突时收起品牌区并直接显示业务路由', async ({page}) => {
+    await serveFixture(page);
+    await page.goto('/home/reports/42?layout=conflict');
+    const layout = page.getByRole('main', {name: 'Alternate layout'});
+    await expect(layout.getByRole('heading', {name: 'Report 42'})).toBeVisible();
+    await expect(page.getByText('Conflicting content')).toHaveCount(0);
+    await expect(page.getByText('Conflicting logo')).toHaveCount(0);
+    await expect(page.locator('header').getByRole('img', {name: '品牌主图'})).toHaveCount(0);
+    expect((await readLayoutDiagnostics(page)).filter(item => item.code === 'region').map(item => item.issue)).toEqual([
+        {code: 'region-conflict', region: 'logo', contributionIds: ['fixture-logo', 'workbench-logo']},
+        {code: 'region-conflict', region: 'content', contributionIds: ['fixture-content', 'workbench-content']},
+    ]);
 });
 
 test('替换导航提供者后仍接收原有菜单和第三方菜单', async ({page}) => {

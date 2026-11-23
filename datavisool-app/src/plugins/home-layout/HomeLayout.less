@@ -118,3 +118,59 @@
     }
   }
 }
+
+.datavisool-home-menus {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  min-height: 0;
+  flex-direction: column;
+  background: var(--home-bg-sidebar, #0b1222);
+  color: var(--home-text-primary, #f3f7ff);
+
+  .sidebar-brand {
+    display: flex;
+    flex: 0 0 72px;
+    height: 72px;
+    min-width: 0;
+    align-items: center;
+    padding: 0 24px;
+    border-bottom: 1px solid var(--home-border-subtle, rgba(255, 255, 255, 0.06));
+    box-sizing: border-box;
+  }
+
+  .workbench-navigation {
+    display: flex;
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 0;
+    flex-direction: column;
+  }
+
+  .sidebar-footer {
+    display: flex;
+    flex: 0 0 72px;
+    height: 72px;
+    min-width: 0;
+    align-items: center;
+    margin-top: auto;
+    padding: 0 16px;
+    border-top: 1px solid var(--home-border-subtle, rgba(255, 255, 255, 0.06));
+    box-sizing: border-box;
+  }
+}
+
+@media (max-width: 1023px) {
+  .datavisool-home-menus {
+    .sidebar-brand {
+      justify-content: center;
+      padding: 0 12px;
+    }
+
+    .sidebar-footer {
+      justify-content: center;
+      padding: 0 8px;
+    }
+  }
+}

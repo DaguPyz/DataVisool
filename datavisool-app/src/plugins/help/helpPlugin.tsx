@@ -11,7 +11,7 @@ const MoreInfo = lazy(() => import('./MoreInfo.tsx'));
 export function createHelpPlugin(): Plugin {
     return {
         id: 'help',
-        requires: ['i18n', 'navigation', 'router', 'workbench'],
+        requires: ['i18n', 'navigation', 'router'],
         provides: [],
         activate(context) {
             const i18n = createI18nBinding(context);

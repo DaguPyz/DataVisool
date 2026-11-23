@@ -1,21 +1,50 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
-import {lazy} from 'react';
+import {createElement, lazy} from 'react';
+import {createWorkbenchRegionRegistry, workbenchLayoutInterfaceVersion} from '@datavisool/sdk/plugin/contracts/workbenchLayout';
 import type {Plugin} from '@datavisool/sdk/plugin';
 
+const classicWorkbenchLayoutId = 'workbench.classic';
+
 /**
- * 提供工作台的布局组件。替代实现通过 `homeLayout` 提供 `Layout`，由工作台传入导航和当前业务页。
+ * 登记工作台内置经典布局，负责侧栏区域、主内容和切页过场。
  * @pluginDocs
  */
 export function createHomeLayoutPlugin(): Plugin {
-    const Layout = lazy(() => import('./HomeLayout.tsx'));
-
+    const HomeLayout = lazy(() => import('./HomeLayout.tsx'));
     return {
         id: 'home-layout',
-        requires: [],
-        provides: ['homeLayout'],
+        requires: ['layout'],
+        provides: [],
         activate(context) {
-            context.provide('homeLayout', {Layout});
+            let accepting = true;
+            const canNavigate = () => accepting;
+            context.onStop({
+                pause() { accepting = false; },
+                cancel() { accepting = true; },
+                prepare(scope) {
+                    if (scope === 'plugin') throw new Error('The built-in workbench layout stops with the application.');
+                },
+            });
+            const candidate = context.layout.registerFallback({
+                sceneId: 'workbench',
+                layoutId: classicWorkbenchLayoutId,
+                pluginId: 'home-layout',
+                interfaceVersion: workbenchLayoutInterfaceVersion,
+                priority: 0,
+                create() {
+                    const regions = createWorkbenchRegionRegistry();
+                    return {
+                        api: {
+                            layoutId: classicWorkbenchLayoutId,
+                            registerRegion: regions.registerRegion,
+                            View: props => createElement(HomeLayout, {...props, regions, canNavigate}),
+                        },
+                        validateRegions: regions.validateRegions,
+                    };
+                },
+            });
+            context.onDispose(candidate.dispose);
         },
     };
 }

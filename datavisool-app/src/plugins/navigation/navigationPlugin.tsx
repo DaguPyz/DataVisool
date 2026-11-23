@@ -1,6 +1,8 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
 import {lazy, useSyncExternalStore} from 'react';
+import {layoutResolvedKey} from '@datavisool/sdk/plugin/contracts/layout';
+import type {RegionRegistration} from '@datavisool/sdk/plugin/contracts/workbenchLayout';
 import type {NavigationMenuEntry, NavigationProps} from '@datavisool/sdk/plugin/contracts/navigation';
 import {routeChangedKey} from '@datavisool/sdk/plugin/contracts/router';
 import {sessionChangedKey, type RoleType} from '@datavisool/sdk/plugin/contracts/session';
@@ -19,7 +21,7 @@ export function createNavigationPlugin(): Plugin {
 
     return {
         id: 'navigation',
-        requires: ['router', 'session'],
+        requires: ['layout', 'router', 'session'],
         provides: ['navigation'],
         activate(context) {
             const router = context.router;
@@ -69,6 +71,16 @@ export function createNavigationPlugin(): Plugin {
                 return <NavigationMenu entries={visible} location={router.getLocation()}
                                        navigate={navigate} canNavigate={canNavigate} runTransition={runTransition}/>;
             }
+
+            let region: RegionRegistration | undefined;
+            context.onDispose(context.on(layoutResolvedKey, ({sceneId}) => {
+                if (sceneId === 'workbench') {
+                    region = context.layout.resolveLayout('workbench').registerRegion('navigation', {
+                        id: 'workbench-navigation', View: Navigation,
+                    });
+                }
+            }));
+            context.onDispose(() => region?.dispose());
 
             context.provide('navigation', {
                 Navigation,

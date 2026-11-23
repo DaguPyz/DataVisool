@@ -7,13 +7,13 @@ export interface WorkbenchAccountEntry {
     readonly label: string;
 }
 
-export interface WorkbenchService {
+export interface WorkbenchSidebarService {
     /** Register entries in the account dropdown before UI mount. */
     registerAccountEntries(entries: readonly WorkbenchAccountEntry[]): PluginStopParticipant & {dispose(): void};
 }
 
 declare module '../../plugin.js' {
     interface PluginServices {
-        workbench: WorkbenchService;
+        workbenchSidebar: WorkbenchSidebarService;
     }
 }

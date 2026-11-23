@@ -12,7 +12,7 @@ const FontManagement = lazy(() => import('./FontManagement.tsx'));
 export function createFontManagementPlugin(): Plugin {
     return {
         id: 'font-management',
-        requires: ['i18n', 'navigation', 'router', 'session', 'workbench'],
+        requires: ['i18n', 'navigation', 'router', 'session'],
         provides: [],
         activate(context) {
             const services = createWorkbenchPageServices(context);

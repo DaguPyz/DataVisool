@@ -15,6 +15,7 @@ import {createFontManagementPlugin} from '@/plugins/font-management/fontManageme
 import {createHelpPlugin} from '@/plugins/help/helpPlugin.tsx';
 import {createHomeLayoutPlugin} from '@/plugins/home-layout/homeLayoutPlugin.ts';
 import {createI18nPlugin} from '@/plugins/i18n/i18nPlugin.ts';
+import {createLayoutDispatcherPlugin} from '@/plugins/layout-dispatcher/layoutDispatcherPlugin.ts';
 import {createLegacyRoutesPlugin} from '@/plugins/legacy-routes/legacyRoutesPlugin.ts';
 import {createLoginPlugin} from '@/plugins/login/loginPlugin.tsx';
 import {createModelResourcePlugin} from '@/plugins/model-resource/modelResourcePlugin.tsx';
@@ -28,7 +29,9 @@ import {createSettingsPlugin} from '@/plugins/settings/settingsPlugin.tsx';
 import {createUiPlugin} from '@/plugins/ui/uiPlugin.tsx';
 import {createUserManagementPlugin} from '@/plugins/user-management/userManagementPlugin.tsx';
 import {createVideoResourcePlugin} from '@/plugins/video-resource/videoResourcePlugin.tsx';
-import {createWorkbenchPlugin} from '@/plugins/workbench/workbenchPlugin.tsx';
+import {createWebUpdatePlugin} from '@/plugins/web-update/webUpdatePlugin.tsx';
+import {createWorkbenchRoutePlugin} from '@/plugins/workbench-route/workbenchRoutePlugin.tsx';
+import {createWorkbenchSidebarPlugin} from '@/plugins/workbench-sidebar/workbenchSidebarPlugin.tsx';
 import {createEditorComponentLibraryPlugin} from '@/plugins/editor-component-library/editorComponentLibraryPlugin.tsx';
 import {createEditorResourceLibraryPlugin} from '@/plugins/editor-resource-library/editorResourceLibraryPlugin.tsx';
 import {createEditorLayersPlugin} from '@/plugins/editor-layers/editorLayersPlugin.tsx';
@@ -40,11 +43,14 @@ import {createEditorInspectorPlugin} from '@/plugins/editor-inspector/editorInsp
 import {createEditorShortcutsPlugin} from '@/plugins/editor-shortcuts/editorShortcutsPlugin.tsx';
 import {createEditorAiPlugin} from '@/plugins/editor-ai/editorAiPlugin.tsx';
 import type {Plugin} from '@datavisool/sdk/plugin';
+import type {LayoutPreferences} from '@datavisool/sdk/plugin/contracts/layout';
+import {workbenchLayoutInterfaceVersion} from '@datavisool/sdk/plugin/contracts/workbenchLayout';
 import {AppProviders} from './AppProviders.tsx';
 
 /** Select the built-in plugins for this application. */
-export function createAppPlugins(): readonly Plugin[] {
+export function createAppPlugins(layouts: LayoutPreferences = {}): readonly Plugin[] {
     const homePath = '/home/console';
+    const loginPath = '/login';
     return [
         createErrorUiPlugin(),
         createI18nPlugin(),
@@ -53,9 +59,20 @@ export function createAppPlugins(): readonly Plugin[] {
         createDocsPlugin({workbenchPath: homePath}),
         createSessionPlugin(),
         createLoginPlugin({successPath: homePath}),
+        createLayoutDispatcherPlugin({
+            layouts,
+            scenes: {
+                workbench: {
+                    interfaceVersion: workbenchLayoutInterfaceVersion,
+                    fallback: {layoutId: 'workbench.classic', pluginId: 'home-layout'},
+                },
+            },
+        }),
         createHomeLayoutPlugin(),
         createNavigationPlugin(),
-        createWorkbenchPlugin({homePath, loginPath: '/login'}),
+        createWorkbenchRoutePlugin({homePath, loginPath}),
+        createWorkbenchSidebarPlugin({loginPath}),
+        createWebUpdatePlugin({loginPath}),
         createConsolePlugin(),
         createProjectListPlugin(),
         createSettingsPlugin(),

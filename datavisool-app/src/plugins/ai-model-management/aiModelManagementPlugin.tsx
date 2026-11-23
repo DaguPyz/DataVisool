@@ -11,7 +11,7 @@ const AiModelManagement = lazy(() => import('./AiModelManagement.tsx'));
 export function createAiModelManagementPlugin(): Plugin {
     return {
         id: 'ai-model-management',
-        requires: ['i18n', 'navigation', 'router', 'session', 'workbench'],
+        requires: ['i18n', 'navigation', 'router', 'session'],
         provides: [],
         activate(context) {
             const services = createWorkbenchPageServices(context);

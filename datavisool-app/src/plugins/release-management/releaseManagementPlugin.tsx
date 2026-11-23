@@ -11,7 +11,7 @@ const ReleaseManagement = lazy(() => import('./ReleaseManagement.tsx'));
 export function createReleaseManagementPlugin(): Plugin {
     return {
         id: 'release-management',
-        requires: ['i18n', 'navigation', 'router', 'session', 'workbench'],
+        requires: ['i18n', 'navigation', 'router', 'session'],
         provides: [],
         activate(context) {
             const services = createWorkbenchPageServices(context);

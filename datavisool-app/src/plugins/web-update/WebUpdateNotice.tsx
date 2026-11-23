@@ -6,7 +6,7 @@ import packageJson from "@/../package.json";
 import ContactAuthorModal from "@/comps/common-component/contact-author/ContactAuthorModal.tsx";
 import defaultSupportQrCode from "@/images/support-qr-code.webp";
 import FetchUtil from "@/util/FetchUtil.ts";
-import type {BeginWorkbenchRequest, WorkbenchRequest} from "./useWorkbenchRequests.ts";
+import type {BeginScopedRequest, ScopedRequest} from "@/util/useScopedRequests.ts";
 import styles from "./WebUpdateNotice.module.less";
 
 interface WebUpdateCheckResult {
@@ -20,7 +20,7 @@ const CURRENT_VERSION = packageJson.version;
 
 interface WebUpdateNoticeProps {
     readonly token?: string;
-    readonly beginRequest: BeginWorkbenchRequest;
+    readonly beginRequest: BeginScopedRequest;
     readonly onSessionExpiry: (token: string) => void;
 }
 
@@ -29,10 +29,10 @@ export default function WebUpdateNotice({token, beginRequest, onSessionExpiry}: 
     const [update, setUpdate] = useState<WebUpdateCheckResult | null>(null);
     const [contactOpen, setContactOpen] = useState(false);
     const [skipping, setSkipping] = useState(false);
-    const skipRequest = useRef<WorkbenchRequest>();
+    const skipRequest = useRef<ScopedRequest>();
     const latestVersion = update?.latestVersion?.trim() || "—";
 
-    const requestOptions = useCallback((request: WorkbenchRequest, currentToken: string) => ({
+    const requestOptions = useCallback((request: ScopedRequest, currentToken: string) => ({
         headers: {Authorization: `Bearer ${currentToken}`},
         signal: request.signal,
         onSessionExpiry: () => {

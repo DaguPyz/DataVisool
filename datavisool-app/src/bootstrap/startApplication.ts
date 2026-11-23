@@ -2,31 +2,28 @@
 
 import logo from '@/images/datavisool-logo.webp';
 import {setFavicon} from '@/util/LogoUtil.ts';
+import type {Plugin} from '@datavisool/sdk/plugin';
+import type {LayoutPreferences} from '@datavisool/sdk/plugin/contracts/layout';
 import {createAppPlugins} from './appPlugins.ts';
-import {createAppRuntime} from './createAppRuntime.ts';
+import {createAppRuntime, mountAppRuntime} from './createAppRuntime.ts';
 import type {Visloom} from '../visloom/index.ts';
 
 let startup: Promise<Visloom> | undefined;
 
+interface ApplicationOptions {
+    readonly layouts?: LayoutPreferences;
+    readonly layoutPlugins?: readonly Plugin[];
+}
+
 /** Start the browser application once and mount the view after its plugins are ready. */
-export function startApplication(): Promise<Visloom> {
+export function startApplication({layouts, layoutPlugins = []}: ApplicationOptions = {}): Promise<Visloom> {
     startup ??= Promise.resolve().then(async () => {
         const container = document.getElementById('root');
         if (!container) throw new Error("Application root '#root' was not found.");
 
-        const runtime = await createAppRuntime(createAppPlugins());
-        try {
-            const ui = runtime.get('ui');
-            setFavicon('/static/logo/logo.png', logo);
-            ui.mount(container);
-        } catch (error) {
-            try {
-                await runtime.stop();
-            } catch (cleanupError) {
-                throw new AggregateError([error, cleanupError], 'DataVisool startup and rollback failed.');
-            }
-            throw error;
-        }
+        setFavicon('/static/logo/logo.png', logo);
+        const runtime = await createAppRuntime([...createAppPlugins(layouts), ...layoutPlugins]);
+        await mountAppRuntime(runtime, container);
         return runtime;
     });
     return startup;

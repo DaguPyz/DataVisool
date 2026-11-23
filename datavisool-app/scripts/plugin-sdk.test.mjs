@@ -135,3 +135,38 @@ test('the Web runtime recognizes stop cancellation from the SDK', async () => {
     shouldCancel = false;
     await runtime.stop();
 });
+
+test('the published layout contract keeps each scene and region typed', t => {
+    const root = mkdtempSync(join(tmpdir(), 'datavisool-layout-contract-'));
+    t.after(() => rmSync(root, {recursive: true, force: true}));
+    createPluginProject(root);
+    writeFileSync(join(root, 'src/layout.ts'), `
+import type {LayoutService} from '@datavisool/sdk/plugin/contracts/layout';
+import type {WorkbenchRouteViewProps} from '@datavisool/sdk/plugin/contracts/workbenchLayout';
+
+declare module '@datavisool/sdk/plugin/contracts/layout' {
+    interface LayoutScenes {
+        reports: {readonly layoutId: string; setTitle(title: string): void};
+    }
+}
+
+export function checkContracts(layout: LayoutService) {
+    const workbench = layout.resolveLayout('workbench');
+    const reports = layout.resolveLayout('reports');
+    workbench.registerRegion('logo', {id: 'brand', View: ({compact}) => compact ? 'DV' : 'DataVisool'});
+    reports.setTitle('Reports');
+    // @ts-expect-error The workbench does not define a report toolbar region.
+    workbench.registerRegion('toolbar', {id: 'reports-toolbar', View: () => null});
+    // @ts-expect-error A route view requires outlet and location, which the logo never receives.
+    workbench.registerRegion('logo', {id: 'route', View: ({outlet}: WorkbenchRouteViewProps) => outlet});
+    // @ts-expect-error The reports scene does not expose workbench region registration.
+    reports.registerRegion('logo', {id: 'brand', View: () => null});
+    layout.registerLayout({
+        sceneId: 'reports', layoutId: 'reports.grid', pluginId: 'reports', priority: 0, interfaceVersion: 1,
+        // @ts-expect-error A factory must implement the API of the candidate's scene.
+        create: () => ({api: workbench}),
+    });
+}
+`);
+    execFileSync(process.execPath, [tsc, '-p', 'tsconfig.json'], {cwd: root});
+});

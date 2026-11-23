@@ -12,7 +12,7 @@ const DataBaseList = lazy(() => import('./DataBaseList.tsx'));
 export function createDatabasePlugin(): Plugin {
     return {
         id: 'database',
-        requires: ['i18n', 'navigation', 'router', 'session', 'workbench'],
+        requires: ['i18n', 'navigation', 'router', 'session'],
         provides: [],
         activate(context) {
             const services = createWorkbenchPageServices(context);

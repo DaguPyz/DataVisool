@@ -71,9 +71,9 @@
       "types": "./dist/plugin/contracts/errorUi.d.ts",
       "import": "./dist/plugin/contracts/errorUi.js"
     },
-    "./plugin/contracts/homeLayout": {
-      "types": "./dist/plugin/contracts/homeLayout.d.ts",
-      "import": "./dist/plugin/contracts/homeLayout.js"
+    "./plugin/contracts/layout": {
+      "types": "./dist/plugin/contracts/layout.d.ts",
+      "import": "./dist/plugin/contracts/layout.js"
     },
     "./plugin/contracts/i18n": {
       "types": "./dist/plugin/contracts/i18n.d.ts",
@@ -95,9 +95,13 @@
       "types": "./dist/plugin/contracts/ui.d.ts",
       "import": "./dist/plugin/contracts/ui.js"
     },
-    "./plugin/contracts/workbench": {
-      "types": "./dist/plugin/contracts/workbench.d.ts",
-      "import": "./dist/plugin/contracts/workbench.js"
+    "./plugin/contracts/workbenchLayout": {
+      "types": "./dist/plugin/contracts/workbenchLayout.d.ts",
+      "import": "./dist/plugin/contracts/workbenchLayout.js"
+    },
+    "./plugin/contracts/workbenchSidebar": {
+      "types": "./dist/plugin/contracts/workbenchSidebar.d.ts",
+      "import": "./dist/plugin/contracts/workbenchSidebar.js"
     },
     "./plugin/contracts/editorCommands": {
       "types": "./dist/plugin/contracts/editorCommands.d.ts",

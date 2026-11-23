@@ -25,12 +25,15 @@ test('工作台默认打开控制台并按角色显示登记的菜单', async ({
     await expect(page.getByRole('heading', {name: '控制台', exact: true})).toBeVisible();
     const navigation = page.locator('.home-left');
     await expect(navigation).toHaveCSS('width', '240px');
+    await expect(navigation.getByRole('img', {name: '品牌主图'})).toBeVisible();
     await expect(page.getByRole('menuitem', {name: '用户管理'})).toHaveCount(0);
     await page.getByRole('menuitem', {name: 'AI模型管理', exact: true}).click();
     await expect(page).toHaveURL('/home/aiModel');
 
     await page.setViewportSize({width: 700, height: 900});
     await expect(navigation).toHaveCSS('width', '64px');
+    await expect(navigation.getByRole('img', {name: '品牌LOGO'})).toBeVisible();
+    await expect(navigation.getByRole('button', {name: '账号菜单'})).toBeVisible();
 });
 
 test('导航在直达、历史切换和角色变化后同步菜单状态', async ({page}) => {
@@ -126,4 +129,136 @@ test('应用停用时取消升级检查和待执行的切页', async ({page}) =>
     expect((await failed).failure()?.errorText).toBe('net::ERR_ABORTED');
     await expect(page.locator('.datavisool-home')).toHaveCount(0);
     await expect(page).toHaveURL('/home/console');
+});
+
+test('快速点击菜单时只执行最后一次切页', async ({page}) => {
+    await prepareWorkbench(page);
+    await page.goto('/home/console');
+    const menu = page.locator('.home-primary-menu');
+    const model = menu.getByRole('menuitem', {name: 'AI模型管理', exact: true});
+    const project = menu.getByRole('menuitem', {name: '项目列表', exact: true});
+    await expect(model).toBeVisible();
+    await expect(project).toBeVisible();
+    await menu.evaluate(element => {
+        const buttons = [...element.querySelectorAll('button')];
+        for (const label of ['AI模型管理', '项目列表']) {
+            buttons.find(button => button.textContent?.trim() === label)!.click();
+        }
+    });
+    await expect(page).toHaveURL('/home/server');
+    await expect(project).toHaveAttribute('aria-current', 'page');
+    await expect(model).not.toHaveAttribute('aria-current', 'page');
+    await page.goBack();
+    await expect(page).toHaveURL('/home/console');
+});
+
+test('设置更新品牌图片后，经典布局同步刷新宽屏主图和窄屏图标', async ({page}) => {
+    await prepareWorkbench(page, 'ROLE_SYSTEM_ADMIN');
+    const image = Buffer.from('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', 'base64');
+    await page.route('**/static/logo/**', route => route.fulfill({body: image, contentType: 'image/gif'}));
+    await page.route('**/api/config/update*Logo', route => route.fulfill({json: {code: 200, msg: '', data: true}}));
+    await page.goto('/home/setting');
+    await page.getByText('品牌', {exact: true}).click();
+    const sidebar = page.locator('.home-left');
+
+    for (const [label, imgPath, width] of [
+        ['品牌主图', '/static/logo/main-logo.png', 1280],
+        ['品牌LOGO', '/static/logo/logo.png', 700],
+    ] as const) {
+        await page.setViewportSize({width, height: 900});
+        const brand = sidebar.getByRole('img', {name: label});
+        await expect(brand).toHaveAttribute('src', imgPath);
+        const chooser = page.waitForEvent('filechooser');
+        await page.getByRole('button', {name: new RegExp(label)}).click();
+        await (await chooser).setFiles({name: 'brand.gif', mimeType: 'image/gif', buffer: image});
+        await expect(brand).toHaveAttribute('src', /\?\d+$/);
+        await expect.poll(() => brand.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+    }
+});
+
+test('工作台只为系统管理员检查版本，并支持联系售后和跳过', async ({page}) => {
+    await prepareWorkbench(page);
+    const checks: string[] = [];
+    let skipAttempts = 0;
+    await page.route(url => url.pathname === updateEndpoint, route => {
+        checks.push(route.request().headers().authorization);
+        expect(new URL(route.request().url()).searchParams.get('currentVersion')).toBeTruthy();
+        return route.fulfill({json: {code: 200, msg: '', data: {needUpgrade: true, latestVersion: '2099.1.0'}}});
+    });
+    await page.route('**/api/webUpdate/skip', route => {
+        expect(route.request().headers().authorization).toBe('Bearer fixture-token');
+        expect(route.request().postDataJSON()).toEqual({latestVersion: '2099.1.0'});
+        return route.fulfill({json: {code: 200, msg: '', data: ++skipAttempts > 1}});
+    });
+    await page.goto('/home/console');
+    await expect(page.getByRole('heading', {name: '控制台', exact: true})).toBeVisible();
+    expect(checks).toEqual([]);
+
+    await page.evaluate(async () => {
+        const appModule = '/src/bootstrap/startApplication.ts';
+        const {startApplication} = await import(/* @vite-ignore */ appModule);
+        const session: SessionService = (await startApplication()).get('session');
+        session.setUserInfo({...session.getUserInfo()!, roles: ['ROLE_SYSTEM_ADMIN' as RoleType]});
+    });
+    const title = page.getByRole('heading', {name: '发现新版本'});
+    await expect(title).toHaveCount(1);
+    await page.getByRole('button', {name: '联系售后人员'}).click();
+    const contact = page.getByRole('dialog', {name: '联系售后人员'});
+    await expect(contact.getByRole('img', {name: '联系作者'})).toBeVisible();
+    await contact.getByRole('button', {name: '关闭'}).click();
+    await expect(contact).toHaveCount(0);
+    const skip = page.getByRole('button', {name: '跳过该版本'});
+    await skip.click();
+    await expect.poll(() => skipAttempts).toBe(1);
+    await expect(skip).toBeEnabled();
+    await expect(title).toBeVisible();
+    await skip.click();
+    await expect(title).toHaveCount(0);
+    await page.getByRole('menuitem', {name: 'AI模型管理', exact: true}).click();
+    await expect(page).toHaveURL('/home/aiModel');
+    expect(checks).toEqual(['Bearer fixture-token']);
+});
+
+test('切换会话和离开工作台会取消旧检查，当前会话过期返回登录', async ({page}) => {
+    await prepareWorkbench(page, 'ROLE_SYSTEM_ADMIN');
+    await page.route(url => url.pathname === updateEndpoint, route => {
+        if (route.request().headers().authorization !== 'Bearer expired-token') return;
+        return route.fulfill({json: {code: 10002, msg: '会话已过期'}});
+    });
+    const check = (token: string) => page.waitForRequest(request => (
+        new URL(request.url()).pathname === updateEndpoint && request.headers().authorization === 'Bearer ' + token
+    ));
+    const failed = (request: Awaited<ReturnType<typeof check>>) => page.waitForEvent('requestfailed', {
+        predicate: failedRequest => failedRequest === request,
+    });
+    const changeSession = (token: string, path?: string) => page.evaluate(async ({token, path}) => {
+        const appModule = '/src/bootstrap/startApplication.ts';
+        const {startApplication} = await import(/* @vite-ignore */ appModule);
+        const runtime = await startApplication();
+        const session: SessionService = runtime.get('session');
+        session.setUserInfo({...session.getUserInfo()!, token});
+        if (path) await runtime.get('router').navigate(path);
+    }, {token, path});
+
+    const initialRequest = check('fixture-token');
+    await page.goto('/home/console');
+    const firstAborted = failed(await initialRequest);
+    const replacementRequest = check('replacement-token');
+    await changeSession('replacement-token');
+    expect((await firstAborted).failure()?.errorText).toBe('net::ERR_ABORTED');
+    const replacementAborted = failed(await replacementRequest);
+
+    await page.evaluate(async () => {
+        const appModule = '/src/bootstrap/startApplication.ts';
+        const {startApplication} = await import(/* @vite-ignore */ appModule);
+        await (await startApplication()).get('router').navigate('/docs/zh-cn');
+    });
+    await expect(page).toHaveURL('/docs/zh-cn');
+    expect((await replacementAborted).failure()?.errorText).toBe('net::ERR_ABORTED');
+
+    const expiredRequest = check('expired-token');
+    await changeSession('expired-token', '/home/console');
+    await expiredRequest;
+    await expect(page).toHaveURL('/login');
+    expect(await page.evaluate(() => localStorage.getItem('DATAVISOOL_USER_INFO'))).toBeNull();
 });

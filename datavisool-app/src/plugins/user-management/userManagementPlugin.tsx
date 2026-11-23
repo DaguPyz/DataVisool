@@ -12,7 +12,7 @@ const UserManagement = lazy(() => import('./UserManagement.tsx'));
 export function createUserManagementPlugin(): Plugin {
     return {
         id: 'user-management',
-        requires: ['i18n', 'navigation', 'router', 'session', 'workbench'],
+        requires: ['i18n', 'navigation', 'router', 'session'],
         provides: [],
         activate(context) {
             const services = createWorkbenchPageServices(context);

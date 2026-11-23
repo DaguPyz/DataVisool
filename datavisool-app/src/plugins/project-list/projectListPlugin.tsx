@@ -16,7 +16,7 @@ const ProjectList = lazy(() => import('./ProjectList.tsx'));
 export function createProjectListPlugin(): Plugin {
     return {
         id: 'project-list',
-        requires: ['i18n', 'navigation', 'router', 'session', 'workbench'],
+        requires: ['i18n', 'navigation', 'router', 'session'],
         provides: [],
         activate(context) {
             const {router} = context;

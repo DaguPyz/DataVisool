@@ -13,7 +13,7 @@ const DynamicScriptList = lazy(() => import('./DynamicScriptList.tsx'));
 export function createDynamicScriptPlugin(): Plugin {
     return {
         id: 'dynamic-script',
-        requires: ['i18n', 'navigation', 'router', 'session', 'workbench'],
+        requires: ['i18n', 'navigation', 'router', 'session'],
         provides: ['dynamicScripts'],
         activate(context) {
             const services = createWorkbenchPageServices(context);

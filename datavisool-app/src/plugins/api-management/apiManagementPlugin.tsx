@@ -12,7 +12,7 @@ const ApiManagement = lazy(() => import('./ApiManagement.tsx'));
 export function createApiManagementPlugin(): Plugin {
     return {
         id: 'api-management',
-        requires: ['i18n', 'navigation', 'router', 'session', 'workbench'],
+        requires: ['i18n', 'navigation', 'router', 'session'],
         provides: [],
         activate(context) {
             const services = createWorkbenchPageServices(context);

@@ -58,7 +58,7 @@ test('登录、预览和发布不加载Canvas实现，首次设计器进入只�
 
     await page.goto('/login');
     await page.evaluate(async () => {
-        const [{createAppRuntime}, {createAppPlugins}] = await Promise.all([
+        const [{createAppRuntime, mountAppRuntime}, {createAppPlugins}] = await Promise.all([
             import(/* @vite-ignore */ '/src/bootstrap/createAppRuntime.ts'),
             import(/* @vite-ignore */ '/src/bootstrap/appPlugins.ts'),
             import(/* @vite-ignore */ '/src/index.less'),
@@ -92,7 +92,7 @@ test('登录、预览和发布不加载Canvas实现，首次设计器进入只�
         };
         const application = await createAppRuntime([...createAppPlugins(), stopVetoPlugin]);
         Object.assign(window, {__canvasLazyApplication: application});
-        application.get('ui').mount(document.getElementById('root')!);
+        await mountAppRuntime(application, document.getElementById('root')!);
     });
     await expect(page.getByRole('heading', {name: '登录控制台'})).toBeVisible();
     const loginCounts = moduleRequestCounts(requests);

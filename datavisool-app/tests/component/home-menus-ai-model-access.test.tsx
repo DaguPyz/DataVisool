@@ -5,9 +5,13 @@ import {afterEach, beforeEach, describe, expect, test, vi} from "vitest";
 import type {RouteLocation} from "@datavisool/sdk/plugin/contracts/router";
 import {RoleType} from "@datavisool/sdk/plugin/contracts/session";
 import {createAiModelManagementPlugin} from "@/plugins/ai-model-management/aiModelManagementPlugin.tsx";
+import {createHomeLayoutPlugin} from "@/plugins/home-layout/homeLayoutPlugin.ts";
+import {createLayoutDispatcherPlugin} from "@/plugins/layout-dispatcher/layoutDispatcherPlugin.ts";
 import {createNavigationPlugin} from "@/plugins/navigation/navigationPlugin.tsx";
 import {createSettingsPlugin} from "@/plugins/settings/settingsPlugin.tsx";
 import {createUserManagementPlugin} from "@/plugins/user-management/userManagementPlugin.tsx";
+import {createWorkbenchSidebarPlugin} from "@/plugins/workbench-sidebar/workbenchSidebarPlugin.tsx";
+import {workbenchLayoutInterfaceVersion} from "@datavisool/sdk/plugin/contracts/workbenchLayout";
 import type {Plugin} from "@datavisool/sdk/plugin";
 import {Visloom} from "@/visloom/index.ts";
 import {createI18nPlugin} from "@/plugins/i18n/i18nPlugin.ts";
@@ -33,7 +37,7 @@ async function renderMenus(role: RoleType) {
     const services: Plugin = {
         id: "fixture-services",
         requires: [],
-        provides: ['router', 'session', 'workbench'],
+        provides: ['router', 'session'],
         activate(context) {
             context.provide('router', {
                 Link: () => null,
@@ -46,14 +50,19 @@ async function renderMenus(role: RoleType) {
             context.provide('session', {
                 getUserInfo: () => userInfo, setUserInfo() {}, removeUser() {}, logout: async () => true,
             });
-            context.provide('workbench', {registerAccountEntries: () => ({prepare() {}, dispose() {}})});
             context.onStop({withdraw() { location = undefined; }});
         },
     };
     const runtime = new Visloom();
-    await runtime.start([services, createI18nPlugin(), createNavigationPlugin(), createAiModelManagementPlugin(),
-        createUserManagementPlugin(), createSettingsPlugin()]);
+    const dispatcher = createLayoutDispatcherPlugin({scenes: {workbench: {
+        interfaceVersion: workbenchLayoutInterfaceVersion,
+        fallback: {layoutId: 'workbench.classic', pluginId: 'home-layout'},
+    }}});
+    await runtime.start([services, createI18nPlugin(), dispatcher, createHomeLayoutPlugin(),
+        createNavigationPlugin(), createWorkbenchSidebarPlugin({loginPath: '/login'}),
+        createAiModelManagementPlugin(), createUserManagementPlugin(), createSettingsPlugin()]);
     runtimes.push(runtime);
+    await runtime.get('layout').prepareStartup();
     runtime.get('i18n').setLocale('zh-CN');
     location = {key: "fixture", pathname: "/home/console", hash: "", search: "", matchedRouteIds: ["app:console"]};
     const {Navigation} = runtime.get('navigation');

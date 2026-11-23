@@ -12,7 +12,7 @@ const VideoResourceManagement = lazy(() => import('./VideoResourceManagement.tsx
 export function createVideoResourcePlugin(): Plugin {
     return {
         id: 'video-resource',
-        requires: ['i18n', 'navigation', 'router', 'session', 'workbench'],
+        requires: ['i18n', 'navigation', 'router', 'session'],
         provides: [],
         activate(context) {
             const services = createWorkbenchPageServices(context);

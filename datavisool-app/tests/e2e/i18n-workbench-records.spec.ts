@@ -79,7 +79,8 @@ test('非空数据源卡片的名称和描述保持原值，已打开删除确�
     await expect(card).toContainText(sourceDescription);
     await card.getByRole('button', {name: '删除', exact: true}).click();
 
-    const confirmation = page.locator('.datavisool-global-modal-card').last();
+    const confirmation = page.locator('.datavisool-global-modal-card');
+    await expect(confirmation).toHaveCount(1);
     await expect(confirmation).toContainText('确定删除该数据库链接吗？');
     await switchLocale(page, 'en-US');
     await expect(confirmation).toContainText('Delete this database connection?');

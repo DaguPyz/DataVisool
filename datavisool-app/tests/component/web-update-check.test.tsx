@@ -1,8 +1,8 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 import {cleanup, fireEvent, render, screen, waitFor} from '@testing-library/react';
 import {afterEach, beforeEach, describe, expect, test, vi} from 'vitest';
-import WebUpdateNotice from '@/plugins/workbench/WebUpdateNotice.tsx';
-import {useWorkbenchRequests} from '@/plugins/workbench/useWorkbenchRequests.ts';
+import WebUpdateNotice from '@/plugins/web-update/WebUpdateNotice.tsx';
+import {useScopedRequests} from '@/util/useScopedRequests.ts';
 
 const requests = vi.hoisted(() => ({get: vi.fn(), post: vi.fn()}));
 
@@ -19,7 +19,7 @@ const upgrade = {needUpgrade: true, latestVersion: '2026.10.0'};
 let controller: AbortController;
 
 function Notice({token}: {token?: string}) {
-    const beginRequest = useWorkbenchRequests(controller.signal, ready);
+    const beginRequest = useScopedRequests(controller.signal, ready);
     return <WebUpdateNotice token={token} beginRequest={beginRequest} onSessionExpiry={ignoreExpiry}/>;
 }
 
