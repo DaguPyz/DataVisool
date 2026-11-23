@@ -4,6 +4,8 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
+import {LocalizedText} from '@/i18n/LocalizedText.tsx';
+import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import './CoverConfig.less';
 import {useEffect, useRef, useState} from "react";
 import {Button, Dialog, globalMessage, Upload as DatavisoolUpload, type UploadFile} from "@datavisool/ui";
@@ -24,6 +26,7 @@ export interface CoverConfigProps {
 }
 
 export const CoverConfig = (prop: CoverConfigProps) => {
+    const uiTranslate = useDataVisoolUITranslate();
     const {onClose, canEdit, isActive, trackTask} = prop;
     const urlRef = useRef<string | null>(null);
     const imageFileRef = useRef<File | null>(null);
@@ -45,7 +48,7 @@ export const CoverConfig = (prop: CoverConfigProps) => {
     const doSave = () => {
         if (!canEdit()) return;
         if (!imageFileRef.current) {
-            globalMessage.messageApi?.warning('请先上传封面');
+            globalMessage.messageApi?.warning(<LocalizedText source={"请先上传封面"}/>);
             return;
         }
         if (saving) return;
@@ -57,13 +60,13 @@ export const CoverConfig = (prop: CoverConfigProps) => {
                 if (!mounted.current || !isActive()) return;
                 setSaving(false);
                 if (data) {
-                    globalMessage.messageApi?.info('封面生成成功！');
+                    globalMessage.messageApi?.info(<LocalizedText source={"封面生成成功！"}/>);
                     _onClose(true);
-                } else globalMessage.messageApi?.error('封面生成失败！');
+                } else globalMessage.messageApi?.error(<LocalizedText source={"封面生成失败！"}/>);
             } catch {
                 if (!mounted.current || !isActive()) return;
                 setSaving(false);
-                globalMessage.messageApi?.error('封面生成失败！');
+                globalMessage.messageApi?.error(<LocalizedText source={"封面生成失败！"}/>);
             }
         })());
     }
@@ -111,8 +114,8 @@ export const CoverConfig = (prop: CoverConfigProps) => {
     return (
         <Dialog
             title={<div className={'cover-config-title'}>
-                <span className={'cover-config-title-main'}>{'封面设置'}</span>
-                <span className={'cover-config-title-sub'}>{'用于项目列表展示，建议使用横版图片'}</span>
+                <span className={'cover-config-title-main'}>{uiTranslate("封面设置")}</span>
+                <span className={'cover-config-title-sub'}>{uiTranslate("用于项目列表展示，建议使用横版图片")}</span>
             </div>}
             className={'cover-config-modal'}
             open={true}
@@ -133,28 +136,28 @@ export const CoverConfig = (prop: CoverConfigProps) => {
                     >
                         <div className={`cover-drop-zone${currentFile?.url ? ' has-file' : ''}`}>
                             {currentFile?.url ? <>
-                                <img className={'cover-preview-image'} src={currentFile.url} alt={'封面预览'}/>
+                                <img className={'cover-preview-image'} src={currentFile.url} alt={uiTranslate("封面预览")}/>
                                 <span className={'cover-preview-badge'}>
                                     <UploadLaptop size={16} strokeWidth={1.75} aria-hidden="true"/>
-                                    {'点击更换'}
+                                    {uiTranslate("点击更换")}
                                 </span>
                             </> : <div className={'cover-empty-layout'}>
                                 <span className={'cover-upload-icon'} aria-hidden="true">
                                     <UploadLaptop size={24} strokeWidth={1.75}/>
                                 </span>
-                                <span className={'cover-upload-title'}>{'拖拽图片到此处'}</span>
-                                <span className={'cover-upload-btn'}>{'选择图片'}</span>
-                                <span className="upload-meta">{'支持 JPG / PNG / WebP'}</span>
+                                <span className={'cover-upload-title'}>{uiTranslate("拖拽图片到此处")}</span>
+                                <span className={'cover-upload-btn'}>{uiTranslate("选择图片")}</span>
+                                <span className="upload-meta">{uiTranslate("支持 JPG / PNG / WebP")}</span>
                             </div>}
                         </div>
                     </Dragger>
                     <div className={'cover-file-bar'} aria-live="polite">
                         <div className={'cover-file-info'}>
                             <span className={'cover-file-name'} title={currentFile?.name || undefined}>
-                                {currentFile?.name || '未选择图片'}
+                                {currentFile?.name || uiTranslate("未选择图片")}
                             </span>
                             <span className={'cover-file-meta'}>
-                                {currentFile ? '待保存为项目封面' : '建议使用 16:9 图片'}
+                                {currentFile ? uiTranslate("待保存为项目封面") : uiTranslate("建议使用 16:9 图片")}
                             </span>
                         </div>
                         {currentFile && <div className={'cover-file-actions'}>
@@ -164,13 +167,13 @@ export const CoverConfig = (prop: CoverConfigProps) => {
                                 icon={<DeleteOne size={16} strokeWidth={1.75} aria-hidden="true"/>}
                                 onClick={clearSelectedFile}
                             >
-                                {'移除'}
+                                {uiTranslate("移除")}
                             </Button>
                         </div>}
                     </div>
                 </div>
                 <div className={'cover-action-section'}>
-                    <Button type="default" onClick={() => _onClose()} className="cover-cancel-btn" disabled={saving}>{'取消'}</Button>
+                    <Button type="default" onClick={() => _onClose()} className="cover-cancel-btn" disabled={saving}>{uiTranslate("取消")}</Button>
                     <Button
                         type="primary"
                         onClick={doSave}
@@ -178,7 +181,7 @@ export const CoverConfig = (prop: CoverConfigProps) => {
                         loading={saving}
                         disabled={!currentFile}
                     >
-                        {'保存封面'}
+                        {uiTranslate("保存封面")}
                     </Button>
                 </div>
             </div>

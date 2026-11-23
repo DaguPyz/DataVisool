@@ -4,6 +4,8 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
+import {LocalizedText} from '@/i18n/LocalizedText.tsx';
+import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import React, {ForwardedRef, useEffect, useImperativeHandle, useRef, useState} from 'react';
 import "@amap/amap-jsapi-types";
 import "./AMapComponent.less";
@@ -33,6 +35,7 @@ export interface AMapComponentRef {
 }
 
 const AMapComponent = React.forwardRef((props: AMapComponentProps, ref: ForwardedRef<AMapComponentRef>) => {
+    const uiTranslate = useDataVisoolUITranslate();
     const [config, setConfig] = useState<AMapComponentProps>({...props});
     const mapContainerRef = useRef<HTMLDivElement>(null);
     const mapRef = useRef<AMap.Map>();
@@ -58,7 +61,7 @@ const AMapComponent = React.forwardRef((props: AMapComponentProps, ref: Forwarde
             if (typeof fun === 'function') {
                 mapRef.current = fun(mapContainerRef.current!, AMap, eventHandlerMap);
             } else {
-                globalMessage.messageApi?.error('自定义代码错误,请检查');
+                globalMessage.messageApi?.error(<LocalizedText source={"自定义代码错误,请检查"}/>);
             }
         })
     }, [config]);
@@ -66,7 +69,7 @@ const AMapComponent = React.forwardRef((props: AMapComponentProps, ref: Forwarde
     return (
         <div className={'a-map'} ref={mapContainerRef}>
             {(config.style?.key && config.style?.securityJsCode) ? undefined :
-                <div className={'no-key-message'} style={{display: 'flex', alignItems: 'center'}}>请配置Key和密钥</div>}
+                <div className={'no-key-message'} style={{display: 'flex', alignItems: 'center'}}>{uiTranslate("请配置Key和密钥")}</div>}
         </div>
     );
 });

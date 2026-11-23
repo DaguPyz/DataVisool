@@ -4,6 +4,7 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
+import {LocalizedText} from '@/i18n/LocalizedText.tsx';
 import React from 'react';
 import {ScreenReferenceController} from "./ScreenReferenceController.ts";
 import type {ConfigType} from '@/shared/designer/ComponentConfigProps.ts';
@@ -21,7 +22,7 @@ export const ScreenReferenceConfig: React.FC<ConfigType<ScreenReferenceControlle
     const onFieldChange = (fieldChangeData: FieldChangeData) => {
         const {dataFragment, data} = fieldChangeData;
         if (data === projectId) {
-            globalMessage?.messageApi?.error("大屏ID不能引用自身");
+            globalMessage?.messageApi?.error(<LocalizedText source={"大屏ID不能引用自身"}/>);
             return;
         }
         controller.update(dataFragment);

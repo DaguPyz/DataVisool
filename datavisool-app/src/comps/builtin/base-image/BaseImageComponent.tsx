@@ -4,7 +4,8 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
-import {Component} from 'react';
+import {Component, type ContextType} from 'react';
+import {DataVisoolUIContext} from '@datavisool/ui/basic';
 import {ComponentBaseProps} from "@datavisool/sdk/types";
 
 export interface IImageData {
@@ -88,6 +89,8 @@ const resolveImageSource = (config: BaseImageComponentProps) => {
 };
 
 class BaseImageComponent extends Component<BaseImageComponentProps, BaseImageComponentProps & { visible: boolean }> {
+    static contextType = DataVisoolUIContext;
+    declare context: ContextType<typeof DataVisoolUIContext>;
 
     constructor(props: BaseImageComponentProps) {
         super(props);
@@ -120,9 +123,9 @@ class BaseImageComponent extends Component<BaseImageComponentProps, BaseImageCom
                         justifyContent: 'center',
                         alignItems: 'center'
                     }}>
-                        <div>请配置图片链接、上传图片或绑定数据源</div>
+                        <div>{this.context.translate?.('请配置图片链接、上传图片或绑定数据源') ?? '请配置图片链接、上传图片或绑定数据源'}</div>
                     </div> :
-                    <img alt={'图片组件'} style={{opacity: style?.opacity}} width={'100%'} height={'100%'} src={src}/>}
+                    <img alt={this.context.translate?.('图片组件') ?? '图片组件'} style={{opacity: style?.opacity}} width={'100%'} height={'100%'} src={src}/>}
             </div>
         );
     }

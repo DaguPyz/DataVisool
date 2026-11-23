@@ -5,6 +5,8 @@
  */
 
 import {useWorkbenchLocale, type WorkbenchPageServices} from "@/shared/workbench/pageServices.ts";
+import {LocalizedText} from "@/i18n/LocalizedText.tsx";
+import {useDataVisoolUITranslate} from "@datavisool/ui/basic";
 import {useEffect, useRef, useState} from "react";
 import type {ChangeEvent, DragEvent, KeyboardEvent, MouseEvent} from "react";
 import {observer} from "mobx-react";
@@ -18,13 +20,18 @@ import styles from "./FontManagement.module.less";
 const fontExtensions = [".ttf", ".otf", ".woff", ".woff2", ".eot"];
 const maxUploadCount = 10;
 
+function LocalizedInput({source, ...props}: {source: string; defaultValue?: string; onChange: (value: string) => void}) {
+    const tx = useDataVisoolUITranslate();
+    return <Input {...props} placeholder={tx(source)}/>;
+}
+
 interface FontUploadItem {
     uid: string;
     name: string;
     file: File;
 }
 
-const getFontName = (record: IFont) => record.name?.trim() || "未命名字体";
+const getFontName = (record: IFont, translate: (source: string) => string) => record.name?.trim() || translate("未命名字体");
 
 const FontManagement = observer(({services}: {services: WorkbenchPageServices}) => {
     useWorkbenchLocale(services);
@@ -35,7 +42,7 @@ const FontManagement = observer(({services}: {services: WorkbenchPageServices}) 
         const fileExtension = file.name.toLowerCase().split(".").pop();
 
         if (!fontExtensions.includes(`.${fileExtension}`)) {
-            globalMessage.messageApi?.error(tx("请上传字体文件"));
+            globalMessage.messageApi?.error(<LocalizedText source="请上传字体文件"/>);
             return false;
         }
 
@@ -97,7 +104,7 @@ const FontManagement = observer(({services}: {services: WorkbenchPageServices}) 
             setUploadProgress(percent);
         }).then((res) => {
             if (!res) return;
-            globalMessage.messageApi?.success(tx("操作成功"));
+            globalMessage.messageApi?.success(<LocalizedText source="操作成功"/>);
             setFileList([]);
             fontManagementStore.setModalVisible(false);
             fontManagementStore.getList();
@@ -111,11 +118,11 @@ const FontManagement = observer(({services}: {services: WorkbenchPageServices}) 
         event.stopPropagation();
         fontManagementStore.setCurrentItem(record);
         globalModal.modalApi?.confirm({
-            title: tx("修改字体名称"),
+            title: <LocalizedText source="修改字体名称"/>,
             content: (
                 <div className={styles.editModalContent}>
-                    <Input
-                        placeholder={tx("请输入字体名称")}
+                    <LocalizedInput
+                        source="请输入字体名称"
                         defaultValue={record.name}
                         onChange={(value) => {
                             fontManagementStore.setCurrentItem({
@@ -126,8 +133,8 @@ const FontManagement = observer(({services}: {services: WorkbenchPageServices}) 
                     />
                 </div>
             ),
-            okText: tx("确定"),
-            cancelText: tx("取消"),
+            okText: <LocalizedText source="确定"/>,
+            cancelText: <LocalizedText source="取消"/>,
             onOk: () => fontManagementStore.updateItem(),
             width: 400,
         });
@@ -138,30 +145,30 @@ const FontManagement = observer(({services}: {services: WorkbenchPageServices}) 
         if (!id) return;
 
         globalModal.modalApi?.confirm({
-            title: tx("删除确认"),
-            content: tx("确定删除该字体吗？删除后无法恢复，请谨慎操作！"),
+            title: <LocalizedText source="删除确认"/>,
+            content: <LocalizedText source="确定删除该字体吗？删除后无法恢复，请谨慎操作！"/>,
             onOk: () => fontManagementStore.doBatchDelete([id]),
-            okText: tx("确定"),
-            cancelText: tx("取消"),
+            okText: <LocalizedText source="确定"/>,
+            cancelText: <LocalizedText source="取消"/>,
             width: 400,
         });
     };
 
     const handleBatchDelete = () => {
         if (selectedIds.length === 0) {
-            globalMessage.messageApi?.warning(tx("请选择要删除的字体"));
+            globalMessage.messageApi?.warning(<LocalizedText source="请选择要删除的字体"/>);
             return;
         }
 
         globalModal.modalApi?.confirm({
-            title: tx("删除确认"),
-            content: tx("确定删除选中的字体吗？删除后无法恢复，请谨慎操作！"),
+            title: <LocalizedText source="删除确认"/>,
+            content: <LocalizedText source="确定删除选中的字体吗？删除后无法恢复，请谨慎操作！"/>,
             onOk: () => {
                 fontManagementStore.doBatchDelete(selectedIds);
                 setSelectedIds([]);
             },
-            okText: tx("确定"),
-            cancelText: tx("取消"),
+            okText: <LocalizedText source="确定"/>,
+            cancelText: <LocalizedText source="取消"/>,
         });
     };
 
@@ -172,7 +179,7 @@ const FontManagement = observer(({services}: {services: WorkbenchPageServices}) 
             const availableCount = maxUploadCount - prev.length;
 
             if (availableCount <= 0) {
-                globalMessage.messageApi?.warning(tx(`最多上传 ${maxUploadCount} 个字体文件`));
+                globalMessage.messageApi?.warning(<LocalizedText source="最多上传 10 个字体文件"/>);
                 return prev;
             }
 
@@ -182,7 +189,7 @@ const FontManagement = observer(({services}: {services: WorkbenchPageServices}) 
             const acceptedFiles = validFiles.slice(0, availableCount);
 
             if (validFiles.length > acceptedFiles.length) {
-                globalMessage.messageApi?.warning(tx(`最多上传 ${maxUploadCount} 个字体文件`));
+                globalMessage.messageApi?.warning(<LocalizedText source="最多上传 10 个字体文件"/>);
             }
 
             return [
@@ -220,8 +227,8 @@ const FontManagement = observer(({services}: {services: WorkbenchPageServices}) 
                         <FontSize size={24} fill="#6e8dff" />
                     </span>
                     <div className={styles.titleText}>
-                        <h1>字体管理</h1>
-                        <p>集中管理和维护所有字体资源，保证项目中字体的统一性和可用性</p>
+                        <h1>{tx("字体管理")}</h1>
+                        <p>{tx("集中管理和维护所有字体资源，保证项目中字体的统一性和可用性")}</p>
                     </div>
                 </div>
 
@@ -229,7 +236,7 @@ const FontManagement = observer(({services}: {services: WorkbenchPageServices}) 
                     <Input
                         className={styles.searchInputField}
                         controlClassName={styles.searchInput}
-                        placeholder="搜索字体名称 / 预览内容"
+                        placeholder={tx("搜索字体名称 / 预览内容")}
                         prefix={<Search size={18} fill="#9EABC8" />}
                         onPressEnter={(event) => doSearch(event.currentTarget.value)}
                     />
@@ -239,14 +246,14 @@ const FontManagement = observer(({services}: {services: WorkbenchPageServices}) 
                         icon={<Upload size={18} />}
                         onClick={() => fontManagementStore.setModalVisible(true)}
                     >
-                        上传字体
+                        {tx("上传字体")}
                     </Button>
                     <Button
                         className={styles.batchDeleteButton}
                         icon={<Delete size={18} />}
                         onClick={handleBatchDelete}
                     >
-                        删除
+                        {tx("删除")}
                     </Button>
                 </div>
             </header>
@@ -257,14 +264,14 @@ const FontManagement = observer(({services}: {services: WorkbenchPageServices}) 
                         <div className={styles.emptyWrap}>
                             <div className={styles.emptyState}>
                                 <div className={styles.emptyIcon} aria-hidden="true">Aa</div>
-                                <div className={styles.emptyDescription}>暂无字体</div>
+                                <div className={styles.emptyDescription}>{tx("暂无字体")}</div>
                                 <Button
                                     className={styles.uploadButton}
                                     type="primary"
                                     icon={<Upload size={16} />}
                                     onClick={() => fontManagementStore.setModalVisible(true)}
                                 >
-                                    上传字体
+                                    {tx("上传字体")}
                                 </Button>
                             </div>
                         </div>
@@ -272,7 +279,7 @@ const FontManagement = observer(({services}: {services: WorkbenchPageServices}) 
                         <div className={styles.fontGrid}>
                             {records.map((record, index) => {
                                 const id = record.id;
-                                const fontName = getFontName(record);
+                                const fontName = getFontName(record, tx);
                                 const isSelected = selectedIds.includes(id || "");
                                 const toneClass = index % 2 === 0 ? styles.purpleCard : styles.blueCard;
 
@@ -293,14 +300,14 @@ const FontManagement = observer(({services}: {services: WorkbenchPageServices}) 
                                             <div className={styles.fontBadge}>Aa</div>
                                             <div className={styles.cardTitleBlock}>
                                                 <h2 title={fontName}>{fontName}</h2>
-                                                <span>已启用</span>
+                                                <span>{tx("已启用")}</span>
                                             </div>
                                         </div>
 
                                         <div className={styles.previewBox}>
-                                            <span className={styles.previewLabel}>字体预览</span>
+                                            <span className={styles.previewLabel}>{tx("字体预览")}</span>
                                             <div className={styles.previewLine} style={{fontFamily: `"${fontName}"`}}>
-                                                字体预览 <em> AaBbCc123</em>
+                                                {tx("字体预览")} <em> AaBbCc123</em>
                                             </div>
                                             <strong aria-hidden="true">Aa</strong>
                                         </div>
@@ -308,11 +315,11 @@ const FontManagement = observer(({services}: {services: WorkbenchPageServices}) 
                                         <div className={styles.cardActions}>
                                             <button type="button" onClick={(event) => editFont(event, record)}>
                                                 <Edit size={17} />
-                                                编辑
+                                                {tx("编辑")}
                                             </button>
                                             <button type="button" onClick={(event) => deleteFont(event, id)}>
                                                 <Delete size={17} />
-                                                删除
+                                                {tx("删除")}
                                             </button>
                                         </div>
                                     </article>
@@ -328,7 +335,7 @@ const FontManagement = observer(({services}: {services: WorkbenchPageServices}) 
                             total={total}
                             onChange={(page) => fontManagementStore.changeCurrentPage(page)}
                             showSizeChanger={false}
-                            showTotal={(totalCount, range) => `第 ${range[0]}-${range[1]} 条，共 ${totalCount} 条`}
+                            showTotal={(totalCount, range) => tx(`第 ${range[0]}-${range[1]} 条，共 ${totalCount} 条`)}
                             controlClassName={styles.pagination}
                         />
                     </div>
@@ -339,7 +346,7 @@ const FontManagement = observer(({services}: {services: WorkbenchPageServices}) 
 
             <Dialog
                 open={modalVisible}
-                title="上传字体"
+                title={tx("上传字体")}
                 onClose={closeUploadModal}
                 className={styles.uploadModal}
                 bodyClassName={styles.uploadModalBody}
@@ -373,7 +380,9 @@ const FontManagement = observer(({services}: {services: WorkbenchPageServices}) 
                     />
                     <Upload fill="#717FA6" size={26} />
                     <p className={styles.uploadText}>
-                        {fileList.length > 0 ? `已选择 ${fileList.length} 个字体文件` : "点击或拖拽字体文件上传"}
+                        {fileList.length > 0
+                            ? <LocalizedText source="已选择 {count} 个字体文件" values={{count: fileList.length}}/>
+                            : tx("点击或拖拽字体文件上传")}
                     </p>
                 </div>
 
@@ -387,7 +396,7 @@ const FontManagement = observer(({services}: {services: WorkbenchPageServices}) 
                                     disabled={uploading}
                                     onClick={() => setFileList((prev) => prev.filter((item) => item.uid !== file.uid))}
                                 >
-                                    删除
+                                    {tx("删除")}
                                 </button>
                             </li>
                         ))}
@@ -412,7 +421,7 @@ const FontManagement = observer(({services}: {services: WorkbenchPageServices}) 
                         loading={uploading}
                         disabled={fileList.length === 0}
                     >
-                        {uploading ? "上传中..." : "上传字体"}
+                        {uploading ? tx("上传中...") : tx("上传字体")}
                     </Button>
                     <Button
                         key="cancel"
@@ -420,7 +429,7 @@ const FontManagement = observer(({services}: {services: WorkbenchPageServices}) 
                         className={styles.modalCancelButton}
                         disabled={uploading}
                     >
-                        取消
+                        {tx("取消")}
                     </Button>
                 </div>
             </Dialog>

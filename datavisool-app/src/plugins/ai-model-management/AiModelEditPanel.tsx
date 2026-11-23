@@ -32,7 +32,8 @@ type AiModelFormValues = {
     isDefault: boolean;
 };
 
-type AiModelFormErrors = Partial<Record<keyof AiModelFormValues, string>>;
+type AiModelFieldError = string | {kind: "required"; label: string};
+type AiModelFormErrors = Partial<Record<keyof AiModelFormValues, AiModelFieldError>>;
 
 const DEFAULT_PROVIDER: AiModelProviderId = "deepseek";
 
@@ -61,7 +62,7 @@ const FieldLabel = ({children, optional, info}: {children: ReactNode; optional?:
         <span className={styles.labelDot} />
         <span>{children}</span>
         <span className={styles.labelDotTrailing} />
-        {optional ? <span className={styles.labelOptional}>{translate?.("（可选）") ?? "（可选）"}</span> : null}
+        {optional ? <span className={styles.labelOptional}>{translate?.("（可选）")}</span> : null}
         {info ? <Info size={16} className={styles.labelInfo} /> : null}
     </span>;
 };
@@ -112,13 +113,15 @@ const AiModelEditPanel = observer(({store: aiModelManagementStore, locale, trans
     const providerRef = useRef<AiModelProviderId>(DEFAULT_PROVIDER);
     const hasSavedApiKey = currentItem?.hasApiKey === true;
     const isEnUS = locale === "en-US";
-    const modalTitle = isEnUS
-        ? (currentItem?.id ? tx("编辑AI模型") : tx("新建AI模型"))
-        : (currentItem?.id ? "编辑 AI 模型" : "新建 AI 模型");
+    const modalTitle = currentItem?.id ? tx("编辑AI模型") : tx("新建AI模型");
 
-    const buildRequiredMessage = (label: string) => (
-        isEnUS ? `Please enter ${label}` : `请输入${label}`
-    );
+    const buildRequiredMessage = (label: string): AiModelFieldError => ({kind: "required", label});
+    const formatRequiredMessage = (label: string) => `${tx("请输入")}${isEnUS ? " " : ""}${tx(label)}`;
+    const renderErrorMessage = (error?: AiModelFieldError) => {
+        if (!error) return undefined;
+        if (typeof error === "string") return tx(error);
+        return formatRequiredMessage(error.label);
+    };
 
     const buildApiKeyPlaceholder = () => {
         if (clearApiKey) {
@@ -126,10 +129,10 @@ const AiModelEditPanel = observer(({store: aiModelManagementStore, locale, trans
         }
         if (hasSavedApiKey) {
             return isEnUS
-                ? `Enter a new ${tx(providerMeta.apiKeyLabel)} to replace the saved one`
-                : `如需更换请输入新的 ${tx(providerMeta.apiKeyLabel)}`;
+                ? `${tx("如需更换请输入新的")} ${tx(providerMeta.apiKeyLabel)}`
+                : `${tx("如需更换请输入新的")}${tx(providerMeta.apiKeyLabel)}`;
         }
-        return buildRequiredMessage(tx(providerMeta.apiKeyLabel));
+        return formatRequiredMessage(providerMeta.apiKeyLabel);
     };
 
     useEffect(() => {
@@ -228,25 +231,25 @@ const AiModelEditPanel = observer(({store: aiModelManagementStore, locale, trans
         const normalizedProviderMeta = getAiModelProviderMeta(normalizedProvider);
 
         if (!values.name?.trim()) {
-            nextErrors.name = tx("请输入模型名称");
+            nextErrors.name = "请输入模型名称";
         } else if (values.name.length > 100) {
-            nextErrors.name = tx("模型名称不能超过100个字符");
+            nextErrors.name = "模型名称不能超过100个字符";
         }
 
         if (!values.provider) {
-            nextErrors.provider = tx("请选择提供商");
+            nextErrors.provider = "请选择提供商";
         }
 
         if (isAiModelProviderBaseUrlRequired(normalizedProvider) && !values.baseUrl?.trim()) {
-            nextErrors.baseUrl = buildRequiredMessage(tx(normalizedProviderMeta.baseUrlLabel));
+            nextErrors.baseUrl = buildRequiredMessage(normalizedProviderMeta.baseUrlLabel);
         } else if ((values.baseUrl?.length ?? 0) > 300) {
-            nextErrors.baseUrl = tx("接入地址不能超过300个字符");
+            nextErrors.baseUrl = "接入地址不能超过300个字符";
         } else if (values.baseUrl?.trim()) {
             try {
                 const url = new URL(values.baseUrl.trim());
                 if (!['http:', 'https:'].includes(url.protocol) || !url.hostname) throw new Error("Invalid URL");
             } catch {
-                nextErrors.baseUrl = tx("请输入有效的 HTTP 或 HTTPS 接入地址");
+                nextErrors.baseUrl = "请输入有效的 HTTP 或 HTTPS 接入地址";
             }
         }
 
@@ -254,22 +257,22 @@ const AiModelEditPanel = observer(({store: aiModelManagementStore, locale, trans
             const apiKeyRequired = normalizedProviderMeta.apiKeyRequired
                 && !values.clearApiKey && (!currentItem?.id || !hasSavedApiKey);
             if (apiKeyRequired && !values.apiKey?.trim()) {
-                nextErrors.apiKey = buildRequiredMessage(tx(normalizedProviderMeta.apiKeyLabel));
+                nextErrors.apiKey = buildRequiredMessage(normalizedProviderMeta.apiKeyLabel);
             } else if ((values.apiKey?.length ?? 0) > 300) {
-                nextErrors.apiKey = tx("API Key不能超过300个字符");
+                nextErrors.apiKey = "API Key不能超过300个字符";
             }
         }
 
         if (normalizedProviderMeta.temperatureVisible !== false && (typeof values.temperature !== "number" || Number.isNaN(values.temperature))) {
-            nextErrors.temperature = buildRequiredMessage(tx(normalizedProviderMeta.temperatureLabel));
+            nextErrors.temperature = buildRequiredMessage(normalizedProviderMeta.temperatureLabel);
         }
 
         if (typeof values.maxTokens === "number" && (values.maxTokens < 1 || values.maxTokens > 200000)) {
-            nextErrors.maxTokens = tx("最大 Token 数需在 1 到 200000 之间");
+            nextErrors.maxTokens = "最大 Token 数需在 1 到 200000 之间";
         }
 
         if ((values.description?.length ?? 0) > 300) {
-            nextErrors.description = tx("描述不能超过300个字符");
+            nextErrors.description = "描述不能超过300个字符";
         }
 
         return nextErrors;
@@ -358,7 +361,7 @@ const AiModelEditPanel = observer(({store: aiModelManagementStore, locale, trans
                     <div className={styles.modalSection} data-ai-model-section>
                     <div className={styles.baseFields} data-ai-model-base-fields>
                         <div className={styles.baseFieldRow} data-ai-model-base-row>
-                            <Field label={<FieldLabel>{tx("模型名称")}</FieldLabel>} error={formErrors.name}>
+                            <Field label={<FieldLabel>{tx("模型名称")}</FieldLabel>} error={renderErrorMessage(formErrors.name)}>
                                 <Input
                                     value={formValues.name}
                                     onChange={(value) => updateField("name", value)}
@@ -368,7 +371,7 @@ const AiModelEditPanel = observer(({store: aiModelManagementStore, locale, trans
                                     maxLength={100}
                                 />
                             </Field>
-                            <Field label={<FieldLabel>{tx("提供商")}</FieldLabel>} error={formErrors.provider}>
+                            <Field label={<FieldLabel>{tx("提供商")}</FieldLabel>} error={renderErrorMessage(formErrors.provider)}>
                                 <Select
                                     value={formValues.provider}
                                     onChange={(value) => updateField("provider", normalizeSelectableProviderId(String(value)))}
@@ -387,7 +390,7 @@ const AiModelEditPanel = observer(({store: aiModelManagementStore, locale, trans
                         <Field
                             full
                             label={<FieldLabel optional={!isAiModelProviderBaseUrlRequired(providerValue)}>{tx(providerMeta.baseUrlLabel)}</FieldLabel>}
-                            error={formErrors.baseUrl}
+                            error={renderErrorMessage(formErrors.baseUrl)}
                         >
                             <Input
                                 value={formValues.baseUrl}
@@ -403,7 +406,7 @@ const AiModelEditPanel = observer(({store: aiModelManagementStore, locale, trans
                                 full
                                 className={styles.apiKeyRow}
                                 label={<FieldLabel>{tx(providerMeta.apiKeyLabel)}</FieldLabel>}
-                                error={formErrors.apiKey}
+                                error={renderErrorMessage(formErrors.apiKey)}
                                 extra={hasSavedApiKey && !clearApiKey
                                     ? tx("已保存 API Key，留空则保持原值，不会明文回显。")
                                     : undefined
@@ -448,7 +451,7 @@ const AiModelEditPanel = observer(({store: aiModelManagementStore, locale, trans
                     <div className={styles.modalSection} data-ai-model-section>
                     <div className={styles.formGrid} data-ai-model-grid>
                         {providerMeta.temperatureVisible !== false ? (
-                            <Field label={<FieldLabel info>{tx(providerMeta.temperatureLabel)}</FieldLabel>} error={formErrors.temperature}>
+                            <Field label={<FieldLabel info>{tx(providerMeta.temperatureLabel)}</FieldLabel>} error={renderErrorMessage(formErrors.temperature)}>
                                 <div className={styles.temperatureBox} data-ai-model-temperature-box>
                                     <Thermometer size={20} />
                                     <span className={styles.temperatureValue} data-ai-model-temperature-value>{Number(temperatureValue).toFixed(1)}</span>
@@ -465,7 +468,7 @@ const AiModelEditPanel = observer(({store: aiModelManagementStore, locale, trans
                         ) : null}
                         <Field
                             label={<FieldLabel optional info>{tx(providerMeta.maxTokensLabel)}</FieldLabel>}
-                            error={formErrors.maxTokens}
+                            error={renderErrorMessage(formErrors.maxTokens)}
                             extra={tx(providerMeta.maxTokensHelp ?? "")}
                         >
                             <NumberInput
@@ -483,7 +486,7 @@ const AiModelEditPanel = observer(({store: aiModelManagementStore, locale, trans
                 </div>
 
                     <div className={`${styles.modalSection} ${styles.descriptionSection}`} data-ai-model-section data-ai-model-description-section>
-                    <Field full label={<FieldLabel optional info>{tx("描述")}</FieldLabel>} error={formErrors.description}>
+                    <Field full label={<FieldLabel optional info>{tx("描述")}</FieldLabel>} error={renderErrorMessage(formErrors.description)}>
                         <TextArea
                             value={formValues.description}
                             onChange={(value) => updateField("description", value)}

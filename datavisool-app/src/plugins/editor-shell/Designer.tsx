@@ -4,6 +4,7 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
+import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import {Suspense, useEffect, useState} from 'react';
 import type {EditorProjectActions, EditorProjectFeature} from '@datavisool/sdk/plugin/contracts/editorProject';
 import {EditorProjectContext} from '@/shared/designer/EditorProjectContext.ts';
@@ -46,6 +47,7 @@ interface DesignerProps {
 }
 
 const Designer = observer(({id, createSession, projectFeature, returnHome, getCanvas, getDockPanels, getViews, getOverlays, getToolbarItems, shell, commands, dock}: DesignerProps) => {
+    const uiTranslate = useDataVisoolUITranslate();
     const {createActions} = projectFeature;
     const [project, setProject] = useState<{session: DesignerProjectSession; actions: EditorProjectActions}>();
     const [loadFailed, setLoadFailed] = useState(false);
@@ -90,15 +92,15 @@ const Designer = observer(({id, createSession, projectFeature, returnHome, getCa
         return (
             <main className="designer-load-error" role="alert">
                 <div className="designer-load-error-content">
-                    <h1>项目加载失败</h1>
-                    <p>无法打开此项目，请重试或返回首页。</p>
+                    <h1>{uiTranslate("项目加载失败")}</h1>
+                    <p>{uiTranslate("无法打开此项目，请重试或返回首页。")}</p>
                     <div className="designer-load-error-actions">
                         <button type="button" className="designer-load-error-primary"
                                 onClick={() => {
                                     setLoadFailed(false);
                                     setReloadAttempt((attempt) => attempt + 1);
-                                }}>重试</button>
-                        <button type="button" onClick={() => void returnHome()}>返回首页</button>
+                                }}>{uiTranslate("重试")}</button>
+                        <button type="button" onClick={() => void returnHome()}>{uiTranslate("返回首页")}</button>
                     </div>
                 </div>
             </main>

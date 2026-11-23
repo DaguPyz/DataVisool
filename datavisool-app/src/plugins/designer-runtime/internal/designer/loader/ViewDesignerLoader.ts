@@ -8,6 +8,8 @@ import {DesignerMode, IDesignerManager} from "@datavisool/sdk/types";
 import baseApi from "@/api/engineering/BaseApi.ts";
 import DesignerManager from "@/plugins/designer-runtime/internal/designer/manager/DesignerManager.ts";
 import {globalMessage} from "@datavisool/ui";
+import {createElement} from 'react';
+import {LocalizedText} from '@/i18n/LocalizedText.tsx';
 
 export default class ViewDesignerLoader extends DesignerLoader {
 
@@ -49,7 +51,7 @@ export default class ViewDesignerLoader extends DesignerLoader {
             }
             this.setLoaded(true);
         } else {
-            globalMessage?.messageApi?.error("项目不存在");
+            globalMessage?.messageApi?.error(createElement(LocalizedText, {source: '项目不存在'}));
         }
     }
 }

@@ -4,6 +4,7 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
+import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import React, {useEffect, useState} from "react";
 import './BPHeader.less';
 import {observer} from 'mobx-react';
@@ -11,6 +12,7 @@ import {Return, Setting} from '@icon-park/react';
 import {useEditorBlueprintSession} from '../session/EditorBlueprintSessionContext.tsx';
 
 const BPHeader: React.FC<{onClose(): void}> = observer(({onClose}) => {
+    const uiTranslate = useDataVisoolUITranslate();
     const [isNarrow, setIsNarrow] = useState(() => window.matchMedia('(max-width: 959px)').matches);
     const session = useEditorBlueprintSession();
     const manager = session;
@@ -33,14 +35,14 @@ const BPHeader: React.FC<{onClose(): void}> = observer(({onClose}) => {
     return (
         <div className={'bp-header'} data-bp-ui>
             <div className="bp-header-identity">
-                <div className={'bp-header-title'}>蓝图编辑器</div>
+                <div className={'bp-header-title'}>{uiTranslate("蓝图编辑器")}</div>
                 {pageName && <div className="bp-header-page-name" title={pageName}>{pageName}</div>}
             </div>
             <div className={'bp-header-menu'}>
                 <span className="bp-header-action">
                     <button type="button"
                             className="bp-header-config-toggle"
-                            aria-label="节点配置"
+                            aria-label={uiTranslate("节点配置")}
                             aria-describedby="bp-header-config-tooltip"
                             aria-expanded={configVisible}
                             disabled={!canOpenConfig}
@@ -50,11 +52,11 @@ const BPHeader: React.FC<{onClose(): void}> = observer(({onClose}) => {
                         <Setting size={18} aria-hidden="true"/>
                     </button>
                     <span id="bp-header-config-tooltip" className="bp-header-tooltip" role="tooltip">
-                        {canOpenConfig ? '节点配置' : '节点配置（双击节点打开）'}
+                        {canOpenConfig ? uiTranslate("节点配置") : uiTranslate("节点配置（双击节点打开）")}
                     </span>
                 </span>
                 <span className="bp-header-action">
-                    <button type="button" className="bp-header-return" aria-label="返回编辑器"
+                    <button type="button" className="bp-header-return" aria-label={uiTranslate("返回编辑器")}
                             aria-describedby="bp-header-return-tooltip" onClick={() => {
                                 onClose();
                                 manager?.setCanvasTranslate({x: 0, y: 0});
@@ -62,7 +64,7 @@ const BPHeader: React.FC<{onClose(): void}> = observer(({onClose}) => {
                             }}>
                         <Return size={18} aria-hidden="true"/>
                     </button>
-                    <span id="bp-header-return-tooltip" className="bp-header-tooltip" role="tooltip">返回编辑器</span>
+                    <span id="bp-header-return-tooltip" className="bp-header-tooltip" role="tooltip">{uiTranslate("返回编辑器")}</span>
                 </span>
             </div>
         </div>

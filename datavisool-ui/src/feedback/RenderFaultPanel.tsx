@@ -4,6 +4,7 @@
  */
 
 import type {CSSProperties, ReactNode} from "react";
+import {useDataVisoolUITranslate} from '../context/DataVisoolUIContext';
 
 export interface RenderFaultPanelProps {
     className?: string;
@@ -77,6 +78,7 @@ const detailStyle: CSSProperties = {
 };
 
 export default function RenderFaultPanel(props: RenderFaultPanelProps) {
+    const t = useDataVisoolUITranslate();
     const {
         className,
         style,
@@ -109,11 +111,11 @@ export default function RenderFaultPanel(props: RenderFaultPanelProps) {
             />
             <div style={{position: "relative", zIndex: 1, display: "flex", flexDirection: "column", alignItems: "center"}}>
                 <div style={badgeStyle}>
-                    <span style={labelStyle}>FAULT</span>
-                    <span style={messageStyle}>{message}</span>
+                    <span style={labelStyle}>{t('渲染故障')}</span>
+                    <span style={messageStyle}>{typeof message === 'string' ? t(message) : message}</span>
                 </div>
                 <div style={detailStyle}>
-                    {detail}
+                    {typeof detail === 'string' ? t(detail) : detail}
                 </div>
             </div>
         </div>

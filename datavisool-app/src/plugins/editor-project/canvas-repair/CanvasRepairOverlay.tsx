@@ -2,10 +2,10 @@
 
 import {useEffect, useRef, useState} from 'react';
 import {observer} from 'mobx-react';
+import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import type {EditorCanvasRepairService, EditorCanvasService} from '@datavisool/sdk/plugin/contracts/editorCanvas';
 import type {DesignerEditingScene} from '@datavisool/sdk/plugin/contracts/designerRuntime';
 import type {EditorOverlayProps} from '@datavisool/sdk/plugin/contracts/editorShell';
-import {tx} from '@/i18n/miniI18n.ts';
 import {useEditorScene} from '@/shared/designer/EditorWorkspaceContext.ts';
 import CanvasRepairModal from './CanvasRepairModal.tsx';
 
@@ -16,6 +16,7 @@ type RepairPreparation =
 
 export function createCanvasRepairOverlay(editorCanvas: EditorCanvasService, canEdit: () => boolean) {
     return observer(({onClose}: EditorOverlayProps) => {
+        const uiTranslate = useDataVisoolUITranslate();
         const scene = useEditorScene();
         const sceneRef = useRef(scene);
         sceneRef.current = scene;
@@ -69,15 +70,15 @@ export function createCanvasRepairOverlay(editorCanvas: EditorCanvasService, can
 
         const isPaused = !canEdit() || (state?.state === 'failed' && state.error === 'paused');
         const message = isPaused
-            ? tx('当前画布已暂停，恢复后可以重试。')
+            ? uiTranslate('当前画布已暂停，恢复后可以重试。')
             : state?.state === 'failed'
-                ? tx('画布修复暂时无法准备，请重试。')
-                : tx('正在准备画布修复…');
+                ? uiTranslate('画布修复暂时无法准备，请重试。')
+                : uiTranslate('正在准备画布修复…');
 
         return <div role={state?.state === 'failed' ? 'alert' : 'status'} aria-live="polite">
             <span>{message}</span>
-            {state?.state === 'failed' && <button type="button" onClick={() => setAttempt(value => value + 1)}>{tx('重试')}</button>}
-            <button type="button" onClick={onClose}>{tx('关闭')}</button>
+            {state?.state === 'failed' && <button type="button" onClick={() => setAttempt(value => value + 1)}>{uiTranslate('重试')}</button>}
+            <button type="button" onClick={onClose}>{uiTranslate('关闭')}</button>
         </div>;
     });
 }

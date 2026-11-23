@@ -4,6 +4,7 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
+import {LocalizedText} from '@/i18n/LocalizedText.tsx';
 import type {WebDatabaseConfig as IDatabase} from "@/types/WebDataSourceTypes.ts";
 import {type Control, FieldChangeData, globalMessage, ISelectOption, DatavisoolGUI} from "@datavisool/ui";
 import {useEffect, useRef, useState} from "react";
@@ -54,21 +55,21 @@ export function DatabaseDataConfig(props: DatabaseDataConfigProps) {
 
     const validate = () => {
         if (!dataRef.current) {
-            globalMessage.messageApi?.error('请选择数据库');
+            globalMessage.messageApi?.error(<LocalizedText source={"请选择数据库"}/>);
             return false;
         }
         const {targetDb, sql} = dataRef.current;
         if (!targetDb) {
-            globalMessage.messageApi?.error('请选择数据库');
+            globalMessage.messageApi?.error(<LocalizedText source={"请选择数据库"}/>);
             return false;
         }
         if (!sql || sql === '') {
-            globalMessage.messageApi?.error('请输入SQL语句');
+            globalMessage.messageApi?.error(<LocalizedText source={"请输入SQL语句"}/>);
             return false;
         }
         const allowSqlScript = !!dataSourceAllowSqlScriptRef.current[String(targetDb)];
         if (!allowSqlScript && !isReadonlySqlStatement(sql)) {
-            globalMessage.messageApi?.error('当前数据库数据源未开启脚本执行，仅允许 SELECT/WITH 查询语句');
+            globalMessage.messageApi?.error(<LocalizedText source={"当前数据库数据源未开启脚本执行，仅允许 SELECT/WITH 查询语句"}/>);
             return false;
         }
         return true;
@@ -94,7 +95,7 @@ export function DatabaseDataConfig(props: DatabaseDataConfigProps) {
             } else {
                 setTestRes(JSON.stringify({"msg": '请求错误'}, null, 2));
                 doTestAfter && doTestAfter(null);
-                globalMessage.messageApi?.warning('测试未通过: 请求错误');
+                globalMessage.messageApi?.warning(<LocalizedText source={"测试未通过: 请求错误"}/>);
             }
         })
     }

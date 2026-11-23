@@ -1,5 +1,6 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
+import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import {observer} from 'mobx-react';
 import './GlobalFilterConfigImpl.less';
 import {IFilterConfigType} from '@datavisool/sdk/types';
@@ -27,6 +28,7 @@ const GlobalFilterConfigImpl = observer(({onClose, canEdit}: {onClose(): void; c
 });
 
 const GlobalFilterDialog = observer(({scene, onClose, canEdit}: {scene: Pick<DesignerEditingScene, 'version' | 'readFilterConfig' | 'updateFilterConfig'>; onClose(): void; canEdit(): boolean}) => {
+    const uiTranslate = useDataVisoolUITranslate();
     const config = {...defaultGlobalFilterConfig, ...scene.readFilterConfig()};
 
     return (
@@ -45,12 +47,12 @@ const GlobalFilterDialog = observer(({scene, onClose, canEdit}: {scene: Pick<Des
                 <header className="global-filter-header">
                     <div className="global-filter-heading">
                         <div className="global-filter-title-row">
-                            <h2>全局滤镜</h2>
+                            <h2>{uiTranslate("全局滤镜")}</h2>
                             <span className={`global-filter-state ${config.enable ? 'enabled' : ''}`} role="status">
-                                {config.enable ? '已开启' : '未开启'}
+                                {config.enable ? uiTranslate("已开启") : uiTranslate("未开启")}
                             </span>
                         </div>
-                        <p>统一调整画布的模糊、亮度、对比度与色彩。</p>
+                        <p>{uiTranslate("统一调整画布的模糊、亮度、对比度与色彩。")}</p>
                     </div>
                 </header>
                 <div className="global-filter-panel">
@@ -59,14 +61,14 @@ const GlobalFilterDialog = observer(({scene, onClose, canEdit}: {scene: Pick<Des
                         config={config}
                         previewImage={globalFilterVisual}
                         onChange={next => { if (canEdit()) scene.updateFilterConfig(next); }}
-                        enableLabel="启用全局滤镜"
-                        enableDescription="开启后，参数会实时作用于当前画布。"
-                        previewCaption="效果预览"
-                        parametersTitle="滤镜参数"
+                        enableLabel={uiTranslate("启用全局滤镜")}
+                        enableDescription={uiTranslate("开启后，参数会实时作用于当前画布。")}
+                        previewCaption={uiTranslate("效果预览")}
+                        parametersTitle={uiTranslate("滤镜参数")}
                     />
                 </div>
                 <footer className="global-filter-footer">
-                    <Button type="primary" onClick={onClose} className="btn-confirm" icon={<Check theme="outline" size={16} strokeWidth={1.75} fill="currentColor"/>}>完成</Button>
+                    <Button type="primary" onClick={onClose} className="btn-confirm" icon={<Check theme="outline" size={16} strokeWidth={1.75} fill="currentColor"/>}>{uiTranslate("完成")}</Button>
                 </footer>
             </div>
         </Dialog>

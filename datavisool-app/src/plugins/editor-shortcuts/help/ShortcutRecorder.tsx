@@ -1,4 +1,5 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
+import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import {useRef, useState} from 'react';
 import {useShortcutEffect} from '../ShortcutContext.ts';
 import {
@@ -34,6 +35,7 @@ export const ShortcutRecorder = ({
     onSubmit,
     onCancel,
 }: ShortcutRecorderProps) => {
+    const uiTranslate = useDataVisoolUITranslate();
     const [message, setMessage] = useState('请按新的快捷键，Esc 取消');
     const [preview, setPreview] = useState<string[]>([]);
     const recorderRef = useRef<HTMLDivElement>(null);
@@ -164,15 +166,15 @@ export const ShortcutRecorder = ({
             className="hotkey-recorder"
             tabIndex={0}
             role="group"
-            aria-label="快捷键录入"
+            aria-label={uiTranslate("快捷键录入")}
         >
             <span className="hotkey-recorder-preview">
                 {preview.length > 0
                     ? preview.map((key) => <kbd key={key}>{key}</kbd>)
-                    : <span className="hotkey-recorder-placeholder">等待按键</span>}
+                    : <span className="hotkey-recorder-placeholder">{uiTranslate("等待按键")}</span>}
             </span>
             <span className="hotkey-recorder-message" aria-live="polite">{message}</span>
-            <button type="button" className="hotkey-action-button" onClick={onCancel}>取消</button>
+            <button type="button" className="hotkey-action-button" onClick={onCancel}>{uiTranslate("取消")}</button>
         </div>
     );
 };

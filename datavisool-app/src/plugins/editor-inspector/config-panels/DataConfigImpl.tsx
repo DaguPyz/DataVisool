@@ -1,5 +1,6 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
+import {LocalizedText} from '@/i18n/LocalizedText.tsx';
 import {useContext, useEffect, useRef} from 'react';
 import type {ConfigPanelProps} from '@datavisool/sdk/host';
 import type {AbstractDesignerController} from '@datavisool/sdk/core';
@@ -50,7 +51,7 @@ export default function DataConfigImpl(props: ConfigPanelProps) {
         controller.update({data: normalized} as any, {reRender: false});
         if (normalized.sourceType === 'static') controller.changeData(testResult ?? normalized.value);
         if (!isCurrent()) return;
-        globalMessage.messageApi?.success('配置项已保存');
+        globalMessage.messageApi?.success(<LocalizedText source={"配置项已保存"}/>);
     };
 
     return (

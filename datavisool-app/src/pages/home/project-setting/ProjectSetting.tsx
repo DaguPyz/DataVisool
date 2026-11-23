@@ -9,8 +9,10 @@ import {Tabs} from "@datavisool/ui";
 import type {TabsProps} from "@datavisool/ui";
 import {useLocation} from "react-router-dom";
 import type {DynamicScriptsService} from "@datavisool/sdk/plugin/contracts/dynamicScripts";
+import {useDataVisoolUITranslate} from "@datavisool/ui/basic";
 
 export default function ProjectSetting({ScriptList}: DynamicScriptsService) {
+    const tx = useDataVisoolUITranslate();
 
     const location = useLocation();
     const {projectId, title} = location.state;
@@ -18,14 +20,14 @@ export default function ProjectSetting({ScriptList}: DynamicScriptsService) {
     const items: TabsProps['items'] = [
         {
             key: '1',
-            label: '动态脚本',
+            label: tx('动态脚本'),
             children: <ScriptList key={projectId} title={'项目动态脚本'} projectId={projectId} variant="resource"/>,
         },
     ];
     return (
         <div className="project-setting">
             <div className="project-setting-header">
-                <div className="setting-title">项目设置 - {title}</div>
+                <div className="setting-title">{tx('项目设置')} - {title}</div>
             </div>
             <div className="project-setting-body">
                 <Tabs className="project-setting-tabs" defaultActiveKey="1" items={items}/>

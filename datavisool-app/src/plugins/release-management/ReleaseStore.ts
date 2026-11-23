@@ -7,8 +7,12 @@
 import type {WorkbenchPageServices} from "@/shared/workbench/pageServices.ts";
 import {action, makeObservable, override} from "mobx";
 import {globalMessage} from "@datavisool/ui";
+import {createElement} from "react";
+import {LocalizedText} from "@/i18n/LocalizedText.tsx";
 import {HybridCryptoUtil, type EncryptResult} from "@/util/HybridCryptoUtil.ts";
 import {BaseResourceStore, IBaseResource} from "@/shared/resources/BaseResourceStore.ts";
+
+const liveText = (source: string) => createElement(LocalizedText, {source});
 
 export interface IReleaseProjectItem extends IBaseResource {
     id?: string;
@@ -50,7 +54,7 @@ export class ReleaseStore extends BaseResourceStore<IReleaseProjectItem> {
         if (res !== null && this.isRequestContextCurrent(context)) {
             this.setModalVisible(false);
             this.getList();
-            globalMessage.messageApi?.success(this.translate("操作成功"));
+            globalMessage.messageApi?.success(liveText("操作成功"));
         }
     }
 
@@ -58,7 +62,7 @@ export class ReleaseStore extends BaseResourceStore<IReleaseProjectItem> {
         const context = this.captureRequestContext();
         this.services.post('/api/release/update', {id, state: state ? 1 : 0}).then(res => {
             if (res !== null && this.isRequestContextCurrent(context)) {
-                globalMessage.messageApi?.success(this.translate('操作成功'));
+                globalMessage.messageApi?.success(liveText('操作成功'));
             }
         })
     }

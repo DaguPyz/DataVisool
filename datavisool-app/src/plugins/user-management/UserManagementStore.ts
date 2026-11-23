@@ -7,8 +7,12 @@
 import type {WorkbenchPageServices} from "@/shared/workbench/pageServices.ts";
 import {action, makeObservable, observable, override, runInAction} from "mobx";
 import {globalMessage} from "@datavisool/ui";
+import {createElement} from "react";
+import {LocalizedText} from "@/i18n/LocalizedText.tsx";
 import {HybridCryptoUtil} from "@/util/HybridCryptoUtil.ts";
 import {BaseResourceStore, IBaseResource} from "@/shared/resources/BaseResourceStore.ts";
+
+const liveText = (source: string) => createElement(LocalizedText, {source});
 
 export interface Option {
     value: string;
@@ -70,15 +74,15 @@ export class UserManagementStore extends BaseResourceStore<IUser> {
             const created = typeof result === 'string' ? /^[1-9]\d*$/.test(result)
                 : typeof result === 'number' && Number.isSafeInteger(result) && result > 0;
             if (updating ? result !== true : !created) {
-                if (result !== null) globalMessage.messageApi?.error(this.translate(updating ? '保存失败' : '创建失败'));
+                if (result !== null) globalMessage.messageApi?.error(liveText(updating ? '保存失败' : '创建失败'));
                 return false;
             }
             this.setModalVisible(false);
             this.getList();
-            globalMessage.messageApi?.success(this.translate(updating ? '更新成功' : '创建成功'));
+            globalMessage.messageApi?.success(liveText(updating ? '更新成功' : '创建成功'));
             return true;
         } catch {
-            if (this.isRequestContextCurrent(context)) globalMessage.messageApi?.error(this.translate(updating ? '保存失败' : '创建失败'));
+            if (this.isRequestContextCurrent(context)) globalMessage.messageApi?.error(liveText(updating ? '保存失败' : '创建失败'));
             return false;
         } finally {
             runInAction(() => { this.saving = false; });
@@ -92,14 +96,14 @@ export class UserManagementStore extends BaseResourceStore<IUser> {
             const result = await this.services.post<boolean>(this.deleteApiUrl, ids);
             if (!this.isRequestContextCurrent(context)) return false;
             if (result !== true) {
-                if (result !== null) globalMessage.messageApi?.error(this.translate('删除失败'));
+                if (result !== null) globalMessage.messageApi?.error(liveText('删除失败'));
                 return false;
             }
             this.getList();
-            globalMessage.messageApi?.success(this.translate('删除成功'));
+            globalMessage.messageApi?.success(liveText('删除成功'));
             return true;
         } catch {
-            if (this.isRequestContextCurrent(context)) globalMessage.messageApi?.error(this.translate('删除失败'));
+            if (this.isRequestContextCurrent(context)) globalMessage.messageApi?.error(liveText('删除失败'));
             return false;
         }
     }

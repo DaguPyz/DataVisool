@@ -4,6 +4,7 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
+import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import {useRef} from 'react';
 import {FieldChangeData, DatavisoolGUI, type Control} from "@datavisool/ui";
 import type {ConfigType} from '@/shared/designer/ComponentConfigProps.ts';
@@ -11,6 +12,7 @@ import {AMapController} from "@/comps/map/AMapController.ts";
 
 
 export default function G2PlotCustomConfig(props: ConfigType<AMapController>) {
+    const uiTranslate = useDataVisoolUITranslate();
     const {controller} = props;
     const config = controller.getConfig()?.style;
 
@@ -36,9 +38,8 @@ export default function G2PlotCustomConfig(props: ConfigType<AMapController>) {
                 type: 'card-panel',
                 label: 'G2Plot代码',
                 tip: <p>
-                    请参考 <b><a href='https://g2plot.antv.antgroup.com/examples'
-                                 target='_blank'>G2Plot官方文档</a></b> 复制并调试代码
-                </p>,
+                    {uiTranslate("请参考")}{" "}<b><a href='https://g2plot.antv.antgroup.com/examples'
+                                 target='_blank'>{uiTranslate("G2Plot官方文档")}</a></b> {uiTranslate("复制并调试代码")}</p>,
                 config: {
                     contentStyle: {
                         padding: 0

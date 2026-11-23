@@ -7,6 +7,7 @@
 import {useEffect, useRef, useState} from 'react';
 import {globalMessage, Menu, type MenuItemType} from '@datavisool/ui';
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
+import {LocalizedText} from '@/i18n/LocalizedText.tsx';
 import type {NavigationMenuEntry, NavigationProps} from '@datavisool/sdk/plugin/contracts/navigation';
 import type {RouteLocation} from '@datavisool/sdk/plugin/contracts/router';
 import './NavigationMenu.less';
@@ -77,7 +78,7 @@ export default function NavigationMenu({entries, location, navigate, canNavigate
         } catch (error) {
             if (pending.current === request) {
                 console.error('Menu navigation failed.', error);
-                globalMessage.messageApi?.error(tx('无法打开页面'));
+                globalMessage.messageApi?.error(<LocalizedText source="无法打开页面"/>);
             }
         } finally {
             if (pending.current === request) {

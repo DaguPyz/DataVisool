@@ -54,14 +54,14 @@ export default class ComponentUtil {
         if (!container) throw new Error('create react node failed, container is null');
         const acceptsRef = acceptsComponentRef(Template);
         const binding = getLegacyI18nBinding();
-        const render = (componentProps: P, ref?: Ref<I>) => createElement(RenderErrorBoundary, {
-            onError: () => {
-                // The SDK waits for a ref callback for class and forwardRef components.
-                if (typeof ref === 'function') ref(null);
-                else if (ref) (ref as {current: I | null}).current = null;
-            },
-            children: createElement(LocalizedUiProvider, {
-                binding,
+        const render = (componentProps: P, ref?: Ref<I>) => createElement(LocalizedUiProvider, {
+            binding,
+            children: createElement(RenderErrorBoundary, {
+                onError: () => {
+                    // The SDK waits for a ref callback for class and forwardRef components.
+                    if (typeof ref === 'function') ref(null);
+                    else if (ref) (ref as {current: I | null}).current = null;
+                },
                 children: createElement(Template, {...componentProps, ...(ref ? {ref} : {})}),
             }),
         });

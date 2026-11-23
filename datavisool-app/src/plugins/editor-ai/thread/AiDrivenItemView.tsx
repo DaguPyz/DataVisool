@@ -4,7 +4,7 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
-import {tx} from "@/i18n/miniI18n.ts";
+import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import type {IAiDrivenItem} from "./AiDrivenThreadTypes.ts";
 
 interface AiDrivenItemViewProps {
@@ -35,25 +35,26 @@ const STATUS_TITLES: Record<string, string> = {
 };
 
 const AiDrivenItemView = ({item}: AiDrivenItemViewProps) => {
+    const uiTranslate = useDataVisoolUITranslate();
     return (
         <article className={`ai-driven-history-item is-${item.status}`}
                  data-item-type={item.itemType}>
             <header className="ai-driven-history-item-header">
                 <span className="ai-driven-history-item-title">
-                    {tx(ITEM_TITLES[item.itemType] ?? "未知工作项")}
+                    {uiTranslate(ITEM_TITLES[item.itemType] ?? "未知工作项")}
                 </span>
                 <span className="ai-driven-history-status" data-status={item.status}>
-                    {tx(STATUS_TITLES[item.status] ?? item.status)}
+                    {uiTranslate(STATUS_TITLES[item.status] ?? item.status)}
                 </span>
             </header>
             <div className="ai-driven-history-item-body">
-                {renderItemBody(item)}
+                {renderItemBody(item, uiTranslate)}
             </div>
         </article>
     );
 };
 
-const renderItemBody = (item: IAiDrivenItem) => {
+const renderItemBody = (item: IAiDrivenItem, uiTranslate: (source: string, values?: Record<string, string | number>) => string) => {
     const payload = item.payload;
     switch (item.itemType) {
         case "userMessage":
@@ -76,9 +77,9 @@ const renderItemBody = (item: IAiDrivenItem) => {
             ]}/>;
         case "canvasOperation":
             return <DetailBody rows={[
-                ["动作", operationKindText(payload.kind)],
-                ["执行状态", operationStatusText(payload.status)],
-                ["组件", componentCountText(payload.componentIds)],
+                ["动作", uiTranslate(operationKindText(payload.kind))],
+                ["执行状态", uiTranslate(operationStatusText(payload.status))],
+                ["组件", componentCountText(payload.componentIds, uiTranslate)],
                 ["结果版本", stringValue(payload.resultRevision)],
                 ["说明", stringValue(asRecord(payload.error)?.message)],
             ]}/>;
@@ -115,7 +116,7 @@ const renderItemBody = (item: IAiDrivenItem) => {
         default:
             return (
                 <p className="ai-driven-history-item-unknown">
-                    {tx("暂不支持展示此类型的详细内容")}
+                    {uiTranslate("暂不支持展示此类型的详细内容")}
                     <span>{item.itemType}</span>
                 </p>
             );
@@ -132,33 +133,35 @@ const MessageBody = ({
     truncated: boolean;
     meta?: string;
     attachments?: unknown[];
-}) => (
-    <>
+}) => {
+    const uiTranslate = useDataVisoolUITranslate();
+    return <>
         {meta && <div className="ai-driven-history-item-meta">{meta}</div>}
         <p className="ai-driven-history-message">
-            {text || tx("暂无文本内容")}
-            {truncated && <span className="ai-driven-history-truncated"> {tx("（内容已截断）")}</span>}
+            {text || uiTranslate("暂无文本内容")}
+            {truncated && <span className="ai-driven-history-truncated"> {uiTranslate("（内容已截断）")}</span>}
         </p>
         {attachments.length > 0 && (
-            <ul className="ai-driven-history-attachments" aria-label={tx("附件")}>
+            <ul className="ai-driven-history-attachments" aria-label={uiTranslate("附件")}>
                 {attachments.map((attachment, index) => {
                     const value = asRecord(attachment);
-                    const name = stringValue(value?.originalName) || stringValue(value?.attachmentId) || `${tx("附件")} ${index + 1}`;
+                    const name = stringValue(value?.originalName) || stringValue(value?.attachmentId) || `${uiTranslate("附件")} ${index + 1}`;
                     return <li key={`${index}-${name}`}>{name}</li>;
                 })}
             </ul>
         )}
-    </>
-);
+    </>;
+};
 
-const PlanBody = ({explanation, steps}: {explanation: string; steps: unknown[]}) => (
-    <>
+const PlanBody = ({explanation, steps}: {explanation: string; steps: unknown[]}) => {
+    const uiTranslate = useDataVisoolUITranslate();
+    return <>
         {explanation && <p className="ai-driven-history-message">{explanation}</p>}
         {steps.length > 0 ? (
             <ol className="ai-driven-history-plan">
                 {steps.map((step, index) => {
                     const value = asRecord(step);
-                    const label = stringValue(value?.step) || `${tx("步骤")} ${index + 1}`;
+                    const label = stringValue(value?.step) || `${uiTranslate("步骤")} ${index + 1}`;
                     const status = stringValue(value?.status) || "pending";
                     return (
                         <li key={`${index}-${label}`} data-status={status}>
@@ -168,19 +171,20 @@ const PlanBody = ({explanation, steps}: {explanation: string; steps: unknown[]})
                     );
                 })}
             </ol>
-        ) : !explanation ? <p className="ai-driven-history-muted">{tx("暂无计划内容")}</p> : null}
-    </>
-);
+        ) : !explanation ? <p className="ai-driven-history-muted">{uiTranslate("暂无计划内容")}</p> : null}
+    </>;
+};
 
 const DetailBody = ({rows}: {rows: Array<[string, string]>}) => {
+    const uiTranslate = useDataVisoolUITranslate();
     const visibleRows = rows.filter(([, value]) => value);
     if (visibleRows.length === 0)
-        return <p className="ai-driven-history-muted">{tx("暂无可展示的摘要")}</p>;
+        return <p className="ai-driven-history-muted">{uiTranslate("暂无可展示的摘要")}</p>;
     return (
         <dl className="ai-driven-history-details">
             {visibleRows.map(([label, value]) => (
                 <div key={label}>
-                    <dt>{tx(label)}</dt>
+                    <dt>{uiTranslate(label)}</dt>
                     <dd>{value}</dd>
                 </div>
             ))}
@@ -197,7 +201,7 @@ const stringValue = (value: unknown) => typeof value === "string" ? value : "";
 const arrayValue = (value: unknown) => Array.isArray(value) ? value : [];
 const numberText = (value: unknown) => Number.isFinite(Number(value)) ? String(Number(value)) : "";
 const durationText = (value: unknown) => Number.isFinite(Number(value)) ? `${Number(value)} ms` : "";
-const componentCountText = (value: unknown) => Array.isArray(value) ? `${value.length} 个组件` : "";
+const componentCountText = (value: unknown, uiTranslate: (source: string, values?: Record<string, string | number>) => string) => Array.isArray(value) ? uiTranslate("{count} 个组件", {count: value.length}) : "";
 const operationKindText = (value: unknown) => value === "createComponents" ? "创建组件" : value === "patchComponents" ? "修改组件" : "";
 const operationStatusText = (value: unknown) => {
     if (value === "applied") return "已真实生效";

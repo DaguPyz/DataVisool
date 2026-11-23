@@ -5,6 +5,7 @@
  */
 
 import {useWorkbenchLocale, type WorkbenchPageServices} from "@/shared/workbench/pageServices.ts";
+import {LocalizedText} from "@/i18n/LocalizedText.tsx";
 import {observer} from "mobx-react";
 import {useEffect, useMemo, useState} from "react";
 import {Button, Empty, Input, Pagination} from "@datavisool/ui";
@@ -77,14 +78,14 @@ const UserManagement = observer(({services}: {services: WorkbenchPageServices}) 
 
     const handleBatchDelete = () => {
         if (selectedIds.length === 0) {
-            globalMessage.messageApi?.warning(tx("请选择要删除的用户"));
+            globalMessage.messageApi?.warning(<LocalizedText source="请选择要删除的用户"/>);
             return;
         }
         globalModal.modalApi?.confirm({
-            title: tx("删除确认"),
-            content: tx("确定删除选中的用户吗？删除后无法恢复，请谨慎操作。"),
-            okText: tx("确定"),
-            cancelText: tx("取消"),
+            title: <LocalizedText source="删除确认"/>,
+            content: <LocalizedText source="确定删除选中的用户吗？删除后无法恢复，请谨慎操作。"/>,
+            okText: <LocalizedText source="确定"/>,
+            cancelText: <LocalizedText source="取消"/>,
             onOk: async () => {
                 if (!await userManagementStore.deleteUsers(selectedIds)) return false;
                 setSelectedIds([]);
@@ -95,10 +96,10 @@ const UserManagement = observer(({services}: {services: WorkbenchPageServices}) 
     const handleDelete = (id?: string) => {
         if (!id) return;
         globalModal.modalApi?.confirm({
-            title: tx("删除确认"),
-            content: tx("确定删除该用户吗？删除后无法恢复，请谨慎操作。"),
-            okText: tx("确定"),
-            cancelText: tx("取消"),
+            title: <LocalizedText source="删除确认"/>,
+            content: <LocalizedText source="确定删除该用户吗？删除后无法恢复，请谨慎操作。"/>,
+            okText: <LocalizedText source="确定"/>,
+            cancelText: <LocalizedText source="取消"/>,
             onOk: async () => (await userManagementStore.deleteUsers([id])) || false,
         });
     };
@@ -247,7 +248,7 @@ const UserManagement = observer(({services}: {services: WorkbenchPageServices}) 
                             pageSize={size}
                             total={total}
                             showSizeChanger={false}
-                            showTotal={(count, range) => `第 ${range[0]}-${range[1]} 条，共 ${count} 条`}
+                            showTotal={(count, range) => tx(`第 ${range[0]}-${range[1]} 条，共 ${count} 条`)}
                             controlClassName={styles.pagination}
                             onChange={(page) => {
                                 setSelectedIds([]);

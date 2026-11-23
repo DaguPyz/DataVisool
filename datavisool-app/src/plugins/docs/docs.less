@@ -55,6 +55,10 @@ html:has(.dv-docs dialog[open]) { overflow: hidden; }
 .dv-docs .dv-docs-icon, .dv-docs .dv-docs-back {
   display: inline-flex; justify-content: center; align-items: center; height: 38px; min-width: 38px; border-radius: 6px; color: var(--muted);
 }
+.dv-docs .dv-docs-locale-toggle {
+  height: 36px; padding: 0 10px; border: 1px solid var(--line); border-radius: 6px; color: var(--muted); font-size: 13px;
+  &:hover { color: var(--ink); background: var(--hover); }
+}
 .dv-docs-back { gap: 7px; padding: 0 8px; }
 .dv-docs .dv-docs-icon:hover, .dv-docs .dv-docs-back:hover, .dv-docs .dv-docs-search-trigger:hover { color: var(--ink); background: var(--hover); }
 .dv-docs-layout {

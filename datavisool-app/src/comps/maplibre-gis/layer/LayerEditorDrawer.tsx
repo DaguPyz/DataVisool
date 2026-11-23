@@ -1,4 +1,6 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
+import {LocalizedText} from '@/i18n/LocalizedText.tsx';
+import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import React, {useEffect, useMemo, useState} from 'react';
 import {globalMessage} from "@datavisool/ui";
 import {IdGenerate} from '@datavisool/sdk';
@@ -49,6 +51,7 @@ export interface LayerEditorDrawerProps {
 }
 
 const LayerEditorDrawer: React.FC<LayerEditorDrawerProps> = ({ open, layer, sources, onClose, onSave }) => {
+    const uiTranslate = useDataVisoolUITranslate();
     const [draft, setDraft] = useState<StructuredLayerConfig | null>(null);
     const [styleSearch, setStyleSearch] = useState('');
 
@@ -67,12 +70,14 @@ const LayerEditorDrawer: React.FC<LayerEditorDrawerProps> = ({ open, layer, sour
     }, [open, layer]);
 
     const currentLayer = draft ?? layer;
-    const titleText = currentLayer ? `编辑图层：${currentLayer.name}` : '编辑图层';
+    const titleText = currentLayer
+        ? uiTranslate('编辑图层：{name}', {name: currentLayer.name})
+        : uiTranslate('编辑图层');
 
     const safeSources = useMemo(() => (Array.isArray(sources) ? sources : []), [sources]);
     const sourceOptions = useMemo(() => {
-        return [{ label: '不绑定（使用图层内置数据源）', value: '' }, ...safeSources.map(s => ({ label: `${s.name}（${s.id}）`, value: s.id }))];
-    }, [safeSources]);
+        return [{ label: uiTranslate('不绑定（使用图层内置数据源）'), value: '' }, ...safeSources.map(s => ({ label: `${s.name}（${s.id}）`, value: s.id }))];
+    }, [safeSources, uiTranslate]);
 
     const selectedSource = useMemo(() => {
         if (!draft?.sourceRef)
@@ -95,12 +100,12 @@ const LayerEditorDrawer: React.FC<LayerEditorDrawerProps> = ({ open, layer, sour
         if (selectedSource?.sourceType === 'vector') {
             const sl = (baseDraft.sourceLayer ?? '').trim();
             if (!sl) {
-                globalMessage.messageApi?.error('Vector 数据源需要配置“源图层”');
+                globalMessage.messageApi?.error(<LocalizedText source={"Vector 数据源需要配置“源图层”"}/>);
                 return;
             }
         }
         if (baseDraft.type !== 'background' && (!baseDraft.sourceRef || String(baseDraft.sourceRef).trim() === '')) {
-            globalMessage.messageApi?.error('请先绑定数据源');
+            globalMessage.messageApi?.error(<LocalizedText source={"请先绑定数据源"}/>);
             return;
         }
         const compiledFilter = baseDraft.filterConfig ? compileLayerFilter(baseDraft.filterConfig) : undefined;
@@ -356,10 +361,10 @@ const LayerEditorDrawer: React.FC<LayerEditorDrawerProps> = ({ open, layer, sour
                                 onChange(next);
                             })}
                         </div>
-                        <Button danger={true} size={'small'} onClick={() => onChange(stops.filter((_, i) => i !== idx))}>删除</Button>
+                        <Button danger={true} size={'small'} onClick={() => onChange(stops.filter((_, i) => i !== idx))}>{uiTranslate("删除")}</Button>
                     </div>
                 ))}
-                <Button size={'small'} onClick={() => onChange([...stops, { input: 0, value: defaultConstValue(kind) }])}>新增断点</Button>
+                <Button size={'small'} onClick={() => onChange([...stops, { input: 0, value: defaultConstValue(kind) }])}>{uiTranslate("新增断点")}</Button>
             </div>
         );
     };
@@ -479,11 +484,12 @@ const LayerEditorDrawer: React.FC<LayerEditorDrawerProps> = ({ open, layer, sour
                             <Select
                                 value={mode}
                                 options={modeOptions}
+                                translateOptionLabels
                                 onChange={(v) => setMode(v)}
                                 size={'small'}
                                 style={{ width: 140 }}
                             />
-                            <Button size={'small'} danger={true} onClick={() => setStyleField(def.section, def.key, undefined)}>清空</Button>
+                            <Button size={'small'} danger={true} onClick={() => setStyleField(def.section, def.key, undefined)}>{uiTranslate("清空")}</Button>
                         </div>
                     </div>
 
@@ -507,7 +513,7 @@ const LayerEditorDrawer: React.FC<LayerEditorDrawerProps> = ({ open, layer, sour
                                 value={(cfg as any)?.property ?? ''}
                                 onChange={(e) => setStyleField(def.section, def.key, { mode: 'prop_get', property: e.target.value } as any)}
                                 size={'small'}
-                                placeholder={'属性名'}
+                                placeholder={uiTranslate("属性名")}
                             />
                         ) : null}
 
@@ -518,7 +524,7 @@ const LayerEditorDrawer: React.FC<LayerEditorDrawerProps> = ({ open, layer, sour
                         {mode === 'zoom_step' ? (
                             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                                 <div>
-                                    <div style={{ marginBottom: 6, color: 'var(--datavisool-color-text-tertiary)', fontSize: 12 }}>默认值</div>
+                                    <div style={{ marginBottom: 6, color: 'var(--datavisool-color-text-tertiary)', fontSize: 12 }}>{uiTranslate("默认值")}</div>
                                     {renderValueEditor(def.kind, (cfg as any)?.defaultValue ?? defaultConstValue(def.kind), (v) => setStyleField(def.section, def.key, { ...(cfg as any), mode: 'zoom_step', defaultValue: v } as any))}
                                 </div>
                                 {renderStopsEditor(def.kind, (cfg as any)?.stops ?? [], (stops) => setStyleField(def.section, def.key, { ...(cfg as any), mode: 'zoom_step', stops } as any), 'zoom')}
@@ -531,7 +537,7 @@ const LayerEditorDrawer: React.FC<LayerEditorDrawerProps> = ({ open, layer, sour
                                     value={(cfg as any)?.property ?? ''}
                                     onChange={(e) => setStyleField(def.section, def.key, { ...(cfg as any), mode: 'prop_interpolate', property: e.target.value } as any)}
                                     size={'small'}
-                                    placeholder={'属性名'}
+                                    placeholder={uiTranslate("属性名")}
                                 />
                                 {renderStopsEditor(def.kind, (cfg as any)?.stops ?? [], (stops) => setStyleField(def.section, def.key, { ...(cfg as any), mode: 'prop_interpolate', stops } as any), '值')}
                             </div>
@@ -543,7 +549,7 @@ const LayerEditorDrawer: React.FC<LayerEditorDrawerProps> = ({ open, layer, sour
                                     value={(cfg as any)?.property ?? ''}
                                     onChange={(e) => setStyleField(def.section, def.key, { ...(cfg as any), mode: 'prop_match', property: e.target.value } as any)}
                                     size={'small'}
-                                    placeholder={'属性名'}
+                                    placeholder={uiTranslate("属性名")}
                                 />
                                 <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                                     {((cfg as any)?.cases ?? []).map((it: any, idx: number) => (
@@ -559,7 +565,7 @@ const LayerEditorDrawer: React.FC<LayerEditorDrawerProps> = ({ open, layer, sour
                                                     setStyleField(def.section, def.key, { ...(cfg as any), mode: 'prop_match', cases: nextCases } as any);
                                                 }}
                                                 size={'small'}
-                                                placeholder={'属性值'}
+                                                placeholder={uiTranslate("属性值")}
                                                 style={{ width: '100%' }}
                                             />
                                             <div className={'mlgis-style-match-value'}>
@@ -572,15 +578,15 @@ const LayerEditorDrawer: React.FC<LayerEditorDrawerProps> = ({ open, layer, sour
                                             <Button danger={true} size={'small'} onClick={() => {
                                                 const nextCases = ((cfg as any).cases ?? []).filter((_: any, i: number) => i !== idx);
                                                 setStyleField(def.section, def.key, { ...(cfg as any), mode: 'prop_match', cases: nextCases } as any);
-                                            }}>删除</Button>
+                                            }}>{uiTranslate("删除")}</Button>
                                         </div>
                                     ))}
                                     <Button size={'small'} onClick={() => {
                                         const nextCases = [...(((cfg as any)?.cases ?? []) as any[]), { input: '', value: defaultConstValue(def.kind) }];
                                         setStyleField(def.section, def.key, { ...(cfg as any), mode: 'prop_match', cases: nextCases } as any);
-                                    }}>新增匹配项</Button>
+                                    }}>{uiTranslate("新增匹配项")}</Button>
                                     <div>
-                                        <div style={{ marginBottom: 6, color: 'var(--datavisool-color-text-tertiary)', fontSize: 12 }}>默认值</div>
+                                        <div style={{ marginBottom: 6, color: 'var(--datavisool-color-text-tertiary)', fontSize: 12 }}>{uiTranslate("默认值")}</div>
                                         {renderValueEditor(def.kind, (cfg as any)?.defaultValue ?? defaultConstValue(def.kind), (v) => setStyleField(def.section, def.key, { ...(cfg as any), mode: 'prop_match', defaultValue: v } as any))}
                                     </div>
                                 </div>
@@ -598,40 +604,41 @@ const LayerEditorDrawer: React.FC<LayerEditorDrawerProps> = ({ open, layer, sour
             onClose={onClose}
             size={560}
             title={<span className={'mlgis-drawer-title-text'}>{titleText}</span>}
-            extra={<Button type={'primary'} size={'small'} onClick={commit} className={'mlgis-drawer-save'}>保存</Button>}
+            extra={<Button type={'primary'} size={'small'} onClick={commit} className={'mlgis-drawer-save'}>{uiTranslate("保存")}</Button>}
             className={'mlgis-layer-drawer'}
         >
             {draft ? (
                 <div className={'mlgis-drawer-content'}>
                     <div className={'mlgis-card'}>
                         <div className={'mlgis-card-title'}>
-                            <span className={'mlgis-card-title-text'}>基础</span>
+                            <span className={'mlgis-card-title-text'}>{uiTranslate("基础")}</span>
                             <span className={'mlgis-card-title-id'} title={draft.id}>{`ID：${draft.id}`}</span>
                         </div>
-                        <div className={'mlgis-card-desc'}>设置图层名称、类型、可见性与缩放范围。</div>
+                        <div className={'mlgis-card-desc'}>{uiTranslate("设置图层名称、类型、可见性与缩放范围。")}</div>
                         <div className={'mlgis-grid'}>
                             <div className={'mlgis-grid-2'}>
-                                <Field label={'名称'} inline={true}>
+                                <Field label={uiTranslate("名称")} inline={true}>
                                     <Input value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} size={'small'} />
                                 </Field>
-                                <Field label={'可见'} inline={true}>
+                                <Field label={uiTranslate("可见")} inline={true}>
                                     <Switch checked={draft.visible !== false} size='small' style={{ width: 35 }} onChange={(v) => setDraft({ ...draft, visible: v })} />
                                 </Field>
                             </div>
-                            <Field label={'图层类型'} tip={'决定渲染方式，如点/线/面/符号/栅格等。'} inline={true}>
+                            <Field label={uiTranslate("图层类型")} tip={uiTranslate("决定渲染方式，如点/线/面/符号/栅格等。")} inline={true}>
                                 <Select
                                     value={draft.type}
                                     options={layerTypeOptions}
+                                    translateOptionLabels
                                     onChange={(v) => setDraft({ ...draft, type: v })}
                                     size={'small'}
                                     style={{ width: '100%' }}
                                 />
                             </Field>
                             <div className={'mlgis-grid-2'}>
-                                <Field label={'最小缩放'} inline={true}>
+                                <Field label={uiTranslate("最小缩放")} inline={true}>
                                     <InputNumber style={{ width: '100%' }} value={draft.minzoom} onChange={(v) => setDraft({ ...draft, minzoom: typeof v === 'number' ? v : undefined })} min={0} max={100} size={'small'} />
                                 </Field>
-                                <Field label={'最大缩放'} inline={true}>
+                                <Field label={uiTranslate("最大缩放")} inline={true}>
                                     <InputNumber style={{ width: '100%' }} value={draft.maxzoom} onChange={(v) => setDraft({ ...draft, maxzoom: typeof v === 'number' ? v : undefined })} min={0} max={100} size={'small'} />
                                 </Field>
                             </div>
@@ -639,10 +646,10 @@ const LayerEditorDrawer: React.FC<LayerEditorDrawerProps> = ({ open, layer, sour
                     </div>
 
                     <div className={'mlgis-card'}>
-                        <div className={'mlgis-card-title'}>数据源</div>
-                        <div className={'mlgis-card-desc'}>选择 Sources 面板中的数据源，并配置必要的图层字段。</div>
+                        <div className={'mlgis-card-title'}>{uiTranslate("数据源")}</div>
+                        <div className={'mlgis-card-desc'}>{uiTranslate("选择 Sources 面板中的数据源，并配置必要的图层字段。")}</div>
                         <div className={'mlgis-grid'}>
-                            <Field label={'绑定数据源'} tip={'绑定后图层将直接引用该 sourceId。'}>
+                            <Field label={uiTranslate("绑定数据源")} tip={uiTranslate("绑定后图层将直接引用该 sourceId。")}>
                                 <Select
                                     value={draft.sourceRef ?? ''}
                                     options={sourceOptions}
@@ -653,12 +660,12 @@ const LayerEditorDrawer: React.FC<LayerEditorDrawerProps> = ({ open, layer, sour
                             </Field>
 
                             {selectedSource?.sourceType === 'vector' ? (
-                                <Field label={'源图层'} tip={'Vector tiles 内部的 layer 名称。'}>
+                                <Field label={uiTranslate("源图层")} tip={uiTranslate("Vector tiles 内部的 layer 名称。")}>
                                     <Input
                                         value={draft.sourceLayer}
                                         onChange={(e) => setDraft({ ...draft, sourceLayer: e.target.value })}
                                         size={'small'}
-                                        placeholder={'例如: building / roads'}
+                                        placeholder={uiTranslate("例如: building / roads")}
                                     />
                                 </Field>
                             ) : null}
@@ -666,20 +673,20 @@ const LayerEditorDrawer: React.FC<LayerEditorDrawerProps> = ({ open, layer, sour
                     </div>
 
                     <div className={'mlgis-card'}>
-                        <div className={'mlgis-card-title'}>过滤器</div>
-                        <div className={'mlgis-card-desc'}>通过配置筛选需要渲染的要素，例如只渲染 Point 或属性满足条件的要素。</div>
+                        <div className={'mlgis-card-title'}>{uiTranslate("过滤器")}</div>
+                        <div className={'mlgis-card-desc'}>{uiTranslate("通过配置筛选需要渲染的要素，例如只渲染 Point 或属性满足条件的要素。")}</div>
                         <div className={'mlgis-grid'}>
                             <div className={'mlgis-grid-2'}>
-                                <Field label={'启用过滤器'} inline={true}>
+                                <Field label={uiTranslate("启用过滤器")} inline={true}>
                                     <Switch checked={Boolean(draft.filterConfig)} size='small' style={{ width: 35 }} onChange={(v) => setFilterEnabled(v)} />
                                 </Field>
-                                <Field label={'组合方式'} inline={true}>
+                                <Field label={uiTranslate("组合方式")} inline={true}>
                                     <Select
                                         value={draft.filterConfig?.op ?? 'all'}
                                         options={[
-                                            { label: '满足全部条件（AND）', value: 'all' },
-                                            { label: '满足任一条件（OR）', value: 'any' },
-                                            { label: '全部不满足（NOT OR）', value: 'none' },
+                                            { label: uiTranslate("满足全部条件（AND）"), value: 'all' },
+                                            { label: uiTranslate("满足任一条件（OR）"), value: 'any' },
+                                            { label: uiTranslate("全部不满足（NOT OR）"), value: 'none' },
                                         ]}
                                         onChange={(v) => {
                                             const cfg = draft.filterConfig ?? { op: 'all', items: [] };
@@ -698,10 +705,10 @@ const LayerEditorDrawer: React.FC<LayerEditorDrawerProps> = ({ open, layer, sour
                                         <Select
                                             value={c.kind}
                                             options={[
-                                                { label: '几何类型', value: 'geometry' },
-                                                { label: '属性比较', value: 'compare' },
-                                                { label: '属性存在', value: 'exists' },
-                                                { label: '属性包含', value: 'in' },
+                                                { label: uiTranslate("几何类型"), value: 'geometry' },
+                                                { label: uiTranslate("属性比较"), value: 'compare' },
+                                                { label: uiTranslate("属性存在"), value: 'exists' },
+                                                { label: uiTranslate("属性包含"), value: 'in' },
                                             ]}
                                             onChange={(v) => {
                                                 switchConditionKind(c.id, v as any);
@@ -716,9 +723,9 @@ const LayerEditorDrawer: React.FC<LayerEditorDrawerProps> = ({ open, layer, sour
                                                     <Select
                                                         value={(c as any).geometryType}
                                                         options={[
-                                                            { label: '点（Point）', value: 'Point' },
-                                                            { label: '线（LineString）', value: 'LineString' },
-                                                            { label: '面（Polygon）', value: 'Polygon' },
+                                                            { label: uiTranslate("点（Point）"), value: 'Point' },
+                                                            { label: uiTranslate("线（LineString）"), value: 'LineString' },
+                                                            { label: uiTranslate("面（Polygon）"), value: 'Polygon' },
                                                         ]}
                                                         onChange={(v) => updateCondition(c.id, { geometryType: v } as any)}
                                                         size={'small'}
@@ -733,14 +740,14 @@ const LayerEditorDrawer: React.FC<LayerEditorDrawerProps> = ({ open, layer, sour
                                                             value={(c as any).key}
                                                             onChange={(e) => updateCondition(c.id, { key: e.target.value } as any)}
                                                             size={'small'}
-                                                            placeholder={'属性名'}
+                                                            placeholder={uiTranslate("属性名")}
                                                             disabled={!draft.filterConfig}
                                                         />
                                                         <Select
                                                             value={(c as any).exists ? '1' : '0'}
                                                             options={[
-                                                                { label: '存在', value: '1' },
-                                                                { label: '不存在', value: '0' },
+                                                                { label: uiTranslate("存在"), value: '1' },
+                                                                { label: uiTranslate("不存在"), value: '0' },
                                                             ]}
                                                             onChange={(v) => updateCondition(c.id, { exists: v === '1' } as any)}
                                                             size={'small'}
@@ -756,14 +763,14 @@ const LayerEditorDrawer: React.FC<LayerEditorDrawerProps> = ({ open, layer, sour
                                                             value={(c as any).key}
                                                             onChange={(e) => updateCondition(c.id, { key: e.target.value } as any)}
                                                             size={'small'}
-                                                            placeholder={'属性名'}
+                                                            placeholder={uiTranslate("属性名")}
                                                             disabled={!draft.filterConfig}
                                                         />
                                                         <Select
                                                             value={(c as any).valueType}
                                                             options={[
-                                                                { label: '字符串', value: 'string' },
-                                                                { label: '数字', value: 'number' },
+                                                                { label: uiTranslate("字符串"), value: 'string' },
+                                                                { label: uiTranslate("数字"), value: 'number' },
                                                             ]}
                                                             onChange={(v) => updateCondition(c.id, { valueType: v } as any)}
                                                             size={'small'}
@@ -773,8 +780,8 @@ const LayerEditorDrawer: React.FC<LayerEditorDrawerProps> = ({ open, layer, sour
                                                         <Select
                                                             value={(c as any).not ? '1' : '0'}
                                                             options={[
-                                                                { label: '包含', value: '0' },
-                                                                { label: '不包含', value: '1' },
+                                                                { label: uiTranslate("包含"), value: '0' },
+                                                                { label: uiTranslate("不包含"), value: '1' },
                                                             ]}
                                                             onChange={(v) => updateCondition(c.id, { not: v === '1' } as any)}
                                                             size={'small'}
@@ -795,7 +802,7 @@ const LayerEditorDrawer: React.FC<LayerEditorDrawerProps> = ({ open, layer, sour
                                                             updateCondition(c.id, { values } as any);
                                                         }}
                                                         size={'small'}
-                                                        placeholder={'值列表，用逗号分隔'}
+                                                        placeholder={uiTranslate("值列表，用逗号分隔")}
                                                         disabled={!draft.filterConfig}
                                                         style={{ marginTop: 8 }}
                                                     />
@@ -809,7 +816,7 @@ const LayerEditorDrawer: React.FC<LayerEditorDrawerProps> = ({ open, layer, sour
                                                                 style={{ width: 120 }}
                                                                 onChange={(e) => updateCondition(c.id, { key: e.target.value } as any)}
                                                                 size={'small'}
-                                                                placeholder={'属性名'}
+                                                                placeholder={uiTranslate("属性名")}
                                                                 disabled={!draft.filterConfig}
                                                             />
                                                             <Select
@@ -829,9 +836,9 @@ const LayerEditorDrawer: React.FC<LayerEditorDrawerProps> = ({ open, layer, sour
                                                             <Select
                                                                 value={(c as any).valueType}
                                                                 options={[
-                                                                    { label: '字符串', value: 'string' },
-                                                                    { label: '数字', value: 'number' },
-                                                                    { label: '布尔', value: 'boolean' },
+                                                                    { label: uiTranslate("字符串"), value: 'string' },
+                                                                    { label: uiTranslate("数字"), value: 'number' },
+                                                                    { label: uiTranslate("布尔"), value: 'boolean' },
                                                                 ]}
                                                                 onChange={(v) => updateCondition(c.id, { valueType: v, value: v === 'number' ? 0 : v === 'boolean' ? false : '' } as any)}
                                                                 size={'small'}
@@ -852,8 +859,7 @@ const LayerEditorDrawer: React.FC<LayerEditorDrawerProps> = ({ open, layer, sour
                                                     onClick={() => deleteCondition(c.id)}
                                                     disabled={!draft.filterConfig}
                                                 >
-                                                    删除
-                                                </Button>
+                                                    {uiTranslate("删除")}</Button>
                                             </div>
                                         </div>
                                     </div>
@@ -861,23 +867,23 @@ const LayerEditorDrawer: React.FC<LayerEditorDrawerProps> = ({ open, layer, sour
                             </div>
 
                             <div style={{ display: 'flex', gap: 8 }}>
-                                <Button size={'small'} onClick={() => { setFilterEnabled(true); addCondition('geometry'); }} disabled={false}>+ 几何类型</Button>
-                                <Button size={'small'} onClick={() => { setFilterEnabled(true); addCondition('compare'); }} disabled={false}>+ 属性比较</Button>
-                                <Button size={'small'} onClick={() => { setFilterEnabled(true); addCondition('exists'); }} disabled={false}>+ 属性存在</Button>
-                                <Button size={'small'} onClick={() => { setFilterEnabled(true); addCondition('in'); }} disabled={false}>+ 属性包含</Button>
+                                <Button size={'small'} onClick={() => { setFilterEnabled(true); addCondition('geometry'); }} disabled={false}>{uiTranslate("+ 几何类型")}</Button>
+                                <Button size={'small'} onClick={() => { setFilterEnabled(true); addCondition('compare'); }} disabled={false}>{uiTranslate("+ 属性比较")}</Button>
+                                <Button size={'small'} onClick={() => { setFilterEnabled(true); addCondition('exists'); }} disabled={false}>{uiTranslate("+ 属性存在")}</Button>
+                                <Button size={'small'} onClick={() => { setFilterEnabled(true); addCondition('in'); }} disabled={false}>{uiTranslate("+ 属性包含")}</Button>
                             </div>
                         </div>
                     </div>
 
                     <div className={'mlgis-card'}>
-                        <div className={'mlgis-card-title'}>样式</div>
-                        <div className={'mlgis-card-desc'}>通过配置设置图层样式，支持常量/按缩放/按属性三类常用模式。</div>
+                        <div className={'mlgis-card-title'}>{uiTranslate("样式")}</div>
+                        <div className={'mlgis-card-desc'}>{uiTranslate("通过配置设置图层样式，支持常量/按缩放/按属性三类常用模式。")}</div>
                         <div className={'mlgis-grid'}>
                             <Input
                                 value={styleSearch}
                                 onChange={(e) => setStyleSearch(e.target.value)}
                                 size={'small'}
-                                placeholder={'搜索样式字段（支持中文名/字段 key）'}
+                                placeholder={uiTranslate("搜索样式字段（支持中文名/字段 key）")}
                             />
                             {(() => {
                                 const defs = layerFieldDefsByType[draft.type] ?? [];

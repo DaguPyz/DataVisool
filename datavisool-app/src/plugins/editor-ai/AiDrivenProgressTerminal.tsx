@@ -5,6 +5,7 @@
  */
 
 import {CheckSmall, Down, Info, LoadingFour, Time} from "@icon-park/react";
+import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import {useCallback, useEffect, useMemo, useRef, useState, type RefObject} from "react";
 import {observer} from "mobx-react";
 import {tx} from "@/i18n/miniI18n.ts";
@@ -32,6 +33,7 @@ import "./AiDrivenProgressTerminal.less";
 /** 渲染面向用户的 Agent 任务时间线。 */
 const AiDrivenProgressTerminal = observer(({store}: {store: AiDrivenProgressTerminalStore}) => {
     useLocaleVersion();
+    const uiTranslate = useDataVisoolUITranslate();
 
     const executionRef = useRef<HTMLElement>(null);
     const taskPanelRef = useRef<HTMLElement>(null);
@@ -40,7 +42,6 @@ const AiDrivenProgressTerminal = observer(({store}: {store: AiDrivenProgressTerm
     const animatedMessageIdsRef = useRef(new Set<string>());
     const [now, setNow] = useState(Date.now());
     const {
-        displayProgressTitle,
         canvasOperations,
         pendingInlineInteraction,
         planExplanation,
@@ -130,6 +131,13 @@ const AiDrivenProgressTerminal = observer(({store}: {store: AiDrivenProgressTerm
     const elapsedText = runStartedAt > 0
         ? formatElapsed((runResult?.endedAt ?? now) - runStartedAt)
         : "";
+    const displayProgressTitle = store.progressTitle || runResult?.message || (
+        runState === 'running'
+            ? uiTranslate('Agent 正在处理当前任务')
+            : runState === 'waiting'
+                ? uiTranslate('等待你的操作后继续')
+                : uiTranslate('当前进度：{status}', {status: uiTranslate('待开始')})
+    );
     const hasExecutionContent = visibleItems.length > 0
         || canvasOperations.length > 0
         || Boolean(pendingInlineInteraction)

@@ -6,13 +6,17 @@
 
 import {BookOpen, Headset, Peoples, Right, VideocameraOne} from "@icon-park/react";
 import styles from "./MoreInfo.module.less";
-import {type ReactNode, useState} from "react";
+import {type ReactNode, useState, useSyncExternalStore} from "react";
 import author from "@/images/support-qr-code.webp";
 import ContactAuthorModal from "@/comps/common-component/contact-author/ContactAuthorModal.tsx";
 import {globalMessage} from "@datavisool/ui";
 import {openExternalUrl} from "@/util/TauriCompatUtil.ts";
+import type {I18nBinding} from "@/i18n/i18nBinding.ts";
+import {LocalizedText} from "@/i18n/LocalizedText.tsx";
 
-export default function MoreInfo({translate}: {translate: (source: string) => string}) {
+export default function MoreInfo({i18n, subscribeLocale}: I18nBinding) {
+    useSyncExternalStore(subscribeLocale, i18n.getLocale);
+    const translate = i18n.translate;
     const [wechatQrOpen, setWechatQrOpen] = useState<boolean>(false);
     const guideUrl = (import.meta.env.VITE_USER_GUIDE_URL || '/docs').trim();
     const guideIsExternal = /^https?:\/\//i.test(guideUrl);
@@ -20,7 +24,7 @@ export default function MoreInfo({translate}: {translate: (source: string) => st
     const openInSystemBrowser = (url: string) => {
         openExternalUrl(url).catch((e: unknown) => {
             console.error('openInSystemBrowser failed', e);
-            globalMessage.error(translate('无法打开链接，请检查应用权限或系统浏览器设置'));
+            globalMessage.error(<LocalizedText source="无法打开链接，请检查应用权限或系统浏览器设置"/>);
         });
     };
 
@@ -28,31 +32,31 @@ export default function MoreInfo({translate}: {translate: (source: string) => st
 
     const listConfig = [
         {
-            content: '使用文档',
+            content: translate('使用文档'),
             icon: <BookOpen className={styles.icon}/>,
             href: guideUrl,
-            description: '查阅 DataVisool Web 操作指南',
+            description: translate('查阅 DataVisool Web 操作指南'),
             tone: styles.blue
         },
         {
-            content: '视频教程',
+            content: translate('视频教程'),
             icon: <VideocameraOne className={styles.icon}/>,
             onClick: () => openInSystemBrowser('https://www.bilibili.com/video/BV1z1421m7v2/?share_source=copy_web&vd_source=ece0559aa5b8c4f5c0d7307cb2b06aac'),
-            description: '观看详细的操作演示视频',
+            description: translate('观看详细的操作演示视频'),
             tone: styles.blue
         },
         {
-            content: '联系支持',
+            content: translate('联系支持'),
             icon: <Headset className={styles.icon}/>,
             onClick: openWechatQr,
-            description: '获取专业的技术支持服务',
+            description: translate('获取专业的技术支持服务'),
             tone: styles.purple
         },
         {
-            content: '社区交流',
+            content: translate('社区交流'),
             icon: <Peoples className={styles.icon}/>,
             onClick: openWechatQr,
-            description: '加入社区与其他用户交流',
+            description: translate('加入社区与其他用户交流'),
             tone: styles.orange
         }
     ]
@@ -61,29 +65,30 @@ export default function MoreInfo({translate}: {translate: (source: string) => st
         <div className={styles.moreInfoContainer}>
             <ContactAuthorModal open={wechatQrOpen} onClose={() => setWechatQrOpen(false)} qrImgSrc={author}/>
             <div className={styles.header}>
-                <h1 className={styles.title}>帮助信息</h1>
+                <h1 className={styles.title}>{translate('帮助信息')}</h1>
                 <p className={styles.subtitle}>
-                    获取更多关于 <span>DataVisool Web</span> 的信息和支持
+                    {translate('获取更多关于')} <span>DataVisool Web</span> {translate('的信息和支持')}
                 </p>
             </div>
 
             <div className={styles.cardGrid}>
                 {listConfig.map((item, index) => (
                     <Card key={index} className={`${styles.infoCard} ${item.tone}`} href={item.href}
-                          external={!!item.href && guideIsExternal} onClick={item.onClick} index={index} item={item}/>
+                          external={!!item.href && guideIsExternal} onClick={item.onClick} index={index} item={item} translate={translate}/>
                 ))}
             </div>
         </div>
     );
 }
 
-function Card({item, index, className, href, external, onClick}: {
+function Card({item, index, className, href, external, onClick, translate}: {
     item: {content: string; icon: ReactNode; description: string};
     index: number;
     className: string;
     href?: string;
     external: boolean;
     onClick?: () => void;
+    translate: (source: string) => string;
 }) {
     const content = <>
         <span className={styles.cardNumber}>{String(index + 1).padStart(2, '0')}</span>
@@ -94,7 +99,7 @@ function Card({item, index, className, href, external, onClick}: {
             <h3 className={styles.cardTitle}>{item.content}</h3>
             <p className={styles.cardDescription}>{item.description}</p>
             <span className={styles.actionButton}>
-                立即访问
+                {translate('立即访问')}
                 <Right className={styles.arrowIcon}/>
             </span>
         </div>

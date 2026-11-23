@@ -4,6 +4,8 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
+import {LocalizedText} from '@/i18n/LocalizedText.tsx';
+import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import React, {ForwardedRef, useEffect, useImperativeHandle, useRef, useState} from 'react';
 import canvasRender from "@/plugins/designer-runtime/internal/designer/left/layer-list/CanvasRender.ts";
 import {ComponentInfoType} from "@datavisool/sdk/types";
@@ -36,6 +38,7 @@ export interface ScreenReferenceComponentRef {
 
 const ScreenReferenceComponent = React.forwardRef((props: ScreenReferenceComponentProps,
                                                    ref: ForwardedRef<ScreenReferenceComponentRef>) => {
+    const uiTranslate = useDataVisoolUITranslate();
     const [config, setConfig] = useState<ScreenReferenceComponentProps>({...props});
     const [visible, setVisible] = useState(true);
     // eslint-disable-next-line @typescript-eslint/ban-types
@@ -96,7 +99,7 @@ const ScreenReferenceComponent = React.forwardRef((props: ScreenReferenceCompone
                 cleanupLoader();
                 console.error(error);
                 setErrorTarget({screenId, componentId});
-                globalMessage?.messageApi?.error('大屏引用失败');
+                globalMessage?.messageApi?.error(<LocalizedText source={"大屏引用失败"}/>);
             });
         }
         return () => {
@@ -108,9 +111,9 @@ const ScreenReferenceComponent = React.forwardRef((props: ScreenReferenceCompone
     if (!visible)
         return null;
     if (!screenId)
-        return <div style={{display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', color: '#b0b0b0'}}>请引用大屏</div>;
+        return <div style={{display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', color: '#b0b0b0'}}>{uiTranslate("请引用大屏")}</div>;
     if (errorTarget?.screenId === screenId && errorTarget.componentId === componentId)
-        return <div role="alert">大屏引用失败</div>;
+        return <div role="alert">{uiTranslate("大屏引用失败")}</div>;
     if (!loadedTarget || loadedTarget.screenId !== screenId || loadedTarget.componentId !== componentId)
         return <Loading/>;
 

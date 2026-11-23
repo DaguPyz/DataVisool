@@ -4,6 +4,7 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
+import {LocalizedText} from "@/i18n/LocalizedText.tsx";
 import React, {memo, useCallback, useEffect, useRef, useSyncExternalStore} from 'react';
 import {Button, globalMessage, Input, Pagination} from "@datavisool/ui";
 import type {RouterService} from "@datavisool/sdk/plugin/contracts/router";
@@ -114,7 +115,7 @@ const ProjectList = memo(({i18n, subscribeLocale, canOperate, navigate, requestO
         }, requestOptions()));
         if (!mounted.current) return;
         if (!isProjectId(id)) {
-            globalMessage.messageApi?.error(tx('创建失败'));
+            globalMessage.messageApi?.error(<LocalizedText source='创建失败'/>);
             return;
         }
         setAddDialog(false);
@@ -157,14 +158,14 @@ const ProjectList = memo(({i18n, subscribeLocale, canOperate, navigate, requestO
             const id = await trackWrite(baseApi.copyProject(cloneIdRef.current, requestOptions()));
             if (!mounted.current) return;
             if (!id) {
-                globalMessage.messageApi?.error(tx('克隆失败'));
+                globalMessage.messageApi?.error(<LocalizedText source='克隆失败'/>);
                 return;
             }
             setCloneDialog(false);
             void getProjectPageList();
-            globalMessage.messageApi?.success(tx('克隆成功'));
+            globalMessage.messageApi?.success(<LocalizedText source='克隆成功'/>);
         } catch {
-            if (mounted.current) globalMessage.messageApi?.error(tx('克隆失败'));
+            if (mounted.current) globalMessage.messageApi?.error(<LocalizedText source='克隆失败'/>);
         }
     };
 
@@ -176,13 +177,13 @@ const ProjectList = memo(({i18n, subscribeLocale, canOperate, navigate, requestO
             const deleted = await trackWrite(baseApi.deleteProject(delIdRef.current, requestOptions()));
             if (!mounted.current) return;
             if (!deleted) {
-                globalMessage.messageApi?.error(tx('删除失败'));
+                globalMessage.messageApi?.error(<LocalizedText source='删除失败'/>);
                 return;
             }
             setDelDialog(false);
             await getProjectPageList();
         } catch {
-            if (mounted.current) globalMessage.messageApi?.error(tx('删除失败'));
+            if (mounted.current) globalMessage.messageApi?.error(<LocalizedText source='删除失败'/>);
         }
     }
 
@@ -210,11 +211,11 @@ const ProjectList = memo(({i18n, subscribeLocale, canOperate, navigate, requestO
         <div className='project-list-container'>
             <div className="project-list-header">
                 <div className="project-list-title-group">
-                    <h1>项目列表</h1>
-                    <p>集中管理您的所有项目，轻松查看和快速访问</p>
+                <h1>{tx("项目列表")}</h1>
+                <p>{tx("集中管理您的所有项目，轻松查看和快速访问")}</p>
                 </div>
                 <div className="project-list-actions">
-                    <Input placeholder={'搜索项目并回车'}
+                <Input placeholder={tx('搜索项目并回车')}
                            prefix={<Search theme="outline" size={18}/>}
                            className="project-list-search-field"
                            controlClassName="project-list-search"
@@ -224,7 +225,7 @@ const ProjectList = memo(({i18n, subscribeLocale, canOperate, navigate, requestO
                     <Button type={"primary"}
                             icon={<Plus theme="outline" size={20}/>}
                             className="project-list-create-btn"
-                            onClick={toggleNewProVisible}>新建项目</Button>
+                    onClick={toggleNewProVisible}>{tx("新建项目")}</Button>
                 </div>
             </div>
             <div className="project-list-content">
@@ -241,7 +242,7 @@ const ProjectList = memo(({i18n, subscribeLocale, canOperate, navigate, requestO
                                          renameProject={renameProject} translate={tx}/>
                         )
                     }) : (
-                        <div className="project-list-empty">暂无项目</div>
+                    <div className="project-list-empty">{tx("暂无项目")}</div>
                     )}
                 </div>
                 {pageData.total > 0 && (
@@ -252,16 +253,16 @@ const ProjectList = memo(({i18n, subscribeLocale, canOperate, navigate, requestO
                             showSizeChanger={false}
                             pageSize={PROJECT_PAGE_SIZE}
                             total={pageData.total}
-                            showTotal={(total, range) => `第 ${range[0]}-${range[1]} 条，共 ${total} 条`}
+                            showTotal={(total, range) => tx(`第 ${range[0]}-${range[1]} 条，共 ${total} 条`)}
                             onChange={pageChange}
                         />
                     </div>
                 )}
             </div>
             <NewProjectDialog onOk={onOk} onCancel={onCancel} visible={addDialog}/>
-            <DelProjectDialog visible={delDialog} onOk={confirmDel} onCancel={cancelDel}/>
+            <DelProjectDialog visible={delDialog} onOk={confirmDel} onCancel={cancelDel} translate={tx}/>
             <CloneProjectDialog onOk={confirmClone} onCancel={cancelClone}
-                                visible={cloneDialog}/>
+                                visible={cloneDialog} translate={tx}/>
         </div>
     );
 })

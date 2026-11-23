@@ -5,9 +5,13 @@ import {fileURLToPath} from 'node:url';
 import GithubSlugger from 'github-slugger';
 import {remark} from 'remark';
 import remarkGfm from 'remark-gfm';
-import {createPluginDocArticles, pluginOutlineFile} from './plugin-docs.mjs';
+import {createPluginDocArticlesByLocale, pluginOutlineFile} from './plugin-docs.mjs';
 
-const root = fileURLToPath(new URL('../../docs/zh-cn/', import.meta.url));
+const roots = {
+    'zh-CN': fileURLToPath(new URL('../../docs/zh-cn/', import.meta.url)),
+    'en-US': fileURLToPath(new URL('../../docs/en-us/', import.meta.url)),
+};
+const assetRoot = roots['zh-CN'];
 const navigationFile = fileURLToPath(new URL('../src/plugins/docs/navigation.json', import.meta.url));
 const prefix = 'virtual:user-guide/';
 const parser = remark().use(remarkGfm);
@@ -21,16 +25,21 @@ function nodeText(node) {
     return (node.children || []).map(nodeText).join(inline ? '' : ' ');
 }
 
-function readArticle(meta, markdown = fs.readFileSync(path.join(root, meta.sourcePath), 'utf8')) {
+function readArticle(meta, markdown) {
     const tree = parser.parse(markdown);
     const slugger = new GithubSlugger();
     const headings = [];
     const sections = [{text: ''}];
     const images = new Set();
+    const imageAlt = new Map();
     const links = new Set();
     const definitions = new Map(tree.children.filter(n => n.type === 'definition').map(n => [n.identifier, n.url]));
     function references(node) {
         const url = node.url ?? definitions.get(node.identifier);
+        if (url && (node.type === 'image' || node.type === 'imageReference')) {
+            const key = decodeURI(url);
+            if (!imageAlt.has(key)) imageAlt.set(key, node.alt ?? '');
+        }
         if (url && !isExternal(url)) {
             if (node.type === 'image' || node.type === 'imageReference') images.add(url);
             if (node.type === 'link' || node.type === 'linkReference') links.add(url);
@@ -60,7 +69,7 @@ function readArticle(meta, markdown = fs.readFileSync(path.join(root, meta.sourc
         }
     }
     if (!title) throw new Error(meta.sourcePath + ' 缺少一级标题');
-    return {meta, markdown, title, titleLine, titleId, headings, sections, images, links};
+    return {meta, markdown, title, titleLine, titleId, headings, sections, images, imageAlt, links};
 }
 
 function targetPath(sourcePath, url) {
@@ -70,17 +79,54 @@ function targetPath(sourcePath, url) {
         : path.posix.join(path.posix.dirname(sourcePath), decoded));
 }
 
-function createGuide() {
-    const nav = JSON.parse(fs.readFileSync(navigationFile, 'utf8'));
-    const entries = nav.articles.map(meta => readArticle(meta));
-    const {articles, watchFiles} = createPluginDocArticles();
+function mapLocalizedHeadings(current, counterpart) {
+    const currentHeadings = [{id: current.titleId, level: 1}, ...current.headings];
+    const counterpartHeadings = [{id: counterpart.titleId, level: 1}, ...counterpart.headings];
+    const aliases = {};
+    for (let index = 0; index < Math.min(currentHeadings.length, counterpartHeadings.length); index += 1) {
+        if (currentHeadings[index].level === counterpartHeadings[index].level) {
+            aliases[counterpartHeadings[index].id] = currentHeadings[index].id;
+        }
+    }
+    current.localizedHeadingAliases = aliases;
+}
+
+function readGuideArticles(locale, nav, pluginArticles) {
+    const root = roots[locale];
+    const entries = [];
+    for (const meta of nav.articles) {
+        const source = path.join(root, meta.sourcePath);
+        if (!fs.statSync(source, {throwIfNoEntry: false})?.isFile()) continue;
+        const article = readArticle(meta, fs.readFileSync(source, 'utf8'));
+        article.meta = {...meta, title: locale === 'zh-CN' ? meta.title : article.title, translationAvailable: true};
+        entries.push(article);
+    }
     const startChapter = entries.findIndex(article => article.meta.id === 'start');
     entries.splice(startChapter < 0 ? entries.length : startChapter, 0,
-        ...articles.map(({meta, markdown}) => readArticle(meta, markdown)));
+        ...pluginArticles.map(({meta, markdown}) => readArticle(meta, markdown)));
+    return entries;
+}
+
+function createGuide(locale, nav, entries, counterparts, {articles, watchFiles}) {
+    const root = roots[locale];
+    const counterpartById = new Map(counterparts.map(article => [article.meta.id, article]));
+    for (const article of entries) {
+        const counterpart = counterpartById.get(article.meta.id);
+        if (counterpart) mapLocalizedHeadings(article, counterpart);
+    }
+    const availableById = new Map(entries.map(article => [article.meta.id, article]));
+    const sourceArticles = nav.articles.map(meta => availableById.get(meta.id)?.meta ?? {...meta, translationAvailable: false});
+    const pluginEntries = articles.map(({meta}) => ({...meta, translationAvailable: true}));
+    const startIndex = sourceArticles.findIndex(article => article.id === 'start');
+    sourceArticles.splice(startIndex < 0 ? sourceArticles.length : startIndex, 0, ...pluginEntries);
+    const allMetadata = [...nav.articles, ...pluginEntries];
     const byId = new Map(entries.map(a => [a.meta.id, a]));
+    const byMetadataSource = new Map(allMetadata.map(meta => [meta.sourcePath, meta]));
+    const byMetadataRoute = new Map(allMetadata.map(meta => [meta.path, meta]));
+    const indexMetadata = allMetadata.find(meta => meta.id === 'index');
+    if (indexMetadata) byMetadataRoute.set('/docs', indexMetadata);
     const bySource = new Map(entries.map(a => [a.meta.sourcePath, a]));
     const byRoute = new Map(entries.map(a => [a.meta.path, a]));
-    byRoute.set('/docs', byId.get('index'));
     if (byId.size !== entries.length || bySource.size !== entries.length) throw new Error('文档目录包含重复的页面');
     const modules = new Map();
     for (const article of entries) {
@@ -88,8 +134,11 @@ function createGuide() {
         const imports = [];
         const images = [];
         for (const url of article.images) {
-            const file = path.resolve(root, targetPath(meta.sourcePath, url));
-            if (!file.startsWith(root) || !fs.statSync(file, {throwIfNoEntry: false})?.isFile())
+            const relativeAsset = targetPath(meta.sourcePath, url);
+            const localizedFile = path.resolve(root, relativeAsset);
+            const sharedFile = path.resolve(assetRoot, relativeAsset);
+            const file = fs.statSync(localizedFile, {throwIfNoEntry: false})?.isFile() ? localizedFile : sharedFile;
+            if (!file.startsWith(assetRoot) && !file.startsWith(root) || !fs.statSync(file, {throwIfNoEntry: false})?.isFile())
                 throw new Error(meta.sourcePath + ' 引用了不存在的图片 ' + url);
             const name = 'img' + images.length;
             imports.push('import ' + name + ' from ' + quote(file + '?url&no-inline'));
@@ -99,27 +148,31 @@ function createGuide() {
         for (const url of article.links) {
             const [, pathname, query, fragment] = /^([^?#]*)(\?[^#]*)?(#.*)?$/.exec(url);
             const key = pathname ? targetPath(meta.sourcePath, pathname) : meta.sourcePath;
-            const target = byRoute.get(decodeURI(pathname)) || bySource.get(key) || bySource.get(key + '.md') || byId.get(key) ||
-                (key === '.' ? byId.get('index') : undefined);
-            if (!target) throw new Error(meta.sourcePath + ' 引用了未登记的页面 ' + url);
-            if (fragment && ![target.titleId, ...target.headings.map(h => h.id)].includes(decodeURIComponent(fragment.slice(1))))
+            const target = byRoute.get(decodeURI(pathname)) || bySource.get(key) || bySource.get(key + '.md') || byId.get(key);
+            const targetMeta = target?.meta ?? byMetadataRoute.get(decodeURI(pathname)) ?? byMetadataSource.get(key)
+                ?? byMetadataSource.get(key + '.md') ?? allMetadata.find(item => item.id === key)
+                ?? (key === '.' ? allMetadata.find(item => item.id === 'index') : undefined);
+            if (!targetMeta) throw new Error(meta.sourcePath + ' 引用了未登记的页面 ' + url);
+            if (target && fragment && ![target.titleId, ...target.headings.map(h => h.id)].includes(decodeURIComponent(fragment.slice(1))))
                 throw new Error(meta.sourcePath + ' 引用了不存在的章节 ' + url);
-            links[decodeURI(url)] = target.meta.path + (query ?? '') + (fragment ?? '');
+            links[decodeURI(url)] = targetMeta.path + (query ?? '') + (fragment ?? '');
         }
-        const data = {...meta, title, markdown, headings, titleLine, titleId, links};
+        const data = {...meta, title, markdown, headings, titleLine, titleId, links,
+            imageAlt: Object.fromEntries(article.imageAlt),
+            localizedHeadingAliases: article.localizedHeadingAliases ?? {}};
         modules.set(meta.id, imports.join('\n') + '\nexport default {...' + quote(data) + ', images: {' + images.join(',') + '}}');
     }
     const index = entries.map(({meta, title, sections}) => ({
         id: meta.id, title, navTitle: meta.title, path: meta.path, sections,
     }));
-    return {modules, index, navigation: entries.map(article => article.meta), watchFiles};
+    return {modules, index, navigation: sourceArticles, watchFiles};
 }
 
 /** Build the article graph from published Markdown. Vite fingerprints the images each page actually uses. */
 export default function userGuidePlugin() {
-    let guide;
+    let guides;
     let pluginInputs = new Set([pluginOutlineFile]);
-    const isGuideInput = file => file === navigationFile || file.startsWith(root) || pluginInputs.has(file);
+    const isGuideInput = file => file === navigationFile || Object.values(roots).some(root => file.startsWith(root)) || pluginInputs.has(file);
 
     return {
         name: 'datavisool-user-guide',
@@ -128,15 +181,25 @@ export default function userGuidePlugin() {
         },
         load(id) {
             if (!id.startsWith('\0' + prefix)) return;
-            if (!guide) {
-                guide = createGuide();
-                pluginInputs = guide.watchFiles;
+            if (!guides) {
+                const nav = JSON.parse(fs.readFileSync(navigationFile, 'utf8'));
+                const pluginDocsByLocale = createPluginDocArticlesByLocale();
+                const chinese = readGuideArticles('zh-CN', nav, pluginDocsByLocale['zh-CN'].articles);
+                const english = readGuideArticles('en-US', nav, pluginDocsByLocale['en-US'].articles);
+                guides = {
+                    'zh-CN': createGuide('zh-CN', nav, chinese, english, pluginDocsByLocale['zh-CN']),
+                    'en-US': createGuide('en-US', nav, english, chinese, pluginDocsByLocale['en-US']),
+                };
+                pluginInputs = new Set([...guides['zh-CN'].watchFiles, ...guides['en-US'].watchFiles]);
             }
             for (const file of pluginInputs) this.addWatchFile(file);
-            const key = id.slice(prefix.length + 1);
+            const requested = id.slice(prefix.length + 1);
+            const english = requested.endsWith('-en');
+            const key = english ? requested.slice(0, -3) : requested;
+            const guide = guides[english ? 'en-US' : 'zh-CN'];
             if (key === 'catalog') {
                 const loaders = [...guide.modules.keys()].map(id =>
-                    quote(id) + ': () => import(' + quote(prefix + 'articles/' + id) + ').then(m => m.default)');
+                    quote(id) + ': () => import(' + quote(prefix + 'articles/' + id + (english ? '-en' : '')) + ').then(m => m.default)');
                 return 'export default {' + loaders.join(',\n') + '}';
             }
             if (key === 'navigation') return 'export default ' + quote(guide.navigation);
@@ -144,13 +207,13 @@ export default function userGuidePlugin() {
             if (key.startsWith('articles/')) return guide.modules.get(key.slice('articles/'.length));
         },
         watchChange(file) {
-            if (isGuideInput(file)) guide = undefined;
+            if (isGuideInput(file)) guides = undefined;
         },
         configureServer(server) {
-            server.watcher.add([root, navigationFile, pluginOutlineFile]);
+            server.watcher.add([...Object.values(roots), navigationFile, pluginOutlineFile]);
             const invalidate = (_event, file) => {
                 if (!isGuideInput(file)) return;
-                guide = undefined;
+                guides = undefined;
                 for (const mod of server.moduleGraph.idToModuleMap.values()) {
                     if (mod.id?.startsWith('\0' + prefix)) server.moduleGraph.invalidateModule(mod);
                 }

@@ -8,6 +8,8 @@ import React, {Component} from 'react';
 import './ThemeItem.less';
 import {Close} from "@icon-park/react";
 import {IThemeItem, ThemeColors} from "@datavisool/sdk/types";
+import {DataVisoolUIContext} from '@datavisool/ui/basic';
+import {getBuiltInThemeName} from '../themePresetName.ts';
 import ColorPreviewItem from "./ColorPreviewItem.tsx";
 
 
@@ -24,6 +26,8 @@ interface ThemeItemProps extends ThemeColors {
 }
 
 class ThemeItem extends Component<ThemeItemProps> {
+    static contextType = DataVisoolUIContext;
+    declare context: React.ContextType<typeof DataVisoolUIContext>;
 
     onSelected = () => {
         const {onSelected, id = '', name = '', colors} = this.props;
@@ -32,6 +36,12 @@ class ThemeItem extends Component<ThemeItemProps> {
 
     render() {
         const {colors, selected = false, itemStyle, name, id, showOperator = false, onDel} = this.props;
+        const translate = this.context.translate;
+        const selectedLabel = translate?.('已选') ?? '已选';
+        const builtInName = getBuiltInThemeName({id, name});
+        const displayName = builtInName ? translate?.(builtInName) ?? builtInName : name;
+        const deleteLabelSource = translate?.('删除主题「{name}」') ?? '删除主题「{name}」';
+        const deleteLabel = deleteLabelSource.replace('{name}', displayName || '');
         return (
             <div id={id} className={`datavisool-theme-item ${selected ? 'datavisool-theme-item-active' : ''}`} style={itemStyle}
                  role="button" tabIndex={0} aria-pressed={selected}
@@ -42,9 +52,10 @@ class ThemeItem extends Component<ThemeItemProps> {
                      }
                  }} onClick={this.onSelected}>
                 <div className={'datavisool-theme-item-header'}>
-                    <div className={'datavisool-theme-item-title'}>{name}</div>
+                    <div className={'datavisool-theme-item-title'}>{displayName}</div>
+                    {selected && <span className="datavisool-theme-item-selected-badge">{selectedLabel}</span>}
                     {showOperator && <div className={'datavisool-theme-item-operators'}>
-                        <button type="button" className={'operator-item'} aria-label={`删除主题「${name || ''}」`} onClick={(event) => {
+                        <button type="button" className={'operator-item'} aria-label={deleteLabel} onClick={(event) => {
                             event.stopPropagation();
                             onDel && onDel(id || '')
                         }}>

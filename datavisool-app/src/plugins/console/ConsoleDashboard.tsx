@@ -4,6 +4,7 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
+import {LocalizedText} from "@/i18n/LocalizedText.tsx";
 import {CountUp} from "countup.js";
 import {type ReactNode, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore} from "react";
 import {
@@ -596,7 +597,7 @@ export default function ConsoleDashboard({i18n, subscribeLocale, post, createPro
             });
             if (signal.aborted) return;
             if (!id || !String(id).trim()) {
-                globalMessage.messageApi?.error(tx("创建失败"));
+                globalMessage.messageApi?.error(<LocalizedText source="创建失败"/>);
                 return;
             }
             setProjectDialogVisible(false);
@@ -605,7 +606,7 @@ export default function ConsoleDashboard({i18n, subscribeLocale, post, createPro
         } catch (error) {
             if (!signal.aborted) {
                 console.error("ConsoleDashboard.createProject failed", error);
-                globalMessage.messageApi?.error(tx("创建失败"));
+                globalMessage.messageApi?.error(<LocalizedText source="创建失败"/>);
             }
         } finally {
             creatingProjectRef.current = false;

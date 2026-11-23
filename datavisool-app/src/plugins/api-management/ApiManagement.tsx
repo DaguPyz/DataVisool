@@ -5,6 +5,7 @@
  */
 
 import {useWorkbenchLocale, type WorkbenchPageServices} from "@/shared/workbench/pageServices.ts";
+import {LocalizedText} from "@/i18n/LocalizedText.tsx";
 import {useEffect, useState} from "react";
 import type {MouseEvent} from "react";
 import {observer} from "mobx-react";
@@ -26,7 +27,7 @@ const vehicleNamePattern = /(车|车辆|汽车|轨迹|fleet|vehicle|car)/i;
 const getMethod = (record: ICommonApi) => (record.method?.trim() || "GET").toUpperCase();
 
 const ApiManagement = observer(({services}: {services: WorkbenchPageServices}) => {
-    useWorkbenchLocale(services);
+    const locale = useWorkbenchLocale(services);
     const tx = services.i18n.translate;
     const [apiManagementStore] = useState(() => new ApiManagementStore(services));
 
@@ -72,7 +73,7 @@ const ApiManagement = observer(({services}: {services: WorkbenchPageServices}) =
         const text = value?.trim();
         if (!text || !navigator.clipboard) return;
         navigator.clipboard.writeText(text).then(() => {
-            globalMessage.messageApi?.success(tx("复制成功"));
+            globalMessage.messageApi?.success(<LocalizedText source="复制成功"/>);
         });
     };
 
@@ -86,11 +87,11 @@ const ApiManagement = observer(({services}: {services: WorkbenchPageServices}) =
         event.stopPropagation();
         if (!id) return;
         globalModal.modalApi?.confirm({
-            title: tx("复制确认"),
-            content: tx("确定复制该公共API吗？"),
+            title: <LocalizedText source="复制确认"/>,
+            content: <LocalizedText source="确定复制该公共API吗？"/>,
             onOk: () => copyItem(`/api/commonApi/copy/${id}`),
-            okText: tx("确定"),
-            cancelText: tx("取消"),
+            okText: <LocalizedText source="确定"/>,
+            cancelText: <LocalizedText source="取消"/>,
             width: 400,
         });
     };
@@ -99,26 +100,26 @@ const ApiManagement = observer(({services}: {services: WorkbenchPageServices}) =
         event.stopPropagation();
         if (!id) return;
         globalModal.modalApi?.confirm({
-            title: tx("删除确认"),
-            content: tx("确定删除该公共API吗？删除后无法恢复，请谨慎操作。"),
+            title: <LocalizedText source="删除确认"/>,
+            content: <LocalizedText source="确定删除该公共API吗？删除后无法恢复，请谨慎操作。"/>,
             onOk: () => doBatchDelete([id]),
-            okText: tx("确定"),
-            cancelText: tx("取消"),
+            okText: <LocalizedText source="确定"/>,
+            cancelText: <LocalizedText source="取消"/>,
             width: 400,
         });
     };
 
     const handleBatchDelete = () => {
         if (selectedIds.length === 0) {
-            globalMessage.messageApi?.warning(tx("请选择要删除的公共API"));
+            globalMessage.messageApi?.warning(<LocalizedText source="请选择要删除的公共API"/>);
             return;
         }
 
         globalModal.modalApi?.confirm({
-            title: tx("删除确认"),
-            content: tx("确定删除选中的公共API吗？删除后无法恢复，请谨慎操作。"),
-            okText: tx("确定"),
-            cancelText: tx("取消"),
+            title: <LocalizedText source="删除确认"/>,
+            content: <LocalizedText source="确定删除选中的公共API吗？删除后无法恢复，请谨慎操作。"/>,
+            okText: <LocalizedText source="确定"/>,
+            cancelText: <LocalizedText source="取消"/>,
             onOk: () => {
                 doBatchDelete(selectedIds);
                 setSelectedIds([]);
@@ -134,8 +135,8 @@ const ApiManagement = observer(({services}: {services: WorkbenchPageServices}) =
                         <Api size={40} fill="#ffffff" />
                     </span>
                     <div className={styles.titleText}>
-                        <h1>API管理</h1>
-                        <p>集中管理所有公共API，保障服务的可用性与安全性</p>
+                <h1>{tx("API管理")}</h1>
+                <p>{tx("集中管理所有公共API，保障服务的可用性与安全性")}</p>
                     </div>
                 </div>
 
@@ -143,7 +144,7 @@ const ApiManagement = observer(({services}: {services: WorkbenchPageServices}) =
                     <Input
                         className={styles.searchInputField}
                         controlClassName={styles.searchInput}
-                        placeholder="搜索公共API"
+                        placeholder={tx("搜索公共API")}
                         prefix={<Search size={20} fill="#9EABC8" />}
                         onPressEnter={(event) => doSearch(event.currentTarget.value)}
                     />
@@ -153,14 +154,14 @@ const ApiManagement = observer(({services}: {services: WorkbenchPageServices}) =
                         icon={<Plus size={19} />}
                         onClick={() => setModalVisible(true)}
                     >
-                        新建API
+                        {tx("新建API")}
                     </Button>
                     <Button
                         className={styles.batchDeleteButton}
                         icon={<Delete size={19} />}
                         onClick={handleBatchDelete}
                     >
-                        删除
+                        {tx("删除")}
                     </Button>
                 </div>
             </header>
@@ -171,14 +172,14 @@ const ApiManagement = observer(({services}: {services: WorkbenchPageServices}) =
                         <div className={styles.emptyWrap}>
                             <div className={styles.emptyState}>
                                 <div className={styles.emptyIcon} aria-hidden="true">API</div>
-                                <div className={styles.emptyDescription}>暂无公共API</div>
+                        <div className={styles.emptyDescription}>{tx("暂无公共API")}</div>
                                 <Button
                                     className={styles.createButton}
                                     type="primary"
                                     icon={<Plus size={16} />}
                                     onClick={() => setModalVisible(true)}
                                 >
-                                    新建API
+                            {tx("新建API")}
                                 </Button>
                             </div>
                         </div>
@@ -206,7 +207,7 @@ const ApiManagement = observer(({services}: {services: WorkbenchPageServices}) =
                                             </div>
                                             <span className={styles.publishStatus}>
                                                 <i />
-                                                已发布
+                                                {tx("已发布")}
                                             </span>
                                         </div>
 
@@ -214,11 +215,11 @@ const ApiManagement = observer(({services}: {services: WorkbenchPageServices}) =
 
                                         <div className={styles.urlRow}>
                                             <LinkOne size={20} className={styles.urlIcon} />
-                                            <span title={record.url || ""}>{record.url || "未配置URL"}</span>
+                            <span title={record.url || ""}>{record.url || tx("未配置URL")}</span>
                                             <button
                                                 type="button"
                                                 className={styles.copyUrlButton}
-                                                aria-label="复制URL"
+                                    aria-label={tx("复制URL")}
                                                 onClick={(event) => copyUrl(event, record.url)}
                                             >
                                                 <Copy size={21} />
@@ -230,15 +231,15 @@ const ApiManagement = observer(({services}: {services: WorkbenchPageServices}) =
                                         <div className={styles.cardActions}>
                                             <button type="button" onClick={(event) => editApi(event, id)}>
                                                 <Edit size={19} />
-                                                编辑
+                                        {tx("编辑")}
                                             </button>
                                             <button type="button" onClick={(event) => duplicateApi(event, id)}>
                                                 <Copy size={19} />
-                                                复制
+                                        {tx("复制")}
                                             </button>
                                             <button type="button" onClick={(event) => deleteApi(event, id)}>
                                                 <Delete size={19} />
-                                                删除
+                                        {tx("删除")}
                                             </button>
                                         </div>
                                     </article>
@@ -254,7 +255,7 @@ const ApiManagement = observer(({services}: {services: WorkbenchPageServices}) =
                             total={total}
                             onChange={(page) => apiManagementStore.changeCurrentPage(page)}
                             showSizeChanger={false}
-                            showTotal={(totalCount, range) => `第 ${range[0]}-${range[1]} 条，共 ${totalCount} 条`}
+                            showTotal={(totalCount, range) => tx(`第 ${range[0]}-${range[1]} 条，共 ${totalCount} 条`)}
                             controlClassName={styles.pagination}
                         />
                     </div>
@@ -265,7 +266,7 @@ const ApiManagement = observer(({services}: {services: WorkbenchPageServices}) =
                 </section>
             </main>
 
-            <ApiEditPanel store={apiManagementStore} translate={tx}/>
+            <ApiEditPanel store={apiManagementStore} translate={tx} locale={locale}/>
         </div>
     );
 });

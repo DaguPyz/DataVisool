@@ -7,7 +7,7 @@
 import {Check, Close} from "@icon-park/react";
 import {Button, TextArea} from "@datavisool/ui";
 import {useState} from "react";
-import {tx} from "@/i18n/miniI18n.ts";
+import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import type {
     IAiDrivenInlineInteraction,
     IAiDrivenInlineInteractionCompletion,
@@ -29,6 +29,7 @@ const AiDrivenInlineInteraction = ({interaction, onComplete}: AiDrivenInlineInte
 const UserInputInteraction = ({interaction, onComplete}: AiDrivenInlineInteractionProps & {
     interaction: Extract<IAiDrivenInlineInteraction, {kind: "userInput"}>;
 }) => {
+    const uiTranslate = useDataVisoolUITranslate();
     const [answers, setAnswers] = useState<Record<string, string>>({});
     const [otherIds, setOtherIds] = useState<Record<string, boolean>>({});
     const update = (id: string, value: string, other: boolean) => {
@@ -37,7 +38,7 @@ const UserInputInteraction = ({interaction, onComplete}: AiDrivenInlineInteracti
     };
     const complete = interaction.questions.every((question) => Boolean(answers[question.id]?.trim()));
     return (
-        <section className="ai-driven-inline-interaction" aria-label={tx(interaction.title)}>
+        <section className="ai-driven-inline-interaction" aria-label={interaction.title}>
             <InteractionHeading title={interaction.title} message=""/>
             {interaction.questions.map((question) => (
                 <fieldset key={question.id} className="ai-driven-inline-question">
@@ -55,10 +56,10 @@ const UserInputInteraction = ({interaction, onComplete}: AiDrivenInlineInteracti
                             <input type="radio" name={`${interaction.id}-${question.id}`}
                                    checked={Boolean(otherIds[question.id])}
                                    onChange={() => update(question.id, "", true)}/>
-                            <span><strong>{tx("其他")}</strong></span>
+                            <span><strong>{uiTranslate("其他")}</strong></span>
                         </label>
                         {otherIds[question.id] && <TextArea rows={2} autoFocus value={answers[question.id] ?? ""}
-                            placeholder={tx("请输入自定义答案")} onChange={(value) => update(question.id, value.trim(), true)}/>}
+                            placeholder={uiTranslate("请输入自定义答案")} onChange={(value) => update(question.id, value.trim(), true)}/>}
                     </div>
                 </fieldset>
             ))}
@@ -68,19 +69,20 @@ const UserInputInteraction = ({interaction, onComplete}: AiDrivenInlineInteracti
                                     data: {answers: Object.fromEntries(Object.entries(answers).map(([id, value]) => [id, {answers: [value]}]))},
                                 })}
                                 submitDisabled={!complete}
-                                submitText={tx("提交选择")}/>
+                                submitText={uiTranslate("提交选择")}/>
         </section>
     );
 };
 
 const PreviewInteraction = ({interaction, onComplete}: AiDrivenInlineInteractionProps & {
     interaction: Extract<IAiDrivenInlineInteraction, {kind: "preview"}>;
-}) => (
-    <section className="ai-driven-inline-interaction" aria-label={tx(interaction.title)}>
+}) => {
+    const uiTranslate = useDataVisoolUITranslate();
+    return <section className="ai-driven-inline-interaction" aria-label={interaction.title}>
         <InteractionHeading title={interaction.title} message={interaction.message}/>
         <div className="ai-driven-inline-preview-summary">
-            <span>{tx("临时预览")}</span>
-            <strong>{interaction.layerCount} {tx("个图层")}</strong>
+            <span>{uiTranslate("临时预览")}</span>
+            <strong>{uiTranslate("{count} 个图层", {count: interaction.layerCount})}</strong>
         </div>
         <InteractionActions onCancel={() => onComplete({
                                 action: "submit",
@@ -90,14 +92,15 @@ const PreviewInteraction = ({interaction, onComplete}: AiDrivenInlineInteraction
                                 action: "submit",
                                 data: {confirmed: true, draftId: interaction.draftId},
                             })}
-                            cancelText={tx("返回调整")}
-                            submitText={tx("确认使用")}/>
-    </section>
-);
+                            cancelText={uiTranslate("返回调整")}
+                            submitText={uiTranslate("确认使用")}/>
+    </section>;
+};
 
 const ComponentSelectionInteraction = ({interaction, onComplete}: AiDrivenInlineInteractionProps & {
     interaction: Extract<IAiDrivenInlineInteraction, {kind: "componentSelection"}>;
 }) => {
+    const uiTranslate = useDataVisoolUITranslate();
     const [selected, setSelected] = useState(interaction.initialSelected);
     const toggle = (componentType: string) => {
         const checked = selected.includes(componentType);
@@ -112,11 +115,11 @@ const ComponentSelectionInteraction = ({interaction, onComplete}: AiDrivenInline
     const selectionValid = selected.length >= interaction.minSelected && selected.length <= interaction.maxSelected;
 
     return (
-        <section className="ai-driven-inline-interaction" aria-label={tx(interaction.title)}>
+        <section className="ai-driven-inline-interaction" aria-label={interaction.title}>
             <InteractionHeading title={interaction.title} message={interaction.message}/>
             <div className="ai-driven-inline-selection-meta">
-                {tx("请选择")} {interaction.minSelected}–{interaction.maxSelected} {tx("个组件")}
-                <span>{tx("已选")} {selected.length}</span>
+                {uiTranslate("请选择")} {interaction.minSelected}–{interaction.maxSelected} {uiTranslate("个组件")}
+                <span>{uiTranslate("已选 {count}", {count: selected.length})}</span>
             </div>
             <div className="ai-driven-inline-candidates">
                 {interaction.candidates.map((candidate) => {
@@ -148,40 +151,35 @@ const ComponentSelectionInteraction = ({interaction, onComplete}: AiDrivenInline
                                     data: {confirmed: true, selectedComponentTypes: selected},
                                 })}
                                 submitDisabled={!selectionValid}
-                                submitText={tx("确认选择")}/>
+                                submitText={uiTranslate("确认选择")}/>
         </section>
     );
 };
 
-const InteractionHeading = ({title, message}: {title: string; message: string}) => (
-    <header className="ai-driven-inline-interaction-heading">
+const InteractionHeading = ({title, message}: {title: string; message: string}) => {
+    return <header className="ai-driven-inline-interaction-heading">
         <span className="ai-driven-inline-interaction-indicator" aria-hidden="true"/>
         <div>
-            <strong>{tx(title)}</strong>
+            <strong>{title}</strong>
             {message && <p>{message}</p>}
         </div>
-    </header>
-);
+    </header>;
+};
 
-const InteractionActions = ({
-    onCancel,
-    onSubmit,
-    cancelText = tx("取消"),
-    submitText,
-    submitDisabled = false,
-}: {
+const InteractionActions = ({onCancel, onSubmit, cancelText, submitText, submitDisabled = false}: {
     onCancel: () => void;
     onSubmit: () => void;
     cancelText?: string;
     submitText: string;
     submitDisabled?: boolean;
-}) => (
-    <div className="ai-driven-inline-actions">
+}) => {
+    const uiTranslate = useDataVisoolUITranslate();
+    return <div className="ai-driven-inline-actions">
         <Button type="text"
                 size="sm"
                 icon={<Close size={13}/>} 
                 onClick={onCancel}>
-            {cancelText}
+            {cancelText ?? uiTranslate("取消")}
         </Button>
         <Button type="primary"
                 size="sm"
@@ -190,7 +188,7 @@ const InteractionActions = ({
                 onClick={onSubmit}>
             {submitText}
         </Button>
-    </div>
-);
+    </div>;
+};
 
 export default AiDrivenInlineInteraction;

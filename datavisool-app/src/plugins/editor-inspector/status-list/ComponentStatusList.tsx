@@ -1,5 +1,7 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
+import {LocalizedText} from '@/i18n/LocalizedText.tsx';
+import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import {Close} from '@icon-park/react';
 import {Button, globalMessage} from '@datavisool/ui';
 import {observer} from 'mobx-react';
@@ -9,6 +11,7 @@ import TextUtil from '@/util/TextUtil.ts';
 import type {InspectorStore} from '../InspectorStore.ts';
 
 const ComponentStatusList = observer(({domain, componentId, store}: {domain: EditorInspectorDomain; componentId: string; store: InspectorStore}) => {
+    const uiTranslate = useDataVisoolUITranslate();
     const editStatueNameRef = useRef('');
 
     const refresh = () => store.setStatuses(domain.readStatuses(componentId));
@@ -25,7 +28,7 @@ const ComponentStatusList = observer(({domain, componentId, store}: {domain: Edi
     return (
         <div className="datavisool-component-status-list">
             <div className="status-list-header">
-                <div className="list-title">状态</div>
+                <div className="list-title">{uiTranslate("状态")}</div>
                 <div className="list-operate"><Close onClick={() => store.setStatusListVisible(false)}/></div>
             </div>
             <div className="status-list-content">
@@ -37,7 +40,7 @@ const ComponentStatusList = observer(({domain, componentId, store}: {domain: Edi
                                  if (domain.applyStatusChange(componentId, {kind: 'delete', id: item.id})) refresh();
                                  if (store.activatedStatus === item.id) store.setActivatedStatus(null);
                              } else if (event.altKey) {
-                                 TextUtil.copyToClipboard(item.id).then(() => globalMessage.messageApi?.info('已复制状态ID到剪切板'));
+                                 TextUtil.copyToClipboard(item.id).then(() => globalMessage.messageApi?.info(<LocalizedText source={"已复制状态ID到剪切板"}/>));
                              } else if (domain.applyStatusChange(componentId, {kind: 'activate', id: item.id})) {
                                  store.setActivatedStatus(item.id);
                              }
@@ -61,7 +64,7 @@ const ComponentStatusList = observer(({domain, componentId, store}: {domain: Edi
                 ))}
                 <Button type="dashed" size="sm" style={{width: '100%'}} onClick={() => {
                     if (domain.applyStatusChange(componentId, {kind: 'add'})) refresh();
-                }}>添加</Button>
+                }}>{uiTranslate("添加")}</Button>
             </div>
         </div>
     );

@@ -1,4 +1,6 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
+import {LocalizedText} from '@/i18n/LocalizedText.tsx';
+import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import React, {useState} from 'react';
 import type {ConfigType} from '@/shared/designer/ComponentConfigProps.ts';
 import MapLibreGisController from '@/comps/maplibre-gis/MapLibreGisController.ts';
@@ -46,6 +48,7 @@ const makeBoundsFromCenter = (center?: [number, number]): [number, number, numbe
 };
 
 const MapLibreGisCameraConfigPanel: React.FC<ConfigType<MapLibreGisController>> = ({controller}) => {
+    const uiTranslate = useDataVisoolUITranslate();
     const style = controller.getConfig()?.style as any;
     const camera = (style?.camera ?? {mode: 'center'}) as MapLibreCameraConfig;
 
@@ -110,7 +113,7 @@ const MapLibreGisCameraConfigPanel: React.FC<ConfigType<MapLibreGisController>> 
     const readLive = () => {
         const c = readCurrentCamera(controller.getMap());
         if (!c) {
-            globalMessage.messageApi?.warning('地图尚未初始化，无法读取当前视角');
+            globalMessage.messageApi?.warning(<LocalizedText source={"地图尚未初始化，无法读取当前视角"}/>);
             return;
         }
         setLiveCamera(c);
@@ -119,7 +122,7 @@ const MapLibreGisCameraConfigPanel: React.FC<ConfigType<MapLibreGisController>> 
     const useLiveAsCamera = () => {
         const c = readCurrentCamera(controller.getMap());
         if (!c) {
-            globalMessage.messageApi?.warning('地图尚未初始化，无法读取当前视角');
+            globalMessage.messageApi?.warning(<LocalizedText source={"地图尚未初始化，无法读取当前视角"}/>);
             return;
         }
         patchCamera({center: c.center, zoom: c.zoom, bearing: c.bearing, pitch: c.pitch});
@@ -133,35 +136,35 @@ const MapLibreGisCameraConfigPanel: React.FC<ConfigType<MapLibreGisController>> 
     return (
         <div className={'mlgis-camera-config'}>
             <div className={'mlgis-camera-toolbar'}>
-                <Button size={'small'} onClick={readLive}>读取当前视角</Button>
-                <Button type={'primary'} size={'small'} onClick={useLiveAsCamera}>使用当前视角</Button>
-                <Button size={'small'} onClick={() => controller.getMap()?.resetNorth()}>回正北向</Button>
-                <Button size={'small'} onClick={() => controller.getMap()?.resetNorthPitch()}>回正北向+俯仰</Button>
+                <Button size={'small'} onClick={readLive}>{uiTranslate("读取当前视角")}</Button>
+                <Button type={'primary'} size={'small'} onClick={useLiveAsCamera}>{uiTranslate("使用当前视角")}</Button>
+                <Button size={'small'} onClick={() => controller.getMap()?.resetNorth()}>{uiTranslate("回正北向")}</Button>
+                <Button size={'small'} onClick={() => controller.getMap()?.resetNorthPitch()}>{uiTranslate("回正北向+俯仰")}</Button>
             </div>
 
             {liveCamera ? (
                 <div className={'mlgis-camera-live'}>
                     <div className={'mlgis-camera-live-row'}>
-                        <span>中心点（center）：</span>
+                        <span>{uiTranslate("中心点（center）：")}</span>
                         <span>{liveCamera.center[0].toFixed(6)}, {liveCamera.center[1].toFixed(6)}</span>
                     </div>
                     <div className={'mlgis-camera-live-row'}>
-                        <span>缩放（zoom）：</span>
+                        <span>{uiTranslate("缩放（zoom）：")}</span>
                         <span>{liveCamera.zoom.toFixed(2)}</span>
-                        <span>旋转（bearing）：</span>
+                        <span>{uiTranslate("旋转（bearing）：")}</span>
                         <span>{liveCamera.bearing.toFixed(2)}</span>
-                        <span>俯仰（pitch）：</span>
+                        <span>{uiTranslate("俯仰（pitch）：")}</span>
                         <span>{liveCamera.pitch.toFixed(2)}</span>
                     </div>
                 </div>
             ) : null}
 
             <div className={'mlgis-card'}>
-                <div className={'mlgis-card-title'}>初始视角</div>
-                <div className={'mlgis-card-desc'}>保存后地图会以该视角初始化；编辑时修改会立即生效。</div>
+                <div className={'mlgis-card-title'}>{uiTranslate("初始视角")}</div>
+                <div className={'mlgis-card-desc'}>{uiTranslate("保存后地图会以该视角初始化；编辑时修改会立即生效。")}</div>
                 <div className={'mlgis-grid'}>
                     <div className={'mlgis-grid-2'}>
-                        <Field label={'经度'} tip={'center[0]'} inline={true}>
+                        <Field label={uiTranslate("经度")} tip={'center[0]'} inline={true}>
                             <InputNumber
                                 value={camera.center?.[0] ?? defaultCenter[0]}
                                 onChange={(v) => setCenterPart(0, typeof v === 'number' ? v : null)}
@@ -170,7 +173,7 @@ const MapLibreGisCameraConfigPanel: React.FC<ConfigType<MapLibreGisController>> 
                                 step={0.000001}
                             />
                         </Field>
-                        <Field label={'纬度'} tip={'center[1]'} inline={true}>
+                        <Field label={uiTranslate("纬度")} tip={'center[1]'} inline={true}>
                             <InputNumber
                                 value={camera.center?.[1] ?? defaultCenter[1]}
                                 onChange={(v) => setCenterPart(1, typeof v === 'number' ? v : null)}
@@ -181,7 +184,7 @@ const MapLibreGisCameraConfigPanel: React.FC<ConfigType<MapLibreGisController>> 
                         </Field>
                     </div>
                     <div className={'mlgis-grid-2'}>
-                        <Field label={'缩放'} inline={true}>
+                        <Field label={uiTranslate("缩放")} inline={true}>
                             <InputNumber
                                 value={typeof camera.zoom === 'number' ? camera.zoom : 10}
                                 onChange={(v) => patchCamera({zoom: typeof v === 'number' ? v : camera.zoom})}
@@ -190,7 +193,7 @@ const MapLibreGisCameraConfigPanel: React.FC<ConfigType<MapLibreGisController>> 
                                 step={0.1}
                             />
                         </Field>
-                        <Field label={'旋转'} inline={true}>
+                        <Field label={uiTranslate("旋转")} inline={true}>
                             <InputNumber
                                 value={typeof camera.bearing === 'number' ? camera.bearing : 0}
                                 onChange={(v) => patchCamera({bearing: typeof v === 'number' ? v : camera.bearing})}
@@ -200,7 +203,7 @@ const MapLibreGisCameraConfigPanel: React.FC<ConfigType<MapLibreGisController>> 
                             />
                         </Field>
                     </div>
-                    <Field label={'俯仰'} inline={true}>
+                    <Field label={uiTranslate("俯仰")} inline={true}>
                         <InputNumber
                             value={typeof camera.pitch === 'number' ? camera.pitch : 0}
                             onChange={(v) => patchCamera({pitch: typeof v === 'number' ? v : camera.pitch})}
@@ -213,15 +216,15 @@ const MapLibreGisCameraConfigPanel: React.FC<ConfigType<MapLibreGisController>> 
             </div>
 
             <div className={'mlgis-card'}>
-                <div className={'mlgis-card-title'}>视角约束</div>
-                <div className={'mlgis-card-desc'}>限制用户交互与程序调用时允许的缩放、俯仰与可拖拽范围。</div>
+                <div className={'mlgis-card-title'}>{uiTranslate("视角约束")}</div>
+                <div className={'mlgis-card-desc'}>{uiTranslate("限制用户交互与程序调用时允许的缩放、俯仰与可拖拽范围。")}</div>
                 <div className={'mlgis-grid'}>
                     <div className={'mlgis-camera-constraints-toolbar'}>
                         <Button size={'small'} danger={true} onClick={clearConstraints}
-                                disabled={!showConstraints}>清空约束</Button>
+                                disabled={!showConstraints}>{uiTranslate("清空约束")}</Button>
                     </div>
                     <div className={'mlgis-grid-2'}>
-                        <Field label={'最小缩放'} tip={'minZoom'} inline={true}>
+                        <Field label={uiTranslate("最小缩放")} tip={'minZoom'} inline={true}>
                             <InputNumber
                                 value={typeof camera.constraints?.minZoom === 'number' ? camera.constraints.minZoom : undefined}
                                 onChange={(v) => patchConstraints({minZoom: typeof v === 'number' ? v : undefined})}
@@ -230,7 +233,7 @@ const MapLibreGisCameraConfigPanel: React.FC<ConfigType<MapLibreGisController>> 
                                 step={0.1}
                             />
                         </Field>
-                        <Field label={'最大缩放'} tip={'maxZoom'} inline={true}>
+                        <Field label={uiTranslate("最大缩放")} tip={'maxZoom'} inline={true}>
                             <InputNumber
                                 value={typeof camera.constraints?.maxZoom === 'number' ? camera.constraints.maxZoom : undefined}
                                 onChange={(v) => patchConstraints({maxZoom: typeof v === 'number' ? v : undefined})}
@@ -241,7 +244,7 @@ const MapLibreGisCameraConfigPanel: React.FC<ConfigType<MapLibreGisController>> 
                         </Field>
                     </div>
                     <div className={'mlgis-grid-2'}>
-                        <Field label={'最小俯仰'} tip={'minPitch'} inline={true}>
+                        <Field label={uiTranslate("最小俯仰")} tip={'minPitch'} inline={true}>
                             <InputNumber
                                 value={typeof camera.constraints?.minPitch === 'number' ? camera.constraints.minPitch : undefined}
                                 onChange={(v) => patchConstraints({minPitch: typeof v === 'number' ? v : undefined})}
@@ -250,7 +253,7 @@ const MapLibreGisCameraConfigPanel: React.FC<ConfigType<MapLibreGisController>> 
                                 step={1}
                             />
                         </Field>
-                        <Field label={'最大俯仰'} tip={'maxPitch'} inline={true}>
+                        <Field label={uiTranslate("最大俯仰")} tip={'maxPitch'} inline={true}>
                             <InputNumber
                                 value={typeof camera.constraints?.maxPitch === 'number' ? camera.constraints.maxPitch : undefined}
                                 onChange={(v) => {
@@ -272,10 +275,10 @@ const MapLibreGisCameraConfigPanel: React.FC<ConfigType<MapLibreGisController>> 
                         </Field>
                     </div>
 
-                    <div className={'mlgis-card-title'} style={{marginTop: 6}}>最大范围（maxBounds）</div>
-                    <div className={'mlgis-card-desc'}>提示：maxBounds 更适用于 mercator（墨卡托）投影的“平面拖拽”限制；在 globe（球体）投影下可能表现为可继续旋转地球，效果不一定符合直觉。</div>
+                    <div className={'mlgis-card-title'} style={{marginTop: 6}}>{uiTranslate("最大范围（maxBounds）")}</div>
+                    <div className={'mlgis-card-desc'}>{uiTranslate("提示：maxBounds 更适用于 mercator（墨卡托）投影的“平面拖拽”限制；在 globe（球体）投影下可能表现为可继续旋转地球，效果不一定符合直觉。")}</div>
                     <div className={'mlgis-grid-2'}>
-                        <Field label={'西（west）'} inline={true}>
+                        <Field label={uiTranslate("西（west）")} inline={true}>
                             <InputNumber
                                 value={(camera.constraints?.maxBounds ?? makeBoundsFromCenter(camera.center))[0]}
                                 onChange={(v) => setConstraintBoundsPart(0, typeof v === 'number' ? v : null)}
@@ -284,7 +287,7 @@ const MapLibreGisCameraConfigPanel: React.FC<ConfigType<MapLibreGisController>> 
                                 step={0.000001}
                             />
                         </Field>
-                        <Field label={'南（south）'} inline={true}>
+                        <Field label={uiTranslate("南（south）")} inline={true}>
                             <InputNumber
                                 value={(camera.constraints?.maxBounds ?? makeBoundsFromCenter(camera.center))[1]}
                                 onChange={(v) => setConstraintBoundsPart(1, typeof v === 'number' ? v : null)}
@@ -295,7 +298,7 @@ const MapLibreGisCameraConfigPanel: React.FC<ConfigType<MapLibreGisController>> 
                         </Field>
                     </div>
                     <div className={'mlgis-grid-2'}>
-                        <Field label={'东（east）'} inline={true}>
+                        <Field label={uiTranslate("东（east）")} inline={true}>
                             <InputNumber
                                 value={(camera.constraints?.maxBounds ?? makeBoundsFromCenter(camera.center))[2]}
                                 onChange={(v) => setConstraintBoundsPart(2, typeof v === 'number' ? v : null)}
@@ -304,7 +307,7 @@ const MapLibreGisCameraConfigPanel: React.FC<ConfigType<MapLibreGisController>> 
                                 step={0.000001}
                             />
                         </Field>
-                        <Field label={'北（north）'} inline={true}>
+                        <Field label={uiTranslate("北（north）")} inline={true}>
                             <InputNumber
                                 value={(camera.constraints?.maxBounds ?? makeBoundsFromCenter(camera.center))[3]}
                                 onChange={(v) => setConstraintBoundsPart(3, typeof v === 'number' ? v : null)}

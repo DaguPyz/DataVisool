@@ -9,9 +9,11 @@ import './LeftMenus.less';
 import {useDesignerDock} from "./DesignerDockContext.ts";
 import type {EditorAssistantPanel, EditorDockPanel} from '@datavisool/sdk/plugin/contracts/editorShell';
 import {useEffect, useRef} from "react";
+import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import useToolbarMagnification from "@/shared/components/toolbar/useToolbarMagnification.ts";
 
 const LeftMenus = observer(({panels, assistant}: {panels: readonly EditorDockPanel[]; assistant?: EditorAssistantPanel}) => {
+    const uiTranslate = useDataVisoolUITranslate();
     const designerLeftStore = useDesignerDock();
     const toolbarRef = useToolbarMagnification('y', '.menu-item, .ai-driven-button');
     const {activeModule, panelOpen, aiDrivenVisible, setAiDrivenVisible, toggleAiDrivenVisible, consumeDockFocusRestore} = designerLeftStore;
@@ -64,10 +66,10 @@ const LeftMenus = observer(({panels, assistant}: {panels: readonly EditorDockPan
                     else
                         dockButtonsRef.current.delete(key);
                 }} className={`menu-item ${expanded ? "menu-item-active" : ""}`}
-                     aria-label={name} aria-expanded={expanded}
-                     title={name} onClick={() => changeMenu(key)}>
+                     aria-label={uiTranslate(name)} aria-expanded={expanded}
+                     title={uiTranslate(name)} onClick={() => changeMenu(key)}>
                     <div className={'menu-item-icon'}>{icon}</div>
-                    <span className={'menu-item-content'} title={name}>{name}</span>
+                    <span className={'menu-item-content'} title={uiTranslate(name)}>{uiTranslate(name)}</span>
                 </button>
             )
         }
@@ -84,11 +86,11 @@ const LeftMenus = observer(({panels, assistant}: {panels: readonly EditorDockPan
                     type="button"
                     className={`ai-driven-button ${aiDrivenVisible ? "ai-driven-button-active" : ""}`}
                     onClick={handleAiDriven}
-                    title={assistant.title}
-                    aria-label={assistant.label} aria-expanded={aiDrivenVisible}
+                    title={uiTranslate(assistant.title)}
+                    aria-label={uiTranslate(assistant.label)} aria-expanded={aiDrivenVisible}
                 >
                     {assistant.icon}
-                    <span className="ai-driven-button-label">{assistant.label}</span>
+                    <span className="ai-driven-button-label">{uiTranslate(assistant.label)}</span>
                 </button>
             </div>}
         </div>

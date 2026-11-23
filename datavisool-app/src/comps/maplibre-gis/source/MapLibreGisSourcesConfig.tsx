@@ -1,4 +1,6 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
+import {LocalizedText} from '@/i18n/LocalizedText.tsx';
+import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import React, {useMemo, useState} from 'react';
 import {Tag} from '@datavisool/ui';
 import type {ConfigType} from '@/shared/designer/ComponentConfigProps.ts';
@@ -35,6 +37,7 @@ import {MapLibreActionButton, MapLibreButton as Button, MapLibreSelect as Select
 const normalizeSources = (raw: any): StructuredSourceConfig[] => normalizeStructuredSources(raw).sources;
 
 const MapLibreGisSourcesConfig: React.FC<ConfigType<MapLibreGisController>> = ({controller}) => {
+    const uiTranslate = useDataVisoolUITranslate();
     const style = controller.getConfig()?.style;
     const sources = normalizeSources((style as any)?.sources);
 
@@ -120,13 +123,13 @@ const MapLibreGisSourcesConfig: React.FC<ConfigType<MapLibreGisController>> = ({
         } catch (error) {
             onDispose();
             console.error('[MapLibreGisSourcesConfig] create dynamic data updater failed', error);
-            globalMessage.messageApi?.warning('动态数据源请求失败');
+            globalMessage.messageApi?.warning(<LocalizedText source={"动态数据源请求失败"}/>);
             return;
         }
         if (!updater) {
             done = true;
             onDispose();
-            globalMessage.messageApi?.warning('动态数据源请求失败');
+            globalMessage.messageApi?.warning(<LocalizedText source={"动态数据源请求失败"}/>);
             return;
         }
 
@@ -329,18 +332,18 @@ const MapLibreGisSourcesConfig: React.FC<ConfigType<MapLibreGisController>> = ({
                 <Select
                     value={addType}
                     options={sourceTypeOptions}
+                    translateOptionLabels
                     onChange={(v) => setAddType(v)}
                     size={'small'}
                     className={'mlgis-sources-type'}
                 />
                 <Button type={'primary'} size={'small'} onClick={addSource} className={'mlgis-sources-add'}>
-                    新增数据源
-                </Button>
+                    {uiTranslate("新增数据源")}</Button>
             </div>
 
             <div className={'mlgis-sources-list'}>
                 {sources.length === 0 ? (
-                    <div className={'mlgis-empty'}>暂无数据源。点击上方“新增数据源”创建第一个 source。</div>
+                    <div className={'mlgis-empty'}>{uiTranslate("暂无数据源。点击上方“新增数据源”创建第一个 source。")}</div>
                 ) : null}
                 {sources.map((s) => (
                     <div key={s.id} className={'mlgis-source-item'}>
@@ -355,13 +358,13 @@ const MapLibreGisSourcesConfig: React.FC<ConfigType<MapLibreGisController>> = ({
                             </div>
 
                             <div className={'mlgis-source-actions'}>
-                                <MapLibreActionButton title={'编辑'} onClick={() => openEdit(s)}>
+                                <MapLibreActionButton title={uiTranslate("编辑")} onClick={() => openEdit(s)}>
                                     <EditOne size={16}/>
                                 </MapLibreActionButton>
-                                <MapLibreActionButton title={'复制'} onClick={() => copySource(s)}>
+                                <MapLibreActionButton title={uiTranslate("复制")} onClick={() => copySource(s)}>
                                     <CopyOne size={16}/>
                                 </MapLibreActionButton>
-                                <MapLibreActionButton title={'删除'} danger={true} onClick={() => deleteSource(s.id)}>
+                                <MapLibreActionButton title={uiTranslate("删除")} danger={true} onClick={() => deleteSource(s.id)}>
                                     <Delete size={16}/>
                                 </MapLibreActionButton>
                             </div>
@@ -374,7 +377,7 @@ const MapLibreGisSourcesConfig: React.FC<ConfigType<MapLibreGisController>> = ({
                                     <Tag color={'blue'}>{(s as any).dataMode}</Tag>
                                 ) : null}
                             </div>
-                            <span className={'mlgis-source-id'} title={'Source ID（Layer.sourceRef 使用该值）'}>{s.id}</span>
+                            <span className={'mlgis-source-id'} title={uiTranslate("Source ID（Layer.sourceRef 使用该值）")}>{s.id}</span>
                         </div>
                     </div>
                 ))}

@@ -5,6 +5,7 @@
  */
 
 import {Button} from "@datavisool/ui";
+import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import {useMemo} from "react";
 import {Attention, Home, Return, UpdateRotation} from "@icon-park/react";
 import type {ErrorPageProps} from "@datavisool/sdk/plugin/contracts/errorUi";
@@ -14,6 +15,7 @@ import "./ErrorPage.less";
 const defaultDescription = "我们已自动拦截这次异常，并隐藏了技术堆栈。你可以尝试重新加载页面，或返回首页继续操作。";
 
 export default function ErrorPage(props: ErrorPageProps) {
+    const t = useDataVisoolUITranslate();
     const {
         title = "页面暂时无法正常显示",
         description = defaultDescription,
@@ -69,36 +71,36 @@ export default function ErrorPage(props: ErrorPageProps) {
                         </div>
                     </div>
                     <div className="app-error-page-visual-copy">
-                        <div className="app-error-page-visual-title">应用已切换到安全状态</div>
+                        <div className="app-error-page-visual-title">{t('应用已切换到安全状态')}</div>
                         <div className="app-error-page-visual-text">
-                            页面仍然可恢复，我们只是先隐藏了异常细节，避免用户直接看到技术堆栈。
+                            {t('页面仍然可恢复，我们只是先隐藏了异常细节，避免用户直接看到技术堆栈。')}
                         </div>
                     </div>
                 </div>
 
                 <div className="app-error-page-content">
-                    <h1>{title}</h1>
-                    <p>{description}</p>
+                    <h1>{t(title)}</h1>
+                    <p>{t(description)}</p>
 
                     <div className="app-error-page-code">
-                        <span>错误编号</span>
+                        <span>{t('错误编号')}</span>
                         <strong>{resolvedErrorCode}</strong>
                     </div>
 
                     <div className="app-error-page-actions">
                         <Button type="primary" icon={<UpdateRotation size={16}/>} onClick={handleReload}>
-                            {reloadText}
+                            {t(reloadText)}
                         </Button>
                         <Button icon={<Home size={16}/>} onClick={handleHome}>
-                            {homeText}
+                            {t(homeText)}
                         </Button>
                         <Button icon={<Return size={16} style={{transform: "rotate(180deg)"}}/>} onClick={handleBack}>
-                            {backText}
+                            {t(backText)}
                         </Button>
                     </div>
 
                     <div className="app-error-page-footer">
-                        如果问题持续存在，请联系管理员，并提供错误编号以便定位。
+                        {t('如果问题持续存在，请联系管理员，并提供错误编号以便定位。')}
                     </div>
                 </div>
             </div>

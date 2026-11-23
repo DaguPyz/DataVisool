@@ -4,11 +4,13 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
+import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import React, {useEffect, useState} from "react";
 import type {BlueprintNodeConfigProps} from '../node/BlueprintNodeConfigProps.ts';
 import {Switch} from "@datavisool/ui";
 
 const BPNodeCommonConfig: React.FC<BlueprintNodeConfigProps> = ({controller}) => {
+    const uiTranslate = useDataVisoolUITranslate();
     const config = controller?.getConfig();
     const [enabled, setEnabled] = useState(config?.enabled ?? true);
 
@@ -21,7 +23,7 @@ const BPNodeCommonConfig: React.FC<BlueprintNodeConfigProps> = ({controller}) =>
     return (
         <div className={'bp-node-common-config'}>
             <div className="bp-config-field">
-                <span className="bp-config-label">启用</span>
+                <span className="bp-config-label">{uiTranslate("启用")}</span>
                 <Switch value={enabled}
                         switchSize="sm"
                         onChange={(nextEnabled) => {

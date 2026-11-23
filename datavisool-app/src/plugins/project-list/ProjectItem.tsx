@@ -4,6 +4,7 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
+import {LocalizedText} from "@/i18n/LocalizedText.tsx";
 import "./ProjectItem.less";
 import {CopyOne, DataServer, Delete, Edit, EditOne, FileText, MapDraw, MoreOne, PreviewOpen, Setting} from "@icon-park/react";
 import {type MouseEvent, useEffect, useRef, useState} from "react";
@@ -46,39 +47,39 @@ export default function ProjectItem(props: ProjectItemProps) {
     const items: DropdownMenuItem[] = [
         {
             key: '1',
-            label: '删除',
+            label: tx('删除'),
             icon: <Delete/>,
             danger: true,
             onClick: () => doOperate(id, "del")
         },
         {
             key: '2',
-            label: '复制',
+            label: tx('复制'),
             icon: <CopyOne/>,
             onClick: () => doOperate(id, "clone")
         },
         {
             key: '3',
-            label: '重命名',
+            label: tx('重命名'),
             icon: <Edit/>,
             disabled: savingName,
             onClick: () => { if (canOperate()) setRenameValue(displayName); }
         },
         {
             key: '4',
-            label: '编辑',
+            label: tx('编辑'),
             icon: <EditOne/>,
             onClick: () => doOperate(id, "edit")
         },
         {
             key: '5',
-            label: '预览',
+            label: tx('预览'),
             icon: <PreviewOpen/>,
             onClick: () => doOperate(id, "show")
         },
         {
             key: '6',
-            label: '设置',
+            label: tx('设置'),
             icon: <Setting/>,
             onClick: () => void navigate(`/home/projectSetting/${id}`, {state: {projectId: id, title: displayName}})
         }
@@ -88,7 +89,7 @@ export default function ProjectItem(props: ProjectItemProps) {
         if (renameValue === null || !canOperate()) return;
         setRenameValue(null);
         if (!renameValue.trim()) {
-            globalMessage.messageApi?.error(tx("请输入项目名称"));
+            globalMessage.messageApi?.error(<LocalizedText source="请输入项目名称"/>);
             return;
         }
         if (renameValue === displayName) return;
@@ -99,9 +100,9 @@ export default function ProjectItem(props: ProjectItemProps) {
         setSavingName(false);
         if (saved) {
             setDisplayName(renameValue);
-            globalMessage.messageApi?.success(tx("保存成功"));
+            globalMessage.messageApi?.success(<LocalizedText source="保存成功"/>);
         } else {
-            globalMessage.messageApi?.error(tx("保存失败"));
+            globalMessage.messageApi?.error(<LocalizedText source="保存失败"/>);
         }
     }
 
@@ -175,7 +176,7 @@ export default function ProjectItem(props: ProjectItemProps) {
                                 <div className="project-name-content" title={displayName}>{displayName}</div>
                             }
                         </div>
-                        <div className="project-update-time">编辑于 {updatedAt || "暂无时间"}</div>
+                <div className="project-update-time">{tx("编辑于")} {updatedAt || tx("暂无时间")}</div>
                     </div>
                     <div className="project-description" title={description || (variant === "analytics" ? undefined : getFallbackDescription())}>
                         {description || renderFallbackDescription()}
@@ -186,7 +187,7 @@ export default function ProjectItem(props: ProjectItemProps) {
                 <div className="project-item-rename-save"
                      onMouseDown={(event) => event.preventDefault()}
                      onClick={updateName}>
-                    保存
+                    {tx("保存")}
                 </div>
             )}
         </div>

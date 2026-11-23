@@ -1,5 +1,7 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 import {afterEach, beforeEach, describe, expect, test, vi} from "vitest";
+import {createElement} from "react";
+import {LocalizedText} from "@/i18n/LocalizedText.tsx";
 import {AiModelManagementStore} from "@/plugins/ai-model-management/AiModelManagementStore.ts";
 
 const mocks = vi.hoisted(() => ({
@@ -167,7 +169,7 @@ describe("resource request isolation", () => {
         expect(aiModelStore.modalVisible).toBe(false);
         expect(aiModelStore.currentItem).toEqual({});
         expect(mocks.post).toHaveBeenCalledTimes(2);
-        expect(mocks.success).toHaveBeenCalledWith("操作成功");
+        expect(mocks.success).toHaveBeenCalledWith(createElement(LocalizedText, {source: "操作成功"}));
         list.resolve(page("current-model"));
         await flushResponses();
         expect(aiModelStore.pageData.records).toMatchObject([{id: "current-model"}]);

@@ -4,6 +4,8 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
+import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
+import {LocalizedText} from '@/i18n/LocalizedText.tsx';
 import React, {useLayoutEffect, useRef, useState} from "react";
 import './BPFooter.less';
 import BPZoomControls from './BPZoomControls';
@@ -17,6 +19,7 @@ const PageIcon = () => <FileText size={16} strokeWidth={3}
                                 aria-hidden="true"/>;
 
 const BPFooter: React.FC = observer(() => {
+    const uiTranslate = useDataVisoolUITranslate();
     const manager = useEditorBlueprintSession();
     const {bpPageMangers, currentPageManager} = manager;
     const tabsContainerRef = useRef<HTMLDivElement>(null);
@@ -105,14 +108,14 @@ const BPFooter: React.FC = observer(() => {
     const deletePage = (pageId: string) => {
         if (bpPageMangers.length <= 1) return;
         globalModal.modalApi?.confirm({
-            title: '删除页面',
-            content: '删除后将无法恢复，确认删除吗？',
+            title: <LocalizedText source="删除页面"/>,
+            content: <LocalizedText source="删除后将无法恢复，确认删除吗？"/>,
             onOk: () => {
                 if (manager.bpPageMangers.length > 1)
                     manager.deletePage(pageId);
             },
-            okText: '确定',
-            cancelText: '取消',
+            okText: <LocalizedText source="确定"/>,
+            cancelText: <LocalizedText source="取消"/>,
         });
     };
 
@@ -131,21 +134,21 @@ const BPFooter: React.FC = observer(() => {
             <div className="bp-footer-tabs">
                 <Dropdown menu={{items: pageItems}} trigger={['click']} placement="topLeft"
                           popupClassName="bp-workspace-popup bp-footer-overview-popup">
-                    <button type="button" className="bp-footer-overview" aria-label="页面总览"
-                            title={`页面总览 · ${bpPageMangers.length} 个页面`}>
+                    <button type="button" className="bp-footer-overview" aria-label={uiTranslate("页面总览")}
+                            title={uiTranslate('页面总览 · {count} 个页面', {count: bpPageMangers.length})}>
                         <Copy size={17} strokeWidth={3} aria-hidden="true"/>
                         <span className="bp-footer-page-count">{String(bpPageMangers.length).padStart(2, '0')}</span>
                     </button>
                 </Dropdown>
                 <span className="bp-footer-divider" aria-hidden="true"/>
-                <div className="bp-footer-tabs-container" ref={tabsContainerRef} role="tablist" aria-label="蓝图页面">
+                <div className="bp-footer-tabs-container" ref={tabsContainerRef} role="tablist" aria-label={uiTranslate("蓝图页面")}>
                     {bpPageMangers.map((tab, index) => {
                         const active = activePageId === tab.pageId;
                         return <div key={tab.pageId} className={`bp-footer-tab ${active ? 'active' : ''}`}>
                             {editingTabId === tab.pageId ? (
                                 <div className="bp-footer-tab-rename">
                                     <PageIcon/>
-                                    <label className="bp-footer-rename-label" htmlFor="bp-footer-rename-input">页面名称</label>
+                                    <label className="bp-footer-rename-label" htmlFor="bp-footer-rename-input">{uiTranslate("页面名称")}</label>
                                     <Input id="bp-footer-rename-input" autoFocus inputSize="sm" value={editName}
                                            onChange={setEditName} onFocus={event => event.target.select()}
                                            onBlur={finishRename} onKeyDown={handleRenameKeyDown}
@@ -164,14 +167,14 @@ const BPFooter: React.FC = observer(() => {
                                     {active && <Dropdown trigger={['click']} placement="topLeft"
                                                          popupClassName="bp-workspace-popup bp-footer-actions-popup"
                                                          menu={{items: [
-                                                             {key: 'rename', label: '重命名', icon: <Edit size={16}/>,
+                                                             {key: 'rename', label: uiTranslate('重命名'), icon: <Edit size={16}/>,
                                                                  onClick: () => activeEditName(tab.pageId)},
-                                                             {key: 'delete', label: '删除页面', icon: <Delete size={16}/>, danger: true,
+                                                             {key: 'delete', label: uiTranslate('删除页面'), icon: <Delete size={16}/>, danger: true,
                                                                  disabled: bpPageMangers.length <= 1,
                                                                  onClick: () => deletePage(tab.pageId)},
                                                          ]}}>
                                         <button type="button" className="bp-footer-tab-more"
-                                                aria-label={`页面操作 ${tab.pageName}`} title="页面操作">
+                                                aria-label={uiTranslate('页面操作 {name}', {name: tab.pageName})} title={uiTranslate("页面操作")}>
                                             <More size={16} aria-hidden="true"/>
                                         </button>
                                     </Dropdown>}
@@ -181,7 +184,7 @@ const BPFooter: React.FC = observer(() => {
                     })}
                 </div>
                 <span className="bp-footer-divider" aria-hidden="true"/>
-                <button type="button" className="bp-footer-add" aria-label="新增页面" title="新增页面" onClick={addNewPage}>
+                <button type="button" className="bp-footer-add" aria-label={uiTranslate("新增页面")} title={uiTranslate("新增页面")} onClick={addNewPage}>
                     <Plus size={18} strokeWidth={3} aria-hidden="true"/>
                 </button>
             </div>

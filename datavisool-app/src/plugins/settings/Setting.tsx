@@ -4,6 +4,7 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
+import {LocalizedText} from "@/i18n/LocalizedText.tsx";
 import {Avatar, Button, Card, Input, Menu, Select, Tag} from "@datavisool/ui";
 import {KeyboardEvent, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore} from "react";
 import {
@@ -72,7 +73,7 @@ export default function Setting({i18n, subscribeLocale, session, requestOptions,
         if (!canOperate()) return;
         const nextLocale = i18n.availableLocales.find(value => value === nextValue);
         if (!nextLocale || nextLocale === i18n.getLocale()) return;
-        if (i18n.setLocale(nextLocale) === nextLocale) globalMessage.success(tx('语言设置已更新'));
+        if (i18n.setLocale(nextLocale) === nextLocale) globalMessage.success(<LocalizedText source='语言设置已更新'/>);
     }, [canOperate, i18n, tx]);
 
     const syncAuthUserInfo = useCallback((nextUser: AccountUserInfo, token: string | undefined) => {
@@ -105,7 +106,7 @@ export default function Setting({i18n, subscribeLocale, session, requestOptions,
             if (signal.aborted) return;
             console.error('load account user info failed', e);
             setUserInfo(authUserInfo);
-            globalMessage.error(tx('获取用户信息失败'));
+            globalMessage.error(<LocalizedText source='获取用户信息失败'/>);
         }
     }, [requestOptions, session, tx]);
 
@@ -113,19 +114,19 @@ export default function Setting({i18n, subscribeLocale, session, requestOptions,
         if (accountSaveInFlight.current || !canOperate()) return false;
         const nextValue = fieldKey === 'password' ? value : value.trim();
         if (fieldKey === 'name' && !nextValue) {
-            globalMessage.warning(tx('请输入显示名称'));
+            globalMessage.warning(<LocalizedText source='请输入显示名称'/>);
             return false;
         }
         if (fieldKey === 'password' && !nextValue.trim()) {
-            globalMessage.warning(tx('请输入密码'));
+            globalMessage.warning(<LocalizedText source='请输入密码'/>);
             return false;
         }
         if (fieldKey === 'password' && (Array.from(nextValue).length < 8 || new TextEncoder().encode(nextValue).length > 72)) {
-            globalMessage.warning(tx('密码至少8个字符且不超过72字节'));
+            globalMessage.warning(<LocalizedText source='密码至少8个字符且不超过72字节'/>);
             return false;
         }
         if (fieldKey === 'email' && nextValue && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(nextValue)) {
-            globalMessage.warning(tx('请输入正确的邮箱地址'));
+            globalMessage.warning(<LocalizedText source='请输入正确的邮箱地址'/>);
             return false;
         }
 
@@ -141,18 +142,18 @@ export default function Setting({i18n, subscribeLocale, session, requestOptions,
             if (!canOperate() || session.getUserInfo()?.token !== token) return false;
             const res = await trackWrite(AuthFetchUtil.post<boolean>("/api/user/update", encoded, requestOptions()));
             if (res !== true) {
-                if (res !== null) globalMessage.error(tx('保存失败'));
+                if (res !== null) globalMessage.error(<LocalizedText source='保存失败'/>);
                 return false;
             }
             const updatedUserInfo: AccountUserInfo = {...nextUserInfo};
             delete updatedUserInfo.password;
             setUserInfo(updatedUserInfo);
             syncAuthUserInfo(updatedUserInfo, token);
-            globalMessage.success(tx('修改成功'));
+            globalMessage.success(<LocalizedText source='修改成功'/>);
             return true;
         } catch (e) {
             console.error('update account user info failed', e);
-            globalMessage.error(tx('保存失败'));
+            globalMessage.error(<LocalizedText source='保存失败'/>);
             return false;
         } finally {
             accountSaveInFlight.current = false;
@@ -169,9 +170,9 @@ export default function Setting({i18n, subscribeLocale, session, requestOptions,
             if (res === true) {
                 setMainLogo(`/static/logo/main-logo.png?${Date.now()}`);
                 onBrandLogoChanged('main');
-                globalMessage.success(tx('已保存'));
-            } else if (res !== null) globalMessage.error(tx('保存失败'));
-        }).catch(() => globalMessage.error(tx('保存失败')));
+                globalMessage.success(<LocalizedText source='已保存'/>);
+            } else if (res !== null) globalMessage.error(<LocalizedText source='保存失败'/>);
+        }).catch(() => globalMessage.error(<LocalizedText source='保存失败'/>));
     }, [canOperate, onBrandLogoChanged, requestOptions, trackWrite, tx]);
 
     const uploadLogoIcon = useCallback((file: File) => {
@@ -183,9 +184,9 @@ export default function Setting({i18n, subscribeLocale, session, requestOptions,
             if (res === true) {
                 setLogo(`/static/logo/logo.png?${Date.now()}`);
                 onBrandLogoChanged('icon');
-                globalMessage.success(tx('已保存'));
-            } else if (res !== null) globalMessage.error(tx('保存失败'));
-        }).catch(() => globalMessage.error(tx('保存失败')));
+                globalMessage.success(<LocalizedText source='已保存'/>);
+            } else if (res !== null) globalMessage.error(<LocalizedText source='保存失败'/>);
+        }).catch(() => globalMessage.error(<LocalizedText source='保存失败'/>));
     }, [canOperate, onBrandLogoChanged, requestOptions, trackWrite, tx]);
 
     const chooseBrandImage = useCallback((onFile: (file: File) => void) => {
@@ -262,7 +263,7 @@ export default function Setting({i18n, subscribeLocale, session, requestOptions,
                                         size={72}
                                         className={styles.accountAvatar}
                                         src={userInfo?.avatar}
-                                        alt="avatar"
+                                        alt={tx('头像')}
                                     >
                                         {(displayName || 'U').slice(0, 1).toUpperCase()}
                                     </Avatar>
@@ -329,21 +330,21 @@ export default function Setting({i18n, subscribeLocale, session, requestOptions,
             const aboutLinks = [
                 {
                     key: 'issue',
-                    label: '报告问题',
-                    desc: '提交您遇到的问题，帮助我们改进',
+                    label: tx('报告问题'),
+                    desc: tx('提交您遇到的问题，帮助我们改进'),
                     icon: <Message size={20}/>,
                     onClick: () => {
                         openExternalUrl('https://github.com/DaguPyz/DataVisool/issues').catch((e: unknown) => {
                             console.error('open issue page failed', e);
-                            globalMessage.error(tx('无法打开链接，请检查应用权限或系统浏览器设置'));
+                            globalMessage.error(<LocalizedText source='无法打开链接，请检查应用权限或系统浏览器设置'/>);
                         });
                     }
                 }
             ];
 
             return {
-                title: '关于',
-                subtitle: '版本信息、文档与声明',
+                    title: tx('关于'),
+                    subtitle: tx('版本信息、文档与声明'),
                 content: (
                     <div className={styles.aboutWrap}>
                         <div className={styles.aboutTopCard}>
@@ -353,7 +354,7 @@ export default function Setting({i18n, subscribeLocale, session, requestOptions,
                                 <div className={styles.aboutTopLeft}>
                                     <div className={styles.aboutTopMeta}>
                                         <div className={styles.aboutVersionRow}>
-                                            <span className={styles.aboutTopVersion}>版本：{packageJson.version}</span>
+                    <span className={styles.aboutTopVersion}>{tx('版本')}：{packageJson.version}</span>
                                         </div>
                                     </div>
                                 </div>
@@ -484,8 +485,8 @@ export default function Setting({i18n, subscribeLocale, session, requestOptions,
             <div className={styles.hero}>
                 <img className={styles.heroBadge} src={settingsHexBadge} alt="" draggable={false}/>
                 <div className={styles.heroText}>
-                    <div className={styles.heroTitle}>设置</div>
-                    <div className={styles.heroSubtitle}>个性化你的本地体验与偏好配置</div>
+                    <div className={styles.heroTitle}>{tx('设置')}</div>
+                    <div className={styles.heroSubtitle}>{tx('个性化你的本地体验与偏好配置')}</div>
                 </div>
             </div>
 

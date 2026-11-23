@@ -70,7 +70,7 @@ const buildInitialValues = (data?: IDataSource): DataBaseFormValues => ({
     allowSqlScript: data?.allowSqlScript ?? false,
 });
 
-const PasswordInput = (props: DatavisoolInputProps) => {
+const PasswordInput = ({translate: tx, ...props}: DatavisoolInputProps & {translate: (source: string) => string}) => {
     const [passwordVisible, setPasswordVisible] = useState(false);
 
     return (
@@ -82,7 +82,7 @@ const PasswordInput = (props: DatavisoolInputProps) => {
                     className="datasource-password-toggle"
                     type="button"
                     tabIndex={-1}
-                    aria-label={passwordVisible ? "隐藏密码" : "显示密码"}
+                    aria-label={passwordVisible ? tx("隐藏密码") : tx("显示密码")}
                     onMouseDown={(event) => event.preventDefault()}
                     onClick={() => setPasswordVisible((visible) => !visible)}
                 >
@@ -116,6 +116,7 @@ const Field = ({
 
 export interface UserPanelProps {
     title?: string;
+    translate: (source: string) => string;
     visible: boolean;
     onClose: () => void;
     onSubmitted: (data: IDataSource) => void;
@@ -123,7 +124,7 @@ export interface UserPanelProps {
 }
 
 export default function DataBasePanel(props: UserPanelProps) {
-    const {visible, onClose, data, onSubmitted, title} = props;
+    const {visible, onClose, data, onSubmitted, title, translate: tx} = props;
     const [formValues, setFormValues] = useState<DataBaseFormValues>(DEFAULT_FORM_VALUES);
     const [formErrors, setFormErrors] = useState<DataBaseFormErrors>({});
     const initializedRecordRef = useRef<string | null>(null);
@@ -139,7 +140,7 @@ export default function DataBasePanel(props: UserPanelProps) {
     const optionalLabel = (label: string) => (
         <span className="datasource-label-with-tip">
             {label}
-            <span>（可选）</span>
+            <span>{tx("（可选）")}</span>
         </span>
     );
 
@@ -233,17 +234,17 @@ export default function DataBasePanel(props: UserPanelProps) {
                         <DatabaseSetting size={26} fill="currentColor"/>
                     </span>
                     <div>
-                        <h2>{title || "创建数据库连接"}</h2>
-                        <p>配置数据库连接信息以便系统访问和管理</p>
+                        <h2>{title || tx("创建数据库连接")}</h2>
+                        <p>{tx("配置数据库连接信息以便系统访问和管理")}</p>
                     </div>
                 </div>
                 <div className="datasource-panel-actions">
                     <Button type="default" onClick={_onClose} className="cancel-btn">
-                        取消
+                        {tx("取消")}
                     </Button>
                     <Button type="primary" onClick={submit} className="submit-btn"
                             icon={<CheckOne size={20} fill="#FFFFFF"/>}>
-                        提交
+                        {tx("提交")}
                     </Button>
                 </div>
             </div>
@@ -252,14 +253,14 @@ export default function DataBasePanel(props: UserPanelProps) {
                 <div className="datasource-form">
                     <div className="datasource-form-grid">
                         <Field
-                            label="类型"
-                            error={formErrors.type}
+                            label={tx("类型")}
+                            error={formErrors.type ? tx(formErrors.type) : undefined}
                         >
                             <Select
                                 value={formValues.type ?? ""}
                                 onChange={updateType}
                                 allowClear
-                                placeholder="请选择数据库类型"
+                                placeholder={tx("请选择数据库类型")}
                                 block
                                 controlClassName="datasource-select"
                                 panelClassName="datasource-select-panel"
@@ -269,39 +270,39 @@ export default function DataBasePanel(props: UserPanelProps) {
                         </Field>
 
                         <Field
-                            label="名称"
-                            error={formErrors.name}
+                            label={tx("名称")}
+                            error={formErrors.name ? tx(formErrors.name) : undefined}
                         >
                             <Input
                                 value={formValues.name ?? ""}
                                 onChange={(value) => updateField("name", value)}
-                                placeholder="请输入数据库显示名称"
+                                placeholder={tx("请输入数据库显示名称")}
                                 controlClassName="datasource-input"
                                 prefix={fieldIcon(<TagOne size={25} fill="currentColor"/>)}
                             />
                         </Field>
 
                         <Field
-                            label="IP/域名"
-                            error={formErrors.ip}
+                            label={tx("IP/域名")}
+                            error={formErrors.ip ? tx(formErrors.ip) : undefined}
                         >
                             <Input
                                 value={formValues.ip ?? ""}
                                 onChange={(value) => updateField("ip", value)}
-                                placeholder="请输入 IP / 域名"
+                                placeholder={tx("请输入 IP / 域名")}
                                 controlClassName="datasource-input"
                                 prefix={fieldIcon(<Globe size={25} fill="currentColor"/>)}
                             />
                         </Field>
 
                         <Field
-                            label="端口"
-                            error={formErrors.port}
+                            label={tx("端口")}
+                            error={formErrors.port ? tx(formErrors.port) : undefined}
                         >
                             <NumberInput
                                 value={normalizePortValue(formValues.port)}
                                 onChange={(value) => updateField("port", value)}
-                                placeholder="请输入端口"
+                                placeholder={tx("请输入端口")}
                                 controlClassName="datasource-input datasource-number-input"
                                 prefix={fieldIcon(<ConnectionPoint size={25} fill="currentColor"/>)}
                                 controls={false}
@@ -311,39 +312,40 @@ export default function DataBasePanel(props: UserPanelProps) {
                         </Field>
 
                         <Field
-                            label="用户名"
-                            error={formErrors.username}
+                            label={tx("用户名")}
+                            error={formErrors.username ? tx(formErrors.username) : undefined}
                         >
                             <Input
                                 value={formValues.username ?? ""}
                                 onChange={(value) => updateField("username", value)}
-                                placeholder="请输入用户名"
+                                placeholder={tx("请输入用户名")}
                                 controlClassName="datasource-input"
                                 prefix={fieldIcon(<User size={25} fill="currentColor"/>)}
                             />
                         </Field>
 
                         <Field
-                            label="密码"
-                            error={formErrors.password}
+                            label={tx("密码")}
+                            error={formErrors.password ? tx(formErrors.password) : undefined}
                         >
                             <PasswordInput
+                                translate={tx}
                                 value={formValues.password ?? ""}
                                 onChange={(value) => updateField("password", value)}
-                                placeholder="请输入密码"
+                                placeholder={tx("请输入密码")}
                                 controlClassName="datasource-input"
                                 prefix={fieldIcon(<Lock size={25} fill="currentColor"/>)}
                             />
                         </Field>
 
                         <Field
-                            label="数据库名"
-                            error={formErrors.databaseName}
+                            label={tx("数据库名")}
+                            error={formErrors.databaseName ? tx(formErrors.databaseName) : undefined}
                         >
                             <Input
                                 value={formValues.databaseName ?? ""}
                                 onChange={(value) => updateField("databaseName", value)}
-                                placeholder="请输入数据库名称"
+                                placeholder={tx("请输入数据库名称")}
                                 controlClassName="datasource-input"
                                 prefix={fieldIcon(<DatabaseSetting size={25} fill="currentColor"/>)}
                             />
@@ -353,7 +355,7 @@ export default function DataBasePanel(props: UserPanelProps) {
                             <Input
                                 value={formValues.url ?? ""}
                                 onChange={(value) => updateField("url", value)}
-                                placeholder="请输入 URL（填写 IP、端口、数据库名称后可不填）"
+                                placeholder={tx("请输入 URL（填写 IP、端口、数据库名称后可不填）")}
                                 controlClassName="datasource-input"
                                 prefix={fieldIcon(<Link size={25} fill="currentColor"/>)}
                             />
@@ -365,10 +367,10 @@ export default function DataBasePanel(props: UserPanelProps) {
                             {fieldIcon(<Shield size={26} fill="currentColor"/>)}
                             <div className="datasource-script-copy">
                                 <div>
-                                    允许执行存储过程、函数和 SQL 脚本
-                                    <span>（可选）</span>
+                                    {tx("允许执行存储过程、函数和 SQL 脚本")}
+                                    <span>{tx("（可选）")}</span>
                                 </div>
-                                <p>开启后，连接将允许执行存储过程、函数和 SQL 脚本操作</p>
+                                <p>{tx("开启后，连接将允许执行存储过程、函数和 SQL 脚本操作")}</p>
                             </div>
                             <Switch
                                 value={allowSqlScript}
@@ -383,19 +385,21 @@ export default function DataBasePanel(props: UserPanelProps) {
                                     <Attention theme="filled" size={18} fill="#FFB84D"/>
                                 </span>
                                 <div>
-                                    <strong>高风险操作</strong>
-                                    <p>开启后，该数据源允许执行存储过程、函数以及非查询
-                                        SQL。脚本可能修改、删除或锁定数据库数据，请只对可信数据库开启。</p>
+                                    <strong>{tx("高风险操作")}</strong>
+                                    <p>{tx("开启后，该数据源允许执行存储过程、函数以及非查询 SQL。脚本可能修改、删除或锁定数据库数据，请只对可信数据库开启。")}</p>
                                 </div>
                             </div>
                         ) : null}
                     </div>
 
-                    <Field label={optionalLabel("描述信息")} className="datasource-description-item">
+                    <Field label={optionalLabel(tx("描述信息"))} className="datasource-description-item">
+                        <div className="datasource-description-hint">
+                            {tx("请输入描述信息，便于后续识别和管理（选填）")}
+                        </div>
                         <TextArea
                             value={formValues.des ?? ""}
                             onChange={(value) => updateField("des", value)}
-                            placeholder="请输入描述信息..."
+                            placeholder={tx("请输入描述信息...")}
                             rows={5}
                             maxLength={500}
                             controlClassName="datasource-textarea"
@@ -409,9 +413,9 @@ export default function DataBasePanel(props: UserPanelProps) {
                         <div className="datasource-tip-copy">
                             <div className="datasource-tip-title">
                                 <span className="datasource-tip-spark">✦</span>
-                                <span>温馨提示</span>
+                                <span>{tx("温馨提示")}</span>
                             </div>
-                            <p>请确保提供的信息准确无误，以保证数据库连接的正常使用和数据安全。</p>
+                            <p>{tx("请确保提供的信息准确无误，以保证数据库连接的正常使用和数据安全。")}</p>
                         </div>
                         <img src={panelTipArt} alt=""/>
                     </div>

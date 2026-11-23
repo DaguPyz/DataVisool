@@ -1,4 +1,6 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
+import {LocalizedText} from '@/i18n/LocalizedText.tsx';
+import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import React, {useState} from 'react';
 import type {ConfigType} from '@/shared/designer/ComponentConfigProps.ts';
 import MapLibreGisController from '@/comps/maplibre-gis/MapLibreGisController.ts';
@@ -32,6 +34,7 @@ const anchorOptions: Array<{ label: string; value: MapLibreLightAnchor }> = [
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
 
 const MapLibreGisLightConfigPanel: React.FC<ConfigType<MapLibreGisController>> = ({ controller }) => {
+    const uiTranslate = useDataVisoolUITranslate();
     const style = controller.getConfig()?.style as any;
     const light = (style?.light ?? defaultLight) as MapLibreLightConfig;
 
@@ -54,21 +57,21 @@ const MapLibreGisLightConfigPanel: React.FC<ConfigType<MapLibreGisController>> =
     const readLive = () => {
         const map = controller.getMap();
         if (!map || typeof (map as any).getLight !== 'function') {
-            globalMessage.messageApi?.warning('地图尚未初始化或当前版本不支持读取 light');
+            globalMessage.messageApi?.warning(<LocalizedText source={"地图尚未初始化或当前版本不支持读取 light"}/>);
             return;
         }
         try {
             const spec = (map as any).getLight();
             setLiveLight(spec);
         } catch {
-            globalMessage.messageApi?.warning('读取当前 light 失败');
+            globalMessage.messageApi?.warning(<LocalizedText source={"读取当前 light 失败"}/>);
         }
     };
 
     const applyLive = () => {
         const map = controller.getMap();
         if (!map || typeof (map as any).getLight !== 'function') {
-            globalMessage.messageApi?.warning('地图尚未初始化或当前版本不支持读取 light');
+            globalMessage.messageApi?.warning(<LocalizedText source={"地图尚未初始化或当前版本不支持读取 light"}/>);
             return;
         }
         try {
@@ -86,7 +89,7 @@ const MapLibreGisLightConfigPanel: React.FC<ConfigType<MapLibreGisController>> =
             updateLight(next);
             setLiveLight(spec);
         } catch {
-            globalMessage.messageApi?.warning('应用当前 light 失败');
+            globalMessage.messageApi?.warning(<LocalizedText source={"应用当前 light 失败"}/>);
         }
     };
 
@@ -98,7 +101,8 @@ const MapLibreGisLightConfigPanel: React.FC<ConfigType<MapLibreGisController>> =
             <div className={'mlgis-light-toolbar'}>
                 <Select
                     value={presetKey}
-                    options={[{ label: '选择预设', value: '' }, ...presets.map(p => ({ label: p.label, value: p.value }))]}
+                    options={[{ label: uiTranslate("选择预设"), value: '' }, ...presets.map(p => ({ label: p.label, value: p.value }))]}
+                    translateOptionLabels
                     onChange={(v) => {
                         setPresetKey(v);
                         const p = presets.find(x => x.value === v);
@@ -108,35 +112,36 @@ const MapLibreGisLightConfigPanel: React.FC<ConfigType<MapLibreGisController>> =
                     size={'small'}
                     style={{ width: 160 }}
                 />
-                <Button size={'small'} onClick={readLive}>读取当前光照</Button>
-                <Button type={'primary'} size={'small'} onClick={applyLive}>使用当前光照</Button>
+                <Button size={'small'} onClick={readLive}>{uiTranslate("读取当前光照")}</Button>
+                <Button type={'primary'} size={'small'} onClick={applyLive}>{uiTranslate("使用当前光照")}</Button>
             </div>
 
             {liveLight ? (
                 <div className={'mlgis-light-live'}>
-                    <div className={'mlgis-light-live-row'}>当前 light：{String(liveLight?.anchor ?? '')}</div>
+                    <div className={'mlgis-light-live-row'}>{uiTranslate("当前 light：")}{String(liveLight?.anchor ?? '')}</div>
                 </div>
             ) : null}
 
             <div className={'mlgis-card'}>
-                <div className={'mlgis-card-title'}>基础</div>
-                <div className={'mlgis-card-desc'}>光照主要影响 3D 挤出（fill-extrusion）等“有高度”的图层。</div>
+                <div className={'mlgis-card-title'}>{uiTranslate("基础")}</div>
+                <div className={'mlgis-card-desc'}>{uiTranslate("光照主要影响 3D 挤出（fill-extrusion）等“有高度”的图层。")}</div>
                 <div className={'mlgis-grid'}>
                     <div className={'mlgis-grid-2'}>
-                        <Field label={'启用'} inline={true}>
+                        <Field label={uiTranslate("启用")} inline={true}>
                             <Switch checked={enabled} size='small' style={{ width: 35 }} onChange={(v) => patchLight({ enabled: v })} />
                         </Field>
-                        <Field label={'锚点'} tip={'map：随地图旋转；viewport：随屏幕方向'} inline={true}>
+                        <Field label={uiTranslate("锚点")} tip={uiTranslate("map：随地图旋转；viewport：随屏幕方向")} inline={true}>
                             <Select
                                 value={(light.anchor ?? 'map') as any}
                                 options={anchorOptions}
+                                translateOptionLabels
                                 onChange={(v) => patchLight({ anchor: v as any })}
                                 size={'small'}
                                 style={{ width: '100%' }}
                             />
                         </Field>
                     </div>
-                    <Field label={'强度'} tip={'0~1，越大对比越强'} inline={true}>
+                    <Field label={uiTranslate("强度")} tip={uiTranslate("0~1，越大对比越强")} inline={true}>
                         <div className={'mlgis-light-row'}>
                             <div style={{ flex: 1, minWidth: 120 }}>
                                 <Slider
@@ -158,7 +163,7 @@ const MapLibreGisLightConfigPanel: React.FC<ConfigType<MapLibreGisController>> =
                             />
                         </div>
                     </Field>
-                    <Field label={'颜色'} inline={true}>
+                    <Field label={uiTranslate("颜色")} inline={true}>
                         <ColorPicker
                             size={'small'}
                             value={light.color ?? '#ffffff'}
@@ -170,10 +175,10 @@ const MapLibreGisLightConfigPanel: React.FC<ConfigType<MapLibreGisController>> =
             </div>
 
             <div className={'mlgis-card'}>
-                <div className={'mlgis-card-title'}>位置</div>
-                <div className={'mlgis-card-desc'}>r：距离；a：方位角（0~360）；p：高度角（0~180）。</div>
+                <div className={'mlgis-card-title'}>{uiTranslate("位置")}</div>
+                <div className={'mlgis-card-desc'}>{uiTranslate("r：距离；a：方位角（0~360）；p：高度角（0~180）。")}</div>
                 <div className={'mlgis-grid'}>
-                    <Field label={'距离 r'} inline={true}>
+                    <Field label={uiTranslate("距离 r")} inline={true}>
                         <div className={'mlgis-light-row'}>
                             <div style={{ flex: 1, minWidth: 120 }}>
                                 <Slider
@@ -195,7 +200,7 @@ const MapLibreGisLightConfigPanel: React.FC<ConfigType<MapLibreGisController>> =
                             />
                         </div>
                     </Field>
-                    <Field label={'方位角 a'} inline={true}>
+                    <Field label={uiTranslate("方位角 a")} inline={true}>
                         <div className={'mlgis-light-row'}>
                             <div style={{ flex: 1, minWidth: 120 }}>
                                 <Slider
@@ -217,7 +222,7 @@ const MapLibreGisLightConfigPanel: React.FC<ConfigType<MapLibreGisController>> =
                             />
                         </div>
                     </Field>
-                    <Field label={'高度角 p'} inline={true}>
+                    <Field label={uiTranslate("高度角 p")} inline={true}>
                         <div className={'mlgis-light-row'}>
                             <div style={{ flex: 1, minWidth: 120 }}>
                                 <Slider
@@ -243,30 +248,30 @@ const MapLibreGisLightConfigPanel: React.FC<ConfigType<MapLibreGisController>> =
             </div>
 
             <div className={'mlgis-card'}>
-                <div className={'mlgis-card-title'}>过渡</div>
-                <div className={'mlgis-card-desc'}>切换预设或调整参数时的平滑过渡（毫秒）。</div>
+                <div className={'mlgis-card-title'}>{uiTranslate("过渡")}</div>
+                <div className={'mlgis-card-desc'}>{uiTranslate("切换预设或调整参数时的平滑过渡（毫秒）。")}</div>
                 <div className={'mlgis-grid'}>
                     <div className={'mlgis-grid-2'}>
-                        <Field label={'颜色 duration'} inline={true}>
+                        <Field label={uiTranslate("颜色 duration")} inline={true}>
                             <InputNumber style={{ width: '100%' }} value={light.colorTransition?.duration} onChange={(v) => patchLight({ colorTransition: { ...(light.colorTransition ?? {}), duration: typeof v === 'number' ? v : undefined } })} min={0} step={50} size={'small'} />
                         </Field>
-                        <Field label={'颜色 delay'} inline={true}>
+                        <Field label={uiTranslate("颜色 delay")} inline={true}>
                             <InputNumber style={{ width: '100%' }} value={light.colorTransition?.delay} onChange={(v) => patchLight({ colorTransition: { ...(light.colorTransition ?? {}), delay: typeof v === 'number' ? v : undefined } })} min={0} step={50} size={'small'} />
                         </Field>
                     </div>
                     <div className={'mlgis-grid-2'}>
-                        <Field label={'强度 duration'} inline={true}>
+                        <Field label={uiTranslate("强度 duration")} inline={true}>
                             <InputNumber style={{ width: '100%' }} value={light.intensityTransition?.duration} onChange={(v) => patchLight({ intensityTransition: { ...(light.intensityTransition ?? {}), duration: typeof v === 'number' ? v : undefined } })} min={0} step={50} size={'small'} />
                         </Field>
-                        <Field label={'强度 delay'} inline={true}>
+                        <Field label={uiTranslate("强度 delay")} inline={true}>
                             <InputNumber style={{ width: '100%' }} value={light.intensityTransition?.delay} onChange={(v) => patchLight({ intensityTransition: { ...(light.intensityTransition ?? {}), delay: typeof v === 'number' ? v : undefined } })} min={0} step={50} size={'small'} />
                         </Field>
                     </div>
                     <div className={'mlgis-grid-2'}>
-                        <Field label={'位置 duration'} inline={true}>
+                        <Field label={uiTranslate("位置 duration")} inline={true}>
                             <InputNumber style={{ width: '100%' }} value={light.positionTransition?.duration} onChange={(v) => patchLight({ positionTransition: { ...(light.positionTransition ?? {}), duration: typeof v === 'number' ? v : undefined } })} min={0} step={50} size={'small'} />
                         </Field>
-                        <Field label={'位置 delay'} inline={true}>
+                        <Field label={uiTranslate("位置 delay")} inline={true}>
                             <InputNumber style={{ width: '100%' }} value={light.positionTransition?.delay} onChange={(v) => patchLight({ positionTransition: { ...(light.positionTransition ?? {}), delay: typeof v === 'number' ? v : undefined } })} min={0} step={50} size={'small'} />
                         </Field>
                     </div>

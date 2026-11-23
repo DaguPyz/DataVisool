@@ -2,6 +2,8 @@
 import {cleanup, fireEvent, render, screen, waitFor} from '@testing-library/react';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import type {EditorReleaseOptions} from '@datavisool/sdk/plugin/contracts/editorProject';
+import {LocalizedText} from '@/i18n/LocalizedText.tsx';
+import {translateText} from '@/plugins/i18n/translate.ts';
 
 const mocks = vi.hoisted(() => ({build: vi.fn(), post: vi.fn(), error: vi.fn(), success: vi.fn(), encrypt: vi.fn()}));
 vi.mock('@/util/ProjectUtil.ts', () => ({default: {cyclicBuildReleaseDependencies: mocks.build}}));
@@ -36,10 +38,12 @@ describe('release dialog', () => {
     afterEach(cleanup);
 
     it('shows a reference error and does not send a release request', async () => {
-        mocks.build.mockRejectedValue(new Error('引用的大屏不存在或无法读取：2'));
+        const source = '引用的大屏不存在或无法读取：2';
+        mocks.build.mockRejectedValue(new Error(source));
         render(<ReleaseHdConfigImpl onClose={vi.fn()} canEdit={() => true}/>);
         fireEvent.click(screen.getByText('发布项目'));
-        await waitFor(() => expect(mocks.error).toHaveBeenCalledWith('引用的大屏不存在或无法读取：2'));
+        await waitFor(() => expect(mocks.error).toHaveBeenCalledWith(<LocalizedText source={source}/>));
+        expect(translateText('en-US', source)).toBe('The referenced screen does not exist or could not be read: 2');
         expect(mocks.post).not.toHaveBeenCalled();
     });
 

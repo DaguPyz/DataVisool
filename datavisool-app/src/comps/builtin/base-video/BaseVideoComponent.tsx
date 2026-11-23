@@ -4,6 +4,7 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
+import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import {forwardRef, Ref, useEffect, useImperativeHandle, useRef, useState} from "react";
 import {BaseVideoComponentProps} from "./BaseVideoController.ts";
 import AssetUrlUtil from "@/util/AssetUrlUtil.ts";
@@ -26,6 +27,7 @@ export interface BaseVideoComponentRef {
 }
 
 const BaseVideoComponent = forwardRef((props: BaseVideoComponentProps, ref: Ref<BaseVideoComponentRef>) => {
+    const uiTranslate = useDataVisoolUITranslate();
 
     const [config, setConfig] = useState<BaseVideoComponentProps>({...props});
     const [visible, setVisible] = useState(true);
@@ -73,7 +75,7 @@ const BaseVideoComponent = forwardRef((props: BaseVideoComponentProps, ref: Ref<
                     justifyContent: 'center',
                     alignItems: 'center'
                 }}>
-                    <div>请配置视频连接...</div>
+                    <div>{uiTranslate("请配置视频连接...")}</div>
                 </div> :
                 <video 
                     ref={videoRef}
@@ -89,8 +91,7 @@ const BaseVideoComponent = forwardRef((props: BaseVideoComponentProps, ref: Ref<
                     <source src={videoSource} type="video/mp4"/>
                     <source src={videoSource} type="video/webm"/>
                     <source src={videoSource} type="video/ogg"/>
-                    您的浏览器不支持 video 标签。
-                </video>}
+                    {uiTranslate("您的浏览器不支持 video 标签。")}</video>}
         </div>
     );
 })

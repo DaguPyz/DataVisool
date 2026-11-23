@@ -1,4 +1,5 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
+import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import React, {ReactNode} from 'react';
 import {
     Button as DatavisoolButton,
@@ -79,6 +80,7 @@ export function MapLibreNumberInput(props: {
 export function MapLibreSelect(props: {
     value?: SelectValue;
     options?: ISelectOption[];
+    translateOptionLabels?: boolean;
     disabled?: boolean;
     placeholder?: string;
     className?: string;
@@ -86,8 +88,12 @@ export function MapLibreSelect(props: {
     size?: 'small' | 'middle' | 'large';
     onChange?: (value: any) => void;
 }) {
-    const {size, ...rest} = props;
-    return <DatavisoolSelect {...rest} selectSize={mapSize(size)}/>;
+    const {size, options, translateOptionLabels = false, ...rest} = props;
+    const uiTranslate = useDataVisoolUITranslate();
+    const translatedOptions = translateOptionLabels
+        ? options?.map(option => ({...option, label: uiTranslate(option.label)}))
+        : options;
+    return <DatavisoolSelect {...rest} options={translatedOptions} selectSize={mapSize(size)}/>;
 }
 
 export function MapLibreSwitch({checked, value, onChange, size, style, ...props}: {
@@ -137,8 +143,11 @@ export function MapLibreField({label, tip, children, inline}: {
     children: ReactNode;
     inline?: boolean;
 }) {
+    const uiTranslate = useDataVisoolUITranslate();
+    const translatedLabel = uiTranslate(label);
+    const translatedTip = tip ? uiTranslate(tip) : undefined;
     const labelText = (
-        <span className={'mlgis-field-label-text'} title={tip ?? label}>{label}</span>
+        <span className={'mlgis-field-label-text'} title={translatedTip ?? translatedLabel}>{translatedLabel}</span>
     );
     const labelNode = (
         <div className={inline ? 'mlgis-field-label-inline' : 'mlgis-field-label'}>
@@ -172,6 +181,7 @@ export function MapLibreDrawer({open, title, extra, children, className = '', si
     size?: number;
     onClose: () => void;
 }) {
+    const uiTranslate = useDataVisoolUITranslate();
     if (!open)
         return null;
 
@@ -186,7 +196,7 @@ export function MapLibreDrawer({open, title, extra, children, className = '', si
                     <div className={'mlgis-config-drawer-title'}>{title}</div>
                     <div className={'mlgis-config-drawer-actions'}>
                         {extra}
-                        <DatavisoolButton type={'text'} size={'icon'} aria-label={'关闭'} onClick={onClose}>×</DatavisoolButton>
+                        <DatavisoolButton type={'text'} size={'icon'} aria-label={uiTranslate("关闭")} onClick={onClose}>×</DatavisoolButton>
                     </div>
                 </div>
                 <div className={'mlgis-config-drawer-body'}>
@@ -203,12 +213,14 @@ export function MapLibreActionButton({title, danger, children, onClick}: {
     children: ReactNode;
     onClick: () => void;
 }) {
+    const uiTranslate = useDataVisoolUITranslate();
+    const translatedTitle = uiTranslate(title);
     return (
         <button
             type={'button'}
             className={`mlgis-action${danger ? ' mlgis-danger' : ''}`}
-            title={title}
-            aria-label={title}
+            title={translatedTitle}
+            aria-label={translatedTitle}
             onClick={onClick}
         >
             {children}

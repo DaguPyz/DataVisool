@@ -11,10 +11,16 @@ import {showProjectImportSuccess} from "./ProjectImportResult.ts";
 import ExportRiskUtil from "@/util/ExportRiskUtil.ts";
 import ExportSecretUtil, {ExportSecretMode} from "@/util/ExportSecretUtil.ts";
 import {EncryptResult, HybridCryptoUtil} from "@/util/HybridCryptoUtil.ts";
+import {LocalizedText} from '@/i18n/LocalizedText.tsx';
+import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
+import type {ExportRiskWarning} from '@/util/ExportRiskUtil.ts';
 
 import type {DesignerProjectSnapshot} from '@datavisool/sdk/plugin/contracts/designerRuntime';
 import type {QueueProjectWrite} from './projectActions.ts';
 import baseApi from '@/api/engineering/BaseApi.ts';
+
+const liveText = (source: string, values?: Record<string, string | number>) =>
+    createElement(LocalizedText, {source, values});
 
 type ConfirmConfig = Parameters<typeof globalModal.modalApi.confirm>[0];
 
@@ -51,7 +57,7 @@ export async function exportProject(
     const messageApi = globalMessage.messageApi;
     const progress = messageApi?.open({
         type: 'loading',
-        content: '正在导出项目数据，需要一些时间，请耐心等候...',
+        content: liveText('正在导出项目数据，需要一些时间，请耐心等候...'),
         duration: 0,
     });
     try {
@@ -92,7 +98,7 @@ export async function exportProject(
         } finally {
             URL.revokeObjectURL(url);
         }
-        messageApi?.success('项目数据导出成功');
+        messageApi?.success(liveText('项目数据导出成功'));
     } finally {
         if (progress !== undefined) messageApi?.destroy(progress);
     }
@@ -108,11 +114,12 @@ const confirmExportSecretOptions = async (packageEncryptionRequired: boolean, si
         let setFormErrors: ((errors: { secretPassphraseErrors: string[], confirmSecretPassphraseErrors: string[] }) => void) | null = null;
 
         return {
-            title: '导出选项',
-            okText: '下一步',
-            cancelText: '取消',
+            title: liveText('导出选项'),
+            okText: liveText('下一步'),
+            cancelText: liveText('取消'),
             icon: null,
             content: createElement(() => {
+                const uiTranslate = useDataVisoolUITranslate();
                 const [values, setValues] = useState(formValues);
                 const [errors, setErrors] = useState({secretPassphraseErrors: [] as string[], confirmSecretPassphraseErrors: [] as string[]});
                 setFormErrors = setErrors;
@@ -128,9 +135,9 @@ const confirmExportSecretOptions = async (packageEncryptionRequired: boolean, si
                         key: 'encryptPackage',
                         value: values.encryptPackage,
                         disabled: packageEncryptionRequired,
-                        helperText: packageEncryptionRequired ? '当前项目包含公共 API 或数据库，必须启用整包加密' : undefined,
+                        helperText: packageEncryptionRequired ? liveText('当前项目包含公共 API 或数据库，必须启用整包加密') : undefined,
                         onChange: (value: boolean) => updateValues({...values, encryptPackage: value}),
-                    }, '整包加密'),
+                    }, liveText('整包加密')),
                     values.encryptPackage ? createElement('div', {
                         key: 'secretFieldsContainer',
                         style: {display: 'grid', gap: '12px'}
@@ -139,12 +146,12 @@ const confirmExportSecretOptions = async (packageEncryptionRequired: boolean, si
                             key: 'secretPassphrase',
                             style: {display: 'grid', gap: '8px'}
                         }, [
-                            createElement('span', {key: 'label'}, '导出口令'),
+                            createElement('span', {key: 'label'}, liveText('导出口令')),
                             createElement(Input, {
                             key: 'input',
                             type: 'password',
                             value: values.secretPassphrase,
-                            placeholder: '请输入导出口令',
+                            placeholder: uiTranslate('请输入导出口令'),
                             autoComplete: 'new-password',
                             status: errors.secretPassphraseErrors.length > 0 ? 'error' : 'default',
                             onChange: (value: string) => updateValues({...values, secretPassphrase: value}),
@@ -152,18 +159,18 @@ const confirmExportSecretOptions = async (packageEncryptionRequired: boolean, si
                             errors.secretPassphraseErrors.length > 0 ? createElement('span', {
                                 key: 'error',
                                 style: {color: '#ff8f8f', fontSize: 12}
-                            }, errors.secretPassphraseErrors.join('、')) : null,
+                            }, errors.secretPassphraseErrors.map((error, index) => createElement(LocalizedText, {key: index, source: error}))) : null,
                         ]),
                         createElement('label', {
                             key: 'confirmSecretPassphrase',
                             style: {display: 'grid', gap: '8px'}
                         }, [
-                            createElement('span', {key: 'label'}, '确认口令'),
+                            createElement('span', {key: 'label'}, liveText('确认口令')),
                             createElement(Input, {
                             key: 'input',
                             type: 'password',
                             value: values.confirmSecretPassphrase,
-                            placeholder: '请再次输入导出口令',
+                            placeholder: uiTranslate('请再次输入导出口令'),
                             autoComplete: 'new-password',
                             status: errors.confirmSecretPassphraseErrors.length > 0 ? 'error' : 'default',
                             onChange: (value: string) => updateValues({...values, confirmSecretPassphrase: value}),
@@ -171,13 +178,13 @@ const confirmExportSecretOptions = async (packageEncryptionRequired: boolean, si
                             errors.confirmSecretPassphraseErrors.length > 0 ? createElement('span', {
                                 key: 'error',
                                 style: {color: '#ff8f8f', fontSize: 12}
-                            }, errors.confirmSecretPassphraseErrors.join('、')) : null,
+                            }, errors.confirmSecretPassphraseErrors.map((error, index) => createElement(LocalizedText, {key: index, source: error}))) : null,
                         ])
                     ]) : null,
                     createElement('div', {
                         key: 'hint',
                         style: {color: 'rgba(255,255,255,0.65)', lineHeight: '22px'}
-                    }, '启用后将按桌面端兼容格式加密整个项目包')
+                    }, liveText('启用后将按桌面端兼容格式加密整个项目包'))
                 ]);
             }),
             onOk: async () => {
@@ -194,9 +201,9 @@ const confirmExportSecretOptions = async (packageEncryptionRequired: boolean, si
     });
 }
 
-const collectCommonApiExportRiskWarnings = async (commonApiIds: string[], signal: AbortSignal) => {
+const collectCommonApiExportRiskWarnings = async (commonApiIds: string[], signal: AbortSignal): Promise<ExportRiskWarning[]> => {
     if (commonApiIds.length === 0)
-        return [] as string[];
+        return [];
 
     const definitions = await Promise.all(commonApiIds.map(async (id) => {
         try {
@@ -216,9 +223,9 @@ const collectCommonApiExportRiskWarnings = async (commonApiIds: string[], signal
     return ExportRiskUtil.buildCommonApiHeaderRiskWarnings(definitions.filter(item => item != null));
 }
 
-const collectDatabaseExportRiskWarnings = async (databaseIds: string[], signal: AbortSignal) => {
+const collectDatabaseExportRiskWarnings = async (databaseIds: string[], signal: AbortSignal): Promise<ExportRiskWarning[]> => {
     if (databaseIds.length === 0)
-        return [] as string[];
+        return [];
 
     const clientKey = HybridCryptoUtil.getClientPublicKey();
     const definitions = await Promise.all(databaseIds.map(async (id) => {
@@ -241,13 +248,35 @@ const collectDatabaseExportRiskWarnings = async (databaseIds: string[], signal: 
     return ExportRiskUtil.buildDatabasePasswordRiskWarnings(definitions.filter(item => item != null));
 }
 
-const confirmExportRiskWarnings = (warnings: string[], secretMode: ExportSecretMode, signal: AbortSignal) => {
+const ExportRiskWarningContent = ({warnings, secretMode}: {warnings: ExportRiskWarning[]; secretMode: ExportSecretMode}) => {
+    const uiTranslate = useDataVisoolUITranslate();
+    const lines = warnings.map(warning => {
+        if (warning.kind === 'common-api-header')
+            return uiTranslate('公共 API「{name}」包含敏感请求头：{headers}', {
+                name: warning.name ?? uiTranslate('未命名公共API'),
+                headers: warning.headerKeys.join(', '),
+            });
+        return uiTranslate('数据库「{name}」包含连接密码', {
+            name: warning.name ?? uiTranslate('未命名数据库'),
+        });
+    });
+    const tail = secretMode === 'passphrase-v1'
+        ? uiTranslate('继续导出将把这些敏感信息放入整体加密的项目包。')
+        : uiTranslate('继续导出将把这些敏感信息一并打包。');
+    return createElement('div', {style: {whiteSpace: 'pre-wrap'}}, [
+        createElement('div', {key: 'title'}, uiTranslate('检测到导出内容中包含敏感数据：')),
+        ...lines.map((line, index) => createElement('div', {key: index}, `- ${line}`)),
+        createElement('div', {key: 'tail', style: {marginTop: 12}}, tail),
+    ]);
+};
+
+const confirmExportRiskWarnings = (warnings: ExportRiskWarning[], secretMode: ExportSecretMode, signal: AbortSignal) => {
     if (!warnings.length || !globalModal.modalApi) return Promise.resolve(true);
     return confirmTransfer(signal, false, finish => ({
-        title: '导出风险提示',
-        content: createElement('div', {style: {whiteSpace: 'pre-wrap'}}, ExportSecretUtil.buildExportRiskWarningMessage(warnings, secretMode)),
-        okText: '继续导出',
-        cancelText: '取消',
+        title: liveText('导出风险提示'),
+        content: createElement(ExportRiskWarningContent, {warnings, secretMode}),
+        okText: liveText('继续导出'),
+        cancelText: liveText('取消'),
         onOk: () => finish(true),
     }));
 };
@@ -260,21 +289,22 @@ const requestImportSecretPassphrase = async (signal: AbortSignal) => {
     return confirmTransfer<string | null>(signal, null, finish => {
         let secretPassphrase = '';
         return {
-            title: '导入项目',
-            okText: '开始导入',
-            cancelText: '取消',
+            title: liveText('导入项目'),
+            okText: liveText('开始导入'),
+            cancelText: liveText('取消'),
             icon: null,
             content: createElement(() => {
+                const uiTranslate = useDataVisoolUITranslate();
                 return createElement('div', {style: {marginTop: '16px'}}, [
                     createElement('label', {
                         key: 'secretPassphrase',
                         style: {display: 'grid', gap: '8px', marginBottom: '12px'}
                     }, [
-                        createElement('span', {key: 'label'}, '导入口令（选填）'),
+                        createElement('span', {key: 'label'}, liveText('导入口令（选填）')),
                         createElement(Input, {
                             key: 'input',
                             type: 'password',
-                            placeholder: '若项目包已加密或包含加密数据源，请输入导入口令',
+                            placeholder: uiTranslate('若项目包已加密或包含加密数据源，请输入导入口令'),
                             autoComplete: 'new-password',
                             onChange: (value: string) => {
                                 secretPassphrase = value;
@@ -284,7 +314,7 @@ const requestImportSecretPassphrase = async (signal: AbortSignal) => {
                     createElement('div', {
                         key: 'hint',
                         style: {color: 'rgba(255,255,255,0.65)', lineHeight: '22px'}
-                    }, '明文包可直接留空；若项目包已加密或包含加密数据源，则需要填写正确的导入口令。')
+                    }, liveText('明文包可直接留空；若项目包已加密或包含加密数据源，则需要填写正确的导入口令。'))
                 ]);
             }),
             onOk: async () => {

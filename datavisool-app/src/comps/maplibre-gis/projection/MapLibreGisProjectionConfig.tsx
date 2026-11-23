@@ -1,4 +1,6 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
+import {LocalizedText} from '@/i18n/LocalizedText.tsx';
+import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import React, {useState} from 'react';
 import type {ConfigType} from '@/shared/designer/ComponentConfigProps.ts';
 import MapLibreGisController from '@/comps/maplibre-gis/MapLibreGisController.ts';
@@ -26,6 +28,7 @@ const projectionOptions: Array<{label: string; value: MapLibreProjectionType}> =
 ];
 
 const MapLibreGisProjectionConfigPanel: React.FC<ConfigType<MapLibreGisController>> = ({controller}) => {
+    const uiTranslate = useDataVisoolUITranslate();
     const style = controller.getConfig()?.style as any;
     const projection = (style?.projection ?? {mode: 'static', type: 'mercator'}) as MapLibreProjectionConfig;
 
@@ -76,7 +79,7 @@ const MapLibreGisProjectionConfigPanel: React.FC<ConfigType<MapLibreGisControlle
     const readLive = () => {
         const p = controller.readCurrentProjection();
         if (!p) {
-            globalMessage.messageApi?.warning('地图尚未初始化，无法读取当前投影');
+            globalMessage.messageApi?.warning(<LocalizedText source={"地图尚未初始化，无法读取当前投影"}/>);
             return;
         }
         setLiveProjection(p);
@@ -86,7 +89,7 @@ const MapLibreGisProjectionConfigPanel: React.FC<ConfigType<MapLibreGisControlle
         const p = controller.readCurrentProjection();
         const t = p?.type as MapLibreProjectionType | undefined;
         if (!t) {
-            globalMessage.messageApi?.warning('无法识别当前投影类型');
+            globalMessage.messageApi?.warning(<LocalizedText source={"无法识别当前投影类型"}/>);
             return;
         }
         updateProjection({mode: 'static', type: t});
@@ -98,29 +101,29 @@ const MapLibreGisProjectionConfigPanel: React.FC<ConfigType<MapLibreGisControlle
     return (
         <div className={'mlgis-projection-config'}>
             <div className={'mlgis-projection-toolbar'}>
-                <Button size={'small'} onClick={readLive}>读取当前投影</Button>
-                <Button type={'primary'} size={'small'} onClick={applyLiveAsStatic}>使用当前投影</Button>
+                <Button size={'small'} onClick={readLive}>{uiTranslate("读取当前投影")}</Button>
+                <Button type={'primary'} size={'small'} onClick={applyLiveAsStatic}>{uiTranslate("使用当前投影")}</Button>
             </div>
 
             {liveProjection ? (
                 <div className={'mlgis-projection-live'}>
                     <div className={'mlgis-projection-live-row'}>
-                        <span>当前投影：</span>
+                        <span>{uiTranslate("当前投影：")}</span>
                         <span>{String(liveProjection.type ?? '')}</span>
                     </div>
                 </div>
             ) : null}
 
             <div className={'mlgis-card'}>
-                <div className={'mlgis-card-title'}>投影模式</div>
-                <div className={'mlgis-card-desc'}>选择固定投影，或按缩放自动切换投影（结构化生成，不暴露 JSON）。</div>
+                <div className={'mlgis-card-title'}>{uiTranslate("投影模式")}</div>
+                <div className={'mlgis-card-desc'}>{uiTranslate("选择固定投影，或按缩放自动切换投影（结构化生成，不暴露 JSON）。")}</div>
                 <div className={'mlgis-grid'}>
-                    <Field label={'模式'} inline={true}>
+                    <Field label={uiTranslate("模式")} inline={true}>
                         <Select
                             value={projection.mode}
                             options={[
-                                {label: '固定投影', value: 'static'},
-                                {label: '按缩放切换', value: 'zoom_interpolate'},
+                                {label: uiTranslate("固定投影"), value: 'static'},
+                                {label: uiTranslate("按缩放切换"), value: 'zoom_interpolate'},
                             ]}
                             onChange={(v) => setMode(v as any)}
                             size={'small'}
@@ -132,13 +135,14 @@ const MapLibreGisProjectionConfigPanel: React.FC<ConfigType<MapLibreGisControlle
 
             {projection.mode === 'static' ? (
                 <div className={'mlgis-card'}>
-                    <div className={'mlgis-card-title'}>固定投影</div>
-                    <div className={'mlgis-card-desc'}>切换后地图会立即以对应投影渲染。</div>
+                    <div className={'mlgis-card-title'}>{uiTranslate("固定投影")}</div>
+                    <div className={'mlgis-card-desc'}>{uiTranslate("切换后地图会立即以对应投影渲染。")}</div>
                     <div className={'mlgis-grid'}>
-                        <Field label={'投影类型'} inline={true}>
+                        <Field label={uiTranslate("投影类型")} inline={true}>
                             <Select
                                 value={projection.type ?? 'mercator'}
                                 options={projectionOptions}
+                                translateOptionLabels
                                 onChange={(v) => patchProjection({type: v as any})}
                                 size={'small'}
                                 style={{width: '100%'}}
@@ -148,11 +152,11 @@ const MapLibreGisProjectionConfigPanel: React.FC<ConfigType<MapLibreGisControlle
                 </div>
             ) : (
                 <div className={'mlgis-card'}>
-                    <div className={'mlgis-card-title'}>按缩放切换</div>
-                    <div className={'mlgis-card-desc'}>在 zoom=z1 时使用 from 投影，在 zoom=z2 时使用 to 投影（线性过渡）。</div>
+                    <div className={'mlgis-card-title'}>{uiTranslate("按缩放切换")}</div>
+                    <div className={'mlgis-card-desc'}>{uiTranslate("在 zoom=z1 时使用 from 投影，在 zoom=z2 时使用 to 投影（线性过渡）。")}</div>
                     <div className={'mlgis-grid'}>
                         <div className={'mlgis-grid-2'}>
-                            <Field label={'起始缩放'} tip={'z1'} inline={true}>
+                            <Field label={uiTranslate("起始缩放")} tip={'z1'} inline={true}>
                                 <InputNumber
                                     value={typeof zi?.z1 === 'number' ? zi.z1 : 10}
                                     onChange={(v) => patchProjection({zoomInterpolate: {...(zi as any), z1: typeof v === 'number' ? v : 10}})}
@@ -161,7 +165,7 @@ const MapLibreGisProjectionConfigPanel: React.FC<ConfigType<MapLibreGisControlle
                                     step={0.1}
                                 />
                             </Field>
-                            <Field label={'结束缩放'} tip={'z2'} inline={true}>
+                            <Field label={uiTranslate("结束缩放")} tip={'z2'} inline={true}>
                                 <InputNumber
                                     value={typeof zi?.z2 === 'number' ? zi.z2 : 12}
                                     onChange={(v) => patchProjection({zoomInterpolate: {...(zi as any), z2: typeof v === 'number' ? v : 12}})}
@@ -172,29 +176,31 @@ const MapLibreGisProjectionConfigPanel: React.FC<ConfigType<MapLibreGisControlle
                             </Field>
                         </div>
                         <div className={'mlgis-grid-2'}>
-                            <Field label={'低缩放投影'} tip={'from'} inline={true}>
+                            <Field label={uiTranslate("低缩放投影")} tip={'from'} inline={true}>
                                 <Select
                                     value={(zi?.from ?? 'globe') as any}
                                     options={projectionOptions}
+                                    translateOptionLabels
                                     onChange={(v) => patchProjection({zoomInterpolate: {...(zi as any), from: v as any}})}
                                     size={'small'}
                                     style={{width: '100%'}}
                                 />
                             </Field>
-                            <Field label={'高缩放投影'} tip={'to'} inline={true}>
+                            <Field label={uiTranslate("高缩放投影")} tip={'to'} inline={true}>
                                 <Select
                                     value={(zi?.to ?? 'mercator') as any}
                                     options={projectionOptions}
+                                    translateOptionLabels
                                     onChange={(v) => patchProjection({zoomInterpolate: {...(zi as any), to: v as any}})}
                                     size={'small'}
                                     style={{width: '100%'}}
                                 />
                             </Field>
                         </div>
-                        <Field label={'说明'} inline={true}>
+                        <Field label={uiTranslate("说明")} inline={true}>
                             <div className={'mlgis-projection-note'}>
-                                <div>globe 在某些缩放下可能内部切回 mercator；vertical-perspective 通常不会自动切换。</div>
-                                <div>如果你希望页面加载就固定 globe，请用“固定投影”。</div>
+                                <div>{uiTranslate("globe 在某些缩放下可能内部切回 mercator；vertical-perspective 通常不会自动切换。")}</div>
+                                <div>{uiTranslate("如果你希望页面加载就固定 globe，请用“固定投影”。")}</div>
                             </div>
                         </Field>
                     </div>
@@ -202,11 +208,11 @@ const MapLibreGisProjectionConfigPanel: React.FC<ConfigType<MapLibreGisControlle
             )}
 
             <div className={'mlgis-card'}>
-                <div className={'mlgis-card-title'}>联动提示</div>
-                <div className={'mlgis-card-desc'}>当投影为 globe 或 vertical-perspective 时，建议在「天空/雾效/光照」面板开启合适效果以提升观感。</div>
+                <div className={'mlgis-card-title'}>{uiTranslate("联动提示")}</div>
+                <div className={'mlgis-card-desc'}>{uiTranslate("当投影为 globe 或 vertical-perspective 时，建议在「天空/雾效/光照」面板开启合适效果以提升观感。")}</div>
                 <div className={'mlgis-grid'}>
-                    <Field label={'建议'} inline={true}>
-                        <div className={'mlgis-projection-note'}>可优先开启天空（Sky），再根据需要开启雾效（Fog）与光照（Light）。</div>
+                    <Field label={uiTranslate("建议")} inline={true}>
+                        <div className={'mlgis-projection-note'}>{uiTranslate("可优先开启天空（Sky），再根据需要开启雾效（Fog）与光照（Light）。")}</div>
                     </Field>
                 </div>
             </div>

@@ -4,6 +4,7 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
+import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import {type CSSProperties, type MouseEvent as ReactMouseEvent} from "react";
 import type {
     AiDrivenShortcutCommand,
@@ -20,6 +21,7 @@ interface AiDrivenShortcutPanelProps {
 }
 
 const AiDrivenShortcutPanel = (props: AiDrivenShortcutPanelProps) => {
+    const uiTranslate = useDataVisoolUITranslate();
     const {visible, placement, panelStyle, commands, onSelect} = props;
     if (!visible || !panelStyle || commands.length === 0)
         return null;
@@ -33,10 +35,10 @@ const AiDrivenShortcutPanel = (props: AiDrivenShortcutPanelProps) => {
         <div className={panelClassName}
              style={panelStyle}
              role="listbox"
-             aria-label="快捷指令"
+             aria-label={uiTranslate("快捷指令")}
              onMouseDown={handleMouseDown}>
             <div className="ai-driven-shortcut-panel-header">
-                <span className="ai-driven-shortcut-panel-title">快捷指令</span>
+                <span className="ai-driven-shortcut-panel-title">{uiTranslate("快捷指令")}</span>
             </div>
             <div className="ai-driven-shortcut-list">
                 {commands.map((command) => (

@@ -6,6 +6,7 @@
 
 import {Brain, Close, History, Send, Setting, Terminal} from "@icon-park/react";
 import {Button, Input, Select} from "@datavisool/ui";
+import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import {
     type ClipboardEvent as ReactClipboardEvent,
     type CSSProperties,
@@ -57,6 +58,7 @@ interface AiDrivenBarProps {
 
 const AiDrivenBar = observer((props: AiDrivenBarProps) => {
     useLocaleVersion();
+    const uiTranslate = useDataVisoolUITranslate();
 
     const {open, onClose, canvas, terminal, onTaskEvent} = props;
     const storeRef = useRef<AiDrivenBarStore | null>(null);
@@ -332,7 +334,13 @@ const AiDrivenBar = observer((props: AiDrivenBarProps) => {
         ? (aiDrivenBarStore.running ? tx("正在追加") : tx("正在提交"))
         : (aiDrivenBarStore.running ? tx("追加要求") : tx("发送"));
     const progressConsoleOpen = terminal.visible;
-    const aiDrivenProgressTitle = terminal.displayProgressTitle;
+    const aiDrivenProgressTitle = terminal.progressTitle || terminal.runResult?.message || (
+        terminal.runState === 'running'
+            ? uiTranslate('Agent 正在处理当前任务')
+            : terminal.runState === 'waiting'
+                ? uiTranslate('等待你的操作后继续')
+                : uiTranslate('当前进度：{status}', {status: uiTranslate('待开始')})
+    );
     const progressButtonClassName = `ai-driven-card-action ai-driven-card-progress ${
         progressConsoleOpen ? "is-open" : ""
     } ${aiDrivenBarStore.running ? `is-live is-${terminal.runState}` : ""}`;

@@ -1,5 +1,6 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
+import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import {lazy} from 'react';
 import {ConnectionPointTwo} from '@icon-park/react';
 import type {Plugin} from '@datavisool/sdk/plugin';
@@ -54,11 +55,14 @@ export function createEditorBlueprintPlugin(): Plugin {
                 }),
             });
             context.onDispose(overlay);
-            const BlueprintToolbarButton = () => <button type="button" className="workspace-icon-button"
-                aria-label="打开蓝图编辑器" title="蓝图"
+            const BlueprintToolbarButton = () => {
+                const uiTranslate = useDataVisoolUITranslate();
+                return <button type="button" className="workspace-icon-button"
+                aria-label={uiTranslate("打开蓝图编辑器")} title={uiTranslate("蓝图")}
                 onClick={() => { void context.editorCommands.execute('blueprint.open').catch(error => console.error('打开蓝图编辑器失败', error)); }}>
                 <ConnectionPointTwo theme="outline" size={19}/>
             </button>;
+            };
             context.onDispose(context.editorShell.registerToolbarItem({
                 id: 'blueprint',
                 group: 'scene',

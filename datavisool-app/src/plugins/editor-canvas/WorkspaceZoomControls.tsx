@@ -1,4 +1,5 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
+import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import {observer} from 'mobx-react';
 import {FullScreen, ZoomIn, ZoomOut} from '@icon-park/react';
 import {useEffect, useRef, useState} from 'react';
@@ -7,6 +8,7 @@ import useToolbarMagnification from '@/shared/components/toolbar/useToolbarMagni
 import './WorkspaceZoomControls.less';
 
 const WorkspaceZoomControls = observer(() => {
+    const uiTranslate = useDataVisoolUITranslate();
     const {viewportStore} = useEditorCanvasActivation();
     const toolbarRef = useToolbarMagnification();
     const [draft, setDraft] = useState(String(Math.round(viewportStore.scale * 100)));
@@ -38,12 +40,12 @@ const WorkspaceZoomControls = observer(() => {
     };
 
     return (
-        <div ref={toolbarRef} className="workspace-zoom-controls" role="group" aria-label="画布缩放" data-viewport-ui="" data-toolbar-magnification="">
-            <button type="button" className="workspace-icon-button" aria-label="缩小画布" title="缩小"
+        <div ref={toolbarRef} className="workspace-zoom-controls" role="group" aria-label={uiTranslate("画布缩放")} data-viewport-ui="" data-toolbar-magnification="">
+            <button type="button" className="workspace-icon-button" aria-label={uiTranslate("缩小画布")} title={uiTranslate("缩小")}
                     onClick={() => viewportStore.zoomBy(1 / 1.2)}><ZoomOut theme="outline" size={18}/></button>
-            <label className="workspace-zoom-value" title="输入缩放百分比">
+            <label className="workspace-zoom-value" title={uiTranslate("输入缩放百分比")}>
                 <input
-                    aria-label="缩放百分比"
+                    aria-label={uiTranslate("缩放百分比")}
                     inputMode="decimal"
                     value={editing ? draft : `${percent}%`}
                     onFocus={(event) => {
@@ -65,12 +67,12 @@ const WorkspaceZoomControls = observer(() => {
                     }}
                 />
             </label>
-            <button type="button" className="workspace-icon-button" aria-label="放大画布" title="放大"
+            <button type="button" className="workspace-icon-button" aria-label={uiTranslate("放大画布")} title={uiTranslate("放大")}
                     onClick={() => viewportStore.zoomBy(1.2)}><ZoomIn theme="outline" size={18}/></button>
             <span className="workspace-zoom-divider" aria-hidden="true"/>
-            <button type="button" className="workspace-icon-button workspace-fit-button" aria-label="适配画板" title="适配画板"
-                    onClick={() => viewportStore.fitArtboard()}><FullScreen theme="outline" size={17}/><span>适配</span></button>
-            <button type="button" className="workspace-icon-button workspace-reset-button" aria-label="重置视图" title="重置视图为 100%"
+            <button type="button" className="workspace-icon-button workspace-fit-button" aria-label={uiTranslate("适配画板")} title={uiTranslate("适配画板")}
+                    onClick={() => viewportStore.fitArtboard()}><FullScreen theme="outline" size={17}/><span>{uiTranslate("适配")}</span></button>
+            <button type="button" className="workspace-icon-button workspace-reset-button" aria-label={uiTranslate("重置视图")} title={uiTranslate("重置视图为 100%")}
                     onClick={() => viewportStore.setScale(1)}><span className="workspace-magnify-text">100%</span></button>
         </div>
     );

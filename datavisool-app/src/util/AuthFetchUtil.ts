@@ -7,6 +7,8 @@
 import FetchUtil, {type FetchRequestInit} from "./FetchUtil.ts";
 import AuthTools from "@/util/AuthTools.ts";
 import {globalMessage} from "@datavisool/ui";
+import {createElement} from "react";
+import {LocalizedText} from "@/i18n/LocalizedText.tsx";
 import responseHandler from "@/api/ReponseHandler.ts";
 
 export interface AuthRequestInit extends FetchRequestInit {
@@ -21,30 +23,31 @@ export class AuthRequestError extends Error {
     }
 }
 
+function showLoading(source: string | undefined): string | undefined {
+    if (!source) return;
+    return globalMessage.open({
+        type: 'loading',
+        content: createElement(LocalizedText, {source}),
+        closable: false,
+    });
+}
+
 /**
  * 带有权限验证的Fetch工具类
  */
 export default class AuthFetchUtil {
     public static async post<T>(url: string, data: any, options?: AuthRequestInit): Promise<T> {
-        const loadingKey = options?.loadingText ? `${url}-${Date.now()}` : '';
-        if (options?.loadingText) {
-            globalMessage.openLoading({key: loadingKey, content: options.loadingText});
-        }
+        const loadingKey = showLoading(options?.loadingText);
         try {
             options = AuthFetchUtil.addToken(options);
             return await FetchUtil.post<T>(url, data, options);
         } finally {
-            if (options?.loadingText) {
-                globalMessage.destroy(loadingKey);
-            }
+            if (loadingKey) globalMessage.destroy(loadingKey);
         }
     }
 
     public static async postOrThrow<T>(url: string, data: any, options?: AuthRequestInit): Promise<T> {
-        const loadingKey = options?.loadingText ? `${url}-${Date.now()}` : "";
-        if (options?.loadingText) {
-            globalMessage.openLoading({key: loadingKey, content: options.loadingText});
-        }
+        const loadingKey = showLoading(options?.loadingText);
         try {
             const requestOptions = AuthFetchUtil.addToken(options);
             const response = await FetchUtil.doRequest(
@@ -60,30 +63,22 @@ export default class AuthFetchUtil {
             }
             return response.data as T;
         } finally {
-            if (options?.loadingText) {
-                globalMessage.destroy(loadingKey);
-            }
+            if (loadingKey) globalMessage.destroy(loadingKey);
         }
     }
 
     public static async get<T>(url: string, options?: AuthRequestInit): Promise<T> {
-        const loadingKey = options?.loadingText ? `${url}-${Date.now()}` : '';
-        if (options?.loadingText) {
-            globalMessage.openLoading({key: loadingKey, content: options.loadingText});
-        }
+        const loadingKey = showLoading(options?.loadingText);
         try {
             options = AuthFetchUtil.addToken(options);
             return await FetchUtil.get<T>(url, options);
         } finally {
-            if (options?.loadingText) {
-                globalMessage.destroy(loadingKey);
-            }
+            if (loadingKey) globalMessage.destroy(loadingKey);
         }
     }
 
     public static async getOrThrow<T>(url: string, options?: AuthRequestInit): Promise<T> {
-        const loadingKey = options?.loadingText ? `${url}-${Date.now()}` : '';
-        if (options?.loadingText) globalMessage.openLoading({key: loadingKey, content: options.loadingText});
+        const loadingKey = showLoading(options?.loadingText);
         try {
             const requestOptions = AuthFetchUtil.addToken(options);
             const response = await FetchUtil.doRequest(
@@ -95,7 +90,7 @@ export default class AuthFetchUtil {
             }
             return responseHandler(response, options) as T;
         } finally {
-            if (options?.loadingText) globalMessage.destroy(loadingKey);
+            if (loadingKey) globalMessage.destroy(loadingKey);
         }
     }
 

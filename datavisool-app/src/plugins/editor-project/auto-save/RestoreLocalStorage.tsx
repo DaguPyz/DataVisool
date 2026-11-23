@@ -4,6 +4,8 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
+import {LocalizedText} from '@/i18n/LocalizedText.tsx';
+import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import {Button, Dialog, Tag} from "@datavisool/ui";
 import {Attention, CheckSmall, DatabaseTime, History, SaveOne, Time} from "@icon-park/react";
 import {useEffect, useRef, useState} from 'react';
@@ -15,6 +17,7 @@ import {globalMessage} from "@datavisool/ui";
 type Snapshot = Awaited<ReturnType<typeof restoreAutoSave>>[number];
 
 const RestoreLocalStorage = ({onClose, canEdit}: {onClose(): void; canEdit(): boolean}) => {
+    const uiTranslate = useDataVisoolUITranslate();
     const {rootProjectId, restoreSnapshot, cancelSnapshotRestore} = useEditorProject();
     const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
     const [data, setData] = useState<Snapshot[]>([]);
@@ -67,14 +70,14 @@ const RestoreLocalStorage = ({onClose, canEdit}: {onClose(): void; canEdit(): bo
             if (!live.current) return;
             if (restored) {
                 closeModal();
-                globalMessage.messageApi?.success('项目已恢复');
+                globalMessage.messageApi?.success(<LocalizedText source={"项目已恢复"}/>);
             } else {
-                globalMessage.messageApi?.error('备份数据错误，无法恢复');
+                globalMessage.messageApi?.error(<LocalizedText source={"备份数据错误，无法恢复"}/>);
             }
         } catch (error) {
             if (live.current) {
                 console.error('恢复本地快照失败', error);
-                globalMessage.messageApi?.error('备份数据错误，无法恢复');
+                globalMessage.messageApi?.error(<LocalizedText source={"备份数据错误，无法恢复"}/>);
             }
         } finally {
             if (live.current) setRestoring(false);
@@ -87,8 +90,8 @@ const RestoreLocalStorage = ({onClose, canEdit}: {onClose(): void; canEdit(): bo
                 <DatabaseTime size={20} strokeWidth={1.75}/>
             </span>
             <span className="restore-title-copy">
-                <span className="restore-title-main">{hasErr ? '错误快照恢复' : "本地快照恢复"}</span>
-                <span className="restore-title-sub">从本地自动保存记录中恢复当前项目</span>
+                <span className="restore-title-main">{hasErr ? uiTranslate("错误快照恢复") : uiTranslate("本地快照恢复")}</span>
+                <span className="restore-title-sub">{uiTranslate("从本地自动保存记录中恢复当前项目")}</span>
             </span>
         </div>}
                 open={true}
@@ -105,8 +108,8 @@ const RestoreLocalStorage = ({onClose, canEdit}: {onClose(): void; canEdit(): bo
                         <div className="restore-notice" role="status">
                             <Attention size={18} strokeWidth={1.75} aria-hidden="true"/>
                             <div className="restore-notice-copy">
-                                <span className="restore-notice-title">检测到项目异常</span>
-                                <span>请选择错误前的可用快照，点击“恢复”还原项目。</span>
+                                <span className="restore-notice-title">{uiTranslate("检测到项目异常")}</span>
+                                <span>{uiTranslate("请选择错误前的可用快照，点击“恢复”还原项目。")}</span>
                             </div>
                         </div>
                     )}
@@ -115,20 +118,20 @@ const RestoreLocalStorage = ({onClose, canEdit}: {onClose(): void; canEdit(): bo
                         <div className="restore-section-heading">
                             <div className="restore-section-title">
                                 <History size={18} strokeWidth={1.75} aria-hidden="true"/>
-                                <span>快照列表</span>
-                                <Tag bordered={false}>{data.length} 条</Tag>
+                                <span>{uiTranslate("快照列表")}</span>
+                                <Tag bordered={false}>{data.length} {uiTranslate("条")}</Tag>
                             </div>
                             <span className="restore-latest-save">
-                                最新保存 {latestSaveTime ? formatSaveTime(latestSaveTime) : '-'}
+                                {uiTranslate("最新保存")}{" "}{latestSaveTime ? formatSaveTime(latestSaveTime) : '-'}
                             </span>
                         </div>
 
-                        <div className="restore-list-container" role="group" aria-label="选择要恢复的快照">
+                        <div className="restore-list-container" role="group" aria-label={uiTranslate("选择要恢复的快照")}>
                             {data.length === 0 && (
                                 <div className="restore-empty-state">
                                     <History size={32} strokeWidth={1.5} aria-hidden="true"/>
-                                    <span className="restore-empty-title">暂无本地快照</span>
-                                    <span>当前没有可恢复的本地快照。</span>
+                                    <span className="restore-empty-title">{uiTranslate("暂无本地快照")}</span>
+                                    <span>{uiTranslate("当前没有可恢复的本地快照。")}</span>
                                 </div>
                             )}
 
@@ -161,14 +164,12 @@ const RestoreLocalStorage = ({onClose, canEdit}: {onClose(): void; canEdit(): bo
                                                         (isWarning ? 'restore-item-time-warning' : 'restore-item-time-normal')
                                                     }
                                                 >
-                                                    {diffInMinutes} 分钟前
-                                                </span>
+                                                    {diffInMinutes} {uiTranslate("分钟前")}</span>
                                             </span>
                                             <span className="restore-item-meta">
                                                 <span>
                                                     <SaveOne size={14} strokeWidth={1.75} aria-hidden="true"/>
-                                                    自动保存
-                                                </span>
+                                                    {uiTranslate("自动保存")}</span>
                                                 <span>
                                                     <Time size={14} strokeWidth={1.75} aria-hidden="true"/>
                                                     {formatSaveTime(item.saveTime)}
@@ -183,22 +184,20 @@ const RestoreLocalStorage = ({onClose, canEdit}: {onClose(): void; canEdit(): bo
                 </div>
                 <div className="restore-modal-footer">
                     <div className="restore-selection" aria-live="polite">
-                        <span className="restore-selection-label">{selectedSnapshot ? '已选择快照' : '未选择快照'}</span>
+                        <span className="restore-selection-label">{selectedSnapshot ? uiTranslate("已选择快照") : uiTranslate("未选择快照")}</span>
                         <span className="restore-selection-value" title={selectedSnapshot?.meta?.name}>
-                            {selectedSnapshot ? `${selectedSnapshot.meta.name || '未命名项目'} · ${formatSaveTime(selectedSnapshot.saveTime)}` : '请先在列表中选择一个版本'}
+                            {selectedSnapshot ? `${selectedSnapshot.meta.name || uiTranslate("未命名项目")} · ${formatSaveTime(selectedSnapshot.saveTime)}` : uiTranslate("请先在列表中选择一个版本")}
                         </span>
                     </div>
                     <div className="restore-footer-actions">
                         <Button onClick={closeModal} type="default" className="restore-cancel-btn">
-                            取消
-                        </Button>
+                            {uiTranslate("取消")}</Button>
                         <Button
                             type="primary"
                             className="restore-confirm-btn"
                             disabled={!selectedSnapshot || restoring}
                             onClick={handleRestore}>
-                            恢复
-                        </Button>
+                            {uiTranslate("恢复")}</Button>
                     </div>
                 </div>
             </div>

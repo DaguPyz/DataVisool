@@ -5,6 +5,7 @@
  */
 
 import React, {ChangeEvent, MouseEvent} from "react";
+import {DataVisoolUIContext} from '@datavisool/ui/basic';
 import type {EditorCanvasService} from '@datavisool/sdk/plugin/contracts/editorCanvas';
 import type {LayerSelectionModifiers} from '../EditorLayersState.ts';
 
@@ -35,11 +36,15 @@ export interface LayerProps {
 interface BaseLayerState {inputMode: boolean; draftName: string}
 
 export abstract class BaseLayer extends React.PureComponent<LayerProps & LayerDragHandleProps, BaseLayerState> {
+    static contextType = DataVisoolUIContext;
+    declare context: React.ContextType<typeof DataVisoolUIContext>;
 
     constructor(props: LayerProps & LayerDragHandleProps) {
         super(props);
         this.state = {inputMode: false, draftName: props.name || ''};
     }
+
+    translateUi = (source: string) => this.context.translate?.(source) ?? source;
 
     /**
      * 由于图层列表的操作事件阻止了冒泡，因此通过本方法单独判断是否需要关闭图层列表上打开的右键菜单

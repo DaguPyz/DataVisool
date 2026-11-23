@@ -1,4 +1,6 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
+import {LocalizedText} from '@/i18n/LocalizedText.tsx';
+import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import React, {useMemo, useState} from 'react';
 import type {ConfigType} from '@/shared/designer/ComponentConfigProps.ts';
 import MapLibreGisController from '@/comps/maplibre-gis/MapLibreGisController.ts';
@@ -21,6 +23,7 @@ const presets: Array<{ label: string; value: string; patch: Partial<MapLibreTerr
 ];
 
 const MapLibreGisTerrainConfigPanel: React.FC<ConfigType<MapLibreGisController>> = ({ controller }) => {
+    const uiTranslate = useDataVisoolUITranslate();
     const style = controller.getConfig()?.style as any;
     const terrain = (style?.terrain ?? defaultTerrain) as MapLibreTerrainConfig;
     const sources = useMemo(() => (style?.sources ?? []) as StructuredSourceConfig[], [style?.sources]);
@@ -59,21 +62,21 @@ const MapLibreGisTerrainConfigPanel: React.FC<ConfigType<MapLibreGisController>>
     const readLive = () => {
         const map = controller.getMap();
         if (!map || typeof (map as any).getTerrain !== 'function') {
-            globalMessage.messageApi?.warning('地图尚未初始化或当前版本不支持读取 terrain');
+            globalMessage.messageApi?.warning(<LocalizedText source={"地图尚未初始化或当前版本不支持读取 terrain"}/>);
             return;
         }
         try {
             setLiveTerrain((map as any).getTerrain());
         } catch (e) {
             console.error('[MapLibreGisTerrainConfig] read terrain failed', e);
-            globalMessage.messageApi?.warning('读取当前 terrain 失败');
+            globalMessage.messageApi?.warning(<LocalizedText source={"读取当前 terrain 失败"}/>);
         }
     };
 
     const applyLive = () => {
         const map = controller.getMap();
         if (!map || typeof (map as any).getTerrain !== 'function') {
-            globalMessage.messageApi?.warning('地图尚未初始化或当前版本不支持读取 terrain');
+            globalMessage.messageApi?.warning(<LocalizedText source={"地图尚未初始化或当前版本不支持读取 terrain"}/>);
             return;
         }
         try {
@@ -90,7 +93,7 @@ const MapLibreGisTerrainConfigPanel: React.FC<ConfigType<MapLibreGisController>>
             });
         } catch (e) {
             console.error('[MapLibreGisTerrainConfig] applyLive failed', e);
-            globalMessage.messageApi?.warning('应用当前 terrain 失败');
+            globalMessage.messageApi?.warning(<LocalizedText source={"应用当前 terrain 失败"}/>);
         }
     };
 
@@ -109,7 +112,8 @@ const MapLibreGisTerrainConfigPanel: React.FC<ConfigType<MapLibreGisController>>
             <div className={'mlgis-terrain-toolbar'}>
                 <Select
                     value={presetKey}
-                    options={[{ label: '选择预设', value: '' }, ...presets.map(p => ({ label: p.label, value: p.value }))]}
+                    options={[{ label: uiTranslate("选择预设"), value: '' }, ...presets.map(p => ({ label: p.label, value: p.value }))]}
+                    translateOptionLabels
                     onChange={(v) => {
                         setPresetKey(v);
                         const p = presets.find(x => x.value === v);
@@ -117,7 +121,7 @@ const MapLibreGisTerrainConfigPanel: React.FC<ConfigType<MapLibreGisController>>
                             return;
                         const nextSource = terrain.source ?? rasterDemSources[0]?.value;
                         if (!nextSource) {
-                            globalMessage.messageApi?.warning('请先在“数据源”面板创建并启用 Raster DEM 数据源');
+                            globalMessage.messageApi?.warning(<LocalizedText source={"请先在“数据源”面板创建并启用 Raster DEM 数据源"}/>);
                             return;
                         }
                         updateTerrain({ ...terrain, ...p.patch, source: nextSource });
@@ -125,31 +129,30 @@ const MapLibreGisTerrainConfigPanel: React.FC<ConfigType<MapLibreGisController>>
                     size={'small'}
                     style={{ width: 180 }}
                 />
-                <Button size={'small'} onClick={readLive}>读取当前地形</Button>
-                <Button type={'primary'} size={'small'} onClick={applyLive}>使用当前地形</Button>
+                <Button size={'small'} onClick={readLive}>{uiTranslate("读取当前地形")}</Button>
+                <Button type={'primary'} size={'small'} onClick={applyLive}>{uiTranslate("使用当前地形")}</Button>
                 <Button
                     danger
                     size={'small'}
                     onClick={() => updateTerrain({ enabled: false })}
                 >
-                    清除地形
-                </Button>
+                    {uiTranslate("清除地形")}</Button>
             </div>
 
             {liveTerrain !== null ? (
                 <div className={'mlgis-terrain-live'}>
                     <div className={'mlgis-terrain-live-row'}>
-                        当前 terrain：{liveTerrain ? `source=${String(liveTerrain?.source ?? '')}` : 'null'}
+                        {uiTranslate("当前 terrain：")}{liveTerrain ? `source=${String(liveTerrain?.source ?? '')}` : 'null'}
                     </div>
                 </div>
             ) : null}
 
             <div className={'mlgis-card'}>
-                <div className={'mlgis-card-title'}>基础</div>
-                <div className={'mlgis-card-desc'}>Terrain 需要 Raster DEM 数据源；启用后 sky 的雾效果更明显。</div>
+                <div className={'mlgis-card-title'}>{uiTranslate("基础")}</div>
+                <div className={'mlgis-card-desc'}>{uiTranslate("Terrain 需要 Raster DEM 数据源；启用后 sky 的雾效果更明显。")}</div>
                 <div className={'mlgis-grid'}>
                     <div className={'mlgis-grid-2'}>
-                        <Field label={'启用'} inline={true}>
+                        <Field label={uiTranslate("启用")} inline={true}>
                             <Switch
                                 checked={enabled}
                                 size='small'
@@ -161,17 +164,17 @@ const MapLibreGisTerrainConfigPanel: React.FC<ConfigType<MapLibreGisController>>
                                     }
                                     const nextSource = terrain.source ?? rasterDemSources[0]?.value;
                                     if (!nextSource) {
-                                        globalMessage.messageApi?.warning('请先在“数据源”面板创建并启用 Raster DEM 数据源');
+                                        globalMessage.messageApi?.warning(<LocalizedText source={"请先在“数据源”面板创建并启用 Raster DEM 数据源"}/>);
                                         return;
                                     }
                                     patchTerrain({ enabled: true, source: nextSource });
                                 }}
                             />
                         </Field>
-                        <Field label={'DEM 数据源'} tip={'terrain.source（raster-dem sourceId）'} inline={true}>
+                        <Field label={uiTranslate("DEM 数据源")} tip={'terrain.source（raster-dem sourceId）'} inline={true}>
                             <Select
                                 value={selectedSource ?? undefined}
-                                placeholder={hasDemSource ? '选择 Raster DEM 数据源' : '暂无 Raster DEM 数据源'}
+                                placeholder={hasDemSource ? uiTranslate("选择 Raster DEM 数据源") : uiTranslate("暂无 Raster DEM 数据源")}
                                 options={rasterDemSources}
                                 onChange={(v) => {
                                     patchTerrain({ source: v as any, enabled: true });
@@ -184,17 +187,16 @@ const MapLibreGisTerrainConfigPanel: React.FC<ConfigType<MapLibreGisController>>
                     </div>
                     {!selectedSourceInList && selectedSource ? (
                         <div className={'mlgis-terrain-hint'}>
-                            当前 terrain.source={selectedSource} 不在结构化数据源列表中，可能来自底图 style。
-                        </div>
+                            {uiTranslate("当前 terrain.source=")}{selectedSource} {uiTranslate("不在结构化数据源列表中，可能来自底图 style。")}</div>
                     ) : null}
                 </div>
             </div>
 
             <div className={'mlgis-card'}>
-                <div className={'mlgis-card-title'}>地形参数</div>
-                <div className={'mlgis-card-desc'}>夸张倍数（exaggeration）：越大地形起伏越明显。</div>
+                <div className={'mlgis-card-title'}>{uiTranslate("地形参数")}</div>
+                <div className={'mlgis-card-desc'}>{uiTranslate("夸张倍数（exaggeration）：越大地形起伏越明显。")}</div>
                 <div className={'mlgis-grid'}>
-                    <Field label={'夸张倍数'} tip={'terrain.exaggeration（>=0，默认 1）'} inline={true}>
+                    <Field label={uiTranslate("夸张倍数")} tip={uiTranslate("terrain.exaggeration（>=0，默认 1）")} inline={true}>
                         <div className={'mlgis-terrain-row'}>
                             <div style={{ flex: 1, minWidth: 120 }}>
                                 <Slider

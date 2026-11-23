@@ -55,20 +55,7 @@ export const validateExportSecretForm = (values: ExportSecretFormValues): Export
     };
 };
 
-/**
- * 统一生成敏感数据导出提示文案，避免弹窗内容和实际导出模式不一致。
- */
-export const buildExportRiskWarningMessage = (warnings: string[], secretMode: ExportSecretMode): string => {
-    const title = `检测到导出内容中包含敏感数据：\n${warnings.map(item => `- ${item}`).join('\n')}`;
-    const tail = secretMode === 'passphrase-v1'
-        ? '继续导出将把这些敏感信息放入整体加密的项目包。'
-        : '继续导出将把这些敏感信息一并打包。';
-
-    return `${title}\n\n${tail}`;
-};
-
 export default {
     buildExportSecretPayload,
     validateExportSecretForm,
-    buildExportRiskWarningMessage,
 };

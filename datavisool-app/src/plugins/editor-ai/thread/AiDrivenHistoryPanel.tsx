@@ -6,9 +6,9 @@
 
 import {Close, Edit, FolderClose, History, Plus, Refresh} from "@icon-park/react";
 import {Button, Input} from "@datavisool/ui";
+import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import {observer} from "mobx-react";
 import {type KeyboardEvent, useEffect, useState} from "react";
-import {tx} from "@/i18n/miniI18n.ts";
 import type {AiDrivenHistoryStore} from "./AiDrivenHistoryStore.ts";
 import type {AiDrivenThreadStore} from "./AiDrivenThreadStore.ts";
 import AiDrivenTurnView from "./AiDrivenTurnView.tsx";
@@ -35,6 +35,7 @@ const AiDrivenHistoryPanel = observer(({
     onThreadSelected,
     onResumeTurn,
 }: AiDrivenHistoryPanelProps) => {
+    const uiTranslate = useDataVisoolUITranslate();
     const [renaming, setRenaming] = useState(false);
     const [titleDraft, setTitleDraft] = useState("");
     const selectedThread = threadStore.selectedThread;
@@ -84,40 +85,40 @@ const AiDrivenHistoryPanel = observer(({
     };
 
     return (
-        <aside className="ai-driven-history-panel" aria-label={tx("AI 历史记录")}>
+        <aside className="ai-driven-history-panel" aria-label={uiTranslate("AI 历史记录")}>
             <header className="ai-driven-history-header">
                 <div>
                     <History size={18}/>
-                    <strong>{tx("AI 历史记录")}</strong>
+                    <strong>{uiTranslate("AI 历史记录")}</strong>
                 </div>
                 <Button className="ai-driven-history-icon-button"
                         type="text"
                         size="sm"
                         icon={<Close size={15}/>} 
-                        aria-label={tx("关闭历史记录")}
-                        title={tx("关闭历史记录")}
+                        aria-label={uiTranslate("关闭历史记录")}
+                        title={uiTranslate("关闭历史记录")}
                         onClick={onClose}/>
             </header>
 
             <div className="ai-driven-history-layout">
-                <nav className="ai-driven-history-thread-pane" aria-label={tx("对话列表")}>
+                <nav className="ai-driven-history-thread-pane" aria-label={uiTranslate("对话列表")}>
                     <Button className="ai-driven-history-new-button"
                             type="primary"
                             size="sm"
                             icon={<Plus size={14}/>} 
                             onClick={startNewConversation}>
-                        {tx("新对话")}
+                        {uiTranslate("新对话")}
                     </Button>
-                    <div className="ai-driven-history-filter" role="group" aria-label={tx("对话筛选")}>
+                    <div className="ai-driven-history-filter" role="group" aria-label={uiTranslate("对话筛选")}>
                         <button type="button"
                                 aria-pressed={!threadStore.archivedFilter}
                                 onClick={() => threadStore.setArchivedFilter(false)}>
-                            {tx("进行中")}
+                            {uiTranslate("进行中")}
                         </button>
                         <button type="button"
                                 aria-pressed={threadStore.archivedFilter}
                                 onClick={() => threadStore.setArchivedFilter(true)}>
-                            {tx("已归档")}
+                            {uiTranslate("已归档")}
                         </button>
                     </div>
                     <div className="ai-driven-history-thread-list">
@@ -127,23 +128,23 @@ const AiDrivenHistoryPanel = observer(({
                                     className="ai-driven-history-thread-item"
                                     aria-current={thread.threadId === threadStore.selectedThreadId ? "page" : undefined}
                                     onClick={() => selectThread(thread.threadId)}>
-                                <strong>{thread.title || tx("未命名对话")}</strong>
-                                <span>{thread.preview || tx("暂无摘要")}</span>
+                                <strong>{thread.title || uiTranslate("未命名对话")}</strong>
+                                <span>{thread.preview || uiTranslate("暂无摘要")}</span>
                                 <time>{formatThreadTime(thread.lastActivityAt)}</time>
                             </button>
                         ))}
-                        {threadStore.loading && <div className="ai-driven-history-loading">{tx("正在加载对话…")}</div>}
+                        {threadStore.loading && <div className="ai-driven-history-loading">{uiTranslate("正在加载对话…")}</div>}
                         {!threadStore.loading && threadStore.threads.length === 0 && (
                             <div className="ai-driven-history-empty-inline">
-                                {threadStore.archivedFilter ? tx("暂无已归档对话") : tx("暂无历史对话")}
+                                {threadStore.archivedFilter ? uiTranslate("暂无已归档对话") : uiTranslate("暂无历史对话")}
                             </div>
                         )}
                         {threadStore.hasMore && !threadStore.loadingMore && (
                             <Button type="text" size="sm" onClick={() => void threadStore.loadThreads(false)}>
-                                {tx("加载更多对话")}
+                                {uiTranslate("加载更多对话")}
                             </Button>
                         )}
-                        {threadStore.loadingMore && <div className="ai-driven-history-loading">{tx("正在加载…")}</div>}
+                        {threadStore.loadingMore && <div className="ai-driven-history-loading">{uiTranslate("正在加载…")}</div>}
                         {threadStore.errorMessage && (
                             <div className="ai-driven-history-error" role="alert">{threadStore.errorMessage}</div>
                         )}
@@ -154,8 +155,8 @@ const AiDrivenHistoryPanel = observer(({
                     {!selectedThread ? (
                         <div className="ai-driven-history-empty-state">
                             <Plus size={24}/>
-                            <strong>{tx("开始一个新对话")}</strong>
-                            <span>{tx("发送第一条需求后，对话会自动保存到当前项目。")}</span>
+                            <strong>{uiTranslate("开始一个新对话")}</strong>
+                            <span>{uiTranslate("发送第一条需求后，对话会自动保存到当前项目。")}</span>
                         </div>
                     ) : (
                         <>
@@ -165,7 +166,7 @@ const AiDrivenHistoryPanel = observer(({
                                         <>
                                             <label className="ai-driven-history-visually-hidden"
                                                    htmlFor="ai-driven-history-title-input">
-                                                {tx("对话标题")}
+                                                {uiTranslate("对话标题")}
                                             </label>
                                             <Input id="ai-driven-history-title-input"
                                                    value={titleDraft}
@@ -173,8 +174,8 @@ const AiDrivenHistoryPanel = observer(({
                                                    onChange={setTitleDraft}
                                                    onKeyDown={handleTitleKeyDown}/>
                                         </>
-                                    ) : <h2>{selectedThread.title || tx("未命名对话")}</h2>}
-                                    <span>{selectedThread.status === "archived" ? tx("只读") : tx("可继续")}</span>
+                                    ) : <h2>{selectedThread.title || uiTranslate("未命名对话")}</h2>}
+                                    <span>{selectedThread.status === "archived" ? uiTranslate("只读") : uiTranslate("可继续")}</span>
                                 </div>
                                 <div className="ai-driven-history-thread-actions">
                                     {renaming ? (
@@ -184,10 +185,10 @@ const AiDrivenHistoryPanel = observer(({
                                                     disabled={!titleDraft.trim() || threadStore.mutating}
                                                     loading={threadStore.mutating}
                                                     onClick={() => void saveTitle()}>
-                                                {tx("保存")}
+                                                {uiTranslate("保存")}
                                             </Button>
                                             <Button size="sm" type="text" onClick={() => setRenaming(false)}>
-                                                {tx("取消")}
+                                                {uiTranslate("取消")}
                                             </Button>
                                         </>
                                     ) : (
@@ -195,8 +196,8 @@ const AiDrivenHistoryPanel = observer(({
                                                 type="text"
                                                 size="sm"
                                                 icon={<Edit size={14}/>} 
-                                                aria-label={tx("重命名对话")}
-                                                title={tx("重命名对话")}
+                                                aria-label={uiTranslate("重命名对话")}
+                                                title={uiTranslate("重命名对话")}
                                                 onClick={() => setRenaming(true)}/>
                                     )}
                                     <Button className="ai-driven-history-icon-button"
@@ -206,8 +207,8 @@ const AiDrivenHistoryPanel = observer(({
                                             icon={selectedThread.status === "archived"
                                                 ? <Refresh size={14}/>
                                                 : <FolderClose size={14}/>} 
-                                            aria-label={selectedThread.status === "archived" ? tx("恢复对话") : tx("归档对话")}
-                                            title={selectedThread.status === "archived" ? tx("恢复对话") : tx("归档对话")}
+                                            aria-label={selectedThread.status === "archived" ? uiTranslate("恢复对话") : uiTranslate("归档对话")}
+                                            title={selectedThread.status === "archived" ? uiTranslate("恢复对话") : uiTranslate("归档对话")}
                                             onClick={() => void threadStore.setThreadArchived(
                                                 selectedThread.threadId,
                                                 selectedThread.status !== "archived",
@@ -216,7 +217,7 @@ const AiDrivenHistoryPanel = observer(({
                             </div>
                             {selectedThread.status === "archived" && (
                                 <div className="ai-driven-history-readonly" role="status">
-                                    {tx("此对话已归档。恢复后才能继续发送需求。")}
+                                    {uiTranslate("此对话已归档。恢复后才能继续发送需求。")}
                                 </div>
                             )}
                             <div className="ai-driven-history-turn-list">
@@ -236,10 +237,10 @@ const AiDrivenHistoryPanel = observer(({
                                                           ? (budgetExtension) => onResumeTurn(turn, budgetExtension)
                                                           : undefined}/>
                                 ))}
-                                {historyStore.loadingTurns && <div className="ai-driven-history-loading">{tx("正在加载对话内容…")}</div>}
+                                {historyStore.loadingTurns && <div className="ai-driven-history-loading">{uiTranslate("正在加载对话内容…")}</div>}
                                 {!historyStore.loadingTurns && historyStore.turns.length === 0 && (
                                     <div className="ai-driven-history-empty-state is-compact">
-                                        <strong>{tx("此对话还没有内容")}</strong>
+                                        <strong>{uiTranslate("此对话还没有内容")}</strong>
                                     </div>
                                 )}
                                 {historyStore.turnErrorMessage && (
@@ -247,7 +248,7 @@ const AiDrivenHistoryPanel = observer(({
                                 )}
                                 {historyStore.hasMoreTurns && !historyStore.loadingMoreTurns && (
                                     <Button type="text" size="sm" onClick={() => void historyStore.loadTurns(false)}>
-                                        {tx("加载更多轮次")}
+                                        {uiTranslate("加载更多轮次")}
                                     </Button>
                                 )}
                             </div>

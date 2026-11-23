@@ -1,8 +1,10 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
+import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import {useMemo} from 'react';
 import type {CSSProperties} from 'react';
 import type {IThemeItem, ThemeColors} from '@datavisool/sdk/types';
 import ThemePreviewCharts from './ThemePreviewCharts.tsx';
+import {getBuiltInThemeName} from '@/comps/common-component/theme-config/themePresetName.ts';
 import './ThemePreview.less';
 
 interface ThemePreviewProps {
@@ -35,6 +37,9 @@ const metrics = [
 ];
 
 const ThemePreview = ({theme}: ThemePreviewProps) => {
+    const uiTranslate = useDataVisoolUITranslate();
+    const builtInName = getBuiltInThemeName(theme);
+    const displayThemeName = builtInName ? uiTranslate(builtInName) : theme?.name;
     const {main, mainText, subText, background, supplementFirst, supplementSecond} = theme?.colors ?? {};
     const colors = useMemo<Required<ThemeColors>>(() => ({
         main: main || defaultColors.main,
@@ -53,33 +58,33 @@ const ThemePreview = ({theme}: ThemePreviewProps) => {
     } as CSSProperties;
 
     return (
-        <section className="datavisool-theme-preview" aria-label="主题效果预览">
+        <section className="datavisool-theme-preview" aria-label={uiTranslate("主题效果预览")}>
             <div className="theme-preview-heading">
-                <h3>效果预览</h3>
-                <p title={theme?.name}>{theme?.name || '默认配色'}</p>
+                <h3>{uiTranslate("效果预览")}</h3>
+                <p title={displayThemeName}>{displayThemeName || uiTranslate("默认配色")}</p>
             </div>
             <div className="theme-preview-dashboard" style={previewStyle}>
-                <h4 className="theme-preview-board-title">数据概览</h4>
+                <h4 className="theme-preview-board-title">{uiTranslate("数据概览")}</h4>
                 <div className="theme-preview-metrics">
                     {metrics.map(({value, label}) => (
                         <div className="theme-preview-metric" key={label}>
                             <strong>{value}</strong>
-                            <span>{label}</span>
+                            <span>{uiTranslate(label)}</span>
                         </div>
                     ))}
                 </div>
                 <ThemePreviewCharts colors={colors}/>
             </div>
-            <div className="theme-preview-palette" aria-label="主题配色">
+            <div className="theme-preview-palette" aria-label={uiTranslate("主题配色")}>
                 {colorLabels.map(({key, label}) => (
                     <div className="theme-preview-color" key={key}>
                         <div className="theme-preview-swatch" style={{background: colors[key]}}/>
-                        <span>{label}</span>
+                            <span>{uiTranslate(label)}</span>
                         <code title={colors[key]}>{colors[key].toUpperCase()}</code>
                     </div>
                 ))}
             </div>
-            <p className="theme-preview-note">示例组件，仅展示配色效果。</p>
+            <p className="theme-preview-note">{uiTranslate("示例组件，仅展示配色效果。")}</p>
         </section>
     );
 };

@@ -1,4 +1,5 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
+import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import React, {ForwardedRef, useCallback, useImperativeHandle, useRef} from 'react';
 import maplibregl, {Map as MapLibreMap, MapMouseEvent} from 'maplibre-gl';
 import mapLibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-csp-worker.js?url';
@@ -62,6 +63,7 @@ export interface MapLibreGisComponentRef {
 }
 
 const MapLibreGisComponent = React.forwardRef((props: MapLibreGisComponentProps, ref: ForwardedRef<MapLibreGisComponentRef>) => {
+    const uiTranslate = useDataVisoolUITranslate();
     /**
      * 最近一次 props/config 的快照，用于 recreateMap 时重建。
      * 说明：本组件不靠 props 更新去重建 map（避免频繁 destroy/create）。
@@ -311,7 +313,7 @@ const MapLibreGisComponent = React.forwardRef((props: MapLibreGisComponentProps,
     const baseConfig = (props.style as MapLibreGisComponentStyle | undefined)?.base;
     if (!baseConfig)
         return <div className={'maplibre-gis'}>
-            <div className={'maplibre-gis-empty'}>请配置地图</div>
+            <div className={'maplibre-gis-empty'}>{uiTranslate("请配置地图")}</div>
         </div>;
 
     return <div className={'maplibre-gis'} ref={setContainerNode}/>;

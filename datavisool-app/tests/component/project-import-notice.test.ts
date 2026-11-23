@@ -1,5 +1,8 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 import {beforeEach, describe, expect, it, vi} from "vitest";
+import {createElement} from "react";
+import {LocalizedText} from "@/i18n/LocalizedText.tsx";
+import {translateText} from "@/plugins/i18n/translate.ts";
 
 const {warning, success, error, request} = vi.hoisted(() => ({warning: vi.fn(), success: vi.fn(), error: vi.fn(), request: vi.fn()}));
 vi.mock("@datavisool/ui", () => ({
@@ -24,7 +27,7 @@ describe("project import notices", () => {
         });
         if (result === true) showProjectImportSuccess(importNotice);
         expect(warning).toHaveBeenCalledWith(expect.objectContaining({
-            content: notice, closable: false, maskClosable: false, keyboard: false,
+            content: createElement(LocalizedText, {source: notice}), closable: false, maskClosable: false, keyboard: false,
         }));
         expect(success).not.toHaveBeenCalled();
     });
@@ -32,7 +35,7 @@ describe("project import notices", () => {
     it("shows missing asset locations in the import notice", () => {
         const notice = "项目已导入，但有 1 处本地资源未能关联到项目包，原地址已保留，请检查：项目 42：BaseImage（Logo）.style.localUrl。";
         showProjectImportSuccess(notice);
-        expect(warning).toHaveBeenCalledWith(expect.objectContaining({content: notice}));
+        expect(warning).toHaveBeenCalledWith(expect.objectContaining({content: createElement(LocalizedText, {source: notice})}));
         expect(success).not.toHaveBeenCalled();
     });
 
@@ -40,7 +43,7 @@ describe("project import notices", () => {
         const onSuccess = vi.fn();
         expect(responseHandler({code: 500, msg: "导入失败", data: null}, {onSuccess})).toBeNull();
         expect(onSuccess).not.toHaveBeenCalled();
-        expect(error).toHaveBeenCalledWith("导入失败");
+        expect(error).toHaveBeenCalledWith(createElement(LocalizedText, {source: "导入失败"}));
     });
 
     it("passes the import notice through the authenticated multipart request", async () => {
@@ -67,8 +70,23 @@ describe("project import notices", () => {
             headers: {"Content-Type": "multipart/form-data"}, onSuccess,
         });
         expect(result).toBeNull();
-        expect(error).toHaveBeenCalledWith(message);
+        expect(error).toHaveBeenCalledWith(createElement(LocalizedText, {source: message}));
+        expect(translateText('en-US', message)).toBe(
+            'Import failed: could not convert component “销售图表”. 组件 chart.js 无法转换: 旧组件使用了 FetchUtil',
+        );
         expect(onSuccess).not.toHaveBeenCalled();
         expect(success).not.toHaveBeenCalled();
+    });
+
+    it("translates every clause of an import warning and preserves the reported asset location", () => {
+        const location = "项目 42：BaseImage（销售 $&）.style.localUrl";
+        const notice = "项目已导入，但项目包缺少 3 处公共 API 和 2 处数据库的配置，已清空这些引用，请打开对应图层或全局变量重新选择数据源；"
+            + "单项目包中有 1 处大屏引用无法安全映射，已清空，请在对应图层重新选择大屏；"
+            + "有 1 处本地资源未能关联到项目包，原地址已保留，请检查：" + location + "。";
+        expect(translateText("zh-CN", notice)).toBe(notice);
+        expect(translateText("en-US", notice)).toContain("3 shared API and 2 database configurations");
+        expect(translateText("en-US", notice)).toContain("1 screen reference in the single-project package");
+        expect(translateText("en-US", notice)).toContain("1 local asset could not be linked");
+        expect(translateText("en-US", notice)).toContain(location);
     });
 });

@@ -4,7 +4,8 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
-import {Component} from 'react';
+import {Component, type ContextType} from 'react';
+import {DataVisoolUIContext} from '@datavisool/ui/basic';
 import {ComponentBaseProps} from "@datavisool/sdk/types";
 
 export interface BaseIframeComponentStyle {
@@ -16,6 +17,8 @@ export interface BaseIframeComponentProps extends ComponentBaseProps {
 }
 
 class BaseIframeComponent extends Component<BaseIframeComponentProps, BaseIframeComponentProps & { visible: boolean }> {
+    static contextType = DataVisoolUIContext;
+    declare context: ContextType<typeof DataVisoolUIContext>;
 
     constructor(props: BaseIframeComponentProps) {
         super(props);
@@ -47,9 +50,9 @@ class BaseIframeComponent extends Component<BaseIframeComponentProps, BaseIframe
                     justifyContent: 'center',
                     alignItems: 'center'
                 }}>
-                    <div>请设置iframe地址</div>
+                    <div>{this.context.translate?.('请设置iframe地址') ?? '请设置iframe地址'}</div>
                 </div> : <div style={{height: '100%', display: 'flex'}}>
-                    <iframe title={'DataVisool 标准 iframe 组件'} src={src} onLoad={this.onLoad}
+                    <iframe title={this.context.translate?.('DataVisool 标准 iframe 组件') ?? 'DataVisool 标准 iframe 组件'} src={src} onLoad={this.onLoad}
                             style={{width: '100%', height: '100%', border: 'none'}}/>
                 </div>}
             </>

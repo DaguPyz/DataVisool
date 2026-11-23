@@ -1,8 +1,8 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
 import {useEffect, useRef} from 'react';
+import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import type {EditorAiEditingSession} from '@datavisool/sdk/plugin/contracts/editorCanvas';
-import {tx} from '@/i18n/miniI18n.ts';
 import './AiLayerDraftCanvas.less';
 
 export interface AiLayerDraftCanvasProps {
@@ -12,6 +12,7 @@ export interface AiLayerDraftCanvasProps {
 
 /** Render runtime-owned detached draft batches through the scoped canvas handle. */
 const AiLayerDraftCanvas = ({session, revision}: AiLayerDraftCanvasProps) => {
+    const uiTranslate = useDataVisoolUITranslate();
     const canvasRef = useRef<HTMLDivElement>(null);
     const activeDraft = session?.isActive() ? session.readDraft() : undefined;
 
@@ -39,15 +40,15 @@ const AiLayerDraftCanvas = ({session, revision}: AiLayerDraftCanvasProps) => {
                     >
                         {activeDraft.interactive && (
                             <div className="ai-layer-draft-batch-actions">
-                                <span className="ai-layer-draft-batch-label">{tx('批次')} {batch.sequence}</span>
+                                <span className="ai-layer-draft-batch-label">{uiTranslate('批次')} {batch.sequence}</span>
                                 <button className="ai-layer-draft-batch-button is-accept" type="button" onClick={event => {
                                     event.stopPropagation();
                                     session.acceptDraftBatch(batch.batchId);
-                                }}>{tx('接受')}</button>
+                                }}>{uiTranslate('接受')}</button>
                                 <button className="ai-layer-draft-batch-button is-discard" type="button" onClick={event => {
                                     event.stopPropagation();
                                     session.discardDraftBatch(batch.batchId);
-                                }}>{tx('丢弃')}</button>
+                                }}>{uiTranslate('丢弃')}</button>
                             </div>
                         )}
                     </div>

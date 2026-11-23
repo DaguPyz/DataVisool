@@ -9,10 +9,11 @@ import type {DocArticle} from "./content";
 export interface MarkdownArticleProps {
     article: DocArticle;
     Link: RouterService['Link'];
-    onImageClick?: (src: string, alt: string) => void;
+    translate: (source: string) => string;
+    onImageClick?: (src: string, alt: string, source: string) => void;
 }
 
-function MarkdownArticle({article, onImageClick, Link}: MarkdownArticleProps) {
+function MarkdownArticle({article, onImageClick, Link, translate}: MarkdownArticleProps) {
     const components = useMemo<Components>(() => {
         const headingsByLine = new Map(article.headings.map(heading => [heading.line, heading]));
 
@@ -30,7 +31,7 @@ function MarkdownArticle({article, onImageClick, Link}: MarkdownArticleProps) {
             a({href, children, title}) {
                 const resolvedHref = article.links[decodeURI(href ?? "")] ?? href ?? "";
                 if (isBilibiliVideo(resolvedHref)) {
-                    return <BilibiliVideo href={resolvedHref}>{children}</BilibiliVideo>;
+                    return <BilibiliVideo href={resolvedHref} translate={translate}>{children}</BilibiliVideo>;
                 }
                 if (!resolvedHref || resolvedHref.startsWith("#")) {
                     return <a href={resolvedHref || undefined} title={title}>{children}</a>;
@@ -41,7 +42,8 @@ function MarkdownArticle({article, onImageClick, Link}: MarkdownArticleProps) {
                 return <Link to={resolvedHref} title={title}>{children}</Link>;
             },
             img({src, alt = "", title}) {
-                const resolvedSrc = article.images[decodeURI(src ?? "")] ?? src;
+                const source = decodeURI(src ?? "");
+                const resolvedSrc = article.images[source] ?? src;
                 if (!resolvedSrc) {
                     return null;
                 }
@@ -54,11 +56,11 @@ function MarkdownArticle({article, onImageClick, Link}: MarkdownArticleProps) {
                         loading="lazy"
                         role={onImageClick ? "button" : undefined}
                         tabIndex={onImageClick ? 0 : undefined}
-                        onClick={() => onImageClick?.(resolvedSrc, alt)}
+                        onClick={() => onImageClick?.(resolvedSrc, alt, source)}
                         onKeyDown={event => {
                             if (event.key === "Enter" || event.key === " ") {
                                 event.preventDefault();
-                                onImageClick?.(resolvedSrc, alt);
+                                onImageClick?.(resolvedSrc, alt, source);
                             }
                         }}
                     />
@@ -70,13 +72,13 @@ function MarkdownArticle({article, onImageClick, Link}: MarkdownArticleProps) {
             pre({children}) {
                 return (
                     <div className="docs-code-block">
-                        <CopyCodeButton code={getNodeText(children)}/>
+                        <CopyCodeButton code={getNodeText(children)} translate={translate}/>
                         <pre>{children}</pre>
                     </div>
                 );
             },
         };
-    }, [article, onImageClick, Link]);
+    }, [article, onImageClick, Link, translate]);
 
     return (
         <article className="docs-article">
@@ -91,7 +93,7 @@ function MarkdownArticle({article, onImageClick, Link}: MarkdownArticleProps) {
 
 export default memo(MarkdownArticle);
 
-function CopyCodeButton({code}: {code: string}) {
+function CopyCodeButton({code, translate}: {code: string; translate: (source: string) => string}) {
     const [status, setStatus] = useState<"idle" | "copied" | "failed">("idle");
 
     async function copyCode() {
@@ -99,7 +101,7 @@ function CopyCodeButton({code}: {code: string}) {
             if (navigator.clipboard?.writeText) {
                 await navigator.clipboard.writeText(code);
             } else if (!copyCodeWithDocument(code)) {
-                throw new Error("浏览器未能复制代码");
+                throw new Error(translate("浏览器未能复制代码"));
             }
             setStatus("copied");
         } catch {
@@ -107,7 +109,7 @@ function CopyCodeButton({code}: {code: string}) {
         }
     }
 
-    const label = status === "copied" ? "已复制" : status === "failed" ? "复制失败" : "复制代码";
+    const label = status === "copied" ? translate("已复制") : status === "failed" ? translate("复制失败") : translate("复制代码");
     return <button className="docs-code-copy" type="button" onClick={copyCode}>{label}</button>;
 }
 
@@ -127,7 +129,7 @@ function copyCodeWithDocument(code: string): boolean {
     }
 }
 
-function BilibiliVideo({href, children}: {href: string; children: ReactNode}) {
+function BilibiliVideo({href, children, translate}: {href: string; children: ReactNode; translate: (source: string) => string}) {
     const [loaded, setLoaded] = useState(false);
     const videoId = href.match(/\/video\/(BV[0-9A-Za-z]+)/i)?.[1];
     if (!videoId) {
@@ -141,7 +143,7 @@ function BilibiliVideo({href, children}: {href: string; children: ReactNode}) {
                 <span className="docs-video-frame">
                     <iframe
                         src={playerUrl}
-                        title={getNodeText(children) || "哔哩哔哩视频"}
+                        title={getNodeText(children) || translate("哔哩哔哩视频")}
                         loading="lazy"
                         allowFullScreen
                         referrerPolicy="strict-origin-when-cross-origin"
@@ -153,7 +155,7 @@ function BilibiliVideo({href, children}: {href: string; children: ReactNode}) {
                     <span>{children}</span>
                 </button>
             )}
-            <a href={href} target="_blank" rel="noreferrer noopener">在哔哩哔哩打开</a>
+            <a href={href} target="_blank" rel="noreferrer noopener">{translate("在哔哩哔哩打开")}</a>
         </span>
     );
 }

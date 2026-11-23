@@ -1,4 +1,5 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
+import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import React, {useEffect, useMemo, useRef, useState} from 'react';
 import {Tag} from '@datavisool/ui';
 import type {ConfigType} from '@/shared/designer/ComponentConfigProps.ts';
@@ -52,6 +53,7 @@ const buildDefaultLayer = (layerType: GisLayerType, sourceRef?: string): Structu
 };
 
 const MapLibreGisLayersConfig: React.FC<ConfigType<MapLibreGisController>> = ({controller}) => {
+    const uiTranslate = useDataVisoolUITranslate();
     const style = controller.getConfig()?.style as any;
     const layers = useMemo(() => (style?.layers ?? []) as StructuredLayerConfig[], [style?.layers]);
     const sources = normalizeSources(style?.sources);
@@ -413,6 +415,7 @@ const MapLibreGisLayersConfig: React.FC<ConfigType<MapLibreGisController>> = ({c
                 <Select
                     value={addType}
                     options={layerTypeOptions}
+                    translateOptionLabels
                     onChange={(v) => setAddType(v)}
                     size={'small'}
                     className={'mlgis-layers-type'}
@@ -425,13 +428,12 @@ const MapLibreGisLayersConfig: React.FC<ConfigType<MapLibreGisController>> = ({c
                     className={'mlgis-layers-source'}
                 />
                 <Button type={'primary'} size={'small'} onClick={addLayer} className={'mlgis-layers-add'}>
-                    新增图层
-                </Button>
+                    {uiTranslate("新增图层")}</Button>
             </div>
 
             <div className={'mlgis-layers-list'} ref={layersListRef}>
                 {displayLayers.length === 0 ? (
-                    <div className={'mlgis-empty'}>暂无图层。点击上方“新增图层”创建第一个 layer。</div>
+                    <div className={'mlgis-empty'}>{uiTranslate("暂无图层。点击上方“新增图层”创建第一个 layer。")}</div>
                 ) : null}
                 {displayLayers.map((l) => (
                     <div
@@ -443,7 +445,7 @@ const MapLibreGisLayersConfig: React.FC<ConfigType<MapLibreGisController>> = ({c
                             <div className={'mlgis-layer-left'}>
                                 <div
                                     className={'mlgis-layer-drag-handle'}
-                                    title={'拖拽调整图层顺序'}
+                                    title={uiTranslate("拖拽调整图层顺序")}
                                     onMouseDown={(e) => handleDragHandleMouseDown(l.id, e)}
                                 >
                                     ⋮⋮
@@ -457,13 +459,13 @@ const MapLibreGisLayersConfig: React.FC<ConfigType<MapLibreGisController>> = ({c
                             </div>
 
                             <div className={'mlgis-layer-actions'}>
-                                <MapLibreActionButton title={'编辑'} onClick={() => openEdit(l)}>
+                                <MapLibreActionButton title={uiTranslate("编辑")} onClick={() => openEdit(l)}>
                                     <EditOne size={16}/>
                                 </MapLibreActionButton>
-                                <MapLibreActionButton title={'复制'} onClick={() => copyLayer(l)}>
+                                <MapLibreActionButton title={uiTranslate("复制")} onClick={() => copyLayer(l)}>
                                     <CopyOne size={16}/>
                                 </MapLibreActionButton>
-                                <MapLibreActionButton title={'删除'} danger={true} onClick={() => deleteLayer(l.id)}>
+                                <MapLibreActionButton title={uiTranslate("删除")} danger={true} onClick={() => deleteLayer(l.id)}>
                                     <Delete size={16}/>
                                 </MapLibreActionButton>
                             </div>
@@ -474,7 +476,7 @@ const MapLibreGisLayersConfig: React.FC<ConfigType<MapLibreGisController>> = ({c
                                 <Tag color={'blue'}>{layerTypeLabelMap.get(l.type) ?? l.type}</Tag>
                                 <Tag color={'geekblue'}>{getLayerSourceLabel(l)}</Tag>
                             </div>
-                            <span className={'mlgis-layer-id'} title={'Layer ID（用于事件与要素查询）'}>{l.id}</span>
+                            <span className={'mlgis-layer-id'} title={uiTranslate("Layer ID（用于事件与要素查询）")}>{l.id}</span>
                         </div>
                     </div>
                 ))}

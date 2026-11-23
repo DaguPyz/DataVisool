@@ -6,8 +6,14 @@
 
 import {BaseResourceStore, IBaseResource} from "@/shared/resources/BaseResourceStore.ts";
 import {globalMessage} from "@datavisool/ui";
+import {createElement, Fragment} from "react";
+import {LocalizedText} from "@/i18n/LocalizedText.tsx";
 import axios, {AxiosError, AxiosProgressEvent, AxiosResponse} from "axios";
 import AssetUrlUtil from "@/util/AssetUrlUtil.ts";
+
+const liveText = (source: string) => createElement(LocalizedText, {source});
+const liveUploadError = (statusText: string) => createElement(Fragment, null,
+    createElement(LocalizedText, {source: "上传失败:"}), ` ${statusText}`);
 
 export interface IFont extends IBaseResource {
     key?: string;
@@ -60,7 +66,7 @@ export class FontManagementStore extends BaseResourceStore<IFont> {
                 globalMessage.messageApi?.open({
                     key: 'uploadFont',
                     type: 'loading',
-                    content: this.translate('正在上传字体...'),
+                    content: liveText('正在上传字体...'),
                     duration: 0
                 });
 
@@ -106,13 +112,13 @@ export class FontManagementStore extends BaseResourceStore<IFont> {
                             onProgress?.(100);
                             resolve(true);
                         } else {
-                            globalMessage.messageApi?.error(this.translate('上传失败'));
+                            globalMessage.messageApi?.error(liveText('上传失败'));
                             resolve(false);
                         }
                     })
                     .catch((error) => {
                         globalMessage.messageApi?.destroy('uploadFont');
-                        globalMessage.messageApi?.error(this.translate('上传失败'));
+                        globalMessage.messageApi?.error(liveText('上传失败'));
                         console.error(error);
                         resolve(false);
                     });
@@ -130,7 +136,7 @@ export class FontManagementStore extends BaseResourceStore<IFont> {
             globalMessage.messageApi?.open({
                 key: 'uploadFont',
                 type: 'loading',
-                content: this.translate('正在上传字体...'),
+                content: liveText('正在上传字体...'),
                 duration: 0
             });
 
@@ -152,16 +158,16 @@ export class FontManagementStore extends BaseResourceStore<IFont> {
                     if (res.code === 200 && res.data === true) {
                         resolve(true);
                     } else {
-                        globalMessage.messageApi?.error(this.translate(res.code === 200 ? '上传失败' : (res.msg || '上传失败')));
+                        globalMessage.messageApi?.error(liveText(res.code === 200 ? '上传失败' : (res.msg || '上传失败')));
                         resolve(false);
                     }
                 } else {
-                    globalMessage.messageApi?.error(this.translate(`上传失败: ${response.statusText}`));
+                    globalMessage.messageApi?.error(liveUploadError(response.statusText));
                     resolve(false);
                 }
             }).catch((error: AxiosError) => {
                 globalMessage.messageApi?.destroy('uploadFont');
-                globalMessage.messageApi?.error(this.translate('网络错误，上传失败'));
+                globalMessage.messageApi?.error(liveText('网络错误，上传失败'));
                 console.error(error);
                 resolve(false);
             });

@@ -3,6 +3,7 @@
 import type {LocaleCode} from '@datavisool/sdk/plugin/contracts/i18n';
 import {DEFAULT_LOCALE} from '../../i18n/localePreference.ts';
 import {sourceTermEnUS, sourceTextEnUS} from './sourceMessages.ts';
+import {apiPrefixesEnUS, apiTextEnUS, translateProjectImportMessage} from './apiMessages.ts';
 
 export const hasHan = (text: string): boolean => /[\u3400-\u9fff]/.test(text);
 
@@ -394,13 +395,20 @@ export const translateText = (locale: LocaleCode, source: string): string => {
         return source;
 
     const normalized = normalizeDisplayText(source);
-    const exact = sourceTextEnUS[source] ?? sourceTextEnUS[normalized];
+    const exact = sourceTextEnUS[source] ?? sourceTextEnUS[normalized] ?? apiTextEnUS[source] ?? apiTextEnUS[normalized];
     if (exact)
         return replaceNormalizedSource(source, normalized, exact);
+
+    const projectImport = translateProjectImportMessage(source);
+    if (projectImport) return projectImport;
 
     const patternResult = translateByPattern(normalized);
     if (patternResult)
         return replaceNormalizedSource(source, normalized, patternResult);
+
+    for (const [prefix, translation] of apiPrefixesEnUS) {
+        if (source.startsWith(prefix)) return translation + source.slice(prefix.length);
+    }
 
     if (normalized.length > 80)
         return source;

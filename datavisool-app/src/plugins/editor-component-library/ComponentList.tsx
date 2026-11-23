@@ -4,6 +4,7 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
+import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import type {EditorCanvasService} from '@datavisool/sdk/plugin/contracts/editorCanvas';
 import type {DesignerCatalog, DesignerCatalogCategory} from '@datavisool/sdk/plugin/contracts/designerCatalog';
 import './ComponentList.less';
@@ -79,12 +80,13 @@ export const ComponentList = ({canvas, catalog, onClose, store}: {
     store: ComponentListStore;
     onClose(): void;
 }) => {
+    const uiTranslate = useDataVisoolUITranslate();
     const searchChart = (value: string) => {
         store.setSearch(value);
     };
 
     return <div className={'dl-component-list'}>
-        <DesignerPanelHeader title="组件库" onClose={onClose}/>
+        <DesignerPanelHeader title={uiTranslate("组件库")} onClose={onClose}/>
         <div className="dl-cl-toolbar">
             <Input
                 placeholder={tx('搜索组件')}

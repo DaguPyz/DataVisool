@@ -4,21 +4,23 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
+import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import './GlobalVariable.less';
 import {Plus} from "@icon-park/react";
 import DesignerPanelHeader from '@/shared/components/panel-header/DesignerPanelHeader';
 import {observer} from "mobx-react";
 import GlobalVariableEditPanel from "./GlobalVariableEditPanel.tsx";
 import {Button, globalMessage, globalModal} from '@datavisool/ui';
+import {LocalizedText} from '@/i18n/LocalizedText.tsx';
 import {useEffect, useRef, useState} from 'react';
 import {useEditorScene} from '@/shared/designer/EditorWorkspaceContext.ts';
 import type {DesignerSceneVariables, DesignerVariableWriteResult} from '@datavisool/sdk/plugin/contracts/designerRuntime';
 import type {IGlobalVariable} from '@datavisool/sdk/types';
 
 function showVariableError(result: DesignerVariableWriteResult) {
-    if (result === 'missing-name') globalMessage.messageApi?.error('请填写变量名');
-    if (result === 'duplicate-name') globalMessage.messageApi?.error('全局变量名重复');
-    if (result === 'missing-variable') globalMessage.messageApi?.error('全局变量已不存在');
+    if (result === 'missing-name') globalMessage.messageApi?.error(<LocalizedText source="请填写变量名"/>);
+    if (result === 'duplicate-name') globalMessage.messageApi?.error(<LocalizedText source="全局变量名重复"/>);
+    if (result === 'missing-variable') globalMessage.messageApi?.error(<LocalizedText source="全局变量已不存在"/>);
 }
 
 interface VariablePanelLifecycle {
@@ -27,6 +29,7 @@ interface VariablePanelLifecycle {
 }
 
 const SceneVariableList = observer(({variables, onClose, canEdit, trackTask}: {variables: DesignerSceneVariables; onClose(): void; canEdit(): boolean; trackTask<T>(task: Promise<T>): Promise<T>}) => {
+    const uiTranslate = useDataVisoolUITranslate();
     const globalVariables = variables.list();
     const [draft, setDraft] = useState<IGlobalVariable>();
     const confirmation = useRef<string>();
@@ -41,7 +44,7 @@ const SceneVariableList = observer(({variables, onClose, canEdit, trackTask}: {v
         const result = variables.save(variable);
         if (result === 'saved') {
             setDraft(undefined);
-            globalMessage.messageApi?.success('保存成功');
+            globalMessage.messageApi?.success(<LocalizedText source="保存成功"/>);
         } else {
             showVariableError(result);
         }
@@ -51,10 +54,10 @@ const SceneVariableList = observer(({variables, onClose, canEdit, trackTask}: {v
         if (!canEdit()) return;
         if (confirmation.current) return;
         confirmation.current = globalModal.modalApi?.confirm({
-            title: '提示信息',
-            content: '删除后无法撤销，确认删除嘛？',
-            okText: '是',
-            cancelText: '否',
+            title: <LocalizedText source="提示信息"/>,
+            content: <LocalizedText source="删除后无法撤销，确认删除嘛？"/>,
+            okText: <LocalizedText source="是"/>,
+            cancelText: <LocalizedText source="否"/>,
             onOk: () => canEdit() ? variables.remove(id) : false,
             afterClose: () => { confirmation.current = undefined; },
         });
@@ -62,9 +65,9 @@ const SceneVariableList = observer(({variables, onClose, canEdit, trackTask}: {v
 
     return (
         <div className={'global-variable'}>
-            <DesignerPanelHeader onClose={onClose} title="全局变量" actions={
-                        <button type="button" className="designer-panel-header-button" title="新建全局变量"
-                        aria-label="新建全局变量" onClick={newVariable}>
+            <DesignerPanelHeader onClose={onClose} title={uiTranslate("全局变量")} actions={
+                        <button type="button" className="designer-panel-header-button" title={uiTranslate("新建全局变量")}
+                        aria-label={uiTranslate("新建全局变量")} onClick={newVariable}>
                     <Plus size={20} strokeWidth={1.5} aria-hidden="true"/>
                 </button>
             }/>
@@ -78,33 +81,31 @@ const SceneVariableList = observer(({variables, onClose, canEdit, trackTask}: {v
                                     <span className="gv-key" title={gv.key}>{gv.key}</span>
                                     {gv.bindingCount > 0 &&
                                         <span className="gv-badge">
-                                            {gv.bindingCount} 处绑定
-                                        </span>
+                                            {uiTranslate('{count} 处绑定', {count: gv.bindingCount})}</span>
                                     }
                                 </div>
                                 <div className={'gv-source'}>
-                                    {gv.reRender ? '主动渲染' : '按需更新'}
+                                    {gv.reRender ? uiTranslate("主动渲染") : uiTranslate("按需更新")}
                                 </div>
                                 <div className={'gv-operate'}>
                                     <Button type="text" size="sm" className="gv-action" onClick={() => {
                                         if (canEdit()) setDraft(variables.read(gv.id));
-                                    }}>编辑</Button>
+                                    }}>{uiTranslate("编辑")}</Button>
                                     <Button type="text" size="sm" className="gv-action" onClick={() => {
                                         if (canEdit()) showVariableError(variables.copy(gv.id));
-                                    }}>复制</Button>
-                                    <Button type="text" size="sm" className="gv-action delete" onClick={() => confirmDeleteGlobalVariable(gv.id)}>删除</Button>
+                                    }}>{uiTranslate("复制")}</Button>
+                                    <Button type="text" size="sm" className="gv-action delete" onClick={() => confirmDeleteGlobalVariable(gv.id)}>{uiTranslate("删除")}</Button>
                                 </div>
                             </div>
                         </div>
                     }) : (
                         <div className={'gv-empty'}>
-                            <div className={'gv-empty-title'}>暂无全局变量</div>
-                            <div className={'gv-empty-desc'}>新建变量后可在组件和蓝图中复用</div>
+                            <div className={'gv-empty-title'}>{uiTranslate("暂无全局变量")}</div>
+                            <div className={'gv-empty-desc'}>{uiTranslate("新建变量后可在组件和蓝图中复用")}</div>
                             <Button className="gv-empty-action"
                                     icon={<Plus size={16} strokeWidth={1.5} aria-hidden="true"/>}
                                     onClick={newVariable}>
-                                新建变量
-                            </Button>
+                                {uiTranslate("新建变量")}</Button>
                         </div>
                     )
                 }

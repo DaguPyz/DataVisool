@@ -78,9 +78,10 @@ export function useDataVisoolUI(): DataVisoolUIContextValue {
 
 /** 翻译组件内置文案；无翻译函数时保留原文，变量在翻译后插入以支持不同语序。 */
 export function useDataVisoolUITranslate(override?: DataVisoolUITranslate) {
-    const {translate} = useDataVisoolUI();
+    const {locale, translate} = useDataVisoolUI();
     const resolvedTranslate = override ?? translate;
 
+    // The host can keep its translation function while its locale changes.
     return React.useCallback((message: string, values?: Record<string, string | number>): string => {
         const translated = resolvedTranslate?.(message) ?? message;
         if (!values)
@@ -88,5 +89,5 @@ export function useDataVisoolUITranslate(override?: DataVisoolUITranslate) {
         return translated.replace(/\{(\w+)\}/g, (token, key: string) => (
             Object.prototype.hasOwnProperty.call(values, key) ? String(values[key]) : token
         ));
-    }, [resolvedTranslate]);
+    }, [locale, resolvedTranslate]);
 }

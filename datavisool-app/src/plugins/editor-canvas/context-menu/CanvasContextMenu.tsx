@@ -5,6 +5,7 @@
  */
 
 import {type ReactNode, useEffect} from 'react';
+import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import {useEditorCommands} from '@/shared/designer/EditorCommandContext.ts';
 import {useEditorShell} from '@/shared/designer/EditorShellContext.ts';
 import type {EditorShellService} from '@datavisool/sdk/plugin/contracts/editorShell';
@@ -52,26 +53,26 @@ import {
 import './CanvasContextMenu.less';
 
 
-const devToolsMenuItem = {
-    name: '打开 DevTools',
+const devToolsMenuItem = (uiTranslate: (source: string) => string) => ({
+    name: uiTranslate('打开 DevTools'),
     icon: Code,
     onClick: openDevTools,
     separated: true,
-};
+});
 
-const renderShortcutKey = (part: string): ReactNode => {
+const renderShortcutKey = (part: string, uiTranslate: (source: string) => string): ReactNode => {
     const iconProps = {
         className: 'context-menu-shortcut-key-icon',
         size: 13,
         strokeWidth: 3,
-        'aria-label': part,
+        'aria-label': uiTranslate(part),
     };
 
     switch (part) {
         case 'Command':
             return <Command {...iconProps}/>;
         case 'Option':
-            return <span className="context-menu-shortcut-key-symbol" aria-label={part}>⌥</span>;
+            return <span className="context-menu-shortcut-key-symbol" aria-label={uiTranslate(part)}>⌥</span>;
         case 'Backspace':
             return <DeleteKey {...iconProps}/>;
         case '方向上键':
@@ -83,86 +84,87 @@ const renderShortcutKey = (part: string): ReactNode => {
         case '方向右键':
             return <ArrowRight {...iconProps}/>;
         default:
-            return part;
+            return uiTranslate(part);
     }
 };
 
-const getShortcut = (actionId: ShortcutActionId, shell: EditorShellService): ReactNode | undefined => {
+const getShortcut = (actionId: ShortcutActionId, shell: EditorShellService, uiTranslate: (source: string) => string): ReactNode | undefined => {
     return shell.readShortcutHint(actionId)?.map((part, index) => (
         <span className="context-menu-shortcut-part" key={`${actionId}-${part}-${index}`}>
             {index > 0 ? <span className="context-menu-shortcut-separator">+</span> : null}
             <span className="context-menu-shortcut-key">
-                {renderShortcutKey(part)}
+                {renderShortcutKey(part, uiTranslate)}
             </span>
         </span>
     ));
 };
 
-const buildDefaultDesignerMenus = (shell: EditorShellService, commands: EditorCommandService, actions: ReturnType<typeof useEditorCanvasActivation>['actions']) => [
+const buildDefaultDesignerMenus = (shell: EditorShellService, commands: EditorCommandService, actions: ReturnType<typeof useEditorCanvasActivation>['actions'], uiTranslate: (source: string) => string) => [
     {
-        name: '克隆',
+        name: uiTranslate('克隆'),
         icon: CopyOne,
-        shortcut: getShortcut(SHORTCUT_ACTION_IDS.CLONE, shell),
+        shortcut: getShortcut(SHORTCUT_ACTION_IDS.CLONE, shell, uiTranslate),
         onClick: actions.doClone,
     },
     {
-        name: '复制',
+        name: uiTranslate('复制'),
         icon: Copy,
-        shortcut: getShortcut(SHORTCUT_ACTION_IDS.COPY, shell),
+        shortcut: getShortcut(SHORTCUT_ACTION_IDS.COPY, shell, uiTranslate),
         onClick: actions.doCopy,
     },
     {
-        name: '上移',
+        name: uiTranslate('上移'),
         icon: Up,
-        shortcut: getShortcut(SHORTCUT_ACTION_IDS.LAYER_MOVE_UP, shell),
+        shortcut: getShortcut(SHORTCUT_ACTION_IDS.LAYER_MOVE_UP, shell, uiTranslate),
         onClick: actions.layerMoveUp,
     },
     {
-        name: '下移',
+        name: uiTranslate('下移'),
         icon: Down,
-        shortcut: getShortcut(SHORTCUT_ACTION_IDS.LAYER_MOVE_DOWN, shell),
+        shortcut: getShortcut(SHORTCUT_ACTION_IDS.LAYER_MOVE_DOWN, shell, uiTranslate),
         onClick: actions.layerMoveDown,
     },
     {
-        name: '置顶',
+        name: uiTranslate('置顶'),
         icon: ToTopOne,
-        shortcut: getShortcut(SHORTCUT_ACTION_IDS.LAYER_TO_TOP, shell),
+        shortcut: getShortcut(SHORTCUT_ACTION_IDS.LAYER_TO_TOP, shell, uiTranslate),
         onClick: actions.layerToTop,
     },
     {
-        name: '置底',
+        name: uiTranslate('置底'),
         icon: ToBottomOne,
-        shortcut: getShortcut(SHORTCUT_ACTION_IDS.LAYER_TO_BOTTOM, shell),
+        shortcut: getShortcut(SHORTCUT_ACTION_IDS.LAYER_TO_BOTTOM, shell, uiTranslate),
         onClick: actions.layerToBottom,
     },
     {
-        name: '删除',
+        name: uiTranslate('删除'),
         icon: DeleteOne,
-        shortcut: getShortcut(SHORTCUT_ACTION_IDS.DELETE, shell),
+        shortcut: getShortcut(SHORTCUT_ACTION_IDS.DELETE, shell, uiTranslate),
         onClick: actions.doDelete,
         className: 'context-menu-item-danger',
     },
     {
-        name: '隐藏',
+        name: uiTranslate('隐藏'),
         icon: PreviewClose,
-        shortcut: getShortcut(SHORTCUT_ACTION_IDS.HIDE, shell),
+        shortcut: getShortcut(SHORTCUT_ACTION_IDS.HIDE, shell, uiTranslate),
         onClick: actions.doHide,
     },
     ...(commands.has('template.save-selection') ? [{
-        name: '存为模板',
+        name: uiTranslate('存为模板'),
         icon: PageTemplate,
         onClick: () => { void commands.execute('template.save-selection').catch(error => {
             if (error?.name !== 'AbortError') console.error('保存模板失败', error);
         }); },
     }] : []),
     {
-        name: '清理空分组',
+        name: uiTranslate('清理空分组'),
         icon: Clear,
         onClick: actions.cleanEmptyGroupings,
     }
 ];
 
 const CanvasContextMenu = observer(() => {
+    const uiTranslate = useDataVisoolUITranslate();
     const activation = useEditorCanvasActivation();
     const {contextMenuStore, eventOperateStore, actions} = activation;
     const canEdit = activation.canEdit();
@@ -221,7 +223,7 @@ const CanvasContextMenu = observer(() => {
         const targetIds = eventOperateStore.targetIds.filter(id => Boolean(layerConfigs[id]));
         const candidates = contextMenuStore.canvasMenuCandidates.filter(candidate => Boolean(layerConfigs[candidate.id]));
         const selectLayerMenu = candidates.length > 0 ? {
-            name: '选择图层',
+            name: uiTranslate('选择图层'),
             icon: Layers,
             children: candidates.map((candidate) => ({
                 name: `${candidate.locked ? '🔒 ' : ''}${candidate.name}`,
@@ -232,29 +234,29 @@ const CanvasContextMenu = observer(() => {
             })),
         } : null;
         if (targetIds.length === 0)
-            return selectLayerMenu ? [selectLayerMenu, devToolsMenuItem] : [devToolsMenuItem];
-        const menus = buildDefaultDesignerMenus(shell, commands, actions);
+            return selectLayerMenu ? [selectLayerMenu, devToolsMenuItem(uiTranslate)] : [devToolsMenuItem(uiTranslate)];
+        const menus = buildDefaultDesignerMenus(shell, commands, actions, uiTranslate);
         if (!activation.readScene()) return menus;
         const {hasLocked, hasUnlocked} = getSelectionLockState(targetIds, layerConfigs);
         if (hasLocked) {
             menus.push({
-                name: '解锁',
+                name: uiTranslate('解锁'),
                 icon: Unlock,
-                shortcut: getShortcut(SHORTCUT_ACTION_IDS.UNLOCK, shell),
+                shortcut: getShortcut(SHORTCUT_ACTION_IDS.UNLOCK, shell, uiTranslate),
                 onClick: actions.doUnLock,
             })
         }
         if (hasUnlocked) {
             menus.push({
-                name: '锁定',
+                name: uiTranslate('锁定'),
                 icon: Lock,
-                shortcut: getShortcut(SHORTCUT_ACTION_IDS.LOCK, shell),
+                shortcut: getShortcut(SHORTCUT_ACTION_IDS.LOCK, shell, uiTranslate),
                 onClick: actions.doLock,
             })
         }
         if (targetIds.length === 1 && layerConfigs[targetIds[0]]?.type === 'LoopContainer') {
             menus.push({
-                name: '循环容器',
+                name: uiTranslate('循环容器'),
                 icon: Cycle,
                 onClick: () => { workspace?.enterLoopContainer(targetIds[0]); },
             })
@@ -262,35 +264,35 @@ const CanvasContextMenu = observer(() => {
         if (targetIds.length > 1) {
             menus.splice(6, 0, ...[
                 {
-                    name: '上对齐',
+                    name: uiTranslate('上对齐'),
                     icon: AlignTopTwo,
-                    shortcut: getShortcut(SHORTCUT_ACTION_IDS.ALIGN_TOP, shell),
+                    shortcut: getShortcut(SHORTCUT_ACTION_IDS.ALIGN_TOP, shell, uiTranslate),
                 onClick: actions.groupTopAligned
                 },
                 {
-                    name: '下对齐',
+                    name: uiTranslate('下对齐'),
                     icon: AlignBottomTwo,
-                    shortcut: getShortcut(SHORTCUT_ACTION_IDS.ALIGN_BOTTOM, shell),
+                    shortcut: getShortcut(SHORTCUT_ACTION_IDS.ALIGN_BOTTOM, shell, uiTranslate),
                     onClick: actions.groupBottomAligned
                 },
                 {
-                    name: '左对齐',
+                    name: uiTranslate('左对齐'),
                     icon: AlignLeftTwo,
-                    shortcut: getShortcut(SHORTCUT_ACTION_IDS.ALIGN_LEFT, shell),
+                    shortcut: getShortcut(SHORTCUT_ACTION_IDS.ALIGN_LEFT, shell, uiTranslate),
                     onClick: actions.groupLeftAligned,
                 },
                 {
-                    name: '右对齐',
+                    name: uiTranslate('右对齐'),
                     icon: AlignRightTwo,
-                    shortcut: getShortcut(SHORTCUT_ACTION_IDS.ALIGN_RIGHT, shell),
+                    shortcut: getShortcut(SHORTCUT_ACTION_IDS.ALIGN_RIGHT, shell, uiTranslate),
                     onClick: actions.groupRightAligned
                 },
             ])
             if (!LayerUtil.hasSameGroup(targetIds, layerConfigs)) {
                 menus.push({
-                    name: '编组',
+                    name: uiTranslate('编组'),
                     icon: Group,
-                    shortcut: getShortcut(SHORTCUT_ACTION_IDS.GROUP, shell),
+                    shortcut: getShortcut(SHORTCUT_ACTION_IDS.GROUP, shell, uiTranslate),
                     onClick: actions.doGrouping,
                 });
             }
@@ -300,21 +302,21 @@ const CanvasContextMenu = observer(() => {
         groupIds = groupIds.filter((id: string) => layerConfigs[id].type === 'group');
         if (groupIds.length > 0) {
             menus.push({
-                name: '解组',
+                name: uiTranslate('解组'),
                 icon: Ungroup,
-                shortcut: getShortcut(SHORTCUT_ACTION_IDS.UNGROUP, shell),
+                shortcut: getShortcut(SHORTCUT_ACTION_IDS.UNGROUP, shell, uiTranslate),
                 onClick: actions.doUnGrouping,
             })
         }
         const noGroup = targetIds.some((id: string) => !layerConfigs[id].pid);
         if (!noGroup)
             menus.push({
-                name: '移出分组',
+                name: uiTranslate('移出分组'),
                 icon: LinkRight,
-                shortcut: getShortcut(SHORTCUT_ACTION_IDS.REMOVE_FROM_GROUP, shell),
+                shortcut: getShortcut(SHORTCUT_ACTION_IDS.REMOVE_FROM_GROUP, shell, uiTranslate),
                 onClick: actions.removeFromGroup
             })
-        return [...(selectLayerMenu ? [selectLayerMenu] : []), ...menus, devToolsMenuItem];
+        return [...(selectLayerMenu ? [selectLayerMenu] : []), ...menus, devToolsMenuItem(uiTranslate)];
     }
 
     const {canvasMenuVisible} = contextMenuStore;

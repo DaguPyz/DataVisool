@@ -4,12 +4,14 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
-import {Dialog} from "@datavisool/ui";
+import {Dialog, useDataVisoolUI} from "@datavisool/ui";
+import ServiceTermsEnglish from './ServiceTermsEnglish.tsx';
 
 export default function ServiceTerms(props: { onClose: () => void }) {
+    const english = useDataVisoolUI().locale === 'en-US';
     return (
         <Dialog
-            title={'DataVisool Web 服务条款'}
+            title={english ? 'DataVisool Web Terms of Service' : 'DataVisool Web 服务条款'}
             open={true}
             width={800}
             mask
@@ -18,6 +20,7 @@ export default function ServiceTerms(props: { onClose: () => void }) {
             onClose={props.onClose}
         >
             <div style={{height: 600, overflowY: 'auto', color: '#bcbcbc'}}>
+                {english ? <ServiceTermsEnglish/> : <>
                 <p>服务提供者：DataVisool 开发团队（以下简称“我们”）</p>
                 <p>联系方式：<a href="mailto:dagupyz@gmail.com">dagupyz@gmail.com</a></p>
                 <p>生效日期：2026-11-01</p>
@@ -52,6 +55,7 @@ export default function ServiceTerms(props: { onClose: () => void }) {
                 <p>本条款适用中华人民共和国法律。双方因本条款发生争议，应先协商解决；协商不成的，可依法向有管辖权的人民法院提起诉讼。</p>
                 <h3>10. 联系方式</h3>
                 <p>如对本条款、软件许可或另行授权有疑问，请发送邮件至 <a href="mailto:dagupyz@gmail.com">dagupyz@gmail.com</a>。关于自行部署系统中的账号和数据问题，请联系该系统的实际部署方或管理员。</p>
+                </>}
             </div>
         </Dialog>
     )

@@ -4,6 +4,7 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
+import {LocalizedText} from '@/i18n/LocalizedText.tsx';
 import React, {Suspense} from "react";
 import {Loading, globalMessage} from "@datavisool/ui";
 import {WebSocketConfig} from "@/comps/common-component/data-source-config/WebSocketConfig.tsx";
@@ -19,7 +20,7 @@ export const WebSocketNodeConfig: React.FC<BlueprintNodeConfigProps> = (props) =
                 <WebSocketConfig data={config?.nodeConfig ?? {}}
                                  onSave={(data) => {
                                      controller?.update({nodeConfig: data});
-                                     globalMessage.messageApi?.success('配置项已刷新');
+                                     globalMessage.messageApi?.success(<LocalizedText source={"配置项已刷新"}/>);
                                  }}/>
             </Suspense>
         </div>

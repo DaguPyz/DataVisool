@@ -1,6 +1,8 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 import loaders from 'virtual:user-guide/catalog';
 import navigation from 'virtual:user-guide/navigation';
+import englishLoaders from 'virtual:user-guide/catalog-en';
+import englishNavigation from 'virtual:user-guide/navigation-en';
 
 export interface DocHeading {
     id: string;
@@ -15,16 +17,21 @@ export interface DocArticleMeta {
     path: string;
     depth: number;
     sourcePath?: string;
+    translationAvailable?: boolean;
 }
 
 export interface DocArticle extends DocArticleMeta {
     links: Record<string, string>;
     images: Record<string, string>;
+    imageAlt: Record<string, string>;
+    localizedHeadingAliases?: Record<string, string>;
     titleLine: number;
     titleId: string;
     headings: DocHeading[];
     markdown: string;
 }
+
+export type DocsLocale = 'zh-CN' | 'en-US';
 
 export interface DocSearchResult {
     id: string;
@@ -36,6 +43,10 @@ export interface DocSearchResult {
 }
 
 export const DOC_ARTICLES = navigation;
+
+export function getDocArticles(locale: DocsLocale): readonly DocArticleMeta[] {
+    return locale === 'en-US' ? englishNavigation : navigation;
+}
 
 interface SearchSection {
     headingText?: string;
@@ -51,17 +62,30 @@ export interface SearchEntry {
     sections: SearchSection[];
 }
 
-export function loadDocArticle(id: string): Promise<DocArticle> {
-    return loaders[id]();
+export function loadDocArticle(id: string, locale: DocsLocale = 'zh-CN'): Promise<DocArticle> {
+    const loader = (locale === 'en-US' ? englishLoaders : loaders)[id];
+    if (!loader) {
+        return Promise.reject(new DocTranslationUnavailableError(id, locale));
+    }
+    return loader();
 }
 
-export async function searchDocArticles(query: string): Promise<DocSearchResult[]> {
+export class DocTranslationUnavailableError extends Error {
+    constructor(id: string, locale: DocsLocale) {
+        super(`Documentation article ${id} is not available in ${locale}`);
+        this.name = 'DocTranslationUnavailableError';
+    }
+}
+
+export async function searchDocArticles(query: string, locale: DocsLocale = 'zh-CN'): Promise<DocSearchResult[]> {
     const normalizedQuery = query.trim().toLocaleLowerCase();
     if (!normalizedQuery) {
         return [];
     }
 
-    const {default: articles} = await import('virtual:user-guide/search-index');
+    const {default: articles} = locale === 'en-US'
+        ? await import('virtual:user-guide/search-index-en')
+        : await import('virtual:user-guide/search-index');
     const terms = normalizedQuery.split(/\s+/).filter(Boolean);
     const results: Array<{score: number; result: DocSearchResult}> = [];
 
@@ -107,7 +131,7 @@ export async function searchDocArticles(query: string): Promise<DocSearchResult[
     }
 
     return results
-        .sort((left, right) => right.score - left.score || left.result.title.localeCompare(right.result.title, "zh-CN"))
+        .sort((left, right) => right.score - left.score || left.result.title.localeCompare(right.result.title, locale))
         .slice(0, 12)
         .map(({result}) => result);
 }

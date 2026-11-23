@@ -8,6 +8,8 @@ import type {WebDatabaseConfig as IDatabase} from "@/types/WebDataSourceTypes.ts
 import {APIConfig, DataConfigType, ICommonApi, IMQTTConfig, IWebSocketConfig} from "@datavisool/sdk/types";
 import {cloneDeep} from "lodash";
 import {globalMessage} from "@datavisool/ui";
+import {createElement} from 'react';
+import {LocalizedText} from '@/i18n/LocalizedText.tsx';
 import AbstractDesignerController from "@/framework/core/AbstractDesignerController.ts";
 import type DesignerManager from "@/plugins/designer-runtime/internal/designer/manager/DesignerManager.ts";
 
@@ -217,7 +219,7 @@ class ComponentDataGvParser {
                         console.warn(`全局变量${key}的值为空`)
                     matchCallback(expression, gvValue);
                 } else {
-                    globalMessage.messageApi?.info(`全局变量${key}未定义`)
+                    globalMessage.messageApi?.info(createElement(LocalizedText, {source: '全局变量 {key} 未定义', values: {key: key ?? ''}}))
                 }
             })
         }

@@ -1,11 +1,12 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
-import {useCallback, useEffect, useLayoutEffect, useState} from 'react';
+import {useCallback, useEffect, useLayoutEffect, useState, useSyncExternalStore} from 'react';
 import {ArrowLeft, ArrowRight, Close, HamburgerButton, ListTwo, Moon, Right, Search, SunOne} from '@icon-park/react';
 import type {RouteLocation, RouterService} from '@datavisool/sdk/plugin/contracts/router';
+import type {I18nBinding} from '@/i18n/i18nBinding.ts';
 import {ChapterNav} from './ChapterNav';
 import legacyHeadings from './legacy-headings.json';
 import logo from '@/images/datavisool-logo.webp';
-import {DOC_ARTICLES, loadDocArticle, type DocArticle} from './content';
+import {getDocArticles, loadDocArticle, type DocArticle, type DocsLocale} from './content';
 import MarkdownArticle from './article';
 import {DocsDialog} from './DocsDialog';
 import {DocsSearch} from './DocsSearch';
@@ -19,52 +20,63 @@ function savedTheme() {
     catch { return 'dark'; }
 }
 
-function PageToc({article, active, close, Link}: {
-    article: DocArticle; active: string; close?: () => void; Link: RouterService['Link'];
+function PageToc({article, active, close, Link, translate}: {
+    article: DocArticle; active: string; close?: () => void; Link: RouterService['Link']; translate: (source: string) => string;
 }) {
     if (!article.headings.length) return null;
-    return <nav aria-label="本页目录" className="dv-docs-toc">
-        <div className="dv-docs-nav-title"><ListTwo size={15}/>本页目录</div>
+    return <nav aria-label={translate('本页目录')} className="dv-docs-toc">
+        <div className="dv-docs-nav-title"><ListTwo size={15}/>{translate('本页目录')}</div>
         {article.headings.map(heading => <Link key={heading.id} to={article.path + '#' + encodeURIComponent(heading.id)}
             data-level={heading.level} aria-current={active === heading.id ? 'location' : undefined}
             onClick={close}>{heading.text}</Link>)}
     </nav>;
 }
 
-export default function DocsPage({workbenchPath, location, router}: {
-    workbenchPath?: string; location: RouteLocation; router: Pick<RouterService, 'Link' | 'navigate'>;
+export default function DocsPage({workbenchPath, location, router, i18n}: {
+    workbenchPath?: string; location: RouteLocation; router: Pick<RouterService, 'Link' | 'navigate'>; i18n: I18nBinding;
 }) {
+    const locale = useSyncExternalStore(i18n.subscribeLocale, i18n.i18n.getLocale);
+    const tx = i18n.i18n.translate;
     const {pathname, hash, key: locationKey} = location;
     const {Link, navigate} = router;
     let path = pathname.replace(/\/+$/, '');
     try { path = decodeURI(path); } catch { /* An invalid address falls through to the missing-page view. */ }
-    const collection = DOC_ARTICLES;
+    const collection = getDocArticles(locale);
     const pageIndex = collection.findIndex(page => page.path === path);
     const page = collection[pageIndex];
-    const [loaded, setLoaded] = useState<DocArticle>();
+    const [loaded, setLoaded] = useState<{locale: DocsLocale; article: DocArticle}>();
     const [failed, setFailed] = useState('');
+    const [translationUnavailable, setTranslationUnavailable] = useState(false);
     const [active, setActive] = useState('');
     const [overlay, setOverlay] = useState<'search' | 'menu' | null>(null);
-    const [image, setImage] = useState<{src: string; alt: string} | null>(null);
-    const openImage = useCallback((src: string, alt: string) => setImage({src, alt}), []);
+    const [image, setImage] = useState<{src: string; alt: string; source: string; locale: DocsLocale} | null>(null);
+    const openImage = useCallback((src: string, alt: string, source: string) => setImage({src, alt, source, locale}), [locale]);
     const [theme, setTheme] = useState(savedTheme);
-    const article = loaded && loaded.id === page?.id ? loaded : undefined;
+    const article = loaded?.locale === locale && loaded.article.id === page?.id ? loaded.article : undefined;
+    const imageAlt = image && (image.locale === locale ? image.alt : article?.imageAlt[image.source]) || '';
     const close = () => setOverlay(null);
 
     useEffect(() => {
         let current = true;
         setFailed('');
-        if (page) loadDocArticle(page.id).then(result => {
-            if (current) setLoaded(result);
+        setTranslationUnavailable(false);
+        setLoaded(undefined);
+        if (page && locale === 'en-US' && !page.translationAvailable) {
+            setTranslationUnavailable(true);
+            return () => { current = false; };
+        }
+        if (page) loadDocArticle(page.id, locale).then(result => {
+            if (current) setLoaded({locale, article: result});
         }).catch(() => { if (current) setFailed(page.id); });
         return () => { current = false; };
-    }, [page]);
+    }, [page, locale]);
 
     useEffect(() => {
         const previous = document.title;
-        document.title = (article?.title || page?.title || '未找到文档') + ' · DataVisool 文档';
+        document.title = (translationUnavailable ? tx('英文版暂未提供') : article?.title || page?.title || tx('未找到文档'))
+            + ' · ' + tx('DataVisool 文档');
         return () => { document.title = previous; };
-    }, [article, page]);
+    }, [article, page, translationUnavailable, tx]);
 
     useEffect(() => {
         const viewport = document.querySelector<HTMLMetaElement>('meta[name="viewport"]');
@@ -89,12 +101,13 @@ export default function DocsPage({workbenchPath, location, router}: {
         let anchor = hash.slice(1);
         try { anchor = decodeURIComponent(anchor); } catch { /* Keep the original fragment. */ }
         const aliases: Record<string, Record<string, string>> = legacyHeadings;
-        const destination = aliases[article.id]?.[anchor];
-        if (typeof destination === 'string' && !document.getElementById(anchor)) {
-            void navigate(destination.startsWith('/') ? destination : article.path + '#' + encodeURIComponent(destination), {replace: true});
+        const currentChineseAnchor = aliases[article.id]?.[anchor] ?? anchor;
+        const localizedAnchor = article.localizedHeadingAliases?.[currentChineseAnchor] ?? currentChineseAnchor;
+        if (localizedAnchor !== anchor && document.getElementById(localizedAnchor)) {
+            void navigate(article.path + '#' + encodeURIComponent(localizedAnchor), {replace: true});
             return;
         }
-        const target = anchor && document.getElementById(anchor);
+        const target = anchor && (document.getElementById(localizedAnchor) || document.getElementById(anchor));
         if (target) target.scrollIntoView();
         else window.scrollTo(0, 0);
     }, [article, hash, locationKey, navigate]);
@@ -127,67 +140,75 @@ export default function DocsPage({workbenchPath, location, router}: {
         setTheme(next);
         try { localStorage.setItem(themeKey, next); } catch { /* The selection still applies for this visit. */ }
     };
-    const themeLabel = theme === 'dark' ? '切换到浅色模式' : '切换到深色模式';
+    const themeLabel = theme === 'dark' ? tx('切换到浅色模式') : tx('切换到深色模式');
+    const localeLabel = locale === 'zh-CN' ? tx('切换到英文文档') : tx('切换到中文文档');
     const previous = collection[pageIndex - 1];
     const next = collection[pageIndex + 1];
 
-    return <div className="dv-docs" data-theme={theme} lang="zh-CN">
-        <a className="dv-docs-skip" href="#guide-content">跳到正文</a>
+    return <div className="dv-docs" data-theme={theme} lang={locale}>
+        <a className="dv-docs-skip" href="#guide-content">{tx('跳到正文')}</a>
         <header className="dv-docs-header">
             <div className="dv-docs-header-inner">
-                <Link to={guideHome} aria-label="DataVisool 文档首页" className="dv-docs-brand">
+                <Link to={guideHome} aria-label={tx('DataVisool 文档首页')} className="dv-docs-brand">
                     <img src={logo} alt=""/><span>DataVisool <strong>Docs</strong></span>
                 </Link>
                 <div className="dv-docs-actions">
-                    <button className="dv-docs-search-trigger" aria-label="搜索文档" onClick={() => setOverlay('search')}>
-                        <Search size={17}/><span>搜索文档</span><kbd>{/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘ K' : 'Ctrl K'}</kbd>
+                    <button className="dv-docs-search-trigger" aria-label={tx('搜索文档')} onClick={() => setOverlay('search')}>
+                        <Search size={17}/><span>{tx('搜索文档')}</span><kbd>{/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘ K' : 'Ctrl K'}</kbd>
+                    </button>
+                    <button className="dv-docs-locale-toggle" aria-label={localeLabel} title={localeLabel}
+                            onClick={() => i18n.i18n.setLocale(locale === 'zh-CN' ? 'en-US' : 'zh-CN')}>
+                        {locale === 'zh-CN' ? 'English' : '简体中文'}
                     </button>
                     <button className="dv-docs-icon" aria-label={themeLabel} title={themeLabel} onClick={toggleTheme}>
                         {theme === 'dark' ? <SunOne size={18}/> : <Moon size={17}/>}
                     </button>
-                    {workbenchPath && <Link to={workbenchPath} className="dv-docs-back" aria-label="返回工作台">
-                        <ArrowLeft size={16}/><span>返回工作台</span>
+                    {workbenchPath && <Link to={workbenchPath} className="dv-docs-back" aria-label={tx('返回工作台')}>
+                        <ArrowLeft size={16}/><span>{tx('返回工作台')}</span>
                     </Link>}
                 </div>
             </div>
         </header>
         <div className="dv-docs-layout">
             <aside className="dv-docs-sidebar">
-                <ChapterNav path={path} Link={Link}/>
-                {article && <div className="dv-docs-tablet-toc"><PageToc article={article} active={active} Link={Link}/></div>}
+                <ChapterNav path={path} Link={Link} translate={tx} locale={locale}/>
+                {article && <div className="dv-docs-tablet-toc"><PageToc article={article} active={active} Link={Link} translate={tx}/></div>}
             </aside>
-            <button className="dv-docs-menu-trigger" onClick={() => setOverlay('menu')}>
-                <HamburgerButton size={17}/>目录<span>{page?.title}</span>
+            <button className="dv-docs-menu-trigger" aria-label={tx('打开目录')} onClick={() => setOverlay('menu')}>
+                <HamburgerButton size={17}/>{tx('目录')}<span>{page?.title}</span>
             </button>
             <div className="dv-docs-reading">
                 <main id="guide-content" tabIndex={-1} className="dv-docs-main">
-                    <nav aria-label="当前位置" className="dv-docs-crumbs"><Link to={guideHome}>文档</Link><Right size={12}/><span>{page?.title || '未找到文档'}</span></nav>
-                    {!page ? <><h1>未找到文档</h1><p>这个地址没有对应的文章。</p><Link to={guideHome}>返回文档首页</Link></>
-                        : failed === page.id ? <><h1>文档加载失败</h1><button onClick={() => window.location.reload()}>重新加载</button></>
-                        : !article ? <p role="status">正在加载文档…</p>
+                    <nav aria-label={tx('当前位置')} className="dv-docs-crumbs"><Link to={guideHome}>{tx('文档')}</Link><Right size={12}/><span>{page?.title || tx('未找到文档')}</span></nav>
+                    {!page ? <><h1>{tx('未找到文档')}</h1><p>{tx('这个地址没有对应的文章。')}</p><Link to={guideHome}>{tx('返回文档首页')}</Link></>
+                        : translationUnavailable ? <><h1>{tx('英文版暂未提供')}</h1>
+                            <p>{tx('这篇文章目前只有中文版本：')} {page.title}</p>
+                            <button type="button" onClick={() => i18n.i18n.setLocale('zh-CN')}>{tx('切换到中文文档')}</button></>
+                        : failed === page.id ? <><h1>{tx('文档加载失败')}</h1><button onClick={() => window.location.reload()}>{tx('重新加载')}</button></>
+                        : !article ? <p role="status">{tx('正在加载文档…')}</p>
                         : <>
                             <h1 id={article.titleId}>{article.title}</h1>
-                            <MarkdownArticle article={article} onImageClick={openImage} Link={Link}/>
-                            <nav aria-label="翻页" className="dv-docs-pager">
+                            <MarkdownArticle article={article} onImageClick={openImage} Link={Link} translate={tx}/>
+                            <nav aria-label={tx('翻页')} className="dv-docs-pager">
                                 {previous && <Link to={previous.path} rel="prev"><ArrowLeft size={18}/>
-                                    <span><small>上一篇</small><strong>{previous.title}</strong></span></Link>}
+                                    <span><small>{tx('上一篇')}</small><strong>{previous.title}</strong></span></Link>}
                                 {next && <Link to={next.path} rel="next">
-                                    <span><small>下一篇</small><strong>{next.title}</strong></span><ArrowRight size={18}/></Link>}
+                                    <span><small>{tx('下一篇')}</small><strong>{next.title}</strong></span><ArrowRight size={18}/></Link>}
                             </nav>
                         </>}
                 </main>
-                {article && <aside className="dv-docs-page-nav"><PageToc article={article} active={active} Link={Link}/></aside>}
+                {article && <aside className="dv-docs-page-nav"><PageToc article={article} active={active} Link={Link} translate={tx}/></aside>}
             </div>
         </div>
-        {overlay === 'search' && <DocsSearch onClose={close} router={router}/>}
-        {overlay === 'menu' && <DocsDialog label="阅读目录" kind="menu" onClose={close}>
-            <div className="dv-docs-dialog-head">阅读目录<button className="dv-docs-icon" aria-label="关闭目录" onClick={close}><Close size={17}/></button></div>
-            <ChapterNav path={path} close={close} Link={Link}/>
-            {article && <PageToc article={article} active={active} close={close} Link={Link}/>}
+        {overlay === 'search' && <DocsSearch onClose={close} router={router} translate={tx} locale={locale}/>}
+        {overlay === 'menu' && <DocsDialog label={tx('阅读目录')} kind="menu" onClose={close}>
+            <div className="dv-docs-dialog-head">{tx('阅读目录')}<button className="dv-docs-icon" aria-label={tx('关闭目录')} onClick={close}><Close size={17}/></button></div>
+            <ChapterNav path={path} close={close} Link={Link} translate={tx} locale={locale}/>
+            {article && <PageToc article={article} active={active} close={close} Link={Link} translate={tx}/>}
         </DocsDialog>}
-        {image && <DocsDialog label={image.alt || '截图预览'} kind="image" onClose={() => setImage(null)}>
-            <div className="dv-docs-image-head"><span>{image.alt}</span><button className="dv-docs-icon" aria-label="关闭图片" onClick={() => setImage(null)}><Close size={18}/></button></div>
-            <img src={image.src} alt={image.alt}/>
+        {image && <DocsDialog label={imageAlt || tx('截图预览')} kind="image" onClose={() => setImage(null)}>
+            <div className="dv-docs-image-head"><span>{imageAlt}</span><button className="dv-docs-icon" aria-label={tx('关闭图片')} onClick={() => setImage(null)}><Close size={18}/></button></div>
+            <img src={image.src} alt={imageAlt}/>
         </DocsDialog>}
     </div>;
 }

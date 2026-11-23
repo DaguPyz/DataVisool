@@ -1,4 +1,5 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
+import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import React, {useState} from 'react';
 import type {ConfigType} from '@/shared/designer/ComponentConfigProps.ts';
 import MapLibreGisController from '@/comps/maplibre-gis/MapLibreGisController.ts';
@@ -19,6 +20,7 @@ import {MapLibreButton as Button, MapLibreField as Field, MapLibreNumberInput as
  * - 这类参数可以通过 opts.refreshMap 走“重建 map”兜底
  */
 const MapLibreGisInteractionConfigPanel: React.FC<ConfigType<MapLibreGisController>> = ({controller}) => {
+    const uiTranslate = useDataVisoolUITranslate();
     const style = controller.getConfig()?.style as any;
     const interaction = (style?.interaction ?? {}) as MapLibreInteractionConfig;
 
@@ -62,10 +64,10 @@ const MapLibreGisInteractionConfigPanel: React.FC<ConfigType<MapLibreGisControll
     return (
         <div className={'mlgis-interaction-config'}>
             <div className={'mlgis-card'}>
-                <div className={'mlgis-card-title'}>总开关</div>
-                <div className={'mlgis-card-desc'}>关闭后地图不响应任何平移/缩放/旋转/键盘/触控交互。</div>
+                <div className={'mlgis-card-title'}>{uiTranslate("总开关")}</div>
+                <div className={'mlgis-card-desc'}>{uiTranslate("关闭后地图不响应任何平移/缩放/旋转/键盘/触控交互。")}</div>
                 <div className={'mlgis-grid'}>
-                    <Field label={'启用交互'} inline={true}>
+                    <Field label={uiTranslate("启用交互")} inline={true}>
                         <Switch
                             size={'small'}
                             style={{width: 35}}
@@ -77,11 +79,11 @@ const MapLibreGisInteractionConfigPanel: React.FC<ConfigType<MapLibreGisControll
             </div>
 
             <div className={'mlgis-card'}>
-                <div className={'mlgis-card-title'}>手势开关</div>
-                <div className={'mlgis-card-desc'}>按需启用/禁用某一种交互，适配不同业务场景（展示/编辑/大屏）。</div>
+                <div className={'mlgis-card-title'}>{uiTranslate("手势开关")}</div>
+                <div className={'mlgis-card-desc'}>{uiTranslate("按需启用/禁用某一种交互，适配不同业务场景（展示/编辑/大屏）。")}</div>
                 <div className={'mlgis-grid'}>
                     <div className={'mlgis-grid-2'}>
-                        <Field label={'拖拽平移'} tip={'dragPan'} inline={true}>
+                        <Field label={uiTranslate("拖拽平移")} tip={'dragPan'} inline={true}>
                             <Switch
                                 size={'small'}
                                 style={{width: 35}}
@@ -90,7 +92,7 @@ const MapLibreGisInteractionConfigPanel: React.FC<ConfigType<MapLibreGisControll
                                 disabled={!enabled}
                             />
                         </Field>
-                        <Field label={'滚轮/触控板缩放'} tip={'scrollZoom'} inline={true}>
+                        <Field label={uiTranslate("滚轮/触控板缩放")} tip={'scrollZoom'} inline={true}>
                             <Switch
                                 size={'small'}
                                 style={{width: 35}}
@@ -102,7 +104,7 @@ const MapLibreGisInteractionConfigPanel: React.FC<ConfigType<MapLibreGisControll
                     </div>
 
                     <div className={'mlgis-grid-2'}>
-                        <Field label={'框选缩放'} tip={'boxZoom'} inline={true}>
+                        <Field label={uiTranslate("框选缩放")} tip={'boxZoom'} inline={true}>
                             <Switch
                                 size={'small'}
                                 style={{width: 35}}
@@ -111,7 +113,7 @@ const MapLibreGisInteractionConfigPanel: React.FC<ConfigType<MapLibreGisControll
                                 disabled={!enabled}
                             />
                         </Field>
-                        <Field label={'双击缩放'} tip={'doubleClickZoom'} inline={true}>
+                        <Field label={uiTranslate("双击缩放")} tip={'doubleClickZoom'} inline={true}>
                             <Switch
                                 size={'small'}
                                 style={{width: 35}}
@@ -123,7 +125,7 @@ const MapLibreGisInteractionConfigPanel: React.FC<ConfigType<MapLibreGisControll
                     </div>
 
                     <div className={'mlgis-grid-2'}>
-                        <Field label={'拖拽旋转'} tip={'dragRotate'} inline={true}>
+                        <Field label={uiTranslate("拖拽旋转")} tip={'dragRotate'} inline={true}>
                             <Switch
                                 size={'small'}
                                 style={{width: 35}}
@@ -132,7 +134,7 @@ const MapLibreGisInteractionConfigPanel: React.FC<ConfigType<MapLibreGisControll
                                 disabled={!enabled}
                             />
                         </Field>
-                        <Field label={'键盘'} tip={'keyboard'} inline={true}>
+                        <Field label={uiTranslate("键盘")} tip={'keyboard'} inline={true}>
                             <Switch
                                 size={'small'}
                                 style={{width: 35}}
@@ -144,7 +146,7 @@ const MapLibreGisInteractionConfigPanel: React.FC<ConfigType<MapLibreGisControll
                     </div>
 
                     <div className={'mlgis-grid-2'}>
-                        <Field label={'双指缩放与旋转'} tip={'touchZoomRotate'} inline={true}>
+                        <Field label={uiTranslate("双指缩放与旋转")} tip={'touchZoomRotate'} inline={true}>
                             <Switch
                                 size={'small'}
                                 style={{width: 35}}
@@ -153,7 +155,7 @@ const MapLibreGisInteractionConfigPanel: React.FC<ConfigType<MapLibreGisControll
                                 disabled={!enabled}
                             />
                         </Field>
-                        <Field label={'双指俯仰'} tip={'touchPitch'} inline={true}>
+                        <Field label={uiTranslate("双指俯仰")} tip={'touchPitch'} inline={true}>
                             <Switch
                                 size={'small'}
                                 style={{width: 35}}
@@ -167,10 +169,10 @@ const MapLibreGisInteractionConfigPanel: React.FC<ConfigType<MapLibreGisControll
             </div>
 
             <div className={'mlgis-card'}>
-                <div className={'mlgis-card-title'}>缩放手感</div>
-                <div className={'mlgis-card-desc'}>调整滚轮/触控板缩放速度与缩放锚点。</div>
+                <div className={'mlgis-card-title'}>{uiTranslate("缩放手感")}</div>
+                <div className={'mlgis-card-desc'}>{uiTranslate("调整滚轮/触控板缩放速度与缩放锚点。")}</div>
                 <div className={'mlgis-grid'}>
-                    <Field label={'围绕中心缩放'} tip={'scrollZoom.aroundCenter'} inline={true}>
+                    <Field label={uiTranslate("围绕中心缩放")} tip={'scrollZoom.aroundCenter'} inline={true}>
                         <Switch
                             size={'small'}
                             style={{width: 35}}
@@ -180,7 +182,7 @@ const MapLibreGisInteractionConfigPanel: React.FC<ConfigType<MapLibreGisControll
                         />
                     </Field>
                     <div className={'mlgis-grid-2'}>
-                        <Field label={'滚轮缩放速度'} tip={'scrollZoom.wheelZoomRate（默认 1/450）'} inline={true}>
+                        <Field label={uiTranslate("滚轮缩放速度")} tip={uiTranslate("scrollZoom.wheelZoomRate（默认 1/450）")} inline={true}>
                             <InputNumber
                                 value={typeof scrollZoomCfg.wheelZoomRate === 'number' ? scrollZoomCfg.wheelZoomRate : undefined}
                                 onChange={(v) => patchInteraction({scrollZoom: {...scrollZoomCfg, wheelZoomRate: typeof v === 'number' ? v : undefined}})}
@@ -190,7 +192,7 @@ const MapLibreGisInteractionConfigPanel: React.FC<ConfigType<MapLibreGisControll
                                 disabled={!enabled || handlers.scrollZoom === false}
                             />
                         </Field>
-                        <Field label={'触控板缩放速度'} tip={'scrollZoom.trackpadZoomRate（默认 1/100）'} inline={true}>
+                        <Field label={uiTranslate("触控板缩放速度")} tip={uiTranslate("scrollZoom.trackpadZoomRate（默认 1/100）")} inline={true}>
                             <InputNumber
                                 value={typeof scrollZoomCfg.trackpadZoomRate === 'number' ? scrollZoomCfg.trackpadZoomRate : undefined}
                                 onChange={(v) => patchInteraction({scrollZoom: {...scrollZoomCfg, trackpadZoomRate: typeof v === 'number' ? v : undefined}})}
@@ -205,11 +207,11 @@ const MapLibreGisInteractionConfigPanel: React.FC<ConfigType<MapLibreGisControll
             </div>
 
             <div className={'mlgis-card'}>
-                <div className={'mlgis-card-title'}>平移惯性</div>
-                <div className={'mlgis-card-desc'}>用于调整拖拽平移的惯性与“跟手感”。</div>
+                <div className={'mlgis-card-title'}>{uiTranslate("平移惯性")}</div>
+                <div className={'mlgis-card-desc'}>{uiTranslate("用于调整拖拽平移的惯性与“跟手感”。")}</div>
                 <div className={'mlgis-grid'}>
                     <div className={'mlgis-grid-2'}>
-                        <Field label={'速度线性系数'} tip={'dragPan.linearity'} inline={true}>
+                        <Field label={uiTranslate("速度线性系数")} tip={'dragPan.linearity'} inline={true}>
                             <InputNumber
                                 value={typeof dragPanCfg.linearity === 'number' ? dragPanCfg.linearity : undefined}
                                 onChange={(v) => patchInteraction({dragPan: {...dragPanCfg, linearity: typeof v === 'number' ? v : undefined}})}
@@ -219,7 +221,7 @@ const MapLibreGisInteractionConfigPanel: React.FC<ConfigType<MapLibreGisControll
                                 disabled={!enabled || handlers.dragPan === false}
                             />
                         </Field>
-                        <Field label={'最大速度'} tip={'dragPan.maxSpeed'} inline={true}>
+                        <Field label={uiTranslate("最大速度")} tip={'dragPan.maxSpeed'} inline={true}>
                             <InputNumber
                                 value={typeof dragPanCfg.maxSpeed === 'number' ? dragPanCfg.maxSpeed : undefined}
                                 onChange={(v) => patchInteraction({dragPan: {...dragPanCfg, maxSpeed: typeof v === 'number' ? v : undefined}})}
@@ -230,7 +232,7 @@ const MapLibreGisInteractionConfigPanel: React.FC<ConfigType<MapLibreGisControll
                             />
                         </Field>
                     </div>
-                    <Field label={'减速率'} tip={'dragPan.deceleration'} inline={true}>
+                    <Field label={uiTranslate("减速率")} tip={'dragPan.deceleration'} inline={true}>
                         <InputNumber
                             value={typeof dragPanCfg.deceleration === 'number' ? dragPanCfg.deceleration : undefined}
                             onChange={(v) => patchInteraction({dragPan: {...dragPanCfg, deceleration: typeof v === 'number' ? v : undefined}})}
@@ -244,10 +246,10 @@ const MapLibreGisInteractionConfigPanel: React.FC<ConfigType<MapLibreGisControll
             </div>
 
             <div className={'mlgis-card'}>
-                <div className={'mlgis-card-title'}>协作手势</div>
-                <div className={'mlgis-card-desc'}>开启后需要按 Ctrl/⌘（桌面端）或双指（移动端）才能与地图交互，减少页面滚动冲突。开启/关闭会触发地图重建。</div>
+                <div className={'mlgis-card-title'}>{uiTranslate("协作手势")}</div>
+                <div className={'mlgis-card-desc'}>{uiTranslate("开启后需要按 Ctrl/⌘（桌面端）或双指（移动端）才能与地图交互，减少页面滚动冲突。开启/关闭会触发地图重建。")}</div>
                 <div className={'mlgis-grid'}>
-                    <Field label={'启用协作手势'} tip={'cooperativeGestures'} inline={true}>
+                    <Field label={uiTranslate("启用协作手势")} tip={'cooperativeGestures'} inline={true}>
                         <Switch
                             size={'small'}
                             style={{width: 35}}
@@ -259,11 +261,11 @@ const MapLibreGisInteractionConfigPanel: React.FC<ConfigType<MapLibreGisControll
             </div>
 
             <div className={'mlgis-card'}>
-                <div className={'mlgis-card-title'}>交互细节</div>
-                <div className={'mlgis-card-desc'}>点击容错与北向吸附等细节设置。修改后需要刷新地图生效。</div>
+                <div className={'mlgis-card-title'}>{uiTranslate("交互细节")}</div>
+                <div className={'mlgis-card-desc'}>{uiTranslate("点击容错与北向吸附等细节设置。修改后需要刷新地图生效。")}</div>
                 <div className={'mlgis-grid'}>
                     <div className={'mlgis-grid-2'}>
-                        <Field label={'点击容错（像素）'} tip={'clickTolerance'} inline={true}>
+                        <Field label={uiTranslate("点击容错（像素）")} tip={'clickTolerance'} inline={true}>
                             <InputNumber
                                 value={typeof interaction.clickTolerance === 'number' ? interaction.clickTolerance : undefined}
                                 onChange={(v) => patchInteraction({clickTolerance: typeof v === 'number' ? v : undefined})}
@@ -273,7 +275,7 @@ const MapLibreGisInteractionConfigPanel: React.FC<ConfigType<MapLibreGisControll
                                 min={0}
                             />
                         </Field>
-                        <Field label={'北向吸附阈值'} tip={'bearingSnap（度）'} inline={true}>
+                        <Field label={uiTranslate("北向吸附阈值")} tip={uiTranslate("bearingSnap（度）")} inline={true}>
                             <InputNumber
                                 value={typeof interaction.bearingSnap === 'number' ? interaction.bearingSnap : undefined}
                                 onChange={(v) => patchInteraction({bearingSnap: typeof v === 'number' ? v : undefined})}
@@ -285,7 +287,7 @@ const MapLibreGisInteractionConfigPanel: React.FC<ConfigType<MapLibreGisControll
                         </Field>
                     </div>
                     <div className={'mlgis-interaction-toolbar'}>
-                        <Button size={'small'} onClick={() => controller.refreshMap()}>刷新地图使设置生效</Button>
+                        <Button size={'small'} onClick={() => controller.refreshMap()}>{uiTranslate("刷新地图使设置生效")}</Button>
                     </div>
                 </div>
             </div>

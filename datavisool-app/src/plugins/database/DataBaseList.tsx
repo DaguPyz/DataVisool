@@ -6,6 +6,7 @@
 
 import type {IDataSource} from "@/api/DatabaseTypes.ts";
 import {useWorkbenchLocale, type WorkbenchPageServices} from "@/shared/workbench/pageServices.ts";
+import {LocalizedText} from "@/i18n/LocalizedText.tsx";
 import {useEffect, useState} from "react";
 import {observer} from "mobx-react";
 import {Copy, DataOne, Delete, Edit, LinkOne, Plus, Search} from "@icon-park/react";
@@ -135,37 +136,37 @@ const DataBaseList = observer(({services}: {services: WorkbenchPageServices}) =>
 
     const doDeleteDataSource = (id: string) => {
         globalModal.modalApi?.confirm({
-            title: tx("删除确认"),
-            content: tx("确定删除该数据库链接吗？"),
+            title: <LocalizedText source="删除确认"/>,
+            content: <LocalizedText source="确定删除该数据库链接吗？"/>,
             onOk: () => doBatchDelete([id]),
-            okText: tx("确定"),
-            cancelText: tx("取消"),
+            okText: <LocalizedText source="确定"/>,
+            cancelText: <LocalizedText source="取消"/>,
             width: 400,
         });
     };
 
     const doCopyDataSource = (id: string) => {
         globalModal.modalApi?.confirm({
-            title: tx("复制确认"),
-            content: tx("确定复制该数据库链接吗？"),
+            title: <LocalizedText source="复制确认"/>,
+            content: <LocalizedText source="确定复制该数据库链接吗？"/>,
             onOk: () => copyItem(`/api/commonDatabase/copy/${id}`),
-            okText: tx("确定"),
-            cancelText: tx("取消"),
+            okText: <LocalizedText source="确定"/>,
+            cancelText: <LocalizedText source="取消"/>,
             width: 400,
         });
     };
 
     const doBatchDeleteDataSource = () => {
         if (selectedIds.length === 0) {
-            globalMessage.messageApi?.warning(tx("请选择要删除的数据源"));
+            globalMessage.messageApi?.warning(<LocalizedText source="请选择要删除的数据源"/>);
             return;
         }
 
         globalModal.modalApi?.confirm({
-            title: tx("删除确认"),
-            content: tx("确定删除选中的数据库链接吗？删除后无法恢复，请谨慎操作！"),
-            okText: tx("确定"),
-            cancelText: tx("取消"),
+            title: <LocalizedText source="删除确认"/>,
+            content: <LocalizedText source="确定删除选中的数据库链接吗？删除后无法恢复，请谨慎操作！"/>,
+            okText: <LocalizedText source="确定"/>,
+            cancelText: <LocalizedText source="取消"/>,
             onOk: () => {
                 doBatchDelete(selectedIds);
                 setSelectedIds([]);
@@ -176,7 +177,8 @@ const DataBaseList = observer(({services}: {services: WorkbenchPageServices}) =>
     const renderEditPanel = () => (
         <DataBasePanel
             visible={modalVisible}
-            title={currentItem.id ? "编辑数据库链接" : "创建数据库连接"}
+            title={currentItem.id ? tx("编辑数据库链接") : tx("创建数据库连接")}
+            translate={tx}
             data={currentItem}
             onClose={() => setModalVisible(false)}
             onSubmitted={doCreateOrUpdateDataSource}
@@ -191,8 +193,8 @@ const DataBaseList = observer(({services}: {services: WorkbenchPageServices}) =>
                         <DataOne size={56} fill="#6e8dff" />
                     </span>
                     <div className={styles.titleText}>
-                        <h1>数据源管理</h1>
-                        <p>集中管理和维护所有数据源连接，保障数据访问的安全与高效</p>
+                        <h1>{tx("数据源管理")}</h1>
+                        <p>{tx("集中管理和维护所有数据源连接，保障数据访问的安全与高效")}</p>
                     </div>
                 </div>
 
@@ -200,7 +202,7 @@ const DataBaseList = observer(({services}: {services: WorkbenchPageServices}) =>
                     <Input
                         className={styles.searchInputField}
                         controlClassName={styles.searchInput}
-                        placeholder="搜索数据源名称/类型/描述"
+                        placeholder={tx("搜索数据源名称/类型/描述")}
                         prefix={<Search size={18} fill="#B6C2E2" />}
                         onPressEnter={(event) => doSearch(event.currentTarget.value)}
                     />
@@ -210,14 +212,14 @@ const DataBaseList = observer(({services}: {services: WorkbenchPageServices}) =>
                         icon={<Plus size={18} />}
                         onClick={() => setModalVisible(true)}
                     >
-                        新建数据源
+                        {tx("新建数据源")}
                     </Button>
                     <Button
                         className={styles.batchDeleteButton}
                         icon={<Delete size={18} />}
                         onClick={doBatchDeleteDataSource}
                     >
-                        删除
+                        {tx("删除")}
                     </Button>
                 </div>
             </header>
@@ -227,7 +229,7 @@ const DataBaseList = observer(({services}: {services: WorkbenchPageServices}) =>
                     <div className={styles.emptyWrap}>
                         <Empty
                             size="lg"
-                            title="暂无数据源"
+                            title={tx("暂无数据源")}
                             action={(
                                 <Button
                                     className={styles.createButton}
@@ -235,7 +237,7 @@ const DataBaseList = observer(({services}: {services: WorkbenchPageServices}) =>
                                     icon={<Plus size={16} />}
                                     onClick={() => setModalVisible(true)}
                                 >
-                                    新建数据源
+                                    {tx("新建数据源")}
                                 </Button>
                             )}
                         />
@@ -263,7 +265,7 @@ const DataBaseList = observer(({services}: {services: WorkbenchPageServices}) =>
                                         <div className={styles.tags}>
                                             <span className={`${styles.typeTag} ${styles[meta.tone]}`}>{meta.label}</span>
                                             {item.allowSqlScript && (
-                                                <span className={styles.scriptTag}>SQL脚本</span>
+                                                <span className={styles.scriptTag}>{tx("SQL脚本")}</span>
                                             )}
                                         </div>
                                     </div>
@@ -281,19 +283,19 @@ const DataBaseList = observer(({services}: {services: WorkbenchPageServices}) =>
                                     <div className={styles.cardActions} onClick={(event) => event.stopPropagation()}>
                                         <button type="button" onClick={() => openDataSourceEditor(id)}>
                                             <Edit size={18} />
-                                            编辑
+                                            {tx("编辑")}
                                         </button>
                                         <button type="button" onClick={() => doCopyDataSource(id)}>
                                             <Copy size={18} />
-                                            复制
+                                            {tx("复制")}
                                         </button>
                                         <button type="button" onClick={() => testConnect(id)}>
                                             <LinkOne size={18} />
-                                            测试
+                                            {tx("测试")}
                                         </button>
                                         <button type="button" onClick={() => doDeleteDataSource(id)}>
                                             <Delete size={18} />
-                                            删除
+                                            {tx("删除")}
                                         </button>
                                     </div>
                                 </article>
@@ -309,7 +311,7 @@ const DataBaseList = observer(({services}: {services: WorkbenchPageServices}) =>
                         total={total}
                         onChange={(page) => dataSourceStore.changeCurrentPage(page)}
                         showSizeChanger={false}
-                        showTotal={(totalCount, range) => `第 ${range[0]}-${range[1]} 条，共 ${totalCount} 条`}
+                        showTotal={(totalCount, range) => tx(`第 ${range[0]}-${range[1]} 条，共 ${totalCount} 条`)}
                         controlClassName={styles.pagination}
                     />
                 </div>

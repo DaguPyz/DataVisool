@@ -4,6 +4,7 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
+import {LocalizedText} from '@/i18n/LocalizedText.tsx';
 import React, {Suspense} from "react";
 import {Loading, globalMessage} from "@datavisool/ui";
 import type {BlueprintNodeConfigProps} from '../BlueprintNodeConfigProps.ts';
@@ -19,7 +20,7 @@ export const MqttNodeConfig: React.FC<BlueprintNodeConfigProps> = (props) => {
                 <MQTTConfig data={config?.nodeConfig ?? {}}
                             onSave={(data) => {
                                 controller?.update({nodeConfig: data});
-                                globalMessage.messageApi?.success('配置项已刷新');
+                                globalMessage.messageApi?.success(<LocalizedText source={"配置项已刷新"}/>);
                             }}/>
             </Suspense>
         </div>

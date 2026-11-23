@@ -11,11 +11,12 @@ interface CloneDialogProps {
     onOk: () => void;
     onCancel: () => void;
     visible: boolean;
+    translate: (source: string) => string;
 }
 
 const CloneProjectDialog = (props: CloneDialogProps) => {
 
-    const {onOk, onCancel, visible} = props;
+    const {onOk, onCancel, visible, translate: tx} = props;
 
 
     const onClick = (event: React.MouseEvent): void => {
@@ -24,11 +25,11 @@ const CloneProjectDialog = (props: CloneDialogProps) => {
     }
 
     return (
-        <Dialog title={'克隆项目'} open={visible} onClose={onCancel} width={350} mask centered showClose>
-            <div style={{color: '#a7a7a7', padding: 10}}>确认克隆项目吗？</div>
+        <Dialog title={tx('克隆项目')} open={visible} onClose={onCancel} width={350} mask centered showClose>
+            <div style={{color: '#a7a7a7', padding: 10}}>{tx('确认克隆项目吗？')}</div>
             <div style={{display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 16}}>
-                <Button type="primary" onClick={onClick}>确认</Button>
-                <Button type="default" onClick={onCancel}>取消</Button>
+                <Button type="primary" onClick={onClick}>{tx('确认')}</Button>
+                <Button type="default" onClick={onCancel}>{tx('取消')}</Button>
             </div>
         </Dialog>
     )

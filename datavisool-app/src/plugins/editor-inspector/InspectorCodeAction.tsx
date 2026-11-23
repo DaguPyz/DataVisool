@@ -1,5 +1,6 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
+import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import {CodeBrackets} from '@icon-park/react';
 import {globalMessage} from '@datavisool/ui';
 import {observer} from 'mobx-react';
@@ -12,6 +13,7 @@ import {tx} from '@/i18n/miniI18n.ts';
 import ConfigCode from './config-code/ConfigCode.tsx';
 
 const SceneCodeAction = observer(({canvas, prepareDomain, store, accepting}: {canvas: EditorCanvasService; prepareDomain(): Promise<EditorInspectorDomain>; store: InspectorStore; accepting: boolean}) => {
+    const uiTranslate = useDataVisoolUITranslate();
     const [domain, setDomain] = useState<EditorInspectorDomain>();
     const request = useRef(0);
     const {ids: targetIds} = canvas.readSelection();
@@ -40,7 +42,7 @@ const SceneCodeAction = observer(({canvas, prepareDomain, store, accepting}: {ca
 
     return <>
         <button type="button" className="workspace-icon-button workspace-footer-button" disabled={!accepting}
-                aria-label="以代码编辑组件配置" title="以代码编辑组件配置" onClick={open}>
+                aria-label={uiTranslate("以代码编辑组件配置")} title={uiTranslate("以代码编辑组件配置")} onClick={open}>
             <CodeBrackets theme="outline" size={18}/>
         </button>
         {domain && <ConfigCode targetIds={targetIds} domain={domain} canEdit={canEdit} onClose={close}/>}

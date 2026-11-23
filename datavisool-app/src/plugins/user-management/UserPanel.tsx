@@ -4,6 +4,7 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
+import {LocalizedText} from "@/i18n/LocalizedText.tsx";
 import {useEffect, useMemo, useState} from "react";
 import {Button, Dialog, Input} from "@datavisool/ui";
 import {IUser} from "./UserManagementStore.ts";
@@ -102,16 +103,16 @@ export default function UserPanel(props: UserPanelProps) {
     const submit = () => {
         if (saving) return;
         if (!form.username.trim()) {
-            globalMessage.messageApi?.warning(tx("请输入用户名"));
+            globalMessage.messageApi?.warning(<LocalizedText source="请输入用户名"/>);
             return;
         }
         if (!form.name.trim()) {
-            globalMessage.messageApi?.warning(tx("请输入姓名"));
+            globalMessage.messageApi?.warning(<LocalizedText source="请输入姓名"/>);
             return;
         }
         if (!form.id && (form.password.trim().length === 0 || Array.from(form.password).length < 8
                 || new TextEncoder().encode(form.password).length > 72)) {
-            globalMessage.messageApi?.warning(tx("密码至少8个字符且不超过72字节"));
+            globalMessage.messageApi?.warning(<LocalizedText source="密码至少8个字符且不超过72字节"/>);
             return;
         }
         onSubmitted({

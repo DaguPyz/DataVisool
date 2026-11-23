@@ -1,4 +1,5 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
+import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import React, { useState, useEffect } from "react";
 import type {ConfigType} from '@/shared/designer/ComponentConfigProps.ts';
 import { ThreeModelController } from "./ThreeModelController";
@@ -71,6 +72,7 @@ function ModelSelectorContent({onSelect}: {onSelect: (url: string, format: strin
 }
 
 const ThreeModelStyleConfig: React.FC<ConfigType<ThreeModelController>> = ({ controller }) => {
+    const uiTranslate = useDataVisoolUITranslate();
     const { style } = controller.getConfig()!;
     const [, setCount] = useState(0);
     const [modalVisible, setModalVisible] = useState(false);
@@ -440,7 +442,7 @@ const ThreeModelStyleConfig: React.FC<ConfigType<ThreeModelController>> = ({ con
         <div style={{ padding: 10 }}>
             <DatavisoolGUI schema={schema} onFieldChange={onFieldChange} />
             <Dialog
-                title="选择模型"
+                title={uiTranslate("选择模型")}
                 open={modalVisible}
                 onClose={() => setModalVisible(false)}
                 width={800}

@@ -1,5 +1,7 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 import {useWorkbenchLocale, type WorkbenchPageServices} from "@/shared/workbench/pageServices.ts";
+import {LocalizedText} from "@/i18n/LocalizedText.tsx";
+import {useDataVisoolUITranslate} from "@datavisool/ui/basic";
 import {useCallback, useEffect, useRef, useState} from "react";
 import type {MouseEvent} from "react";
 import {observer} from "mobx-react";
@@ -17,11 +19,16 @@ import thumbPurple from "./assets/video-thumb-purple.webp";
 import thumbCyan from "./assets/video-thumb-cyan.webp";
 
 const {Dragger} = DatavisoolUpload;
+
+function LocalizedInput({source, ...props}: {source: string; defaultValue?: string; maxLength?: number; onChange: (value: string) => void}) {
+    const tx = useDataVisoolUITranslate();
+    return <Input {...props} placeholder={tx(source)}/>;
+}
 const videoExtensions = new Set(["mp4", "avi", "mov", "wmv", "flv", "mkv", "webm"]);
 const videoApplicationTypes = new Set(["application/octet-stream", "application/mp4", "application/x-matroska", "application/x-msvideo", "application/x-troff-msvideo", "application/vnd.ms-asf", "application/x-shockwave-flash"]);
 
-const formatFileSize = (size?: number) => {
-    if (!size) return "未知大小";
+const formatFileSize = (size: number | undefined, translate: (source: string) => string) => {
+    if (!size) return translate("未知大小");
     return `${(size / 1024 / 1024).toFixed(2)} MB`;
 };
 
@@ -37,7 +44,7 @@ const getVideoType = (item: IVideoResource) => {
 };
 
 const VideoResourceManagement = observer(({services}: {services: WorkbenchPageServices}) => {
-    useWorkbenchLocale(services);
+    const locale = useWorkbenchLocale(services);
     const tx = services.i18n.translate;
     const [videoResourceStore] = useState(() => new VideoResourceStore(services));
 
@@ -59,7 +66,7 @@ const VideoResourceManagement = observer(({services}: {services: WorkbenchPageSe
         const dialog = node.closest<HTMLElement>('[role="dialog"]');
         dialog?.setAttribute("aria-label", `${tx("预览视频")} ${getDisplayName(previewItem)}`);
         dialog?.querySelector<HTMLButtonElement>(".datavisool-dialog-close")?.focus();
-    }, [previewItem]);
+    }, [previewItem, locale, tx]);
 
     useEffect(() => {
         if (!previewItem) return;
@@ -120,7 +127,7 @@ const VideoResourceManagement = observer(({services}: {services: WorkbenchPageSe
 
     const openPreview = (item: IVideoResource) => {
         if (!item.url) {
-            globalMessage.messageApi?.error(tx("视频地址不可用"));
+            globalMessage.messageApi?.error(<LocalizedText source="视频地址不可用"/>);
             return;
         }
         previewReturnFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -131,29 +138,29 @@ const VideoResourceManagement = observer(({services}: {services: WorkbenchPageSe
     const handleRename = (item: IVideoResource) => {
         let newName = getDisplayName(item);
         globalModal.modalApi?.confirm({
-            title: tx("重命名视频"),
+            title: <LocalizedText source="重命名视频"/>,
             content: (
-                <Input
+                <LocalizedInput
+                    source="请输入新的视频名称"
                     defaultValue={newName}
                     onChange={(value) => newName = value}
-                    placeholder={tx("请输入新的视频名称")}
                     maxLength={255}
                 />
             ),
-            okText: tx("确定"),
-            cancelText: tx("取消"),
+            okText: <LocalizedText source="确定"/>,
+            cancelText: <LocalizedText source="取消"/>,
             onOk: async () => {
                 if (!newName.trim() || !item.id) {
-                    globalMessage.messageApi?.error(tx("请输入新的视频名称"));
+                    globalMessage.messageApi?.error(<LocalizedText source="请输入新的视频名称"/>);
                     return false;
                 }
                 const result = await services.post<boolean>("/api/video/update", {id: item.id, name: newName.trim()});
                 if (result !== true) {
-                    if (result === false) globalMessage.messageApi?.error(tx("重命名失败"));
+                    if (result === false) globalMessage.messageApi?.error(<LocalizedText source="重命名失败"/>);
                     return false;
                 }
                 videoResourceStore.getList();
-                globalMessage.messageApi?.success(tx("重命名成功"));
+                globalMessage.messageApi?.success(<LocalizedText source="重命名成功"/>);
             }
         });
     };
@@ -162,7 +169,7 @@ const VideoResourceManagement = observer(({services}: {services: WorkbenchPageSe
         event.stopPropagation();
         if (!url || !navigator.clipboard) return;
         navigator.clipboard.writeText(resolveVideoUrl(url) || url).then(() => {
-            globalMessage.messageApi?.success(tx("链接已复制"));
+            globalMessage.messageApi?.success(<LocalizedText source="链接已复制"/>);
         });
     };
 
@@ -170,25 +177,25 @@ const VideoResourceManagement = observer(({services}: {services: WorkbenchPageSe
         event.stopPropagation();
         if (!id) return;
         globalModal.modalApi?.confirm({
-            title: tx("删除确认"),
-            content: tx("确定要删除这个视频吗？删除后无法恢复，请谨慎操作。"),
-            okText: tx("确定"),
-            cancelText: tx("取消"),
+            title: <LocalizedText source="删除确认"/>,
+            content: <LocalizedText source="确定要删除这个视频吗？删除后无法恢复，请谨慎操作。"/>,
+            okText: <LocalizedText source="确定"/>,
+            cancelText: <LocalizedText source="取消"/>,
             onOk: () => videoResourceStore.doBatchDelete([id])
         });
     };
 
     const handleBatchDelete = () => {
         if (selectedIds.length === 0) {
-            globalMessage.messageApi?.warning(tx("请选择要删除的视频"));
+            globalMessage.messageApi?.warning(<LocalizedText source="请选择要删除的视频"/>);
             return;
         }
 
         globalModal.modalApi?.confirm({
-            title: tx("删除确认"),
-            content: tx("确定要删除选中的视频吗？删除后无法恢复，请谨慎操作。"),
-            okText: tx("确定"),
-            cancelText: tx("取消"),
+            title: <LocalizedText source="删除确认"/>,
+            content: <LocalizedText source="确定要删除选中的视频吗？删除后无法恢复，请谨慎操作。"/>,
+            okText: <LocalizedText source="确定"/>,
+            cancelText: <LocalizedText source="取消"/>,
             onOk: () => {
                 videoResourceStore.doBatchDelete(selectedIds);
                 setSelectedIds([]);
@@ -203,7 +210,7 @@ const VideoResourceManagement = observer(({services}: {services: WorkbenchPageSe
                 const maxBytes = 200 * 1024 * 1024;
                 const tooLarge = files.find((file) => file.size > maxBytes);
                 if (tooLarge) {
-                    globalMessage.messageApi?.error(tx(`文件过大：${tooLarge.name}，请控制在 200MB 以内`));
+                    globalMessage.messageApi?.error(<><LocalizedText source="文件过大："/>{tooLarge.name}。<LocalizedText source="请控制在 200MB 以内"/></>);
                     resolve(false);
                     return;
                 }
@@ -235,11 +242,11 @@ const VideoResourceManagement = observer(({services}: {services: WorkbenchPageSe
                         onProgress?.(100);
                         resolve(true);
                     } else {
-                        if (res !== null) globalMessage.messageApi?.error(tx("上传失败"));
+                        if (res !== null) globalMessage.messageApi?.error(<LocalizedText source="上传失败"/>);
                         resolve(false);
                     }
                 }).catch((error) => {
-                    globalMessage.messageApi?.error(tx("上传失败"));
+                    globalMessage.messageApi?.error(<LocalizedText source="上传失败"/>);
                     console.error(error);
                     resolve(false);
                 });
@@ -268,15 +275,15 @@ const VideoResourceManagement = observer(({services}: {services: WorkbenchPageSe
                     if (res.code === 200 && Array.isArray(res.data) && res.data.length === files.length) {
                         resolve(true);
                     } else {
-                        globalMessage.messageApi?.error(tx(res.code === 200 ? "上传失败" : (res.msg || "上传失败")));
+                        globalMessage.messageApi?.error(<LocalizedText source={res.code === 200 ? "上传失败" : (res.msg || "上传失败")}/>);
                         resolve(false);
                     }
                 } else {
-                    globalMessage.messageApi?.error(tx(`上传失败: ${response.statusText}`));
+                    globalMessage.messageApi?.error(<><LocalizedText source="上传失败:"/> {response.statusText}</>);
                     resolve(false);
                 }
             }).catch((error) => {
-                globalMessage.messageApi?.error(tx("网络错误，上传失败"));
+                globalMessage.messageApi?.error(<LocalizedText source="网络错误，上传失败"/>);
                 console.error(error);
                 resolve(false);
             });
@@ -292,7 +299,7 @@ const VideoResourceManagement = observer(({services}: {services: WorkbenchPageSe
         const files = fileList.map((file) => file.originFileObj as File).filter(Boolean);
         uploadAction(files, videoResourceStore.currentItem.id, setUploadProgress).then((res) => {
             if (res) {
-                globalMessage.messageApi?.success(tx("上传成功"));
+                globalMessage.messageApi?.success(<LocalizedText source="上传成功"/>);
                 setFileList([]);
                 videoResourceStore.setModalVisible(false);
                 videoResourceStore.getList();
@@ -318,7 +325,7 @@ const VideoResourceManagement = observer(({services}: {services: WorkbenchPageSe
         const menuItems: DropdownMenuItem[] = [
             {
                 key: "rename",
-                label: "重命名",
+                label: tx("重命名"),
                 icon: <Edit />,
                 onClick: ({domEvent}) => {
                     domEvent.stopPropagation();
@@ -327,13 +334,13 @@ const VideoResourceManagement = observer(({services}: {services: WorkbenchPageSe
             },
             {
                 key: "copy",
-                label: "复制链接",
+                label: tx("复制链接"),
                 icon: <Copy />,
                 onClick: ({domEvent}) => handleCopyUrl(domEvent as unknown as MouseEvent, item.url)
             },
             {
                 key: "delete",
-                label: "删除",
+                label: tx("删除"),
                 icon: <Delete />,
                 danger: true,
                 onClick: ({domEvent}) => handleSingleDelete(domEvent as unknown as MouseEvent, id)
@@ -372,13 +379,13 @@ const VideoResourceManagement = observer(({services}: {services: WorkbenchPageSe
                     <img className={styles.fileIcon} src={fileIcon} alt="" />
                     <div className={styles.fileInfo}>
                         <h2 title={getDisplayName(item)}>{getDisplayName(item)}</h2>
-                        <p>{formatFileSize(item.size)}</p>
+                        <p>{formatFileSize(item.size, tx)}</p>
                     </div>
                     <Dropdown menu={{items: menuItems}} trigger={["click"]} placement="bottomRight">
                         <button
                             type="button"
                             className={styles.moreButton}
-                            aria-label="更多操作"
+                            aria-label={tx("更多操作")}
                             onClick={(event) => event.stopPropagation()}
                         >
                             <More size={24} />
@@ -397,8 +404,8 @@ const VideoResourceManagement = observer(({services}: {services: WorkbenchPageSe
                         <VideoOne size={56} fill="#6e8dff" />
                     </span>
                     <div className={styles.titleText}>
-                        <h1>视频资源管理</h1>
-                        <p>集中管理和维护所有视频资源，高效组织与快速访问</p>
+                        <h1>{tx("视频资源管理")}</h1>
+                        <p>{tx("集中管理和维护所有视频资源，高效组织与快速访问")}</p>
                     </div>
                 </div>
 
@@ -406,7 +413,7 @@ const VideoResourceManagement = observer(({services}: {services: WorkbenchPageSe
                     <Input
                         className={styles.searchInputField}
                         controlClassName={styles.searchInput}
-                        placeholder="搜索视频名称"
+                        placeholder={tx("搜索视频名称")}
                         prefix={<Search size={20} fill="#9EABC8" />}
                         onPressEnter={(event) => doSearch(event.currentTarget.value)}
                     />
@@ -416,7 +423,7 @@ const VideoResourceManagement = observer(({services}: {services: WorkbenchPageSe
                         icon={<Upload size={18} />}
                         onClick={() => videoResourceStore.setModalVisible(true)}
                     >
-                        上传
+                        {tx("上传")}
                     </Button>
                     <Button
                         className={styles.deleteButton}
@@ -424,7 +431,7 @@ const VideoResourceManagement = observer(({services}: {services: WorkbenchPageSe
                         icon={<Delete size={18} />}
                         onClick={handleBatchDelete}
                     >
-                        删除
+                        {tx("删除")}
                     </Button>
                 </div>
             </header>
@@ -433,14 +440,14 @@ const VideoResourceManagement = observer(({services}: {services: WorkbenchPageSe
                 <section className={styles.resourcePane}>
                     {records.length === 0 ? (
                         <div className={styles.emptyWrap}>
-                            <Empty title={null} description="暂无视频资源">
+                            <Empty title={null} description={tx("暂无视频资源")}>
                                 <Button
                                     className={styles.uploadButton}
                                     type="primary"
                                     icon={<Upload size={16} />}
                                     onClick={() => videoResourceStore.setModalVisible(true)}
                                 >
-                                    上传
+                                    {tx("上传")}
                                 </Button>
                             </Empty>
                         </div>
@@ -457,7 +464,7 @@ const VideoResourceManagement = observer(({services}: {services: WorkbenchPageSe
                             total={total}
                             onChange={(page) => videoResourceStore.changeCurrentPage(page)}
                             showSizeChanger={false}
-                            showTotal={(totalCount, range) => `第 ${range[0]}-${range[1]} 条，共 ${totalCount} 条`}
+                            showTotal={(totalCount, range) => tx(`第 ${range[0]}-${range[1]} 条，共 ${totalCount} 条`)}
                             controlClassName={styles.pagination}
                         />
                     </div>
@@ -467,7 +474,7 @@ const VideoResourceManagement = observer(({services}: {services: WorkbenchPageSe
 
             <Dialog
                 open={modalVisible}
-                title="上传视频"
+                title={tx("上传视频")}
                 onClose={closeUploadModal}
                 width={520}
                 mask
@@ -483,11 +490,11 @@ const VideoResourceManagement = observer(({services}: {services: WorkbenchPageSe
                     beforeUpload={(file: File) => {
                         const extension = file.name.split(".").pop()?.toLowerCase() || "";
                         if (!videoExtensions.has(extension) || (file.type && !file.type.startsWith("video/") && !videoApplicationTypes.has(file.type))) {
-                            globalMessage.messageApi?.error(tx("请选择支持的视频文件"));
+                            globalMessage.messageApi?.error(<LocalizedText source="请选择支持的视频文件"/>);
                             return DatavisoolUpload.LIST_IGNORE;
                         }
                         if (file.size === 0) {
-                            globalMessage.messageApi?.error(tx("视频文件不能为空"));
+                            globalMessage.messageApi?.error(<LocalizedText source="视频文件不能为空"/>);
                             return DatavisoolUpload.LIST_IGNORE;
                         }
                         setFileList((prev) => [...prev, {
@@ -505,7 +512,7 @@ const VideoResourceManagement = observer(({services}: {services: WorkbenchPageSe
                     disabled={uploading}
                 >
                     <Upload fill="#7785A7" size={28} />
-                    <p className={styles.uploadText}>点击或拖拽视频文件上传</p>
+                    <p className={styles.uploadText}>{tx("点击或拖拽视频文件上传")}</p>
                 </Dragger>
                 {uploading && (
                     <div className={styles.progressWrap}>
@@ -520,7 +527,7 @@ const VideoResourceManagement = observer(({services}: {services: WorkbenchPageSe
                         loading={uploading}
                         disabled={fileList.length === 0}
                     >
-                        {uploading ? "上传中..." : "上传"}
+                        {uploading ? tx("上传中...") : tx("上传")}
                     </Button>
                     <Button
                         onClick={closeUploadModal}
@@ -528,7 +535,7 @@ const VideoResourceManagement = observer(({services}: {services: WorkbenchPageSe
                         type="default"
                         disabled={uploading}
                     >
-                        取消
+                        {tx("取消")}
                     </Button>
                 </div>
             </Dialog>

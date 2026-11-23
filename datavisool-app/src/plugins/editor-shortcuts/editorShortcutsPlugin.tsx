@@ -1,5 +1,6 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
+import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import {lazy} from 'react';
 import {Help} from '@icon-park/react';
 import {reaction} from 'mobx';
@@ -54,11 +55,14 @@ export function createEditorShortcutsPlugin(): Plugin {
                     return {default: props => <ShortcutContext.Provider value={value}><ShortcutHelp {...props}/></ShortcutContext.Provider>};
                 }),
             }));
-            const ShortcutHelpToolbarButton = () => <button type="button" className="workspace-icon-button"
-                aria-label="快捷键帮助" title="帮助与快捷键"
+            const ShortcutHelpToolbarButton = () => {
+                const uiTranslate = useDataVisoolUITranslate();
+                return <button type="button" className="workspace-icon-button"
+                aria-label={uiTranslate("快捷键帮助")} title={uiTranslate("帮助与快捷键")}
                 onClick={() => { void editorCommands.execute('shortcuts.help').catch(error => console.error('打开快捷键帮助失败', error)); }}>
                 <Help theme="outline" size={18}/>
             </button>;
+            };
             context.onDispose(editorShell.registerToolbarItem({
                 id: 'shortcut-help',
                 group: 'history',

@@ -6,6 +6,8 @@ import type {EditorProjectSaveStatusStore} from './projectSaveStatus.ts';
 import type {IProjectInfoManager} from '@datavisool/sdk/types';
 import {throttle} from 'lodash';
 import {globalMessage} from '@datavisool/ui';
+import {createElement} from 'react';
+import {LocalizedText} from '@/i18n/LocalizedText.tsx';
 import NProgress from 'nprogress';
 import baseApi from '@/api/engineering/BaseApi.ts';
 import {singleSave} from './auto-save/AutoSaveManager.ts';
@@ -15,6 +17,8 @@ import {isTauriRuntime, openDesktopWebview} from '@/util/TauriCompatUtil.ts';
 import {withDesktopWebviewUserAgent} from '@/util/WebviewUserAgentUtil.ts';
 import {exportProject, importProject} from './projectTransfer.ts';
 import {publishProject} from './release/publishProject.ts';
+
+const liveText = (source: string) => createElement(LocalizedText, {source});
 
 export type QueueProjectWrite = <T>(write: () => Promise<T>) => Promise<T | undefined>;
 export interface ProjectOverlayControl {
@@ -79,7 +83,7 @@ export function createProjectActions(
         void task.catch(error => {
             if (!request.signal.aborted) {
                 console.error(failureMessage, error);
-                globalMessage.messageApi?.error(error instanceof Error ? error.message : failureMessage);
+                globalMessage.messageApi?.error(liveText(error instanceof Error ? error.message : failureMessage));
             }
         }).finally(() => {
             if (transfer === request) transfer = undefined;
@@ -133,14 +137,14 @@ export function createProjectActions(
             }
             if (canUpdateStatus(statusWorkspaceId, currentStatusGeneration)) {
                 saveStatus.setSaveState('failed');
-                globalMessage.messageApi?.error(replacedByImport ? '项目已导入，请重新加载后再保存' : '保存失败');
+                globalMessage.messageApi?.error(liveText(replacedByImport ? '项目已导入，请重新加载后再保存' : '保存失败'));
             }
             return false;
         } catch (error) {
             if (canUpdateStatus(statusWorkspaceId, currentStatusGeneration)) {
                 saveStatus.setSaveState('failed');
                 console.error('保存项目失败', error);
-                globalMessage.messageApi?.error('保存失败');
+                globalMessage.messageApi?.error(liveText('保存失败'));
             }
             return false;
         } finally {
@@ -183,7 +187,7 @@ export function createProjectActions(
                 }
                 if (workspaceChange?.id === target && workspaceChange.kind === 'switch') return;
                 const change = beginWorkspaceChange(target, 'switch');
-                globalMessage.messageApi?.open({key: workspaceNotice, type: 'loading', content: '正在切换工作空间', duration: 0});
+                globalMessage.messageApi?.open({key: workspaceNotice, type: 'loading', content: liveText('正在切换工作空间'), duration: 0});
                 try {
                     if (!(await saveProject(true)) || workspaceChange !== change || closed || !overlays.isActive()) return;
                     const activated = await openWorkspace(target);
@@ -191,13 +195,13 @@ export function createProjectActions(
                     if (activated) {
                         statusGeneration++;
                         saveStatus.reset();
-                        globalMessage.messageApi?.success('切换成功');
+                        globalMessage.messageApi?.success(liveText('切换成功'));
                     }
-                    else globalMessage.messageApi?.error('切换工作空间失败');
+                    else globalMessage.messageApi?.error(liveText('切换工作空间失败'));
                 } catch (error) {
                     if (workspaceChange === change) {
                         console.error('切换工作空间失败', error);
-                        globalMessage.messageApi?.error('切换工作空间失败');
+                        globalMessage.messageApi?.error(liveText('切换工作空间失败'));
                     }
                 } finally {
                     if (workspaceChange === change) cancelWorkspaceChange();

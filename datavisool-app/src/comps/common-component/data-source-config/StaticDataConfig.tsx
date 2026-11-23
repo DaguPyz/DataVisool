@@ -4,6 +4,7 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
+import {LocalizedText} from '@/i18n/LocalizedText.tsx';
 import {useRef, useState } from "react";
 import { Control, FieldChangeData, globalMessage, DatavisoolGUI} from "@datavisool/ui";
 import { IStaticData } from "@datavisool/sdk/types";
@@ -36,10 +37,10 @@ export function StaticDataConfig(props: StaticDataConfigProps) {
     if (changedRef.current || saveUnchanged) {
       const finalData = await resolvePreviewData();
       if (finalData == null)
-        globalMessage.messageApi?.error("格式错误，请检查");
+        globalMessage.messageApi?.error(<LocalizedText source={"格式错误，请检查"}/>);
       else onSave(dataRef.current, finalData);
     } else {
-      globalMessage.messageApi?.info("数据无变化");
+      globalMessage.messageApi?.info(<LocalizedText source={"数据无变化"}/>);
     }
   };
 
@@ -148,7 +149,7 @@ export function StaticDataConfig(props: StaticDataConfigProps) {
       testResRef.current = JSON.stringify(result, null, 2);
       setCount((value) => value + 1);
     } else {
-      globalMessage.messageApi?.error("格式错误，请检查");
+      globalMessage.messageApi?.error(<LocalizedText source={"格式错误，请检查"}/>);
     }
   };
 

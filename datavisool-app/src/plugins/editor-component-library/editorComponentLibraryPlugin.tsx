@@ -1,12 +1,21 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
 import {lazy} from 'react';
+import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import type {EditorDockPanelProps} from '@datavisool/sdk/plugin/contracts/editorShell';
 import type {} from '@datavisool/sdk/plugin/contracts/editorShell';
 import type {} from '@datavisool/sdk/plugin/contracts/designerCatalog';
 import {AddOne, Components} from '@icon-park/react';
 import {ComponentListStore} from './ComponentListStore.ts';
+
+const ComponentLibraryOpenButton = ({onClick}: {onClick: () => void}) => {
+    const uiTranslate = useDataVisoolUITranslate();
+    return <button type="button" className="workspace-icon-button" aria-label={uiTranslate('打开组件库')} title={uiTranslate('组件库')}
+                   onClick={onClick}>
+        <AddOne theme="outline" size={19}/>
+    </button>;
+};
 
 export function createEditorComponentLibraryPlugin(): Plugin {
     return {
@@ -23,10 +32,7 @@ export function createEditorComponentLibraryPlugin(): Plugin {
             context.onDispose(() => componentListStore.dispose());
             context.onDispose(editorShell.registerToolbarItem({
                 id: 'component-library-open', group: 'add', order: 20,
-                View: () => <button type="button" className="workspace-icon-button" aria-label="打开组件库" title="组件库"
-                                    onClick={() => editorShell.openDockPanel('components', {toggle: true})}>
-                    <AddOne theme="outline" size={19}/>
-                </button>,
+                View: () => <ComponentLibraryOpenButton onClick={() => editorShell.openDockPanel('components', {toggle: true})}/>,
             }));
             context.onDispose(editorShell.registerDockPanel({
                 id: 'components', label: '组件库', icon: <Components theme="outline" size={20}/>, order: 10,

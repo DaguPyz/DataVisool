@@ -5,11 +5,11 @@ import {observer} from 'mobx-react';
 import type {AbstractDesignerController} from '@datavisool/sdk/core';
 import type {ConfigType} from '@/shared/designer/ComponentConfigProps.ts';
 import {Loading, globalMessage} from '@datavisool/ui';
+import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import {CategoryManagement, Close, Copy, Refresh} from '@icon-park/react';
 import TextUtil from '@/util/TextUtil.ts';
 import ComponentStatusList from './status-list/ComponentStatusList.tsx';
 import {AnimationConfig, BaseInfo, DataConfig, FilterConfig, ThemeConfig} from '@datavisool/sdk/host';
-import {tx} from '@/i18n/miniI18n.ts';
 import type {EditorInspectorDomain} from '@datavisool/sdk/plugin/contracts/editorInspector';
 import type {InspectorStore} from './InspectorStore.ts';
 import {InspectorDomainContext} from './InspectorDomainContext.ts';
@@ -19,6 +19,7 @@ const ConfigContent = observer(({domain, store, trackTask}: {
     store: InspectorStore;
     trackTask<T>(task: Promise<T>): Promise<T>;
 }) => {
+    const uiTranslate = useDataVisoolUITranslate();
     const configPanelRef = useRef<HTMLDivElement | null>(null);
     const resizeHandleRef = useRef<HTMLDivElement | null>(null);
     const resizeCleanupRef = useRef<() => void>(() => undefined);
@@ -52,7 +53,7 @@ const ConfigContent = observer(({domain, store, trackTask}: {
 
     const copyComponentId = () => {
         TextUtil.copyToClipboard(String(componentInfo?.id ?? '')).then(() => {
-            globalMessage.messageApi?.success(tx('已复制组件id'));
+            globalMessage.messageApi?.success(uiTranslate('已复制组件id'));
         });
     };
 
@@ -60,7 +61,7 @@ const ConfigContent = observer(({domain, store, trackTask}: {
         const config = controllerFacade?.getConfig();
         if (!config) return;
         TextUtil.copyToClipboard(JSON.stringify(config, null, 2)).then(() => {
-            globalMessage.messageApi?.success(tx('已复制组件配置信息'));
+            globalMessage.messageApi?.success(uiTranslate('已复制组件配置信息'));
         });
     };
 
@@ -125,10 +126,10 @@ const ConfigContent = observer(({domain, store, trackTask}: {
     const onResetConfig = () => {
         if (!store.isAccepting || !target || !domain.isActive()) return;
         if (!domain.resetConfig(target.id, store.activatedStatus)) {
-            globalMessage.messageApi?.info(tx('当前组件已是默认状态'));
+            globalMessage.messageApi?.info(uiTranslate('当前组件已是默认状态'));
             return;
         }
-        globalMessage.messageApi?.success(tx('已重置为默认状态'));
+        globalMessage.messageApi?.success(uiTranslate('已重置为默认状态'));
     };
 
     const activeMenuName = menus.find(menu => menu.key === activeMenu)?.name ?? '';
@@ -140,37 +141,37 @@ const ConfigContent = observer(({domain, store, trackTask}: {
     };
 
     return (
-        <div className="datavisool-config-panel" id="datavisool-config-panel" data-config-menu={activeMenu} data-workspace-occlusion="right" data-viewport-ui="" data-inspector-paused={!store.isAccepting || undefined} aria-disabled={!store.isAccepting} onClickCapture={blockPausedAction} onChangeCapture={blockPausedAction} onKeyDownCapture={blockPausedAction} onMouseDownCapture={blockPausedAction} onPointerDownCapture={blockPausedAction} role="region" aria-label={tx('组件属性')}>
+        <div className="datavisool-config-panel" id="datavisool-config-panel" data-config-menu={activeMenu} data-workspace-occlusion="right" data-viewport-ui="" data-inspector-paused={!store.isAccepting || undefined} aria-disabled={!store.isAccepting} onClickCapture={blockPausedAction} onChangeCapture={blockPausedAction} onKeyDownCapture={blockPausedAction} onMouseDownCapture={blockPausedAction} onPointerDownCapture={blockPausedAction} role="region" aria-label={uiTranslate('组件属性')}>
             {store.statusListVisible && <ComponentStatusList domain={domain} componentId={target.id} store={store}/>}
             <div className="resize-handle" ref={resizeHandleRef}></div>
             <div className="datavisool-config-detail" ref={configPanelRef}>
                 <div className="datavisool-detail-top">
-                    <div className="detail-title"><span>{tx(activeMenuName)}</span></div>
+                    <div className="detail-title"><span>{uiTranslate(activeMenuName)}</span></div>
                     <div className="detail-operate">
-                        <span className="operate-icon" title={tx('重置为默认状态')}><Refresh theme="outline" size="16" onClick={onResetConfig}/></span>
-                        <span className="operate-icon" title={tx('状态管理')}><CategoryManagement theme="outline" size="16" onClick={() => store.setStatusListVisible(true)}/></span>
-                        <button type="button" className="operate-icon" title={tx('关闭面板')} aria-label={tx('关闭面板')} onClick={() => store.setContentVisible(false)}><Close theme="outline" size="16"/></button>
+                        <span className="operate-icon" title={uiTranslate('重置为默认状态')}><Refresh theme="outline" size="16" onClick={onResetConfig}/></span>
+                        <span className="operate-icon" title={uiTranslate('状态管理')}><CategoryManagement theme="outline" size="16" onClick={() => store.setStatusListVisible(true)}/></span>
+                        <button type="button" className="operate-icon" title={uiTranslate('关闭面板')} aria-label={uiTranslate('关闭面板')} onClick={() => store.setContentVisible(false)}><Close theme="outline" size="16"/></button>
                     </div>
                 </div>
                 <div className="datavisool-detail-content">
                     <div className="component-info">
                         <div className="component-info-main">
                             <div className="component-info-identity">
-                                <div className="component-info-mark">{String(tx(String(componentInfo?.compName ?? '')) ?? '').slice(0, 1)}</div>
+                                <div className="component-info-mark">{String(uiTranslate(String(componentInfo?.compName ?? '')) ?? '').slice(0, 1)}</div>
                                 <div className="component-info-title">
-                                    <div className="component-info-name">{String(tx(String(componentInfo?.compName ?? '')) ?? '')}</div>
-                                    <button type="button" className="component-info-id" onClick={copyComponentId} title={tx('点击复制组件id')}>
+                                    <div className="component-info-name">{String(uiTranslate(String(componentInfo?.compName ?? '')) ?? '')}</div>
+                                    <button type="button" className="component-info-id" onClick={copyComponentId} title={uiTranslate('点击复制组件id')}>
                                         <span>ID</span><em>{String(componentInfo?.id ?? '')}</em>
                                     </button>
                                 </div>
                             </div>
-                            <button type="button" className="component-info-copy" onClick={copyComponentConfig} title={tx('复制组件配置信息')}>
+                            <button type="button" className="component-info-copy" onClick={copyComponentConfig} title={uiTranslate('复制组件配置信息')}>
                                 <Copy theme="outline" size={14}/>
                             </button>
                         </div>
                         <div className="component-info-meta">
-                            <span className="component-info-meta-item"><span className="component-info-meta-label">{tx('类型')}</span><span>{String(componentInfo?.type ?? '')}</span></span>
-                            <span className="component-info-meta-item"><span className="component-info-meta-label">{tx('版本')}</span><span>{String(componentInfo?.version ?? tx('无版本信息'))}</span></span>
+                            <span className="component-info-meta-item"><span className="component-info-meta-label">{uiTranslate('类型')}</span><span>{String(componentInfo?.type ?? '')}</span></span>
+                            <span className="component-info-meta-item"><span className="component-info-meta-label">{uiTranslate('版本')}</span><span>{String(componentInfo?.version ?? uiTranslate('无版本信息'))}</span></span>
                         </div>
                     </div>
                     {store.detailVisible && buildConfigContent()}

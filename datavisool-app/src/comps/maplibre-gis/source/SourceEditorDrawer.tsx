@@ -1,4 +1,5 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
+import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import React, {useEffect, useState} from 'react';
 import {CodeEditor, globalMessage} from "@datavisool/ui";
 import DataSourceConfig from '@/comps/common-component/data-source-config/DataSourceConfig.tsx';
@@ -54,6 +55,7 @@ const toLineText = (arr?: string[]) => {
 };
 
 const SourceEditorDrawer: React.FC<SourceEditorDrawerProps> = ({open, source, onClose, onSave}) => {
+    const uiTranslate = useDataVisoolUITranslate();
     const scene = useEditorScene();
     const [draft, setDraft] = useState<StructuredSourceConfig | null>(null);
     const [dataJsonText, setDataJsonText] = useState('');
@@ -158,40 +160,39 @@ const SourceEditorDrawer: React.FC<SourceEditorDrawerProps> = ({open, source, on
             size={560}
             title={<span className={'mlgis-drawer-title-text'}>{titleText}</span>}
             extra={<Button type={'primary'} size={'small'} onClick={commit}
-                           className={'mlgis-drawer-save'}>保存</Button>}
+                           className={'mlgis-drawer-save'}>{uiTranslate("保存")}</Button>}
             className={'mlgis-source-drawer'}
         >
             {draft ? (
                 <div className={'mlgis-drawer-content'}>
                     <div className={'mlgis-card'}>
                         <div className={'mlgis-card-title'}>
-                            <span className={'mlgis-card-title-text'}>基础</span>
+                            <span className={'mlgis-card-title-text'}>{uiTranslate("基础")}</span>
                             <span className={'mlgis-card-title-id'} title={draft.id}>{`ID：${draft.id}`}</span>
                         </div>
-                        <div className={'mlgis-card-desc'}>配置 sourceId、类型与生命周期相关开关。sourceId 用于 Layer
-                            绑定与运行时更新。
-                        </div>
+                        <div className={'mlgis-card-desc'}>{uiTranslate("配置 sourceId、类型与生命周期相关开关。sourceId 用于 Layer 绑定与运行时更新。")}</div>
                         <div className={'mlgis-grid'}>
                             <div className={'mlgis-grid-2'}>
-                                <Field label={'名称'} tip={'展示在数据源列表中，建议用业务含义命名。'} inline={true}>
+                                <Field label={uiTranslate("名称")} tip={uiTranslate("展示在数据源列表中，建议用业务含义命名。")} inline={true}>
                                     <Input value={draft.name}
                                            onChange={(e) => setDraft({...draft, name: e.target.value})} size={'small'}/>
                                 </Field>
-                                <Field label={'启用'} tip={'关闭后不向地图注入该 source。'} inline={true}>
+                                <Field label={uiTranslate("启用")} tip={uiTranslate("关闭后不向地图注入该 source。")} inline={true}>
                                     <Switch checked={draft.visible !== false} size='small' style={{width: 35}}
                                             onChange={(v) => setDraft({...draft, visible: v})}/>
                                 </Field>
                             </div>
                             <div className={'mlgis-grid-2'}>
                                 <Field label={'sourceId'}
-                                       tip={'在 Style.sources 中的 key；Layer.sourceRef 使用该值引用。'} inline={true}>
+                                       tip={uiTranslate("在 Style.sources 中的 key；Layer.sourceRef 使用该值引用。")} inline={true}>
                                     <Input value={draft.id} disabled={true} size={'small'}/>
                                 </Field>
-                                <Field label={'类型'} tip={'不同类型支持的字段不同；高级 JSON 可覆盖/补充。'}
+                                <Field label={uiTranslate("类型")} tip={uiTranslate("不同类型支持的字段不同；高级 JSON 可覆盖/补充。")}
                                        inline={true}>
                                     <Select
                                         value={draft.sourceType as GisSourceType}
                                         options={sourceTypeOptions}
+                                        translateOptionLabels
                                         onChange={(v) => setDraft({...draft, sourceType: v} as any)}
                                         size={'small'}
                                         style={{width: '100%'}}
@@ -199,14 +200,14 @@ const SourceEditorDrawer: React.FC<SourceEditorDrawerProps> = ({open, source, on
                                 </Field>
                             </div>
                             <div className={'mlgis-grid-2'}>
-                                <Field label={'最小缩放'} tip={'小于该缩放级别时可减少加载。'} inline={true}>
+                                <Field label={uiTranslate("最小缩放")} tip={uiTranslate("小于该缩放级别时可减少加载。")} inline={true}>
                                     <InputNumber style={{width: '100%'}} value={draft.minzoom}
                                                  onChange={(v) => setDraft({
                                                      ...draft,
                                                      minzoom: typeof v === 'number' ? v : undefined
                                                  })} min={0} max={100} size={'small'}/>
                                 </Field>
-                                <Field label={'最大缩放'} tip={'大于该缩放级别时可减少加载。'} inline={true}>
+                                <Field label={uiTranslate("最大缩放")} tip={uiTranslate("大于该缩放级别时可减少加载。")} inline={true}>
                                     <InputNumber style={{width: '100%'}} value={draft.maxzoom}
                                                  onChange={(v) => setDraft({
                                                      ...draft,
@@ -214,31 +215,31 @@ const SourceEditorDrawer: React.FC<SourceEditorDrawerProps> = ({open, source, on
                                                  })} min={0} max={100} size={'small'}/>
                                 </Field>
                             </div>
-                            <Field label={'版权信息'} tip={'版权信息，注意合规与授权。'} inline={true}>
+                            <Field label={uiTranslate("版权信息")} tip={uiTranslate("版权信息，注意合规与授权。")} inline={true}>
                                 <Input value={draft.attribution}
                                        onChange={(e) => setDraft({...draft, attribution: e.target.value})}
                                        size={'small'} style={{width: '100%'}}
-                                       placeholder={'例如 © OpenStreetMap contributors'}/>
+                                       placeholder={uiTranslate("例如 © OpenStreetMap contributors")}/>
                             </Field>
                             <div className={'mlgis-grid-2'}>
-                                <Field label={'边界（最小经度）'} inline={true}>
+                                <Field label={uiTranslate("边界（最小经度）")} inline={true}>
                                     <InputNumber style={{width: '100%'}} value={draft.bounds?.[0]}
                                                  onChange={(v) => updateBounds(0, typeof v === 'number' ? v : null)}
                                                  size={'small'}/>
                                 </Field>
-                                <Field label={'边界（最小纬度）'} inline={true}>
+                                <Field label={uiTranslate("边界（最小纬度）")} inline={true}>
                                     <InputNumber style={{width: '100%'}} value={draft.bounds?.[1]}
                                                  onChange={(v) => updateBounds(1, typeof v === 'number' ? v : null)}
                                                  size={'small'}/>
                                 </Field>
                             </div>
                             <div className={'mlgis-grid-2'}>
-                                <Field label={'边界（最大经度）'} inline={true}>
+                                <Field label={uiTranslate("边界（最大经度）")} inline={true}>
                                     <InputNumber style={{width: '100%'}} value={draft.bounds?.[2]}
                                                  onChange={(v) => updateBounds(2, typeof v === 'number' ? v : null)}
                                                  size={'small'}/>
                                 </Field>
-                                <Field label={'边界（最大纬度）'} inline={true}>
+                                <Field label={uiTranslate("边界（最大纬度）")} inline={true}>
                                     <InputNumber style={{width: '100%'}} value={draft.bounds?.[3]}
                                                  onChange={(v) => updateBounds(3, typeof v === 'number' ? v : null)}
                                                  size={'small'}/>
@@ -250,19 +251,17 @@ const SourceEditorDrawer: React.FC<SourceEditorDrawerProps> = ({open, source, on
                     {draft.sourceType === 'geojson' ? (
                         <div className={'mlgis-card'}>
                             <div className={'mlgis-card-title'}>GeoJSON</div>
-                            <div className={'mlgis-card-desc'}>支持 URL、内联 JSON、或绑定组件数据源（运行时自动
-                                setData）。
-                            </div>
+                            <div className={'mlgis-card-desc'}>{uiTranslate("支持 URL、内联 JSON、或绑定组件数据源（运行时自动 setData）。")}</div>
                             <div className={'mlgis-grid'}>
-                                <Field label={'数据模式'} tip={'dataConfig 会在预览/运行态周期性拉取并写入该 source。'}
+                                <Field label={uiTranslate("数据模式")} tip={uiTranslate("dataConfig 会在预览/运行态周期性拉取并写入该 source。")}
                                        inline={true}>
                                     <Select
                                         value={(draft as any).dataMode ?? 'empty'}
                                         options={[
-                                            {label: '空数据（占位）', value: 'empty'},
+                                            {label: uiTranslate("空数据（占位）"), value: 'empty'},
                                             {label: 'URL', value: 'url'},
-                                            {label: '内联 JSON', value: 'inline'},
-                                            {label: 'DataConfig（动态）', value: 'dataConfig'},
+                                            {label: uiTranslate("内联 JSON"), value: 'inline'},
+                                            {label: uiTranslate("DataConfig（动态）"), value: 'dataConfig'},
                                         ]}
                                         onChange={(v) => setDraft({...draft, dataMode: v} as any)}
                                         size={'small'}
@@ -270,14 +269,14 @@ const SourceEditorDrawer: React.FC<SourceEditorDrawerProps> = ({open, source, on
                                     />
                                 </Field>
                                 {(draft as any).dataMode === 'url' ? (
-                                    <Field label={'URL'} tip={'可以是 GeoJSON 文件地址，也可以是返回 GeoJSON 的接口。'}>
+                                    <Field label={'URL'} tip={uiTranslate("可以是 GeoJSON 文件地址，也可以是返回 GeoJSON 的接口。")}>
                                         <Input value={(draft as any).dataUrl}
                                                onChange={(e) => setDraft({...draft, dataUrl: e.target.value} as any)}
                                                size={'small'} placeholder={'https://.../data.geojson'}/>
                                     </Field>
                                 ) : null}
                                 {(draft as any).dataMode === 'inline' ? (
-                                    <Field label={'GeoJSON（JSON）'} tip={'建议保持为 FeatureCollection。'}>
+                                    <Field label={'GeoJSON（JSON）'} tip={uiTranslate("建议保持为 FeatureCollection。")}>
                                         <CodeEditor value={dataJsonText} onChange={(v) => setDataJsonText(v ?? '')}
                                                     language={'json'} height={180} fullScreen={true}/>
                                     </Field>
@@ -285,7 +284,7 @@ const SourceEditorDrawer: React.FC<SourceEditorDrawerProps> = ({open, source, on
                                 {(draft as any).dataMode === 'dataConfig' ? (
                                     <div className={'mlgis-datasource'}>
                                         <DataSourceConfig
-                                            sourceLabel={'GeoJSON 数据源'}
+                                            sourceLabel={uiTranslate('GeoJSON 数据源')}
                                             data={((draft as any).dataConfig ?? {
                                                 sourceType: 'static',
                                                 staticData: {value: {}},
@@ -308,12 +307,12 @@ const SourceEditorDrawer: React.FC<SourceEditorDrawerProps> = ({open, source, on
                                     </div>
                                 ) : null}
                                 <div className={'mlgis-grid-2'}>
-                                    <Field label={'聚合'} tip={'cluster=true 时启用聚合。'} inline={true}>
+                                    <Field label={uiTranslate("聚合")} tip={uiTranslate("cluster=true 时启用聚合。")} inline={true}>
                                         <Switch checked={(draft as any).cluster === true} size='small'
                                                 style={{width: 35}}
                                                 onChange={(v) => setDraft({...draft, cluster: v} as any)}/>
                                     </Field>
-                                    <Field label={'generateId'} tip={'自动生成 feature.id（用于表达式/联动）。'}
+                                    <Field label={'generateId'} tip={uiTranslate("自动生成 feature.id（用于表达式/联动）。")}
                                            inline={true}>
                                         <Switch checked={(draft as any).generateId === true} size='small'
                                                 style={{width: 35}}
@@ -344,20 +343,20 @@ const SourceEditorDrawer: React.FC<SourceEditorDrawerProps> = ({open, source, on
 
                     {draft.sourceType === 'vector' || draft.sourceType === 'raster' || draft.sourceType === 'raster-dem' ? (
                         <div className={'mlgis-card'}>
-                            <div className={'mlgis-card-title'}>瓦片</div>
-                            <div className={'mlgis-card-desc'}>支持 TileJSON url 或 tiles 列表（每行一个 URL 模板）。</div>
+                            <div className={'mlgis-card-title'}>{uiTranslate("瓦片")}</div>
+                            <div className={'mlgis-card-desc'}>{uiTranslate("支持 TileJSON url 或 tiles 列表（每行一个 URL 模板）。")}</div>
                             <div className={'mlgis-grid'}>
-                                <Field label={'TileJSON URL'} tip={'可选；如果提供则通常不需要 tiles。'}>
+                                <Field label={'TileJSON URL'} tip={uiTranslate("可选；如果提供则通常不需要 tiles。")}>
                                     <Input value={(draft as any).url}
                                            onChange={(e) => setDraft({...draft, url: e.target.value} as any)}
                                            size={'small'} placeholder={'https://.../tiles.json'}/>
                                 </Field>
-                                <Field label={'Tiles'} tip={'每行一个；例如 https://.../{z}/{x}/{y}.pbf 或 .png。'}>
+                                <Field label={'Tiles'} tip={uiTranslate("每行一个；例如 https://.../{z}/{x}/{y}.pbf 或 .png。")}>
                                     <CodeEditor value={tilesText} onChange={(v) => setTilesText(v ?? '')}
                                                 language={'javascript'} height={120} fullScreen={true}/>
                                 </Field>
                                 {draft.sourceType !== 'vector' ? (
-                                    <Field label={'tileSize'} tip={'栅格/DEM 常用 256 或 512。'} inline={true}>
+                                    <Field label={'tileSize'} tip={uiTranslate("栅格/DEM 常用 256 或 512。")} inline={true}>
                                         <InputNumber style={{width: '100%'}} value={(draft as any).tileSize}
                                                      onChange={(v) => setDraft({
                                                          ...draft,
@@ -386,7 +385,7 @@ const SourceEditorDrawer: React.FC<SourceEditorDrawerProps> = ({open, source, on
                     {draft.sourceType === 'image' ? (
                         <div className={'mlgis-card'}>
                             <div className={'mlgis-card-title'}>Image</div>
-                            <div className={'mlgis-card-desc'}>图片覆盖需要 URL 与四角坐标（lng/lat）。</div>
+                            <div className={'mlgis-card-desc'}>{uiTranslate("图片覆盖需要 URL 与四角坐标（lng/lat）。")}</div>
                             <div className={'mlgis-grid'}>
                                 <Field label={'URL'}>
                                     <Input value={(draft as any).url}
@@ -418,9 +417,9 @@ const SourceEditorDrawer: React.FC<SourceEditorDrawerProps> = ({open, source, on
                     {draft.sourceType === 'video' ? (
                         <div className={'mlgis-card'}>
                             <div className={'mlgis-card-title'}>Video</div>
-                            <div className={'mlgis-card-desc'}>Video source 需要 urls 与四角坐标（lng/lat）。</div>
+                            <div className={'mlgis-card-desc'}>{uiTranslate("Video source 需要 urls 与四角坐标（lng/lat）。")}</div>
                             <div className={'mlgis-grid'}>
-                                <Field label={'URLs'} tip={'每行一个视频地址。'}>
+                                <Field label={'URLs'} tip={uiTranslate("每行一个视频地址。")}>
                                     <CodeEditor value={urlsText} onChange={(v) => setUrlsText(v ?? '')}
                                                 language={'javascript'} height={120} fullScreen={true}/>
                                 </Field>
@@ -449,7 +448,7 @@ const SourceEditorDrawer: React.FC<SourceEditorDrawerProps> = ({open, source, on
                     {draft.sourceType === 'canvas' ? (
                         <div className={'mlgis-card'}>
                             <div className={'mlgis-card-title'}>Canvas</div>
-                            <div className={'mlgis-card-desc'}>Canvas source 需要 canvasId（同页面元素）与四角坐标。</div>
+                            <div className={'mlgis-card-desc'}>{uiTranslate("Canvas source 需要 canvasId（同页面元素）与四角坐标。")}</div>
                             <div className={'mlgis-grid'}>
                                 <Field label={'canvasId'}>
                                     <Input value={(draft as any).canvasId}

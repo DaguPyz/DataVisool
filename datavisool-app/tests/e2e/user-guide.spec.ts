@@ -1,7 +1,55 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 import {expect, test} from '@playwright/test';
+import {switchLocale} from './fixtures/i18n';
 
 const quickStart = '/docs/zh-cn/quick_start/quick_start';
+
+test.beforeEach(async ({page}) => {
+    await page.addInitScript(() => {
+        const key = 'datavisool-i18n-locale';
+        if (!localStorage.getItem(key)) localStorage.setItem(key, 'zh-CN');
+    });
+    await page.route('**/static/logo/**', route => route.fulfill({status: 404}));
+});
+
+test('切换语言后当前手册正文、目录和搜索一起更新', async ({page}) => {
+    await page.setViewportSize({width: 1440, height: 900});
+    await page.goto(quickStart);
+    const article = page.getByRole('main');
+    await expect(article.getByRole('heading', {name: '快速开始', exact: true})).toBeVisible({timeout: 10_000});
+    await page.getByRole('button', {name: '切换到英文文档'}).click();
+    await expect(article.getByRole('heading', {name: 'Quick Start', exact: true})).toBeVisible();
+    await expect(article.getByText(/Use one chart to walk through/)).toBeVisible();
+    await expect(page.getByRole('navigation', {name: 'On this page'}).getByRole('link', {name: '1. Sign In'})).toBeVisible();
+    await expect(page).toHaveURL(quickStart);
+
+    await page.getByRole('button', {name: 'Search documentation'}).click();
+    await page.getByRole('searchbox', {name: 'Search documentation'}).fill('1920');
+    const hit = page.getByRole('dialog').getByRole('link').filter({hasText: 'Quick Start'}).first();
+    await expect(hit).toHaveAttribute('href', /quick_start\/quick_start#.+/);
+    await hit.click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await page.getByRole('navigation', {name: 'On this page'}).getByRole('link', {name: '1. Sign In'}).click();
+    await expect.poll(() => page.evaluate(() => document.getElementById(decodeURIComponent(location.hash.slice(1)))?.textContent)).toContain('Sign In');
+
+    await page.getByRole('button', {name: 'Switch to Chinese documentation'}).click();
+    await expect(article.getByRole('heading', {name: '快速开始', exact: true})).toBeVisible();
+    await expect(page.getByRole('navigation', {name: '本页目录'})).toBeVisible();
+    await expect.poll(() => page.evaluate(() => document.getElementById(decodeURIComponent(location.hash.slice(1)))?.textContent)).toContain('登录');
+});
+
+test('插件专题随语言切换并保留源代码接口', async ({page}) => {
+    await page.goto('/docs/zh-cn/develop/plugins/router');
+    const article = page.getByRole('main');
+    const signature = article.locator('pre code').filter({hasText: 'interface RouterService'});
+    await expect(article.getByRole('heading', {name: '工厂签名', exact: true})).toBeVisible();
+    const original = await signature.innerText();
+    await switchLocale(page, 'en-US');
+    await expect(article.getByRole('heading', {name: 'Factory Signature', exact: true})).toBeVisible();
+    await expect(signature).toHaveText(original, {useInnerText: true});
+    await page.reload();
+    await expect(article.getByRole('heading', {name: 'Factory Signature', exact: true})).toBeVisible();
+});
 
 test('未登录读者能从文档首页搜索正文、分享章节并放大截图', async ({page}) => {
     await page.setViewportSize({width: 1440, height: 900});
@@ -26,7 +74,10 @@ test('未登录读者能从文档首页搜索正文、分享章节并放大截�
 
     const screenshot = page.locator('main img').first();
     await screenshot.click();
-    await expect(page.getByRole('dialog').locator('img')).toBeVisible();
+    await expect(page.getByRole('dialog').locator('img')).toHaveAttribute('alt', 'DataVisool Web 登录页');
+    await switchLocale(page, 'en-US');
+    const englishPreview = page.getByRole('dialog', {name: 'DataVisool Web sign-in page'});
+    await expect(englishPreview.locator('img')).toHaveAttribute('alt', 'DataVisool Web sign-in page');
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).toHaveCount(0);
 });
@@ -34,11 +85,11 @@ test('未登录读者能从文档首页搜索正文、分享章节并放大截�
 test('手机目录支持换页和页内跳转', async ({page}) => {
     await page.setViewportSize({width: 390, height: 844});
     await page.goto('/docs');
-    await page.getByRole('button', {name: /^目录/}).click();
+    await page.getByRole('button', {name: '打开目录'}).click();
     await page.getByRole('dialog').getByRole('link', {name: '快速开始', exact: true}).click();
     await expect(page).toHaveURL(new RegExp(quickStart + '$'));
     await expect(page.getByRole('heading', {name: '快速开始', exact: true})).toBeVisible();
-    await page.getByRole('button', {name: /^目录/}).click();
+    await page.getByRole('button', {name: '打开目录'}).click();
     await page.getByRole('dialog').getByRole('navigation', {name: '本页目录'}).getByRole('link').last().click();
     await expect(page).toHaveURL(/quick_start#.+/);
     await expect(page.getByRole('dialog')).toHaveCount(0);
@@ -88,7 +139,6 @@ test('从折叠目录打开工作台设置，能显示中文文件名截图', as
 test('插件专题通过目录和搜索展示生成的能力、路由和规则', async ({page}) => {
     const topic = '/docs/zh-cn/develop/plugins';
     await page.setViewportSize({width: 1440, height: 900});
-    await page.route('**/static/logo/**', route => route.fulfill({status: 404}));
     await page.goto('/docs/zh-cn');
     const chapters = page.getByRole('navigation', {name: '文档目录'});
     const article = page.getByRole('main');

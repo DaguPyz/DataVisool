@@ -4,6 +4,8 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
+import {LocalizedText} from '@/i18n/LocalizedText.tsx';
+import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import {observer} from "mobx-react";
 import {Button, Input} from '@datavisool/ui';
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
@@ -29,6 +31,7 @@ interface SubProjectLifecycle {
 }
 
 const SubProject = observer(({onClose, lifecycle}: {onClose(): void; lifecycle: SubProjectLifecycle}) => {
+    const uiTranslate = useDataVisoolUITranslate();
     const {rootProjectId, readWorkspace, switchWorkspace, onWorkspaceDeleted, renameWorkspace} = useEditorProject();
     const selectedId = readWorkspace()?.activeId ?? rootProjectId;
     const mounted = useRef(false);
@@ -64,14 +67,14 @@ const SubProject = observer(({onClose, lifecycle}: {onClose(): void; lifecycle: 
           try {
             const saved = await baseApi.updateProject({id, name});
             if (!mounted.current || projectScope.current !== rootProjectId) return;
-            if (!saved) { globalMessage.messageApi?.error('重命名失败'); return; }
+            if (!saved) { globalMessage.messageApi?.error(<LocalizedText source={"重命名失败"}/>); return; }
             renameWorkspace(id, name);
             if (mounted.current) {
                 setProjects(current => current.map(project => project.id === id ? {...project, name} : project));
                 setEditingId(current => current === id ? null : current);
             }
           } catch {
-            if (lifecycle.isActive()) globalMessage.messageApi?.error('重命名失败');
+            if (lifecycle.isActive()) globalMessage.messageApi?.error(<LocalizedText source={"重命名失败"}/>);
           } finally { savingRenameRef.current = null; }
         })();
         await lifecycle.trackTask(task);
@@ -147,7 +150,7 @@ const SubProject = observer(({onClose, lifecycle}: {onClose(): void; lifecycle: 
                     if (!(await baseApi.deleteSubProject(rootProjectId, subId))) return;
                     if (!mounted.current || projectScope.current !== rootProjectId) return;
                     await onWorkspaceDeleted(subId);
-                    if (lifecycle.isActive()) globalMessage.messageApi?.success('删除成功');
+                    if (lifecycle.isActive()) globalMessage.messageApi?.success(<LocalizedText source={"删除成功"}/>);
                     if (mounted.current) void loadSubProjectList();
                 })());
             },
@@ -156,15 +159,15 @@ const SubProject = observer(({onClose, lifecycle}: {onClose(): void; lifecycle: 
 
     return (
         <div className='sub-project'>
-            <DesignerPanelHeader onClose={() => { if (lifecycle.canEdit()) onClose(); }} title="子项目" actions={
-                <button type="button" className="designer-panel-header-button" title="新建子项目"
-                        aria-label="新建子项目" onClick={() => { if (lifecycle.canEdit()) setAddVisible(true); }}>
+            <DesignerPanelHeader onClose={() => { if (lifecycle.canEdit()) onClose(); }} title={uiTranslate("子项目")} actions={
+                <button type="button" className="designer-panel-header-button" title={uiTranslate("新建子项目")}
+                        aria-label={uiTranslate("新建子项目")} onClick={() => { if (lifecycle.canEdit()) setAddVisible(true); }}>
                     <Plus size={20} strokeWidth={1.5} aria-hidden="true"/>
                 </button>
             }/>
 
             <div className="sub-project-header">
-                <Input placeholder="搜索项目"
+                <Input placeholder={uiTranslate("搜索项目")}
                        prefix={<Search size={16} strokeWidth={1.5}/>}
                        value={searchValue}
                        onChange={setSearchValue}
@@ -181,8 +184,8 @@ const SubProject = observer(({onClose, lifecycle}: {onClose(): void; lifecycle: 
                          onClick={() => { if (lifecycle.canEdit()) void lifecycle.trackTask(switchWorkspace(rootProjectId)); }}>
                         <div className="sub-project-item-indicator" aria-hidden="true"/>
                         <div className="sub-project-item-content">
-                            <div className="sub-project-item-name">主项目</div>
-                            <div className="sub-project-item-desc">当前工程主画布</div>
+                            <div className="sub-project-item-name">{uiTranslate("主项目")}</div>
+                            <div className="sub-project-item-desc">{uiTranslate("当前工程主画布")}</div>
                         </div>
                     </div>
                 )}
@@ -209,14 +212,14 @@ const SubProject = observer(({onClose, lifecycle}: {onClose(): void; lifecycle: 
                                 <div className="sub-project-item-name" title={project.name}>
                                     {project.name}
                                 </div>
-                                <div className="sub-project-item-desc">双击重命名</div>
+                                <div className="sub-project-item-desc">{uiTranslate("双击重命名")}</div>
                             </div>
                         )}
                         <Button type="text"
                                 size="icon"
                                 icon={<Delete size={16} strokeWidth={1.5} aria-hidden="true"/>}
-                                title="删除子项目"
-                                aria-label={`删除子项目「${project.name}」`}
+                                title={uiTranslate("删除子项目")}
+                                aria-label={uiTranslate('删除子项目「{name}」', {name: project.name})}
                                 className="sub-project-item-delete"
                                 onClick={(e) => {
                                     e.stopPropagation();
@@ -226,15 +229,14 @@ const SubProject = observer(({onClose, lifecycle}: {onClose(): void; lifecycle: 
                 ))}
                 {filteredProjects.length === 0 && (!normalizedSearchValue || !showMainProject) && (
                     <div className="sub-project-empty">
-                        <div className="sub-project-empty-title">{normalizedSearchValue ? '未找到项目' : '暂无子项目'}</div>
+                        <div className="sub-project-empty-title">{normalizedSearchValue ? uiTranslate("未找到项目") : uiTranslate("暂无子项目")}</div>
                         <div className="sub-project-empty-desc">
-                            {normalizedSearchValue ? '换个关键词试试' : '新建子项目，独立编辑和切换画布'}
+                            {normalizedSearchValue ? uiTranslate("换个关键词试试") : uiTranslate("新建子项目，独立编辑和切换画布")}
                         </div>
                         {!normalizedSearchValue && <Button className="sub-project-empty-action"
                                                            icon={<Plus size={16} strokeWidth={1.5} aria-hidden="true"/>}
                                                            onClick={() => setAddVisible(true)}>
-                            新建子项目
-                        </Button>}
+                            {uiTranslate("新建子项目")}</Button>}
                     </div>
                 )}
             </div>

@@ -14,7 +14,14 @@ import {globalMessage} from "@datavisool/ui";
 import styles from "./DynamicScriptList.module.less";
 import waveBg from "./assets/dynamic-script-wave.webp";
 import {useWorkbenchLocale, type WorkbenchPageServices} from "@/shared/workbench/pageServices.ts";
+import {LocalizedText} from "@/i18n/LocalizedText.tsx";
 import type {DynamicScriptListProps} from "@datavisool/sdk/plugin/contracts/dynamicScripts";
+import {useDataVisoolUITranslate} from "@datavisool/ui/basic";
+
+function LocalizedInput({source, ...props}: {source: string; defaultValue?: string; onChange: (value: string) => void}) {
+    const tx = useDataVisoolUITranslate();
+    return <Input {...props} placeholder={tx(source)}/>;
+}
 
 const DynamicScriptList = observer(({projectId, title, variant, services}: DynamicScriptListProps & {services: WorkbenchPageServices}) => {
     useWorkbenchLocale(services);
@@ -67,16 +74,16 @@ const DynamicScriptList = observer(({projectId, title, variant, services}: Dynam
 
     const handleBatchDelete = () => {
         if (selectedIds.length === 0) {
-            globalMessage.messageApi?.warning(tx("请选择要删除的项目"));
+            globalMessage.messageApi?.warning(<LocalizedText source="请选择要删除的项目"/>);
             return;
         }
 
         globalModal.modalApi?.confirm({
-            title: tx("删除脚本"),
-            content: tx("确定删除所选脚本吗？此操作无法撤销。"),
+            title: <LocalizedText source="删除脚本"/>,
+            content: <LocalizedText source="确定删除所选脚本吗？此操作无法撤销。"/>,
             tone: 'danger',
-            okText: tx("删除"),
-            cancelText: tx("取消"),
+            okText: <LocalizedText source="删除"/>,
+            cancelText: <LocalizedText source="取消"/>,
             okType: 'danger',
             onOk: () => {
                 scriptManagementStore.doBatchDelete(selectedIds);
@@ -87,11 +94,11 @@ const DynamicScriptList = observer(({projectId, title, variant, services}: Dynam
 
     const handleDelete = (id: string) => {
         globalModal.modalApi?.confirm({
-            title: tx("删除脚本"),
-            content: tx("确定删除这个脚本吗？此操作无法撤销。"),
+            title: <LocalizedText source="删除脚本"/>,
+            content: <LocalizedText source="确定删除这个脚本吗？此操作无法撤销。"/>,
             tone: 'danger',
-            okText: tx("删除"),
-            cancelText: tx("取消"),
+            okText: <LocalizedText source="删除"/>,
+            cancelText: <LocalizedText source="取消"/>,
             okType: 'danger',
             onOk: () => scriptManagementStore.doBatchDelete([id]),
         });
@@ -100,21 +107,21 @@ const DynamicScriptList = observer(({projectId, title, variant, services}: Dynam
     const handleEditName = (record: IDynamicScript) => {
         setCurrentItem(record);
         globalModal.modalApi?.confirm({
-            title: tx("修改脚本名称"),
+            title: <LocalizedText source="修改脚本名称"/>,
             content: <div className={styles.renameContent}>
-                <Input
-                    placeholder={tx("请输入脚本名称")}
+                <LocalizedInput
+                    source="请输入脚本名称"
                     defaultValue={record.name}
                     onChange={(value) => {
                         setCurrentItem({...record, name: value});
                     }}
                 />
             </div>,
-            okText: tx("确定"),
-            cancelText: tx("取消"),
+            okText: <LocalizedText source="确定"/>,
+            cancelText: <LocalizedText source="取消"/>,
             onOk: () => {
                 if (!scriptManagementStore.currentItem.name?.trim()) {
-                    globalMessage.messageApi?.error(tx("请输入脚本名称"));
+                    globalMessage.messageApi?.error(<LocalizedText source="请输入脚本名称"/>);
                     return false;
                 }
                 scriptManagementStore.updateItem();
@@ -148,7 +155,7 @@ const DynamicScriptList = observer(({projectId, title, variant, services}: Dynam
                     <button
                         className={`${styles.selectBox} ${isSelected ? styles.selectBoxActive : ""}`}
                         type="button"
-                        aria-label={isSelected ? "取消选择" : "选择脚本"}
+                        aria-label={isSelected ? tx("取消选择") : tx("选择脚本")}
                         onClick={(event) => {
                             event.stopPropagation();
                             toggleSelection(id);
@@ -160,7 +167,7 @@ const DynamicScriptList = observer(({projectId, title, variant, services}: Dynam
 
                 <div className={styles.tagRow}>
                     <span className={isRemote ? styles.remoteTag : styles.localTag}>
-                        {isRemote ? "在线脚本" : "本地脚本"}
+                        {isRemote ? tx("在线脚本") : tx("本地脚本")}
                     </span>
                 </div>
 
@@ -172,7 +179,7 @@ const DynamicScriptList = observer(({projectId, title, variant, services}: Dynam
                 >
                     <button type="button" onClick={() => handleEditName(record)}>
                         <Edit size={19}/>
-                        编辑
+                        {tx("编辑")}
                     </button>
                     <button
                         type="button"
@@ -182,7 +189,7 @@ const DynamicScriptList = observer(({projectId, title, variant, services}: Dynam
                         }}
                     >
                         <Switch size={19}/>
-                        替换
+                        {tx("替换")}
                     </button>
                     <button
                         type="button"
@@ -190,7 +197,7 @@ const DynamicScriptList = observer(({projectId, title, variant, services}: Dynam
                         onClick={() => handleDelete(id)}
                     >
                         <Delete size={19}/>
-                        删除
+                        {tx("删除")}
                     </button>
                 </div>
             </article>
@@ -219,7 +226,7 @@ const DynamicScriptList = observer(({projectId, title, variant, services}: Dynam
         if (!file || saving) return;
         const jsMimeTypes = ["text/javascript", "application/javascript", "application/x-javascript", ""];
         if (!file.name.endsWith(".js") || !jsMimeTypes.includes(file.type)) {
-            globalMessage.messageApi?.error(tx("请上传js文件"));
+            globalMessage.messageApi?.error(<LocalizedText source="请上传js文件"/>);
             return;
         }
 
@@ -270,9 +277,9 @@ const DynamicScriptList = observer(({projectId, title, variant, services}: Dynam
                     <Code size={24}/>
                 </span>
                 <div className={styles.modalHeaderCopy}>
-                    <div className={styles.modalTitle}>{currentItem.id ? "替换动态脚本" : "添加动态脚本"}</div>
+                <div className={styles.modalTitle}>{currentItem.id ? tx("替换动态脚本") : tx("添加动态脚本")}</div>
                     <div className={styles.modalSubtitle}>
-                        {currentItem.id ? "选择脚本类型并替换现有动态脚本" : "选择脚本类型并输入脚本链接或 CDN 地址"}
+                        {currentItem.id ? tx("选择脚本类型并替换现有动态脚本") : tx("选择脚本类型并输入脚本链接或 CDN 地址")}
                     </div>
                 </div>
             </div>
@@ -280,14 +287,14 @@ const DynamicScriptList = observer(({projectId, title, variant, services}: Dynam
             <div className={styles.modalForm}>
                 <div className={styles.modalField}>
                     <div className={styles.modalFieldLabel}>
-                        <span>脚本类型</span>
+                        <span>{tx("脚本类型")}</span>
                         <span className={styles.modalHelpIcon}>?</span>
                     </div>
                     <Select
                         disabled={!!currentItem.id || saving}
                         options={[
-                            {label: "在线脚本", value: "REMOTE"},
-                            {label: "本地脚本", value: "LOCAL"}
+                            {label: tx("在线脚本"), value: "REMOTE"},
+                            {label: tx("本地脚本"), value: "LOCAL"}
                         ]}
                         value={currentItem.type}
                         onChange={handleScriptTypeSelectChange}
@@ -302,7 +309,7 @@ const DynamicScriptList = observer(({projectId, title, variant, services}: Dynam
 
                 {currentItem.type === "REMOTE" ? (
                     <div className={styles.modalField}>
-                        <div className={styles.modalFieldLabel}>脚本链接或 CDN 地址</div>
+                        <div className={styles.modalFieldLabel}>{tx("脚本链接或 CDN 地址")}</div>
                         <Input
                             value={currentItem.url}
                             disabled={saving}
@@ -320,12 +327,12 @@ const DynamicScriptList = observer(({projectId, title, variant, services}: Dynam
                             maxLength={500}
                             autoComplete="off"
                             className={styles.urlInput}
-                            placeholder="请输入脚本链接或 CDN 地址"
+                            placeholder={tx("请输入脚本链接或 CDN 地址")}
                         />
                     </div>
                 ) : (
                     <div className={styles.modalField}>
-                        <div className={styles.modalFieldLabel}>本地脚本文件</div>
+                        <div className={styles.modalFieldLabel}>{tx("本地脚本文件")}</div>
                         <div
                             className={styles.localUploadArea}
                             role="button"
@@ -351,7 +358,7 @@ const DynamicScriptList = observer(({projectId, title, variant, services}: Dynam
                                 onChange={handleFileChange}
                             />
                             <Code size={22}/>
-                            <span>点击或拖拽上传 JavaScript 文件</span>
+                            <span>{tx("点击或拖拽上传 JavaScript 文件")}</span>
                         </div>
                         {fileList.length > 0 ? (
                             <div className={styles.selectedFileList}>
@@ -359,7 +366,7 @@ const DynamicScriptList = observer(({projectId, title, variant, services}: Dynam
                                     <div className={styles.selectedFileItem} key={file.uid}>
                                         <Code size={18}/>
                                         <span className={styles.selectedFileName} title={file.name}>{file.name}</span>
-                                        <button type="button" disabled={saving} onClick={clearScriptFile} aria-label="移除已选择文件">
+                                        <button type="button" disabled={saving} onClick={clearScriptFile} aria-label={tx("移除已选择文件")}>
                                             <Close size={16}/>
                                         </button>
                                     </div>
@@ -378,7 +385,7 @@ const DynamicScriptList = observer(({projectId, title, variant, services}: Dynam
                     onClick={() => setModalVisible(false)}
                     disabled={saving}
                 >
-                    取消
+                    {tx("取消")}
                 </Button>
                 <Button
                     key="ok"
@@ -388,7 +395,7 @@ const DynamicScriptList = observer(({projectId, title, variant, services}: Dynam
                     loading={saving}
                     disabled={saving}
                 >
-                    {currentItem.id ? "替换" : "添加"}
+                    {currentItem.id ? tx("替换") : tx("添加")}
                 </Button>
             </div>
         </Dialog>
@@ -404,8 +411,8 @@ const DynamicScriptList = observer(({projectId, title, variant, services}: Dynam
                         <Code size={56} fill="#6e8dff" />
                     </span>
                     <div className={styles.titleText}>
-                        <h1>{title || "动态脚本管理"}</h1>
-                        <p>集中管理和维护所有动态脚本，灵活配置与高效执行</p>
+                        <h1>{tx(title || "动态脚本管理")}</h1>
+                        <p>{tx("集中管理和维护所有动态脚本，灵活配置与高效执行")}</p>
                     </div>
                 </div>
 
@@ -413,7 +420,7 @@ const DynamicScriptList = observer(({projectId, title, variant, services}: Dynam
                     <Input
                         className={styles.searchInputField}
                         controlClassName={styles.searchInput}
-                        placeholder="搜索动态脚本"
+                        placeholder={tx("搜索动态脚本")}
                         prefix={<Search size={19} fill="#9aaad0"/>}
                         onPressEnter={(event) => doSearch(event.currentTarget.value)}
                     />
@@ -423,7 +430,7 @@ const DynamicScriptList = observer(({projectId, title, variant, services}: Dynam
                         icon={<Plus size={22}/>}
                         onClick={() => setModalVisible(true)}
                     >
-                        创建
+                        {tx("创建")}
                     </Button>
                     <Button
                         className={styles.batchDeleteButton}
@@ -431,7 +438,7 @@ const DynamicScriptList = observer(({projectId, title, variant, services}: Dynam
                         icon={<Delete size={18}/>}
                         onClick={handleBatchDelete}
                     >
-                        删除
+                        {tx("删除")}
                     </Button>
                 </div>
             </header>
@@ -439,14 +446,14 @@ const DynamicScriptList = observer(({projectId, title, variant, services}: Dynam
             <main className={styles.pageBody}>
                 {records.length === 0 ? (
                     <div className={styles.emptyWrap}>
-                        <Empty title={null} description="暂无动态脚本">
+                        <Empty title={null} description={tx("暂无动态脚本")}>
                             <Button
                                 className={styles.createButton}
                                 type="primary"
                                 icon={<Plus size={18}/>}
                                 onClick={() => setModalVisible(true)}
                             >
-                                创建
+                                {tx("创建")}
                             </Button>
                         </Empty>
                     </div>
@@ -463,7 +470,7 @@ const DynamicScriptList = observer(({projectId, title, variant, services}: Dynam
                         total={total}
                         onChange={(page) => scriptManagementStore.changeCurrentPage(page)}
                         showSizeChanger={false}
-                        showTotal={(totalCount, range) => `第 ${range[0]}-${range[1]} 条，共 ${totalCount} 条`}
+                        showTotal={(totalCount, range) => tx(`第 ${range[0]}-${range[1]} 条，共 ${totalCount} 条`)}
                         controlClassName={styles.pagination}
                     />
                 </div>

@@ -4,6 +4,7 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
+import {LocalizedText} from '@/i18n/LocalizedText.tsx';
 import {useRef, useState} from "react";
 import {Control, FieldChangeData, globalMessage, DatavisoolGUI} from "@datavisool/ui";
 import {ObjectUtil} from "@datavisool/sdk";
@@ -119,7 +120,7 @@ export function WebSocketConfig(props: WebSocketConfigProps) {
 
     const validate = () => {
         if (!dataRef.current?.url) {
-            globalMessage.messageApi?.error('WebSocket链接地址不能为空');
+            globalMessage.messageApi?.error(<LocalizedText source={"WebSocket链接地址不能为空"}/>);
             return false;
         }
         return true;
@@ -135,8 +136,8 @@ export function WebSocketConfig(props: WebSocketConfigProps) {
             testConfig = doTestBefore(dataRef.current);
         const protocols = testConfig.protocols && testConfig.protocols.length > 0 ? testConfig.protocols?.split(',').map(item => item.trim()) : [];
         wsRef.current = new WebSocket(testConfig.url!, protocols);
-        wsRef.current.onopen = () => globalMessage.messageApi?.info('连接成功')
-        wsRef.current.onerror = () => globalMessage.messageApi?.error('连接错误')
+        wsRef.current.onopen = () => globalMessage.messageApi?.info(<LocalizedText source={"连接成功"}/>)
+        wsRef.current.onerror = () => globalMessage.messageApi?.error(<LocalizedText source={"连接错误"}/>)
         wsRef.current.onmessage = async (event) => {
             let data = event.data;
             data = await DataUtil.applyFilterAsync(data, testConfig.filter);

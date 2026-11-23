@@ -20,7 +20,7 @@ class LayerItem extends BaseLayer {
                 <div className={'layer-main'}>
                     <div
                         className={'layer-drag-handle'}
-                        title={'拖拽调整顺序'}
+                        title={this.translateUi('拖拽调整顺序')}
                         onMouseDown={(event) => this.props.onDragHandleMouseDown?.(this.props.compId!, event)}
                     >
                         ⋮⋮

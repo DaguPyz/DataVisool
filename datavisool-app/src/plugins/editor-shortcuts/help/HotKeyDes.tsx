@@ -1,4 +1,5 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
+import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import {useCallback, useEffect, useState} from 'react';
 import {observer} from 'mobx-react';
 import {Dialog} from '@datavisool/ui';
@@ -35,19 +36,25 @@ const renderShortcut = (parts: readonly string[]) => (
     </span>
 );
 
-const formatUpdateError = (result: Exclude<ShortcutBindingUpdateResult, {ok: true}>): string => {
+type ShortcutNotice = {source: string; values?: Record<string, string | number>};
+
+const formatUpdateError = (result: Exclude<ShortcutBindingUpdateResult, {ok: true}>): ShortcutNotice => {
     if (result.reason === 'invalid')
-        return result.message;
-    return `与“${result.conflicts.map((item) => item.label).join('”、“')}”冲突`;
+        return {source: result.message};
+    return {
+        source: '与“{actions}”冲突',
+        values: {actions: result.conflicts.map((item) => item.label).join('”、“')},
+    };
 };
 
 export const HotKeyDes = observer(({onClose}: HotKeyDesProps) => {
+    const uiTranslate = useDataVisoolUITranslate();
     const {store: shortcutStore} = useShortcuts();
     const platform = getShortcutPlatform();
     const platformName = platform === 'mac' ? 'macOS' : 'Windows';
     const [editingActionId, setEditingActionId] = useState<ShortcutActionId | null>(null);
     const [query, setQuery] = useState('');
-    const [notice, setNotice] = useState<string | null>(null);
+    const [notice, setNotice] = useState<ShortcutNotice | null>(null);
     const [confirmResetAll, setConfirmResetAll] = useState(false);
     const definitions = shortcutDefinitions.filter((definition) => definition.visible !== false);
     const editingDefinition = editingActionId
@@ -68,7 +75,7 @@ export const HotKeyDes = observer(({onClose}: HotKeyDesProps) => {
 
     const reportResult = (result: ShortcutBindingUpdateResult, successMessage: string): boolean => {
         if (result.ok) {
-            setNotice(successMessage);
+            setNotice({source: successMessage});
             return true;
         }
         setNotice(formatUpdateError(result));
@@ -79,7 +86,7 @@ export const HotKeyDes = observer(({onClose}: HotKeyDesProps) => {
         setNotice(null);
         finishCapture();
         if (!shortcutStore.beginCapture(actionId)) {
-            setNotice('快捷键配置尚未就绪，请稍后重试');
+            setNotice({source: '快捷键配置尚未就绪，请稍后重试'});
             return;
         }
         setEditingActionId(actionId);
@@ -90,7 +97,7 @@ export const HotKeyDes = observer(({onClose}: HotKeyDesProps) => {
             return {ok: false, reason: 'invalid', message: '当前没有正在修改的快捷键'};
         const result = shortcutStore.setBinding(editingActionId, binding);
         if (result.ok) {
-            setNotice('快捷键已更新');
+            setNotice({source: '快捷键已更新'});
             finishCapture();
         }
         return result;
@@ -119,8 +126,8 @@ export const HotKeyDes = observer(({onClose}: HotKeyDesProps) => {
                 ? shortcutStore.getBinding(definition.id)
                 : null;
             const display = definition.kind === 'guide'
-                ? definition.display[platform]
-                : binding ? getShortcutDisplayParts(binding, platform) : ['已禁用'];
+                ? definition.display[platform].map(part => uiTranslate(part))
+                : binding ? getShortcutDisplayParts(binding, platform).map(part => uiTranslate(part)) : ['已禁用'].map(part => uiTranslate(part));
             return `${definition.label} ${display.join(' ')}`.toLocaleLowerCase().includes(normalizedQuery);
         })
         : definitions;
@@ -137,8 +144,8 @@ export const HotKeyDes = observer(({onClose}: HotKeyDesProps) => {
     return (
         <Dialog
             title={<div className="hotkey-title">
-                <span className="hotkey-title-main">快捷键设置</span>
-                <span className="hotkey-title-sub">修改仅保存在当前用户的本机配置中</span>
+                <span className="hotkey-title-main">{uiTranslate("快捷键设置")}</span>
+                <span className="hotkey-title-sub">{uiTranslate("修改仅保存在当前用户的本机配置中")}</span>
             </div>}
             open
             width={980}
@@ -151,43 +158,42 @@ export const HotKeyDes = observer(({onClose}: HotKeyDesProps) => {
             <div className="datavisool-hotkey-des">
                 <div className="hotkey-overview">
                     <p className="hotkey-description">
-                        当前展示 <span className="hotkey-platform">{platformName}</span> 生效配置，修改后立即生效并自动保存。
-                    </p>
-                    <span className="hotkey-count">{definitions.length} 项操作</span>
+                        {uiTranslate("当前展示")}{" "}<span className="hotkey-platform">{platformName}</span> {uiTranslate("生效配置，修改后立即生效并自动保存。")}</p>
+                    <span className="hotkey-count">{definitions.length} {uiTranslate("项操作")}</span>
                 </div>
 
                 <div className="hotkey-toolbar">
                     <label className="hotkey-search">
-                        <span>搜索</span>
+                        <span>{uiTranslate("搜索")}</span>
                         <input
                             type="search"
-                            aria-label="搜索快捷键"
+                            aria-label={uiTranslate("搜索快捷键")}
                             spellCheck={false}
                             value={query}
                             onChange={(event) => setQuery(event.target.value)}
-                            placeholder="输入功能或按键"
+                            placeholder={uiTranslate("输入功能或按键")}
                         />
                     </label>
                     <div className={`hotkey-save-state hotkey-save-state--${shortcutStore.saveState}`}
                          data-loading={shortcutStore.loadState === 'loading' || shortcutStore.saveState === 'saving' || undefined}
                          role="status" aria-live="polite">
-                        <span>{shortcutStore.loadState === 'loading' ? '正在读取配置' : saveText}</span>
+                        <span>{shortcutStore.loadState === 'loading' ? uiTranslate("正在读取配置") : uiTranslate(saveText)}</span>
                         {shortcutStore.saveState === 'error' && (
-                            <button type="button" onClick={() => void shortcutStore.retrySave()}>重试</button>
+                            <button type="button" onClick={() => void shortcutStore.retrySave()}>{uiTranslate("重试")}</button>
                         )}
                     </div>
                     <div className="hotkey-reset-all">
                         {confirmResetAll ? (
                             <>
                                 <button type="button" className="hotkey-action-button hotkey-action-button--danger"
-                                        onClick={resetAllBindings}>确认恢复全部</button>
+                                        onClick={resetAllBindings}>{uiTranslate("确认恢复全部")}</button>
                                 <button type="button" className="hotkey-action-button"
-                                        onClick={() => setConfirmResetAll(false)}>取消</button>
+                                        onClick={() => setConfirmResetAll(false)}>{uiTranslate("取消")}</button>
                             </>
                         ) : (
                             <button type="button" className="hotkey-action-button"
                                     disabled={!editingReady}
-                                    onClick={() => setConfirmResetAll(true)}>全部恢复默认</button>
+                                    onClick={() => setConfirmResetAll(true)}>{uiTranslate("全部恢复默认")}</button>
                         )}
                     </div>
                 </div>
@@ -196,21 +202,24 @@ export const HotKeyDes = observer(({onClose}: HotKeyDesProps) => {
                     <div className={`hotkey-notice ${shortcutStore.loadError || shortcutStore.saveError ? 'hotkey-notice--error' : ''}`}
                          role="status">
                         {shortcutStore.loadError
-                            ?? (shortcutStore.saveError
-                                ? `本次修改已生效，但保存失败：${shortcutStore.saveError}`
-                                : notice)}
+                            ? uiTranslate(shortcutStore.loadError)
+                            : shortcutStore.saveError
+                                ? uiTranslate('本次修改已生效，但保存失败：{error}', {error: uiTranslate(shortcutStore.saveError)})
+                                : notice
+                                    ? uiTranslate(notice.source, notice.values)
+                                    : null}
                     </div>
                 )}
 
-                <div className="hotkey-table-scroll" role="region" aria-label="快捷键列表" tabIndex={0}>
-                    <table className="hotkey-des-table" aria-label="设计器快捷键">
+                <div className="hotkey-table-scroll" role="region" aria-label={uiTranslate("快捷键列表")} tabIndex={0}>
+                    <table className="hotkey-des-table" aria-label={uiTranslate("设计器快捷键")}>
                         <thead>
                         <tr>
-                            <th className="table-header" scope="col">编号</th>
-                            <th className="table-header" scope="col">功能</th>
-                            <th className="table-header" scope="col">当前快捷键</th>
-                            <th className="table-header" scope="col">状态</th>
-                            <th className="table-header" scope="col">操作</th>
+                            <th className="table-header" scope="col">{uiTranslate("编号")}</th>
+                            <th className="table-header" scope="col">{uiTranslate("功能")}</th>
+                            <th className="table-header" scope="col">{uiTranslate("当前快捷键")}</th>
+                            <th className="table-header" scope="col">{uiTranslate("状态")}</th>
+                            <th className="table-header" scope="col">{uiTranslate("操作")}</th>
                         </tr>
                         </thead>
                         <tbody>
@@ -219,8 +228,8 @@ export const HotKeyDes = observer(({onClose}: HotKeyDesProps) => {
                                 ? shortcutStore.getBinding(definition.id)
                                 : null;
                             const display = definition.kind === 'guide'
-                                ? definition.display[platform]
-                                : binding ? getShortcutDisplayParts(binding, platform) : ['已禁用'];
+                                ? definition.display[platform].map(part => uiTranslate(part))
+                                : binding ? getShortcutDisplayParts(binding, platform).map(part => uiTranslate(part)) : ['已禁用'].map(part => uiTranslate(part));
                             const customized = isKeyboardShortcutDefinition(definition)
                                 && shortcutStore.isCustomized(definition.id);
                             const status = definition.kind === 'guide'
@@ -237,7 +246,7 @@ export const HotKeyDes = observer(({onClose}: HotKeyDesProps) => {
                             return (
                                 <tr key={definition.id} className={`table-row table-row--${statusTone} ${isEditing ? 'table-row--editing' : ''}`}>
                                     <td className="table-cell hotkey-index">{String(index + 1).padStart(2, '0')}</td>
-                                    <td className="table-cell hotkey-name">{definition.label}</td>
+                                    <td className="table-cell hotkey-name">{uiTranslate(definition.label)}</td>
                                     <td className="table-cell hotkey-command">
                                         {isEditing && trigger ? (
                                             <ShortcutRecorder
@@ -249,7 +258,7 @@ export const HotKeyDes = observer(({onClose}: HotKeyDesProps) => {
                                         ) : renderShortcut(display)}
                                     </td>
                                     <td className="table-cell">
-                                        <span className={`hotkey-status hotkey-status--${statusTone}`}>{status}</span>
+                                        <span className={`hotkey-status hotkey-status--${statusTone}`}>{uiTranslate(status)}</span>
                                     </td>
                                     <td className="table-cell">
                                         <div className="hotkey-actions">
@@ -257,19 +266,19 @@ export const HotKeyDes = observer(({onClose}: HotKeyDesProps) => {
                                                 <>
                                                     <button type="button" className="hotkey-action-button hotkey-action-button--edit"
                                                             disabled={!editingReady || isEditing}
-                                                            onClick={() => startCapture(definition.id)}>修改</button>
+                                                            onClick={() => startCapture(definition.id)}>{uiTranslate("修改")}</button>
                                                     {binding && (
                                                         <button type="button" className="hotkey-action-button"
                                                                 disabled={!editingReady || isEditing}
-                                                                onClick={() => disableBinding(definition.id)}>禁用</button>
+                                                                onClick={() => disableBinding(definition.id)}>{uiTranslate("禁用")}</button>
                                                     )}
                                                     {customized && (
                                                         <button type="button" className="hotkey-action-button"
                                                                 disabled={!editingReady || isEditing}
-                                                                onClick={() => resetBinding(definition.id)}>恢复默认</button>
+                                                                onClick={() => resetBinding(definition.id)}>{uiTranslate("恢复默认")}</button>
                                                     )}
                                                 </>
-                                            ) : <span className="hotkey-readonly">不可修改</span>}
+                                            ) : <span className="hotkey-readonly">{uiTranslate("不可修改")}</span>}
                                         </div>
                                     </td>
                                 </tr>
@@ -277,7 +286,7 @@ export const HotKeyDes = observer(({onClose}: HotKeyDesProps) => {
                         })}
                         {filteredDefinitions.length === 0 && (
                             <tr>
-                                <td className="table-cell hotkey-empty" colSpan={5}>没有匹配的快捷键</td>
+                                <td className="table-cell hotkey-empty" colSpan={5}>{uiTranslate("没有匹配的快捷键")}</td>
                             </tr>
                         )}
                         </tbody>
@@ -286,8 +295,7 @@ export const HotKeyDes = observer(({onClose}: HotKeyDesProps) => {
 
                 {editingDefinition && (
                     <div className="hotkey-capture-tip">
-                        正在修改“{editingDefinition.label}”，录入期间其他设计器快捷键不会执行。
-                    </div>
+                        {uiTranslate('正在修改“{label}”，录入期间其他设计器快捷键不会执行。', {label: uiTranslate(editingDefinition.label)})}</div>
                 )}
             </div>
         </Dialog>

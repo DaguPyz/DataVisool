@@ -1,4 +1,5 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
+import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import type {EditorCanvasService} from '@datavisool/sdk/plugin/contracts/editorCanvas';
 import type {DesignerCatalog} from '@datavisool/sdk/plugin/contracts/designerCatalog';
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -10,11 +11,13 @@ import baseApi from "@/api/engineering/BaseApi.ts";
 import { ILayerItem } from "@datavisool/sdk/types";
 import { globalMessage } from "@datavisool/ui";
 import {globalModal} from "@datavisool/ui";
+import {LocalizedText} from '@/i18n/LocalizedText.tsx';
 import AssetUrlUtil from "@/util/AssetUrlUtil.ts";
 import type {ResourceLibraryLifecycle} from '../ResourceLibraryLifecycle.ts';
 import {useEditorScene} from '@/shared/designer/EditorWorkspaceContext.ts';
 
 export default function VideoSource({canvas, catalog, lifecycle}: {canvas: EditorCanvasService; catalog: DesignerCatalog; lifecycle: ResourceLibraryLifecycle}) {
+    const uiTranslate = useDataVisoolUITranslate();
     const scene = useEditorScene();
     const [videoList, setVideoList] = useState<any[]>([]);
     const [searchValue, setSearchValue] = useState('');
@@ -38,7 +41,7 @@ export default function VideoSource({canvas, catalog, lifecycle}: {canvas: Edito
         const component = catalog.getComponent(compKey);
         const initConfig = catalog.createInitialConfig(compKey);
         if (!component || !initConfig) {
-            globalMessage.messageApi?.error("未找到 BaseVideo 组件定义");
+            globalMessage.messageApi?.error(<LocalizedText source="未找到 BaseVideo 组件定义"/>);
             return;
         }
         const {compName, width = 400, height = 225} = component.baseInfo;
@@ -159,23 +162,23 @@ export default function VideoSource({canvas, catalog, lifecycle}: {canvas: Edito
     const handleDelete = useCallback((id: string) => {
         if (!lifecycle.isAccepting()) return;
         deleteModalRef.current = globalModal.modalApi?.confirm({
-            title: "确定删除该视频吗？",
-            content: "可能会导致已经使用的视频组件失效!",
-            okText: "是",
-            cancelText: "否",
+            title: <LocalizedText source="确定删除该视频吗？"/>,
+            content: <LocalizedText source="可能会导致已经使用的视频组件失效!"/>,
+            okText: <LocalizedText source="是"/>,
+            cancelText: <LocalizedText source="否"/>,
             onOk: async () => {
                 if (!lifecycle.isAccepting()) return false;
                 const deletion = lifecycle.trackTask((async () => {
                     const res = await baseApi.delVideoSource(id);
                     if (res) {
                         await getVideoList(activeSearchRef.current, true);
-                        if (lifecycle.isActive()) globalMessage.messageApi?.success('删除成功');
+                        if (lifecycle.isActive()) globalMessage.messageApi?.success(<LocalizedText source="删除成功"/>);
                     }
                     return res;
                 })());
                 try { return await deletion; }
                 catch (error) {
-                    if (lifecycle.isActive()) globalMessage.messageApi?.error('删除失败');
+                    if (lifecycle.isActive()) globalMessage.messageApi?.error(<LocalizedText source="删除失败"/>);
                     return false;
                 }
             },
@@ -201,7 +204,7 @@ export default function VideoSource({canvas, catalog, lifecycle}: {canvas: Edito
     return <div className={'video-source'}>
         <div className={'video-source-search'}>
             <Input
-                placeholder="搜索视频"
+                placeholder={uiTranslate("搜索视频")}
                 inputSize="sm"
                 allowClear
                 prefix={<Search size={14} fill="currentColor"/>}
@@ -230,7 +233,7 @@ export default function VideoSource({canvas, catalog, lifecycle}: {canvas: Edito
                         onDoubleClick={() => addItem("BaseVideo", [0, 0], resolveVideoUrl(item.url) || item.url)}
                         data-url={item.url}>
                         <div className={'video-source-item-header'}>
-                            <div className={'vsi-title'} title={item.name}>{item.name || '未命名视频'}</div>
+                            <div className={'vsi-title'} title={item.name}>{item.name || uiTranslate("未命名视频")}</div>
                             <div className={'vsi-close'} onMouseDown={(e) => e.stopPropagation()} onClick={() => handleDelete(item.id)}>
                                 <Close theme="outline" size={14} />
                             </div>

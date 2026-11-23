@@ -7,8 +7,7 @@
 import {memo} from "react";
 import {useNavigate} from "react-router-dom";
 import {Cube, FileCodeOne, FontSize, Right, VideoOne} from "@icon-park/react";
-import {tx} from "@/i18n/miniI18n.ts";
-import {useLocaleVersion} from "@/i18n/useLocaleVersion.ts";
+import {useDataVisoolUITranslate} from "@datavisool/ui/basic";
 import styles from "@/pages/home/resource-management/ResourceManagement.module.less";
 
 const resourceItems = [
@@ -47,7 +46,7 @@ const resourceItems = [
 ] as const;
 
 const ResourceManagement = memo(() => {
-    useLocaleVersion();
+    const tx = useDataVisoolUITranslate();
     const navigate = useNavigate();
 
     return (

@@ -1,4 +1,6 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
+import {LocalizedText} from '@/i18n/LocalizedText.tsx';
+import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import type {LayerCanvas} from '../LayerConsumer.ts';
 
 import './SearchLayer.less';
@@ -47,12 +49,12 @@ const flattenTree = (layers: readonly EditorLayerNode[]): EditorLayerNode[] => {
     return result;
 };
 
-const getLayerResults = (keyword: string, domain: EditorLayerDomain): SearchLayerResult[] => flattenTree(domain.readTree())
+const getLayerResults = (keyword: string, domain: EditorLayerDomain, translate: (source: string) => string): SearchLayerResult[] => flattenTree(domain.readTree())
     .filter(layer => typeof layer.id === 'string' && Boolean(layer.id.trim()) && typeof layer.type === 'string' && Boolean(layer.type.trim()))
     .filter(layer => matchesSearchText(keyword, [layer.name, layer.type, layer.id]))
     .map(layer => ({
         id: layer.id!,
-        name: layer.name?.trim() || '未命名图层',
+        name: layer.name?.trim() || translate('未命名图层'),
         type: layer.type!,
         order: layer.order,
         hide: layer.effectiveHidden,
@@ -92,6 +94,7 @@ export const SearchLayer = ({
     catalog: DesignerCatalog;
     prepareLayerDomain(signal?: AbortSignal): Promise<EditorLayerDomain>;
 }) => {
+    const uiTranslate = useDataVisoolUITranslate();
     const stateVersion = useSyncExternalStore(state.subscribe, state.getSnapshot, state.getSnapshot);
     const [domain, setDomain] = useState<EditorLayerDomain | null>(null);
     const inputRef = useRef<HTMLDivElement>(null);
@@ -137,8 +140,8 @@ export const SearchLayer = ({
 
     const layerResults = useMemo(() => {
         if (!normalizedKeyword || !activeDomain) return [];
-        return getLayerResults(normalizedKeyword, activeDomain);
-    }, [activeDomain, normalizedKeyword, stateVersion]);
+        return getLayerResults(normalizedKeyword, activeDomain, uiTranslate);
+    }, [activeDomain, normalizedKeyword, stateVersion, uiTranslate]);
     const componentResults = useMemo(() => {
         if (!normalizedKeyword) return [];
         return getComponentResults(normalizedKeyword, catalog);
@@ -163,7 +166,7 @@ export const SearchLayer = ({
 
     const locateLayer = useCallback((item: SearchLayerResult) => {
         if (!activeDomain?.readLayer(item.id)?.type) {
-            globalMessage.messageApi?.warning('未找到对应图层');
+            globalMessage.messageApi?.warning(<LocalizedText source={"未找到对应图层"}/>);
             return;
         }
         selectResult(item.id, 'search');
@@ -173,7 +176,7 @@ export const SearchLayer = ({
         if (!activeDomain?.isActive()) return;
         const component = catalog.getComponent(item.compKey);
         if (!component) {
-            globalMessage.messageApi?.error(`未找到组件定义：${item.compName}`);
+            globalMessage.messageApi?.error(<LocalizedText source="未找到组件定义：{name}" values={{name: item.compName}}/>);
             return;
         }
         const baseInfo = component.baseInfo;
@@ -198,44 +201,46 @@ export const SearchLayer = ({
         selectResult(id, 'system');
     }, [activeDomain, canvas, catalog, selectResult, state]);
 
-    const renderEmptyState = (label: string) => <div className="search-layer-empty-state">{hasKeyword ? `未找到匹配的${label}` : `输入关键字后显示${label}结果`}</div>;
+    const renderEmptyState = (label: string) => <div className="search-layer-empty-state">{hasKeyword
+        ? uiTranslate('未找到匹配的{label}', {label: uiTranslate(label)})
+        : uiTranslate('输入关键字后显示{label}结果', {label: uiTranslate(label)})}</div>;
 
     return (
         <Dialog title={null} className="search-layer-dialog" width={1040} centered open={isOpen} onClose={onClose} mask showClose>
             <div className="search-layer-content" onMouseDownCapture={state.blockInteractionIfPaused}
                  onClickCapture={state.blockInteractionIfPaused} onKeyDownCapture={state.blockInteractionIfPaused}>
                 <div className="search-layer-hero">
-                    <img className="search-layer-hero-visual" src={searchLayerVisual} alt="搜索图层与组件"/>
+                    <img className="search-layer-hero-visual" src={searchLayerVisual} alt={uiTranslate("搜索图层与组件")}/>
                     <div className="search-layer-hero-copy">
                         <span className="search-layer-title-icon"><Search size={32}/></span>
                         <div className="search-layer-title-wrap">
-                            <div className="search-layer-title">搜索图层 / 组件</div>
-                            <div className="search-layer-subtitle">快速定位已有图层，或把组件直接插入画布中心</div>
+                            <div className="search-layer-title">{uiTranslate("搜索图层 / 组件")}</div>
+                            <div className="search-layer-subtitle">{uiTranslate("快速定位已有图层，或把组件直接插入画布中心")}</div>
                         </div>
                     </div>
                     <div className="search-layer-hero-stats">
-                        <div className="search-layer-stat"><span>图层结果</span><strong>{layerResults.length}</strong></div>
-                        <div className="search-layer-stat"><span>组件结果</span><strong>{componentResults.length}</strong></div>
+                        <div className="search-layer-stat"><span>{uiTranslate("图层结果")}</span><strong>{layerResults.length}</strong></div>
+                        <div className="search-layer-stat"><span>{uiTranslate("组件结果")}</span><strong>{componentResults.length}</strong></div>
                     </div>
                 </div>
                 <div className="search-layer-input" ref={inputRef}>
-                    <Input value={keyword} placeholder="请输入图层名、组件名或组件 Key" inputSize="lg" allowClear
-                           prefix={<Search size={18} fill="currentColor"/>} suffix={<span className="search-layer-input-tip">实时搜索</span>} onChange={state.setSearchKeyword}/>
+                    <Input value={keyword} placeholder={uiTranslate("请输入图层名、组件名或组件 Key")} inputSize="lg" allowClear
+                           prefix={<Search size={18} fill="currentColor"/>} suffix={<span className="search-layer-input-tip">{uiTranslate("实时搜索")}</span>} onChange={state.setSearchKeyword}/>
                 </div>
                 <div className="search-layer-grid">
                     <section className="search-layer-panel">
-                        <div className="search-layer-panel-header"><span className="search-layer-panel-title"><Layers size={18}/>图层定位</span><Tag color="cyan">{layerResults.length}</Tag></div>
-                        <div className="search-layer-panel-desc">点击结果后会定位并选中目标图层</div>
+                        <div className="search-layer-panel-header"><span className="search-layer-panel-title"><Layers size={18}/>{uiTranslate("图层定位")}</span><Tag color="cyan">{layerResults.length}</Tag></div>
+                        <div className="search-layer-panel-desc">{uiTranslate("点击结果后会定位并选中目标图层")}</div>
                         <div className="search-layer-list">
                             {layerResults.length > 0 ? layerResults.map(item => (
-                                <button key={item.id} type="button" className="search-layer-item search-layer-layer-item" onClick={() => locateLayer(item)} title="点击后定位并选中该图层">
+                                <button key={item.id} type="button" className="search-layer-item search-layer-layer-item" onClick={() => locateLayer(item)} title={uiTranslate("点击后定位并选中该图层")}>
                                     <span className="search-layer-item-icon search-layer-item-icon-blue"><Target size={18}/></span>
                                     <div className="search-layer-item-main">
                                         <div className="search-layer-item-title">{item.name}</div>
                                         <div className="search-layer-item-meta">
                                             <Tag color="cyan">{item.type}</Tag>
-                                            {item.hide ? <Tag color="orange">已隐藏</Tag> : null}
-                                            {item.lock ? <Tag color="red">已锁定</Tag> : null}
+                                            {item.hide ? <Tag color="orange">{uiTranslate("已隐藏")}</Tag> : null}
+                                            {item.lock ? <Tag color="red">{uiTranslate("已锁定")}</Tag> : null}
                                             <span className="search-layer-item-sub" title={item.id}>{item.id}</span>
                                         </div>
                                     </div>
@@ -244,13 +249,13 @@ export const SearchLayer = ({
                         </div>
                     </section>
                     <section className="search-layer-panel">
-                        <div className="search-layer-panel-header"><span className="search-layer-panel-title"><Components size={18}/>组件插入</span><Tag color="purple">{componentResults.length}</Tag></div>
-                        <div className="search-layer-panel-desc">点击结果后会插入画布中心并选中组件</div>
+                        <div className="search-layer-panel-header"><span className="search-layer-panel-title"><Components size={18}/>{uiTranslate("组件插入")}</span><Tag color="purple">{componentResults.length}</Tag></div>
+                        <div className="search-layer-panel-desc">{uiTranslate("点击结果后会插入画布中心并选中组件")}</div>
                         <div className="search-layer-list">
                             {componentResults.length > 0 ? componentResults.map(item => {
                                 const categoryText = [item.categorize, item.subCategorize].filter(Boolean).join(' / ');
                                 return (
-                                    <button key={item.compKey} type="button" className="search-layer-item search-layer-component-item" onClick={() => addComponent(item)} title="点击后插入到画布并选中">
+                                    <button key={item.compKey} type="button" className="search-layer-item search-layer-component-item" onClick={() => addComponent(item)} title={uiTranslate("点击后插入到画布并选中")}>
                                         <div className="search-layer-component-body">
                                             <span className="search-layer-item-icon search-layer-item-icon-purple"><AddOne size={18}/></span>
                                             <div className="search-layer-item-main">
@@ -259,7 +264,7 @@ export const SearchLayer = ({
                                                 {categoryText ? <div className="search-layer-item-sub" title={categoryText}>{categoryText}</div> : null}
                                             </div>
                                             <div className={`search-layer-item-preview ${item.chartImg ? 'search-layer-item-preview-has-img' : 'search-layer-item-preview-empty'}`}>
-                                                {item.chartImg ? <img src={item.chartImg} alt={`${item.compName} 预览图`}/> : <span>暂无预览</span>}
+                                                {item.chartImg ? <img src={item.chartImg} alt={uiTranslate('{name} 预览图', {name: item.compName})}/> : <span>{uiTranslate("暂无预览")}</span>}
                                             </div>
                                         </div>
                                     </button>

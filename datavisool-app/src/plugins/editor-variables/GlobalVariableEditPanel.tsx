@@ -4,6 +4,7 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
+import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import {Dialog, FieldChangeData, DatavisoolGUI, type Control} from "@datavisool/ui";
 import DataSourceConfig from "@/comps/common-component/data-source-config/DataSourceConfig.tsx";
 import './GlobalVariable.less';
@@ -26,6 +27,7 @@ const GlobalVariableEditPanel = ({initialValue, onClose, onSave, canEdit, trackT
     canEdit(): boolean;
     trackTask<T>(task: Promise<T>): Promise<T>;
 }) => {
+    const uiTranslate = useDataVisoolUITranslate();
     const scene = useEditorScene();
     const [draft, setDraft] = useState(initialValue);
     const draftRef = useRef(initialValue);
@@ -92,7 +94,7 @@ const GlobalVariableEditPanel = ({initialValue, onClose, onSave, canEdit, trackT
     const testConfig = createTestConfig(canEdit);
 
     return (
-        <Dialog title={draft.id ? '编辑全局变量' : '新建全局变量'} open={true}
+        <Dialog title={draft.id ? uiTranslate("编辑全局变量") : uiTranslate("新建全局变量")} open={true}
                 centered={true} width="min(800px, calc(100vw - 32px))" height="80vh" mask maskClosable={false} showClose
                 onClose={close}>
             <div className="global-variable-edit-panel">
@@ -113,7 +115,7 @@ const GlobalVariableEditPanel = ({initialValue, onClose, onSave, canEdit, trackT
                     color: '#959595',
                     margin: '10px 0 0 0',
                     fontSize: 12
-                }}>提示：任何情况下，都建议你设置静态数据值，他将作为当前变量的默认值使用，当其他数据来源没有首次更新数据时，会使用默认值作为当前变量的值</p>
+                }}>{uiTranslate("提示：任何情况下，都建议你设置静态数据值，他将作为当前变量的默认值使用，当其他数据来源没有首次更新数据时，会使用默认值作为当前变量的值")}</p>
             </div>
         </Dialog>
     )

@@ -26,7 +26,7 @@ export default class LayerGroupItem extends BaseLayer {
                     <div className={'group-left'}>
                         <div
                             className={'layer-drag-handle'}
-                            title={'拖拽调整顺序'}
+                            title={this.translateUi('拖拽调整顺序')}
                             onMouseDown={(event) => this.props.onDragHandleMouseDown?.(this.props.compId!, event)}
                         >
                             ⋮⋮

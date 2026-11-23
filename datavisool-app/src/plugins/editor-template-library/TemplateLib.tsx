@@ -4,6 +4,7 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
+import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import type {EditorCanvasService} from '@datavisool/sdk/plugin/contracts/editorCanvas';
 import type TemplateLibraryStore from './TemplateLibraryStore.ts';
 import {Delete, Search} from "@icon-park/react";
@@ -15,6 +16,7 @@ import {useEditorScene} from '@/shared/designer/EditorWorkspaceContext.ts';
 import {Input} from "@datavisool/ui";
 import {globalModal} from "@datavisool/ui";
 import {globalMessage} from "@datavisool/ui";
+import {LocalizedText} from '@/i18n/LocalizedText.tsx';
 import DesignerPanelHeader from '@/shared/components/panel-header/DesignerPanelHeader';
 
 interface TemplateLibraryLifecycle {
@@ -25,6 +27,7 @@ interface TemplateLibraryLifecycle {
 }
 
 const TemplateLib = observer(({canvas, onClose, store, lifecycle}: {canvas: EditorCanvasService; onClose(): void; store: TemplateLibraryStore; lifecycle: TemplateLibraryLifecycle}) => {
+    const uiTranslate = useDataVisoolUITranslate();
 
     const [data, setData] = useState<{ id: string, name: string, description?: string, coverUrl?: string }[]>([]);
     const [searchValue, setSearchValue] = useState('');
@@ -62,7 +65,7 @@ const TemplateLib = observer(({canvas, onClose, store, lifecycle}: {canvas: Edit
             }
         };
         void lifecycle.trackTask(insert()).catch(() => {
-            if (lifecycle.isActive()) globalMessage.messageApi?.error('模板添加失败');
+            if (lifecycle.isActive()) globalMessage.messageApi?.error(<LocalizedText source="模板添加失败"/>);
         });
     }, [canvas, lifecycle, scene?.version]);
 
@@ -162,10 +165,10 @@ const TemplateLib = observer(({canvas, onClose, store, lifecycle}: {canvas: Edit
     const handleDeleteTemplate = (templateId: string, templateName: string) => {
         if (!lifecycle.isAccepting()) return;
         deleteModalRef.current = globalModal.modalApi?.confirm({
-            title: '确认删除',
-            content: `确定要删除模板 "${templateName}" 吗？此操作不可恢复。`,
-            okText: '确认',
-            cancelText: '取消',
+            title: <LocalizedText source="确认删除"/>,
+            content: <LocalizedText source={'确定要删除模板 "{name}" 吗？此操作不可恢复。'} values={{name: templateName}}/>,
+            okText: <LocalizedText source="确认"/>,
+            cancelText: <LocalizedText source="取消"/>,
             okType: 'danger',
             onOk: async () => {
                 if (!lifecycle.isAccepting()) return false;
@@ -176,12 +179,12 @@ const TemplateLib = observer(({canvas, onClose, store, lifecycle}: {canvas: Edit
                         return res;
                     })());
                     if (lifecycle.isActive()) {
-                        if (deleted) globalMessage.messageApi?.success('删除成功');
-                        else globalMessage.messageApi?.error('删除失败');
+                        if (deleted) globalMessage.messageApi?.success(<LocalizedText source="删除成功"/>);
+                        else globalMessage.messageApi?.error(<LocalizedText source="删除失败"/>);
                     }
                     return deleted;
                 } catch {
-                    if (lifecycle.isActive()) globalMessage.messageApi?.error('删除失败');
+                    if (lifecycle.isActive()) globalMessage.messageApi?.error(<LocalizedText source="删除失败"/>);
                     return false;
                 }
             },
@@ -218,9 +221,9 @@ const TemplateLib = observer(({canvas, onClose, store, lifecycle}: {canvas: Edit
 
     return (
         <div className={'template-lib'}>
-            <DesignerPanelHeader onClose={onClose} title="模板库"/>
+            <DesignerPanelHeader onClose={onClose} title={uiTranslate("模板库")}/>
             <div className={'template-search'}>
-                <Input placeholder={"搜索模板"}
+                <Input placeholder={uiTranslate("搜索模板")}
                        allowClear
                        prefix={<Search size={16} strokeWidth={1.5}/>}
                        value={searchValue}
@@ -246,7 +249,7 @@ const TemplateLib = observer(({canvas, onClose, store, lifecycle}: {canvas: Edit
                             {/* 预览区域 */}
                             {item.coverUrl && <div className="template-preview">
                                 <div className="preview-placeholder">
-                                    <img src={item.coverUrl} alt={`${item.name}预览`} className="preview-image"/>
+                                    <img src={item.coverUrl} alt={uiTranslate('{name}预览', {name: item.name})} className="preview-image"/>
                                 </div>
                             </div>}
 
@@ -258,11 +261,11 @@ const TemplateLib = observer(({canvas, onClose, store, lifecycle}: {canvas: Edit
 
                                 <div className="template-footer">
                                     <div className="template-tag">
-                                        {item.description || '暂无描述'}
+                                        {item.description || uiTranslate("暂无描述")}
                                     </div>
                                     <button type="button"
                                          className="template-delete-btn"
-                                         aria-label={`删除模板「${item.name}」`}
+                                         aria-label={uiTranslate('删除模板「{name}」', {name: item.name})}
                                          onClick={(e) => {
                                              e.stopPropagation();
                                              handleDeleteTemplate(item.id, item.name);
@@ -274,8 +277,8 @@ const TemplateLib = observer(({canvas, onClose, store, lifecycle}: {canvas: Edit
                         </div>
                     )) : (
                         <div className={'template-empty'}>
-                            <div className={'template-empty-title'}>暂无模板</div>
-                            <div className={'template-empty-desc'}>选中画布中的组件，右键选择「存为模板」</div>
+                            <div className={'template-empty-title'}>{uiTranslate("暂无模板")}</div>
+                            <div className={'template-empty-desc'}>{uiTranslate("选中画布中的组件，右键选择「存为模板」")}</div>
                         </div>
                     )
                 }

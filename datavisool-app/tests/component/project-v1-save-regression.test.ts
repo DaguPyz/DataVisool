@@ -1,5 +1,7 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
+import {createElement} from 'react';
+import {LocalizedText} from '@/i18n/LocalizedText.tsx';
 
 const saveMocks = vi.hoisted(() => ({
     updateProject: vi.fn(),
@@ -218,7 +220,7 @@ describe('single-artboard V1 persistence regression', () => {
         await expect(createActions(true, saveStatus).save()).resolves.toBe(false);
 
         expect(saveMocks.updateProject).toHaveBeenCalledTimes(1);
-        expect(saveMocks.showSaveError).toHaveBeenCalledWith('保存失败');
+        expect(saveMocks.showSaveError).toHaveBeenCalledWith(createElement(LocalizedText, {source: '保存失败'}));
         expect(saveStatus.read()).toMatchObject({saveState:'failed', saving:false});
         consoleError.mockRestore();
     });

@@ -1,6 +1,7 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 import type {IAiModel} from "@/api/AiModelApi.ts";
 import {useWorkbenchLocale, type WorkbenchPageServices} from "@/shared/workbench/pageServices.ts";
+import {LocalizedText} from "@/i18n/LocalizedText.tsx";
 import { observer } from "mobx-react";
 import { useEffect, useState } from "react";
 import type { MouseEvent } from "react";
@@ -133,25 +134,25 @@ const AiModelManagement = observer(({services}: {services: WorkbenchPageServices
 
     const handleDelete = (id: string) => {
         globalModal.modalApi?.confirm({
-            title: tx("删除确认"),
-            content: tx("确定删除这个 AI 模型吗？删除后无法恢复，请谨慎操作。"),
-            okText: tx("确定"),
-            cancelText: tx("取消"),
+            title: <LocalizedText source="删除确认"/>,
+            content: <LocalizedText source="确定删除这个 AI 模型吗？删除后无法恢复，请谨慎操作。"/>,
+            okText: <LocalizedText source="确定"/>,
+            cancelText: <LocalizedText source="取消"/>,
             onOk: async () => (await aiModelManagementStore.deleteModels([id])) || false,
         });
     };
 
     const handleBatchDelete = () => {
         if (selectedIds.length === 0) {
-            globalMessage.messageApi?.warning(tx("请选择要删除的项目"));
+            globalMessage.messageApi?.warning(<LocalizedText source="请选择要删除的项目"/>);
             return;
         }
 
         globalModal.modalApi?.confirm({
-            title: tx("删除确认"),
-            content: tx("确定删除选中的 AI 模型吗？删除后无法恢复，请谨慎操作。"),
-            okText: tx("确定"),
-            cancelText: tx("取消"),
+            title: <LocalizedText source="删除确认"/>,
+            content: <LocalizedText source="确定删除选中的 AI 模型吗？删除后无法恢复，请谨慎操作。"/>,
+            okText: <LocalizedText source="确定"/>,
+            cancelText: <LocalizedText source="取消"/>,
             onOk: async () => {
                 if (!await aiModelManagementStore.deleteModels(selectedIds)) return false;
                 setSelectedIds([]);
@@ -165,7 +166,7 @@ const AiModelManagement = observer(({services}: {services: WorkbenchPageServices
         if (!text) return;
         if (!navigator.clipboard) return;
         navigator.clipboard.writeText(text).then(() => {
-            globalMessage.messageApi?.success(tx("复制成功"));
+            globalMessage.messageApi?.success(<LocalizedText source="复制成功"/>);
         });
     };
 
@@ -391,7 +392,7 @@ const AiModelManagement = observer(({services}: {services: WorkbenchPageServices
                         total={total}
                         onChange={(page) => aiModelManagementStore.changeCurrentPage(page)}
                         showSizeChanger={false}
-                        showTotal={(totalCount, range) => `第 ${range[0]}-${range[1]} 条，共 ${totalCount} 条`}
+                        showTotal={(totalCount, range) => tx(`第 ${range[0]}-${range[1]} 条，共 ${totalCount} 条`)}
                         controlClassName={styles.pagination}
                     />
                 </div>

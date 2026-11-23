@@ -6,6 +6,10 @@
 
 import AMapLoader from "@amap/amap-jsapi-loader";
 import {globalMessage} from "@datavisool/ui";
+import {createElement} from 'react';
+import {LocalizedText} from '@/i18n/LocalizedText.tsx';
+
+const liveText = (source: string) => createElement(LocalizedText, {source});
 
 class MapLoader {
 
@@ -16,7 +20,7 @@ class MapLoader {
             return window.AMap;
         } else {
             if (!securityJsCode || securityJsCode === "")
-                globalMessage.messageApi?.info("缺少安全密钥")
+                globalMessage.messageApi?.info(liveText('缺少安全密钥'))
             window._AMapSecurityConfig = {
                 securityJsCode: securityJsCode,
             };
@@ -38,7 +42,7 @@ class MapLoader {
                         window.AMap_securityJsCode = securityJsCode;
                         resolve(AMap);
                     } else {
-                        globalMessage.messageApi?.error("地图加载失败...")
+                        globalMessage.messageApi?.error(liveText('地图加载失败...'))
                         this.loadPromise = null;
                         resolve(null);
                     }

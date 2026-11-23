@@ -1,5 +1,6 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
+import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import {Suspense, useEffect, useState} from 'react';
 import type {EditorCanvasService} from '@datavisool/sdk/plugin/contracts/editorCanvas';
 import type {DesignerBlueprintNodeRegistry} from '@datavisool/sdk/plugin/contracts/editorBlueprint';
@@ -14,6 +15,7 @@ interface Props extends EditorOverlayProps {
 }
 
 export function EditorBlueprintOverlay({onClose, project, canvas, registry, onSession}: Props) {
+    const uiTranslate = useDataVisoolUITranslate();
     const scene = project.editing?.readScene();
     const [session, setSession] = useState<EditorBlueprintSession>();
 
@@ -59,7 +61,7 @@ export function EditorBlueprintOverlay({onClose, project, canvas, registry, onSe
         return () => document.removeEventListener('contextmenu', handleContextMenu, true);
     }, [session]);
 
-    if (!scene) return <div role="alert">蓝图编辑器需要一个有效的编辑场景。</div>;
+    if (!scene) return <div role="alert">{uiTranslate("蓝图编辑器需要一个有效的编辑场景。")}</div>;
     if (!session || session.scene !== scene || !session.isActive()) return null;
     return <EditorBlueprintSessionProvider value={session}>
         <Suspense fallback={null}><BlueprintDialog onClose={onClose}/></Suspense>

@@ -131,8 +131,16 @@ function makeArticle(id, title, depth, sections) {
 }
 
 /** Read the declarations used at startup and validate them with the kernel's dependency checks. */
-export function createPluginDocArticles() {
+export function createPluginDocArticlesByLocale() {
     const program = compileSources();
+    return {
+        'zh-CN': createPluginDocArticles('zh-CN', program),
+        'en-US': createPluginDocArticles('en-US', program),
+    };
+}
+
+export function createPluginDocArticles(locale = 'zh-CN', program = compileSources()) {
+    const english = locale === 'en-US';
     const checker = program.getTypeChecker();
     const startup = program.getSourceFile(startupFile);
     const watchFiles = new Set([startupFile, configFile, pluginContractFile, serviceContractFile, pluginOutlineFile]);
@@ -183,65 +191,105 @@ export function createPluginDocArticles() {
         list([...plugin.requires].map(inline)),
         list([...plugin.provides].map(inline)),
     ));
-    const overview = makeArticle(topic, '插件开发', 0, [
-        '下表列出当前默认装配的 ' + pluginList.length + ' 个插件，按 Visloom 校验后的启动顺序排列。带链接的条目提供替换说明。',
-        '## 默认启用的插件',
-        [row('插件 ID', '依赖的能力', '提供的能力'), row('---', '---', '---'), ...overviewRows].join('\n'),
-        '## 实现插件',
-        link('查看插件设计规范', topic + '/design'),
+    const overview = makeArticle(topic, english ? 'Plugin Development' : '插件开发', 0, [
+        english
+            ? 'The table lists the ' + pluginList.length + ' plugins currently assembled by default, in the startup order verified by Visloom. Linked entries provide replacement notes.'
+            : '下表列出当前默认装配的 ' + pluginList.length + ' 个插件，按 Visloom 校验后的启动顺序排列。带链接的条目提供替换说明。',
+        english ? '## Default Plugins' : '## 默认启用的插件',
+        [row(english ? 'Plugin ID' : '插件 ID', english ? 'Required Capabilities' : '依赖的能力', english ? 'Provided Capabilities' : '提供的能力'), row('---', '---', '---'), ...overviewRows].join('\n'),
+        english ? '## Implement a Plugin' : '## 实现插件',
+        link(english ? 'Read the Plugin Design Rules' : '查看插件设计规范', topic + '/design'),
     ]);
 
     const outline = readFileSync(pluginOutlineFile, 'utf8');
     const pluginContract = program.getSourceFile(pluginContractFile).statements
         .find(node => ts.isInterfaceDeclaration(node) && node.name.text === 'Plugin');
     if (!pluginContract) throw new Error('缺少 Visloom 的 Plugin 公开接口。');
-    const design = makeArticle(topic + '/design', '插件设计规范', 1, [
-        '## 插件声明',
+    const englishBoundaries = [
+        '1. **Ownership.** A plugin is an independent code unit. It owns the pages, dedicated components, business logic, private state, styles, resources, and lifecycle cleanup needed for its responsibilities.',
+        '2. **Single entry point.** A plugin exposes only one factory function to the application entry point. The entry point calls it to obtain the plugin instance, then registers that instance with the kernel.',
+        '3. **Declared dependencies.** Dependencies between plugins are limited to public contracts. A plugin declares required capabilities in `requires` and capabilities it provides in `provides`; the kernel checks these dependencies before activation.',
+        '4. **Communication and contracts.** The kernel uses plugin context to register and retrieve capabilities and to publish and subscribe to events. A provider declares its service name and interface in a public contract; a consumer declares the dependency and calls it through the matching context property. The publisher defines and owns event data and identifiers. Keep public contracts outside plugin implementation directories. Call a capability to perform an operation and obtain its result; publish an event to notify others that a change occurred.',
+        '5. **Sharing boundaries.** Plugins may directly reuse general-purpose libraries such as request and encryption utilities. A clearly identified owner maintains business state shared across plugins; other plugins access it through public capabilities.',
+        '',
+        '## Prohibited Practices',
+        '- Do not expose source entry points other than a plugin factory. Do not import modules from another plugin implementation directory, including its factory, or reference those modules indirectly through a public module.',
+        '- Do not place plugin-specific pages, resources, or business logic outside the plugin implementation directory. Do not maintain shared business state in the kernel, public contract modules, or general-purpose libraries.',
+        '- Do not use a required capability without declaring it in `requires`, or replace dependency declarations with a fixed startup order.',
+        '- Do not bypass the kernel for cross-plugin communication, for example by using globals, shared singletons, or a custom event bus to call another plugin or exchange data.',
+        '- Do not directly read or write state, caches, or persisted data owned by another plugin.',
+        '- Do not use an event in place of a capability call when the caller needs the operation result.',
+    ].join('\n');
+    const englishCleanup = [
+        'Clean up the memory, storage, and other resources a plugin depends on when the application or plugin stops.',
+        '1. **Check dependencies.** Refuse to stop a plugin on its own while another plugin depends on it. When stopping the application, stop consumers before providers.',
+        '2. **Prepare to stop.** Pause new user actions and event delivery. Wait for running tasks to finish or cancel them, then handle unsaved changes. If the user cancels or saving fails, restore operations and preserve the editing state.',
+        '3. **Withdraw entry points.** Remove menus, panels, shortcuts, and other entry points registered by the plugin; wait for the UI to unmount. If withdrawal fails, keep services and data available so it can be retried.',
+        '4. **Release resources.** Call `deactivate` to clean up timers, external listeners, network connections, rendered objects, and temporary caches. Preserve project files and user settings through their save flows.',
+        '5. **Clear kernel records.** The kernel removes provider registrations, event subscriptions, and dependency records, invalidating the plugin context. If cleanup fails for one resource, continue cleaning up the rest and report the combined errors afterward.',
+    ].join('\n');
+    const design = makeArticle(topic + '/design', english ? 'Plugin Design Rules' : '插件设计规范', 1, [
+        english ? '## Plugin Declaration' : '## 插件声明',
         code(pluginContract.getText()),
-        '## 内容边界',
-        readOutlineSection(outline, '# 二、插件的内容边界'),
-        '## 停用清理',
-        readOutlineSection(outline, '## 1.5 停用清理'),
+        english ? '## Content Boundaries' : '## 内容边界',
+        english ? englishBoundaries : readOutlineSection(outline, '# 二、插件的内容边界'),
+        english ? '## Stop and Cleanup' : '## 停用清理',
+        english ? englishCleanup : readOutlineSection(outline, '## 1.5 停用清理'),
     ]);
 
+    const englishSummaries = {
+        i18n: 'Manages the interface language and translation catalog. Other plugins use `i18n` to translate text and subscribe to language changes.',
+        router: 'Assembles pages registered by plugins and provides in-app navigation and the current location. Plugins declare the `router` dependency before using `ctx.router`.',
+        login: 'Provides the workbench sign-in entry point. After sign-in, it stores the session through the session capability and navigates to the host-selected page. On shutdown, it cancels an in-flight sign-in request and removes its route registrations.',
+        'home-layout': 'Provides the workbench layout component. A replacement implements `Layout` through `homeLayout`; the workbench passes in navigation and the current business page.',
+        navigation: 'Provides the workbench business menu. A replacement registers entries through `navigation`; the menu uses the user role and matched route to determine which entries to show and select.',
+        console: 'Shows project, resource, and release summaries on the workbench home page and provides an entry point for creating a project.',
+        'project-list': 'Displays and manages the project list, including search, pagination, project maintenance, and entry points to the designer.',
+    };
+
     const details = [...pilot.values()].map(({id, factory, requires, provides}) => {
-        const summary = ts.displayPartsToString(checker.getSymbolAtLocation(factory.name).getDocumentationComment(checker));
+        const summary = english ? englishSummaries[id] : ts.displayPartsToString(checker.getSymbolAtLocation(factory.name).getDocumentationComment(checker));
         const type = checker.getSignatureFromDeclaration(factory);
         const signature = 'function ' + factory.name.getText() + checker.signatureToString(type, factory) + ';';
         const factoryTypes = collectTypes(checker, factory.parameters.map(parameter => parameter.type), watchFiles, factory.getSourceFile().fileName);
         const relationships = [
-            ...requires.map(({name}) => row('依赖', inline(name), inline(providers.get(name)))),
-            ...provides.map(({name}) => row('提供', inline(name),
+            ...requires.map(({name}) => row(english ? 'Requires' : '依赖', inline(name), inline(providers.get(name)))),
+            ...provides.map(({name}) => row(english ? 'Provides' : '提供', inline(name),
                 list(pluginList.filter(plugin => plugin.requires.has(name)).map(plugin => inline(plugin.id))),
             )),
         ];
-        const views = ['## 工厂签名', code([signature, factoryTypes].filter(Boolean).join('\n\n'))];
+        const views = [english ? '## Factory Signature' : '## 工厂签名', code([signature, factoryTypes].filter(Boolean).join('\n\n'))];
         const routes = publicRoutes(factory);
         if (routes.length) {
-            views.unshift('## 公开路由', [
-                row('路由 ID', '访问路径'), row('---', '---'), ...routes.map(route => row(inline(route.id), inline(route.path))),
+            views.unshift(english ? '## Public Routes' : '## 公开路由', [
+                row(english ? 'Route ID' : '路由 ID', english ? 'Path' : '访问路径'), row('---', '---'), ...routes.map(route => row(inline(route.id), inline(route.path))),
             ].join('\n'));
         }
-        for (const [heading, capabilities] of [['提供的接口', provides], ['依赖的接口', requires]]) {
+        /** @type {[string, typeof provides][]} */
+        const interfaceGroups = [
+            [english ? 'Provided Interfaces' : '提供的接口', provides],
+            [english ? 'Required Interfaces' : '依赖的接口', requires],
+        ];
+        for (const [heading, capabilities] of interfaceGroups) {
             if (!capabilities.length) continue;
             views.push('## ' + heading);
             for (const {name, file, type} of capabilities) {
                 views.push('### ' + inline(name));
                 const contract = path.basename(file, '.ts');
-                views.push('上下文属性 ' + inline('ctx.' + name) + ' · ' + inline('@datavisool/sdk/plugin/contracts/' + contract));
+                views.push((english ? 'Context property ' : '上下文属性 ') + inline('ctx.' + name) + ' · ' + inline('@datavisool/sdk/plugin/contracts/' + contract));
                 views.push(code(collectTypes(checker, [type], watchFiles) || type.getText()));
             }
         }
         const capabilityTable = relationships.length ? [
-            '## 能力与关联插件',
-            [row('关系', '能力', '关联插件'), row('---', '---', '---'), ...relationships].join('\n'),
+            english ? '## Capabilities and Related Plugins' : '## 能力与关联插件',
+            [row(english ? 'Relationship' : '关系', english ? 'Capability' : '能力', english ? 'Related Plugins' : '关联插件'), row('---', '---', '---'), ...relationships].join('\n'),
         ] : [];
         return makeArticle(topic + '/' + id, id, 1, [
             summary,
             ...capabilityTable,
             ...views,
-            '## 设计规范',
-            link('查看统一的插件规范', topic + '/design'),
+            english ? '## Design Rules' : '## 设计规范',
+            link(english ? 'Read the unified plugin design rules' : '查看统一的插件规范', topic + '/design'),
         ]);
     });
 

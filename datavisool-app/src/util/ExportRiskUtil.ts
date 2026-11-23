@@ -11,6 +11,10 @@ export interface DatabaseRiskInput {
     password?: unknown;
 }
 
+export type ExportRiskWarning =
+    | {kind: 'common-api-header'; name?: string; headerKeys: string[]}
+    | {kind: 'database-password'; name?: string};
+
 export default class ExportRiskUtil {
     private static readonly SENSITIVE_HEADER_KEYWORDS = [
         'authorization',
@@ -39,23 +43,23 @@ export default class ExportRiskUtil {
             .sort((left, right) => left.localeCompare(right));
     }
 
-    public static buildCommonApiHeaderRiskWarnings(commonApis: CommonApiRiskInput[]): string[] {
+    public static buildCommonApiHeaderRiskWarnings(commonApis: CommonApiRiskInput[]): ExportRiskWarning[] {
         return commonApis.flatMap((item) => {
             const keys = ExportRiskUtil.collectSensitiveHeaderKeys(item.headers);
             if (keys.length === 0)
                 return [];
-            const label = (item.name || item.id || '未命名公共API').trim() || '未命名公共API';
-            return [`公共 API「${label}」包含敏感请求头：${keys.join('、')}`];
+            const name = (item.name || item.id || '').trim() || undefined;
+            return [{kind: 'common-api-header', name, headerKeys: keys}];
         });
     }
 
-    public static buildDatabasePasswordRiskWarnings(databases: DatabaseRiskInput[]): string[] {
+    public static buildDatabasePasswordRiskWarnings(databases: DatabaseRiskInput[]): ExportRiskWarning[] {
         return databases.flatMap((item) => {
             const password = `${item.password ?? ''}`.trim();
             if (!password)
                 return [];
-            const label = (item.name || item.id || '未命名数据库').trim() || '未命名数据库';
-            return [`数据库「${label}」包含连接密码`];
+            const name = (item.name || item.id || '').trim() || undefined;
+            return [{kind: 'database-password', name}];
         });
     }
 

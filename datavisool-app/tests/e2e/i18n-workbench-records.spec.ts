@@ -1,0 +1,125 @@
+/* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
+
+import {expect, test, type Page} from '@playwright/test';
+import {switchLocale} from './fixtures/i18n';
+
+const adminUser = {
+    id: '1',
+    name: 'Test User',
+    username: 'tester',
+    token: 'fixture-token',
+    roles: ['ROLE_SYSTEM_ADMIN'],
+};
+
+async function installWorkbenchMocks(page: Page, recordsByPath: Record<string, unknown>) {
+    await page.addInitScript(user => {
+        localStorage.setItem('datavisool-i18n-locale', 'zh-CN');
+        localStorage.setItem('DATAVISOOL_USER_INFO', JSON.stringify(user));
+    }, adminUser);
+    await page.route('**/static/logo/**', route => route.fulfill({status: 404}));
+    await page.route(url => new URL(url).pathname.startsWith('/api/'), route => {
+        const path = new URL(route.request().url()).pathname;
+        const data = path === '/api/user/getUser/1' ? {id: '1', name: 'Test User', username: 'tester'}
+            : Object.hasOwn(recordsByPath, path) ? recordsByPath[path]
+                : /(?:page|pageList)$/.test(path) ? {records: [], total: 0, size: 10, current: 1}
+                    : path.endsWith('/list') ? [] : null;
+        return route.fulfill({json: {code: 200, msg: '', data}});
+    });
+}
+
+test('非空项目列表的操作菜单和删除确认随语言更新，项目名称与描述保持原值', async ({page}) => {
+    const projectName = '用户自定义项目 Alpha';
+    const projectDescription = '仅供业务团队使用';
+    await installWorkbenchMocks(page, {
+        '/api/project/pageList': {
+            records: [{id: 'i18n-project-1', name: projectName, des: projectDescription, updateTime: '2026-11-23'}],
+            total: 1,
+            size: 6,
+            current: 1,
+        },
+    });
+
+    await page.goto('/home/server');
+    const card = page.locator('.project-list-item').filter({hasText: projectName});
+    await expect(card).toContainText(projectName);
+    await expect(card).toContainText(projectDescription);
+    await card.locator('.project-cover-menu').click();
+    await expect(page.getByRole('menuitem', {name: '删除', exact: true})).toBeVisible();
+
+    await switchLocale(page, 'en-US');
+    await expect(page.getByRole('menuitem', {name: 'Delete', exact: true})).toBeVisible();
+    await expect(card).toContainText(projectName);
+    await expect(card).toContainText(projectDescription);
+    await page.getByRole('menuitem', {name: 'Delete', exact: true}).click();
+
+    const confirmation = page.getByRole('dialog').filter({visible: true}).last();
+    await expect(confirmation).toContainText('Delete confirmation');
+    await expect(confirmation).toContainText('Delete this project?');
+    await switchLocale(page, 'zh-CN');
+    await expect(confirmation).toContainText('删除确认');
+    await expect(confirmation).toContainText('确定要删除该项目吗？');
+    await expect(card).toContainText(projectName);
+    await expect(card).toContainText(projectDescription);
+});
+
+test('非空数据源卡片的名称和描述保持原值，已打开删除确认框随语言更新', async ({page}) => {
+    const sourceName = '业务报表数据源';
+    const sourceDescription = '客户提供的生产库连接';
+    await installWorkbenchMocks(page, {
+        '/api/commonDatabase/pageList': {
+            records: [{id: 'i18n-database-1', name: sourceName, des: sourceDescription, type: 'mysql'}],
+            total: 1,
+            size: 10,
+            current: 1,
+        },
+    });
+
+    await page.goto('/home/database');
+    const card = page.locator('article').filter({hasText: sourceName});
+    await expect(card).toContainText(sourceDescription);
+    await card.getByRole('button', {name: '删除', exact: true}).click();
+
+    const confirmation = page.locator('.datavisool-global-modal-card').last();
+    await expect(confirmation).toContainText('确定删除该数据库链接吗？');
+    await switchLocale(page, 'en-US');
+    await expect(confirmation).toContainText('Delete this database connection?');
+    await expect(confirmation.getByRole('button', {name: 'Cancel', exact: true})).toBeVisible();
+    await expect(card).toContainText(sourceName);
+    await expect(card).toContainText(sourceDescription);
+    await switchLocale(page, 'zh-CN');
+    await expect(confirmation).toContainText('确定删除该数据库链接吗？');
+    await expect(confirmation.getByRole('button', {name: '取消', exact: true})).toBeVisible();
+});
+
+test('非空公共 API 的名称和 URL 保持原值，行内操作及确认框随语言更新', async ({page}) => {
+    const apiName = '客户自定义查询 API';
+    const apiUrl = '/api/tenant/report/客户列表';
+    await installWorkbenchMocks(page, {
+        '/api/commonApi/pageList': {
+            records: [{id: 'i18n-api-1', name: apiName, method: 'GET', url: apiUrl}],
+            total: 1,
+            size: 10,
+            current: 1,
+        },
+    });
+
+    await page.goto('/home/api');
+    const card = page.locator('article').filter({hasText: apiName});
+    await expect(card).toContainText(apiName);
+    await expect(card).toContainText(apiUrl);
+    await expect(card.getByRole('button', {name: '编辑', exact: true})).toBeVisible();
+    await expect(card.getByRole('button', {name: '复制', exact: true})).toBeVisible();
+    await card.getByRole('button', {name: '删除', exact: true}).click();
+
+    const confirmation = page.locator('.datavisool-global-modal-card').last();
+    await expect(confirmation).toContainText('确定删除该公共API吗？');
+    await switchLocale(page, 'en-US');
+    await expect(card.getByRole('button', {name: 'Edit', exact: true})).toBeVisible();
+    await expect(card.getByRole('button', {name: 'Copy', exact: true})).toBeVisible();
+    await expect(confirmation).toContainText('Delete this public API?');
+    await expect(confirmation.getByRole('button', {name: 'OK', exact: true})).toBeVisible();
+    await expect(card).toContainText(apiName);
+    await expect(card).toContainText(apiUrl);
+    await switchLocale(page, 'zh-CN');
+    await expect(confirmation).toContainText('确定删除该公共API吗？');
+});

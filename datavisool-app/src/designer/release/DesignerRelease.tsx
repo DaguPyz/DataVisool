@@ -10,9 +10,16 @@ import './DesignerRelease.less';
 import {observer} from "mobx-react";
 import ScaleAction from "@/framework/core/ScaleAction.ts";
 import {Button, globalMessage, globalModal, Input, Loading} from "@datavisool/ui";
+import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
+import {LocalizedText} from '@/i18n/LocalizedText.tsx';
 import FetchUtil from "@/util/FetchUtil.ts";
 
 const ScreenFit = lazy(() => import('@/framework/screen-fit/ScreenFit.tsx'));
+
+function ReleasePasswordInput({onChange}: {onChange: (password: string) => void}) {
+    const t = useDataVisoolUITranslate();
+    return <Input placeholder={t('请修输入密码')} type="password" onChange={onChange}/>;
+}
 
 const DesignerRelease = observer(({id, createSession}: {id: string; createSession: DesignerSessionFactory}) => {
     const [project, setProject] = useState<DesignerProjectSession>();
@@ -46,19 +53,19 @@ const DesignerRelease = observer(({id, createSession}: {id: string; createSessio
                 return;
             }
             modalId = globalModal.modalApi?.confirm({
-                title: '密码校验',
+                title: <LocalizedText source="密码校验"/>,
                 closable: false,
                 maskClosable: false,
                 keyboard: false,
                 content: <div style={{padding: '10px 0px'}}>
-                    <Input placeholder="请修输入密码" type="password" onChange={value => { password = value; }}/>
+                    <ReleasePasswordInput onChange={value => { password = value; }}/>
                 </div>,
                 footer: [
                     <div style={{textAlign: 'right'}} key="confirm">
                         <Button type="primary" onClick={() => {
                             if (password) void load(password);
-                            else globalMessage.messageApi?.warning('请输入密码');
-                        }}>确认</Button>
+                            else globalMessage.messageApi?.warning(<LocalizedText source="请输入密码"/>);
+                        }}><LocalizedText source="确认"/></Button>
                     </div>
                 ],
             });

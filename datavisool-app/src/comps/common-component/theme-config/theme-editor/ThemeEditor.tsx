@@ -3,6 +3,7 @@
  * All rights reserved.
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
+import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import {MouseEvent, useEffect, useState} from 'react';
 import './ThemeEditor.less';
 import ThemeList from "@/comps/common-component/theme-config/theme-list/ThemeList";
@@ -37,6 +38,7 @@ const colorFields: Array<{ key: ThemeColorKey; label: string; desc: string }> = 
 ];
 
 const ThemeEditor = ({data, onChange}: {data: readonly IThemeItem[]; onChange(themes: readonly IThemeItem[]): boolean}) => {
+    const uiTranslate = useDataVisoolUITranslate();
     const [themeList, setThemeList] = useState<IThemeItem[]>(() => cloneDeep([...data]));
     const [themeConfig, setThemeConfig] = useState<IThemeItem>(cloneDeep(defaultThemeConfig));
     const [editingIndex, setEditingIndex] = useState<number | null>(null);
@@ -48,17 +50,17 @@ const ThemeEditor = ({data, onChange}: {data: readonly IThemeItem[]; onChange(th
         e?.preventDefault();
         const name = themeConfig.name.trim();
         if (!name) {
-            globalMessage.messageApi?.warning('请输入主题名称');
+            globalMessage.messageApi?.warning(uiTranslate('请输入主题名称'));
             return;
         }
         if (themeList.some((item, index) => index !== editingIndex && item.name.trim() === name)) {
-            globalMessage.messageApi?.warning('主题名称不能重复');
+            globalMessage.messageApi?.warning(uiTranslate('主题名称不能重复'));
             return;
         }
         let nextThemes: IThemeItem[];
         if (editingIndex === null) {
             if (themeList.length >= 20) {
-                globalMessage.messageApi?.warning('主题数量不能超过20');
+                globalMessage.messageApi?.warning(uiTranslate('主题数量不能超过20'));
                 return;
             }
             let id: string;
@@ -117,17 +119,17 @@ const ThemeEditor = ({data, onChange}: {data: readonly IThemeItem[]; onChange(th
                     title={(
                         <span className="theme-editor-card-title">
                             <Edit theme="outline" size={20} strokeWidth={1.75} fill="currentColor"/>
-                            <span>主题信息</span>
+                            <span>{uiTranslate("主题信息")}</span>
                         </span>
                     )}
                     className="theme-info-card"
                 >
                     <label className="theme-name-field">
-                        <span>主题名称</span>
+                        <span>{uiTranslate("主题名称")}</span>
                         <Input
                             value={themeConfig.name}
                             onChange={handleNameChange}
-                            placeholder="请输入主题名称"
+                            placeholder={uiTranslate("请输入主题名称")}
                             allowClear
                             controlClassName="theme-name-input"
                         />
@@ -138,7 +140,7 @@ const ThemeEditor = ({data, onChange}: {data: readonly IThemeItem[]; onChange(th
                     title={(
                         <span className="theme-editor-card-title">
                             <ColorFilter theme="outline" size={20} strokeWidth={1.75} fill="currentColor"/>
-                            <span>颜色定义</span>
+                            <span>{uiTranslate("颜色定义")}</span>
                         </span>
                     )}
                     className="color-definition-card"
@@ -147,7 +149,7 @@ const ThemeEditor = ({data, onChange}: {data: readonly IThemeItem[]; onChange(th
                         {colorFields.map((field) => (
                             <div className="color-item" key={field.key}>
                                 <div className="color-label-row">
-                                    <span className="color-label">{field.label}</span>
+                                    <span className="color-label">{uiTranslate(field.label)}</span>
                                     <small>{field.desc}</small>
                                 </div>
                                 {/* 取色器以内部初始值显示颜色，按主题身份刷新显示。 */}
@@ -166,8 +168,7 @@ const ThemeEditor = ({data, onChange}: {data: readonly IThemeItem[]; onChange(th
                 </Card>
 
                 <p className="theme-description">
-                    建议保持配色风格一致，并确保文字与背景有足够对比。
-                </p>
+                    {uiTranslate("建议保持配色风格一致，并确保文字与背景有足够对比。")}</p>
 
                 <div className={'theme-operate-btn'}>
                     <Button
@@ -177,8 +178,7 @@ const ThemeEditor = ({data, onChange}: {data: readonly IThemeItem[]; onChange(th
                         className="btn-save-theme"
                         icon={<Check theme="outline" size={16} strokeWidth={1.75} fill="currentColor"/>}
                     >
-                        添加 / 更新
-                    </Button>
+                        {uiTranslate("添加 / 更新")}</Button>
                 </div>
             </div>
 
@@ -187,27 +187,27 @@ const ThemeEditor = ({data, onChange}: {data: readonly IThemeItem[]; onChange(th
                     title={(
                         <span className="theme-editor-card-title">
                             <PreviewOpen theme="outline" size={20} strokeWidth={1.75} fill="currentColor"/>
-                            <span>配色预览</span>
+                            <span>{uiTranslate("配色预览")}</span>
                         </span>
                     )}
                     className="theme-preview-card"
                 >
                     <div
                         className="theme-preview-sample"
-                        aria-label="当前主题效果"
+                        aria-label={uiTranslate("当前主题效果")}
                         style={{background: themeConfig.colors.background, color: themeConfig.colors.mainText}}
                     >
-                        <strong title={themeConfig.name || '未命名主题'}>{themeConfig.name || '未命名主题'}</strong>
-                        <p style={{color: themeConfig.colors.subText}}>副文字与背景配色效果</p>
-                        <div className="theme-preview-accents" aria-label="主体色与辅助色">
+                        <strong title={themeConfig.name || uiTranslate("未命名主题")}>{themeConfig.name || uiTranslate("未命名主题")}</strong>
+                        <p style={{color: themeConfig.colors.subText}}>{uiTranslate("副文字与背景配色效果")}</p>
+                        <div className="theme-preview-accents" aria-label={uiTranslate("主体色与辅助色")}>
                             {(['main', 'supplementFirst', 'supplementSecond'] as const).map((key) => (
                                 <span key={key} style={{background: themeConfig.colors[key]}}/>
                             ))}
                         </div>
                     </div>
-                    <div className="theme-preview-swatches" aria-label="当前主题配色">
+                    <div className="theme-preview-swatches" aria-label={uiTranslate("当前主题配色")}>
                         {colorFields.map((field) => (
-                            <div className="theme-preview-color" key={field.key} title={`${field.label}：${themeConfig.colors[field.key] || '未设置'}`}>
+                            <div className="theme-preview-color" key={field.key} title={`${field.label}：${themeConfig.colors[field.key] || uiTranslate("未设置")}`}>
                                 <span style={{background: themeConfig.colors[field.key]}}/>
                                 <small>{field.label}</small>
                             </div>
@@ -219,7 +219,7 @@ const ThemeEditor = ({data, onChange}: {data: readonly IThemeItem[]; onChange(th
                     title={(
                         <span className="theme-editor-card-title">
                             <Theme theme="outline" size={20} strokeWidth={1.75} fill="currentColor"/>
-                            <span>主题列表</span>
+                            <span>{uiTranslate("主题列表")}</span>
                         </span>
                     )}
                     extra={<span className="theme-count-badge">{themeList.length}/20</span>}
@@ -229,8 +229,8 @@ const ThemeEditor = ({data, onChange}: {data: readonly IThemeItem[]; onChange(th
                         <ThemeList key={listRevision} data={themeList} showOperator={true} onSelected={onSelected} onDel={onDel}/>
                         {themeList.length === 0 && (
                             <div className="theme-list-empty" role="status">
-                                <span>暂无主题</span>
-                                <small>设置名称和颜色后添加主题</small>
+                                <span>{uiTranslate("暂无主题")}</span>
+                                <small>{uiTranslate("设置名称和颜色后添加主题")}</small>
                             </div>
                         )}
                     </div>

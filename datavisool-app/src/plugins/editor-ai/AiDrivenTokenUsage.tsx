@@ -1,7 +1,7 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 import {Popover} from "antd";
 import {useEffect, useId, useState} from "react";
-import {tx} from "@/i18n/miniI18n.ts";
+import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import type {IAiDrivenTokenTotals, IAiDrivenTokenUsage} from "./types/AiDrivenTaskSubmitTypes.ts";
 import "./AiDrivenTokenUsage.less";
 
@@ -9,6 +9,7 @@ const formatCount = (value?: number) => value === undefined ? "—" : value.toLo
 
 /** 顶部只展示本轮和会话总量，明细同时支持悬停、点击和键盘访问。 */
 const AiDrivenTokenUsage = ({usage}: {usage: IAiDrivenTokenUsage}) => {
+    const uiTranslate = useDataVisoolUITranslate();
     const [open, setOpen] = useState(false);
     const detailsId = useId();
     useEffect(() => {
@@ -36,17 +37,17 @@ const AiDrivenTokenUsage = ({usage}: {usage: IAiDrivenTokenUsage}) => {
             <button type="button"
                     className="ai-driven-run-token-usage"
                     onClick={() => setOpen(true)}
-                    aria-label={tx("查看 Token 消耗明细")}
+                    aria-label={uiTranslate("查看 Token 消耗明细")}
                     aria-haspopup="dialog"
                     aria-expanded={open}
                     aria-controls={detailsId}>
                 <span className="is-total">
-                    <em>{tx("本轮")}</em>
+                    <em>{uiTranslate("本轮")}</em>
                     <b>{formatCount(usage.totalTokens)}</b>
                 </span>
                 <span className="ai-driven-run-token-divider" aria-hidden="true"/>
                 <span>
-                    <em>{tx("会话累计")}</em>
+                    <em>{uiTranslate("会话累计")}</em>
                     <b>{formatCount(usage.threadUsage?.totalTokens)}</b>
                 </span>
             </button>
@@ -55,6 +56,7 @@ const AiDrivenTokenUsage = ({usage}: {usage: IAiDrivenTokenUsage}) => {
 };
 
 const TokenDetails = ({id, usage}: {id: string; usage: IAiDrivenTokenUsage}) => {
+    const uiTranslate = useDataVisoolUITranslate();
     const rows: Array<[string, keyof IAiDrivenTokenTotals]> = [
         ["输入", "inputTokens"], ["输出", "outputTokens"], ["总计", "totalTokens"],
     ];
@@ -79,16 +81,16 @@ const TokenDetails = ({id, usage}: {id: string; usage: IAiDrivenTokenUsage}) => 
         metrics.push(["剩余时长", `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`]);
     }
     return (
-        <section id={id} role="dialog" aria-label={tx("Token 消耗明细")} className="ai-driven-token-details">
-            <strong className="ai-driven-token-details-title">{tx("Token 消耗明细")}</strong>
+        <section id={id} role="dialog" aria-label={uiTranslate("Token 消耗明细")} className="ai-driven-token-details">
+            <strong className="ai-driven-token-details-title">{uiTranslate("Token 消耗明细")}</strong>
             <table>
                 <thead>
-                <tr><th scope="col">{tx("消耗项")}</th><th scope="col">{tx("本轮")}</th><th scope="col">{tx("会话累计")}</th></tr>
+                <tr><th scope="col">{uiTranslate("消耗项")}</th><th scope="col">{uiTranslate("本轮")}</th><th scope="col">{uiTranslate("会话累计")}</th></tr>
                 </thead>
                 <tbody>
                 {rows.map(([label, key]) => (
                     <tr key={key} className={key === "totalTokens" ? "is-total" : undefined}>
-                        <th scope="row">{tx(label)}</th>
+                        <th scope="row">{uiTranslate(label)}</th>
                         <td>{formatCount(usage[key])}</td>
                         <td>{formatCount(usage.threadUsage?.[key])}</td>
                     </tr>
@@ -97,10 +99,10 @@ const TokenDetails = ({id, usage}: {id: string; usage: IAiDrivenTokenUsage}) => 
             </table>
             {metrics.length > 0 && <dl className="ai-driven-token-context">
                 {metrics.map(([label, value]) => (
-                    <div key={label}><dt>{tx(label)}</dt><dd>{value}</dd></div>
+                    <div key={label}><dt>{uiTranslate(label)}</dt><dd>{value}</dd></div>
                 ))}
             </dl>}
-            <p>{tx("会话累计包含本轮消耗，缓存是输入的子项。")}</p>
+            <p>{uiTranslate("会话累计包含本轮消耗，缓存是输入的子项。")}</p>
         </section>
     );
 };

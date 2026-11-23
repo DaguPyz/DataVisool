@@ -2,7 +2,7 @@
 import {useState} from 'react';
 import {BookOpen, Down, Right} from '@icon-park/react';
 import type {RouterService} from '@datavisool/sdk/plugin/contracts/router';
-import {DOC_ARTICLES, type DocArticleMeta} from './content';
+import {getDocArticles, type DocArticleMeta, type DocsLocale} from './content';
 
 interface Branch extends DocArticleMeta {
     children: Branch[];
@@ -21,14 +21,12 @@ function chapterTree(chapters: readonly DocArticleMeta[]): Branch[] {
     return roots;
 }
 
-const guide = chapterTree(DOC_ARTICLES);
-
 function containsPath(branch: Branch, path: string): boolean {
     return branch.path === path || branch.children.some(child => containsPath(child, path));
 }
 
-function ChapterList({branches, path, close, Link}: {
-    branches: Branch[]; path: string; close?: () => void; Link: RouterService['Link'];
+function ChapterList({branches, path, close, Link, translate, locale}: {
+    branches: Branch[]; path: string; close?: () => void; Link: RouterService['Link']; translate: (source: string) => string; locale: DocsLocale;
 }) {
     const [expanded, setExpanded] = useState<Record<string, boolean>>({});
     return <ul>{branches.map(branch => {
@@ -37,20 +35,24 @@ function ChapterList({branches, path, close, Link}: {
         return <li key={branch.id}>
             <div className="dv-docs-chapter-row">
                 <Link to={branch.path} onClick={close}
-                      aria-current={branch.path === path ? 'page' : undefined}>{branch.title}</Link>
-                {hasChildren && <button type="button" aria-label={(open ? '收起' : '展开') + branch.title}
+                      aria-current={branch.path === path ? 'page' : undefined}>
+                    {branch.title}{locale === 'en-US' && !branch.translationAvailable ? ` (${translate('仅中文')})` : ''}
+                </Link>
+                {hasChildren && <button type="button"
+                    aria-label={translate(open ? '收起{chapter}' : '展开{chapter}').replace('{chapter}', () => branch.title)}
                     aria-expanded={open} onClick={() => setExpanded(previous => ({...previous, [branch.id]: !open}))}>
                     {open ? <Down size={12}/> : <Right size={12}/>}
                 </button>}
             </div>
-            {hasChildren && open && <ChapterList branches={branch.children} path={path} close={close} Link={Link}/>}
+            {hasChildren && open && <ChapterList branches={branch.children} path={path} close={close} Link={Link} translate={translate} locale={locale}/>}
         </li>;
     })}</ul>;
 }
 
-export function ChapterNav({path, close, Link}: {path: string; close?: () => void; Link: RouterService['Link']}) {
-    return <nav aria-label="文档目录" className="dv-docs-chapters">
-        <div className="dv-docs-nav-title"><BookOpen size={16}/>使用指南</div>
-        <ChapterList branches={guide} path={path} close={close} Link={Link} key={path}/>
+export function ChapterNav({path, close, Link, translate, locale}: {path: string; close?: () => void; Link: RouterService['Link']; translate: (source: string) => string; locale: DocsLocale}) {
+    const guide = chapterTree(getDocArticles(locale));
+    return <nav aria-label={translate('文档目录')} className="dv-docs-chapters">
+        <div className="dv-docs-nav-title"><BookOpen size={16}/>{translate('使用指南')}</div>
+        <ChapterList branches={guide} path={path} close={close} Link={Link} key={path} translate={translate} locale={locale}/>
     </nav>;
 }

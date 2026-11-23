@@ -4,6 +4,7 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
+import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import React, {useCallback, useEffect, useLayoutEffect, useRef, useState} from "react";
 import './BPLeft.less';
 import {observer} from "mobx-react";
@@ -44,6 +45,7 @@ const BPLeft: React.FC = observer(() => {
 export default BPLeft;
 
 export const BPNodeSortList = observer(({libraryVisible}: {libraryVisible: boolean}) => {
+    const uiTranslate = useDataVisoolUITranslate();
     const session = useEditorBlueprintSession();
     const bpLeftStore = session.leftStore;
     const bpWorkspaceUIStore = session.workspaceUIStore;
@@ -79,10 +81,10 @@ export const BPNodeSortList = observer(({libraryVisible}: {libraryVisible: boole
                                 className={`bp-left-item ${activeMenu === item.key ? "bp-left-item-active" : ""}`}
                                 key={index}
                                 disabled={bpWorkspaceUIStore.nodeDragActive}
-                                aria-label={item.label}
+                                aria-label={uiTranslate(item.label)}
                                 aria-pressed={activeMenu === item.key}
                                 aria-expanded={activeMenu === item.key && libraryVisible}
-                                title={item.label}
+                                title={uiTranslate(item.label)}
                                 onClick={() => {
                                     if (activeMenu === item.key) {
                                         bpWorkspaceUIStore.toggleLeft(libraryVisible);
@@ -92,7 +94,7 @@ export const BPNodeSortList = observer(({libraryVisible}: {libraryVisible: boole
                                     bpWorkspaceUIStore.openLeft();
                                 }}>
                             <span className={'bp-item-icon'}>{item.icon}</span>
-                            <span className={'bp-item-label'}>{item.label}</span>
+                            <span className={'bp-item-label'}>{uiTranslate(item.label)}</span>
                         </button>
                     )
                 })
@@ -102,12 +104,13 @@ export const BPNodeSortList = observer(({libraryVisible}: {libraryVisible: boole
 })
 
 export const BPNodeList = observer(({visible}: {visible: boolean}) => {
+    const uiTranslate = useDataVisoolUITranslate();
     const session = useEditorBlueprintSession();
     const bpLeftStore = session.leftStore;
     const bpWorkspaceUIStore = session.workspaceUIStore;
     const {activeMenu, setSearchValue, searchValue} = bpLeftStore;
     const NodeList = nodeListMapping[activeMenu];
-    const heading = activeMenu === 'logical' ? '功能节点' : activeMenu === 'global' ? '全局变量' : '图层节点';
+    const heading = uiTranslate(activeMenu === 'logical' ? '功能节点' : activeMenu === 'global' ? '全局变量' : '图层节点');
     const panelRef = useRef<HTMLDivElement>(null);
     const dragRef = useRef<{
         nodeId?: string;
@@ -242,15 +245,15 @@ export const BPNodeList = observer(({visible}: {visible: boolean}) => {
                     <span>{heading}</span>
                     <button type="button"
                             className="bp-node-list-close"
-                            aria-label="关闭节点库"
-                            title="关闭节点库"
+                            aria-label={uiTranslate("关闭节点库")}
+                            title={uiTranslate("关闭节点库")}
                             disabled={bpWorkspaceUIStore.nodeDragActive}
                             onClick={() => bpWorkspaceUIStore.closeLeft()}>
                         <Close size={16} aria-hidden="true"/>
                     </button>
                 </div>
                 <div className={'bp-node-list-search'}>
-                    <Input placeholder={'搜索节点'} value={searchValue}
+                    <Input placeholder={uiTranslate("搜索节点")} value={searchValue}
                            prefix={<Search size={16}/>}
                            allowClear
                            onChange={setSearchValue}/>

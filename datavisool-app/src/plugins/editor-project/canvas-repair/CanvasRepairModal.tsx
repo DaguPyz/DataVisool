@@ -4,10 +4,12 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
+import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import {CheckOne, DeleteOne, Layers, LinkBreak, LinkOne, Repair, Target, TreeDiagram} from "@icon-park/react";
 import {Button, Dialog, Tag} from "@datavisool/ui";
 import {observer} from "mobx-react";
 import {globalMessage} from "@datavisool/ui";
+import {LocalizedText} from '@/i18n/LocalizedText.tsx';
 import type {CanvasRepairAnalysis, EditorCanvasRepairService} from '@datavisool/sdk/plugin/contracts/editorCanvas';
 import "./CanvasRepairModal.less";
 
@@ -50,13 +52,14 @@ interface CanvasRepairModalProps {
 }
 
 const CanvasRepairModal = observer(({canvasRepair, sceneVersion, onClose, canEdit}: CanvasRepairModalProps) => {
+    const uiTranslate = useDataVisoolUITranslate();
     const analysis = canvasRepair.readRepairAnalysis(sceneVersion) ?? createEmptyAnalysis();
     const hasOrphans = analysis.orphanIds.length > 0;
     const hasIssues = analysis.issues.length > 0;
     const canRepairTailPointer = !!analysis.renderTailId && analysis.layerTail !== analysis.renderTailId;
     const titleText = hasOrphans || hasIssues
-        ? `画布修复（${analysis.orphanIds.length} 个孤儿，${analysis.issues.length} 个问题）`
-        : "画布修复";
+        ? uiTranslate('画布修复（{orphanCount} 个孤儿，{issueCount} 个问题）', {orphanCount: analysis.orphanIds.length, issueCount: analysis.issues.length})
+        : uiTranslate('画布修复');
     const summaryItems = [
         {label: "总图层", value: analysis.layerCount, warning: false, icon: Layers},
         {label: "可达图层", value: analysis.reachableCount, warning: false, icon: LinkOne},
@@ -68,7 +71,7 @@ const CanvasRepairModal = observer(({canvasRepair, sceneVersion, onClose, canEdi
         if (!canEdit() || !hasOrphans)
             return;
         if (!canvasRepair.deleteRepairOrphans(sceneVersion, analysis.orphanIds)) return;
-        globalMessage.messageApi?.success(`已删除 ${analysis.orphanIds.length} 个孤儿节点`);
+        globalMessage.messageApi?.success(<LocalizedText source="已删除 {count} 个孤儿节点" values={{count: analysis.orphanIds.length}}/>);
         onClose();
     }
 
@@ -76,7 +79,7 @@ const CanvasRepairModal = observer(({canvasRepair, sceneVersion, onClose, canEdi
         if (!canEdit() || !hasOrphans)
             return;
         if (!canvasRepair.prependRepairOrphans(sceneVersion, analysis.orphanIds)) return;
-        globalMessage.messageApi?.success(`已将 ${analysis.orphanIds.length} 个孤儿节点追加到画布前端`);
+        globalMessage.messageApi?.success(<LocalizedText source="已将 {count} 个孤儿节点追加到画布前端" values={{count: analysis.orphanIds.length}}/>);
         onClose();
     }
 
@@ -84,7 +87,7 @@ const CanvasRepairModal = observer(({canvasRepair, sceneVersion, onClose, canEdi
         if (!canEdit() || !canRepairTailPointer)
             return;
         if (!canvasRepair.repairTailPointer(sceneVersion)) return;
-        globalMessage.messageApi?.success('已修复尾指针');
+        globalMessage.messageApi?.success(<LocalizedText source="已修复尾指针"/>);
         onClose();
     }
 
@@ -100,7 +103,7 @@ const CanvasRepairModal = observer(({canvasRepair, sceneVersion, onClose, canEdi
                 </span>
                 <span className="canvas-repair-title-copy">
                     <span className="canvas-repair-title-main" title={titleText}>{titleText}</span>
-                    <span className="canvas-repair-title-sub">扫描画布链路指针，处理孤儿节点与尾指针异常</span>
+                    <span className="canvas-repair-title-sub">{uiTranslate("扫描画布链路指针，处理孤儿节点与尾指针异常")}</span>
                 </span>
             </div>}
             open={true}
@@ -115,20 +118,19 @@ const CanvasRepairModal = observer(({canvasRepair, sceneVersion, onClose, canEdi
                 <div className="canvas-repair-scroll-region">
                     <div className="canvas-repair-diagnosis">
                         <div className="canvas-repair-diagnosis-heading">
-                            <h2>画布链路诊断</h2>
+                            <h2>{uiTranslate("画布链路诊断")}</h2>
                             <Tag
                                 color={hasOrphans || hasIssues ? "warning" : "success"}
                                 className="canvas-repair-state-tag"
                                 bordered={false}
                             >
                                 {hasOrphans || hasIssues
-                                    ? `${analysis.orphanIds.length} 个孤儿 · ${analysis.issues.length} 个问题`
-                                    : "链路状态正常"}
+                                    ? uiTranslate('{orphanCount} 个孤儿 · {issueCount} 个问题', {orphanCount: analysis.orphanIds.length, issueCount: analysis.issues.length})
+                                    : uiTranslate("链路状态正常")}
                             </Tag>
                         </div>
                         <p className="canvas-repair-diagnosis-desc">
-                            扫描可达图层与孤儿节点；追加修复保留图层 ID、坐标和样式。
-                        </p>
+                            {uiTranslate("扫描可达图层与孤儿节点；追加修复保留图层 ID、坐标和样式。")}</p>
                     </div>
 
                     <div className="canvas-repair-summary">
@@ -138,7 +140,7 @@ const CanvasRepairModal = observer(({canvasRepair, sceneVersion, onClose, canEdi
                                 className={`canvas-repair-summary-card ${item.warning ? "canvas-repair-summary-card-warning" : ""}`}
                             >
                                 <item.icon theme="outline" size={20} strokeWidth={1.75} aria-hidden="true"/>
-                                <span className="canvas-repair-summary-label">{item.label}</span>
+                                <span className="canvas-repair-summary-label">{uiTranslate(item.label)}</span>
                                 <span className="canvas-repair-summary-value">{item.value}</span>
                             </div>
                         ))}
@@ -148,8 +150,7 @@ const CanvasRepairModal = observer(({canvasRepair, sceneVersion, onClose, canEdi
                         <div className="canvas-repair-section-title">
                             <h3 id="canvas-repair-issues-title" className="canvas-repair-section-title-copy">
                                 <LinkBreak theme="outline" size={20} strokeWidth={1.75} aria-hidden="true"/>
-                                链路异常
-                            </h3>
+                                {uiTranslate("链路异常")}</h3>
                             <Tag bordered={false} color={hasIssues ? "warning" : "default"}>{analysis.issues.length}</Tag>
                         </div>
                         {hasIssues ? (
@@ -163,7 +164,7 @@ const CanvasRepairModal = observer(({canvasRepair, sceneVersion, onClose, canEdi
                                                 bordered={false}
                                                 className={`canvas-repair-issue-tag canvas-repair-issue-tag-${issue.type}`}
                                             >
-                                                {issueLabelMap[issue.type] ?? issue.type}
+                                                {uiTranslate(issueLabelMap[issue.type] ?? issue.type)}
                                             </Tag>
                                             <span className="canvas-repair-issue-text">{issue.message}</span>
                                             {issue.type === "tail-mismatch" && canRepairTailPointer && (
@@ -174,8 +175,7 @@ const CanvasRepairModal = observer(({canvasRepair, sceneVersion, onClose, canEdi
                                                     icon={<Repair theme="outline" size={16} strokeWidth={1.75}/>}
                                                     onClick={handleRepairTailPointer}
                                                 >
-                                                    修复尾指针
-                                                </Button>
+                                                    {uiTranslate("修复尾指针")}</Button>
                                             )}
                                         </div>
                                     </div>
@@ -184,8 +184,7 @@ const CanvasRepairModal = observer(({canvasRepair, sceneVersion, onClose, canEdi
                         ) : (
                             <div className="canvas-repair-empty-state">
                                 <CheckOne theme="outline" size={18} strokeWidth={1.75} aria-hidden="true"/>
-                                当前未发现链路异常。
-                            </div>
+                                {uiTranslate("当前未发现链路异常。")}</div>
                         )}
                     </section>
 
@@ -193,8 +192,7 @@ const CanvasRepairModal = observer(({canvasRepair, sceneVersion, onClose, canEdi
                         <div className="canvas-repair-section-title">
                             <h3 id="canvas-repair-orphans-title" className="canvas-repair-section-title-copy">
                                 <TreeDiagram theme="outline" size={20} strokeWidth={1.75} aria-hidden="true"/>
-                                孤儿节点
-                            </h3>
+                                {uiTranslate("孤儿节点")}</h3>
                             <Tag bordered={false} color={hasOrphans ? "warning" : "default"}>{analysis.orphanCount}</Tag>
                         </div>
                         {hasOrphans ? (
@@ -209,7 +207,7 @@ const CanvasRepairModal = observer(({canvasRepair, sceneVersion, onClose, canEdi
                                             <div className="canvas-repair-orphan-main">
                                                 <div className="canvas-repair-orphan-title">
                                                     <span
-                                                        className="canvas-repair-orphan-name">{layer.name || "未命名图层"}</span>
+                                                        className="canvas-repair-orphan-name">{layer.name || uiTranslate("未命名图层")}</span>
                                                     <Tag
                                                         className="canvas-repair-orphan-type">{layer.type || "unknown"}</Tag>
                                                 </div>
@@ -220,8 +218,7 @@ const CanvasRepairModal = observer(({canvasRepair, sceneVersion, onClose, canEdi
                                                     icon={<Target theme="outline" size={16} strokeWidth={1.75}/>}
                                                     onClick={() => handleLocate(layerId)}
                                                 >
-                                                    定位
-                                                </Button>
+                                                    {uiTranslate("定位")}</Button>
                                             </div>
 
                                             <div className="canvas-repair-orphan-meta">
@@ -238,8 +235,7 @@ const CanvasRepairModal = observer(({canvasRepair, sceneVersion, onClose, canEdi
                         ) : (
                             <div className="canvas-repair-empty-state">
                                 <CheckOne theme="outline" size={18} strokeWidth={1.75} aria-hidden="true"/>
-                                当前未发现孤儿节点。
-                            </div>
+                                {uiTranslate("当前未发现孤儿节点。")}</div>
                         )}
                     </section>
                 </div>
@@ -251,15 +247,13 @@ const CanvasRepairModal = observer(({canvasRepair, sceneVersion, onClose, canEdi
                         className="canvas-repair-delete-btn"
                         icon={<DeleteOne theme="outline" size={16} strokeWidth={1.75}/>}
                     >
-                        删除全部孤儿节点
-                    </Button>
+                        {uiTranslate("删除全部孤儿节点")}</Button>
                     <Button
                         type="default"
                         onClick={onClose}
                         className="canvas-repair-cancel-btn"
                     >
-                        取消
-                    </Button>
+                        {uiTranslate("取消")}</Button>
                     <Button
                         type="default"
                         disabled={!canRepairTailPointer}
@@ -267,8 +261,7 @@ const CanvasRepairModal = observer(({canvasRepair, sceneVersion, onClose, canEdi
                         className="canvas-repair-fix-btn"
                         icon={<Repair theme="outline" size={16} strokeWidth={1.75}/>}
                     >
-                        修复尾指针
-                    </Button>
+                        {uiTranslate("修复尾指针")}</Button>
                     <Button
                         type="primary"
                         disabled={!hasOrphans}
@@ -276,8 +269,7 @@ const CanvasRepairModal = observer(({canvasRepair, sceneVersion, onClose, canEdi
                         className="canvas-repair-prepend-btn"
                         icon={<TreeDiagram theme="outline" size={16} strokeWidth={1.75}/>}
                     >
-                        追加到画布前端
-                    </Button>
+                        {uiTranslate("追加到画布前端")}</Button>
                 </div>
             </div>
         </Dialog>

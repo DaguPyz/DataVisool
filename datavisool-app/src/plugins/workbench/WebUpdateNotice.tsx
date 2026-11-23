@@ -1,6 +1,7 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 import {useCallback, useEffect, useRef, useState} from "react";
 import {Button, Dialog} from "@datavisool/ui";
+import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import packageJson from "@/../package.json";
 import ContactAuthorModal from "@/comps/common-component/contact-author/ContactAuthorModal.tsx";
 import defaultSupportQrCode from "@/images/support-qr-code.webp";
@@ -24,6 +25,7 @@ interface WebUpdateNoticeProps {
 }
 
 export default function WebUpdateNotice({token, beginRequest, onSessionExpiry}: WebUpdateNoticeProps) {
+    const t = useDataVisoolUITranslate();
     const [update, setUpdate] = useState<WebUpdateCheckResult | null>(null);
     const [contactOpen, setContactOpen] = useState(false);
     const [skipping, setSkipping] = useState(false);
@@ -103,26 +105,26 @@ export default function WebUpdateNotice({token, beginRequest, onSessionExpiry}: 
                     <div className={styles.heading}>
                         <div className={styles.updateMark} aria-hidden={true}>↑</div>
                         <div className={styles.headingText}>
-                            <span>VERSION UPDATE</span>
-                            <h2>发现新版本</h2>
+                            <span>{t('版本更新')}</span>
+                            <h2>{t('发现新版本')}</h2>
                         </div>
-                        <span className={styles.releaseBadge}>NEW</span>
+                        <span className={styles.releaseBadge}>{t('新版本')}</span>
                     </div>
-                    <p className={styles.message}>DataVisool 已经发布最新版本，请联系售后人员进行升级。</p>
+                    <p className={styles.message}>{t('DataVisool 已经发布最新版本，请联系售后人员进行升级。')}</p>
                     <div className={styles.versionInfo}>
                         <div>
-                            <span>当前版本</span>
+                            <span>{t('当前版本')}</span>
                             <strong>{CURRENT_VERSION}</strong>
                         </div>
                         <i aria-hidden={true}>→</i>
                         <div className={styles.latestVersion}>
-                            <span>最新版本</span>
+                            <span>{t('最新版本')}</span>
                             <strong>{latestVersion}</strong>
                         </div>
                     </div>
                     <div className={styles.actions}>
-                        <Button className={styles.skipButton} type="text" loading={skipping} onClick={() => void skipVersion()}>跳过该版本</Button>
-                        <Button className={styles.contactButton} type="primary" onClick={() => setContactOpen(true)}>联系售后人员</Button>
+                        <Button className={styles.skipButton} type="text" loading={skipping} onClick={() => void skipVersion()}>{t('跳过该版本')}</Button>
+                        <Button className={styles.contactButton} type="primary" onClick={() => setContactOpen(true)}>{t('联系售后人员')}</Button>
                     </div>
                 </section>
             </Dialog>
@@ -130,8 +132,8 @@ export default function WebUpdateNotice({token, beginRequest, onSessionExpiry}: 
                 open={contactOpen}
                 onClose={() => setContactOpen(false)}
                 qrImgSrc={update?.supportQrCodeUrl || defaultSupportQrCode}
-                title="联系售后人员"
-                hint="微信扫码联系售后进行升级"
+                title={t('联系售后人员')}
+                hint={t('微信扫码联系售后进行升级')}
                 zIndex={2100}
             />
         </>

@@ -4,6 +4,7 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
+import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import {useRef} from 'react';
 import {FieldChangeData, DatavisoolGUI} from "@datavisool/ui";
 import {Control} from "@datavisool/ui";
@@ -12,6 +13,7 @@ import EChartsController from "./EChartsController.ts";
 
 
 export default function EChartsConfig(props: ConfigType<EChartsController>) {
+    const uiTranslate = useDataVisoolUITranslate();
     const {controller} = props;
     const config = controller.getConfig()?.style;
 
@@ -37,9 +39,8 @@ export default function EChartsConfig(props: ConfigType<EChartsController>) {
                 type: 'card-panel',
                 label: '自定义Echarts代码',
                 tip: <p>
-                    请参考 <b><a href='https://echarts.apache.org/examples/zh/index.html'
-                                 target='_blank'>Echarts官方文档</a></b> 复制并调试代码
-                </p>,
+                    {uiTranslate("请参考")}{" "}<b><a href='https://echarts.apache.org/examples/zh/index.html'
+                                 target='_blank'>{uiTranslate("Echarts官方文档")}</a></b> {uiTranslate("复制并调试代码")}</p>,
                 config: {
                     contentStyle: {
                         padding: 0

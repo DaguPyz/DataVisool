@@ -3,6 +3,7 @@
  * All rights reserved.
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
+import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import {MouseEvent, ReactNode, useRef, useState} from 'react';
 import './CanvasHdConfigImpl.less';
 import {AdaptationType, ICanvasManager} from "@datavisool/sdk/types";
@@ -36,6 +37,7 @@ const CanvasField = (props: { label: string; desc?: string; children: ReactNode;
 };
 
 const CanvasHdConfigForm = ({scene, onClose, canEdit}: {scene: Pick<DesignerEditingScene, 'version' | 'readCanvasConfig' | 'updateCanvasConfig'>; onClose(): void; canEdit(): boolean}) => {
+    const uiTranslate = useDataVisoolUITranslate();
     const [draftConfig, setDraftConfig] = useState<ICanvasManager>(() => scene.readCanvasConfig() ?? {});
     const configRef = useRef(draftConfig);
     const {width, height, rasterize, dragStep, resizeStep, adaptationType, boxSelectionMode = 'intersect'} = draftConfig;
@@ -67,19 +69,19 @@ const CanvasHdConfigForm = ({scene, onClose, canEdit}: {scene: Pick<DesignerEdit
             <div className="datavisool-header-canvas-config">
                 <div className="canvas-config-header">
                     <div className="canvas-config-heading">
-                        <h2>画布设置</h2>
-                        <p>配置画布尺寸、屏幕适配与栅格吸附策略。</p>
+                        <h2>{uiTranslate("画布设置")}</h2>
+                        <p>{uiTranslate("配置画布尺寸、屏幕适配与栅格吸附策略。")}</p>
                     </div>
                 </div>
 
                 <div className="canvas-config-panel">
                     <div className="canvas-config-section-title">
                         <Ruler theme="outline" size={18} strokeWidth={4} fill="currentColor"/>
-                        <span>基础尺寸</span>
+                        <span>{uiTranslate("基础尺寸")}</span>
                     </div>
 
                     <div className="canvas-config-grid">
-                        <CanvasField label="宽度" desc="Width / px">
+                        <CanvasField label={uiTranslate("宽度")} desc="Width / px">
                             <NumberInput
                                 value={width}
                                 min={1}
@@ -91,7 +93,7 @@ const CanvasHdConfigForm = ({scene, onClose, canEdit}: {scene: Pick<DesignerEdit
                             />
                         </CanvasField>
 
-                        <CanvasField label="高度" desc="Height / px">
+                        <CanvasField label={uiTranslate("高度")} desc="Height / px">
                             <NumberInput
                                 value={height}
                                 min={1}
@@ -104,11 +106,11 @@ const CanvasHdConfigForm = ({scene, onClose, canEdit}: {scene: Pick<DesignerEdit
                         </CanvasField>
                     </div>
 
-                    <CanvasField label="屏幕适配" desc="Adaptation">
+                    <CanvasField label={uiTranslate("屏幕适配")} desc="Adaptation">
                         <Select
                             value={adaptationType}
                             onChange={(value) => updateConfig('adaptationType', value as AdaptationType)}
-                            options={adaptationOptions}
+                            options={adaptationOptions.map(({label, ...option}) => ({...option, label: uiTranslate(label)}))}
                             block
                             controlClassName="canvas-config-select"
                             panelClassName="canvas-config-select-panel"
@@ -122,8 +124,8 @@ const CanvasHdConfigForm = ({scene, onClose, canEdit}: {scene: Pick<DesignerEdit
                                     <Info theme="outline" size={20} strokeWidth={4} fill="currentColor"/>
                                 </span>
                                 <div>
-                                    <strong>完整框选 (Contain)</strong>
-                                    <p>开启后，框选区域必须完整包住元素才会选中。</p>
+                                    <strong>{uiTranslate("完整框选 (Contain)")}</strong>
+                                    <p>{uiTranslate("开启后，框选区域必须完整包住元素才会选中。")}</p>
                                 </div>
                             </div>
                             <Switch
@@ -139,8 +141,8 @@ const CanvasHdConfigForm = ({scene, onClose, canEdit}: {scene: Pick<DesignerEdit
                                     <Info theme="outline" size={20} strokeWidth={4} fill="currentColor"/>
                                 </span>
                                 <div>
-                                    <strong>栅格化 (Rasterize)</strong>
-                                    <p>开启后，拖拽与缩放操作将按照设置步长吸附。</p>
+                                    <strong>{uiTranslate("栅格化 (Rasterize)")}</strong>
+                                    <p>{uiTranslate("开启后，拖拽与缩放操作将按照设置步长吸附。")}</p>
                                 </div>
                             </div>
                             <Switch
@@ -153,7 +155,7 @@ const CanvasHdConfigForm = ({scene, onClose, canEdit}: {scene: Pick<DesignerEdit
 
                     {rasterize ? (
                         <div className="canvas-config-grid canvas-config-step-grid">
-                            <CanvasField label="拖拽步长" desc="Drag step">
+                            <CanvasField label={uiTranslate("拖拽步长")} desc="Drag step">
                                 <NumberInput
                                     value={dragStep}
                                     onChange={(value) => updateConfig('dragStep', normalizeNumber(value))}
@@ -161,7 +163,7 @@ const CanvasHdConfigForm = ({scene, onClose, canEdit}: {scene: Pick<DesignerEdit
                                 />
                             </CanvasField>
 
-                            <CanvasField label="缩放步长" desc="Resize step">
+                            <CanvasField label={uiTranslate("缩放步长")} desc="Resize step">
                                 <NumberInput
                                     value={resizeStep}
                                     onChange={(value) => updateConfig('resizeStep', normalizeNumber(value))}
@@ -172,17 +174,14 @@ const CanvasHdConfigForm = ({scene, onClose, canEdit}: {scene: Pick<DesignerEdit
                     ) : null}
 
                     <div className="canvas-config-desc">
-                        说明：修改画布设置会影响整体布局，建议在大屏设计初期完成配置。
-                    </div>
+                        {uiTranslate("说明：修改画布设置会影响整体布局，建议在大屏设计初期完成配置。")}</div>
                 </div>
 
                 <div className="canvas-config-footer">
                     <Button type="default" onClick={onClose} className="btn-cancel">
-                        取消
-                    </Button>
+                        {uiTranslate("取消")}</Button>
                     <Button type="primary" onClick={doSave} className="btn-save" icon={<Check theme="outline" size={16} strokeWidth={4.5} fill="currentColor"/>}>
-                        确定
-                    </Button>
+                        {uiTranslate("确定")}</Button>
                 </div>
             </div>
         </Dialog>

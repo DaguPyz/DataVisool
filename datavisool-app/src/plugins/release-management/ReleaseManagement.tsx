@@ -5,6 +5,7 @@
  */
 
 import {useWorkbenchLocale, type WorkbenchPageServices} from "@/shared/workbench/pageServices.ts";
+import {LocalizedText} from "@/i18n/LocalizedText.tsx";
 import {Button, Empty, Input, Pagination, Switch} from "@datavisool/ui";
 import {Delete, Edit, Lock, PreviewOpen, Search, Send, Sort, Unlock} from "@icon-park/react";
 import {useEffect, useState} from "react";
@@ -22,16 +23,16 @@ import waveThumb from "./assets/release-thumb-wave.webp";
 import docThumb from "./assets/release-thumb-doc.webp";
 import bottomWave from "./assets/release-bottom-wave.webp";
 
-const formatExpiration = (expirationDate?: number) => {
-    return expirationDate ? `${expirationDate} 天` : "永久";
+const formatExpiration = (expirationDate: number | undefined, translate: (source: string) => string) => {
+    return expirationDate ? `${expirationDate} ${translate("天")}` : translate("永久");
 };
 
-const getDescription = (record: IReleaseProjectItem) => {
-    return record.description?.trim() || record.des?.trim() || "未填写项目描述";
+const getDescription = (record: IReleaseProjectItem, translate: (source: string) => string) => {
+    return record.description?.trim() || record.des?.trim() || translate("未填写项目描述");
 };
 
 const ReleaseManagement = observer(({services}: {services: WorkbenchPageServices}) => {
-    useWorkbenchLocale(services);
+    const locale = useWorkbenchLocale(services);
     const tx = services.i18n.translate;
     const [releaseStore] = useState(() => new ReleaseStore(services));
     const {pageData} = releaseStore;
@@ -71,29 +72,29 @@ const ReleaseManagement = observer(({services}: {services: WorkbenchPageServices
 
     const handleBatchDelete = () => {
         if (selectedIds.length === 0) {
-            globalMessage.messageApi?.warning(tx("请选择要删除的项目"));
+            globalMessage.messageApi?.warning(<LocalizedText source="请选择要删除的项目"/>);
             return;
         }
         globalModal.modalApi?.confirm({
-            title: tx("删除确认"),
-            content: tx("确定删除选中的发布项目吗？删除后无法恢复，请谨慎操作！"),
+            title: <LocalizedText source="删除确认"/>,
+            content: <LocalizedText source="确定删除选中的发布项目吗？删除后无法恢复，请谨慎操作！"/>,
             onOk: () => {
                 releaseStore.doBatchDelete(selectedIds);
                 setSelectedIds([]);
             },
-            okText: tx("确定"),
-            cancelText: tx("取消"),
+            okText: <LocalizedText source="确定"/>,
+            cancelText: <LocalizedText source="取消"/>,
         });
     };
 
     const handleDelete = (id?: string) => {
         if (!id) return;
         globalModal.modalApi?.confirm({
-            title: tx("删除确认"),
-            content: tx("确定删除已发布的项目嘛？删除后无法恢复，请谨慎操作！"),
+            title: <LocalizedText source="删除确认"/>,
+            content: <LocalizedText source="确定删除已发布的项目嘛？删除后无法恢复，请谨慎操作！"/>,
             onOk: () => releaseStore.doBatchDelete([id]),
-            okText: tx("确定"),
-            cancelText: tx("取消"),
+            okText: <LocalizedText source="确定"/>,
+            cancelText: <LocalizedText source="取消"/>,
         });
     };
 
@@ -121,22 +122,22 @@ const ReleaseManagement = observer(({services}: {services: WorkbenchPageServices
                         <Send theme="outline" size={24} fill="currentColor" />
                     </span>
                     <div>
-                        <h1>{"发布管理"}</h1>
-                        <p>{"统一管理和发布系统中的项目，确保稳定交付与高效协作"}</p>
+                        <h1>{tx("发布管理")}</h1>
+                        <p>{tx("统一管理和发布系统中的项目，确保稳定交付与高效协作")}</p>
                     </div>
                 </div>
                 <div className={styles.toolbar}>
                     <Input
                         className={styles.searchInputField}
                         controlClassName={styles.searchInput}
-                        placeholder={"搜索已发布项目"}
+                        placeholder={tx("搜索已发布项目")}
                         prefix={<Search size={20} color={"#A9B7D9"}/>}
                         onKeyDown={onSearchKeyDown}
                         onPressEnter={(e) => doSearch((e.target as HTMLInputElement).value)}
                     />
                     <Button className={styles.batchDeleteButton} type="default" onClick={handleBatchDelete}>
                         <Delete size={18}/>
-                        {"删除"}
+                        {tx("删除")}
                     </Button>
                 </div>
             </div>
@@ -147,23 +148,23 @@ const ReleaseManagement = observer(({services}: {services: WorkbenchPageServices
                         <button
                             className={`${styles.checkbox} ${isAllSelected ? styles.checkboxChecked : ""}`}
                             onClick={toggleAll}
-                            aria-label="全选"
+                            aria-label={tx("全选")}
                         />
-                        <div className={styles.nameColumn}>{"名称"}</div>
+                        <div className={styles.nameColumn}>{tx("名称")}</div>
                         <div className={styles.dateColumn}>
-                            {"发布时间"}
+                            {tx("发布时间")}
                             <Sort size={14}/>
                         </div>
-                        <div>{"有效期"}</div>
-                        <div>{"加密状态"}</div>
-                        <div>{"发布状态"}</div>
-                        <div>{"操作"}</div>
+                        <div>{tx("有效期")}</div>
+                        <div>{tx("加密状态")}</div>
+                        <div>{tx("发布状态")}</div>
+                        <div>{tx("操作")}</div>
                     </div>
 
                     <div className={styles.tableBody}>
                         {records.length === 0 ? (
                             <div className={styles.emptyState}>
-                                <Empty title={null} description="暂无发布项目"/>
+                                <Empty title={null} description={tx("暂无发布项目")}/>
                             </div>
                         ) : records.map((record, index) => {
                             const id = record.id;
@@ -176,27 +177,27 @@ const ReleaseManagement = observer(({services}: {services: WorkbenchPageServices
                                     <button
                                         className={`${styles.checkbox} ${checked ? styles.checkboxChecked : ""}`}
                                         onClick={() => toggleSelection(id)}
-                                        aria-label="选择项目"
+                                        aria-label={tx("选择项目")}
                                     />
                                     <div className={styles.projectCell}>
                                         <img className={styles.projectThumb} src={thumb} alt=""/>
                                         <div className={styles.projectMeta}>
                                             <div className={styles.projectName} title={record.name}>{record.name || tx("未命名项目")}</div>
-                                            <div className={styles.projectDesc} title={getDescription(record)}>{getDescription(record)}</div>
+                                            <div className={styles.projectDesc} title={getDescription(record, tx)}>{getDescription(record, tx)}</div>
                                         </div>
                                     </div>
                                     <div className={styles.timeText}>{record.updateTime || "--"}</div>
                                     <div>
-                                        <span className={styles.expirationBadge}>{formatExpiration(record.expirationDate)}</span>
+                                        <span className={styles.expirationBadge}>{formatExpiration(record.expirationDate, tx)}</span>
                                     </div>
                                     <div>
                                         <span className={`${styles.encryptBadge} ${encrypted ? styles.encrypted : styles.unencrypted}`}>
                                             {encrypted ? <Lock size={16}/> : <Unlock size={16}/>}
-                                            {encrypted ? "已加密" : "未加密"}
+                                            {encrypted ? tx("已加密") : tx("未加密")}
                                         </span>
                                     </div>
                                     <div className={styles.publishCell}>
-                                        <span className={styles.publishText}>{publishing ? "发布中" : "已停用"}</span>
+                                        <span className={styles.publishText}>{publishing ? tx("发布中") : tx("已停用")}</span>
                                         <Switch
                                             controlClassName={styles.publishSwitch}
                                             switchSize="sm"
@@ -217,15 +218,15 @@ const ReleaseManagement = observer(({services}: {services: WorkbenchPageServices
                                             }}
                                         >
                                             <Edit size={16}/>
-                                            {"编辑"}
+                            {tx("编辑")}
                                         </button>
                                         <button className={styles.actionButton} onClick={() => handlePreview(id)}>
                                             <PreviewOpen size={17}/>
-                                            {"查看发布"}
+                            {tx("查看发布")}
                                         </button>
                                         <button className={`${styles.actionButton} ${styles.dangerAction}`} onClick={() => handleDelete(id)}>
                                             <Delete size={16}/>
-                                            {"删除"}
+                            {tx("删除")}
                                         </button>
                                     </div>
                                 </div>
@@ -240,7 +241,7 @@ const ReleaseManagement = observer(({services}: {services: WorkbenchPageServices
                         pageSize={size}
                         total={total}
                         showSizeChanger={false}
-                        showTotal={(count, range) => `第 ${range[0]}-${range[1]} 条，共 ${count} 条`}
+                        showTotal={(count, range) => tx(`第 ${range[0]}-${range[1]} 条，共 ${count} 条`)}
                         controlClassName={styles.pagination}
                         onChange={(page) => {
                             setSelectedIds([]);
@@ -251,7 +252,7 @@ const ReleaseManagement = observer(({services}: {services: WorkbenchPageServices
             </section>
 
             <img className={styles.bottomWave} src={bottomWave} alt=""/>
-            {releaseStore.modalVisible && <ReleaseEditPanel store={releaseStore} translate={tx}/>}
+            {releaseStore.modalVisible && <ReleaseEditPanel store={releaseStore} translate={tx} locale={locale}/>}
         </div>
     );
 });

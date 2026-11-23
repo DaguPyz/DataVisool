@@ -111,11 +111,17 @@ describe('ComponentUtil shared SDK adapter', () => {
             const context = useDataVisoolUI();
             return createElement('span', null, `${context.locale}: ${context.translate?.('保存')}`);
         };
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        const Broken = () => { throw new Error('broken localized render'); };
         try {
             await act(async () => { await ComponentUtil.createAndRender(container, Consumer as never); });
             expect(container.textContent).toBe('zh-CN: 保存');
             await act(async () => { runtime.get('i18n').setLocale('en-US'); });
             expect(container.textContent).toBe('en-US: Save');
+            await act(async () => { await ComponentUtil.createAndRender(container, Broken as never); });
+            expect(container.textContent).toContain('Component rendering failed');
+            await act(async () => { runtime.get('i18n').setLocale('zh-CN'); });
+            expect(container.textContent).toContain('组件渲染失败');
         } finally {
             act(() => ComponentUtil.unmount(container));
             await runtime.stop();

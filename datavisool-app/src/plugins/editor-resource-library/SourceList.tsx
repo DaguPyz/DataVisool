@@ -4,6 +4,7 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
+import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import type {EditorCanvasService} from '@datavisool/sdk/plugin/contracts/editorCanvas';
 import type {DesignerCatalog} from '@datavisool/sdk/plugin/contracts/designerCatalog';
 import './SourceList.less';
@@ -22,12 +23,13 @@ export default function SourceList({canvas, catalog, lifecycle, onClose}: {
     lifecycle: ResourceLibraryLifecycle;
     onClose(): void;
 }) {
+    const uiTranslate = useDataVisoolUITranslate();
 
     const [activeCategory, setActiveCategory] = useState('image');
 
     return (
         <div className={'source-library'}>
-            <DesignerPanelHeader title="资源库" onClose={onClose}/>
+            <DesignerPanelHeader title={uiTranslate("资源库")} onClose={onClose}/>
             <div className={'source-library-body'}>
                 <div className={'source-categorize'}>
                     <button type="button"
@@ -35,14 +37,14 @@ export default function SourceList({canvas, catalog, lifecycle, onClose}: {
                         onClick={() => setActiveCategory('image')}
                     >
                         <Pic theme="filled" size={16}/>
-                        <span>图片</span>
+                        <span>{uiTranslate("图片")}</span>
                     </button>
                     <button type="button"
                         className={`categorize-item ${activeCategory === 'video' ? 'categorize-item-active' : ''}`}
                         onClick={() => setActiveCategory('video')}
                     >
                         <VideoOne theme="filled" size={16}/>
-                        <span>视频</span>
+                        <span>{uiTranslate("视频")}</span>
                     </button>
                 </div>
                 <div className={'source-library-content'}>

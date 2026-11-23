@@ -4,6 +4,7 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
+import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import type {EditorCanvasService} from '@datavisool/sdk/plugin/contracts/editorCanvas';
 import type {DesignerCatalog} from '@datavisool/sdk/plugin/contracts/designerCatalog';
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -17,12 +18,14 @@ import baseApi from "@/api/engineering/BaseApi.ts";
 import ServerOperator from "@/api/engineering/BaseApi.ts";
 import { globalMessage } from "@datavisool/ui";
 import {globalModal} from "@datavisool/ui";
+import {LocalizedText} from '@/i18n/LocalizedText.tsx';
 import AssetUrlUtil from "@/util/AssetUrlUtil.ts";
 import type {ResourceLibraryLifecycle} from '../ResourceLibraryLifecycle.ts';
 import {useEditorScene} from '@/shared/designer/EditorWorkspaceContext.ts';
 
 
 export default function ImageSource({canvas, catalog, lifecycle}: {canvas: EditorCanvasService; catalog: DesignerCatalog; lifecycle: ResourceLibraryLifecycle}) {
+    const uiTranslate = useDataVisoolUITranslate();
 
     const scene = useEditorScene();
     const [imageList, setImageList] = useState<IImageData[]>([]);
@@ -178,23 +181,23 @@ export default function ImageSource({canvas, catalog, lifecycle}: {canvas: Edito
     const confirmDel = (imageId: string) => {
         if (!lifecycle.isAccepting()) return;
         deleteModalRef.current = globalModal.modalApi?.confirm({
-            title: "确认删除吗?",
-            content: "可能会导致已经使用的图片组件失效!",
-            okText: "是",
-            cancelText: "否",
+            title: <LocalizedText source="确认删除吗?"/>,
+            content: <LocalizedText source="可能会导致已经使用的图片组件失效!"/>,
+            okText: <LocalizedText source="是"/>,
+            cancelText: <LocalizedText source="否"/>,
             onOk: async () => {
                 if (!lifecycle.isAccepting()) return false;
                 const deletion = lifecycle.trackTask((async () => {
                     const data = await ServerOperator.delImageSource(imageId);
                     if (data) {
                         await getImageList();
-                        if (lifecycle.isActive()) globalMessage.messageApi?.success("已删除");
+                        if (lifecycle.isActive()) globalMessage.messageApi?.success(<LocalizedText source="已删除"/>);
                     }
                     return data;
                 })());
                 try { return await deletion; }
                 catch (error) {
-                    if (lifecycle.isActive()) globalMessage.messageApi?.error("删除失败");
+                    if (lifecycle.isActive()) globalMessage.messageApi?.error(<LocalizedText source="删除失败"/>);
                     return false;
                 }
             },
@@ -210,7 +213,7 @@ export default function ImageSource({canvas, catalog, lifecycle}: {canvas: Edito
     return <div className={'image-source'}>
         <div className={'image-source-search'}>
             <Input
-                placeholder="搜索图片"
+                placeholder={uiTranslate("搜索图片")}
                 inputSize="sm"
                 allowClear
                 prefix={<Search size={14} fill="currentColor"/>}
@@ -234,7 +237,7 @@ export default function ImageSource({canvas, catalog, lifecycle}: {canvas: Edito
                         data-url={item.url}
                         data-hash={item.hash}>
                         <div className={'image-source-item-header'}>
-                            <div className={'isi-title'}>{item.name || '无名称信息'}</div>
+                            <div className={'isi-title'}>{item.name || uiTranslate("无名称信息")}</div>
                             <div className={'isi-operate'}>
                                 <div className={'isi-operate-btn'} onMouseDown={(e) => e.stopPropagation()} onClick={() => confirmDel(item.id!)}>
                                     <Close />

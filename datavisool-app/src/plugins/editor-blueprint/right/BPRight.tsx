@@ -4,6 +4,7 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
+import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import React, {useLayoutEffect, useRef, useState, useEffect, useReducer} from 'react';
 import './BPRight.less';
 import {observer} from 'mobx-react';
@@ -18,6 +19,7 @@ export interface BPRightProps {
 }
 
 const BPRight: React.FC<BPRightProps> = observer(({onResizeStart}) => {
+    const uiTranslate = useDataVisoolUITranslate();
     const panelRef = useRef<HTMLElement>(null);
     const [, refreshConfig] = useReducer((value: number) => value + 1, 0);
     const [isNarrow, setIsNarrow] = useState(() => window.matchMedia('(max-width: 959px)').matches);
@@ -61,11 +63,11 @@ const BPRight: React.FC<BPRightProps> = observer(({onResizeStart}) => {
                data-open={panelVisible}>
             <div className="bp-right-resize-handle" onPointerDown={onResizeStart} aria-hidden="true"/>
             <div className="bp-right-header">
-                <span>节点配置</span>
+                <span>{uiTranslate("节点配置")}</span>
                 <button type="button"
                         className="bp-right-close"
-                        aria-label="关闭节点配置面板"
-                        title="关闭"
+                        aria-label={uiTranslate("关闭节点配置面板")}
+                        title={uiTranslate("关闭")}
                         onClick={() => session.workspaceUIStore.closeRight()}>
                     <Close size={16} aria-hidden="true"/>
                 </button>
@@ -78,11 +80,11 @@ const BPRight: React.FC<BPRightProps> = observer(({onResizeStart}) => {
                     </div>
                     <div className="bp-node-config-list">
                         <div className="bp-ap-info-list">
-                            <Accordion label="锚点信息" defaultActive={true}>
+                            <Accordion label={uiTranslate("锚点信息")} defaultActive={true}>
                                 {apList.map(ap => (
                                     <div className="bp-ap-info-item" key={ap.id}>
                                         <div className={`bp-ap-info-type ${ap.type === 0 ? 'type-input' : 'type-output'}`}>
-                                            {ap.type === 0 ? '输入' : '输出'}
+                                            {ap.type === 0 ? uiTranslate("输入") : uiTranslate("输出")}
                                         </div>
                                         <div className="bp-ap-info-name">{ap.name}</div>
                                     </div>
@@ -90,13 +92,13 @@ const BPRight: React.FC<BPRightProps> = observer(({onResizeStart}) => {
                             </Accordion>
                         </div>
                         <div className="bp-node-config-detail">
-                            <Accordion label="基础配置" defaultActive={true}>
+                            <Accordion label={uiTranslate("基础配置")} defaultActive={true}>
                                 <BPNodeCommonConfig controller={activeNodeController}/>
                             </Accordion>
                         </div>
                         {ConfigComponent && (
                             <div className="bp-node-config-detail">
-                                <Accordion label="节点配置" defaultActive={true}>
+                                <Accordion label={uiTranslate("节点配置")} defaultActive={true}>
                                     <ConfigComponent controller={activeNodeController}/>
                                 </Accordion>
                             </div>
@@ -104,7 +106,7 @@ const BPRight: React.FC<BPRightProps> = observer(({onResizeStart}) => {
                     </div>
                 </div>
             ) : (
-                <div className="node-config-empty-info">请双击画布节点查看配置</div>
+                <div className="node-config-empty-info">{uiTranslate("请双击画布节点查看配置")}</div>
             )}
         </aside>
     );

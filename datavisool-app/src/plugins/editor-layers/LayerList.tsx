@@ -1,4 +1,5 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
+import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import type {LayerCanvas} from './LayerConsumer.ts';
 
 import React, {useEffect, useRef, useState, useSyncExternalStore} from 'react';
@@ -46,6 +47,7 @@ const LayerList = ({
     prepareLayerDomain(signal?: AbortSignal): Promise<EditorLayerDomain>;
     onClose(): void;
 }) => {
+    const uiTranslate = useDataVisoolUITranslate();
     useSyncExternalStore(state.subscribe, state.getSnapshot, state.getSnapshot);
     const layerListRef = useRef<HTMLDivElement | null>(null);
     const layerItemsContainerRef = useRef<HTMLDivElement | null>(null);
@@ -243,16 +245,16 @@ const LayerList = ({
         <div className="layer-list" ref={layerListRef}
              onMouseDownCapture={state.blockInteractionIfPaused} onClickCapture={state.blockInteractionIfPaused}
              onDoubleClickCapture={state.blockInteractionIfPaused} onKeyDownCapture={state.blockInteractionIfPaused}>
-            <DesignerPanelHeader onClose={onClose} title="图层列表" menuItems={[
-                {key: 'expand-all', label: '全部展开', onClick: () => state.toggleAllGroups(listGroupIds(layers), true)},
-                {key: 'collapse-all', label: '全部折叠', onClick: () => state.toggleAllGroups(listGroupIds(layers), false)},
+            <DesignerPanelHeader onClose={onClose} title={uiTranslate("图层列表")} menuItems={[
+                {key: 'expand-all', label: uiTranslate("全部展开"), onClick: () => state.toggleAllGroups(listGroupIds(layers), true)},
+                {key: 'collapse-all', label: uiTranslate("全部折叠"), onClick: () => state.toggleAllGroups(listGroupIds(layers), false)},
             ]}/>
             <div className="layer-items" ref={layerItemsContainerRef}>
                 {layerList.length > 0 ? layerList : (
                     <div className="layer-empty">
                         <img src={layerListStackVisual} alt="" draggable={false}/>
-                        <div className="layer-empty-title">暂无图层</div>
-                        <div className="layer-empty-desc">从组件库拖入组件后会显示在这里</div>
+                        <div className="layer-empty-title">{uiTranslate("暂无图层")}</div>
+                        <div className="layer-empty-desc">{uiTranslate("从组件库拖入组件后会显示在这里")}</div>
                     </div>
                 )}
             </div>

@@ -1,6 +1,8 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 import {cloneDeep} from "lodash";
 import {globalMessage} from "@datavisool/ui";
+import {createElement} from 'react';
+import {LocalizedText} from '@/i18n/LocalizedText.tsx';
 import type {ILayerItem} from "@datavisool/sdk/types";
 import type {DesignerEditingScene} from '@datavisool/sdk/plugin/contracts/designerRuntime';
 import type {EventOperateStore, SelectionSource} from "@/plugins/editor-canvas/state/EventOperateStore.ts";
@@ -115,7 +117,7 @@ const doCopy = () => {
     });
 
     return TextUtil.copyToClipboard(JSON.stringify(tempData))
-        .then(() => globalMessage.messageApi?.success("组件已复制到剪贴板"));
+        .then(() => globalMessage.messageApi?.success(createElement(LocalizedText, {source: '组件已复制到剪贴板'})));
 };
 
 const updateLockState = (lock: boolean) => {

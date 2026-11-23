@@ -1,5 +1,6 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
-import {Dialog, useDataVisoolUI} from "@datavisool/ui";
+import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
+import {Dialog} from "@datavisool/ui";
 import {Close} from "@icon-park/react";
 import {useCallback, useEffect, useId, useRef} from "react";
 import CircuitBackground from "@/comps/common-component/circuit-background/CircuitBackground";
@@ -15,7 +16,7 @@ type Props = {
 };
 
 export default function ContactAuthorModal({ open, onClose, qrImgSrc, title, hint, zIndex }: Props) {
-    const {translate} = useDataVisoolUI();
+    const uiTranslate = useDataVisoolUITranslate();
     const titleId = useId();
     const hintId = useId();
     const dialogRef = useRef<HTMLElement | null>(null);
@@ -92,16 +93,16 @@ export default function ContactAuthorModal({ open, onClose, qrImgSrc, title, hin
             <div ref={attachPanel} className={styles.wechatPanel}>
                 <CircuitBackground className={styles.wechatBgCanvas} />
                 <div className={styles.wechatPanelHeader}>
-                    <div id={titleId} className={styles.wechatPanelTitle}>{title ?? '微信扫码添加'}</div>
-                    <div id={hintId} className={styles.wechatPanelHint}>{hint ?? '技术支持 / 交流反馈'}</div>
+                    <div id={titleId} className={styles.wechatPanelTitle}>{title ?? uiTranslate("微信扫码添加")}</div>
+                    <div id={hintId} className={styles.wechatPanelHint}>{hint ?? uiTranslate("技术支持 / 交流反馈")}</div>
                 </div>
                 <button type="button" data-contact-close className={styles.wechatClose}
-                        aria-label={translate?.('关闭') ?? '关闭'} onClick={onClose}>
+                        aria-label={uiTranslate('关闭')} onClick={onClose}>
                     <Close size={18} aria-hidden="true"/>
                 </button>
                 <div className={styles.wechatQrWrap}>
                     <div className={styles.wechatQr}>
-                        <img draggable={false} src={qrImgSrc} alt="联系作者" className={styles.wechatQrImg} />
+                        <img draggable={false} src={qrImgSrc} alt={uiTranslate("联系作者")} className={styles.wechatQrImg} />
                     </div>
                 </div>
             </div>

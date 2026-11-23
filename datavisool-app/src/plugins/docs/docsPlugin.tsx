@@ -3,6 +3,7 @@
 import {lazy} from 'react';
 import type {RouteRenderContext} from '@datavisool/sdk/plugin/contracts/router';
 import type {Plugin} from '@datavisool/sdk/plugin';
+import {createI18nBinding} from '@/i18n/i18nBinding.ts';
 
 interface DocsPluginOptions {
     readonly workbenchPath?: string;
@@ -14,12 +15,13 @@ export function createDocsPlugin({workbenchPath}: DocsPluginOptions = {}): Plugi
 
     return {
         id: 'docs',
-        requires: ['router'],
+        requires: ['i18n', 'router'],
         provides: [],
         activate(context) {
             const router = context.router;
+            const i18n = createI18nBinding(context);
             const redirect = ({location}: RouteRenderContext) => (
-                <LegacyDocsRedirect location={location} navigate={router.navigate}/>
+                <LegacyDocsRedirect location={location} navigate={router.navigate} i18n={i18n}/>
             );
             const registration = router.registerRoutes([
                 {id: 'docs:root', path: '/docs', render: redirect},
@@ -28,7 +30,7 @@ export function createDocsPlugin({workbenchPath}: DocsPluginOptions = {}): Plugi
                     path: '/docs/zh-cn/*',
                     render: route => new URLSearchParams(route.location.search).has('legacy')
                         ? redirect(route)
-                        : <DocsPage workbenchPath={workbenchPath} location={route.location} router={router}/>,
+                        : <DocsPage workbenchPath={workbenchPath} location={route.location} router={router} i18n={i18n}/>,
                 },
                 {id: 'docs:legacy', path: '/docs/*', render: redirect},
             ], workbenchPath ? [workbenchPath] : []);

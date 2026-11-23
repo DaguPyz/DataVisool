@@ -4,6 +4,7 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
+import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import {useRef, useState} from 'react';
 import './ThemeHdItem.less';
 import ThemeList from "@/comps/common-component/theme-config/theme-list/ThemeList";
@@ -23,6 +24,7 @@ const ThemeHdItemImpl = observer(({onClose, canEdit}: {onClose(): void; canEdit(
 });
 
 const ThemeSettingsDialog = observer(({themes, onClose, canEdit}: {themes: DesignerSceneThemes; onClose(): void; canEdit(): boolean}) => {
+    const uiTranslate = useDataVisoolUITranslate();
     const themeList = themes.read();
     const selectedThemeRef = useRef<IThemeItem>();
     const [previewTheme, setPreviewTheme] = useState<IThemeItem>();
@@ -51,14 +53,14 @@ const ThemeSettingsDialog = observer(({themes, onClose, canEdit}: {themes: Desig
                 <div className="datavisool-theme-config-global">
                     <div className="theme-config-header">
                         <div className="theme-config-heading">
-                            <h2>画布主题设置</h2>
-                            <p>选择预设或自定义主题，统一当前项目组件的视觉风格。</p>
+                            <h2>{uiTranslate("画布主题设置")}</h2>
+                            <p>{uiTranslate("选择预设或自定义主题，统一当前项目组件的视觉风格。")}</p>
                         </div>
                     </div>
 
                     <div className="theme-config-panel">
                         <div className="theme-config-presets">
-                            <h3 className="theme-config-section-title">主题预设</h3>
+                            <h3 className="theme-config-section-title">{uiTranslate("主题预设")}</h3>
                             <div className="datavisool-theme-list-container">
                                 <ThemeList data={themeList} onSelected={(value) => {
                                     selectedThemeRef.current = value;
@@ -72,32 +74,30 @@ const ThemeSettingsDialog = observer(({themes, onClose, canEdit}: {themes: Desig
                     <div className="datavisool-theme-config-footer">
                         <div className="datavisool-theme-warning">
                             <Attention theme="outline" size={16} strokeWidth={1.75} fill="currentColor"/>
-                            <span>更新后将影响当前项目的所有组件</span>
+                            <span>{uiTranslate("更新后将影响当前项目的所有组件")}</span>
                         </div>
                         <div className="theme-config-actions">
-                            <Button type="default" onClick={onClose} className="btn-cancel">取消</Button>
+                            <Button type="default" onClick={onClose} className="btn-cancel">{uiTranslate("取消")}</Button>
                             <Button
                                 type="default"
                                 onClick={() => setOpenEditor(true)}
                                 className="btn-custom"
                                 icon={<Edit theme="outline" size={16} strokeWidth={1.75} fill="currentColor"/>}
                             >
-                                自定义主题
-                            </Button>
+                                {uiTranslate("自定义主题")}</Button>
                             <Button
                                 type="primary"
                                 onClick={updateGlobalTheme}
                                 className="btn-update"
                                 icon={<Check theme="outline" size={16} strokeWidth={1.75} fill="currentColor"/>}
                             >
-                                更新全局主题
-                            </Button>
+                                {uiTranslate("更新全局主题")}</Button>
                         </div>
                     </div>
                 </div>
             </Dialog>
             <Dialog
-                title="编辑主题"
+                title={uiTranslate("编辑主题")}
                 open={openEditor}
                 onClose={() => setOpenEditor(false)}
                 width={890}

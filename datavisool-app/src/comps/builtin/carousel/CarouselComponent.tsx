@@ -4,6 +4,7 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
+import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import React, {ForwardedRef, useEffect, useImperativeHandle, useRef, useState} from 'react';
 import {ComponentBaseProps} from "@datavisool/sdk/types";
 import './CarouselComponent.less';
@@ -42,6 +43,7 @@ const normalizeCarouselData = (value: unknown): string[] => {
 
 const CarouselComponent = React.forwardRef((props: CarouselComponentProps,
                                             ref: ForwardedRef<CarouselComponentRef>) => {
+    const uiTranslate = useDataVisoolUITranslate();
     const [config, setConfig] = useState<CarouselComponentProps>({...props});
     const [visible, setVisible] = useState(true);
     const [activeIndex, setActiveIndex] = useState(0);
@@ -104,7 +106,7 @@ const CarouselComponent = React.forwardRef((props: CarouselComponentProps,
                             transition: `opacity ${transitionMs}ms ease`,
                         }}
                     >
-                        <img alt={'轮播图' + index} src={src}/>
+                        <img alt={uiTranslate('轮播图第 {index} 张', {index: index + 1})} src={src}/>
                     </div>
                 ))}
             </div>
@@ -115,7 +117,7 @@ const CarouselComponent = React.forwardRef((props: CarouselComponentProps,
                             key={index}
                             type="button"
                             className={safeActiveIndex === index ? 'active' : ''}
-                            aria-label={`切换到第 ${index + 1} 张`}
+                            aria-label={uiTranslate('切换到第 {index} 张', {index: index + 1})}
                             onClick={(event) => {
                                 event.stopPropagation();
                                 setActiveIndex(index);

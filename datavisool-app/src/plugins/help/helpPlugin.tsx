@@ -4,6 +4,7 @@ import {Help} from '@icon-park/react';
 import {lazy} from 'react';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import {registerWorkbenchPage, workbenchIconProps} from '@/shared/workbench/registerWorkbenchPage.ts';
+import {createI18nBinding} from '@/i18n/i18nBinding.ts';
 
 const MoreInfo = lazy(() => import('./MoreInfo.tsx'));
 
@@ -13,9 +14,9 @@ export function createHelpPlugin(): Plugin {
         requires: ['i18n', 'navigation', 'router', 'workbench'],
         provides: [],
         activate(context) {
-            const {translate} = context.i18n;
+            const i18n = createI18nBinding(context);
             registerWorkbenchPage(context, {
-                id: 'app:help', path: 'more', render: () => <MoreInfo translate={translate}/>,
+                id: 'app:help', path: 'more', render: () => <MoreInfo {...i18n}/>,
             }, {label: '帮助', order: 100, icon: <Help {...workbenchIconProps}/>});
         },
     };

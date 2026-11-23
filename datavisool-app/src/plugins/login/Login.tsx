@@ -9,6 +9,7 @@ import {memo, useRef, useState} from "react";
 import FetchUtil from "../../util/FetchUtil.ts";
 import type {IUserInfo, SessionService} from "@datavisool/sdk/plugin/contracts/session";
 import {Button, Input} from '@datavisool/ui';
+import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import logo from '../../images/datavisool-logo.webp';
 import ServiceTerms from "./ServiceTerms.tsx";
 import {HybridCryptoUtil} from "../../util/HybridCryptoUtil.ts";
@@ -28,6 +29,7 @@ interface LoginProps {
 }
 
 const Login = memo(({session, getRequestSignal, onLoginSuccess}: LoginProps) => {
+    const t = useDataVisoolUITranslate();
     const usernameRef = useRef("");
     const passwordRef = useRef("");
     const [logoSrc, setLogoSrc] = useState("/static/logo/logo.png")
@@ -60,66 +62,69 @@ const Login = memo(({session, getRequestSignal, onLoginSuccess}: LoginProps) => 
         <div className={'datavisool-login'}>
             <LoginCircuitBackground/>
             <div className={'datavisool-login-shell'}>
-                <section className={'login-overview'} aria-label={'DataVisool Web 数据可视化设计平台'}>
+                <section className={'login-overview'} aria-label={`DataVisool Web ${t('数据可视化设计平台')}`}>
                     <div className={'login-brand'}>
                         <img src={logoSrc} onError={() => setLogoSrc(logo)} alt={''}/>
                         <div>
                             <div className={'login-brand-name'}>DataVisool Web</div>
-                            <p>数据可视化设计平台</p>
+                            <p>{t('数据可视化设计平台')}</p>
                         </div>
                     </div>
                     <div className={'login-overview-content'}>
-                        <h2>设计与资源，统一管理</h2>
-                        <p>在控制台完成画布设计、素材管理与项目发布。</p>
+                        <h2>{t('设计与资源，统一管理')}</h2>
+                        <p>{t('在控制台完成画布设计、素材管理与项目发布。')}</p>
                         <ul className={'login-highlights'}>
                             {loginHighlights.map(({label, description, icon: Icon}) => (
                                 <li key={label}>
                                     <Icon theme="outline" size={20} strokeWidth={1.5} fill="currentColor"/>
                                     <div>
-                                        <h3>{label}</h3>
-                                        <p>{description}</p>
+                                        <h3>{t(label)}</h3>
+                                        <p>{t(description)}</p>
                                     </div>
                                 </li>
                             ))}
                         </ul>
                     </div>
-                    <div className={'login-overview-footer'}>DESIGN CONSOLE</div>
+                    <div className={'login-overview-footer'}>{t('设计控制台')}</div>
                 </section>
                 <section className={'datavisool-login-container'} aria-labelledby={'login-title'}>
                     <div className={'login-header'}>
-                        <span className={'login-eyebrow'}>账号登录</span>
-                        <h1 id={'login-title'}>登录控制台</h1>
-                        <p>使用账号访问设计与资源工作区</p>
+                        <span className={'login-eyebrow'}>{t('账号登录')}</span>
+                        <h1 id={'login-title'}>{t('登录控制台')}</h1>
+                        <p>{t('使用账号访问设计与资源工作区')}</p>
                     </div>
                     <div className={'login-body'}>
                         <div className={'login-item'}>
-                            <label htmlFor={'login-username'}>用户名</label>
+                            <label htmlFor={'login-username'}>{t('用户名')}</label>
                             <Input id={'login-username'} name={'username'} autoComplete={'username'}
                                    prefix={<User theme="outline" size={18} strokeWidth={1.5} fill="currentColor"/>} inputSize={'md'}
                                    onChange={value => usernameRef.current = value}
-                                   placeholder={'请输入用户名'}
+                                   placeholder={t('请输入用户名')}
                                    defaultValue={usernameRef.current}/>
                         </div>
                         <div className={'login-item'}>
-                            <label htmlFor={'login-password'}>密码</label>
+                            <label htmlFor={'login-password'}>{t('密码')}</label>
                             <Input id={'login-password'} name={'password'} autoComplete={'current-password'}
                                    prefix={<Lock theme="outline" size={18} strokeWidth={1.5} fill="currentColor"/>} inputSize={'md'}
                                    onChange={value => passwordRef.current = value}
-                                   placeholder={'请输入密码'}
+                                   placeholder={t('请输入密码')}
                                    defaultValue={passwordRef.current}
                                    type={'password'}/>
                         </div>
                         <div className={'login-item login-action'}>
                             <Button block type="primary" onClick={login}>
-                                登录
+                                {t('登录')}
                                 <ArrowRight theme="outline" size={16} strokeWidth={1.5} fill="currentColor"/>
                             </Button>
                         </div>
-                        <div className="service-terms">点击登录表示已阅读并同意<button type={'button'} onClick={() => setServiceTerms(true)}>《服务条款》</button></div>
+                        <div className="service-terms">
+                            {t('点击登录表示已阅读并同意')}{' '}
+                            <button type={'button'} onClick={() => setServiceTerms(true)}>{t('《服务条款》')}</button>
+                        </div>
                     </div>
                     <div className={'login-security'}>
                         <Shield theme="outline" size={16} strokeWidth={1.5} fill="currentColor"/>
-                        <span>账号会话与数据请求受服务端鉴权保护</span>
+                        <span>{t('账号会话与数据请求受服务端鉴权保护')}</span>
                     </div>
                 </section>
             </div>

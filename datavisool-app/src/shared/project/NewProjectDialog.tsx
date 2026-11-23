@@ -8,7 +8,9 @@ import React, {MouseEvent, useEffect, useRef, useState} from 'react';
 import "./NewProjectDialog.less";
 import {ArrowRight, Edit} from '@icon-park/react';
 import newProjectVisual from './assets/new-project-visual.webp';
-import {Button, Dialog, globalMessage, Input, NumberInput, TextArea, useDataVisoolUI, type DataVisoolUITranslate} from "@datavisool/ui";
+import {Button, Dialog, globalMessage, Input, NumberInput, TextArea, type DataVisoolUITranslate} from "@datavisool/ui";
+import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
+import {LocalizedText} from '@/i18n/LocalizedText.tsx';
 import {PROJECT_NAME_MAX_LENGTH} from "./project-name.ts";
 
 export interface INewProjectInfo {
@@ -25,8 +27,6 @@ interface AddNewScreenDialogProps {
     visible?: boolean;
 }
 
-const identityTranslate: DataVisoolUITranslate = (text) => text;
-
 const createDefaultData = (tx: DataVisoolUITranslate): INewProjectInfo => ({
     name: tx('未命名项目'),
     des: '',
@@ -35,8 +35,8 @@ const createDefaultData = (tx: DataVisoolUITranslate): INewProjectInfo => ({
 });
 
 export const NewProjectDialog: React.FC<AddNewScreenDialogProps> = (props) => {
-    const {locale, translate: tx = identityTranslate} = useDataVisoolUI();
-    const defaultNameRef = useRef(tx('未命名项目'));
+    const tx = useDataVisoolUITranslate();
+    const nameWasEdited = useRef(false);
     const [data, setData] = useState(() => createDefaultData(tx));
     const [nameError, setNameError] = useState(false);
     const [submitting, setSubmitting] = useState(false);
@@ -45,16 +45,12 @@ export const NewProjectDialog: React.FC<AddNewScreenDialogProps> = (props) => {
 
     useEffect(() => {
         const nextDefaultName = tx('未命名项目');
-        setData((current) => (
-            current.name === defaultNameRef.current
-                ? {...current, name: nextDefaultName}
-                : current
-        ));
-        defaultNameRef.current = nextDefaultName;
-    }, [locale, tx]);
+        if (!nameWasEdited.current) setData(current => ({...current, name: nextDefaultName}));
+    }, [tx]);
 
     useEffect(() => {
         if (!visible) {
+            nameWasEdited.current = false;
             setData(createDefaultData(tx));
             setNameError(false);
         }
@@ -73,7 +69,7 @@ export const NewProjectDialog: React.FC<AddNewScreenDialogProps> = (props) => {
         try {
             await props.onOk?.(data);
         } catch {
-            globalMessage.messageApi?.error(tx('创建失败'));
+            globalMessage.messageApi?.error(<LocalizedText source="创建失败"/>);
         } finally {
             submittingRef.current = false;
             setSubmitting(false);
@@ -125,7 +121,8 @@ export const NewProjectDialog: React.FC<AddNewScreenDialogProps> = (props) => {
                                 suffix={<span className="field-count">{projectNameLength}/{PROJECT_NAME_MAX_LENGTH}</span>}
                                 value={data.name}
                                 onChange={(value) => {
-                                    setData({...data, name: value});
+                                    nameWasEdited.current = true;
+                                    setData(current => ({...current, name: value}));
                                     if (value.trim()) setNameError(false);
                                 }}
                                 controlClassName="datavisool-input"

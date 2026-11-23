@@ -4,6 +4,7 @@ import {act, cleanup, render, screen, waitFor} from '@testing-library/react';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import {DesignerMode} from '@datavisool/sdk/types';
 import DesignerRuntimeContext from '@/plugins/designer-runtime/internal/DesignerRuntimeContext';
+import {LocalizedText} from '@/i18n/LocalizedText.tsx';
 import type {ScreenReferenceComponentRef} from '@/plugins/designer-runtime/internal/builtin/screen-reference/ScreenReferenceComponent';
 
 const state = vi.hoisted(() => ({
@@ -109,7 +110,7 @@ describe('screen reference lifecycle', () => {
         await waitFor(() => expect(state.requests).toHaveLength(2));
         await act(async () => state.requests[1].reject(new Error('missing')));
         expect(screen.getByRole('alert')).toHaveTextContent('大屏引用失败');
-        expect(state.error).toHaveBeenCalledWith('大屏引用失败');
+        expect(state.error).toHaveBeenCalledWith(<LocalizedText source="大屏引用失败"/>);
         expect(state.requests[1].loader.designerManager.destroy).toHaveBeenCalledOnce();
     });
 

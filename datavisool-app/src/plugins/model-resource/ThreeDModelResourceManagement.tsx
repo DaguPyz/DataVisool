@@ -1,6 +1,8 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 import type {IThreeDModelResource} from "@/api/ModelResourceApi.ts";
 import {useWorkbenchLocale, type WorkbenchPageServices} from "@/shared/workbench/pageServices.ts";
+import {LocalizedText} from "@/i18n/LocalizedText.tsx";
+import {useDataVisoolUITranslate} from "@datavisool/ui/basic";
 import {useEffect, useRef, useState} from "react";
 import type {MouseEvent} from "react";
 import {observer} from "mobx-react";
@@ -18,8 +20,13 @@ import thumbRed from "./assets/model-thumb-red.webp";
 
 const {Dragger} = DatavisoolUpload;
 
-const formatFileSize = (size?: number) => {
-    if (!size) return "未知大小";
+function LocalizedInput({source, ...props}: {source: string; defaultValue?: string; maxLength?: number; onChange: (value: string) => void}) {
+    const tx = useDataVisoolUITranslate();
+    return <Input {...props} placeholder={tx(source)}/>;
+}
+
+const formatFileSize = (size: number | undefined, translate: (source: string) => string) => {
+    if (!size) return translate("未知大小");
     return `${(size / 1024 / 1024).toFixed(2)} MB`;
 };
 
@@ -91,29 +98,29 @@ const ThreeDModelResourceManagement = observer(({services}: {services: Workbench
     const handleRename = (item: IThreeDModelResource) => {
         let newName = getDisplayName(item);
         globalModal.modalApi?.confirm({
-            title: tx("重命名模型"),
+            title: <LocalizedText source="重命名模型"/>,
             content: (
-                <Input
+                <LocalizedInput
+                    source="请输入新的模型名称"
                     defaultValue={newName}
                     onChange={(value) => newName = value}
-                    placeholder={tx("请输入新的模型名称")}
                     maxLength={255}
                 />
             ),
-            okText: tx("确定"),
-            cancelText: tx("取消"),
+            okText: <LocalizedText source="确定"/>,
+            cancelText: <LocalizedText source="取消"/>,
             onOk: async () => {
                 if (!newName.trim() || !item.id) {
-                    globalMessage.messageApi?.error(tx("请输入新的模型名称"));
+                    globalMessage.messageApi?.error(<LocalizedText source="请输入新的模型名称"/>);
                     return false;
                 }
                 const result = await services.post<boolean>("/api/model/update", {id: item.id, name: newName.trim()});
                 if (result !== true) {
-                    if (result === false) globalMessage.messageApi?.error(tx("重命名失败"));
+                    if (result === false) globalMessage.messageApi?.error(<LocalizedText source="重命名失败"/>);
                     return false;
                 }
                 threeDModelResourceStore.getList();
-                globalMessage.messageApi?.success(tx("重命名成功"));
+                globalMessage.messageApi?.success(<LocalizedText source="重命名成功"/>);
             }
         });
     };
@@ -122,7 +129,7 @@ const ThreeDModelResourceManagement = observer(({services}: {services: Workbench
         event.stopPropagation();
         if (!url || !navigator.clipboard) return;
         navigator.clipboard.writeText(resolveModelUrl(url) || url).then(() => {
-            globalMessage.messageApi?.success(tx("链接已复制"));
+            globalMessage.messageApi?.success(<LocalizedText source="链接已复制"/>);
         });
     };
 
@@ -130,25 +137,25 @@ const ThreeDModelResourceManagement = observer(({services}: {services: Workbench
         event.stopPropagation();
         if (!id) return;
         globalModal.modalApi?.confirm({
-            title: tx("删除确认"),
-            content: tx("确定要删除这个模型吗？删除后无法恢复，请谨慎操作。"),
-            okText: tx("确定"),
-            cancelText: tx("取消"),
+            title: <LocalizedText source="删除确认"/>,
+            content: <LocalizedText source="确定要删除这个模型吗？删除后无法恢复，请谨慎操作。"/>,
+            okText: <LocalizedText source="确定"/>,
+            cancelText: <LocalizedText source="取消"/>,
             onOk: () => threeDModelResourceStore.doBatchDelete([id])
         });
     };
 
     const handleBatchDelete = () => {
         if (selectedIds.length === 0) {
-            globalMessage.messageApi?.warning(tx("请选择要删除的模型"));
+            globalMessage.messageApi?.warning(<LocalizedText source="请选择要删除的模型"/>);
             return;
         }
 
         globalModal.modalApi?.confirm({
-            title: tx("删除确认"),
-            content: tx("确定要删除选中的模型吗？删除后无法恢复，请谨慎操作。"),
-            okText: tx("确定"),
-            cancelText: tx("取消"),
+            title: <LocalizedText source="删除确认"/>,
+            content: <LocalizedText source="确定要删除选中的模型吗？删除后无法恢复，请谨慎操作。"/>,
+            okText: <LocalizedText source="确定"/>,
+            cancelText: <LocalizedText source="取消"/>,
             onOk: () => {
                 threeDModelResourceStore.doBatchDelete(selectedIds);
                 setSelectedIds([]);
@@ -174,7 +181,7 @@ const ThreeDModelResourceManagement = observer(({services}: {services: Workbench
                 const maxBytes = 500 * 1024 * 1024;
                 const tooLarge = files.find((file) => file.size > maxBytes);
                 if (tooLarge) {
-                    globalMessage.messageApi?.error(tx(`文件过大：${tooLarge.name}，请控制在 500MB 以内`));
+                    globalMessage.messageApi?.error(<><LocalizedText source="文件过大："/>{tooLarge.name}。<LocalizedText source="请控制在 500MB 以内"/></>);
                     resolve(false);
                     return;
                 }
@@ -217,11 +224,11 @@ const ThreeDModelResourceManagement = observer(({services}: {services: Workbench
                         onProgress?.(100);
                         resolve(true);
                     } else {
-                        if (res !== null) globalMessage.messageApi?.error(tx("上传失败"));
+                        if (res !== null) globalMessage.messageApi?.error(<LocalizedText source="上传失败"/>);
                         resolve(false);
                     }
                 }).catch((error) => {
-                    globalMessage.messageApi?.error(tx("上传失败"));
+                    globalMessage.messageApi?.error(<LocalizedText source="上传失败"/>);
                     console.error(error);
                     resolve(false);
                 });
@@ -251,15 +258,15 @@ const ThreeDModelResourceManagement = observer(({services}: {services: Workbench
                     if (res.code === 200 && Array.isArray(res.data) && res.data.length === files.length) {
                         resolve(true);
                     } else {
-                        globalMessage.messageApi?.error(tx(res.code === 200 ? "上传失败" : (res.msg || "上传失败")));
+                        globalMessage.messageApi?.error(<LocalizedText source={res.code === 200 ? "上传失败" : (res.msg || "上传失败")}/>);
                         resolve(false);
                     }
                 } else {
-                    globalMessage.messageApi?.error(tx(`上传失败: ${response.statusText}`));
+                    globalMessage.messageApi?.error(<><LocalizedText source="上传失败:"/> {response.statusText}</>);
                     resolve(false);
                 }
             }).catch((error) => {
-                globalMessage.messageApi?.error(tx("网络错误，上传失败"));
+                globalMessage.messageApi?.error(<LocalizedText source="网络错误，上传失败"/>);
                 console.error(error);
                 resolve(false);
             });
@@ -275,7 +282,7 @@ const ThreeDModelResourceManagement = observer(({services}: {services: Workbench
         const files = fileList.map((file) => file.originFileObj as File).filter(Boolean);
         uploadAction(files, currentItem.id, setUploadProgress).then((res) => {
             if (res) {
-                globalMessage.messageApi?.success(tx("操作成功"));
+                globalMessage.messageApi?.success(<LocalizedText source="操作成功"/>);
                 setFileList([]);
                 threeDModelResourceStore.setModalVisible(false);
                 threeDModelResourceStore.getList();
@@ -302,7 +309,7 @@ const ThreeDModelResourceManagement = observer(({services}: {services: Workbench
         const menuItems: DropdownMenuItem[] = [
             {
                 key: "rename",
-                label: "重命名",
+                label: tx("重命名"),
                 icon: <Edit />,
                 onClick: ({domEvent}) => {
                     domEvent.stopPropagation();
@@ -311,13 +318,13 @@ const ThreeDModelResourceManagement = observer(({services}: {services: Workbench
             },
             {
                 key: "copy",
-                label: "复制链接",
+                label: tx("复制链接"),
                 icon: <Copy />,
                 onClick: ({domEvent}) => handleCopyUrl(domEvent as unknown as MouseEvent, item.url)
             },
             {
                 key: "delete",
-                label: "删除",
+                label: tx("删除"),
                 icon: <Delete />,
                 danger: true,
                 onClick: ({domEvent}) => handleSingleDelete(domEvent as unknown as MouseEvent, id)
@@ -339,7 +346,7 @@ const ThreeDModelResourceManagement = observer(({services}: {services: Workbench
                     <div className={styles.fileInfo}>
                         <h2 title={getDisplayName(item)}>{getDisplayName(item)}</h2>
                         <p>
-                            <span>{formatFileSize(item.size)}</span>
+                            <span>{formatFileSize(item.size, tx)}</span>
                             <span className={styles.dot} />
                             <span>{typeLabel}</span>
                         </p>
@@ -348,7 +355,7 @@ const ThreeDModelResourceManagement = observer(({services}: {services: Workbench
                         <button
                             type="button"
                             className={styles.moreButton}
-                            aria-label="更多操作"
+                            aria-label={tx("更多操作")}
                             onClick={(event) => event.stopPropagation()}
                         >
                             <More size={22} />
@@ -362,15 +369,15 @@ const ThreeDModelResourceManagement = observer(({services}: {services: Workbench
                         handleRename(item);
                     }}>
                         <Edit size={18} />
-                        <span>编辑</span>
+                        <span>{tx("编辑")}</span>
                     </button>
                     <button type="button" onClick={(event) => openReplaceModal(event, item)}>
                         <Refresh size={18} />
-                        <span>替换</span>
+                        <span>{tx("替换")}</span>
                     </button>
                     <button type="button" className={styles.deleteAction} onClick={(event) => handleSingleDelete(event, id)}>
                         <Delete size={18} />
-                        <span>删除</span>
+                        <span>{tx("删除")}</span>
                     </button>
                 </div>
             </article>
@@ -385,8 +392,8 @@ const ThreeDModelResourceManagement = observer(({services}: {services: Workbench
                         <Cube size={56} fill="#6e8dff" />
                     </span>
                     <div className={styles.titleText}>
-                        <h1>3D模型资源管理</h1>
-                        <p>集中管理和维护所有3D模型资源，便于高效复用与协作</p>
+                        <h1>{tx("3D模型资源管理")}</h1>
+                        <p>{tx("集中管理和维护所有3D模型资源，便于高效复用与协作")}</p>
                     </div>
                 </div>
 
@@ -394,7 +401,7 @@ const ThreeDModelResourceManagement = observer(({services}: {services: Workbench
                     <Input
                         className={styles.searchInputField}
                         controlClassName={styles.searchInput}
-                        placeholder="搜索模型名称"
+                        placeholder={tx("搜索模型名称")}
                         prefix={<Search size={20} fill="#9EABC8" />}
                         onPressEnter={(event) => doSearch(event.currentTarget.value)}
                     />
@@ -404,7 +411,7 @@ const ThreeDModelResourceManagement = observer(({services}: {services: Workbench
                         icon={<Upload size={18} />}
                         onClick={openUploadModal}
                     >
-                        上传模型
+                        {tx("上传模型")}
                     </Button>
                     <Button
                         className={styles.deleteButton}
@@ -412,7 +419,7 @@ const ThreeDModelResourceManagement = observer(({services}: {services: Workbench
                         icon={<Delete size={18} />}
                         onClick={handleBatchDelete}
                     >
-                        删除
+                        {tx("删除")}
                     </Button>
                 </div>
             </header>
@@ -421,14 +428,14 @@ const ThreeDModelResourceManagement = observer(({services}: {services: Workbench
                 <section className={styles.resourcePane}>
                     {records.length === 0 ? (
                         <div className={styles.emptyWrap}>
-                            <Empty title={null} description="暂无3D模型资源">
+                            <Empty title={null} description={tx("暂无3D模型资源")}>
                                 <Button
                                     className={styles.uploadButton}
                                     type="primary"
                                     icon={<Upload size={16} />}
                                     onClick={openUploadModal}
                                 >
-                                    上传模型
+                                    {tx("上传模型")}
                                 </Button>
                             </Empty>
                         </div>
@@ -445,7 +452,7 @@ const ThreeDModelResourceManagement = observer(({services}: {services: Workbench
                             total={total}
                             onChange={(page) => threeDModelResourceStore.changeCurrentPage(page)}
                             showSizeChanger={false}
-                            showTotal={(totalCount, range) => `第 ${range[0]}-${range[1]} 条，共 ${totalCount} 条`}
+                            showTotal={(totalCount, range) => tx(`第 ${range[0]}-${range[1]} 条，共 ${totalCount} 条`)}
                             controlClassName={styles.pagination}
                         />
                     </div>
@@ -455,7 +462,7 @@ const ThreeDModelResourceManagement = observer(({services}: {services: Workbench
 
             <Dialog
                 open={modalVisible}
-                title={currentItem.id ? "替换模型" : "上传模型"}
+                title={currentItem.id ? tx("替换模型") : tx("上传模型")}
                 onClose={closeUploadModal}
                 width={520}
                 mask
@@ -471,11 +478,11 @@ const ThreeDModelResourceManagement = observer(({services}: {services: Workbench
                     beforeUpload={(file: File) => {
                         const isSupported = /\.(glb|gltf|fbx|obj|zip)$/i.test(file.name);
                         if (!isSupported) {
-                            globalMessage.messageApi?.warning(tx("仅支持 .glb、.gltf、.fbx、.obj 或 .zip 文件"));
+                            globalMessage.messageApi?.warning(<LocalizedText source="仅支持 .glb、.gltf、.fbx、.obj 或 .zip 文件"/>);
                             return DatavisoolUpload.LIST_IGNORE;
                         }
                         if (file.size === 0) {
-                            globalMessage.messageApi?.error(tx("模型文件不能为空"));
+                            globalMessage.messageApi?.error(<LocalizedText source="模型文件不能为空"/>);
                             return DatavisoolUpload.LIST_IGNORE;
                         }
                         setFileList((prev) => [
@@ -496,7 +503,7 @@ const ThreeDModelResourceManagement = observer(({services}: {services: Workbench
                     disabled={uploading}
                 >
                     <Upload fill="#7785A7" size={28} />
-                    <p className={styles.uploadText}>支持 .glb、.gltf、.fbx、.obj 或 .zip 多文件模型</p>
+                    <p className={styles.uploadText}>{tx("支持 .glb、.gltf、.fbx、.obj 或 .zip 多文件模型")}</p>
                 </Dragger>
                 {uploading && (
                     <div className={styles.progressWrap}>
@@ -511,7 +518,7 @@ const ThreeDModelResourceManagement = observer(({services}: {services: Workbench
                         loading={uploading}
                         disabled={fileList.length === 0}
                     >
-                        {uploading ? "上传中..." : currentItem.id ? "替换" : "上传模型"}
+                        {uploading ? tx("上传中...") : currentItem.id ? tx("替换") : tx("上传模型")}
                     </Button>
                     <Button
                         onClick={closeUploadModal}
@@ -519,7 +526,7 @@ const ThreeDModelResourceManagement = observer(({services}: {services: Workbench
                         type="default"
                         disabled={uploading}
                     >
-                        取消
+                        {tx("取消")}
                     </Button>
                 </div>
             </Dialog>

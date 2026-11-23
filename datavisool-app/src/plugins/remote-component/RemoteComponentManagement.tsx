@@ -5,6 +5,8 @@
  */
 
 import {useWorkbenchLocale, type WorkbenchPageServices} from "@/shared/workbench/pageServices.ts";
+import {LocalizedText} from "@/i18n/LocalizedText.tsx";
+import {useDataVisoolUITranslate} from "@datavisool/ui/basic";
 import {useEffect, useRef, useState} from "react";
 import type {MouseEvent} from "react";
 import {Button, Dialog, Empty, Input, Pagination, Progress, Upload as DatavisoolUpload} from "@datavisool/ui";
@@ -21,7 +23,12 @@ import sceneBg from "./assets/remote-component-bg.webp";
 
 const {Dragger} = DatavisoolUpload;
 
-const getComponentName = (record: IRemoteComponent) => record.componentName?.trim() || "未命名组件";
+function LocalizedInput({source, ...props}: {source: string; defaultValue?: string; maxLength?: number; onChange: (value: string) => void}) {
+    const tx = useDataVisoolUITranslate();
+    return <Input {...props} placeholder={tx(source)}/>;
+}
+
+const getComponentName = (record: IRemoteComponent, translate: (source: string) => string) => record.componentName?.trim() || translate("未命名组件");
 
 const RemoteComponentManagement = observer(({services}: {services: WorkbenchPageServices}) => {
     useWorkbenchLocale(services);
@@ -31,12 +38,12 @@ const RemoteComponentManagement = observer(({services}: {services: WorkbenchPage
     const validateComponentFile = (file: File) => {
         const lower = file.name.toLowerCase();
         if (!lower.endsWith(".js") && !lower.endsWith(".mjs") && !lower.endsWith(".zip")) {
-            globalMessage.messageApi?.error(tx("请上传 js、mjs 或 zip 文件"));
+            globalMessage.messageApi?.error(<LocalizedText source="请上传 js、mjs 或 zip 文件"/>);
             return false;
         }
 
         if (file.size === 0) {
-            globalMessage.messageApi?.error(tx("组件文件不能为空"));
+            globalMessage.messageApi?.error(<LocalizedText source="组件文件不能为空"/>);
             return false;
         }
 
@@ -100,31 +107,31 @@ const RemoteComponentManagement = observer(({services}: {services: WorkbenchPage
         event.stopPropagation();
         let name = record.componentName || "";
         globalModal.modalApi?.confirm({
-            title: tx("修改组件名称"),
+            title: <LocalizedText source="修改组件名称"/>,
             content: (
                 <div className={styles.editModalContent}>
-                    <Input
-                        placeholder={tx("请输入组件名称")}
+                    <LocalizedInput
+                        source="请输入组件名称"
                         defaultValue={record.componentName}
                         maxLength={255}
                         onChange={(value) => {name = value;}}
                     />
                 </div>
             ),
-            okText: tx("确定"),
-            cancelText: tx("取消"),
+            okText: <LocalizedText source="确定"/>,
+            cancelText: <LocalizedText source="取消"/>,
             onOk: async () => {
                 if (!record.id || !name.trim()) {
-                    globalMessage.messageApi?.error(tx("请输入组件名称"));
+                    globalMessage.messageApi?.error(<LocalizedText source="请输入组件名称"/>);
                     return false;
                 }
                 const result = await services.post<boolean>("/api/remote/component/update", {id: record.id, componentName: name.trim()});
                 if (result !== true) {
-                    if (result === false) globalMessage.messageApi?.error(tx("修改失败"));
+                    if (result === false) globalMessage.messageApi?.error(<LocalizedText source="修改失败"/>);
                     return false;
                 }
                 remoteComponentStore.getList();
-                globalMessage.messageApi?.success(tx("操作成功"));
+                globalMessage.messageApi?.success(<LocalizedText source="操作成功"/>);
             },
             width: 400,
         });
@@ -133,12 +140,12 @@ const RemoteComponentManagement = observer(({services}: {services: WorkbenchPage
     const deleteItems = async (ids: string[]) => {
         const result = await services.post<boolean>("/api/remote/component/batchDel", ids);
         if (result !== true) {
-            if (result === false) globalMessage.messageApi?.error(tx("删除失败"));
+            if (result === false) globalMessage.messageApi?.error(<LocalizedText source="删除失败"/>);
             return false;
         }
         setSelectedIds([]);
         remoteComponentStore.getList();
-        globalMessage.messageApi?.success(tx("删除成功"));
+        globalMessage.messageApi?.success(<LocalizedText source="删除成功"/>);
     };
 
     const deleteComponent = (event: MouseEvent, id?: string) => {
@@ -146,27 +153,27 @@ const RemoteComponentManagement = observer(({services}: {services: WorkbenchPage
         if (!id) return;
 
         globalModal.modalApi?.confirm({
-            title: tx("删除确认"),
-            content: tx("确定删除选中的服务器组件吗？删除前请确保该组件没有被其他项目使用。否则将导致使用的项目无法渲染对应的组件，删除后无法恢复，请谨慎操作！"),
+            title: <LocalizedText source="删除确认"/>,
+            content: <LocalizedText source="确定删除选中的服务器组件吗？删除前请确保该组件没有被其他项目使用。否则将导致使用的项目无法渲染对应的组件，删除后无法恢复，请谨慎操作！"/>,
             onOk: () => deleteItems([id]),
-            okText: tx("确定"),
-            cancelText: tx("取消"),
+            okText: <LocalizedText source="确定"/>,
+            cancelText: <LocalizedText source="取消"/>,
             width: 460,
         });
     };
 
     const handleBatchDelete = () => {
         if (selectedIds.length === 0) {
-            globalMessage.messageApi?.warning(tx("请选择要删除的服务器组件"));
+            globalMessage.messageApi?.warning(<LocalizedText source="请选择要删除的服务器组件"/>);
             return;
         }
 
         globalModal.modalApi?.confirm({
-            title: tx("删除确认"),
-            content: tx("确定删除选中的服务器组件吗？删除前请确保该组件没有被其他项目使用。否则将导致使用的项目无法渲染对应的组件，删除后无法恢复，请谨慎操作！"),
+            title: <LocalizedText source="删除确认"/>,
+            content: <LocalizedText source="确定删除选中的服务器组件吗？删除前请确保该组件没有被其他项目使用。否则将导致使用的项目无法渲染对应的组件，删除后无法恢复，请谨慎操作！"/>,
             onOk: () => deleteItems(selectedIds),
-            okText: tx("确定"),
-            cancelText: tx("取消"),
+            okText: <LocalizedText source="确定"/>,
+            cancelText: <LocalizedText source="取消"/>,
             width: 460,
         });
     };
@@ -181,11 +188,11 @@ const RemoteComponentManagement = observer(({services}: {services: WorkbenchPage
 
         services.trackWrite(baseApi.uploadRemoteComponent(file, currentItem.id, services.requestOptions())).then((res) => {
             if (res !== true) {
-                if (res === false) globalMessage.messageApi?.error(tx("上传失败"));
+                if (res === false) globalMessage.messageApi?.error(<LocalizedText source="上传失败"/>);
                 return;
             }
             setUploadProgress(100);
-            globalMessage.messageApi?.success(tx("操作成功"));
+            globalMessage.messageApi?.success(<LocalizedText source="操作成功"/>);
             setFileList([]);
             remoteComponentStore.setModalVisible(false);
             remoteComponentStore.getList();
@@ -196,7 +203,7 @@ const RemoteComponentManagement = observer(({services}: {services: WorkbenchPage
         });
     };
 
-    const uploadModeText = currentItem.id ? "替换" : "上传";
+    const uploadModeText = currentItem.id ? tx("替换") : tx("上传");
 
     return (
         <div className={styles.remoteComponentPage}>
@@ -208,8 +215,8 @@ const RemoteComponentManagement = observer(({services}: {services: WorkbenchPage
                         <DataServer size={56} fill="#6e8dff" />
                     </span>
                     <div className={styles.titleText}>
-                        <h1>服务器组件</h1>
-                        <p>集中管理和维护所有服务器组件，保障系统稳定与高效运行</p>
+                        <h1>{tx("服务器组件")}</h1>
+                        <p>{tx("集中管理和维护所有服务器组件，保障系统稳定与高效运行")}</p>
                     </div>
                 </div>
 
@@ -217,7 +224,7 @@ const RemoteComponentManagement = observer(({services}: {services: WorkbenchPage
                     <Input
                         className={styles.searchInputField}
                         controlClassName={styles.searchInput}
-                        placeholder="搜索服务器组件"
+                        placeholder={tx("搜索服务器组件")}
                         prefix={<Search size={20} fill="#9EABC8" />}
                         onPressEnter={(event) => doSearch(event.currentTarget.value)}
                     />
@@ -227,7 +234,7 @@ const RemoteComponentManagement = observer(({services}: {services: WorkbenchPage
                         icon={<UploadIcon size={19} />}
                         onClick={openUploadModal}
                     >
-                        上传
+                        {tx("上传")}
                     </Button>
                     <Button
                         className={styles.batchDeleteButton}
@@ -235,7 +242,7 @@ const RemoteComponentManagement = observer(({services}: {services: WorkbenchPage
                         icon={<Delete size={19} />}
                         onClick={handleBatchDelete}
                     >
-                        删除
+                        {tx("删除")}
                     </Button>
                 </div>
             </header>
@@ -244,14 +251,14 @@ const RemoteComponentManagement = observer(({services}: {services: WorkbenchPage
                 <section className={styles.componentListPane}>
                     {records.length === 0 ? (
                         <div className={styles.emptyWrap}>
-                            <Empty title={null} description="暂无服务器组件">
+                            <Empty title={null} description={tx("暂无服务器组件")}>
                                 <Button
                                     className={styles.uploadButton}
                                     type="primary"
                                     icon={<UploadIcon size={16} />}
                                     onClick={openUploadModal}
                                 >
-                                    上传
+                                    {tx("上传")}
                                 </Button>
                             </Empty>
                         </div>
@@ -259,7 +266,7 @@ const RemoteComponentManagement = observer(({services}: {services: WorkbenchPage
                         <div className={styles.componentGrid}>
                             {records.map((record, index) => {
                                 const id = record.id;
-                                const componentName = getComponentName(record);
+                                const componentName = getComponentName(record, tx);
                                 const isSelected = selectedIds.includes(id || "");
                                 const toneClass = index % 2 === 0 ? styles.purpleCard : styles.blueCard;
 
@@ -272,7 +279,7 @@ const RemoteComponentManagement = observer(({services}: {services: WorkbenchPage
                                         <button
                                             type="button"
                                             className={`${styles.cardCheckbox} ${isSelected ? styles.cardCheckboxChecked : ""}`}
-                                            aria-label={isSelected ? "取消选择组件" : "选择组件"}
+                                            aria-label={isSelected ? tx("取消选择组件") : tx("选择组件")}
                                             onClick={(event) => {
                                                 event.stopPropagation();
                                                 toggleSelection(id);
@@ -283,8 +290,8 @@ const RemoteComponentManagement = observer(({services}: {services: WorkbenchPage
                                             <img className={styles.cardIcon} src={serverIcon} alt="" />
                                             <div className={styles.cardTitleBlock}>
                                                 <h2 title={componentName}>{componentName}</h2>
-                                                <p title={record.url || ""}>{record.url || "未配置组件地址"}</p>
-                                                <span>远程组件</span>
+                                                <p title={record.url || ""}>{record.url || tx("未配置组件地址")}</p>
+                                                <span>{tx("远程组件")}</span>
                                             </div>
                                         </div>
 
@@ -293,17 +300,17 @@ const RemoteComponentManagement = observer(({services}: {services: WorkbenchPage
                                         <div className={styles.cardActions}>
                                             <button type="button" onClick={(event) => editComponent(event, record)}>
                                                 <Edit size={20} />
-                                                编辑
+                                                {tx("编辑")}
                                             </button>
                                             <i />
                                             <button type="button" onClick={(event) => openReplaceModal(event, record)}>
                                                 <Switch size={20} />
-                                                替换
+                                                {tx("替换")}
                                             </button>
                                             <i />
                                             <button type="button" className={styles.deleteAction} onClick={(event) => deleteComponent(event, id)}>
                                                 <Delete size={20} />
-                                                删除
+                                                {tx("删除")}
                                             </button>
                                         </div>
                                     </article>
@@ -319,7 +326,7 @@ const RemoteComponentManagement = observer(({services}: {services: WorkbenchPage
                             total={total}
                             onChange={(page) => remoteComponentStore.changeCurrentPage(page)}
                             showSizeChanger={false}
-                            showTotal={(totalCount, range) => `第 ${range[0]}-${range[1]} 条，共 ${totalCount} 条`}
+                            showTotal={(totalCount, range) => tx(`第 ${range[0]}-${range[1]} 条，共 ${totalCount} 条`)}
                             controlClassName={styles.pagination}
                         />
                     </div>
@@ -328,7 +335,7 @@ const RemoteComponentManagement = observer(({services}: {services: WorkbenchPage
 
             <Dialog
                 open={modalVisible}
-                title={`${uploadModeText}服务器组件`}
+                title={currentItem.id ? tx("替换服务器组件") : tx("上传服务器组件")}
                 onClose={closeUploadModal}
                 width={520}
                 mask
@@ -361,7 +368,7 @@ const RemoteComponentManagement = observer(({services}: {services: WorkbenchPage
                     disabled={uploading}
                 >
                     <UploadIcon fill="#717171" size={22} />
-                    <p className={styles.uploadText}>点击或拖拽 js / mjs / zip 文件上传</p>
+                    <p className={styles.uploadText}>{tx("点击或拖拽 js / mjs / zip 文件上传")}</p>
                 </Dragger>
                 {uploading && (
                     <div className={styles.progressWrap}>
@@ -376,7 +383,7 @@ const RemoteComponentManagement = observer(({services}: {services: WorkbenchPage
                         loading={uploading}
                         disabled={fileList.length === 0}
                     >
-                        {uploading ? `${uploadModeText}中...` : uploadModeText}
+                        {uploading ? (currentItem.id ? tx("替换中...") : tx("上传中...")) : uploadModeText}
                     </Button>
                     <Button
                         onClick={closeUploadModal}
@@ -384,7 +391,7 @@ const RemoteComponentManagement = observer(({services}: {services: WorkbenchPage
                         type="default"
                         disabled={uploading}
                     >
-                        取消
+                        {tx("取消")}
                     </Button>
                 </div>
             </Dialog>

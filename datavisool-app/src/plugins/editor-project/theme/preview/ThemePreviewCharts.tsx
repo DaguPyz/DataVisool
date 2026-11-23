@@ -1,4 +1,5 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
+import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import {useEffect, useRef} from 'react';
 import {init} from 'echarts';
 import type {EChartsType, EChartsOption} from 'echarts';
@@ -17,10 +18,12 @@ const sources = [
 const sourceColorKeys = ['main', 'supplementSecond', 'supplementFirst', 'mainText'] as const;
 
 const ThemePreviewCharts = ({colors}: ThemePreviewChartsProps) => {
+    const uiTranslate = useDataVisoolUITranslate();
     const trendElement = useRef<HTMLDivElement>(null);
     const sourceElement = useRef<HTMLDivElement>(null);
     const chartInstances = useRef<EChartsType[]>([]);
     const sourceColors = sourceColorKeys.map(key => colors[key]);
+    const displaySources = sources.map(source => ({...source, name: uiTranslate(source.name)}));
 
     useEffect(() => {
         if (!trendElement.current || !sourceElement.current)
@@ -95,7 +98,7 @@ const ThemePreviewCharts = ({colors}: ThemePreviewChartsProps) => {
         const sourceOption: EChartsOption = {
             animation: false,
             title: [
-                {text: '总计', left: 'center', top: '38%', textStyle: {color: colors.mainText, fontSize: 11, fontWeight: 400}},
+                {text: uiTranslate('总计'), left: 'center', top: '38%', textStyle: {color: colors.mainText, fontSize: 11, fontWeight: 400}},
                 {text: '24,680', left: 'center', top: '51%', textStyle: {color: colors.mainText, fontSize: 16, fontWeight: 600}},
             ],
             series: [{
@@ -105,27 +108,27 @@ const ThemePreviewCharts = ({colors}: ThemePreviewChartsProps) => {
                 label: {show: false},
                 labelLine: {show: false},
                 itemStyle: {borderColor: colors.background, borderWidth: 1},
-                data: sources.map((source, index) => ({...source, itemStyle: {color: colors[sourceColorKeys[index]]}})),
+                data: displaySources.map((source, index) => ({...source, itemStyle: {color: colors[sourceColorKeys[index]]}})),
                 silent: true,
             }],
         };
         trend.setOption(trendOption, {notMerge: true});
         source.setOption(sourceOption, {notMerge: true});
-    }, [colors]);
+    }, [colors, uiTranslate]);
 
     return (
         <div className="theme-preview-charts">
             <div className="theme-preview-trend">
-                <h4>访问趋势</h4>
-                <div ref={trendElement} className="theme-preview-line-chart" role="img" aria-label="示例访问趋势折线图"/>
+                <h4>{uiTranslate("访问趋势")}</h4>
+                <div ref={trendElement} className="theme-preview-line-chart" role="img" aria-label={uiTranslate("示例访问趋势折线图")}/>
             </div>
             <div className="theme-preview-sources">
-                <h4>来源分布</h4>
+                <h4>{uiTranslate("来源分布")}</h4>
                 <div className="theme-preview-source-content">
-                    <div ref={sourceElement} className="theme-preview-pie-chart" role="img" aria-label="示例来源分布环形图"/>
+                    <div ref={sourceElement} className="theme-preview-pie-chart" role="img" aria-label={uiTranslate("示例来源分布环形图")}/>
                     <ul className="theme-preview-legend">
-                        {sources.map((source, index) => (
-                            <li key={source.name}>
+                        {displaySources.map((source, index) => (
+                            <li key={sources[index].name}>
                                 <i style={{backgroundColor: sourceColors[index]}}/>
                                 <span>{source.name}</span>
                                 <span>{source.value}%</span>

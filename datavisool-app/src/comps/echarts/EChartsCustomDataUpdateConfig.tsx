@@ -4,6 +4,8 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
+import {LocalizedText} from '@/i18n/LocalizedText.tsx';
+import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import type {ConfigType} from '@/shared/designer/ComponentConfigProps.ts';
 import EChartsController from "./EChartsController.ts";
 import {useRef} from "react";
@@ -12,6 +14,7 @@ import {Control} from "@datavisool/ui";
 import {globalMessage} from "@datavisool/ui";
 
 export default function EChartsCustomDataUpdateConfig(props: ConfigType<EChartsController>) {
+    const uiTranslate = useDataVisoolUITranslate();
     const {controller} = props;
     const config = controller.getConfig()?.style;
 
@@ -25,7 +28,7 @@ export default function EChartsCustomDataUpdateConfig(props: ConfigType<EChartsC
         }
         if (id === 'saveDataUpdateFun') {
             controller.update({style: {customDataUpdateCode: codeRef.current}}, {reRender: false});
-            globalMessage.messageApi?.success('保存成功');
+            globalMessage.messageApi?.success(<LocalizedText source={"保存成功"}/>);
         }
     }
 
@@ -37,9 +40,8 @@ export default function EChartsCustomDataUpdateConfig(props: ConfigType<EChartsC
                 type: 'card-panel',
                 label: '自定义ECharts数据更新',
                 tip: <p>
-                    请参考 <b><a href='https://echarts.apache.org/zh/api.html#echartsInstance.setOption'
-                                 target='_blank'>Echarts官方文档</a></b> 更新图表数据
-                </p>,
+                    {uiTranslate("请参考")}{" "}<b><a href='https://echarts.apache.org/zh/api.html#echartsInstance.setOption'
+                                 target='_blank'>{uiTranslate("Echarts官方文档")}</a></b> {uiTranslate("更新图表数据")}</p>,
                 config: {
                     contentStyle: {
                         padding: 0

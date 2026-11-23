@@ -1,4 +1,5 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
+import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import React, { ForwardedRef, Suspense, useImperativeHandle, useRef, useState } from 'react';
 import { Canvas, useThree } from '@react-three/fiber';
 import { OrbitControls, Environment, Html, useProgress, Sky, ContactShadows } from '@react-three/drei';
@@ -85,6 +86,7 @@ function Loader() {
 
 // 错误回退组件
 function ErrorFallback({ error }: FallbackProps) {
+    const uiTranslate = useDataVisoolUITranslate();
     const errorMessage = error instanceof Error ? error.message : String(error);
     return (
         <div style={{
@@ -97,7 +99,7 @@ function ErrorFallback({ error }: FallbackProps) {
             padding: 10,
             textAlign: 'center'
         }}>
-            <p>模型加载失败</p>
+            <p>{uiTranslate("模型加载失败")}</p>
             <p style={{ fontSize: 12 }}>{errorMessage}</p>
         </div>
     );
@@ -115,6 +117,7 @@ export interface ThreeModelComponentRef {
 }
 
 export const ThreeModelComponent = React.forwardRef((props: ThreeModelComponentProps, ref: ForwardedRef<ThreeModelComponentRef>) => {
+    const uiTranslate = useDataVisoolUITranslate();
     const [config, setConfig] = useState<ThreeModelComponentProps>({ ...props });
     const [visible, setVisible] = useState(true);
     const [loadedObject, setLoadedObject] = useState<THREE.Object3D | null>(null);
@@ -183,8 +186,7 @@ export const ThreeModelComponent = React.forwardRef((props: ThreeModelComponentP
         <div style={{ width: '100%', height: '100%', overflow: 'hidden' }} onClick={onClick}>
             {!modelUrl ? (
                 <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100%', color: '#999' }}>
-                    请配置模型URL
-                </div>
+                    {uiTranslate("请配置模型URL")}</div>
             ) : (
                 <ErrorBoundary FallbackComponent={ErrorFallback}>
                     <Canvas

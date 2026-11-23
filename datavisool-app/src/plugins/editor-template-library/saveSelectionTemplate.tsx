@@ -1,10 +1,12 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
+import {LocalizedText} from '@/i18n/LocalizedText.tsx';
 import {createElement, useState} from 'react';
 import type {ChangeEvent} from 'react';
 import type {EditorSelectionTemplateSnapshot} from '@datavisool/sdk/plugin/contracts/editorCanvas';
 import baseApi from '@/api/engineering/BaseApi.ts';
 import {globalMessage, globalModal, Input, TextArea} from '@datavisool/ui';
+import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 
 interface SaveSelectionTemplateOptions {
     readonly signal: AbortSignal;
@@ -72,8 +74,9 @@ export async function saveSelectionTemplate({
         }
 
         modalId = modalApi.confirm({
-            title: '存为模板',
+            title: createElement(LocalizedText, {source: '存为模板'}),
             content: createElement(() => {
+                const uiTranslate = useDataVisoolUITranslate();
                 const [values, setValues] = useState(formValues);
                 const [error, setError] = useState('');
                 setNameError = setError;
@@ -90,28 +93,28 @@ export async function saveSelectionTemplate({
                         key: 'name',
                         style: {display: 'grid', gap: '8px'},
                     }, [
-                        createElement('span', {key: 'label'}, '模板名称'),
+                        createElement('span', {key: 'label'}, createElement(LocalizedText, {source: '模板名称'})),
                         createElement(Input, {
                             key: 'input',
                             value: values.name,
-                            placeholder: '请输入模板名称',
+                            placeholder: uiTranslate('请输入模板名称'),
                             status: error ? 'error' : 'default',
                             onChange: (value: string) => updateValues({...values, name: value}),
                         }),
                         error ? createElement('span', {
                             key: 'error',
                             style: {color: '#ff8f8f', fontSize: 12},
-                        }, error) : null,
+                        }, createElement(LocalizedText, {source: error})) : null,
                     ]),
                     createElement('label', {
                         key: 'description',
                         style: {display: 'grid', gap: '8px'},
                     }, [
-                        createElement('span', {key: 'label'}, '模板描述'),
+                        createElement('span', {key: 'label'}, createElement(LocalizedText, {source: '模板描述'})),
                         createElement(TextArea, {
                             key: 'textarea',
                             value: values.description,
-                            placeholder: '请输入模板描述',
+                            placeholder: uiTranslate('请输入模板描述'),
                             rows: 3,
                             onChange: (value: string) => updateValues({...values, description: value}),
                         }),
@@ -120,7 +123,7 @@ export async function saveSelectionTemplate({
                         key: 'coverFile',
                         style: {display: 'grid', gap: '8px'},
                     }, [
-                        createElement('span', {key: 'label'}, '封面图'),
+                        createElement('span', {key: 'label'}, createElement(LocalizedText, {source: '封面图'})),
                         createElement('input', {
                             key: 'input',
                             type: 'file',
@@ -136,8 +139,8 @@ export async function saveSelectionTemplate({
                     ]),
                 ]);
             }),
-            okText: '确定',
-            cancelText: '取消',
+            okText: createElement(LocalizedText, {source: '确定'}),
+            cancelText: createElement(LocalizedText, {source: '取消'}),
             icon: null,
             onOk: async () => {
                 if (!isAccepting()) return false;
@@ -161,7 +164,7 @@ export async function saveSelectionTemplate({
                         await baseApi.createTemplate(formData);
                         if (isActive()) await emitCreated().catch(error => console.error('通知模板库刷新失败', error));
                     })());
-                    if (isActive()) globalMessage.messageApi?.success('操作成功');
+                    if (isActive()) globalMessage.messageApi?.success(createElement(LocalizedText, {source: '操作成功'}));
                     finish(true);
                     return true;
                 } catch (error) {

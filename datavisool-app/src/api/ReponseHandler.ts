@@ -6,7 +6,9 @@
 
 import AuthTools from "@/util/AuthTools.ts";
 import {globalMessage} from "@datavisool/ui";
-import {HttpResponse} from "../util/FetchUtil.ts";
+import {createElement} from 'react';
+import {LocalizedText} from '@/i18n/LocalizedText.tsx';
+import type {HttpResponse} from "../util/FetchUtil.ts";
 
 export function redirectExpiredSession(removeUser: () => void): number | undefined {
     removeUser();
@@ -37,7 +39,7 @@ const responseHandler = (response: HttpResponse, options: ResponseHandlerOptions
             ? options.suppressErrorMessage(response)
             : options.suppressErrorMessage === true;
         if (!suppressErrorMessage) {
-            globalMessage?.messageApi?.error(msg)
+            globalMessage.messageApi?.error(createElement(LocalizedText, {source: msg}));
         }
         return null;
     }
