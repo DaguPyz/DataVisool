@@ -5,7 +5,6 @@ import {localeChangedKey, type I18nService, type LocaleCode} from '@datavisool/s
 import dayjs from 'dayjs';
 import 'dayjs/locale/zh-cn.js';
 import {AVAILABLE_LOCALES, isLocaleCode, LOCALE_STORAGE_KEY, readInitialLocale} from '../../i18n/localePreference.ts';
-import {createDomTranslator} from './domTranslator.ts';
 import {translateText} from './translate.ts';
 
 interface LegacyI18nApi {
@@ -14,7 +13,6 @@ interface LegacyI18nApi {
     setLocale(locale: string): LocaleCode;
     t(key: string, fallback?: string): string;
     tx(source: string): string;
-    translateDom(root?: ParentNode): void;
 }
 
 declare global {
@@ -34,10 +32,15 @@ export function createI18nPlugin(): Plugin {
         provides: ['i18n'],
         activate(context) {
             const browser = typeof window === 'undefined' ? undefined : window;
+            const documentElement = browser?.document.documentElement;
+            const previousDocumentLang = documentElement?.getAttribute('lang');
             let locale = readInitialLocale();
             let active = true;
             const previousDateLocale = dayjs.locale();
-            const syncDateLocale = () => dayjs.locale(locale === 'zh-CN' ? 'zh-cn' : 'en');
+            const syncLocale = () => {
+                dayjs.locale(locale === 'zh-CN' ? 'zh-cn' : 'en');
+                if (documentElement) documentElement.lang = locale;
+            };
 
             const service: I18nService = {
                 availableLocales: AVAILABLE_LOCALES,
@@ -57,8 +60,7 @@ export function createI18nPlugin(): Plugin {
                             console.warn('[i18n] persist locale failed', error);
                         }
                     }
-                    syncDateLocale();
-                    domTranslator?.refresh();
+                    syncLocale();
                     void context.emit(localeChangedKey, {locale}).catch(error => {
                         console.error('[i18n] locale change notification failed', error);
                     });
@@ -66,20 +68,21 @@ export function createI18nPlugin(): Plugin {
                     return locale;
                 },
             };
-            const domTranslator = browser && createDomTranslator(browser, service);
-
             context.onStop({
                 pause() { active = false; },
                 cancel() { active = true; },
             });
             context.onDispose(() => {
                 active = false;
-                domTranslator?.dispose();
+                if (documentElement?.lang === locale) {
+                    if (previousDocumentLang == null) documentElement.removeAttribute('lang');
+                    else documentElement.lang = previousDocumentLang;
+                }
                 dayjs.locale(previousDateLocale);
             });
-            syncDateLocale();
+            syncLocale();
 
-            if (browser && domTranslator) {
+            if (browser) {
                 const previousApi = browser.lcI18n;
                 const legacyApi: LegacyI18nApi = {
                     availableLocales: [...service.availableLocales],
@@ -87,14 +90,12 @@ export function createI18nPlugin(): Plugin {
                     setLocale: value => isLocaleCode(value) ? service.setLocale(value) : service.getLocale(),
                     t: (key, fallback) => service.translate(fallback ?? key),
                     tx: service.translate,
-                    translateDom: domTranslator.translateDom,
                 };
                 context.onDispose(() => {
                     if (browser.lcI18n !== legacyApi) return;
                     if (previousApi === undefined) delete browser.lcI18n;
                     else browser.lcI18n = previousApi;
                 });
-                domTranslator.start();
                 browser.lcI18n = legacyApi;
             }
             context.provide('i18n', service);

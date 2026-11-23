@@ -337,7 +337,7 @@ const ThreeDModelResourceManagement = observer(({services}: {services: Workbench
 
                 <div className={styles.cardInfo}>
                     <div className={styles.fileInfo}>
-                        <h2 title={getDisplayName(item)} data-datavisool-i18n-skip={item.name?.trim() ? "true" : undefined}>{getDisplayName(item)}</h2>
+                        <h2 title={getDisplayName(item)}>{getDisplayName(item)}</h2>
                         <p>
                             <span>{formatFileSize(item.size)}</span>
                             <span className={styles.dot} />

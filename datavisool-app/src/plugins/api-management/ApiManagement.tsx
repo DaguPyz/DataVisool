@@ -201,7 +201,7 @@ const ApiManagement = observer(({services}: {services: WorkbenchPageServices}) =
                                         <div className={styles.cardTop}>
                                             <img className={styles.cardIcon} src={icon} alt="" />
                                             <div className={styles.cardTitleBlock}>
-                                                <h2 title={getDisplayName(record)} data-datavisool-i18n-skip={record.name?.trim() ? "true" : undefined}>{getDisplayName(record)}</h2>
+                                                <h2 title={getDisplayName(record)}>{getDisplayName(record)}</h2>
                                                 <span className={styles.methodTag} data-method={method}>{method}</span>
                                             </div>
                                             <span className={styles.publishStatus}>

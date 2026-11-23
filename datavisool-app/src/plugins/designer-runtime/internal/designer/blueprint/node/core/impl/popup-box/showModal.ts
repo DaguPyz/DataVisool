@@ -57,7 +57,6 @@ export const showModal = (options: ModalRenderOptions, designerManager: Designer
     void import('./ModalRenderUtil.tsx').then(({ModalWrapper}) => {
         if (!isActive()) return;
         const container = document.createElement('div');
-        container.setAttribute('data-datavisool-i18n-skip', 'true');
         const root = createRoot(container);
         let destroyed = false;
         let unregister: () => void = () => {};

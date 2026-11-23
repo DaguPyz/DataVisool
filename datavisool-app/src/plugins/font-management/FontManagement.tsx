@@ -381,7 +381,7 @@ const FontManagement = observer(({services}: {services: WorkbenchPageServices}) 
                     <ul className={styles.uploadFileList}>
                         {fileList.map((file) => (
                             <li key={file.uid}>
-                                <span title={file.name} data-datavisool-i18n-skip="true">{file.name}</span>
+                                <span title={file.name}>{file.name}</span>
                                 <button
                                     type="button"
                                     disabled={uploading}

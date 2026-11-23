@@ -196,13 +196,13 @@ export const ModalWrapper: React.FC<ModalWrapperProps> = ({options, designerMana
         className="popup-box-dialog"
         bodyClassName="popup-box-dialog-body"
     >
-        <div data-datavisool-i18n-skip="true" style={{background, borderRadius: 4, overflow: "hidden"}}>
+        <div style={{background, borderRadius: 4, overflow: "hidden"}}>
             {title ? (
                 <div style={{padding: 15, color: titleColor, background}}>
-                    <span data-datavisool-i18n-skip="true">{title}</span>
+                    <span>{title}</span>
                 </div>
             ) : null}
-            <div ref={modalRef} data-datavisool-i18n-skip="true" style={{width, height, position: "relative", background}}>
+            <div ref={modalRef} style={{width, height, position: "relative", background}}>
                 {Components}
             </div>
         </div>

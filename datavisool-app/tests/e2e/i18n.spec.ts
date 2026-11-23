@@ -16,7 +16,7 @@ test.beforeEach(async ({page}) => {
     }));
 });
 
-test('设置切换语言后，导航、设计器独立组件与旧 DOM 同步更新', async ({page}) => {
+test('切换语言更新已接入的界面，直接写入页面的中文不被改写', async ({page}) => {
     await page.goto('/home/setting');
     const settingsMenu = page.locator('[class*="navCard"]');
     await settingsMenu.getByText('通用', {exact: true}).click();
@@ -28,7 +28,6 @@ test('设置切换语言后，导航、设计器独立组件与旧 DOM 同步更
 
         const root = document.createElement('div');
         root.id = 'i18n-independent-root';
-        root.setAttribute('data-datavisool-i18n-skip', 'true');
         document.body.append(root);
         const Consumer = () => {
             const {locale, translate} = componentUI.useDataVisoolUI();
@@ -36,21 +35,16 @@ test('设置切换语言后，导航、设计器独立组件与旧 DOM 同步更
         };
         await componentSdk.ComponentUtil.createAndRender(root, Consumer);
 
-        const legacy = document.createElement('button');
-        legacy.id = 'i18n-legacy-dom';
-        legacy.textContent = '选择工具';
-        legacy.title = '保存';
-        legacy.setAttribute('aria-label', '选择工具');
-        document.body.append(legacy);
-        const project = document.createElement('span');
-        project.id = 'i18n-project-name';
-        project.setAttribute('data-datavisool-i18n-skip', 'true');
-        project.textContent = '保存';
-        document.body.append(project);
+        const rawButton = document.createElement('button');
+        rawButton.id = 'i18n-raw-button';
+        rawButton.textContent = '选择工具';
+        rawButton.title = '保存';
+        rawButton.setAttribute('aria-label', '选择工具');
+        document.body.append(rawButton);
     });
 
     const root = page.locator('#i18n-independent-root');
-    const legacy = page.locator('#i18n-legacy-dom');
+    const rawButton = page.locator('#i18n-raw-button');
     const select = page.locator('[class*="contentCard"]').getByRole('combobox');
     await expect(root).toHaveText('zh-CN: 保存');
 
@@ -60,16 +54,22 @@ test('设置切换语言后，导航、设计器独立组件与旧 DOM 同步更
     await expect(page.locator('.home-primary-menu').getByRole('menuitem', {name: 'Console', exact: true})).toBeVisible();
     await expect(page.locator('html')).toHaveAttribute('lang', 'en-US');
     await expect(root).toHaveText('en-US: Save');
-    await expect(legacy).toHaveText('Select tool');
-    await expect(legacy).toHaveAttribute('title', 'Save');
-    await expect(legacy).toHaveAttribute('aria-label', 'Select tool');
-    await expect(page.locator('#i18n-project-name')).toHaveText('保存');
+    await page.evaluate(async () => {
+        const field = document.createElement('input');
+        field.id = 'i18n-raw-input';
+        field.placeholder = '选择工具';
+        document.body.append(field);
+        await new Promise<void>(resolve => setTimeout(resolve, 0));
+    });
+    await expect(rawButton).toHaveText('选择工具');
+    await expect(rawButton).toHaveAttribute('title', '保存');
+    await expect(rawButton).toHaveAttribute('aria-label', '选择工具');
+    await expect(page.locator('#i18n-raw-input')).toHaveAttribute('placeholder', '选择工具');
 
     await select.click();
     await page.getByRole('option', {name: 'Simplified Chinese', exact: true}).click();
     await expect(root).toHaveText('zh-CN: 保存');
-    await expect(legacy).toHaveText('选择工具');
-    await expect(legacy).toHaveAttribute('title', '保存');
+    await expect(page.locator('html')).toHaveAttribute('lang', 'zh-CN');
 
     await select.click();
     await page.getByRole('option', {name: 'English', exact: true}).click();
@@ -80,8 +80,9 @@ test('设置切换语言后，导航、设计器独立组件与旧 DOM 同步更
     await expect(page.locator('html')).toHaveAttribute('lang', 'en-US');
 });
 
-test('停用应用后撤销国际化和 DOM 观察器，保留语言偏好', async ({page}) => {
+test('停用应用恢复页面语言标记并保留语言偏好', async ({page}) => {
     await page.goto('/home/setting');
+    await expect(page.locator('html')).toHaveAttribute('lang', 'zh-CN');
     const state = await page.evaluate(async () => {
         const appModule = '/src/bootstrap/startApplication.ts';
         const {startApplication} = await import(/* @vite-ignore */ appModule);
@@ -90,24 +91,16 @@ test('停用应用后撤销国际化和 DOM 观察器，保留语言偏好', asy
         runtime.get('i18n').setLocale('en-US');
         await runtime.stop();
 
-        const element = document.createElement('div');
-        element.textContent = '选择工具';
-        element.title = '保存';
-        document.body.append(element);
-        legacyApi.translateDom();
         legacyApi.setLocale('zh-CN');
-        await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
         return {
-            text: element.textContent,
-            title: element.title,
+            lang: document.documentElement.lang,
             legacyApiRemoved: window.lcI18n === undefined,
             storedLocale: localStorage.getItem('datavisool-i18n-locale'),
         };
     });
 
     expect(state).toEqual({
-        text: '选择工具',
-        title: '保存',
+        lang: 'en',
         legacyApiRemoved: true,
         storedLocale: 'en-US',
     });

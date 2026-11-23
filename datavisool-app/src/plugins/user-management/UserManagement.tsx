@@ -204,14 +204,14 @@ const UserManagement = observer(({services}: {services: WorkbenchPageServices}) 
                                 <div className={styles.userCell}>
                                     <span className={styles.avatar}>{getInitials(record)}</span>
                                     <span className={styles.userMeta}>
-                                        <strong title={getDisplayName(record)} data-datavisool-i18n-skip={(record.name?.trim() || record.username?.trim()) ? "true" : undefined}>{getDisplayName(record)}</strong>
+                                        <strong title={getDisplayName(record)}>{getDisplayName(record)}</strong>
                                         <small>ID {record.id || "-"}</small>
                                     </span>
                                 </div>
-                                <div className={styles.textCell} title={record.username} data-datavisool-i18n-skip="true">{formatContact(record.username)}</div>
+                                <div className={styles.textCell} title={record.username}>{formatContact(record.username)}</div>
                                 <div className={styles.contactCell} title={record.phone}>
                                     <Iphone size={16}/>
-                                    <span data-datavisool-i18n-skip="true">{formatContact(record.phone)}</span>
+                                    <span>{formatContact(record.phone)}</span>
                                 </div>
                                 <div className={styles.contactCell} title={record.email}>
                                     <Mail size={16}/>

@@ -181,8 +181,8 @@ const ReleaseManagement = observer(({services}: {services: WorkbenchPageServices
                                     <div className={styles.projectCell}>
                                         <img className={styles.projectThumb} src={thumb} alt=""/>
                                         <div className={styles.projectMeta}>
-                                            <div className={styles.projectName} title={record.name} data-datavisool-i18n-skip={record.name?.trim() ? "true" : undefined}>{record.name || tx("未命名项目")}</div>
-                                            <div className={styles.projectDesc} title={getDescription(record)} data-datavisool-i18n-skip={(record.description?.trim() || record.des?.trim()) ? "true" : undefined}>{getDescription(record)}</div>
+                                            <div className={styles.projectName} title={record.name}>{record.name || tx("未命名项目")}</div>
+                                            <div className={styles.projectDesc} title={getDescription(record)}>{getDescription(record)}</div>
                                         </div>
                                     </div>
                                     <div className={styles.timeText}>{record.updateTime || "--"}</div>

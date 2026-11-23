@@ -96,7 +96,6 @@ describe('ComponentUtil shared SDK adapter', () => {
     });
 
     it('provides and updates the shared UI locale inside a separate component root', async () => {
-        container.setAttribute('data-datavisool-i18n-skip', 'true');
         const storedLocale = localStorage.getItem(LOCALE_STORAGE_KEY);
         localStorage.setItem(LOCALE_STORAGE_KEY, 'zh-CN');
         const runtime = new Visloom();

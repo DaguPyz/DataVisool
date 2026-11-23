@@ -739,7 +739,7 @@ export default function ConsoleDashboard({i18n, subscribeLocale, post, createPro
                             >
                                 <span className={styles.updateItemIcon}>{renderActivityIcon(item.type)}</span>
                                 <span className={styles.updateItemMain}>
-                                    <strong className={styles.updateItemTitle} data-datavisool-i18n-skip="true">{item.name}</strong>
+                                    <strong className={styles.updateItemTitle}>{item.name}</strong>
                                     <span className={styles.updateItemDescription}>{item.description}</span>
                                 </span>
                                 <time className={styles.updateItemTime}>{item.time}</time>
@@ -783,8 +783,8 @@ export default function ConsoleDashboard({i18n, subscribeLocale, post, createPro
                                 </tr>
                             ) : recentReleases.map(({record, index, timestamp}) => (
                                 <tr key={`${record.id ?? record.name ?? "release"}-${index}`}>
-                                    <td className={styles.releaseProjectName} data-datavisool-i18n-skip={record.name?.trim() || record.componentName?.trim() ? "true" : undefined}>{getDisplayName(record, tx("未命名发布"))}</td>
-                                    <td className={styles.releaseDescription} title={getReleaseDescription(record, tx)} data-datavisool-i18n-skip={record.description?.trim() || record.des?.trim() ? "true" : undefined}>{getReleaseDescription(record, tx)}</td>
+                                    <td className={styles.releaseProjectName}>{getDisplayName(record, tx("未命名发布"))}</td>
+                                    <td className={styles.releaseDescription} title={getReleaseDescription(record, tx)}>{getReleaseDescription(record, tx)}</td>
                                     <td>{formatDateTime(timestamp)}</td>
                                     <td>{formatExpiration(record.expirationDate, tx)}</td>
                                     <td>

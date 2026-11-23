@@ -122,7 +122,7 @@ export default function ProjectItem(props: ProjectItemProps) {
             return getFallbackDescription();
         return (
             <>
-                <span data-datavisool-i18n-skip="true">{displayName}</span>
+                <span>{displayName}</span>
                 <span> {tx("项目数据可视化看板系统")}</span>
             </>
         );
@@ -172,12 +172,12 @@ export default function ProjectItem(props: ProjectItemProps) {
                                         onChange={(e) => setRenameValue(e.target.value)}
                                     />
                                 </div> :
-                                <div className="project-name-content" title={displayName} data-datavisool-i18n-skip="true">{displayName}</div>
+                                <div className="project-name-content" title={displayName}>{displayName}</div>
                             }
                         </div>
                         <div className="project-update-time">编辑于 {updatedAt || "暂无时间"}</div>
                     </div>
-                    <div className="project-description" title={description || (variant === "analytics" ? undefined : getFallbackDescription())} data-datavisool-i18n-skip={description?.trim() ? "true" : undefined}>
+                    <div className="project-description" title={description || (variant === "analytics" ? undefined : getFallbackDescription())}>
                         {description || renderFallbackDescription()}
                     </div>
                 </div>

@@ -131,7 +131,7 @@ export default function DocsPage({workbenchPath, location, router}: {
     const previous = collection[pageIndex - 1];
     const next = collection[pageIndex + 1];
 
-    return <div className="dv-docs" data-theme={theme} lang="zh-CN" data-datavisool-i18n-skip="true">
+    return <div className="dv-docs" data-theme={theme} lang="zh-CN">
         <a className="dv-docs-skip" href="#guide-content">跳到正文</a>
         <header className="dv-docs-header">
             <div className="dv-docs-header-inner">

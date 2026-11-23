@@ -69,7 +69,6 @@ const DesignerDragScaleContainer = observer((props: DesignerDragScaleContainerPr
         <div className={'designer-ds-container'} ref={containerRef} tabIndex={-1}>
             <div className={`designer-ds-content ${loopScene ? 'canvas-transparent' : ''}`}
                  id={'designer-ds-content'}
-                 data-datavisool-i18n-skip="true"
                  ref={contentRef}
                  onDoubleClick={onDoubleClick}
                  style={{

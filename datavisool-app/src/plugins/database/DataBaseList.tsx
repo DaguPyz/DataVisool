@@ -271,7 +271,7 @@ const DataBaseList = observer(({services}: {services: WorkbenchPageServices}) =>
                                     <div className={styles.cardMain}>
                                         <img className={styles.vendorLogo} src={meta.icon} alt="" />
                                         <div className={styles.cardText}>
-                                            <h2 title={item.name} data-datavisool-i18n-skip={item.name?.trim() ? "true" : undefined}>{item.name || tx("未命名数据源")}</h2>
+                                            <h2 title={item.name}>{item.name || tx("未命名数据源")}</h2>
                                             <p title={meta.description}>{meta.description}</p>
                                         </div>
                                     </div>

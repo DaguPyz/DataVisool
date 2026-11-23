@@ -36,7 +36,7 @@ const DesignerView = observer(({id, createSession}: {id: string; createSession: 
     if (!project?.loaded) return <Loading/>;
 
     const {width, height, adaptationType, filterStyle, content} = project.renderCanvas();
-    const canvasDom = <div className="datavisool-project-view" data-datavisool-i18n-skip="true" style={{width, height, ...filterStyle}}>
+    const canvasDom = <div className="datavisool-project-view" style={{width, height, ...filterStyle}}>
         {content}
     </div>;
 

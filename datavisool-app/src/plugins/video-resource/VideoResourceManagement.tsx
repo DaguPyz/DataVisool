@@ -371,7 +371,7 @@ const VideoResourceManagement = observer(({services}: {services: WorkbenchPageSe
                 <footer className={styles.cardFooter}>
                     <img className={styles.fileIcon} src={fileIcon} alt="" />
                     <div className={styles.fileInfo}>
-                        <h2 title={getDisplayName(item)} data-datavisool-i18n-skip={item.name?.trim() ? "true" : undefined}>{getDisplayName(item)}</h2>
+                        <h2 title={getDisplayName(item)}>{getDisplayName(item)}</h2>
                         <p>{formatFileSize(item.size)}</p>
                     </div>
                     <Dropdown menu={{items: menuItems}} trigger={["click"]} placement="bottomRight">

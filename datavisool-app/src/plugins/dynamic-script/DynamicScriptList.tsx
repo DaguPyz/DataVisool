@@ -142,8 +142,8 @@ const DynamicScriptList = observer(({projectId, title, variant, services}: Dynam
                 <div className={styles.cardHeader}>
                     {renderScriptIcon(record)}
                     <div className={styles.cardTitleBlock}>
-                        <h2 title={getScriptTitle(record)} data-datavisool-i18n-skip={record.name?.trim() ? "true" : undefined}>{getScriptTitle(record)}</h2>
-                        <p title={getScriptUrl(record)} data-datavisool-i18n-skip={record.url?.trim() ? "true" : undefined}>{getScriptUrl(record)}</p>
+                        <h2 title={getScriptTitle(record)}>{getScriptTitle(record)}</h2>
+                        <p title={getScriptUrl(record)}>{getScriptUrl(record)}</p>
                     </div>
                     <button
                         className={`${styles.selectBox} ${isSelected ? styles.selectBoxActive : ""}`}

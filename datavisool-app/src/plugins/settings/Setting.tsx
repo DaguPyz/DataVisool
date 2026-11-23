@@ -274,7 +274,7 @@ export default function Setting({i18n, subscribeLocale, session, requestOptions,
                                         <div className={styles.accountSub}>
                                             <span className={styles.accountStatusDot} aria-hidden={true}/>
                                             <span className={styles.accountStatusText}>{tx('已登录')}</span>
-                                            <span>{tx('用户名')}：<span data-datavisool-i18n-skip="true">{userInfo?.username || '-'}</span></span>
+                                            <span>{tx('用户名')}：<span>{userInfo?.username || '-'}</span></span>
                                         </div>
                                     </div>
                                 </div>
