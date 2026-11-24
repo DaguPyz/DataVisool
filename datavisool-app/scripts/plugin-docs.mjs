@@ -258,6 +258,7 @@ export function createPluginDocArticles(locale = 'zh-CN', program = compileSourc
         console: 'Shows project, resource, and release summaries on the workbench home page and provides an entry point for creating a project.',
         'project-creation': 'Opens the project creation dialog for workbench entry points, validates and submits the request, and returns the new project ID.',
         'project-list': 'Displays and manages the project list, including search, pagination, project maintenance, and entry points to the designer.',
+        'project-setting': 'Registers the workbench project settings page and uses the project ID from the URL to display the dynamic scripts tab.',
     };
 
     const details = [...pilot.values()].map(({id, version, factory, requires, provides}) => {

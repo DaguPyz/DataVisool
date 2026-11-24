@@ -24,6 +24,7 @@ import {createModelResourcePlugin} from '@/plugins/model-resource/modelResourceP
 import {createNavigationPlugin} from '@/plugins/navigation/navigationPlugin.tsx';
 import {createProjectCreationPlugin} from '@/plugins/project-creation/projectCreationPlugin.tsx';
 import {createProjectListPlugin} from '@/plugins/project-list/projectListPlugin.tsx';
+import {createProjectSettingPlugin} from '@/plugins/project-setting/projectSettingPlugin.tsx';
 import {createReleaseManagementPlugin} from '@/plugins/release-management/releaseManagementPlugin.tsx';
 import {createRemoteComponentPlugin} from '@/plugins/remote-component/remoteComponentPlugin.tsx';
 import {createRouterPlugin} from '@/plugins/router/routerPlugin.tsx';
@@ -87,6 +88,7 @@ export function createAppPlugins(layouts: LayoutPreferences = {}): readonly Plug
         createSettingsPlugin(),
         createHelpPlugin(),
         createDynamicScriptPlugin(),
+        createProjectSettingPlugin(),
         createDatabasePlugin(),
         createApiManagementPlugin(),
         createFontManagementPlugin(),

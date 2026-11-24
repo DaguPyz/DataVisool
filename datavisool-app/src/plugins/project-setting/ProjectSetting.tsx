@@ -4,7 +4,7 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
-import "@/pages/home/project-setting/ProjectSetting.less";
+import "./ProjectSetting.less";
 import {Tabs} from "@datavisool/ui";
 import type {TabsProps} from "@datavisool/ui";
 import {useLocation} from "react-router-dom";

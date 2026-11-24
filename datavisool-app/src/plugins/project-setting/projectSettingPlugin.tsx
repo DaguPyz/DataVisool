@@ -1,0 +1,28 @@
+/* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
+
+import {lazy} from 'react';
+import type {Plugin} from '@datavisool/sdk/plugin';
+import type {} from '@datavisool/sdk/plugin/contracts/dynamicScripts';
+import {registerWorkbenchPage} from '@/shared/workbench/registerWorkbenchPage.ts';
+
+const ProjectSetting = lazy(() => import('./ProjectSetting.tsx'));
+
+/**
+ * 注册工作台项目设置页，并按地址中的项目 ID 显示动态脚本管理页签。
+ * @pluginDocs
+ */
+export function createProjectSettingPlugin(): Plugin {
+    return {
+        id: 'project-setting',
+        version: '0.1.0',
+        requires: ['dynamicScripts', 'workbenchPages'],
+        provides: [],
+        activate(context) {
+            const {ScriptList} = context.dynamicScripts;
+            registerWorkbenchPage(context, {
+                key: 'projectSetting',
+                renderDetail: ({id}) => <ProjectSetting ScriptList={ScriptList} projectId={id}/>,
+            });
+        },
+    };
+}
