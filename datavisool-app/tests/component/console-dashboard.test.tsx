@@ -7,8 +7,7 @@ import ConsoleDashboard from "@/plugins/console/ConsoleDashboard.tsx";
 const mocks = vi.hoisted(() => ({
     post: vi.fn(),
     navigate: vi.fn(),
-    createProject: vi.fn(),
-    error: vi.fn(),
+    openProjectCreation: vi.fn(),
 }));
 
 const props: ComponentProps<typeof ConsoleDashboard> = {
@@ -21,7 +20,7 @@ const props: ComponentProps<typeof ConsoleDashboard> = {
     subscribeLocale: () => () => {},
     post: mocks.post,
     navigate: mocks.navigate,
-    createProject: mocks.createProject,
+    openProjectCreation: mocks.openProjectCreation,
     canOperate: () => true,
 };
 vi.mock("countup.js", () => ({
@@ -35,15 +34,6 @@ vi.mock("@datavisool/ui", () => ({
     Button: ({children, icon, onClick, className}: any) => (
         <button type="button" className={className} onClick={onClick}>{icon}{children}</button>
     ),
-    globalMessage: {messageApi: {error: mocks.error}},
-}));
-vi.mock("@/shared/project/NewProjectDialog.tsx", () => ({
-    default: ({visible, onOk, onCancel}: any) => visible ? (
-        <div role="dialog">
-            <button type="button" onClick={() => onOk({name: "新项目", des: "项目说明", width: 1280, height: 720})}>创建项目</button>
-            <button type="button" onClick={onCancel}>取消</button>
-        </div>
-    ) : null,
 }));
 
 function toArrayDate(date: Date) {
@@ -72,7 +62,7 @@ describe("ConsoleDashboard", () => {
         vi.clearAllMocks();
         const pages = createPages();
         mocks.post.mockImplementation(async (url: keyof typeof pages) => pages[url]);
-        mocks.createProject.mockResolvedValue("new-project-id");
+        mocks.openProjectCreation.mockResolvedValue("101");
     });
 
     test("aggregates service resources and shows the five latest updates from Web array dates", async () => {
@@ -138,18 +128,11 @@ describe("ConsoleDashboard", () => {
         expect(screen.getByLabelText("资源总量 44 项")).toBeInTheDocument();
     });
 
-    test("creates a project with the selected canvas dimensions and opens its designer", async () => {
+    test("opens the designer for the project returned by the creation service", async () => {
         const {container} = render(<ConsoleDashboard {...props}/>);
         await waitFor(() => expect(container.firstElementChild).toHaveAttribute("aria-busy", "false"));
         fireEvent.click(screen.getByRole("button", {name: "新建项目"}));
-        fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", {name: "创建项目"}));
-
-        await waitFor(() => expect(mocks.navigate).toHaveBeenCalledWith("/designer?id=new-project-id"));
-        expect(mocks.createProject).toHaveBeenCalledWith({
-            name: "新项目",
-            des: "项目说明",
-            dataJson: JSON.stringify({canvasManager: {width: 1280, height: 720}}),
-        });
-        expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+        await waitFor(() => expect(mocks.navigate).toHaveBeenCalledWith("/designer?id=101"));
+        expect(mocks.openProjectCreation).toHaveBeenCalledWith(expect.any(AbortSignal));
     });
 });

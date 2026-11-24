@@ -10,7 +10,7 @@ import {RoleType, type SessionService} from '@datavisool/sdk/plugin/contracts/se
 import type {WorkbenchAccountEntry} from '@datavisool/sdk/plugin/contracts/workbenchSidebar';
 import type {WorkbenchPagesService} from '@datavisool/sdk/plugin/contracts/workbenchPages';
 import {useScopedRequests, type ScopedRequest} from '@/util/useScopedRequests.ts';
-import './WorkbenchSidebar.less';
+import './WorkbenchAccount.less';
 
 interface WorkbenchAccountProps {
     readonly compact: boolean;

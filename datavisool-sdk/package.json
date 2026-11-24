@@ -91,6 +91,10 @@
       "types": "./dist/plugin/contracts/navigation.d.ts",
       "import": "./dist/plugin/contracts/navigation.js"
     },
+    "./plugin/contracts/projectCreation": {
+      "types": "./dist/plugin/contracts/projectCreation.d.ts",
+      "import": "./dist/plugin/contracts/projectCreation.js"
+    },
     "./plugin/contracts/router": {
       "types": "./dist/plugin/contracts/router.d.ts",
       "import": "./dist/plugin/contracts/router.js"

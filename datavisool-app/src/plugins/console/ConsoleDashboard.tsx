@@ -4,8 +4,6 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
-import {useGlobalMessage} from '@/shared/feedback/GlobalMessageContext.ts';
-import {LocalizedText} from "@/i18n/LocalizedText.tsx";
 import {CountUp} from "countup.js";
 import {type ReactNode, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore} from "react";
 import {
@@ -26,14 +24,13 @@ import {
     VideoOne
 } from "@icon-park/react";
 import {Button} from "@datavisool/ui";
-import type {IProjectInfoManager} from "@datavisool/sdk/types";
+import type {ProjectCreationService} from "@datavisool/sdk/plugin/contracts/projectCreation";
 import type {I18nBinding} from "@/i18n/i18nBinding.ts";
-import NewProjectDialog, {type INewProjectInfo} from "@/shared/project/NewProjectDialog.tsx";
 import styles from "./ConsoleDashboard.module.less";
 
 interface ConsoleDashboardProps extends I18nBinding {
     readonly post: <T>(path: string, data: unknown, signal: AbortSignal) => Promise<T>;
-    readonly createProject: (project: IProjectInfoManager) => Promise<string | null>;
+    readonly openProjectCreation: ProjectCreationService['open'];
     readonly canOperate: () => boolean;
     readonly navigate: (path: string) => Promise<void>;
 }
@@ -306,15 +303,12 @@ function getTrendSummary(points: TrendPoint[], tx: Translate): string {
         : tx("近 2 周无变动");
 }
 
-export default function ConsoleDashboard({i18n, subscribeLocale, post, createProject, canOperate, navigate}: ConsoleDashboardProps) {
-    const globalMessage = useGlobalMessage();
+export default function ConsoleDashboard({i18n, subscribeLocale, post, openProjectCreation, canOperate, navigate}: ConsoleDashboardProps) {
     const locale = useSyncExternalStore(subscribeLocale, i18n.getLocale);
     const tx = i18n.translate;
     const [dashboardData, setDashboardData] = useState<DashboardData>(createEmptyDashboardData);
-    const [projectDialogVisible, setProjectDialogVisible] = useState(false);
     const [isLoading, setIsLoading] = useState(true);
     const [hasLoadError, setHasLoadError] = useState(false);
-    const creatingProjectRef = useRef(false);
     const pageLifetime = useRef<AbortController>();
     const pendingRead = useRef<AbortController>();
 
@@ -587,33 +581,14 @@ export default function ConsoleDashboard({i18n, subscribeLocale, post, createPro
         return <Send theme="outline" size={18} fill="currentColor"/>;
     };
 
-    const handleCreateProject = useCallback(async (data: INewProjectInfo) => {
+    const handleCreateProject = async () => {
         const signal = pageLifetime.current?.signal;
-        if (!signal || signal.aborted || !canOperate() || creatingProjectRef.current) return;
-        creatingProjectRef.current = true;
-        try {
-            const id = await createProject({
-                name: data.name,
-                des: data.des,
-                dataJson: JSON.stringify({canvasManager: {width: data.width, height: data.height}})
-            });
-            if (signal.aborted) return;
-            if (!id || !String(id).trim()) {
-                globalMessage.error(<LocalizedText source="创建失败"/>);
-                return;
-            }
-            setProjectDialogVisible(false);
-            await loadDashboardData();
-            if (!signal.aborted) await navigate(`/designer?id=${id}`);
-        } catch (error) {
-            if (!signal.aborted) {
-                console.error("ConsoleDashboard.createProject failed", error);
-                globalMessage.error(<LocalizedText source="创建失败"/>);
-            }
-        } finally {
-            creatingProjectRef.current = false;
-        }
-    }, [canOperate, createProject, loadDashboardData, navigate, tx]);
+        if (!signal || !canOperate()) return;
+        const id = await openProjectCreation(signal);
+        if (!id || signal.aborted) return;
+        await loadDashboardData();
+        if (!signal.aborted) await navigate(`/designer?id=${id}`);
+    };
 
     return (
         <div className={styles.dashboard} aria-busy={isLoading}>
@@ -636,7 +611,7 @@ export default function ConsoleDashboard({i18n, subscribeLocale, post, createPro
                         className={styles.newProjectButton}
                         type="primary"
                         icon={<Plus theme="outline" size={18} fill="currentColor"/>}
-                        onClick={() => setProjectDialogVisible(true)}
+                        onClick={() => void handleCreateProject()}
                     >
                         {tx("新建项目")}
                     </Button>
@@ -807,11 +782,6 @@ export default function ConsoleDashboard({i18n, subscribeLocale, post, createPro
                 </div>
             </section>
 
-            <NewProjectDialog
-                visible={projectDialogVisible}
-                onOk={handleCreateProject}
-                onCancel={() => setProjectDialogVisible(false)}
-            />
         </div>
     );
 }

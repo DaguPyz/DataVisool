@@ -146,7 +146,8 @@ test('插件专题通过目录和搜索展示生成的能力、路由和规则',
     await chapters.getByRole('link', {name: '插件开发', exact: true}).click();
     await expect(page).toHaveURL(topic);
     await expect(article.getByRole('columnheader', {name: '版本', exact: true})).toBeVisible();
-    await expect(article.getByRole('row', {name: /workbench-sidebar.*layout.*workbenchSidebar/})).toBeVisible();
+    await expect(article.getByRole('row', {name: /workbench-logo.*layout/})).toBeVisible();
+    await expect(article.getByRole('row', {name: /workbench-account.*layout.*workbenchSidebar/})).toBeVisible();
     const versions = await page.evaluate(async () => {
         const runtimePath = '/src/bootstrap/startApplication.ts';
         const pluginsPath = '/src/bootstrap/appPlugins.ts';

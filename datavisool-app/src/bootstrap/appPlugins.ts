@@ -22,6 +22,7 @@ import {createLegacyRoutesPlugin} from '@/plugins/legacy-routes/legacyRoutesPlug
 import {createLoginPlugin} from '@/plugins/login/loginPlugin.tsx';
 import {createModelResourcePlugin} from '@/plugins/model-resource/modelResourcePlugin.tsx';
 import {createNavigationPlugin} from '@/plugins/navigation/navigationPlugin.tsx';
+import {createProjectCreationPlugin} from '@/plugins/project-creation/projectCreationPlugin.tsx';
 import {createProjectListPlugin} from '@/plugins/project-list/projectListPlugin.tsx';
 import {createReleaseManagementPlugin} from '@/plugins/release-management/releaseManagementPlugin.tsx';
 import {createRemoteComponentPlugin} from '@/plugins/remote-component/remoteComponentPlugin.tsx';
@@ -32,8 +33,9 @@ import {createUiPlugin} from '@/plugins/ui/uiPlugin.tsx';
 import {createUserManagementPlugin} from '@/plugins/user-management/userManagementPlugin.tsx';
 import {createVideoResourcePlugin} from '@/plugins/video-resource/videoResourcePlugin.tsx';
 import {createWebUpdatePlugin} from '@/plugins/web-update/webUpdatePlugin.tsx';
+import {createWorkbenchAccountPlugin} from '@/plugins/workbench-account/workbenchAccountPlugin.tsx';
+import {createWorkbenchLogoPlugin} from '@/plugins/workbench-logo/workbenchLogoPlugin.tsx';
 import {createWorkbenchRoutePlugin} from '@/plugins/workbench-route/workbenchRoutePlugin.tsx';
-import {createWorkbenchSidebarPlugin} from '@/plugins/workbench-sidebar/workbenchSidebarPlugin.tsx';
 import {createEditorComponentLibraryPlugin} from '@/plugins/editor-component-library/editorComponentLibraryPlugin.tsx';
 import {createEditorResourceLibraryPlugin} from '@/plugins/editor-resource-library/editorResourceLibraryPlugin.tsx';
 import {createEditorLayersPlugin} from '@/plugins/editor-layers/editorLayersPlugin.tsx';
@@ -76,8 +78,10 @@ export function createAppPlugins(layouts: LayoutPreferences = {}): readonly Plug
         createHomeLayoutPlugin(),
         createNavigationPlugin(),
         createWorkbenchRoutePlugin({homePage, loginPath}),
-        createWorkbenchSidebarPlugin({loginPath}),
+        createWorkbenchLogoPlugin(),
+        createWorkbenchAccountPlugin({loginPath}),
         createWebUpdatePlugin({loginPath}),
+        createProjectCreationPlugin(),
         createConsolePlugin(),
         createProjectListPlugin(),
         createSettingsPlugin(),

@@ -11,8 +11,8 @@ import {createLayoutDispatcherPlugin} from "@/plugins/layout-dispatcher/layoutDi
 import {createNavigationPlugin} from "@/plugins/navigation/navigationPlugin.tsx";
 import {createSettingsPlugin} from "@/plugins/settings/settingsPlugin.tsx";
 import {createUserManagementPlugin} from "@/plugins/user-management/userManagementPlugin.tsx";
+import {createWorkbenchAccountPlugin} from "@/plugins/workbench-account/workbenchAccountPlugin.tsx";
 import {createWorkbenchRoutePlugin} from "@/plugins/workbench-route/workbenchRoutePlugin.tsx";
-import {createWorkbenchSidebarPlugin} from "@/plugins/workbench-sidebar/workbenchSidebarPlugin.tsx";
 import {workbenchLayoutInterfaceVersion} from "@datavisool/sdk/plugin/contracts/workbenchLayout";
 import type {Plugin} from "@datavisool/sdk/plugin";
 import {Visloom} from "@/visloom/index.ts";
@@ -64,7 +64,7 @@ async function renderMenus(role: RoleType) {
     }}});
     await runtime.start([services, createI18nPlugin(), dispatcher, createHomeLayoutPlugin(),
         createWorkbenchRoutePlugin({homePage: 'aiModel', loginPath: '/login'}),
-        createNavigationPlugin(), createWorkbenchSidebarPlugin({loginPath: '/login'}),
+        createNavigationPlugin(), createWorkbenchAccountPlugin({loginPath: '/login'}),
         createAiModelManagementPlugin(), createUserManagementPlugin(), createSettingsPlugin()]);
     runtimes.push(runtime);
     await runtime.get('layout').prepareStartup();

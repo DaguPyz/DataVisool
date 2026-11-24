@@ -5,16 +5,16 @@ import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import type {BrandLogo} from '@datavisool/sdk/plugin/contracts/brand';
 import defaultLogo from '@/images/datavisool-logo.webp';
 import defaultMainLogo from './assets/default-main-logo.png';
-import './WorkbenchSidebar.less';
+import './WorkbenchLogo.less';
 
 export type LogoRevisions = Readonly<Partial<Record<BrandLogo, number>>>;
 
-interface WorkbenchBrandProps {
+interface WorkbenchLogoProps {
     readonly compact: boolean;
     readonly logoRevisions: LogoRevisions;
 }
 
-export default function WorkbenchBrand({compact, logoRevisions}: WorkbenchBrandProps) {
+export default function WorkbenchLogo({compact, logoRevisions}: WorkbenchLogoProps) {
     const tx = useDataVisoolUITranslate();
     const [failedMainLogo, setFailedMainLogo] = useState<string>();
     const [failedIconLogo, setFailedIconLogo] = useState<string>();

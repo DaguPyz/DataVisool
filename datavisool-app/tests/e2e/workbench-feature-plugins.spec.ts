@@ -55,6 +55,18 @@ test('设置保留旧地址、账号信息和帮助文档入口', async ({page})
     await expect(page.getByRole('link', {name: /使用文档/})).toHaveAttribute('href', process.env.VITE_USER_GUIDE_URL?.trim() || '/docs');
 });
 
+test('设置页校验空显示名称并支持取消编辑', async ({page}) => {
+    await page.goto('/home/setting');
+    await page.getByRole('button', {name: '编辑显示名称', exact: true}).click();
+
+    const input = page.getByPlaceholder('请输入显示名称');
+    await input.fill('');
+    await page.getByRole('button', {name: '保存', exact: true}).click();
+    await expect(page.getByRole('alert').filter({hasText: '请输入显示名称'})).toBeVisible();
+    await page.getByRole('button', {name: '取消', exact: true}).click();
+    await expect(input).toHaveCount(0);
+});
+
 test('项目脚本和全局脚本的查询范围相互独立', async ({page}) => {
     const endpoint = '/api/dynamicScript/pageList';
     await page.goto('/home/dynamicScript');

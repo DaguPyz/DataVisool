@@ -8,8 +8,8 @@ import {useGlobalMessage} from '@/shared/feedback/GlobalMessageContext.ts';
 import {LocalizedText} from "@/i18n/LocalizedText.tsx";
 import React, {memo, useCallback, useEffect, useRef, useSyncExternalStore} from 'react';
 import {Button, Input, Pagination} from "@datavisool/ui";
+import type {ProjectCreationService} from "@datavisool/sdk/plugin/contracts/projectCreation";
 import type {RouterService} from "@datavisool/sdk/plugin/contracts/router";
-import {NewProjectDialog, type INewProjectInfo} from "@/shared/project/NewProjectDialog.tsx";
 import type {I18nBinding} from "@/i18n/i18nBinding.ts";
 import type {AuthRequestInit} from "@/util/AuthFetchUtil.ts";
 import {Plus, Search} from "@icon-park/react";
@@ -25,6 +25,7 @@ import "./ProjectList.less";
 
 interface ProjectListProps extends I18nBinding {
     readonly canOperate: () => boolean;
+    readonly openProjectCreation: ProjectCreationService['open'];
     readonly navigate: RouterService['navigate'];
     readonly requestOptions: (signal?: AbortSignal) => AuthRequestInit;
     readonly trackWrite: <T>(request: Promise<T>) => Promise<T>;
@@ -33,13 +34,6 @@ interface ProjectListProps extends I18nBinding {
 type ProjectCardVariant = "analytics" | "mimo" | "map";
 
 const PROJECT_PAGE_SIZE = 6;
-const MAX_PROJECT_ID = "9223372036854775807";
-
-const isProjectId = (id: unknown): id is string => {
-    if (typeof id !== "string" || !/^[1-9]\d*$/.test(id)) return false;
-    return id.length < MAX_PROJECT_ID.length
-        || (id.length === MAX_PROJECT_ID.length && id <= MAX_PROJECT_ID);
-};
 
 const projectCardVariants: ProjectCardVariant[] = ["analytics", "mimo", "map"];
 const projectCoverAssets = [projectCoverDashboard];
@@ -60,18 +54,17 @@ const formatProjectDate = (value?: unknown) => {
     return `${year}/${month}/${day}`;
 }
 
-const ProjectList = memo(({i18n, subscribeLocale, canOperate, navigate, requestOptions, trackWrite}: ProjectListProps) => {
+const ProjectList = memo(({i18n, subscribeLocale, canOperate, openProjectCreation, navigate, requestOptions, trackWrite}: ProjectListProps) => {
     const globalMessage = useGlobalMessage();
     useSyncExternalStore(subscribeLocale, i18n.getLocale);
     const tx = i18n.translate;
-    const [addDialog, setAddDialog] = React.useState(false);
     const [delDialog, setDelDialog] = React.useState(false);
     const [cloneDialog, setCloneDialog] = React.useState(false);
     const [searchValue, setSearchValue] = React.useState("");
     const delIdRef = useRef<string>("");
     const cloneIdRef = useRef<string>("");
     const latestQuery = useRef({current: 1, size: PROJECT_PAGE_SIZE, searchValue: ""});
-    const mounted = useRef(false);
+    const pageLifetime = useRef<AbortController>();
     const pendingRead = useRef<AbortController>();
     const [pageData, setPageData] = React.useState<IPage<IProjectInfoManager>>({
         records: [],
@@ -81,7 +74,7 @@ const ProjectList = memo(({i18n, subscribeLocale, canOperate, navigate, requestO
     });
 
     const getProjectPageList = useCallback(async (params = latestQuery.current) => {
-        if (!mounted.current || !canOperate()) return;
+        if (!pageLifetime.current || !canOperate()) return;
         pendingRead.current?.abort();
         const request = new AbortController();
         pendingRead.current = request;
@@ -105,26 +98,12 @@ const ProjectList = memo(({i18n, subscribeLocale, canOperate, navigate, requestO
     }, [canOperate, requestOptions]);
 
 
-    const toggleNewProVisible = () => {
-        if (canOperate()) setAddDialog(!addDialog);
+    const handleCreateProject = async () => {
+        const signal = pageLifetime.current?.signal;
+        if (!signal || !canOperate()) return;
+        const id = await openProjectCreation(signal);
+        if (id && !signal.aborted) await navigate(`/designer?id=${id}`);
     };
-
-    const onOk = async ({name, des, width, height}: INewProjectInfo) => {
-        if (!canOperate()) return;
-        const id = await trackWrite(baseApi.createProject({
-            name, des,
-            dataJson: JSON.stringify({canvasManager: {width, height}}),
-        }, requestOptions()));
-        if (!mounted.current) return;
-        if (!isProjectId(id)) {
-            globalMessage.error(<LocalizedText source='创建失败'/>);
-            return;
-        }
-        setAddDialog(false);
-        await navigate(`/designer?id=${id}`);
-    }
-
-    const onCancel = () => setAddDialog(false);
 
     const operateHandler = (id: string, type: string) => {
         if (!canOperate()) return;
@@ -158,7 +137,7 @@ const ProjectList = memo(({i18n, subscribeLocale, canOperate, navigate, requestO
         if (!canOperate()) return;
         try {
             const id = await trackWrite(baseApi.copyProject(cloneIdRef.current, requestOptions()));
-            if (!mounted.current) return;
+            if (!pageLifetime.current) return;
             if (!id) {
                 globalMessage.error(<LocalizedText source='克隆失败'/>);
                 return;
@@ -167,7 +146,7 @@ const ProjectList = memo(({i18n, subscribeLocale, canOperate, navigate, requestO
             void getProjectPageList();
             globalMessage.success(<LocalizedText source='克隆成功'/>);
         } catch {
-            if (mounted.current) globalMessage.error(<LocalizedText source='克隆失败'/>);
+            if (pageLifetime.current) globalMessage.error(<LocalizedText source='克隆失败'/>);
         }
     };
 
@@ -177,7 +156,7 @@ const ProjectList = memo(({i18n, subscribeLocale, canOperate, navigate, requestO
         if (!canOperate()) return;
         try {
             const deleted = await trackWrite(baseApi.deleteProject(delIdRef.current, requestOptions()));
-            if (!mounted.current) return;
+            if (!pageLifetime.current) return;
             if (!deleted) {
                 globalMessage.error(<LocalizedText source='删除失败'/>);
                 return;
@@ -185,7 +164,7 @@ const ProjectList = memo(({i18n, subscribeLocale, canOperate, navigate, requestO
             setDelDialog(false);
             await getProjectPageList();
         } catch {
-            if (mounted.current) globalMessage.error(<LocalizedText source='删除失败'/>);
+            if (pageLifetime.current) globalMessage.error(<LocalizedText source='删除失败'/>);
         }
     }
 
@@ -198,10 +177,12 @@ const ProjectList = memo(({i18n, subscribeLocale, canOperate, navigate, requestO
     }
 
     useEffect(() => {
-        mounted.current = true;
+        const lifetime = new AbortController();
+        pageLifetime.current = lifetime;
         void getProjectPageList();
         return () => {
-            mounted.current = false;
+            pageLifetime.current = undefined;
+            lifetime.abort();
             pendingRead.current?.abort();
         };
     }, [getProjectPageList]);
@@ -227,7 +208,7 @@ const ProjectList = memo(({i18n, subscribeLocale, canOperate, navigate, requestO
                     <Button type={"primary"}
                             icon={<Plus theme="outline" size={20}/>}
                             className="project-list-create-btn"
-                    onClick={toggleNewProVisible}>{tx("新建项目")}</Button>
+                    onClick={() => void handleCreateProject()}>{tx("新建项目")}</Button>
                 </div>
             </div>
             <div className="project-list-content">
@@ -261,7 +242,6 @@ const ProjectList = memo(({i18n, subscribeLocale, canOperate, navigate, requestO
                     </div>
                 )}
             </div>
-            <NewProjectDialog onOk={onOk} onCancel={onCancel} visible={addDialog}/>
             <DelProjectDialog visible={delDialog} onOk={confirmDel} onCancel={cancelDel} translate={tx}/>
             <CloneProjectDialog onOk={confirmClone} onCancel={cancelClone}
                                 visible={cloneDialog} translate={tx}/>

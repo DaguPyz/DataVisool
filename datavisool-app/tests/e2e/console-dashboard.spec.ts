@@ -282,7 +282,7 @@ test('新建项目可取消，填写后提交画布尺寸并打开设计器', as
     await prepareDashboard(page, {handler: async (route, path) => {
         if (path !== '/api/project/create') return false;
         submitted = route.request().postDataJSON();
-        await route.fulfill({json: {code: 200, msg: '成功', data: 'new-project-id'}});
+        await route.fulfill({json: {code: 200, msg: '成功', data: '101'}});
         return true;
     }});
     await loaded(page);
@@ -298,7 +298,7 @@ test('新建项目可取消，填写后提交画布尺寸并打开设计器', as
     await dimensions.nth(0).fill('1280');
     await dimensions.nth(1).fill('720');
     await dialog.getByRole('button', {name: '创建项目'}).click();
-    await expect(page).toHaveURL(/\/designer\?id=new-project-id$/);
+    await expect(page).toHaveURL('/designer?id=101');
     expect(submitted).toEqual({name: '浏览器测试项目', des: '项目测试说明', dataJson: JSON.stringify({canvasManager: {width: 1280, height: 720}})});
 });
 
@@ -324,7 +324,7 @@ test('新建项目防止重复提交，并支持键盘打开和取消', async ({
         if (path !== '/api/project/create') return false;
         createCount++;
         await pending;
-        await route.fulfill({json: {code: 200, msg: '成功', data: 'new-project-id'}});
+        await route.fulfill({json: {code: 200, msg: '成功', data: '101'}});
         return true;
     }});
     await loaded(page);
@@ -343,7 +343,7 @@ test('新建项目防止重复提交，并支持键盘打开和取消', async ({
     } finally {
         release();
     }
-    await expect(page).toHaveURL(/\/designer\?id=new-project-id$/);
+    await expect(page).toHaveURL('/designer?id=101');
     expect(createCount).toBe(1);
 });
 
@@ -354,7 +354,7 @@ test('离开控制台后，已提交的新建项目完成时不把用户拉回�
     await prepareDashboard(page, {handler: async (route, path) => {
         if (path !== createEndpoint) return false;
         await pending;
-        await route.fulfill({json: {code: 200, msg: '成功', data: 'new-project-id'}});
+        await route.fulfill({json: {code: 200, msg: '成功', data: '101'}});
         return true;
     }});
     await loaded(page);
@@ -370,6 +370,7 @@ test('离开控制台后，已提交的新建项目完成时不把用户拉回�
             await (await startApplication()).get('router').navigate('/home/server');
         });
         await expect(dashboard(page)).toHaveCount(0);
+        await expect(page.locator('.new-project-dialog')).toBeHidden();
     } finally {
         release();
     }

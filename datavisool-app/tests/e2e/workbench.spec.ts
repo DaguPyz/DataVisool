@@ -156,6 +156,24 @@ test('旧账号设置地址和账号菜单都打开设置页', async ({page}) =>
     await expect(page).toHaveURL('/home/setting');
 });
 
+test('单独停用 Logo 插件后仍可通过账号菜单打开设置', async ({page}) => {
+    await prepareWorkbench(page);
+    await page.goto('/home/console');
+    const logo = page.locator('.home-left').getByRole('img', {name: '品牌主图'});
+    await expect(logo).toBeVisible();
+
+    await page.evaluate(async () => {
+        const appModule = '/src/bootstrap/startApplication.ts';
+        const {startApplication} = await import(/* @vite-ignore */ appModule);
+        await (await startApplication()).stopPlugin('workbench-logo');
+    });
+
+    await expect(logo).toHaveCount(0);
+    await page.getByRole('button', {name: '账号菜单'}).click();
+    await page.getByText('账号设置', {exact: true}).click();
+    await expect(page).toHaveURL('/home/setting');
+});
+
 test('未登记的工作台页面键和多余的详情参数显示 404', async ({page}) => {
     await prepareWorkbench(page);
     for (const path of ['/home/unknown-page', '/home/setting/unused']) {
