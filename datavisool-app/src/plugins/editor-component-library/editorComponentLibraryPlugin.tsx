@@ -20,6 +20,7 @@ const ComponentLibraryOpenButton = ({onClick}: {onClick: () => void}) => {
 export function createEditorComponentLibraryPlugin(): Plugin {
     return {
         id: 'editor-component-library',
+        version: '0.1.0',
         requires: ['designerCatalog', 'editorCanvas', 'editorShell'],
         provides: [],
         activate(context) {

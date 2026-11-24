@@ -28,6 +28,7 @@ declare global {
 export function createI18nPlugin(): Plugin {
     return {
         id: 'i18n',
+        version: '0.1.0',
         requires: [],
         provides: ['i18n'],
         activate(context) {

@@ -15,6 +15,7 @@ import type {EditorBlueprintSession} from './session/EditorBlueprintSession.ts';
 export function createEditorBlueprintPlugin(): Plugin {
     return {
         id: 'editor-blueprint',
+        version: '0.1.0',
         requires: ['designerRuntime', 'editorCanvas', 'editorShell', 'editorCommands'],
         provides: [],
         activate(context) {

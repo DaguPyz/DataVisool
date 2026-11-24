@@ -18,6 +18,7 @@ import {createLayerConsumer} from './LayerConsumer.ts';
 export function createEditorLayersPlugin(): Plugin {
     return {
         id: 'editor-layers',
+        version: '0.1.0',
         requires: ['editorCanvas', 'designerCatalog', 'editorShell', 'editorCommands'],
         provides: [],
         activate(context) {

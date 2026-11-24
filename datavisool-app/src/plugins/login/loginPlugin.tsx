@@ -24,6 +24,7 @@ export function createLoginPlugin({successPath}: LoginPluginOptions): Plugin {
 
     return {
         id: 'login',
+        version: '0.1.0',
         requires: ['router', 'session'],
         provides: [],
         activate(context) {

@@ -28,6 +28,7 @@ const sameWorkspace = (left: DesignerWorkspaceIdentity | undefined, right: Desig
 export function createEditorAiPlugin(): Plugin {
     return {
         id: 'editor-ai',
+        version: '0.1.0',
         requires: ['designerRuntime', 'editorCanvas', 'designerCatalog', 'editorShell', 'editorCommands'],
         provides: [],
         activate(context) {

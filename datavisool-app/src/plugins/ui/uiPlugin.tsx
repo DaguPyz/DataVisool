@@ -15,6 +15,7 @@ interface UiPluginOptions {
 export function createUiPlugin({RootProviders, homePath}: UiPluginOptions): Plugin {
     return {
         id: 'ui',
+        version: '0.1.0',
         requires: ['errorUi', 'i18n', 'router'],
         provides: ['ui'],
         activate(context) {

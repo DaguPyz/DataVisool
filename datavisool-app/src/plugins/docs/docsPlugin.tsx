@@ -15,6 +15,7 @@ export function createDocsPlugin({workbenchPath}: DocsPluginOptions = {}): Plugi
 
     return {
         id: 'docs',
+        version: '0.1.0',
         requires: ['i18n', 'router'],
         provides: [],
         activate(context) {

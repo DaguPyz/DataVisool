@@ -61,6 +61,7 @@ function createAbortError(): Error {
 export function createDesignerRuntimePlugin(): Plugin {
     return {
         id: 'designer-runtime',
+        version: '0.1.0',
         requires: [],
         provides: ['designerRuntime', 'designerCatalog'],
         async activate(context) {

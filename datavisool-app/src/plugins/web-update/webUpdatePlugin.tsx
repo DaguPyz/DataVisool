@@ -25,6 +25,7 @@ export function createWebUpdatePlugin({loginPath}: WebUpdateOptions): Plugin {
     const WebUpdateNotice = lazy(() => import('./WebUpdateNotice.tsx'));
     return {
         id: 'web-update',
+        version: '0.1.0',
         requires: ['router', 'session', 'ui', 'workbenchPages'],
         provides: [],
         activate(context) {

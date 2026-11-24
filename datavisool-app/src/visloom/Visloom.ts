@@ -102,6 +102,11 @@ export class Visloom {
         return this.providers.get(name);
     }
 
+    /** Read the startup version declaration of an active plugin. */
+    getPluginVersion(pluginId: string): string | undefined {
+        return this.active.get(pluginId)?.plan.version;
+    }
+
     /** Stop one plugin after checking that all its dependents have stopped. */
     stopPlugin(pluginId: string): Promise<void> {
         if (typeof pluginId !== 'string' || !pluginId.trim()) {

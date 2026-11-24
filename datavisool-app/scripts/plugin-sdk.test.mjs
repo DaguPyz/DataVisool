@@ -2,13 +2,14 @@
 
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
-import {copyFileSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync} from 'node:fs';
+import {copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {dirname, join} from 'node:path';
 import test from 'node:test';
 import {fileURLToPath, pathToFileURL} from 'node:url';
 import {PluginStopCancelledError} from '@datavisool/sdk/plugin';
 import {Visloom} from '../src/visloom/index.ts';
+import {createPluginDocArticles} from './plugin-docs.mjs';
 
 const tsc = fileURLToPath(import.meta.resolve('typescript/bin/tsc'));
 
@@ -57,6 +58,7 @@ import type {} from './report.js';
 export default function createProvider(): Plugin {
     return {
         id: 'example/report-provider',
+        version: '0.1.0',
         requires: [],
         provides: ['reports'],
         activate(ctx) {
@@ -78,6 +80,8 @@ export let formatted = '';
 export let activeContext: PluginContext;
 
 export function checkTypes(ctx: PluginContext) {
+    // @ts-expect-error Every plugin must declare a release version.
+    const missingVersion: Plugin = {id: 'example/missing-version', requires: [], provides: [], activate() {}};
     // @ts-expect-error ReportService only accepts string titles.
     ctx.reports.formatTitle(123);
     // @ts-expect-error Undeclared methods are absent from the imported contract.
@@ -88,6 +92,7 @@ export function checkTypes(ctx: PluginContext) {
 export default function createConsumer(): Plugin {
     return {
         id: 'example/report-consumer',
+        version: '0.1.0',
         requires: ['reports'],
         provides: [],
         activate(ctx) {
@@ -123,6 +128,7 @@ test('the Web runtime recognizes stop cancellation from the SDK', async () => {
     let shouldCancel = true;
     await runtime.start([{
         id: 'example/cancel-stop',
+        version: '0.1.0',
         requires: [],
         provides: [],
         activate(ctx) {
@@ -134,6 +140,42 @@ test('the Web runtime recognizes stop cancellation from the SDK', async () => {
     await assert.rejects(runtime.stop(), error => error === cancelled);
     shouldCancel = false;
     await runtime.stop();
+});
+
+test('Visloom requires plugin versions before activation and keeps them while the plugins are active', async () => {
+    const runtime = new Visloom();
+    const activated = [];
+    const createPlugin = (id, version) => ({
+        id, version, requires: [], provides: [],
+        activate() { activated.push(id); },
+    });
+    const first = createPlugin('first', '1.2.3');
+    const second = createPlugin('second', '2.0.0-rc.1');
+    const missingVersion = {id: 'missing', requires: [], provides: [], activate() {}};
+    await assert.rejects(runtime.start([first, missingVersion]), /Plugin 'missing'.*version/);
+    await assert.rejects(runtime.start([first, createPlugin('bad', ' ')]), /Plugin 'bad'.*version/);
+    assert.deepEqual(activated, []);
+
+    await runtime.start([first, second]);
+    first.version = '9.0.0';
+    assert.equal(runtime.getPluginVersion('first'), '1.2.3');
+    assert.equal(runtime.getPluginVersion('second'), '2.0.0-rc.1');
+    await runtime.stopPlugin('first');
+    assert.equal(runtime.getPluginVersion('first'), undefined);
+    assert.equal(runtime.getPluginVersion('second'), '2.0.0-rc.1');
+    await runtime.stop();
+    assert.equal(runtime.getPluginVersion('second'), undefined);
+});
+
+test('the built-in inventory matches the plugin versions read from the startup declarations', () => {
+    const {articles: [overview]} = createPluginDocArticles();
+    const inventory = readFileSync(new URL('../../datavisool-doc/系统内置插件清单.md', import.meta.url), 'utf8');
+    const declarations = [...overview.markdown.matchAll(/^\| (?:\[)?`([^`]+)`.*? \| `([^`]+)` \|/gm)]
+        .map(([, id, version]) => [id, version]);
+    const documented = [...inventory.matchAll(/^\| [^|]+ \| `([^`]+)` \| `([^`]+)` \|$/gm)]
+        .map(([, id, version]) => [id, version]);
+    assert.ok(declarations.length > 0);
+    assert.deepEqual(documented.sort(), declarations.sort());
 });
 
 test('the published layout contract keeps each scene and region typed', t => {

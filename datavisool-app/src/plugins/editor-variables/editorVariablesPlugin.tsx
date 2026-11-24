@@ -9,6 +9,7 @@ import {CodeBrackets} from '@icon-park/react';
 export function createEditorVariablesPlugin(): Plugin {
     return {
         id: 'editor-variables',
+        version: '0.1.0',
         requires: ['designerRuntime', 'editorShell'],
         provides: [],
         activate(context) {

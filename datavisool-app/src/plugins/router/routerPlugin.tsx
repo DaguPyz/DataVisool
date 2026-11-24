@@ -20,6 +20,7 @@ interface RouterPluginOptions {
 export function createRouterPlugin({homePath, errorPath}: RouterPluginOptions): Plugin {
     return {
         id: 'router',
+        version: '0.1.0',
         requires: ['errorUi'],
         provides: ['router'],
         activate(context) {

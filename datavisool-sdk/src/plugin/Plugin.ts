@@ -52,6 +52,8 @@ export type PluginContext = PluginContextApi & Readonly<PluginServices>;
 
 export interface Plugin {
     readonly id: string;
+    /** Declared release version. */
+    readonly version: string;
     readonly requires: readonly string[];
     readonly provides: readonly string[];
     activate(context: PluginContext): void | Promise<void>;

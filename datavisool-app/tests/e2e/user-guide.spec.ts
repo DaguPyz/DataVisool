@@ -145,7 +145,26 @@ test('插件专题通过目录和搜索展示生成的能力、路由和规则',
 
     await chapters.getByRole('link', {name: '插件开发', exact: true}).click();
     await expect(page).toHaveURL(topic);
+    await expect(article.getByRole('columnheader', {name: '版本', exact: true})).toBeVisible();
     await expect(article.getByRole('row', {name: /workbench-sidebar.*layout.*workbenchSidebar/})).toBeVisible();
+    const versions = await page.evaluate(async () => {
+        const runtimePath = '/src/bootstrap/startApplication.ts';
+        const pluginsPath = '/src/bootstrap/appPlugins.ts';
+        const [{startApplication}, {createAppPlugins}] = await Promise.all([
+            import(/* @vite-ignore */ runtimePath),
+            import(/* @vite-ignore */ pluginsPath),
+        ]);
+        const runtime = await startApplication();
+        return createAppPlugins().map(({id, version}: {id: string; version: string}) => ({
+            id, version, activeVersion: runtime.getPluginVersion(id),
+        }));
+    });
+    expect(versions.length).toBeGreaterThan(0);
+    for (const {id, version, activeVersion} of versions) {
+        expect(activeVersion, id).toBe(version);
+        await expect(article.getByRole('row').filter({has: page.getByRole('cell', {name: id, exact: true})})
+            .getByRole('cell', {name: version, exact: true})).toBeVisible();
+    }
     await article.getByRole('link', {name: 'router', exact: true}).click();
     await expect(page).toHaveURL(topic + '/router');
     await expect(article.getByText('@datavisool/sdk/plugin/contracts/router', {exact: true})).toBeVisible();

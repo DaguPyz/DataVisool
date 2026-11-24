@@ -9,6 +9,7 @@ const USER_INFO_KEY = 'DATAVISOOL_USER_INFO';
 export function createSessionPlugin(): Plugin {
     return {
         id: 'session',
+        version: '0.1.0',
         requires: [],
         provides: ['session'],
         activate(context) {

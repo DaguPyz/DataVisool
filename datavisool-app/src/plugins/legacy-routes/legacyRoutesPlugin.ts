@@ -11,6 +11,7 @@ import {createLegacyWorkbenchPages} from './workbenchPages.tsx';
 export function createLegacyRoutesPlugin(): Plugin {
     return {
         id: 'legacy-routes',
+        version: '0.1.0',
         requires: ['designerRuntime', 'dynamicScripts', 'i18n', 'router', 'session', 'workbenchPages'],
         provides: [],
         activate(context) {

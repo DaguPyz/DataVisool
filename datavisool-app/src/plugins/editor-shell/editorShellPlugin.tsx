@@ -26,6 +26,7 @@ const once = (cleanup: () => void) => {
 export function createEditorShellPlugin(): Plugin {
     return {
         id: 'editor-shell',
+        version: '0.1.0',
         requires: ['designerRuntime', 'router'],
         provides: ['editorShell', 'editorCommands'],
         activate(context) {

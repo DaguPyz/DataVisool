@@ -13,6 +13,7 @@ import TemplateLibraryStore from './TemplateLibraryStore.ts';
 export function createEditorTemplateLibraryPlugin(): Plugin {
     return {
         id: 'editor-template-library',
+        version: '0.1.0',
         requires: ['designerRuntime', 'editorCanvas', 'editorShell', 'editorCommands'],
         provides: [],
         activate(context) {

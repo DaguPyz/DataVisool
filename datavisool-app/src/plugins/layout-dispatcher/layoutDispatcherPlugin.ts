@@ -149,6 +149,7 @@ async function selectLayout(
 export function createLayoutDispatcherPlugin({scenes, layouts = {}}: LayoutDispatcherOptions): Plugin {
     return {
         id: 'layout-dispatcher',
+        version: '0.1.0',
         requires: [],
         provides: ['layout'],
         activate(context) {

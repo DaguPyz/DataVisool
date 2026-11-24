@@ -9,6 +9,7 @@ const reservedServiceNames = new Set([
 
 export interface PluginListEntry {
     readonly id: string;
+    readonly version: string;
     readonly requires: ReadonlySet<string>;
     readonly provides: ReadonlySet<string>;
     readonly activate: Plugin['activate'];
@@ -65,14 +66,18 @@ export function createPluginList(plugins: readonly Plugin[]): readonly PluginLis
 }
 
 function readPlugin(plugin: Plugin): PluginListEntry {
-    const {id, requires, provides, activate, deactivate} = plugin;
+    const {id, version, requires, provides, activate, deactivate} = plugin;
     if (typeof id !== 'string' || !id.trim()) throw new Error('Plugin ID cannot be empty.');
+    if (typeof version !== 'string' || !version || version !== version.trim()) {
+        throw new TypeError(`Plugin '${id}' must declare a non-empty version without surrounding whitespace.`);
+    }
     if (typeof activate !== 'function') throw new TypeError(`Plugin '${id}' must define activate().`);
     if (deactivate !== undefined && typeof deactivate !== 'function') {
         throw new TypeError(`Plugin '${id}' has an invalid deactivate() callback.`);
     }
     return {
         id,
+        version,
         requires: readDeclaration(id, 'requires', requires),
         provides: readDeclaration(id, 'provides', provides),
         activate: activate.bind(plugin),

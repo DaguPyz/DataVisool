@@ -19,6 +19,7 @@ const ConsoleDashboard = lazy(() => import('./ConsoleDashboard.tsx'));
 export function createConsolePlugin(): Plugin {
     return {
         id: 'console',
+        version: '0.1.0',
         requires: ['i18n', 'router', 'session', 'workbenchPages'],
         provides: [],
         activate(context) {

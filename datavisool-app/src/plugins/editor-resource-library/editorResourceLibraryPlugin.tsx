@@ -11,6 +11,7 @@ import {createResourceLibraryLifecycle} from './ResourceLibraryLifecycle.ts';
 export function createEditorResourceLibraryPlugin(): Plugin {
     return {
         id: 'editor-resource-library',
+        version: '0.1.0',
         requires: ['designerCatalog', 'editorCanvas', 'editorShell'],
         provides: [],
         activate(context) {

@@ -11,6 +11,7 @@ const RemoteComponentManagement = lazy(() => import('./RemoteComponentManagement
 export function createRemoteComponentPlugin(): Plugin {
     return {
         id: 'remote-component',
+        version: '0.1.0',
         requires: ['i18n', 'session', 'workbenchPages'],
         provides: [],
         activate(context) {

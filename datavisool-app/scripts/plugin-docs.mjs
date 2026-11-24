@@ -170,12 +170,14 @@ export function createPluginDocArticles(locale = 'zh-CN', program = compileSourc
         return {
             factory,
             id: literal(property(spec, 'id')),
+            version: literal(property(spec, 'version')),
             requires: array(property(spec, 'requires')).map(readService),
             provides: array(property(spec, 'provides')).map(readService),
         };
     });
-    const pluginList = createPluginList(descriptors.map(({id, requires, provides}) => ({
+    const pluginList = createPluginList(descriptors.map(({id, version, requires, provides}) => ({
         id,
+        version,
         requires: requires.map(service => service.name),
         provides: provides.map(service => service.name),
         activate() {},
@@ -188,6 +190,7 @@ export function createPluginDocArticles(locale = 'zh-CN', program = compileSourc
     const pilot = new Map(descriptors.filter(({factory}) => hasTag(factory, 'pluginDocs')).map(spec => [spec.id, spec]));
     const overviewRows = pluginList.map(plugin => row(
         pilot.has(plugin.id) ? link(inline(plugin.id), topic + '/' + plugin.id) : inline(plugin.id),
+        inline(plugin.version),
         list([...plugin.requires].map(inline)),
         list([...plugin.provides].map(inline)),
     ));
@@ -196,7 +199,9 @@ export function createPluginDocArticles(locale = 'zh-CN', program = compileSourc
             ? 'The table lists the ' + pluginList.length + ' plugins currently assembled by default, in the startup order verified by Visloom. Linked entries provide replacement notes.'
             : '下表列出当前默认装配的 ' + pluginList.length + ' 个插件，按 Visloom 校验后的启动顺序排列。带链接的条目提供替换说明。',
         english ? '## Default Plugins' : '## 默认启用的插件',
-        [row(english ? 'Plugin ID' : '插件 ID', english ? 'Required Capabilities' : '依赖的能力', english ? 'Provided Capabilities' : '提供的能力'), row('---', '---', '---'), ...overviewRows].join('\n'),
+        [row(english ? 'Plugin ID' : '插件 ID', english ? 'Version' : '版本',
+            english ? 'Required Capabilities' : '依赖的能力', english ? 'Provided Capabilities' : '提供的能力'),
+         row('---', '---', '---', '---'), ...overviewRows].join('\n'),
         english ? '## Implement a Plugin' : '## 实现插件',
         link(english ? 'Read the Plugin Design Rules' : '查看插件设计规范', topic + '/design'),
     ]);
@@ -251,7 +256,7 @@ export function createPluginDocArticles(locale = 'zh-CN', program = compileSourc
         'project-list': 'Displays and manages the project list, including search, pagination, project maintenance, and entry points to the designer.',
     };
 
-    const details = [...pilot.values()].map(({id, factory, requires, provides}) => {
+    const details = [...pilot.values()].map(({id, version, factory, requires, provides}) => {
         const summary = english ? englishSummaries[id] : ts.displayPartsToString(checker.getSymbolAtLocation(factory.name).getDocumentationComment(checker));
         const type = checker.getSignatureFromDeclaration(factory);
         const signature = 'function ' + factory.name.getText() + checker.signatureToString(type, factory) + ';';
@@ -301,6 +306,7 @@ export function createPluginDocArticles(locale = 'zh-CN', program = compileSourc
         ] : [];
         return makeArticle(topic + '/' + id, id, 1, [
             summary,
+            (english ? 'Plugin version ' : '插件版本 ') + inline(version),
             ...capabilityTable,
             ...views,
             english ? '## Design Rules' : '## 设计规范',

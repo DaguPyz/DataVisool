@@ -14,6 +14,7 @@ export function createHomeLayoutPlugin(): Plugin {
     const HomeLayout = lazy(() => import('./HomeLayout.tsx'));
     return {
         id: 'home-layout',
+        version: '0.1.0',
         requires: ['layout'],
         provides: [],
         activate(context) {

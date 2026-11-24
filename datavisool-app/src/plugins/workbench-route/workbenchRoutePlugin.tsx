@@ -35,6 +35,7 @@ function pagePath(key: string, id?: string) {
 export function createWorkbenchRoutePlugin({homePage, loginPath}: WorkbenchRouteOptions): Plugin {
     return {
         id: 'workbench-route',
+        version: '0.1.0',
         requires: ['layout', 'router'],
         provides: ['workbenchPages'],
         activate(context) {

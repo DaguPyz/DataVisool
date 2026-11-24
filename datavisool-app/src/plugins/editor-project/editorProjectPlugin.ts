@@ -23,6 +23,7 @@ const withSuspense = (View:ComponentType<EditorOverlayProps>):ComponentType<Edit
 export function createEditorProjectPlugin(): Plugin {
     return {
         id: 'editor-project',
+        version: '0.1.0',
         requires: ['designerRuntime', 'editorCanvas', 'editorShell', 'editorCommands'],
         provides: ['editorProject'],
         activate(context) {
