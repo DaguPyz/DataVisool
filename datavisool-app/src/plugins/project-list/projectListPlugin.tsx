@@ -3,8 +3,9 @@
 import {FolderClose} from '@icon-park/react';
 import {lazy} from 'react';
 import type {Plugin} from '@datavisool/sdk/plugin';
-import {homeRouteId, type RouterService} from '@datavisool/sdk/plugin/contracts/router';
+import type {RouterService} from '@datavisool/sdk/plugin/contracts/router';
 import {createSessionRequestOptions} from '@/api/sessionRequestOptions.ts';
+import {registerWorkbenchPage} from '@/shared/workbench/registerWorkbenchPage.ts';
 import {createI18nBinding} from '@/i18n/i18nBinding.ts';
 
 const ProjectList = lazy(() => import('./ProjectList.tsx'));
@@ -16,7 +17,7 @@ const ProjectList = lazy(() => import('./ProjectList.tsx'));
 export function createProjectListPlugin(): Plugin {
     return {
         id: 'project-list',
-        requires: ['i18n', 'navigation', 'router', 'session'],
+        requires: ['i18n', 'router', 'session', 'workbenchPages'],
         provides: [],
         activate(context) {
             const {router} = context;
@@ -44,24 +45,12 @@ export function createProjectListPlugin(): Plugin {
             });
             context.onDispose(() => { acceptingOperations = false; });
 
-            const routeId = 'app:projects';
-            const routes = router.registerRoutes([{
-                id: routeId,
-                parentId: homeRouteId,
-                path: 'server',
+            registerWorkbenchPage(context, {
+                key: 'server',
                 render: () => <ProjectList {...i18n} requestOptions={requestOptions} trackWrite={trackWrite}
                                             canOperate={canOperate} navigate={navigate}/>,
-            }]);
-            context.onStop(routes);
-            context.onDispose(routes.dispose);
-            const menus = context.navigation.registerMenuEntries([{
-                routeId,
-                label: '项目列表',
-                order: 20,
-                icon: <FolderClose theme="outline" size={18} fill="currentColor"/>,
-            }]);
-            context.onStop(menus);
-            context.onDispose(menus.dispose);
+                menu: {label: '项目列表', order: 20, icon: <FolderClose theme="outline" size={18} fill="currentColor"/>},
+            });
         },
     };
 }

@@ -12,13 +12,14 @@ const ThreeDModelResourceManagement = lazy(() => import('./ThreeDModelResourceMa
 export function createModelResourcePlugin(): Plugin {
     return {
         id: 'model-resource',
-        requires: ['i18n', 'navigation', 'router', 'session'],
+        requires: ['i18n', 'session', 'workbenchPages'],
         provides: [],
         activate(context) {
             const services = createWorkbenchPageServices(context);
             registerWorkbenchPage(context, {
-                id: 'app:models', path: 'modelResource', render: () => <ThreeDModelResourceManagement services={services}/>,
-            }, {label: '3D模型', order: 40, icon: <Cube {...workbenchIconProps}/>, group: resources});
+                key: 'modelResource', render: () => <ThreeDModelResourceManagement services={services}/>,
+                menu: {label: '3D模型', order: 40, icon: <Cube {...workbenchIconProps}/>, group: resources},
+            });
         },
     };
 }

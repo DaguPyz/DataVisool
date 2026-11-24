@@ -11,13 +11,14 @@ const MoreInfo = lazy(() => import('./MoreInfo.tsx'));
 export function createHelpPlugin(): Plugin {
     return {
         id: 'help',
-        requires: ['i18n', 'navigation', 'router'],
+        requires: ['i18n', 'workbenchPages'],
         provides: [],
         activate(context) {
             const i18n = createI18nBinding(context);
             registerWorkbenchPage(context, {
-                id: 'app:help', path: 'more', render: () => <MoreInfo {...i18n}/>,
-            }, {label: '帮助', order: 100, icon: <Help {...workbenchIconProps}/>});
+                key: 'more', render: () => <MoreInfo {...i18n}/>,
+                menu: {label: '帮助', order: 100, icon: <Help {...workbenchIconProps}/>},
+            });
         },
     };
 }

@@ -73,13 +73,24 @@ test('导航在直达、历史切换和角色变化后同步菜单状态', async
 
 test('旧账号设置地址和账号菜单都打开设置页', async ({page}) => {
     await prepareWorkbench(page);
-    await page.goto('/home/userInfo');
-    await expect(page).toHaveURL('/home/setting');
+    await page.goto('/home/userInfo?source=bookmark#account');
+    await expect(page).toHaveURL('/home/setting?source=bookmark#account');
+    await page.reload();
+    await expect(page.getByText('当前登录账号信息', {exact: true})).toBeVisible();
 
     await page.goto('/home/console');
     await page.getByRole('button', {name: '账号菜单'}).click();
     await page.getByText('账号设置', {exact: true}).click();
     await expect(page).toHaveURL('/home/setting');
+});
+
+test('未登记的工作台页面键和多余的详情参数显示 404', async ({page}) => {
+    await prepareWorkbench(page);
+    for (const path of ['/home/unknown-page', '/home/setting/unused']) {
+        await page.goto(path);
+        await expect(page.getByText('找不到页面', {exact: true})).toBeVisible();
+        await expect(page).toHaveURL(path);
+    }
 });
 
 test('退出失败保留会话，重试成功后返回登录入口', async ({page}) => {

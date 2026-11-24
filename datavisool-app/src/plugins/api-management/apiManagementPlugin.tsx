@@ -12,13 +12,14 @@ const ApiManagement = lazy(() => import('./ApiManagement.tsx'));
 export function createApiManagementPlugin(): Plugin {
     return {
         id: 'api-management',
-        requires: ['i18n', 'navigation', 'router', 'session'],
+        requires: ['i18n', 'session', 'workbenchPages'],
         provides: [],
         activate(context) {
             const services = createWorkbenchPageServices(context);
             registerWorkbenchPage(context, {
-                id: 'app:api', path: 'api', render: () => <ApiManagement services={services}/>,
-            }, {label: 'API管理', order: 20, icon: <Api {...workbenchIconProps}/>, group: dataSources});
+                key: 'api', render: () => <ApiManagement services={services}/>,
+                menu: {label: 'API管理', order: 20, icon: <Api {...workbenchIconProps}/>, group: dataSources},
+            });
         },
     };
 }

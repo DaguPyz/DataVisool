@@ -13,7 +13,7 @@ const DynamicScriptList = lazy(() => import('./DynamicScriptList.tsx'));
 export function createDynamicScriptPlugin(): Plugin {
     return {
         id: 'dynamic-script',
-        requires: ['i18n', 'navigation', 'router', 'session'],
+        requires: ['i18n', 'session', 'workbenchPages'],
         provides: ['dynamicScripts'],
         activate(context) {
             const services = createWorkbenchPageServices(context);
@@ -22,9 +22,10 @@ export function createDynamicScriptPlugin(): Plugin {
             }
             context.provide('dynamicScripts', {ScriptList});
             registerWorkbenchPage(context, {
-                id: 'app:dynamic-scripts', path: 'dynamicScript',
+                key: 'dynamicScript',
                 render: () => <ScriptList title="动态脚本管理" variant="resource"/>,
-            }, {label: '动态脚本', order: 20, icon: <FileCodeOne {...workbenchIconProps}/>, group: resources});
+                menu: {label: '动态脚本', order: 20, icon: <FileCodeOne {...workbenchIconProps}/>, group: resources},
+            });
         },
     };
 }

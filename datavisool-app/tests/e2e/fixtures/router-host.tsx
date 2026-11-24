@@ -5,17 +5,17 @@ import {createAppRuntime, mountAppRuntime} from '@/bootstrap/createAppRuntime.ts
 import {useSyncExternalStore} from 'react';
 import {layoutResolvedKey, type LayoutCandidate} from '@datavisool/sdk/plugin/contracts/layout';
 import {createWorkbenchRegionRegistry, workbenchLayoutInterfaceVersion, type RegionRegistration} from '@datavisool/sdk/plugin/contracts/workbenchLayout';
-import type {NavigationMenuEntry, NavigationProps} from '@datavisool/sdk/plugin/contracts/navigation';
-import {homeRouteId, routeChangedKey} from '@datavisool/sdk/plugin/contracts/router';
+import type {NavigationProps} from '@datavisool/sdk/plugin/contracts/navigation';
+import {routeChangedKey} from '@datavisool/sdk/plugin/contracts/router';
 import type {Plugin} from '@datavisool/sdk/plugin';
 
 function createReportsPlugin(): Plugin {
     return {
         id: 'fixture-reports',
-        requires: ['navigation', 'router'],
+        requires: ['router', 'workbenchPages'],
         provides: [],
         activate(context) {
-            const router = context.router;
+            const {router, workbenchPages} = context;
             const events = document.createElement('output');
             events.id = 'route-events';
             document.body.append(events);
@@ -23,28 +23,22 @@ function createReportsPlugin(): Plugin {
             context.on(routeChangedKey, location => {
                 events.value = location.pathname + location.search + location.hash + ' ' + location.matchedRouteIds.join(' ');
             });
-            const registration = router.registerRoutes([
-                {id: 'reports:detail', parentId: 'reports:list', path: ':id', render: ({params}) => <h2>Report {params.id}</h2>},
-                {
-                    id: 'reports:list',
-                    parentId: homeRouteId,
-                    path: 'reports',
-                    render: ({outlet}) => <section>
-                        <h1>Reports</h1>
-                        <button onClick={() => void router.navigate(router.pathFor('reports:detail', {id: '7/2'}) + '?range=week#summary')}>
-                            Open report
-                        </button>
-                        {outlet}
-                    </section>,
-                },
-            ]);
+
+            const renderReports = (id?: string) => <section>
+                <h1>Reports</h1>
+                <button onClick={() => void router.navigate(workbenchPages.pathFor('reports', '7/2') + '?range=week#summary')}>
+                    Open report
+                </button>
+                {id !== undefined && <h2>Report {id}</h2>}
+            </section>;
+            const registration = workbenchPages.registerPage({
+                key: 'reports',
+                render: () => renderReports(),
+                renderDetail: ({id}) => renderReports(id),
+                menu: {label: 'Reports', order: 200},
+            });
             context.onStop(registration);
             context.onDispose(registration.dispose);
-            const menus = context.navigation.registerMenuEntries([
-                {routeId: 'reports:list', label: 'Reports', order: 200},
-            ]);
-            context.onStop(menus);
-            context.onDispose(menus.dispose);
         },
     };
 }
@@ -122,43 +116,32 @@ function createRegionConflictPlugin(): Plugin {
 function createAlternateNavigationPlugin(): Plugin {
     return {
         id: 'fixture-navigation',
-        requires: ['layout', 'router', 'session'],
+        requires: ['layout', 'router', 'session', 'workbenchPages'],
         provides: ['navigation'],
         activate(context) {
-            const router = context.router;
-            const session = context.session;
-            const entries = new Set<NavigationMenuEntry>();
-            const navigation = {
-                Navigation({runTransition}: NavigationProps) {
-                    const roles = session.getUserInfo()?.roles ?? [];
-                    const active = router.getLocation()?.matchedRouteIds ?? [];
-                    const visible = [...entries].filter(entry => !entry.roles || entry.roles.some(role => roles.includes(role)));
-                    return <nav aria-label="Alternate menu" style={{overflow: 'auto'}}>
-                        {visible.map(({routeId, label}) => (
-                            <button key={routeId} aria-current={active.includes(routeId) ? 'page' : undefined}
-                                    onClick={() => {
-                                        const navigate = () => router.navigate(router.pathFor(routeId));
-                                        void (runTransition ? runTransition(navigate) : navigate());
-                                    }}>
-                                {label}
-                            </button>
-                        ))}
-                    </nav>;
-                },
-                registerMenuEntries(items: readonly NavigationMenuEntry[]) {
-                    for (const item of items) entries.add(item);
-                    return {
-                        prepare() {},
-                        dispose() { for (const item of items) entries.delete(item); },
-                    };
-                },
-            };
-            context.provide('navigation', navigation);
+            const {router, session, workbenchPages} = context;
+            function Navigation({runTransition}: NavigationProps) {
+                const roles = session.getUserInfo()?.roles ?? [];
+                const active = workbenchPages.getPageKey(router.getLocation());
+                const visible = workbenchPages.getMenuEntries().filter(entry => !entry.roles || entry.roles.some(role => roles.includes(role)));
+                return <nav aria-label="Alternate menu" style={{overflow: 'auto'}}>
+                    {visible.map(({pageKey, label}) => (
+                        <button key={pageKey} aria-current={active === pageKey ? 'page' : undefined}
+                                onClick={() => {
+                                    const navigate = () => router.navigate(workbenchPages.pathFor(pageKey));
+                                    void (runTransition ? runTransition(navigate) : navigate());
+                                }}>
+                            {label}
+                        </button>
+                    ))}
+                </nav>;
+            }
+            context.provide('navigation', {Navigation});
             let region: RegionRegistration | undefined;
             context.onDispose(context.on(layoutResolvedKey, ({sceneId}) => {
                 if (sceneId === 'workbench') {
                     region = context.layout.resolveLayout('workbench').registerRegion('navigation', {
-                        id: 'fixture-navigation', View: navigation.Navigation,
+                        id: 'fixture-navigation', View: Navigation,
                     });
                 }
             }));

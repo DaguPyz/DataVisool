@@ -13,7 +13,7 @@ function isVisible(entry: NavigationMenuEntry, roles: readonly RoleType[]) {
 }
 
 /**
- * 提供工作台的业务菜单。替代实现通过 `navigation` 接收菜单登记，以用户角色和已匹配路由决定展示与选中状态。
+ * 从工作台页面表读取菜单，按用户角色筛选，并根据当前页面键更新高亮。
  * @pluginDocs
  */
 export function createNavigationPlugin(): Plugin {
@@ -21,12 +21,10 @@ export function createNavigationPlugin(): Plugin {
 
     return {
         id: 'navigation',
-        requires: ['layout', 'router', 'session'],
+        requires: ['layout', 'router', 'session', 'workbenchPages'],
         provides: ['navigation'],
         activate(context) {
-            const router = context.router;
-            const session = context.session;
-            const entries = new Map<string, NavigationMenuEntry>();
+            const {router, session, workbenchPages} = context;
             const listeners = new Set<() => void>();
             let revision = 0;
             let accepting = true;
@@ -42,10 +40,10 @@ export function createNavigationPlugin(): Plugin {
             };
             const getRevision = () => revision;
             const canNavigate = () => accepting;
-            const navigate = async (routeId: string, locationKey: string | undefined) => {
-                const entry = entries.get(routeId);
+            const navigate = async (pageKey: string, locationKey: string | undefined) => {
+                const entry = workbenchPages.getMenuEntries().find(item => item.pageKey === pageKey);
                 if (accepting && entry && router.getLocation()?.key === locationKey && isVisible(entry, getRoles())) {
-                    await router.navigate(router.pathFor(routeId));
+                    await router.navigate(workbenchPages.pathFor(pageKey));
                 }
             };
 
@@ -60,15 +58,15 @@ export function createNavigationPlugin(): Plugin {
             });
             context.onDispose(() => {
                 accepting = false;
-                entries.clear();
                 listeners.clear();
             });
 
             function Navigation({runTransition}: NavigationProps) {
                 useSyncExternalStore(subscribe, getRevision);
                 const roles = getRoles();
-                const visible = [...entries.values()].filter(entry => isVisible(entry, roles));
-                return <NavigationMenu entries={visible} location={router.getLocation()}
+                const visible = workbenchPages.getMenuEntries().filter(entry => isVisible(entry, roles));
+                const location = router.getLocation();
+                return <NavigationMenu entries={visible} currentPage={workbenchPages.getPageKey(location)} locationKey={location?.key}
                                        navigate={navigate} canNavigate={canNavigate} runTransition={runTransition}/>;
             }
 
@@ -82,36 +80,7 @@ export function createNavigationPlugin(): Plugin {
             }));
             context.onDispose(() => region?.dispose());
 
-            context.provide('navigation', {
-                Navigation,
-                registerMenuEntries(items) {
-                    if (!accepting || router.getLocation()) {
-                        throw new Error('Register navigation menus before mounting the UI.');
-                    }
-                    const batch = new Map<string, NavigationMenuEntry>();
-                    for (const item of items) {
-                        if (entries.has(item.routeId) || batch.has(item.routeId)) {
-                            throw new Error(`Navigation route '${item.routeId}' already has a menu entry.`);
-                        }
-                        batch.set(item.routeId, {...item});
-                    }
-                    for (const [id, item] of batch) entries.set(id, item);
-                    let registered = batch.size > 0;
-                    return {
-                        prepare(scope) {
-                            if (scope === 'plugin' && registered && router.getLocation()) {
-                                throw new Error('Registered navigation menus stop with the mounted application.');
-                            }
-                        },
-                        dispose() {
-                            if (!registered) return;
-                            if (router.getLocation()) throw new Error('Unmount navigation before removing its registered menus.');
-                            for (const id of batch.keys()) entries.delete(id);
-                            registered = false;
-                        },
-                    };
-                },
-            });
+            context.provide('navigation', {Navigation});
         },
     };
 }

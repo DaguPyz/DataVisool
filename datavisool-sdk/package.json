@@ -99,6 +99,10 @@
       "types": "./dist/plugin/contracts/workbenchLayout.d.ts",
       "import": "./dist/plugin/contracts/workbenchLayout.js"
     },
+    "./plugin/contracts/workbenchPages": {
+      "types": "./dist/plugin/contracts/workbenchPages.d.ts",
+      "import": "./dist/plugin/contracts/workbenchPages.js"
+    },
     "./plugin/contracts/workbenchSidebar": {
       "types": "./dist/plugin/contracts/workbenchSidebar.d.ts",
       "import": "./dist/plugin/contracts/workbenchSidebar.js"

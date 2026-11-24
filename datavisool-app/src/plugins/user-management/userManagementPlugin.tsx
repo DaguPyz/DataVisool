@@ -12,13 +12,14 @@ const UserManagement = lazy(() => import('./UserManagement.tsx'));
 export function createUserManagementPlugin(): Plugin {
     return {
         id: 'user-management',
-        requires: ['i18n', 'navigation', 'router', 'session'],
+        requires: ['i18n', 'session', 'workbenchPages'],
         provides: [],
         activate(context) {
             const services = createWorkbenchPageServices(context);
             registerWorkbenchPage(context, {
-                id: 'app:users', path: 'user', render: () => <UserManagement services={services}/>,
-            }, {label: '用户管理', order: 80, icon: <User {...workbenchIconProps}/>, roles: [RoleType.SYSTEM_ADMIN]});
+                key: 'user', render: () => <UserManagement services={services}/>,
+                menu: {label: '用户管理', order: 80, icon: <User {...workbenchIconProps}/>, roles: [RoleType.SYSTEM_ADMIN]},
+            });
         },
     };
 }

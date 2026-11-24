@@ -154,8 +154,13 @@ test('插件专题通过目录和搜索展示生成的能力、路由和规则',
     await chapters.getByRole('link', {name: '插件开发', exact: true}).click();
     await article.getByRole('link', {name: 'navigation', exact: true}).click();
     await expect(page).toHaveURL(topic + '/navigation');
-    await expect(article.getByRole('row', {name: /提供.*navigation.*console/})).toBeVisible();
-    await expect(article.locator('pre code').filter({hasText: 'interface NavigationService'})).toContainText('registerMenuEntries');
+    await expect(article.getByRole('row', {name: /依赖.*workbenchPages.*workbench-route/})).toBeVisible();
+    await expect(article.locator('pre code').filter({hasText: 'interface WorkbenchPagesService'})).toContainText('getMenuEntries');
+
+    await chapters.getByRole('link', {name: '插件开发', exact: true}).click();
+    await article.getByRole('link', {name: 'workbench-route', exact: true}).click();
+    await expect(page).toHaveURL(topic + '/workbench-route');
+    await expect(article.locator('pre code').filter({hasText: 'interface WorkbenchPagesService'})).toContainText('registerPage');
 
     await chapters.getByRole('link', {name: '插件开发', exact: true}).click();
     await article.getByRole('link', {name: 'home-layout', exact: true}).click();

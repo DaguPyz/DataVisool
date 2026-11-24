@@ -12,13 +12,14 @@ const FontManagement = lazy(() => import('./FontManagement.tsx'));
 export function createFontManagementPlugin(): Plugin {
     return {
         id: 'font-management',
-        requires: ['i18n', 'navigation', 'router', 'session'],
+        requires: ['i18n', 'session', 'workbenchPages'],
         provides: [],
         activate(context) {
             const services = createWorkbenchPageServices(context);
             registerWorkbenchPage(context, {
-                id: 'app:fonts', path: 'font', render: () => <FontManagement services={services}/>,
-            }, {label: '字体', order: 10, icon: <FontSize {...workbenchIconProps}/>, group: resources});
+                key: 'font', render: () => <FontManagement services={services}/>,
+                menu: {label: '字体', order: 10, icon: <FontSize {...workbenchIconProps}/>, group: resources},
+            });
         },
     };
 }

@@ -71,6 +71,16 @@ test('项目设置更新标题和脚本面板，项目名称保持原样', async
     await expect(page.locator('.setting-title')).toHaveText('Project Settings - 用户自定义项目');
     await expect(page.getByRole('heading', {name: 'Project dynamic scripts', exact: true})).toBeVisible();
     await expect(page.getByRole('tab', {name: 'Dynamic Scripts', exact: true})).toBeVisible();
+    await page.reload();
+    await expect(page.locator('.setting-title')).toHaveText('Project Settings - 用户自定义项目');
+});
+
+test('项目设置从地址读取项目 ID，直接访问和刷新都能加载脚本列表', async ({page}) => {
+    await page.goto('/home/projectSetting/123');
+    await expect(page.locator('.setting-title')).toHaveText('项目设置');
+    await expect(page.getByRole('heading', {name: '项目动态脚本', exact: true})).toBeVisible();
+    await page.reload();
+    await expect(page.getByRole('heading', {name: '项目动态脚本', exact: true})).toBeVisible();
 });
 
 test('新建项目弹窗更新默认项目名并保留用户输入', async ({page}) => {

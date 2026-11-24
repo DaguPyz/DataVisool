@@ -11,13 +11,14 @@ const AiModelManagement = lazy(() => import('./AiModelManagement.tsx'));
 export function createAiModelManagementPlugin(): Plugin {
     return {
         id: 'ai-model-management',
-        requires: ['i18n', 'navigation', 'router', 'session'],
+        requires: ['i18n', 'session', 'workbenchPages'],
         provides: [],
         activate(context) {
             const services = createWorkbenchPageServices(context);
             registerWorkbenchPage(context, {
-                id: 'app:ai-models', path: 'aiModel', render: () => <AiModelManagement services={services}/>,
-            }, {label: 'AI模型管理', order: 70, icon: <Brain {...workbenchIconProps}/>});
+                key: 'aiModel', render: () => <AiModelManagement services={services}/>,
+                menu: {label: 'AI模型管理', order: 70, icon: <Brain {...workbenchIconProps}/>},
+            });
         },
     };
 }

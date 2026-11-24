@@ -3,7 +3,7 @@
 import type {AnchorHTMLAttributes, ComponentType, ReactNode} from 'react';
 import {createEventKey, type PluginStopScope} from '../../plugin.js';
 
-/** The published route ID for plugins that contribute pages under /home. */
+/** The workbench entry route, which redirects to its default page. */
 export const homeRouteId = 'app:home';
 
 export interface RouteLocation {
@@ -12,6 +12,7 @@ export interface RouteLocation {
     readonly search: string;
     readonly hash: string;
     readonly matchedRouteIds: readonly string[];
+    readonly params?: Readonly<Record<string, string | undefined>>;
 }
 
 export interface RouteRenderContext {

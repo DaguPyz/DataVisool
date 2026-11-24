@@ -243,10 +243,10 @@ export function createPluginDocArticles(locale = 'zh-CN', program = compileSourc
         login: 'Provides the workbench sign-in entry point. After sign-in, it stores the session through the session capability and navigates to the host-selected page. On shutdown, it cancels an in-flight sign-in request and removes its route registrations.',
         'layout-dispatcher': 'Selects a layout for each scene, publishes the selection, and validates contributed regions before the UI mounts.',
         'home-layout': 'Registers the built-in `workbench.classic` fallback. It places the sidebar regions and manages the content transition.',
-        'workbench-route': 'Registers the workbench parent route and default redirect. It passes the current child page and location to the selected layout.',
+        'workbench-route': 'Registers the flat workbench route, resolves the current page key and aliases, and supplies the selected layout with the page view.',
         'workbench-sidebar': 'Contributes the branding and account views to the selected workbench layout and accepts account menu entries.',
         'web-update': 'Shows Web updates to system administrators at the application root while they are in the workbench. Leaving the workbench or changing sessions cancels pending requests.',
-        navigation: 'Provides the workbench business menu. A replacement registers entries through `navigation`; the menu uses the user role and matched route to determine which entries to show and select.',
+        navigation: 'Reads menu entries from `workbenchPages`, filters them by user role, and highlights the current page key.',
         console: 'Shows project, resource, and release summaries on the workbench home page and provides an entry point for creating a project.',
         'project-list': 'Displays and manages the project list, including search, pagination, project maintenance, and entry points to the designer.',
     };

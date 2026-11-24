@@ -12,13 +12,14 @@ const DataBaseList = lazy(() => import('./DataBaseList.tsx'));
 export function createDatabasePlugin(): Plugin {
     return {
         id: 'database',
-        requires: ['i18n', 'navigation', 'router', 'session'],
+        requires: ['i18n', 'session', 'workbenchPages'],
         provides: [],
         activate(context) {
             const services = createWorkbenchPageServices(context);
             registerWorkbenchPage(context, {
-                id: 'app:database', path: 'database', render: () => <DataBaseList services={services}/>,
-            }, {label: '数据库管理', order: 10, icon: <DatabaseSetting {...workbenchIconProps}/>, group: dataSources});
+                key: 'database', render: () => <DataBaseList services={services}/>,
+                menu: {label: '数据库管理', order: 10, icon: <DatabaseSetting {...workbenchIconProps}/>, group: dataSources},
+            });
         },
     };
 }

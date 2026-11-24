@@ -11,13 +11,14 @@ const RemoteComponentManagement = lazy(() => import('./RemoteComponentManagement
 export function createRemoteComponentPlugin(): Plugin {
     return {
         id: 'remote-component',
-        requires: ['i18n', 'navigation', 'router', 'session'],
+        requires: ['i18n', 'session', 'workbenchPages'],
         provides: [],
         activate(context) {
             const services = createWorkbenchPageServices(context);
             registerWorkbenchPage(context, {
-                id: 'app:remote-components', path: 'remoteComponent', render: () => <RemoteComponentManagement services={services}/>,
-            }, {label: '服务器组件', order: 50, icon: <DataServer {...workbenchIconProps}/>});
+                key: 'remoteComponent', render: () => <RemoteComponentManagement services={services}/>,
+                menu: {label: '服务器组件', order: 50, icon: <DataServer {...workbenchIconProps}/>},
+            });
         },
     };
 }

@@ -1,7 +1,7 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
 import {lazy, useCallback, useSyncExternalStore} from 'react';
-import {homeRouteId, routeChangedKey, type RouteLocation} from '@datavisool/sdk/plugin/contracts/router';
+import {routeChangedKey, type RouteLocation} from '@datavisool/sdk/plugin/contracts/router';
 import {RoleType, sessionChangedKey, type IUserInfo} from '@datavisool/sdk/plugin/contracts/session';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import {useScopedRequests} from '@/util/useScopedRequests.ts';
@@ -25,17 +25,17 @@ export function createWebUpdatePlugin({loginPath}: WebUpdateOptions): Plugin {
     const WebUpdateNotice = lazy(() => import('./WebUpdateNotice.tsx'));
     return {
         id: 'web-update',
-        requires: ['router', 'session', 'ui'],
+        requires: ['router', 'session', 'ui', 'workbenchPages'],
         provides: [],
         activate(context) {
-            const {router, session, ui} = context;
+            const {router, session, ui, workbenchPages} = context;
             const listeners = new Set<() => void>();
             let scope: UpdateScope | null | undefined;
             let revision = 0;
             let accepting = true;
 
             function getEligibleUser(location: RouteLocation | undefined): IUserInfo | null {
-                if (!location?.matchedRouteIds.includes(homeRouteId)) return null;
+                if (!workbenchPages.getPageKey(location)) return null;
                 const user = session.getUserInfo();
                 return user?.token && user.roles?.includes(RoleType.SYSTEM_ADMIN) ? user : null;
             }

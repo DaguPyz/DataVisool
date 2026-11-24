@@ -81,7 +81,7 @@ export default function ProjectItem(props: ProjectItemProps) {
             key: '6',
             label: tx('设置'),
             icon: <Setting/>,
-            onClick: () => void navigate(`/home/projectSetting/${id}`, {state: {projectId: id, title: displayName}})
+            onClick: () => void navigate(`/home/projectSetting/${encodeURIComponent(id)}`, {state: {title: displayName}})
         }
     ];
 

@@ -10,6 +10,7 @@ import {createLayoutDispatcherPlugin} from "@/plugins/layout-dispatcher/layoutDi
 import {createNavigationPlugin} from "@/plugins/navigation/navigationPlugin.tsx";
 import {createSettingsPlugin} from "@/plugins/settings/settingsPlugin.tsx";
 import {createUserManagementPlugin} from "@/plugins/user-management/userManagementPlugin.tsx";
+import {createWorkbenchRoutePlugin} from "@/plugins/workbench-route/workbenchRoutePlugin.tsx";
 import {createWorkbenchSidebarPlugin} from "@/plugins/workbench-sidebar/workbenchSidebarPlugin.tsx";
 import {workbenchLayoutInterfaceVersion} from "@datavisool/sdk/plugin/contracts/workbenchLayout";
 import type {Plugin} from "@datavisool/sdk/plugin";
@@ -59,12 +60,13 @@ async function renderMenus(role: RoleType) {
         fallback: {layoutId: 'workbench.classic', pluginId: 'home-layout'},
     }}});
     await runtime.start([services, createI18nPlugin(), dispatcher, createHomeLayoutPlugin(),
+        createWorkbenchRoutePlugin({homePage: 'aiModel', loginPath: '/login'}),
         createNavigationPlugin(), createWorkbenchSidebarPlugin({loginPath: '/login'}),
         createAiModelManagementPlugin(), createUserManagementPlugin(), createSettingsPlugin()]);
     runtimes.push(runtime);
     await runtime.get('layout').prepareStartup();
     runtime.get('i18n').setLocale('zh-CN');
-    location = {key: "fixture", pathname: "/home/console", hash: "", search: "", matchedRouteIds: ["app:console"]};
+    location = {key: "fixture", pathname: "/home/console", hash: "", search: "", matchedRouteIds: ["app:home-page"], params: {page: "console"}};
     const {Navigation} = runtime.get('navigation');
     render(<Suspense fallback={null}><Navigation/></Suspense>);
 }
@@ -82,7 +84,7 @@ describe("AI model menu access", () => {
         expect(screen.queryByRole("button", {name: "用户管理"})).not.toBeInTheDocument();
         expect(screen.queryByRole("button", {name: "设置", exact: true})).not.toBeInTheDocument();
         fireEvent.click(modelMenu);
-        expect(mocks.navigate).toHaveBeenCalledWith("/fixture/app:ai-models");
+        expect(mocks.navigate).toHaveBeenCalledWith("/home/aiModel");
     });
 
     test("system administrators still have model, user and settings menus", async () => {

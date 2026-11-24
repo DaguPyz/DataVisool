@@ -49,7 +49,8 @@ import {AppProviders} from './AppProviders.tsx';
 
 /** Select the built-in plugins for this application. */
 export function createAppPlugins(layouts: LayoutPreferences = {}): readonly Plugin[] {
-    const homePath = '/home/console';
+    const homePage = 'console';
+    const homePath = `/home/${homePage}`;
     const loginPath = '/login';
     return [
         createErrorUiPlugin(),
@@ -70,7 +71,7 @@ export function createAppPlugins(layouts: LayoutPreferences = {}): readonly Plug
         }),
         createHomeLayoutPlugin(),
         createNavigationPlugin(),
-        createWorkbenchRoutePlugin({homePath, loginPath}),
+        createWorkbenchRoutePlugin({homePage, loginPath}),
         createWorkbenchSidebarPlugin({loginPath}),
         createWebUpdatePlugin({loginPath}),
         createConsolePlugin(),

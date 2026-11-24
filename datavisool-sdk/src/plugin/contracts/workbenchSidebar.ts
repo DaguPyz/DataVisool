@@ -3,7 +3,7 @@
 import type {PluginStopParticipant} from '../../plugin.js';
 
 export interface WorkbenchAccountEntry {
-    readonly routeId: string;
+    readonly pageKey: string;
     readonly label: string;
 }
 

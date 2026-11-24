@@ -23,10 +23,10 @@ export function createWorkbenchSidebarPlugin({loginPath}: WorkbenchSidebarOption
 
     return {
         id: 'workbench-sidebar',
-        requires: ['layout', 'router', 'session'],
+        requires: ['layout', 'router', 'session', 'workbenchPages'],
         provides: ['workbenchSidebar'],
         activate(context) {
-            const {router, session, layout} = context;
+            const {router, session, layout, workbenchPages} = context;
             const accountGroups = new Set<readonly WorkbenchAccountEntry[]>();
             const brandListeners = new Set<() => void>();
             const accountListeners = new Set<() => void>();
@@ -56,7 +56,7 @@ export function createWorkbenchSidebarPlugin({loginPath}: WorkbenchSidebarOption
 
             function AccountRegion({compact}: WorkbenchRegionProps['account']) {
                 useSyncExternalStore(subscribeAccount, getSessionRevision);
-                return <Account compact={compact} accountEntries={[...accountGroups].flat()} router={router} session={session}
+                return <Account compact={compact} accountEntries={[...accountGroups].flat()} router={router} pathForPage={workbenchPages.pathFor} session={session}
                                 loginPath={loginPath} signal={requests.signal} canOperate={canOperate}/>;
             }
 

@@ -14,7 +14,7 @@ const Setting = lazy(() => import('./Setting.tsx'));
 export function createSettingsPlugin(): Plugin {
     return {
         id: 'settings',
-        requires: ['i18n', 'navigation', 'router', 'session', 'workbenchSidebar'],
+        requires: ['i18n', 'session', 'workbenchPages', 'workbenchSidebar'],
         provides: [],
         activate(context) {
             const i18n = createI18nBinding(context);
@@ -43,15 +43,15 @@ export function createSettingsPlugin(): Plugin {
             });
             context.onDispose(() => { acceptingOperations = false; });
 
-            const routeId = 'app:settings';
+            const pageKey = 'setting';
             registerWorkbenchPage(context, {
-                id: routeId, path: 'setting',
+                key: pageKey,
+                aliases: ['userInfo'],
                 render: () => <Setting {...i18n} session={session} requestOptions={requestOptions} trackWrite={trackWrite}
                                         canOperate={canOperate} onBrandLogoChanged={onBrandLogoChanged}/>,
-            }, {label: '设置', order: 90, icon: <SettingsIcon {...workbenchIconProps}/>, roles: [RoleType.SYSTEM_ADMIN]}, [
-                {id: 'app:user-info', path: 'userInfo', redirectTo: '../setting'},
-            ]);
-            const account = context.workbenchSidebar.registerAccountEntries([{routeId, label: '账号设置'}]);
+                menu: {label: '设置', order: 90, icon: <SettingsIcon {...workbenchIconProps}/>, roles: [RoleType.SYSTEM_ADMIN]},
+            });
+            const account = context.workbenchSidebar.registerAccountEntries([{pageKey, label: '账号设置'}]);
             context.onStop(account);
             context.onDispose(account.dispose);
         },

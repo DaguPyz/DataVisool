@@ -96,12 +96,15 @@ export function createRouterPlugin({homePath, errorPath}: RouterPluginOptions): 
                     const mountedRouter = createBrowserRouter(tree.routes);
                     router = mountedRouter;
                     paths = tree.paths;
+                    const snapshot = ({location, matches}: typeof mountedRouter.state) => createLocationSnapshot(
+                        location, matches.map(match => match.route.id), Object.freeze({...matches.at(-1)?.params}),
+                    );
                     let lastLocation = mountedRouter.state.location;
-                    location = createLocationSnapshot(lastLocation, mountedRouter.state.matches.map(match => match.route.id));
+                    location = snapshot(mountedRouter.state);
                     unsubscribe = mountedRouter.subscribe(state => {
                         if (state.location === lastLocation) return;
                         lastLocation = state.location;
-                        location = createLocationSnapshot(state.location, state.matches.map(match => match.route.id));
+                        location = snapshot(state);
                         if (acceptingNavigation) {
                             void context.emit(routeChangedKey, location).catch(error => console.error('Route change notification failed.', error));
                         }

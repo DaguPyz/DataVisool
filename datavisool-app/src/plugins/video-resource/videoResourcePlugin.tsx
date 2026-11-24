@@ -12,13 +12,14 @@ const VideoResourceManagement = lazy(() => import('./VideoResourceManagement.tsx
 export function createVideoResourcePlugin(): Plugin {
     return {
         id: 'video-resource',
-        requires: ['i18n', 'navigation', 'router', 'session'],
+        requires: ['i18n', 'session', 'workbenchPages'],
         provides: [],
         activate(context) {
             const services = createWorkbenchPageServices(context);
             registerWorkbenchPage(context, {
-                id: 'app:videos', path: 'videoResource', render: () => <VideoResourceManagement services={services}/>,
-            }, {label: '视频', order: 30, icon: <VideoOne {...workbenchIconProps}/>, group: resources});
+                key: 'videoResource', render: () => <VideoResourceManagement services={services}/>,
+                menu: {label: '视频', order: 30, icon: <VideoOne {...workbenchIconProps}/>, group: resources},
+            });
         },
     };
 }

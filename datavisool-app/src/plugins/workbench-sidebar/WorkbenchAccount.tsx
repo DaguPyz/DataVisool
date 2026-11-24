@@ -7,6 +7,7 @@ import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import type {RouterService} from '@datavisool/sdk/plugin/contracts/router';
 import {RoleType, type SessionService} from '@datavisool/sdk/plugin/contracts/session';
 import type {WorkbenchAccountEntry} from '@datavisool/sdk/plugin/contracts/workbenchSidebar';
+import type {WorkbenchPagesService} from '@datavisool/sdk/plugin/contracts/workbenchPages';
 import {useScopedRequests, type ScopedRequest} from '@/util/useScopedRequests.ts';
 import './WorkbenchSidebar.less';
 
@@ -14,6 +15,7 @@ interface WorkbenchAccountProps {
     readonly compact: boolean;
     readonly accountEntries: readonly WorkbenchAccountEntry[];
     readonly router: RouterService;
+    readonly pathForPage: WorkbenchPagesService['pathFor'];
     readonly session: SessionService;
     readonly loginPath: string;
     readonly signal: AbortSignal;
@@ -21,7 +23,7 @@ interface WorkbenchAccountProps {
 }
 
 export default function WorkbenchAccount({
-    compact, accountEntries, router, session, loginPath, signal, canOperate,
+    compact, accountEntries, router, pathForPage, session, loginPath, signal, canOperate,
 }: WorkbenchAccountProps) {
     const tx = useDataVisoolUITranslate();
     const userInfo = session.getUserInfo();
@@ -46,12 +48,12 @@ export default function WorkbenchAccount({
         }
     };
 
-    const accountItems: DropdownMenuItem[] = accountEntries.map(({routeId, label}) => ({
-        key: `account:${routeId}`,
+    const accountItems: DropdownMenuItem[] = accountEntries.map(({pageKey, label}) => ({
+        key: `account:${pageKey}`,
         label: tx(label),
         icon: <User style={{position: 'relative', top: 2}}/>,
         onClick: () => {
-            if (canOperate() && !signal.aborted) void router.navigate(router.pathFor(routeId));
+            if (canOperate() && !signal.aborted) void router.navigate(pathForPage(pageKey));
         },
     }));
     accountItems.push({

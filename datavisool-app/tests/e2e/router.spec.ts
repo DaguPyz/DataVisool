@@ -23,7 +23,7 @@ async function serveFixture(page: Page) {
     });
 }
 
-test('替换布局提供者后，原有菜单和第三方子路由仍可用', async ({page}) => {
+test('替换布局提供者后，原有菜单和第三方页面键仍可用', async ({page}) => {
     await serveFixture(page);
     await page.goto('/home/reports/42');
     await expect(page.locator('.home-left').getByRole('menuitem', {name: '控制台', exact: true})).toBeVisible();
@@ -119,12 +119,15 @@ test('导航服务和浏览器后退都会发布已匹配的路由', async ({pag
     await expect(page).toHaveURL('/home/reports/7%2F2?range=week#summary');
     await expect(page.getByRole('heading', {name: 'Report 7/2'})).toBeVisible();
     const events = page.locator('#route-events');
-    await expect(events).toHaveText('/home/reports/7%2F2?range=week#summary app:home reports:list reports:detail');
+    await expect(events).toHaveText('/home/reports/7%2F2?range=week#summary app:home-page');
 
     await page.goBack();
     await expect(page).toHaveURL('/home/reports');
     await expect(page.getByRole('heading', {name: 'Report 7/2'})).toHaveCount(0);
-    await expect(events).toHaveText('/home/reports app:home reports:list');
+    await expect(events).toHaveText('/home/reports app:home-page');
+    await page.goForward();
+    await expect(page.getByRole('heading', {name: 'Report 7/2'})).toBeVisible();
+    await expect(page.getByRole('menuitem', {name: 'Reports'})).toHaveAttribute('aria-current', 'page');
 });
 
 test('路由组装拒绝重复 ID、冲突路径、缺失父级和循环', async ({page}) => {

@@ -3,10 +3,10 @@
 import {DashboardOne} from '@icon-park/react';
 import {lazy} from 'react';
 import type {Plugin} from '@datavisool/sdk/plugin';
-import {homeRouteId} from '@datavisool/sdk/plugin/contracts/router';
 import type {IProjectInfoManager} from '@datavisool/sdk/types';
 import {createProject} from '@/api/engineering/createProject.ts';
 import {createSessionRequestOptions} from '@/api/sessionRequestOptions.ts';
+import {registerWorkbenchPage} from '@/shared/workbench/registerWorkbenchPage.ts';
 import {createI18nBinding} from '@/i18n/i18nBinding.ts';
 import AuthFetchUtil from '@/util/AuthFetchUtil.ts';
 
@@ -19,7 +19,7 @@ const ConsoleDashboard = lazy(() => import('./ConsoleDashboard.tsx'));
 export function createConsolePlugin(): Plugin {
     return {
         id: 'console',
-        requires: ['i18n', 'navigation', 'router', 'session'],
+        requires: ['i18n', 'router', 'session', 'workbenchPages'],
         provides: [],
         activate(context) {
             const i18n = createI18nBinding(context);
@@ -52,24 +52,12 @@ export function createConsolePlugin(): Plugin {
                 acceptingOperations = false;
             });
 
-            const routeId = 'app:console';
-            const routes = router.registerRoutes([{
-                id: routeId,
-                parentId: homeRouteId,
-                path: 'console',
+            registerWorkbenchPage(context, {
+                key: 'console',
                 render: () => <ConsoleDashboard {...i18n} post={post} createProject={submitProject}
                                                 canOperate={canOperate} navigate={navigate}/>,
-            }]);
-            context.onStop(routes);
-            context.onDispose(routes.dispose);
-            const menus = context.navigation.registerMenuEntries([{
-                routeId,
-                label: '控制台',
-                order: 10,
-                icon: <DashboardOne theme="outline" size={18} fill="currentColor"/>,
-            }]);
-            context.onStop(menus);
-            context.onDispose(menus.dispose);
+                menu: {label: '控制台', order: 10, icon: <DashboardOne theme="outline" size={18} fill="currentColor"/>},
+            });
         },
     };
 }

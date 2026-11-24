@@ -1,7 +1,6 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
 import type {ComponentType, ReactNode} from 'react';
-import type {PluginStopScope} from '../../plugin.js';
 import type {RoleType} from './session.js';
 
 export interface NavigationMenuGroup {
@@ -12,8 +11,8 @@ export interface NavigationMenuGroup {
 }
 
 export interface NavigationMenuEntry {
-    /** 已向 router 登记的路由 ID。 */
-    readonly routeId: string;
+    /** 已向 workbenchPages 登记的页面键。 */
+    readonly pageKey: string;
     readonly label: string;
     readonly order: number;
     readonly icon?: ReactNode;
@@ -27,17 +26,8 @@ export interface NavigationProps {
     readonly runTransition?: (navigate: () => Promise<void>) => Promise<void>;
 }
 
-export interface NavigationMenuRegistration {
-    /** 通过 context.onStop 登记，关闭前检查界面是否可以撤回。 */
-    prepare(scope: PluginStopScope): void;
-    /** 通过 context.onDispose 登记，撤回本批菜单。 */
-    dispose(): void;
-}
-
 export interface NavigationService {
     readonly Navigation: ComponentType<NavigationProps>;
-    /** 在插件激活时登记菜单，同一菜单列表中的路由 ID 必须唯一。 */
-    registerMenuEntries(entries: readonly NavigationMenuEntry[]): NavigationMenuRegistration;
 }
 
 declare module '../../plugin.js' {

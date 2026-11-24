@@ -11,13 +11,14 @@ const ReleaseManagement = lazy(() => import('./ReleaseManagement.tsx'));
 export function createReleaseManagementPlugin(): Plugin {
     return {
         id: 'release-management',
-        requires: ['i18n', 'navigation', 'router', 'session'],
+        requires: ['i18n', 'session', 'workbenchPages'],
         provides: [],
         activate(context) {
             const services = createWorkbenchPageServices(context);
             registerWorkbenchPage(context, {
-                id: 'app:release-management', path: 'releaseManagement', render: () => <ReleaseManagement services={services}/>,
-            }, {label: '发布管理', order: 60, icon: <Send {...workbenchIconProps}/>});
+                key: 'releaseManagement', render: () => <ReleaseManagement services={services}/>,
+                menu: {label: '发布管理', order: 60, icon: <Send {...workbenchIconProps}/>},
+            });
         },
     };
 }

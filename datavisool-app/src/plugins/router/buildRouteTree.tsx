@@ -10,9 +10,11 @@ interface RouteEntry {
 }
 
 export function createLocationSnapshot(
-    {key, pathname, search, hash}: Omit<RouteLocation, 'matchedRouteIds'>, matchedRouteIds: string[],
+    {key, pathname, search, hash}: Pick<RouteLocation, 'key' | 'pathname' | 'search' | 'hash'>,
+    matchedRouteIds: string[],
+    params: RouteLocation['params'],
 ): RouteLocation {
-    return Object.freeze({key, pathname, search, hash, matchedRouteIds: Object.freeze(matchedRouteIds)});
+    return Object.freeze({key, pathname, search, hash, matchedRouteIds: Object.freeze(matchedRouteIds), params});
 }
 
 function createRouteElement(render: (context: RouteRenderContext) => ReactNode) {
@@ -21,7 +23,7 @@ function createRouteElement(render: (context: RouteRenderContext) => ReactNode) 
         const matches = useMatches();
         const params = Object.freeze({...useParams()});
         const outlet = useOutlet();
-        return <>{render({location: createLocationSnapshot(location, matches.map(match => match.id)), params, outlet})}</>;
+        return <>{render({location: createLocationSnapshot(location, matches.map(match => match.id), params), params, outlet})}</>;
     }
     return <RouteView/>;
 }
