@@ -46,6 +46,7 @@ describe('designer runtime stop rollback', () => {
         const withdrawFailure = new Error('later plugin withdraw failed');
         const blocker: Plugin = {
             id: 'late-withdraw-blocker',
+            version: '0.1.0',
             requires: [],
             provides: [],
             activate(context) {

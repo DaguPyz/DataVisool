@@ -155,6 +155,7 @@ test('路由组装拒绝重复 ID、冲突路径、缺失父级和循环', async
         for (const {routes, requiredPaths} of cases) {
             const contributor: Plugin = {
                 id: 'fixture-routes',
+                version: '0.1.0',
                 requires: ['router'],
                 provides: [],
                 activate(context) {

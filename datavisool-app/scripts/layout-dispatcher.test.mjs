@@ -14,6 +14,7 @@ function registerCandidate({sceneId = 'workbench', layoutId, pluginId, interface
     isDefault, fallback, create = () => ({api: {layoutId}})}) {
     return {
         id: pluginId,
+        version: '0.1.0',
         requires: ['layout'],
         provides: [],
         activate(context) {
@@ -39,6 +40,7 @@ test('selects scenes independently, awaiting contributions to the same instances
         registerCandidate({layoutId: 'reports.fast', pluginId: 'reports-fast', sceneId: 'reports', interfaceVersion: 2, priority: 40}),
         {
             id: 'scene-contributor',
+            version: '0.1.0',
             requires: ['layout'],
             provides: [],
             activate(context) {
@@ -85,6 +87,7 @@ test('a failed startup notification withdraws the registered views and selected 
         }),
         {
             id: 'failing-contributor',
+            version: '0.1.0',
             requires: ['layout'],
             provides: [],
             activate(context) {
@@ -103,6 +106,7 @@ test('a failed startup notification withdraws the registered views and selected 
         },
         {
             id: 'ui',
+            version: '0.1.0',
             requires: [],
             provides: ['ui'],
             activate(context) {

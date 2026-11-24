@@ -101,6 +101,7 @@ describe('ComponentUtil shared SDK adapter', () => {
         const runtime = new Visloom();
         await runtime.start([createI18nPlugin(), {
             id: 'fixture-design-host',
+            version: '0.1.0',
             requires: ['i18n'],
             provides: [],
             activate(context) {

@@ -37,6 +37,7 @@ async function renderMenus(role: RoleType) {
     let location: RouteLocation | undefined;
     const services: Plugin = {
         id: "fixture-services",
+        version: "0.1.0",
         requires: [],
         provides: ['router', 'session'],
         activate(context) {

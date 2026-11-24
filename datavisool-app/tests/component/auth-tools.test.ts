@@ -23,6 +23,7 @@ describe('Web authentication tools', () => {
             createSessionPlugin(),
             {
                 id: 'legacy-auth-consumer',
+                version: '0.1.0',
                 requires: ['session'],
                 provides: [],
                 activate(context) {

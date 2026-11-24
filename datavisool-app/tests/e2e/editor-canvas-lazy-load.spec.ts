@@ -70,6 +70,7 @@ test('登录、预览和发布不加载Canvas实现，首次设计器进入只�
         let cancelCount = 0;
         const stopVetoPlugin = {
             id: 'e2e-canvas-lazy-stop-veto',
+            version: '0.1.0',
             requires: [],
             provides: [],
             activate(context: {onStop(participant: {pause(): void; cancel(): void; withdraw(): void}): void}) {

@@ -12,6 +12,7 @@ import type {Plugin} from '@datavisool/sdk/plugin';
 function createReportsPlugin(): Plugin {
     return {
         id: 'fixture-reports',
+        version: '0.1.0',
         requires: ['router', 'workbenchPages'],
         provides: [],
         activate(context) {
@@ -48,6 +49,7 @@ function createAlternateLayoutPlugin(
 ): Plugin {
     return {
         id: pluginId,
+        version: '0.1.0',
         requires: ['layout'],
         provides: [],
         activate(context) {
@@ -94,6 +96,7 @@ function createAlternateLayoutPlugin(
 function createRegionConflictPlugin(): Plugin {
     return {
         id: 'fixture-region-conflict',
+        version: '0.1.0',
         requires: ['layout'],
         provides: [],
         activate(context) {
@@ -116,6 +119,7 @@ function createRegionConflictPlugin(): Plugin {
 function createAlternateNavigationPlugin(): Plugin {
     return {
         id: 'fixture-navigation',
+        version: '0.1.0',
         requires: ['layout', 'router', 'session', 'workbenchPages'],
         provides: ['navigation'],
         activate(context) {
