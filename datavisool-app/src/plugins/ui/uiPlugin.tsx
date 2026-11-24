@@ -1,9 +1,9 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
-import {Suspense, useSyncExternalStore, type ComponentType} from 'react';
+import {Suspense, useSyncExternalStore, type ComponentType, type ReactNode} from 'react';
 import {createRoot, type Root} from 'react-dom/client';
-import {GlobalMessage, GlobalModal, Loading, globalMessage, globalModal} from '@datavisool/ui';
-import type {RootProvidersProps, UiOverlay} from '@datavisool/sdk/plugin/contracts/ui';
+import {Loading} from '@datavisool/ui';
+import type {RootProvidersProps, UiOverlay, UiProvider} from '@datavisool/sdk/plugin/contracts/ui';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import {createI18nBinding, type I18nBinding} from '@/i18n/i18nBinding.ts';
 
@@ -24,6 +24,7 @@ export function createUiPlugin({RootProviders, homePath}: UiPluginOptions): Plug
             const i18n = createI18nBinding(context);
             const listeners = new Set<() => void>();
             let overlays: readonly UiOverlay[] = [];
+            let providers: readonly UiProvider[] = [];
             let active = true;
             let mountAttempted = false;
             let root: Root | undefined;
@@ -38,14 +39,9 @@ export function createUiPlugin({RootProviders, homePath}: UiPluginOptions): Plug
                 },
             });
             context.onDispose(() => {
-                if (mountAttempted) globalModal.destroy();
-            });
-            context.onDispose(() => {
-                if (mountAttempted) globalMessage.destroy();
-            });
-            context.onDispose(() => {
                 active = false;
                 overlays = [];
+                providers = [];
                 listeners.clear();
             });
 
@@ -59,8 +55,30 @@ export function createUiPlugin({RootProviders, homePath}: UiPluginOptions): Plug
                     <Suspense key={id} fallback={null}><View/></Suspense>
                 ));
             }
+            const getProviders = () => providers;
+            function Providers({children}: {children: ReactNode}) {
+                return useSyncExternalStore(subscribe, getProviders).reduceRight(
+                    (content, {id, Provider}) => <Provider key={id}>{content}</Provider>,
+                    children,
+                );
+            }
 
             context.provide('ui', {
+                registerProvider({id, Provider}) {
+                    if (!active || mountAttempted) throw new Error('Register providers before mounting the UI.');
+                    if (!id.trim() || providers.some(provider => provider.id === id)) {
+                        throw new Error(`Invalid or duplicate UI provider ID '${id}'.`);
+                    }
+                    const provider = {id, Provider};
+                    providers = [...providers, provider];
+                    return {
+                        dispose() {
+                            if (!providers.includes(provider)) return;
+                            providers = providers.filter(item => item !== provider);
+                            for (const listener of listeners) listener();
+                        },
+                    };
+                },
                 registerOverlay({id, View}) {
                     if (!active || mountAttempted) throw new Error('Register overlays before mounting the UI.');
                     if (!id.trim() || overlays.some(overlay => overlay.id === id)) {
@@ -85,12 +103,12 @@ export function createUiPlugin({RootProviders, homePath}: UiPluginOptions): Plug
                     root.render(
                         <RootProviders {...i18n} renderContent={() => (
                             <ErrorBoundary homePath={homePath}>
-                                <Suspense fallback={<Loading/>}>
-                                    {routerView}
-                                </Suspense>
-                                <GlobalMessage/>
-                                <GlobalModal/>
-                                <Overlays/>
+                                <Providers>
+                                    <Suspense fallback={<Loading/>}>
+                                        {routerView}
+                                    </Suspense>
+                                    <Overlays/>
+                                </Providers>
                             </ErrorBoundary>
                         )}/>,
                     );

@@ -4,6 +4,7 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
+import {useGlobalMessage} from '@/shared/feedback/GlobalMessageContext.ts';
 import {LocalizedText} from '@/i18n/LocalizedText.tsx';
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import {Button, Dialog, Tag} from "@datavisool/ui";
@@ -12,11 +13,11 @@ import {useEffect, useRef, useState} from 'react';
 import './RestoreLocalStorage.less';
 import {restoreAutoSave} from "./AutoSaveManager.ts";
 import {useEditorProject} from '@/shared/designer/EditorProjectContext.ts';
-import {globalMessage} from "@datavisool/ui";
 
 type Snapshot = Awaited<ReturnType<typeof restoreAutoSave>>[number];
 
 const RestoreLocalStorage = ({onClose, canEdit}: {onClose(): void; canEdit(): boolean}) => {
+    const globalMessage = useGlobalMessage();
     const uiTranslate = useDataVisoolUITranslate();
     const {rootProjectId, restoreSnapshot, cancelSnapshotRestore} = useEditorProject();
     const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
@@ -70,14 +71,14 @@ const RestoreLocalStorage = ({onClose, canEdit}: {onClose(): void; canEdit(): bo
             if (!live.current) return;
             if (restored) {
                 closeModal();
-                globalMessage.messageApi?.success(<LocalizedText source={"项目已恢复"}/>);
+                globalMessage.success(<LocalizedText source={"项目已恢复"}/>);
             } else {
-                globalMessage.messageApi?.error(<LocalizedText source={"备份数据错误，无法恢复"}/>);
+                globalMessage.error(<LocalizedText source={"备份数据错误，无法恢复"}/>);
             }
         } catch (error) {
             if (live.current) {
                 console.error('恢复本地快照失败', error);
-                globalMessage.messageApi?.error(<LocalizedText source={"备份数据错误，无法恢复"}/>);
+                globalMessage.error(<LocalizedText source={"备份数据错误，无法恢复"}/>);
             }
         } finally {
             if (live.current) setRestoring(false);

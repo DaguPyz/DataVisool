@@ -215,7 +215,7 @@ function createEditorCanvasRuntimeImpl(
     });
     const historyProxy = new HistoryRecordOperateProxy({eventOperateStore, history, readScene, isActive: canEdit});
     const undoRedoMap = createUndoRedoMap(eventOperateStore);
-    const selectionCommands = createSelectionCommands({eventOperateStore, historyProxy, readScene, isActive: canEdit, trackTask});
+    const selectionCommands = createSelectionCommands({globalMessage: context.globalMessage, eventOperateStore, historyProxy, readScene, isActive: canEdit, trackTask});
     const createLoopContainer = () => {
         const scene = readScene();
         if (!canEdit() || !scene) return;

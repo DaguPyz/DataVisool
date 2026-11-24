@@ -1,4 +1,5 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
+import {createGlobalModalFixture} from './support/globalModalFixture.ts';
 import {StrictMode} from 'react';
 import {act, cleanup, render, screen} from '@testing-library/react';
 import {afterEach, describe, expect, it, vi} from 'vitest';
@@ -21,7 +22,7 @@ describe('blueprint editing session ownership', () => {
         const created: EditorBlueprintSession[] = [];
         const view = render(<StrictMode><EditorBlueprintOverlay
             project={fixture.project as never} canvas={fixture.canvas as never} registry={fixture.registry}
-            onClose={() => undefined} onSession={next => { if (next) created.push(next); }}/></StrictMode>);
+            globalModal={createGlobalModalFixture()} onClose={() => undefined} onSession={next => { if (next) created.push(next); }}/></StrictMode>);
         await screen.findByText('active-session');
         expect(new Set(created).size).toBe(2);
         expect(created[0].isActive()).toBe(false);

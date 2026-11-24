@@ -1,7 +1,7 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 import {createElement} from "react";
 import {cloneDeep, isEqual} from "lodash";
-import {globalModal} from "@datavisool/ui";
+import type {GlobalModalService} from '@datavisool/sdk/plugin/contracts/globalModal';
 import {FrontendEffectClientError, sanitizeFrontendEffectDetails, serializeFrontendEffectError} from "@/plugins/editor-ai/frontend-effect/FrontendEffectClientError.ts";
 import {canvasRevision, type CanvasOperationJournal} from "@/plugins/editor-ai/frontend-effect/CanvasOperationJournal.ts";
 import type {EditorAiEditingSession} from "@datavisool/sdk/plugin/contracts/editorCanvas";
@@ -43,7 +43,7 @@ interface DeleteResult {
 }
 
 /** 删除前的强制用户确认。 */
-export function runConfirmCanvasDeletionTool(payload: unknown, session: EditorAiEditingSession, signal?: AbortSignal): Promise<{confirmed: boolean}> {
+export function runConfirmCanvasDeletionTool(payload: unknown, session: EditorAiEditingSession, globalModal: GlobalModalService, signal?: AbortSignal): Promise<{confirmed: boolean}> {
     const targets = normalizeTargets(payload);
     const layers = new Map(session.readComponents(targets.map(target => target.componentId), ["layer"]).components.map(component => [component.id, component]));
     const targetLabels = targets.map((target) => {
@@ -51,13 +51,6 @@ export function runConfirmCanvasDeletionTool(payload: unknown, session: EditorAi
         return `${name || target.componentId}（${target.componentType}）`;
     });
     return new Promise((resolve, reject) => {
-        const modalApi = globalModal.modalApi;
-        if (!modalApi) {
-            reject(new FrontendEffectClientError("modal_unavailable", "全局弹窗尚未初始化", {
-                fieldPath: "globalModal.modalApi", actualValue: null, expectedValue: "initialized modal API",
-            }));
-            return;
-        }
         let settled = false;
         const finish = (result: {confirmed: boolean} | FrontendEffectClientError, isError = false) => {
             if (settled)
@@ -66,7 +59,7 @@ export function runConfirmCanvasDeletionTool(payload: unknown, session: EditorAi
             signal?.removeEventListener("abort", abort);
             isError ? reject(result) : resolve(result as {confirmed: boolean});
         };
-        const modalId = modalApi.confirm({
+        const modalId = globalModal.confirm({
             title: "确认删除画布组件",
             content: createElement(
                 "div",
@@ -86,7 +79,7 @@ export function runConfirmCanvasDeletionTool(payload: unknown, session: EditorAi
         });
         const abort = () => {
             finish(new FrontendEffectClientError("effect_cancelled", "任务已停止等待删除确认"), true);
-            modalApi.destroy(modalId);
+            globalModal.destroy(modalId);
         };
         signal?.addEventListener("abort", abort, {once: true});
         if (signal?.aborted)

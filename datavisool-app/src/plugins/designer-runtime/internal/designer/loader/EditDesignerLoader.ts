@@ -7,7 +7,6 @@ import DesignerLoader from "./DesignerLoader.ts";
 import {DesignerMode, DesignerScene, IDesignerManager} from "@datavisool/sdk/types";
 import baseApi from "@/api/engineering/BaseApi.ts";
 import DesignerManager from "@/plugins/designer-runtime/internal/designer/manager/DesignerManager.ts";
-import {globalMessage} from "@datavisool/ui";
 import {createElement} from 'react';
 import {LocalizedText} from '@/i18n/LocalizedText.tsx';
 
@@ -46,7 +45,7 @@ export default class EditDesignerLoader extends DesignerLoader {
             this.runtimeContext.managerStore.resetManagerStack(manager, true, DesignerScene.DEFAULT);
             this.setLoaded(true);
         } else {
-            globalMessage?.messageApi?.error(createElement(LocalizedText, {source: '未加载到项目数据，请联系管理员'}));
+            this.runtimeContext.globalMessage?.error(createElement(LocalizedText, {source: '未加载到项目数据，请联系管理员'}));
         }
     }
 

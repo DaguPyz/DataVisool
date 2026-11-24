@@ -12,15 +12,17 @@ import {lazy, Suspense, useState} from "react";
 import {Loading} from "@datavisool/ui";
 import {Pic, VideoOne} from '@icon-park/react';
 import DesignerPanelHeader from '@/shared/components/panel-header/DesignerPanelHeader';
+import type {GlobalModalService} from '@datavisool/sdk/plugin/contracts/globalModal';
 import type {ResourceLibraryLifecycle} from './ResourceLibraryLifecycle.ts';
 
 const ImageSource = lazy(() => import('./image-source/ImageSource'));
 const VideoSource = lazy(() => import('./video-source/VideoSource'));
 
-export default function SourceList({canvas, catalog, lifecycle, onClose}: {
+export default function SourceList({canvas, catalog, lifecycle, globalModal, onClose}: {
     canvas: EditorCanvasService;
     catalog: DesignerCatalog;
     lifecycle: ResourceLibraryLifecycle;
+    globalModal: GlobalModalService;
     onClose(): void;
 }) {
     const uiTranslate = useDataVisoolUITranslate();
@@ -49,8 +51,8 @@ export default function SourceList({canvas, catalog, lifecycle, onClose}: {
                 </div>
                 <div className={'source-library-content'}>
                     <Suspense fallback={<Loading/>}>
-                        {activeCategory === 'image' && <ImageSource canvas={canvas} catalog={catalog} lifecycle={lifecycle}/>}
-                        {activeCategory === 'video' && <VideoSource canvas={canvas} catalog={catalog} lifecycle={lifecycle}/>}
+                        {activeCategory === 'image' && <ImageSource canvas={canvas} catalog={catalog} lifecycle={lifecycle} globalModal={globalModal}/>}
+                        {activeCategory === 'video' && <VideoSource canvas={canvas} catalog={catalog} lifecycle={lifecycle} globalModal={globalModal}/>}
                     </Suspense>
                 </div>
             </div>

@@ -4,6 +4,7 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
+import {useGlobalMessage} from '@/shared/feedback/GlobalMessageContext.ts';
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import type {EditorCanvasService} from '@datavisool/sdk/plugin/contracts/editorCanvas';
 import type {DesignerCatalog} from '@datavisool/sdk/plugin/contracts/designerCatalog';
@@ -16,15 +17,15 @@ import {Input} from "@datavisool/ui";
 import { Close, Search } from "@icon-park/react";
 import baseApi from "@/api/engineering/BaseApi.ts";
 import ServerOperator from "@/api/engineering/BaseApi.ts";
-import { globalMessage } from "@datavisool/ui";
-import {globalModal} from "@datavisool/ui";
+import type {GlobalModalService} from '@datavisool/sdk/plugin/contracts/globalModal';
 import {LocalizedText} from '@/i18n/LocalizedText.tsx';
 import AssetUrlUtil from "@/util/AssetUrlUtil.ts";
 import type {ResourceLibraryLifecycle} from '../ResourceLibraryLifecycle.ts';
 import {useEditorScene} from '@/shared/designer/EditorWorkspaceContext.ts';
 
 
-export default function ImageSource({canvas, catalog, lifecycle}: {canvas: EditorCanvasService; catalog: DesignerCatalog; lifecycle: ResourceLibraryLifecycle}) {
+export default function ImageSource({canvas, catalog, lifecycle, globalModal}: {canvas: EditorCanvasService; catalog: DesignerCatalog; lifecycle: ResourceLibraryLifecycle; globalModal: GlobalModalService}) {
+    const globalMessage = useGlobalMessage();
     const uiTranslate = useDataVisoolUITranslate();
 
     const scene = useEditorScene();
@@ -174,13 +175,13 @@ export default function ImageSource({canvas, catalog, lifecycle}: {canvas: Edito
             requestVersionRef.current++;
             unregisterPauseCleanup();
             stopDragging();
-            if (deleteModalRef.current) globalModal.modalApi?.destroy(deleteModalRef.current);
+            if (deleteModalRef.current) globalModal.destroy(deleteModalRef.current);
         };
-    }, [getImageList, lifecycle, stopDragging]);
+    }, [getImageList, lifecycle, stopDragging, globalModal]);
 
     const confirmDel = (imageId: string) => {
         if (!lifecycle.isAccepting()) return;
-        deleteModalRef.current = globalModal.modalApi?.confirm({
+        deleteModalRef.current = globalModal.confirm({
             title: <LocalizedText source="确认删除吗?"/>,
             content: <LocalizedText source="可能会导致已经使用的图片组件失效!"/>,
             okText: <LocalizedText source="是"/>,
@@ -191,13 +192,13 @@ export default function ImageSource({canvas, catalog, lifecycle}: {canvas: Edito
                     const data = await ServerOperator.delImageSource(imageId);
                     if (data) {
                         await getImageList();
-                        if (lifecycle.isActive()) globalMessage.messageApi?.success(<LocalizedText source="已删除"/>);
+                        if (lifecycle.isActive()) globalMessage.success(<LocalizedText source="已删除"/>);
                     }
                     return data;
                 })());
                 try { return await deletion; }
                 catch (error) {
-                    if (lifecycle.isActive()) globalMessage.messageApi?.error(<LocalizedText source="删除失败"/>);
+                    if (lifecycle.isActive()) globalMessage.error(<LocalizedText source="删除失败"/>);
                     return false;
                 }
             },

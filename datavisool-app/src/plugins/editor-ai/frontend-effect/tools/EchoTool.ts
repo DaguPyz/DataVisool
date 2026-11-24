@@ -5,15 +5,15 @@
  */
 
 import {createElement} from "react";
-import {globalModal} from "@datavisool/ui";
+import type {GlobalModalService} from '@datavisool/sdk/plugin/contracts/globalModal';
 
 /**
  * 执行默认链路测试工具。
  *
  * 弹框说明前端确实收到了工具调用；返回 payload 便于 Rust 校验响应链路。
  */
-export function runFrontendEffectLinkTestTool(payload: unknown): unknown {
-    globalModal.modalApi?.info({
+export function runFrontendEffectLinkTestTool(payload: unknown, globalModal: GlobalModalService): unknown {
+    globalModal.info({
         title: "前端工具链路测试",
         okText: "确定",
         content: createElement(

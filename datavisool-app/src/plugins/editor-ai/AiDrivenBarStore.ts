@@ -5,7 +5,8 @@
  */
 
 import {action, computed, makeObservable, observable} from "mobx";
-import {globalMessage, type ISelectOption} from "@datavisool/ui";
+import type {ISelectOption} from "@datavisool/ui";
+import type {GlobalMessageService} from "@datavisool/sdk/plugin/contracts/globalMessage";
 import {uploadAiDrivenImageAttachment} from "@/plugins/editor-ai/api/AiDrivenAttachmentApi.ts";
 import {cancelAiDrivenTask, steerAiDrivenTask, submitAiDrivenTask} from "@/plugins/editor-ai/api/AiDrivenTaskApi.ts";
 import {
@@ -80,16 +81,19 @@ export interface PromptImageAttachment {
 
 class AiDrivenBarStore {
     /** 创建 AI驱动输入栏的组件级 MobX 状态容器。 */
+    private readonly globalMessage: GlobalMessageService;
     private readonly canvas: EditorCanvasService;
     private readonly terminal: AiDrivenProgressTerminalStore;
     private readonly onTaskEvent: (event: IAiDrivenTaskEvent) => Promise<void> | void;
     readonly taskRunMonitor: AiDrivenTaskRunMonitor;
 
     constructor(open: boolean = false, dependencies: {
+        globalMessage: GlobalMessageService;
         canvas: EditorCanvasService;
         terminal: AiDrivenProgressTerminalStore;
         onTaskEvent: (event: IAiDrivenTaskEvent) => Promise<void> | void;
     }) {
+        this.globalMessage = dependencies.globalMessage;
         this.canvas = dependencies.canvas;
         this.terminal = dependencies.terminal;
         this.onTaskEvent = dependencies.onTaskEvent;
@@ -504,7 +508,7 @@ class AiDrivenBarStore {
 
         const projectId = getCurrentProjectId(this.canvas);
         if (!projectId) {
-            globalMessage.messageApi?.error(tx("未获取到项目信息，无法上传图片"));
+            this.globalMessage.error(tx("未获取到项目信息，无法上传图片"));
             return;
         }
 
@@ -551,7 +555,7 @@ class AiDrivenBarStore {
 
         const validAttachments = uploadedAttachments.filter((attachment): attachment is PromptImageAttachment => Boolean(attachment));
         if (validAttachments.length < acceptedImageFiles.length)
-            globalMessage.messageApi?.error(tx("部分图片上传失败"));
+            this.globalMessage.error(tx("部分图片上传失败"));
 
         if (!this.componentAlive || this.aiDrivenSessionId !== sessionId || validAttachments.length === 0)
             return;
@@ -595,25 +599,25 @@ class AiDrivenBarStore {
         const submission = resolveAiDrivenShortcutSubmission(this.content);
         const requirement = submission.requirement;
         if (!requirement) {
-            globalMessage.messageApi?.warning(submission.shortcut ? tx("请输入快捷指令需求") : tx("请输入需求"));
+            this.globalMessage.warning(submission.shortcut ? tx("请输入快捷指令需求") : tx("请输入需求"));
             return;
         }
         if (this.imageAttachmentUploadingCount > 0) {
-            globalMessage.messageApi?.warning(tx("图片仍在上传中，请稍后再试"));
+            this.globalMessage.warning(tx("图片仍在上传中，请稍后再试"));
             return;
         }
 
         const projectId = getCurrentProjectId(this.canvas);
         if (!projectId) {
-            globalMessage.messageApi?.error(tx("未获取到项目信息，无法提交任务"));
+            this.globalMessage.error(tx("未获取到项目信息，无法提交任务"));
             return;
         }
         if (!this.modelConfigId) {
-            globalMessage.messageApi?.warning(tx("请选择模型配置"));
+            this.globalMessage.warning(tx("请选择模型配置"));
             return;
         }
         if (!this.runtimeModelId) {
-            globalMessage.messageApi?.warning(tx("请选择模型型号"));
+            this.globalMessage.warning(tx("请选择模型型号"));
             return;
         }
 
@@ -623,7 +627,7 @@ class AiDrivenBarStore {
             const message = this.threadStore.selectedThread?.status === "archived"
                 ? tx("请先恢复已归档对话")
                 : tx("对话创建失败，请稍后重试");
-            globalMessage.messageApi?.error(message);
+            this.globalMessage.error(message);
             return;
         }
 
@@ -641,13 +645,13 @@ class AiDrivenBarStore {
             attachments: this.buildSubmitAttachmentContexts(),
         }, this.canvas);
         if (!payload) {
-            globalMessage.messageApi?.error(tx("AI驱动任务上下文构造失败"));
+            this.globalMessage.error(tx("AI驱动任务上下文构造失败"));
             return;
         }
 
         const workspaceScope = payload.canvasSnapshot.workspaceScope;
         if (!workspaceScope) {
-            globalMessage.messageApi?.error(tx("AI任务缺少工作空间身份，不能提交"));
+            this.globalMessage.error(tx("AI任务缺少工作空间身份，不能提交"));
             return;
         }
         const pendingScope = {requestId, projectId, threadId: thread.threadId, workspaceScope};
@@ -669,7 +673,7 @@ class AiDrivenBarStore {
             }
             if (!this.isSubmitResultInScope(result, pendingScope)) {
                 clearPendingTaskScope(projectId);
-                globalMessage.messageApi?.error(tx("任务作用域校验失败"));
+                this.globalMessage.error(tx("任务作用域校验失败"));
                 this.terminal.finishRun("failed", tx("任务作用域校验失败"));
                 this.finishRunningTask(requestId);
                 return;
@@ -680,7 +684,7 @@ class AiDrivenBarStore {
             if (result.status === "cancelled") {
                 clearActiveTaskScope(projectId);
                 if (!this.stopping)
-                    globalMessage.messageApi?.success(tx("已停止"));
+                    this.globalMessage.success(tx("已停止"));
                 this.terminal.finishRun("cancelled", tx("任务已停止，已完成的步骤仍会保留"));
                 this.finishRunningTask(requestId);
             } else if (result.status === "failed" || result.status === "interrupted") {
@@ -688,16 +692,16 @@ class AiDrivenBarStore {
                 const message = taskErrorMessage(result);
                 this.terminal.appendLog({level: "error", message});
                 this.terminal.finishRun(result.status === "interrupted" ? "cancelled" : "failed", message);
-                globalMessage.messageApi?.error(message);
+                this.globalMessage.error(message);
                 this.finishRunningTask(requestId);
             } else if (result.status === "completed") {
                 clearActiveTaskScope(projectId);
                 this.resetAfterSubmit();
                 if (result.diagnostics?.persistenceError) {
                     this.terminal.appendLog({level: "warning", message: result.diagnostics.persistenceError.message});
-                    globalMessage.messageApi?.warning(result.diagnostics.persistenceError.message);
+                    this.globalMessage.warning(result.diagnostics.persistenceError.message);
                 } else {
-                    globalMessage.messageApi?.success(tx("提交成功"));
+                    this.globalMessage.success(tx("提交成功"));
                 }
                 this.terminal.finishRun("completed", tx("任务已完成，请核对画布动作和最终回复"));
                 this.finishRunningTask(requestId);
@@ -717,7 +721,7 @@ class AiDrivenBarStore {
                 if (this.mounted)
                     this.taskRunMonitor.watch(acceptedScope);
             } else {
-                globalMessage.messageApi?.error(tx("提交失败"));
+                this.globalMessage.error(tx("提交失败"));
                 this.terminal.finishRun("failed", tx("提交失败"));
                 this.finishRunningTask(requestId);
             }
@@ -732,15 +736,15 @@ class AiDrivenBarStore {
     private steerCurrentTask = async () => {
         const input = this.content.trim();
         if (!input) {
-            globalMessage.messageApi?.warning(tx("请输入需要追加的要求"));
+            this.globalMessage.warning(tx("请输入需要追加的要求"));
             return;
         }
         if (Array.from(input).length > 8000) {
-            globalMessage.messageApi?.warning(tx("追加要求不能超过 8000 个字符"));
+            this.globalMessage.warning(tx("追加要求不能超过 8000 个字符"));
             return;
         }
         if (this.imageAttachments.length > 0 || this.imageAttachmentUploadingCount > 0) {
-            globalMessage.messageApi?.warning(tx("运行中追加暂不支持图片"));
+            this.globalMessage.warning(tx("运行中追加暂不支持图片"));
             return;
         }
         const threadId = this.currentThreadId;
@@ -801,7 +805,7 @@ class AiDrivenBarStore {
                     message: tx("任务已停止"),
                 });
                 this.terminal.finishRun("cancelled", tx("任务已停止，已完成的步骤仍会保留"));
-                globalMessage.messageApi?.success(tx("已停止"));
+                this.globalMessage.success(tx("已停止"));
                 return;
             }
             if (result?.status === "completed" || result?.status === "failed" || result?.status === "interrupted" || result?.status === "budgetExhausted") {
@@ -818,13 +822,13 @@ class AiDrivenBarStore {
             }
             if (!result) {
                 this.terminal.finishRun("cancelled", tx("任务已结束"));
-                globalMessage.messageApi?.warning(tx("任务已结束"));
+                this.globalMessage.warning(tx("任务已结束"));
             }
         } catch (error) {
             aiDrivenDevError("Task cancel failed:", error);
             if (this.isCurrentRequest(requestId)) {
                 this.terminal.finishRun("failed", tx("停止失败，请检查任务状态"));
-                globalMessage.messageApi?.error(tx("停止失败"));
+                this.globalMessage.error(tx("停止失败"));
             }
         } finally {
             this.finishRunningTask(requestId);
@@ -919,7 +923,7 @@ class AiDrivenBarStore {
         const recovered = await this.taskRunMonitor.restore(projectId);
         if (recovered || !this.isCurrentRequest(requestId))
             return;
-        globalMessage.messageApi?.error(tx("提交失败"));
+        this.globalMessage.error(tx("提交失败"));
         this.terminal.finishRun("failed", tx("提交失败"));
         this.finishRunningTask(requestId);
     };
@@ -960,7 +964,7 @@ class AiDrivenBarStore {
             const message = taskErrorMessage(result);
             this.terminal.appendLog({level: "error", message});
             this.terminal.finishRun("failed", message);
-            globalMessage.messageApi?.error(message);
+            this.globalMessage.error(message);
         }
         if (result.diagnostics?.persistenceError)
             this.terminal.appendLog({level: "warning", message: result.diagnostics.persistenceError.message});

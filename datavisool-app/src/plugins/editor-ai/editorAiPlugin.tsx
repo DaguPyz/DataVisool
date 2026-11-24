@@ -29,7 +29,7 @@ export function createEditorAiPlugin(): Plugin {
     return {
         id: 'editor-ai',
         version: '0.1.0',
-        requires: ['designerRuntime', 'editorCanvas', 'designerCatalog', 'editorShell', 'editorCommands'],
+        requires: ['globalMessage', 'globalModal', 'designerRuntime', 'editorCanvas', 'designerCatalog', 'editorShell', 'editorCommands'],
         provides: [],
         activate(context) {
             let active = true;
@@ -49,7 +49,7 @@ export function createEditorAiPlugin(): Plugin {
                 ]).then(([catalog, {createAiDrivenWebEffectBridge}]) => {
                     if (!active || !accepting || generation !== requestGeneration)
                         throw new DOMException('AI 插件的准备请求已失效。', 'AbortError');
-                    return bridge = createAiDrivenWebEffectBridge({canvas: context.editorCanvas, catalog, terminal});
+                    return bridge = createAiDrivenWebEffectBridge({canvas: context.editorCanvas, catalog, terminal, globalModal: context.globalModal});
                 }).finally(() => { if (pendingBridge === request) pendingBridge = undefined; });
                 pendingBridge = request;
                 return request;

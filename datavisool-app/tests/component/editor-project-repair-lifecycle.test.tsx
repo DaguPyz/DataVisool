@@ -1,4 +1,5 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
+import {createGlobalModalFixture} from './support/globalModalFixture.ts';
 import React, {Suspense, type ComponentType} from 'react';
 import {act, cleanup, fireEvent, render, screen, waitFor} from '@testing-library/react';
 import {afterEach, describe, expect, it, vi} from 'vitest';
@@ -81,6 +82,7 @@ const createHarness = (initialScene?: DesignerEditingScene) => {
         } as any,
     } as DesignerProjectSession;
     const context: any = {
+        globalModal: createGlobalModalFixture(),
         editorShell,
         editorCommands: {register: () => () => undefined},
         designerRuntime: {readEditingScene: () => activeScene, prepareInspectorDomain: vi.fn()},

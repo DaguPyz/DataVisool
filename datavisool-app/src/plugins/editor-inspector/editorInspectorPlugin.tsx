@@ -33,7 +33,7 @@ export function createEditorInspectorPlugin(): Plugin {
     return {
         id: 'editor-inspector',
         version: '0.1.0',
-        requires: ['designerRuntime', 'editorCanvas', 'editorShell'],
+        requires: ['globalMessage', 'designerRuntime', 'editorCanvas', 'editorShell'],
         provides: [],
         activate(context) {
             const {designerRuntime, editorCanvas, editorShell} = context;

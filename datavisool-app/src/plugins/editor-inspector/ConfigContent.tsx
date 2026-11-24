@@ -1,10 +1,11 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
+import {useGlobalMessage} from '@/shared/feedback/GlobalMessageContext.ts';
 import React, {Suspense, useEffect, useRef} from 'react';
 import {observer} from 'mobx-react';
 import type {AbstractDesignerController} from '@datavisool/sdk/core';
 import type {ConfigType} from '@/shared/designer/ComponentConfigProps.ts';
-import {Loading, globalMessage} from '@datavisool/ui';
+import {Loading} from '@datavisool/ui';
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import {CategoryManagement, Close, Copy, Refresh} from '@icon-park/react';
 import TextUtil from '@/util/TextUtil.ts';
@@ -19,6 +20,7 @@ const ConfigContent = observer(({domain, store, trackTask}: {
     store: InspectorStore;
     trackTask<T>(task: Promise<T>): Promise<T>;
 }) => {
+    const globalMessage = useGlobalMessage();
     const uiTranslate = useDataVisoolUITranslate();
     const configPanelRef = useRef<HTMLDivElement | null>(null);
     const resizeHandleRef = useRef<HTMLDivElement | null>(null);
@@ -53,7 +55,7 @@ const ConfigContent = observer(({domain, store, trackTask}: {
 
     const copyComponentId = () => {
         TextUtil.copyToClipboard(String(componentInfo?.id ?? '')).then(() => {
-            globalMessage.messageApi?.success(uiTranslate('已复制组件id'));
+            globalMessage.success(uiTranslate('已复制组件id'));
         });
     };
 
@@ -61,7 +63,7 @@ const ConfigContent = observer(({domain, store, trackTask}: {
         const config = controllerFacade?.getConfig();
         if (!config) return;
         TextUtil.copyToClipboard(JSON.stringify(config, null, 2)).then(() => {
-            globalMessage.messageApi?.success(uiTranslate('已复制组件配置信息'));
+            globalMessage.success(uiTranslate('已复制组件配置信息'));
         });
     };
 
@@ -126,10 +128,10 @@ const ConfigContent = observer(({domain, store, trackTask}: {
     const onResetConfig = () => {
         if (!store.isAccepting || !target || !domain.isActive()) return;
         if (!domain.resetConfig(target.id, store.activatedStatus)) {
-            globalMessage.messageApi?.info(uiTranslate('当前组件已是默认状态'));
+            globalMessage.info(uiTranslate('当前组件已是默认状态'));
             return;
         }
-        globalMessage.messageApi?.success(uiTranslate('已重置为默认状态'));
+        globalMessage.success(uiTranslate('已重置为默认状态'));
     };
 
     const activeMenuName = menus.find(menu => menu.key === activeMenu)?.name ?? '';

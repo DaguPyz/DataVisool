@@ -7,11 +7,13 @@
 import type {WebDatabaseConfig as IDatabase} from "@/types/WebDataSourceTypes.ts";
 import {APIConfig, DataConfigType, ICommonApi, IMQTTConfig, IWebSocketConfig} from "@datavisool/sdk/types";
 import {cloneDeep} from "lodash";
-import {globalMessage} from "@datavisool/ui";
+import type {GlobalMessageService} from '@datavisool/sdk/plugin/contracts/globalMessage';
 import {createElement} from 'react';
 import {LocalizedText} from '@/i18n/LocalizedText.tsx';
 import AbstractDesignerController from "@/framework/core/AbstractDesignerController.ts";
 import type DesignerManager from "@/plugins/designer-runtime/internal/designer/manager/DesignerManager.ts";
+
+type MatchGlobalVariable = (config: string, substitute: (expression: string, value: any) => void) => void;
 
 /**
  * 组件数据配置与全局变量的绑定解析器
@@ -207,7 +209,7 @@ class ComponentDataGvParser {
      * @param matchCallback
      * @private
      */
-    private doMatchGv(configStr: string, gvKeyToIdMap: Record<string, string>, matchCallback: (expression: string, gvValue: any) => void, globalVariableInstance: Record<string, any>): void {
+    private doMatchGv(configStr: string, gvKeyToIdMap: Record<string, string>, matchCallback: (expression: string, gvValue: any) => void, globalVariableInstance: Record<string, any>, globalMessage?: GlobalMessageService): void {
         const matched = configStr?.match(ComponentDataGvParser.REGX);
         if (matched && matched.length > 0 && globalVariableInstance) {
             matched.forEach(expression => {
@@ -219,7 +221,7 @@ class ComponentDataGvParser {
                         console.warn(`全局变量${key}的值为空`)
                     matchCallback(expression, gvValue);
                 } else {
-                    globalMessage.messageApi?.info(createElement(LocalizedText, {source: '全局变量 {key} 未定义', values: {key: key ?? ''}}))
+                    globalMessage?.info(createElement(LocalizedText, {source: '全局变量 {key} 未定义', values: {key: key ?? ''}}))
                 }
             })
         }
@@ -230,8 +232,9 @@ class ComponentDataGvParser {
      * @param config
      * @param configProcess
      */
-    private parse<T>(config: T, configProcess: (config: T, gvKeyToIdMap: Record<string, string>, globalVariableInstance: Record<string, any>) => T, manager?: DesignerManager): T {
-        const {globalVariableInstance} = this.getManager(manager).globalVariableManager;
+    private parse<T>(config: T, configProcess: (config: T, matchGlobalVariable: MatchGlobalVariable) => T, manager?: DesignerManager): T {
+        const owner = this.getManager(manager);
+        const {globalVariableInstance} = owner.globalVariableManager;
         if (!config || !globalVariableInstance)
             return config;
         config = cloneDeep(config);
@@ -240,7 +243,9 @@ class ComponentDataGvParser {
             if (id) acc[cur.key] = id;
             return acc;
         }, {});
-        return configProcess(config, gvKeyToIdMap, globalVariableInstance);
+        return configProcess(config, (config, substitute) => {
+            this.doMatchGv(config, gvKeyToIdMap, substitute, globalVariableInstance, owner.runtimeContext?.globalMessage);
+        });
     }
 
     /**
@@ -248,14 +253,14 @@ class ComponentDataGvParser {
      * @param config
      */
     public parseApiData(config: APIConfig, manager?: DesignerManager): APIConfig {
-        return this.parse(config, (config, gvKeyToIdMap, globalVariableInstance) => {
+        return this.parse(config, (config, matchGlobalVariable) => {
             const {url, params, headers, filter} = config;
-            this.doMatchGv(url!, gvKeyToIdMap, (expression, gvValue) => config.url = config.url?.replace(expression, gvValue), globalVariableInstance);
+            matchGlobalVariable(url!, (expression, gvValue) => config.url = config.url?.replace(expression, gvValue));
             const paramsString: string = typeof params === 'object' && params !== null ? JSON.stringify(params) : String(params || '');
-            this.doMatchGv(paramsString, gvKeyToIdMap, (expression, gvValue) => config.params = JSON.parse(paramsString.replace(expression, gvValue)), globalVariableInstance);
+            matchGlobalVariable(paramsString, (expression, gvValue) => config.params = JSON.parse(paramsString.replace(expression, gvValue)));
             const headersString: string = typeof headers === 'object' ? JSON.stringify(headers) : String(headers || '');
-            this.doMatchGv(headersString, gvKeyToIdMap, (expression, gvValue) => config.headers = JSON.parse(headersString.replace(expression, gvValue)), globalVariableInstance);
-            this.doMatchGv(filter!, gvKeyToIdMap, (expression, gvValue) => config.filter = config.filter?.replace(expression, gvValue), globalVariableInstance);
+            matchGlobalVariable(headersString, (expression, gvValue) => config.headers = JSON.parse(headersString.replace(expression, gvValue)));
+            matchGlobalVariable(filter!, (expression, gvValue) => config.filter = config.filter?.replace(expression, gvValue));
             return config;
         }, manager)
     }
@@ -265,37 +270,37 @@ class ComponentDataGvParser {
      * @param config
      */
     public parseCommonApi(config: ICommonApi, manager?: DesignerManager): ICommonApi {
-        return this.parse(config, (config, gvKeyToIdMap, globalVariableInstance) => {
+        return this.parse(config, (config, matchGlobalVariable) => {
             const {filter} = config;
-            this.doMatchGv(filter!, gvKeyToIdMap, (expression, gvValue) => config.filter = config.filter?.replace(expression, gvValue), globalVariableInstance);
+            matchGlobalVariable(filter!, (expression, gvValue) => config.filter = config.filter?.replace(expression, gvValue));
             return config;
         }, manager)
     }
 
     public parseDatabase(config: IDatabase, manager?: DesignerManager): IDatabase {
-        return this.parse(config, (config, gvKeyToIdMap, globalVariableInstance) => {
+        return this.parse(config, (config, matchGlobalVariable) => {
             const {filter, sql} = config;
-            this.doMatchGv(filter!, gvKeyToIdMap, (expression, gvValue) => config.filter = config.filter?.replace(expression, gvValue), globalVariableInstance);
-            this.doMatchGv(sql!, gvKeyToIdMap, (expression, gvValue) => config.sql = config.sql?.replace(expression, gvValue), globalVariableInstance);
+            matchGlobalVariable(filter!, (expression, gvValue) => config.filter = config.filter?.replace(expression, gvValue));
+            matchGlobalVariable(sql!, (expression, gvValue) => config.sql = config.sql?.replace(expression, gvValue));
             return config;
         }, manager)
     }
 
     public parseWebSocket(config: IWebSocketConfig, manager?: DesignerManager): IWebSocketConfig {
-        return this.parse(config, (config, gvKeyToIdMap, globalVariableInstance) => {
+        return this.parse(config, (config, matchGlobalVariable) => {
             const {filter, url} = config;
-            this.doMatchGv(filter!, gvKeyToIdMap, (expression, gvValue) => config.filter = config.filter?.replace(expression, gvValue), globalVariableInstance);
-            this.doMatchGv(url!, gvKeyToIdMap, (expression, gvValue) => config.url = config.url?.replace(expression, gvValue), globalVariableInstance);
+            matchGlobalVariable(filter!, (expression, gvValue) => config.filter = config.filter?.replace(expression, gvValue));
+            matchGlobalVariable(url!, (expression, gvValue) => config.url = config.url?.replace(expression, gvValue));
             return config;
         }, manager)
     }
 
     public parseMqtt(config: IMQTTConfig, manager?: DesignerManager): IMQTTConfig {
-        return this.parse(config, (config, gvKeyToIdMap, globalVariableInstance) => {
+        return this.parse(config, (config, matchGlobalVariable) => {
             const {filter, host, topics} = config;
-            this.doMatchGv(filter!, gvKeyToIdMap, (expression, gvValue) => config.filter = config.filter?.replace(expression, gvValue), globalVariableInstance);
-            this.doMatchGv(host!, gvKeyToIdMap, (expression, gvValue) => config.host = config.host?.replace(expression, gvValue), globalVariableInstance);
-            this.doMatchGv(topics!, gvKeyToIdMap, (expression, gvValue) => config.topics = config.topics?.replace(expression, gvValue), globalVariableInstance);
+            matchGlobalVariable(filter!, (expression, gvValue) => config.filter = config.filter?.replace(expression, gvValue));
+            matchGlobalVariable(host!, (expression, gvValue) => config.host = config.host?.replace(expression, gvValue));
+            matchGlobalVariable(topics!, (expression, gvValue) => config.topics = config.topics?.replace(expression, gvValue));
             return config;
         }, manager)
     }

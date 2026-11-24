@@ -251,6 +251,8 @@ export function createPluginDocArticles(locale = 'zh-CN', program = compileSourc
         'workbench-route': 'Registers the flat workbench route, resolves the current page key and aliases, and supplies the selected layout with the page view.',
         'workbench-sidebar': 'Contributes the branding and account views to the selected workbench layout and accepts account menu entries.',
         'web-update': 'Shows Web updates to system administrators at the application root while they are in the workbench. Leaving the workbench or changing sessions cancels pending requests.',
+        'global-message': 'Mounts the global message view, provides notifications and dismissible progress messages, and clears them when stopped.',
+        'global-modal': 'Mounts the global modal view and provides operations to open and close shared dialogs. It clears the dialogs when stopped.',
         navigation: 'Reads menu entries from `workbenchPages`, filters them by user role, and highlights the current page key.',
         console: 'Shows project, resource, and release summaries on the workbench home page and provides an entry point for creating a project.',
         'project-list': 'Displays and manages the project list, including search, pagination, project maintenance, and entry points to the designer.',

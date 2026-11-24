@@ -4,9 +4,10 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
+import {useGlobalMessage} from '@/shared/feedback/GlobalMessageContext.ts';
 import {LocalizedText} from '@/i18n/LocalizedText.tsx';
 import {useRef, useState } from "react";
-import { Control, FieldChangeData, globalMessage, DatavisoolGUI} from "@datavisool/ui";
+import {Control, FieldChangeData, DatavisoolGUI} from "@datavisool/ui";
 import { IStaticData } from "@datavisool/sdk/types";
 import DataUtil from "@/util/DataUtil.ts";
 import { SafeEvalUtil } from "@/util/SafeEvalUtil.ts";
@@ -21,6 +22,7 @@ export interface StaticDataConfigProps {
 }
 
 export function StaticDataConfig(props: StaticDataConfigProps) {
+    const globalMessage = useGlobalMessage();
   const { data, draftValue, defaultValue, onSave, saveUnchanged = false } = props;
   const dataRef = useRef<IStaticData>(
     resolveInitialStaticData(data, { draftValue, defaultValue })
@@ -37,10 +39,10 @@ export function StaticDataConfig(props: StaticDataConfigProps) {
     if (changedRef.current || saveUnchanged) {
       const finalData = await resolvePreviewData();
       if (finalData == null)
-        globalMessage.messageApi?.error(<LocalizedText source={"格式错误，请检查"}/>);
+        globalMessage.error(<LocalizedText source={"格式错误，请检查"}/>);
       else onSave(dataRef.current, finalData);
     } else {
-      globalMessage.messageApi?.info(<LocalizedText source={"数据无变化"}/>);
+      globalMessage.info(<LocalizedText source={"数据无变化"}/>);
     }
   };
 
@@ -149,7 +151,7 @@ export function StaticDataConfig(props: StaticDataConfigProps) {
       testResRef.current = JSON.stringify(result, null, 2);
       setCount((value) => value + 1);
     } else {
-      globalMessage.messageApi?.error(<LocalizedText source={"格式错误，请检查"}/>);
+      globalMessage.error(<LocalizedText source={"格式错误，请检查"}/>);
     }
   };
 

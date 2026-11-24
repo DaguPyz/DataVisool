@@ -10,7 +10,7 @@ export function createEditorSubprojectsPlugin(): Plugin {
     return {
         id: 'editor-subprojects',
         version: '0.1.0',
-        requires: ['editorProject', 'editorShell'],
+        requires: ['globalMessage', 'globalModal', 'editorProject', 'editorShell'],
         provides: [],
         activate(context) {
             let active = true;
@@ -59,7 +59,7 @@ export function createEditorSubprojectsPlugin(): Plugin {
             });
             const Panel = lazy(async () => {
                 const {default: SubProject} = await import('./SubProject.tsx');
-                return {default: (props: EditorDockPanelProps) => createElement(SubProject, {...props, lifecycle})};
+                return {default: (props: EditorDockPanelProps) => createElement(SubProject, {...props, lifecycle, globalModal: context.globalModal})};
             });
             context.onDispose(context.editorShell.registerDockPanel({
                 id: 'sub-project', label: '子项目', icon: <FolderClose theme="outline" size={20}/>, order: 60,

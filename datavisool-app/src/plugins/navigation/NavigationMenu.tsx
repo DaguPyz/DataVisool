@@ -4,8 +4,9 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
+import {useGlobalMessage} from '@/shared/feedback/GlobalMessageContext.ts';
 import {useEffect, useRef, useState} from 'react';
-import {globalMessage, Menu, type MenuItemType} from '@datavisool/ui';
+import {Menu, type MenuItemType} from '@datavisool/ui';
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import {LocalizedText} from '@/i18n/LocalizedText.tsx';
 import type {NavigationMenuEntry, NavigationProps} from '@datavisool/sdk/plugin/contracts/navigation';
@@ -47,6 +48,7 @@ function buildMenu(entries: readonly NavigationMenuEntry[], tx: (text: string) =
 }
 
 export default function NavigationMenu({entries, currentPage, locationKey, navigate, canNavigate, runTransition}: NavigationMenuProps) {
+    const globalMessage = useGlobalMessage();
     const tx = useDataVisoolUITranslate();
     const {items, parentByPageKey} = buildMenu(entries, tx);
     const entriesByKey = new Map(entries.map(entry => [menuItemKey(entry.pageKey), entry]));
@@ -77,7 +79,7 @@ export default function NavigationMenu({entries, currentPage, locationKey, navig
         } catch (error) {
             if (pending.current === request) {
                 console.error('Menu navigation failed.', error);
-                globalMessage.messageApi?.error(<LocalizedText source="无法打开页面"/>);
+                globalMessage.error(<LocalizedText source="无法打开页面"/>);
             }
         } finally {
             if (pending.current === request) {

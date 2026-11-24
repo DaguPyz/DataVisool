@@ -1,8 +1,9 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
+import {useGlobalMessage} from '@/shared/feedback/GlobalMessageContext.ts';
 import {useRef} from 'react';
 import {Down, Logout, User} from '@icon-park/react';
-import {Avatar, Dropdown, globalMessage, type DropdownMenuItem} from '@datavisool/ui';
+import {Avatar, Dropdown, type DropdownMenuItem} from '@datavisool/ui';
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import type {RouterService} from '@datavisool/sdk/plugin/contracts/router';
 import {RoleType, type SessionService} from '@datavisool/sdk/plugin/contracts/session';
@@ -25,6 +26,7 @@ interface WorkbenchAccountProps {
 export default function WorkbenchAccount({
     compact, accountEntries, router, pathForPage, session, loginPath, signal, canOperate,
 }: WorkbenchAccountProps) {
+    const globalMessage = useGlobalMessage();
     const tx = useDataVisoolUITranslate();
     const userInfo = session.getUserInfo();
     const roles = userInfo?.roles ?? [];
@@ -41,7 +43,7 @@ export default function WorkbenchAccount({
         try {
             if (await session.logout(request.signal) && !request.signal.aborted) await router.navigate(loginPath);
         } catch {
-            if (!request.signal.aborted) globalMessage.messageApi?.error(tx('退出失败，请重试'));
+            if (!request.signal.aborted) globalMessage.error(tx('退出失败，请重试'));
         } finally {
             request.finish();
             if (logoutRequest.current === request) logoutRequest.current = undefined;

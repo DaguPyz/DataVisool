@@ -5,7 +5,8 @@
  */
 
 import {createElement, useState} from "react";
-import {globalModal, TextArea} from "@datavisool/ui";
+import {TextArea} from "@datavisool/ui";
+import type {GlobalModalService} from '@datavisool/sdk/plugin/contracts/globalModal';
 import {FrontendEffectClientError} from "@/plugins/editor-ai/frontend-effect/FrontendEffectClientError.ts";
 import type {UserInputDialogPayload, UserInputQuestionPayload} from "@/plugins/editor-ai/frontend-effect/FrontendEffectTypes.ts";
 import type {AiDrivenProgressTerminalStore} from "@/plugins/editor-ai/AiDrivenProgressTerminalStore.ts";
@@ -18,7 +19,7 @@ import {
  *
  * 该工具把用户弹窗交互包装成 Promise：提交时 resolve，取消/关闭时 reject。
  */
-export function runUserInputTool(title: string, payload: unknown, terminal: AiDrivenProgressTerminalStore, signal?: AbortSignal): Promise<unknown> {
+export function runUserInputTool(title: string, payload: unknown, terminal: AiDrivenProgressTerminalStore, globalModal: GlobalModalService, signal?: AbortSignal): Promise<unknown> {
     const request = normalizeUserInputDialogPayload(payload);
     const inlineCompletion = terminal.requestInlineInteraction({
         kind: "userInput",
@@ -30,27 +31,22 @@ export function runUserInputTool(title: string, payload: unknown, terminal: AiDr
             completion,
             title,
             request,
+            globalModal,
             signal,
         ));
     }
 
-    return runUserInputModal(title, request, signal);
+    return runUserInputModal(title, request, globalModal, signal);
 }
 
 /** 内联宿主不可用时沿用原弹窗，避免影响非 AI驱动入口。 */
 function runUserInputModal(
     title: string,
     request: {questions: UserInputQuestionPayload[]},
+    globalModal: GlobalModalService,
     signal?: AbortSignal,
 ): Promise<unknown> {
     return new Promise((resolve, reject) => {
-        if (!globalModal.modalApi) {
-            reject(new FrontendEffectClientError("modal_unavailable", "全局弹窗尚未初始化", {
-                fieldPath: "globalModal.modalApi", actualValue: null, expectedValue: "initialized modal API",
-            }));
-            return;
-        }
-
         let settled = false;
         let answers: Record<string, string> = {};
         const finish = (value: unknown, isError = false) => {
@@ -58,13 +54,14 @@ function runUserInputModal(
             if (settled)
                 return;
             settled = true;
+            signal?.removeEventListener("abort", abort);
             if (isError)
                 reject(value);
             else
                 resolve(value);
         };
 
-        const modalId = globalModal.modalApi.confirm({
+        const modalId = globalModal.confirm({
             title,
             okText: "提交补充",
             cancelText: "取消",
@@ -91,13 +88,13 @@ function runUserInputModal(
                 true,
             ),
         });
-        signal?.addEventListener("abort", () => {
-            globalModal.modalApi.destroy(modalId);
+        function abort() {
             finish(new FrontendEffectClientError("effect_cancelled", "任务已停止等待用户输入"), true);
-        }, {once: true});
-        if (signal?.aborted) {
-            globalModal.modalApi.destroy(modalId);
-            finish(new FrontendEffectClientError("effect_cancelled", "任务已停止等待用户输入"), true);
+            globalModal.destroy(modalId);
+        }
+        if (!settled) {
+            signal?.addEventListener("abort", abort, {once: true});
+            if (signal?.aborted) abort();
         }
     });
 }
@@ -106,12 +103,13 @@ function resolveInlineUserInput(
     completion: IAiDrivenInlineInteractionCompletion,
     title: string,
     request: {questions: UserInputQuestionPayload[]},
+    globalModal: GlobalModalService,
     signal?: AbortSignal,
 ): unknown | Promise<unknown> {
     if (completion.action === "submit")
         return completion.data;
     if (completion.action === "unavailable")
-        return runUserInputModal(title, request, signal);
+        return runUserInputModal(title, request, globalModal, signal);
     if (completion.action === "abort")
         throw new FrontendEffectClientError("effect_cancelled", "任务已停止等待用户输入");
     throw new FrontendEffectClientError("user_cancelled", "用户取消了输入");

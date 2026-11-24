@@ -1,4 +1,5 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
+import {createGlobalModalFixture} from './support/globalModalFixture.ts';
 import {useMemoryLocalStorage} from './support/localStorageFixture.ts';
 useMemoryLocalStorage();
 import {createElement} from 'react';
@@ -96,6 +97,7 @@ describe("Web Agent frontend effect bridge", () => {
     let currentSceneVersion: number;
     let sessions: ReturnType<typeof makeSession>[];
     let bridge: ReturnType<typeof createAiDrivenWebEffectBridge>;
+    let globalModal: ReturnType<typeof createGlobalModalFixture>;
     let prepareAiEditing: ReturnType<typeof vi.fn>;
 
     beforeEach(() => {
@@ -108,7 +110,9 @@ describe("Web Agent frontend effect bridge", () => {
             sessions.push(next);
             return next.session;
         });
+        globalModal = createGlobalModalFixture();
         bridge = createAiDrivenWebEffectBridge({
+            globalModal,
             canvas: {
                 readAiWorkspace: () => ({scope: currentScope, sceneVersion: currentSceneVersion}),
                 prepareAiEditing,
@@ -165,7 +169,7 @@ describe("Web Agent frontend effect bridge", () => {
 
         expect(mocks.renderDraft).toHaveBeenCalledWith(expect.objectContaining({action: "render", ownerKey: expect.any(String)}), sessions[0].session, expect.anything());
         expect(mocks.showPreview).toHaveBeenCalledWith(
-            {draftId: "draft-1", message: "创建首页"}, sessions[0].session, expect.anything(), expect.any(AbortSignal),
+            {draftId: "draft-1", message: "创建首页"}, sessions[0].session, expect.anything(), globalModal, expect.any(AbortSignal),
         );
         expect(mocks.acceptDraft).toHaveBeenCalledWith("draft-1", 1, sessions[0].session);
         expect(mocks.completeOperation).toHaveBeenCalledWith(expect.objectContaining({
@@ -242,7 +246,7 @@ describe("Web Agent frontend effect bridge", () => {
     });
 
     test("aborting preview confirmation keeps the existing uncommitted draft", async () => {
-        mocks.showPreview.mockImplementationOnce((_payload, _session, _terminal, signal) => new Promise((_resolve, reject) => {
+        mocks.showPreview.mockImplementationOnce((_payload, _session, _terminal, _globalModal, signal) => new Promise((_resolve, reject) => {
             signal?.addEventListener("abort", () => reject(Object.assign(new Error("stopped"), {name: "AbortError"})), {once: true});
         }));
         const task = bridge.handleEvent(eventFor("create_canvas_components", {

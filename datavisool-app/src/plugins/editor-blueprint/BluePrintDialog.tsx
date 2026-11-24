@@ -7,10 +7,11 @@
 import ReactDOM from "react-dom";
 import {lazy, Suspense} from "react";
 import {Loading} from "@datavisool/ui";
+import type {GlobalModalService} from '@datavisool/sdk/plugin/contracts/globalModal';
 
 const BluePrint = lazy(() => import("@/plugins/editor-blueprint/BluePrint.tsx"));
 
-function BluePrintDialog({onClose}: {onClose(): void}) {
+function BluePrintDialog({onClose, globalModal}: {onClose(): void; globalModal: GlobalModalService}) {
     return ReactDOM.createPortal(
         <div style={{
             position: 'fixed',
@@ -20,7 +21,7 @@ function BluePrintDialog({onClose}: {onClose(): void}) {
             overflow: 'hidden'
         }}>
             <Suspense fallback={<Loading/>}>
-                <BluePrint onClose={onClose}/>
+                <BluePrint onClose={onClose} globalModal={globalModal}/>
             </Suspense>
         </div>, document.body);
 }

@@ -1,4 +1,5 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
+import {createGlobalModalFixture} from './support/globalModalFixture.ts';
 import {afterEach, describe, expect, test, vi} from "vitest";
 import {AiDrivenProgressTerminalStore} from "@/plugins/editor-ai/AiDrivenProgressTerminalStore.ts";
 import {runShowPreviewTool} from "@/plugins/editor-ai/frontend-effect/tools/PreviewInteractionTools.ts";
@@ -8,7 +9,7 @@ const mocks = vi.hoisted(() => ({
     confirm: vi.fn(() => "preview-modal"),
     destroy: vi.fn(),
 }));
-vi.mock("@datavisool/ui", () => ({globalModal: {modalApi: {confirm: mocks.confirm, destroy: mocks.destroy}}}));
+const globalModal = createGlobalModalFixture(mocks);
 
 function makeSession() {
     let complete: ((confirmed: boolean) => void) | undefined;
@@ -43,7 +44,7 @@ describe("canvas preview confirmation", () => {
         const terminal = makeTerminal();
         terminal.setInlineHostAvailable(true);
         const {session, controls} = makeSession();
-        const preview = runShowPreviewTool({draftId: "draft-1", message: "请确认预览"}, session, terminal);
+        const preview = runShowPreviewTool({draftId: "draft-1", message: "请确认预览"}, session, terminal, globalModal);
         await vi.waitFor(() => expect(terminal.pendingInlineInteraction?.kind).toBe("preview"));
 
         controls.confirm(true);
@@ -58,7 +59,7 @@ describe("canvas preview confirmation", () => {
         terminal.setInlineHostAvailable(true);
         const {session, controls} = makeSession();
         const abort = new AbortController();
-        const preview = runShowPreviewTool({draftId: "draft-1"}, session, terminal, abort.signal);
+        const preview = runShowPreviewTool({draftId: "draft-1"}, session, terminal, globalModal, abort.signal);
         const rejected = expect(preview).rejects.toMatchObject({code: "effect_cancelled"});
         await vi.waitFor(() => expect(terminal.pendingInlineInteraction?.kind).toBe("preview"));
 
@@ -73,7 +74,7 @@ describe("canvas preview confirmation", () => {
         const terminal = makeTerminal();
         terminal.setInlineHostAvailable(false);
         const {session, controls} = makeSession();
-        const preview = runShowPreviewTool({draftId: "draft-1"}, session, terminal);
+        const preview = runShowPreviewTool({draftId: "draft-1"}, session, terminal, globalModal);
         expect(mocks.confirm).toHaveBeenCalledWith(expect.objectContaining({title: "页面预览确认"}));
 
         controls.confirm(true);

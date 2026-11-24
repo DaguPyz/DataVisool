@@ -9,8 +9,6 @@ import {Button, Dialog, Dropdown, Empty, Input, Pagination, Progress, Upload as 
 import type {DropdownMenuItem, UploadFile} from "@datavisool/ui";
 import {Check, Copy, Delete, Edit, More, PlayOne, Search, Upload, VideoOne} from "@icon-park/react";
 import {VideoResourceStore, type IVideoResource} from "./VideoResourceStore";
-import {globalMessage} from "@datavisool/ui";
-import {globalModal} from "@datavisool/ui";
 import axios from "axios";
 import AssetUrlUtil from "@/util/AssetUrlUtil.ts";
 import styles from "./VideoResourceManagement.module.less";
@@ -44,6 +42,7 @@ const getVideoType = (item: IVideoResource) => {
 };
 
 const VideoResourceManagement = observer(({services}: {services: WorkbenchPageServices}) => {
+    const {globalMessage} = services;
     const locale = useWorkbenchLocale(services);
     const tx = services.i18n.translate;
     const [videoResourceStore] = useState(() => new VideoResourceStore(services));
@@ -127,7 +126,7 @@ const VideoResourceManagement = observer(({services}: {services: WorkbenchPageSe
 
     const openPreview = (item: IVideoResource) => {
         if (!item.url) {
-            globalMessage.messageApi?.error(<LocalizedText source="视频地址不可用"/>);
+            globalMessage.error(<LocalizedText source="视频地址不可用"/>);
             return;
         }
         previewReturnFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -137,7 +136,7 @@ const VideoResourceManagement = observer(({services}: {services: WorkbenchPageSe
 
     const handleRename = (item: IVideoResource) => {
         let newName = getDisplayName(item);
-        globalModal.modalApi?.confirm({
+        services.globalModal.confirm({
             title: <LocalizedText source="重命名视频"/>,
             content: (
                 <LocalizedInput
@@ -151,16 +150,16 @@ const VideoResourceManagement = observer(({services}: {services: WorkbenchPageSe
             cancelText: <LocalizedText source="取消"/>,
             onOk: async () => {
                 if (!newName.trim() || !item.id) {
-                    globalMessage.messageApi?.error(<LocalizedText source="请输入新的视频名称"/>);
+                    globalMessage.error(<LocalizedText source="请输入新的视频名称"/>);
                     return false;
                 }
                 const result = await services.post<boolean>("/api/video/update", {id: item.id, name: newName.trim()});
                 if (result !== true) {
-                    if (result === false) globalMessage.messageApi?.error(<LocalizedText source="重命名失败"/>);
+                    if (result === false) globalMessage.error(<LocalizedText source="重命名失败"/>);
                     return false;
                 }
                 videoResourceStore.getList();
-                globalMessage.messageApi?.success(<LocalizedText source="重命名成功"/>);
+                globalMessage.success(<LocalizedText source="重命名成功"/>);
             }
         });
     };
@@ -169,14 +168,14 @@ const VideoResourceManagement = observer(({services}: {services: WorkbenchPageSe
         event.stopPropagation();
         if (!url || !navigator.clipboard) return;
         navigator.clipboard.writeText(resolveVideoUrl(url) || url).then(() => {
-            globalMessage.messageApi?.success(<LocalizedText source="链接已复制"/>);
+            globalMessage.success(<LocalizedText source="链接已复制"/>);
         });
     };
 
     const handleSingleDelete = (event: MouseEvent, id?: string) => {
         event.stopPropagation();
         if (!id) return;
-        globalModal.modalApi?.confirm({
+        services.globalModal.confirm({
             title: <LocalizedText source="删除确认"/>,
             content: <LocalizedText source="确定要删除这个视频吗？删除后无法恢复，请谨慎操作。"/>,
             okText: <LocalizedText source="确定"/>,
@@ -187,11 +186,11 @@ const VideoResourceManagement = observer(({services}: {services: WorkbenchPageSe
 
     const handleBatchDelete = () => {
         if (selectedIds.length === 0) {
-            globalMessage.messageApi?.warning(<LocalizedText source="请选择要删除的视频"/>);
+            globalMessage.warning(<LocalizedText source="请选择要删除的视频"/>);
             return;
         }
 
-        globalModal.modalApi?.confirm({
+        services.globalModal.confirm({
             title: <LocalizedText source="删除确认"/>,
             content: <LocalizedText source="确定要删除选中的视频吗？删除后无法恢复，请谨慎操作。"/>,
             okText: <LocalizedText source="确定"/>,
@@ -210,7 +209,7 @@ const VideoResourceManagement = observer(({services}: {services: WorkbenchPageSe
                 const maxBytes = 200 * 1024 * 1024;
                 const tooLarge = files.find((file) => file.size > maxBytes);
                 if (tooLarge) {
-                    globalMessage.messageApi?.error(<><LocalizedText source="文件过大："/>{tooLarge.name}。<LocalizedText source="请控制在 200MB 以内"/></>);
+                    globalMessage.error(<><LocalizedText source="文件过大："/>{tooLarge.name}。<LocalizedText source="请控制在 200MB 以内"/></>);
                     resolve(false);
                     return;
                 }
@@ -242,11 +241,11 @@ const VideoResourceManagement = observer(({services}: {services: WorkbenchPageSe
                         onProgress?.(100);
                         resolve(true);
                     } else {
-                        if (res !== null) globalMessage.messageApi?.error(<LocalizedText source="上传失败"/>);
+                        if (res !== null) globalMessage.error(<LocalizedText source="上传失败"/>);
                         resolve(false);
                     }
                 }).catch((error) => {
-                    globalMessage.messageApi?.error(<LocalizedText source="上传失败"/>);
+                    globalMessage.error(<LocalizedText source="上传失败"/>);
                     console.error(error);
                     resolve(false);
                 });
@@ -275,15 +274,15 @@ const VideoResourceManagement = observer(({services}: {services: WorkbenchPageSe
                     if (res.code === 200 && Array.isArray(res.data) && res.data.length === files.length) {
                         resolve(true);
                     } else {
-                        globalMessage.messageApi?.error(<LocalizedText source={res.code === 200 ? "上传失败" : (res.msg || "上传失败")}/>);
+                        globalMessage.error(<LocalizedText source={res.code === 200 ? "上传失败" : (res.msg || "上传失败")}/>);
                         resolve(false);
                     }
                 } else {
-                    globalMessage.messageApi?.error(<><LocalizedText source="上传失败:"/> {response.statusText}</>);
+                    globalMessage.error(<><LocalizedText source="上传失败:"/> {response.statusText}</>);
                     resolve(false);
                 }
             }).catch((error) => {
-                globalMessage.messageApi?.error(<LocalizedText source="网络错误，上传失败"/>);
+                globalMessage.error(<LocalizedText source="网络错误，上传失败"/>);
                 console.error(error);
                 resolve(false);
             });
@@ -299,7 +298,7 @@ const VideoResourceManagement = observer(({services}: {services: WorkbenchPageSe
         const files = fileList.map((file) => file.originFileObj as File).filter(Boolean);
         uploadAction(files, videoResourceStore.currentItem.id, setUploadProgress).then((res) => {
             if (res) {
-                globalMessage.messageApi?.success(<LocalizedText source="上传成功"/>);
+                globalMessage.success(<LocalizedText source="上传成功"/>);
                 setFileList([]);
                 videoResourceStore.setModalVisible(false);
                 videoResourceStore.getList();
@@ -490,11 +489,11 @@ const VideoResourceManagement = observer(({services}: {services: WorkbenchPageSe
                     beforeUpload={(file: File) => {
                         const extension = file.name.split(".").pop()?.toLowerCase() || "";
                         if (!videoExtensions.has(extension) || (file.type && !file.type.startsWith("video/") && !videoApplicationTypes.has(file.type))) {
-                            globalMessage.messageApi?.error(<LocalizedText source="请选择支持的视频文件"/>);
+                            globalMessage.error(<LocalizedText source="请选择支持的视频文件"/>);
                             return DatavisoolUpload.LIST_IGNORE;
                         }
                         if (file.size === 0) {
-                            globalMessage.messageApi?.error(<LocalizedText source="视频文件不能为空"/>);
+                            globalMessage.error(<LocalizedText source="视频文件不能为空"/>);
                             return DatavisoolUpload.LIST_IGNORE;
                         }
                         setFileList((prev) => [...prev, {

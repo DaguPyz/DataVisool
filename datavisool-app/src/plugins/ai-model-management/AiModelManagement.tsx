@@ -8,8 +8,6 @@ import type { MouseEvent } from "react";
 import { Button, Dropdown, Input, Pagination } from "@datavisool/ui";
 import type { DropdownMenuItem } from "@datavisool/ui";
 import { Brain, Check, CopyOne, Delete, Edit, More, Plus, Search } from "@icon-park/react";
-import { globalMessage } from "@datavisool/ui";
-import { globalModal } from "@datavisool/ui";
 import {AiModelManagementStore} from "./AiModelManagementStore.ts";
 import AiModelEditPanel from "./AiModelEditPanel.tsx";
 import styles from "./AiModelManagement.module.less";
@@ -61,6 +59,7 @@ const providerIconStyle = {
 };
 
 const AiModelManagement = observer(({services}: {services: WorkbenchPageServices}) => {
+    const {globalMessage} = services;
     const locale = useWorkbenchLocale(services);
     const tx = services.i18n.translate;
     const [aiModelManagementStore] = useState(() => new AiModelManagementStore(services));
@@ -133,7 +132,7 @@ const AiModelManagement = observer(({services}: {services: WorkbenchPageServices
     };
 
     const handleDelete = (id: string) => {
-        globalModal.modalApi?.confirm({
+        services.globalModal.confirm({
             title: <LocalizedText source="删除确认"/>,
             content: <LocalizedText source="确定删除这个 AI 模型吗？删除后无法恢复，请谨慎操作。"/>,
             okText: <LocalizedText source="确定"/>,
@@ -144,11 +143,11 @@ const AiModelManagement = observer(({services}: {services: WorkbenchPageServices
 
     const handleBatchDelete = () => {
         if (selectedIds.length === 0) {
-            globalMessage.messageApi?.warning(<LocalizedText source="请选择要删除的项目"/>);
+            globalMessage.warning(<LocalizedText source="请选择要删除的项目"/>);
             return;
         }
 
-        globalModal.modalApi?.confirm({
+        services.globalModal.confirm({
             title: <LocalizedText source="删除确认"/>,
             content: <LocalizedText source="确定删除选中的 AI 模型吗？删除后无法恢复，请谨慎操作。"/>,
             okText: <LocalizedText source="确定"/>,
@@ -166,7 +165,7 @@ const AiModelManagement = observer(({services}: {services: WorkbenchPageServices
         if (!text) return;
         if (!navigator.clipboard) return;
         navigator.clipboard.writeText(text).then(() => {
-            globalMessage.messageApi?.success(<LocalizedText source="复制成功"/>);
+            globalMessage.success(<LocalizedText source="复制成功"/>);
         });
     };
 

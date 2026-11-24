@@ -1,4 +1,5 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
+import {createGlobalModalFixture} from './support/globalModalFixture.ts';
 import {cleanup, fireEvent, render, screen} from "@testing-library/react";
 import {Suspense} from "react";
 import {afterEach, beforeEach, describe, expect, test, vi} from "vitest";
@@ -39,8 +40,9 @@ async function renderMenus(role: RoleType) {
         id: "fixture-services",
         version: "0.1.0",
         requires: [],
-        provides: ['router', 'session'],
+        provides: ['globalModal', 'router', 'session'],
         activate(context) {
+            context.provide('globalModal', createGlobalModalFixture());
             context.provide('router', {
                 Link: () => null,
                 registerRoutes: () => ({prepare() {}, dispose() {}}),

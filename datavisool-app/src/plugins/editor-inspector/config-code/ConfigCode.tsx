@@ -4,9 +4,10 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
+import {useGlobalMessage} from '@/shared/feedback/GlobalMessageContext.ts';
 import {LocalizedText} from '@/i18n/LocalizedText.tsx';
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
-import {Button, CodeEditor, Dialog, globalMessage} from "@datavisool/ui";
+import {Button, CodeEditor, Dialog} from "@datavisool/ui";
 import {useEffect, useMemo, useState} from "react";
 import {ObjectUtil} from "@datavisool/sdk";
 import {SafeEvalUtil} from "@/util/SafeEvalUtil.ts";
@@ -14,6 +15,7 @@ import './ConfigCode.less';
 import type {EditorInspectorDomain} from '@datavisool/sdk/plugin/contracts/editorInspector';
 
 export default function ConfigCode({targetIds, domain, canEdit, onClose}: {targetIds: readonly string[]; domain: EditorInspectorDomain; canEdit(): boolean; onClose(): void}) {
+    const globalMessage = useGlobalMessage();
     const uiTranslate = useDataVisoolUITranslate();
     const componentId = targetIds.length === 1 ? targetIds[0] : undefined;
     const layer = componentId ? domain.readTarget(componentId)?.layer : undefined;
@@ -41,7 +43,7 @@ export default function ConfigCode({targetIds, domain, canEdit, onClose}: {targe
         if (hasCurrentTarget) {
             return;
         }
-        globalMessage.messageApi?.warning(<LocalizedText source={"请选择组件后进行操作"}/>);
+        globalMessage.warning(<LocalizedText source={"请选择组件后进行操作"}/>);
         onClose();
     }, [hasCurrentTarget, onClose]);
 
@@ -73,9 +75,9 @@ export default function ConfigCode({targetIds, domain, canEdit, onClose}: {targe
             if (!config || Array.isArray(config))
                 throw new Error('组件配置必须是对象');
             activeController.update(config)
-            globalMessage.messageApi?.success(<LocalizedText source={"配置已更新"}/>);
+            globalMessage.success(<LocalizedText source={"配置已更新"}/>);
         } catch (e) {
-            globalMessage.messageApi?.error(<LocalizedText source={"代码错误,请检查"}/>);
+            globalMessage.error(<LocalizedText source={"代码错误,请检查"}/>);
             console.error(e)
         }
     }

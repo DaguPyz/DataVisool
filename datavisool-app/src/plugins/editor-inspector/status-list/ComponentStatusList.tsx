@@ -1,9 +1,10 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
+import {useGlobalMessage} from '@/shared/feedback/GlobalMessageContext.ts';
 import {LocalizedText} from '@/i18n/LocalizedText.tsx';
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import {Close} from '@icon-park/react';
-import {Button, globalMessage} from '@datavisool/ui';
+import {Button} from '@datavisool/ui';
 import {observer} from 'mobx-react';
 import {useEffect, useRef} from 'react';
 import type {EditorInspectorDomain} from '@datavisool/sdk/plugin/contracts/editorInspector';
@@ -11,6 +12,7 @@ import TextUtil from '@/util/TextUtil.ts';
 import type {InspectorStore} from '../InspectorStore.ts';
 
 const ComponentStatusList = observer(({domain, componentId, store}: {domain: EditorInspectorDomain; componentId: string; store: InspectorStore}) => {
+    const globalMessage = useGlobalMessage();
     const uiTranslate = useDataVisoolUITranslate();
     const editStatueNameRef = useRef('');
 
@@ -40,7 +42,7 @@ const ComponentStatusList = observer(({domain, componentId, store}: {domain: Edi
                                  if (domain.applyStatusChange(componentId, {kind: 'delete', id: item.id})) refresh();
                                  if (store.activatedStatus === item.id) store.setActivatedStatus(null);
                              } else if (event.altKey) {
-                                 TextUtil.copyToClipboard(item.id).then(() => globalMessage.messageApi?.info(<LocalizedText source={"已复制状态ID到剪切板"}/>));
+                                 TextUtil.copyToClipboard(item.id).then(() => globalMessage.info(<LocalizedText source={"已复制状态ID到剪切板"}/>));
                              } else if (domain.applyStatusChange(componentId, {kind: 'activate', id: item.id})) {
                                  store.setActivatedStatus(item.id);
                              }

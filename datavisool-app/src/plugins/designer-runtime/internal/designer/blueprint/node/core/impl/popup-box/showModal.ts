@@ -1,6 +1,7 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 import {createElement} from "react";
 import {createRoot} from "react-dom/client";
+import {GlobalMessageContext} from "@/shared/feedback/GlobalMessageContext.ts";
 import type DesignerManager from "@/plugins/designer-runtime/internal/designer/manager/DesignerManager.ts";
 import type {BPPopupBoxNodeConfig} from '@datavisool/sdk/plugin/contracts/editorBlueprint';
 import {registerBlueprintRuntimeCleanup} from '@/plugins/designer-runtime/internal/designer/blueprint/core/BlueprintRuntimeResources.ts';
@@ -73,14 +74,13 @@ export const showModal = (options: ModalRenderOptions, designerManager: Designer
 
         try {
             document.body.appendChild(container);
-            root.render(
-                createElement(ModalWrapper, {
-                    options,
-                    designerManager,
-                    size: {width, height, x, y},
-                    onDestroy: destroy
-                })
-            );
+            const view = createElement(ModalWrapper, {
+                options,
+                designerManager,
+                size: {width, height, x, y},
+                onDestroy: destroy,
+            });
+            root.render(createElement(GlobalMessageContext.Provider, {value: designerManager.runtimeContext?.globalMessage}, view));
         } catch (error) {
             try {
                 destroy();

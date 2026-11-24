@@ -4,11 +4,12 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
+import {useGlobalMessage} from '@/shared/feedback/GlobalMessageContext.ts';
 import React, {MouseEvent, useEffect, useRef, useState} from 'react';
 import "./NewProjectDialog.less";
 import {ArrowRight, Edit} from '@icon-park/react';
 import newProjectVisual from './assets/new-project-visual.webp';
-import {Button, Dialog, globalMessage, Input, NumberInput, TextArea, type DataVisoolUITranslate} from "@datavisool/ui";
+import {Button, Dialog, Input, NumberInput, TextArea, type DataVisoolUITranslate} from "@datavisool/ui";
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import {LocalizedText} from '@/i18n/LocalizedText.tsx';
 import {PROJECT_NAME_MAX_LENGTH} from "./project-name.ts";
@@ -35,6 +36,7 @@ const createDefaultData = (tx: DataVisoolUITranslate): INewProjectInfo => ({
 });
 
 export const NewProjectDialog: React.FC<AddNewScreenDialogProps> = (props) => {
+    const globalMessage = useGlobalMessage();
     const tx = useDataVisoolUITranslate();
     const nameWasEdited = useRef(false);
     const [data, setData] = useState(() => createDefaultData(tx));
@@ -69,7 +71,7 @@ export const NewProjectDialog: React.FC<AddNewScreenDialogProps> = (props) => {
         try {
             await props.onOk?.(data);
         } catch {
-            globalMessage.messageApi?.error(<LocalizedText source="创建失败"/>);
+            globalMessage.error(<LocalizedText source="创建失败"/>);
         } finally {
             submittingRef.current = false;
             setSubmitting(false);

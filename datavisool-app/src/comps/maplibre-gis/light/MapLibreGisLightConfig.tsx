@@ -1,10 +1,10 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
+import {useGlobalMessage} from '@/shared/feedback/GlobalMessageContext.ts';
 import {LocalizedText} from '@/i18n/LocalizedText.tsx';
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import React, {useState} from 'react';
 import type {ConfigType} from '@/shared/designer/ComponentConfigProps.ts';
 import MapLibreGisController from '@/comps/maplibre-gis/MapLibreGisController.ts';
-import {globalMessage} from "@datavisool/ui";
 import { MapLibreLightAnchor, MapLibreLightConfig } from '@datavisool/sdk/types';
 import { applyLight } from '@/comps/maplibre-gis/runtime/MapLibreGisMapRuntime.ts';
 import '@/comps/maplibre-gis/light/MapLibreGisLightConfig.less';
@@ -34,6 +34,7 @@ const anchorOptions: Array<{ label: string; value: MapLibreLightAnchor }> = [
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
 
 const MapLibreGisLightConfigPanel: React.FC<ConfigType<MapLibreGisController>> = ({ controller }) => {
+    const globalMessage = useGlobalMessage();
     const uiTranslate = useDataVisoolUITranslate();
     const style = controller.getConfig()?.style as any;
     const light = (style?.light ?? defaultLight) as MapLibreLightConfig;
@@ -57,21 +58,21 @@ const MapLibreGisLightConfigPanel: React.FC<ConfigType<MapLibreGisController>> =
     const readLive = () => {
         const map = controller.getMap();
         if (!map || typeof (map as any).getLight !== 'function') {
-            globalMessage.messageApi?.warning(<LocalizedText source={"地图尚未初始化或当前版本不支持读取 light"}/>);
+            globalMessage.warning(<LocalizedText source={"地图尚未初始化或当前版本不支持读取 light"}/>);
             return;
         }
         try {
             const spec = (map as any).getLight();
             setLiveLight(spec);
         } catch {
-            globalMessage.messageApi?.warning(<LocalizedText source={"读取当前 light 失败"}/>);
+            globalMessage.warning(<LocalizedText source={"读取当前 light 失败"}/>);
         }
     };
 
     const applyLive = () => {
         const map = controller.getMap();
         if (!map || typeof (map as any).getLight !== 'function') {
-            globalMessage.messageApi?.warning(<LocalizedText source={"地图尚未初始化或当前版本不支持读取 light"}/>);
+            globalMessage.warning(<LocalizedText source={"地图尚未初始化或当前版本不支持读取 light"}/>);
             return;
         }
         try {
@@ -89,7 +90,7 @@ const MapLibreGisLightConfigPanel: React.FC<ConfigType<MapLibreGisController>> =
             updateLight(next);
             setLiveLight(spec);
         } catch {
-            globalMessage.messageApi?.warning(<LocalizedText source={"应用当前 light 失败"}/>);
+            globalMessage.warning(<LocalizedText source={"应用当前 light 失败"}/>);
         }
     };
 

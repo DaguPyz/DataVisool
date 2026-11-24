@@ -1,10 +1,10 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
+import {useGlobalMessage} from '@/shared/feedback/GlobalMessageContext.ts';
 import {LocalizedText} from '@/i18n/LocalizedText.tsx';
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import React, {useMemo, useState} from 'react';
 import type {ConfigType} from '@/shared/designer/ComponentConfigProps.ts';
 import MapLibreGisController from '@/comps/maplibre-gis/MapLibreGisController.ts';
-import {globalMessage} from "@datavisool/ui";
 import { MapLibreTerrainConfig, StructuredSourceConfig } from '@datavisool/sdk/types';
 import { applyTerrain } from '@/comps/maplibre-gis/runtime/MapLibreGisMapRuntime.ts';
 import './MapLibreGisTerrainConfig.less';
@@ -23,6 +23,7 @@ const presets: Array<{ label: string; value: string; patch: Partial<MapLibreTerr
 ];
 
 const MapLibreGisTerrainConfigPanel: React.FC<ConfigType<MapLibreGisController>> = ({ controller }) => {
+    const globalMessage = useGlobalMessage();
     const uiTranslate = useDataVisoolUITranslate();
     const style = controller.getConfig()?.style as any;
     const terrain = (style?.terrain ?? defaultTerrain) as MapLibreTerrainConfig;
@@ -62,21 +63,21 @@ const MapLibreGisTerrainConfigPanel: React.FC<ConfigType<MapLibreGisController>>
     const readLive = () => {
         const map = controller.getMap();
         if (!map || typeof (map as any).getTerrain !== 'function') {
-            globalMessage.messageApi?.warning(<LocalizedText source={"地图尚未初始化或当前版本不支持读取 terrain"}/>);
+            globalMessage.warning(<LocalizedText source={"地图尚未初始化或当前版本不支持读取 terrain"}/>);
             return;
         }
         try {
             setLiveTerrain((map as any).getTerrain());
         } catch (e) {
             console.error('[MapLibreGisTerrainConfig] read terrain failed', e);
-            globalMessage.messageApi?.warning(<LocalizedText source={"读取当前 terrain 失败"}/>);
+            globalMessage.warning(<LocalizedText source={"读取当前 terrain 失败"}/>);
         }
     };
 
     const applyLive = () => {
         const map = controller.getMap();
         if (!map || typeof (map as any).getTerrain !== 'function') {
-            globalMessage.messageApi?.warning(<LocalizedText source={"地图尚未初始化或当前版本不支持读取 terrain"}/>);
+            globalMessage.warning(<LocalizedText source={"地图尚未初始化或当前版本不支持读取 terrain"}/>);
             return;
         }
         try {
@@ -93,7 +94,7 @@ const MapLibreGisTerrainConfigPanel: React.FC<ConfigType<MapLibreGisController>>
             });
         } catch (e) {
             console.error('[MapLibreGisTerrainConfig] applyLive failed', e);
-            globalMessage.messageApi?.warning(<LocalizedText source={"应用当前 terrain 失败"}/>);
+            globalMessage.warning(<LocalizedText source={"应用当前 terrain 失败"}/>);
         }
     };
 
@@ -121,7 +122,7 @@ const MapLibreGisTerrainConfigPanel: React.FC<ConfigType<MapLibreGisController>>
                             return;
                         const nextSource = terrain.source ?? rasterDemSources[0]?.value;
                         if (!nextSource) {
-                            globalMessage.messageApi?.warning(<LocalizedText source={"请先在“数据源”面板创建并启用 Raster DEM 数据源"}/>);
+                            globalMessage.warning(<LocalizedText source={"请先在“数据源”面板创建并启用 Raster DEM 数据源"}/>);
                             return;
                         }
                         updateTerrain({ ...terrain, ...p.patch, source: nextSource });
@@ -164,7 +165,7 @@ const MapLibreGisTerrainConfigPanel: React.FC<ConfigType<MapLibreGisController>>
                                     }
                                     const nextSource = terrain.source ?? rasterDemSources[0]?.value;
                                     if (!nextSource) {
-                                        globalMessage.messageApi?.warning(<LocalizedText source={"请先在“数据源”面板创建并启用 Raster DEM 数据源"}/>);
+                                        globalMessage.warning(<LocalizedText source={"请先在“数据源”面板创建并启用 Raster DEM 数据源"}/>);
                                         return;
                                     }
                                     patchTerrain({ enabled: true, source: nextSource });

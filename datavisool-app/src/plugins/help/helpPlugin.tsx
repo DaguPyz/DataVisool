@@ -12,7 +12,7 @@ export function createHelpPlugin(): Plugin {
     return {
         id: 'help',
         version: '0.1.0',
-        requires: ['i18n', 'workbenchPages'],
+        requires: ['globalMessage', 'i18n', 'workbenchPages'],
         provides: [],
         activate(context) {
             const i18n = createI18nBinding(context);

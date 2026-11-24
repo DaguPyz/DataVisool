@@ -4,6 +4,7 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
+import {useGlobalMessage} from '@/shared/feedback/GlobalMessageContext.ts';
 import {LocalizedText} from '@/i18n/LocalizedText.tsx';
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import {observer} from "mobx-react";
@@ -13,8 +14,7 @@ import './SubProject.less';
 import {Delete, Plus, Search} from "@icon-park/react";
 import NewProjectDialog, {type INewProjectInfo} from "@/shared/project/NewProjectDialog.tsx";
 import baseApi from "@/api/engineering/BaseApi.ts";
-import {globalMessage} from "@datavisool/ui";
-import {globalModal} from "@datavisool/ui";
+import type {GlobalModalService} from '@datavisool/sdk/plugin/contracts/globalModal';
 import {useEditorProject} from '@/shared/designer/EditorProjectContext.ts';
 import DesignerPanelHeader from '@/shared/components/panel-header/DesignerPanelHeader';
 
@@ -30,7 +30,8 @@ interface SubProjectLifecycle {
     registerPauseHandlers(onPause: () => void, onResume: () => void): () => void;
 }
 
-const SubProject = observer(({onClose, lifecycle}: {onClose(): void; lifecycle: SubProjectLifecycle}) => {
+const SubProject = observer(({onClose, lifecycle, globalModal}: {onClose(): void; lifecycle: SubProjectLifecycle; globalModal: GlobalModalService}) => {
+    const globalMessage = useGlobalMessage();
     const uiTranslate = useDataVisoolUITranslate();
     const {rootProjectId, readWorkspace, switchWorkspace, onWorkspaceDeleted, renameWorkspace} = useEditorProject();
     const selectedId = readWorkspace()?.activeId ?? rootProjectId;
@@ -67,14 +68,14 @@ const SubProject = observer(({onClose, lifecycle}: {onClose(): void; lifecycle: 
           try {
             const saved = await baseApi.updateProject({id, name});
             if (!mounted.current || projectScope.current !== rootProjectId) return;
-            if (!saved) { globalMessage.messageApi?.error(<LocalizedText source={"重命名失败"}/>); return; }
+            if (!saved) { globalMessage.error(<LocalizedText source={"重命名失败"}/>); return; }
             renameWorkspace(id, name);
             if (mounted.current) {
                 setProjects(current => current.map(project => project.id === id ? {...project, name} : project));
                 setEditingId(current => current === id ? null : current);
             }
           } catch {
-            if (lifecycle.isActive()) globalMessage.messageApi?.error(<LocalizedText source={"重命名失败"}/>);
+            if (lifecycle.isActive()) globalMessage.error(<LocalizedText source={"重命名失败"}/>);
           } finally { savingRenameRef.current = null; }
         })();
         await lifecycle.trackTask(task);
@@ -139,7 +140,7 @@ const SubProject = observer(({onClose, lifecycle}: {onClose(): void; lifecycle: 
 
     const delSubProject = (subId: string) => {
         if (!lifecycle.canEdit()) return;
-        globalModal?.modalApi?.confirm({
+        globalModal.confirm({
             title: '删除子项目',
             content: '删除后将无法恢复，确认删除吗？',
             okText: '删除',
@@ -150,7 +151,7 @@ const SubProject = observer(({onClose, lifecycle}: {onClose(): void; lifecycle: 
                     if (!(await baseApi.deleteSubProject(rootProjectId, subId))) return;
                     if (!mounted.current || projectScope.current !== rootProjectId) return;
                     await onWorkspaceDeleted(subId);
-                    if (lifecycle.isActive()) globalMessage.messageApi?.success(<LocalizedText source={"删除成功"}/>);
+                    if (lifecycle.isActive()) globalMessage.success(<LocalizedText source={"删除成功"}/>);
                     if (mounted.current) void loadSubProjectList();
                 })());
             },

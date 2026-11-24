@@ -3,6 +3,7 @@
  * All rights reserved.
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
+import {useGlobalMessage} from '@/shared/feedback/GlobalMessageContext.ts';
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import {observer} from "mobx-react";
 import {useEffect, useRef, useState, type ReactNode} from 'react';
@@ -12,7 +13,6 @@ import './ReleaseHdConfigImpl.less';
 import {Button, Dialog, Input, NumberInput, Select, Switch} from "@datavisool/ui";
 import {Check, Info, LinkOne, Lock, Send, Time} from "@icon-park/react";
 import {Base64Util} from "@datavisool/sdk";
-import {globalMessage} from "@datavisool/ui";
 import {LocalizedText} from '@/i18n/LocalizedText.tsx';
 import {createElement} from 'react';
 import {isTauriRuntime, openDesktopWebview} from "@/util/TauriCompatUtil.ts";
@@ -45,6 +45,7 @@ const ReleaseField = (props: { label: string; children: ReactNode; className?: s
 };
 
 const ReleaseHdConfigImpl = observer(({onClose, canEdit}: {onClose(): void; canEdit(): boolean}) => {
+    const globalMessage = useGlobalMessage();
     const uiTranslate = useDataVisoolUITranslate();
     const {publish} = useEditorProject();
     const releaseOptions = releaseTypeOptions.map(option => ({
@@ -76,11 +77,11 @@ const ReleaseHdConfigImpl = observer(({onClose, canEdit}: {onClose(): void; canE
             const id = await publish({releaseType, encrypt: encryptEnabled, password, expirationDays}, request.signal);
             if (id && !request.signal.aborted) {
                 setReleaseId(id);
-                globalMessage.messageApi?.success(liveText('发布成功'));
+                globalMessage.success(liveText('发布成功'));
             }
         } catch (error) {
             if (!request.signal.aborted)
-                globalMessage.messageApi?.error(error instanceof Error ? liveText(error.message) : liveText('发布失败'));
+                globalMessage.error(error instanceof Error ? liveText(error.message) : liveText('发布失败'));
         } finally {
             requestRef.current = undefined;
             if (!request.signal.aborted) setPublishing(false);

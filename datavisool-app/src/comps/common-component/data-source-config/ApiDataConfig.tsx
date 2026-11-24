@@ -4,9 +4,10 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
+import {useGlobalMessage} from '@/shared/feedback/GlobalMessageContext.ts';
 import {LocalizedText} from '@/i18n/LocalizedText.tsx';
 import {useRef, useState} from "react";
-import {Control, FieldChangeData, globalMessage, DatavisoolGUI} from "@datavisool/ui";
+import {Control, FieldChangeData, DatavisoolGUI} from "@datavisool/ui";
 import {ObjectUtil} from "@datavisool/sdk";
 import {APIConfig} from "@datavisool/sdk/types";
 import {SafeEvalUtil} from "@/util/SafeEvalUtil.ts";
@@ -25,6 +26,7 @@ export interface ApiDataConfigProps {
 }
 
 export function ApiDataConfig(props: ApiDataConfigProps) {
+    const globalMessage = useGlobalMessage();
     const {data, onSave, doTestBefore, doTestAfter} = props;
     const dataRef = useRef<APIConfig>(ObjectUtil.merge({
         url: '',
@@ -202,11 +204,11 @@ export function ApiDataConfig(props: ApiDataConfigProps) {
 
     const validate = () => {
         if (!dataRef.current?.url) {
-            globalMessage.messageApi?.error(<LocalizedText source={"接口地址不能为空"}/>);
+            globalMessage.error(<LocalizedText source={"接口地址不能为空"}/>);
             return false;
         }
         if (!dataRef.current?.method) {
-            globalMessage.messageApi?.error(<LocalizedText source={"请求方式不能为空"}/>);
+            globalMessage.error(<LocalizedText source={"请求方式不能为空"}/>);
             return false;
         }
         if (typeof dataRef.current.headers === 'string') {
@@ -215,7 +217,7 @@ export function ApiDataConfig(props: ApiDataConfigProps) {
                 // 如果是 JSON 字符串，尝试解析
                 const header = SafeEvalUtil.run(headerStr);
                 if (!header) {
-                    globalMessage.messageApi?.warning(<LocalizedText source={"请求头不是标准的json格式，将尝试作为JS对象解析"}/>);
+                    globalMessage.warning(<LocalizedText source={"请求头不是标准的json格式，将尝试作为JS对象解析"}/>);
                 }
             }
         }
@@ -225,7 +227,7 @@ export function ApiDataConfig(props: ApiDataConfigProps) {
                 // 如果是 JSON 字符串，尝试解析
                 const param = SafeEvalUtil.run(paramStr)
                 if (!param) {
-                    globalMessage.messageApi?.warning(<LocalizedText source={"请求参数不是标准的json格式，将尝试作为JS对象解析"}/>);
+                    globalMessage.warning(<LocalizedText source={"请求参数不是标准的json格式，将尝试作为JS对象解析"}/>);
                 }
             }
         }
@@ -253,7 +255,7 @@ export function ApiDataConfig(props: ApiDataConfigProps) {
                 } else {
                     apiTestResRef.current = JSON.stringify({msg: '请求错误'}, null, 2);
                     doTestAfter && doTestAfter(null);
-                    globalMessage.messageApi?.warning(<LocalizedText source={"测试未通过"}/>);
+                    globalMessage.warning(<LocalizedText source={"测试未通过"}/>);
                 }
             }).finally(() => {
                 setCount(count + 1);

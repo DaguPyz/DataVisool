@@ -4,14 +4,16 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
+import {useGlobalMessage} from '@/shared/feedback/GlobalMessageContext.ts';
 import {LocalizedText} from '@/i18n/LocalizedText.tsx';
 import React, {Suspense} from "react";
-import {Loading, globalMessage} from "@datavisool/ui";
+import {Loading} from "@datavisool/ui";
 import type {BlueprintNodeConfigProps} from '../BlueprintNodeConfigProps.ts';
 import type {BPMqttNodeConfig} from '@datavisool/sdk/plugin/contracts/editorBlueprint';
 import {MQTTConfig} from "@/comps/common-component/data-source-config/MQTTConfig.tsx";
 
 export const MqttNodeConfig: React.FC<BlueprintNodeConfigProps> = (props) => {
+    const globalMessage = useGlobalMessage();
     const {controller} = props;
     const config = controller?.getConfig() as BPMqttNodeConfig | null | undefined;
     return (
@@ -20,7 +22,7 @@ export const MqttNodeConfig: React.FC<BlueprintNodeConfigProps> = (props) => {
                 <MQTTConfig data={config?.nodeConfig ?? {}}
                             onSave={(data) => {
                                 controller?.update({nodeConfig: data});
-                                globalMessage.messageApi?.success(<LocalizedText source={"配置项已刷新"}/>);
+                                globalMessage.success(<LocalizedText source={"配置项已刷新"}/>);
                             }}/>
             </Suspense>
         </div>

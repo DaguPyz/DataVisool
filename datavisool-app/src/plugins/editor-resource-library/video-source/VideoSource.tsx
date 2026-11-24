@@ -1,4 +1,5 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
+import {useGlobalMessage} from '@/shared/feedback/GlobalMessageContext.ts';
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import type {EditorCanvasService} from '@datavisool/sdk/plugin/contracts/editorCanvas';
 import type {DesignerCatalog} from '@datavisool/sdk/plugin/contracts/designerCatalog';
@@ -9,14 +10,14 @@ import {Input} from "@datavisool/ui";
 import { Close, PlayOne, Search } from "@icon-park/react";
 import baseApi from "@/api/engineering/BaseApi.ts";
 import { ILayerItem } from "@datavisool/sdk/types";
-import { globalMessage } from "@datavisool/ui";
-import {globalModal} from "@datavisool/ui";
+import type {GlobalModalService} from '@datavisool/sdk/plugin/contracts/globalModal';
 import {LocalizedText} from '@/i18n/LocalizedText.tsx';
 import AssetUrlUtil from "@/util/AssetUrlUtil.ts";
 import type {ResourceLibraryLifecycle} from '../ResourceLibraryLifecycle.ts';
 import {useEditorScene} from '@/shared/designer/EditorWorkspaceContext.ts';
 
-export default function VideoSource({canvas, catalog, lifecycle}: {canvas: EditorCanvasService; catalog: DesignerCatalog; lifecycle: ResourceLibraryLifecycle}) {
+export default function VideoSource({canvas, catalog, lifecycle, globalModal}: {canvas: EditorCanvasService; catalog: DesignerCatalog; lifecycle: ResourceLibraryLifecycle; globalModal: GlobalModalService}) {
+    const globalMessage = useGlobalMessage();
     const uiTranslate = useDataVisoolUITranslate();
     const scene = useEditorScene();
     const [videoList, setVideoList] = useState<any[]>([]);
@@ -41,7 +42,7 @@ export default function VideoSource({canvas, catalog, lifecycle}: {canvas: Edito
         const component = catalog.getComponent(compKey);
         const initConfig = catalog.createInitialConfig(compKey);
         if (!component || !initConfig) {
-            globalMessage.messageApi?.error(<LocalizedText source="未找到 BaseVideo 组件定义"/>);
+            globalMessage.error(<LocalizedText source="未找到 BaseVideo 组件定义"/>);
             return;
         }
         const {compName, width = 400, height = 225} = component.baseInfo;
@@ -161,7 +162,7 @@ export default function VideoSource({canvas, catalog, lifecycle}: {canvas: Edito
 
     const handleDelete = useCallback((id: string) => {
         if (!lifecycle.isAccepting()) return;
-        deleteModalRef.current = globalModal.modalApi?.confirm({
+        deleteModalRef.current = globalModal.confirm({
             title: <LocalizedText source="确定删除该视频吗？"/>,
             content: <LocalizedText source="可能会导致已经使用的视频组件失效!"/>,
             okText: <LocalizedText source="是"/>,
@@ -172,13 +173,13 @@ export default function VideoSource({canvas, catalog, lifecycle}: {canvas: Edito
                     const res = await baseApi.delVideoSource(id);
                     if (res) {
                         await getVideoList(activeSearchRef.current, true);
-                        if (lifecycle.isActive()) globalMessage.messageApi?.success(<LocalizedText source="删除成功"/>);
+                        if (lifecycle.isActive()) globalMessage.success(<LocalizedText source="删除成功"/>);
                     }
                     return res;
                 })());
                 try { return await deletion; }
                 catch (error) {
-                    if (lifecycle.isActive()) globalMessage.messageApi?.error(<LocalizedText source="删除失败"/>);
+                    if (lifecycle.isActive()) globalMessage.error(<LocalizedText source="删除失败"/>);
                     return false;
                 }
             },
@@ -195,9 +196,9 @@ export default function VideoSource({canvas, catalog, lifecycle}: {canvas: Edito
             requestVersionRef.current++;
             unregisterPauseCleanup();
             stopDragging();
-            if (deleteModalRef.current) globalModal.modalApi?.destroy(deleteModalRef.current);
+            if (deleteModalRef.current) globalModal.destroy(deleteModalRef.current);
         };
-    }, [getVideoList, stopDragging, lifecycle]);
+    }, [getVideoList, stopDragging, lifecycle, globalModal]);
 
     useEffect(() => { stopDragging(); }, [scene?.version, stopDragging]);
 

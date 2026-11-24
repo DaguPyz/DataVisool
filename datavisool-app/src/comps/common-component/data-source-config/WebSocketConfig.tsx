@@ -4,9 +4,10 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
+import {useGlobalMessage} from '@/shared/feedback/GlobalMessageContext.ts';
 import {LocalizedText} from '@/i18n/LocalizedText.tsx';
 import {useRef, useState} from "react";
-import {Control, FieldChangeData, globalMessage, DatavisoolGUI} from "@datavisool/ui";
+import {Control, FieldChangeData, DatavisoolGUI} from "@datavisool/ui";
 import {ObjectUtil} from "@datavisool/sdk";
 import {IWebSocketConfig} from "@datavisool/sdk/types";
 import {cloneDeep} from "lodash";
@@ -31,6 +32,7 @@ const defaultConfig: IWebSocketConfig = {
 }
 
 export function WebSocketConfig(props: WebSocketConfigProps) {
+    const globalMessage = useGlobalMessage();
     const {data, onSave, doTestBefore, doTestAfter} = props;
     const dataRef = useRef<IWebSocketConfig>(ObjectUtil.merge(cloneDeep(defaultConfig), data));
     const testResRef = useRef<string>("")
@@ -120,7 +122,7 @@ export function WebSocketConfig(props: WebSocketConfigProps) {
 
     const validate = () => {
         if (!dataRef.current?.url) {
-            globalMessage.messageApi?.error(<LocalizedText source={"WebSocket链接地址不能为空"}/>);
+            globalMessage.error(<LocalizedText source={"WebSocket链接地址不能为空"}/>);
             return false;
         }
         return true;
@@ -136,8 +138,8 @@ export function WebSocketConfig(props: WebSocketConfigProps) {
             testConfig = doTestBefore(dataRef.current);
         const protocols = testConfig.protocols && testConfig.protocols.length > 0 ? testConfig.protocols?.split(',').map(item => item.trim()) : [];
         wsRef.current = new WebSocket(testConfig.url!, protocols);
-        wsRef.current.onopen = () => globalMessage.messageApi?.info(<LocalizedText source={"连接成功"}/>)
-        wsRef.current.onerror = () => globalMessage.messageApi?.error(<LocalizedText source={"连接错误"}/>)
+        wsRef.current.onopen = () => globalMessage.info(<LocalizedText source={"连接成功"}/>)
+        wsRef.current.onerror = () => globalMessage.error(<LocalizedText source={"连接错误"}/>)
         wsRef.current.onmessage = async (event) => {
             let data = event.data;
             data = await DataUtil.applyFilterAsync(data, testConfig.filter);

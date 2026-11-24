@@ -4,12 +4,12 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
+import {useGlobalMessage} from '@/shared/feedback/GlobalMessageContext.ts';
 import {LocalizedText} from "@/i18n/LocalizedText.tsx";
 import {useEffect, useMemo, useState} from "react";
 import {Button, Dialog, Input} from "@datavisool/ui";
 import {IUser} from "./UserManagementStore.ts";
 import {getRoles, IRole, quickSearchRole} from "@/api/RoleApi.ts";
-import {globalMessage} from "@datavisool/ui";
 import {Mail, People, PhoneTelephone, Shield, User} from "@icon-park/react";
 import styles from "./UserManagement.module.less";
 import type {WorkbenchPageServices} from "@/shared/workbench/pageServices.ts";
@@ -41,6 +41,7 @@ const normalizeRoles = (roles?: Array<string | IRole>) => {
 };
 
 export default function UserPanel(props: UserPanelProps) {
+    const globalMessage = useGlobalMessage();
     const {visible, onClose, data, onSubmitted, title, services, saving = false, width = "min(720px, calc(100vw - 48px))"} = props;
     const tx = services.i18n.translate;
     const [form, setForm] = useState<UserFormState>({
@@ -103,16 +104,16 @@ export default function UserPanel(props: UserPanelProps) {
     const submit = () => {
         if (saving) return;
         if (!form.username.trim()) {
-            globalMessage.messageApi?.warning(<LocalizedText source="请输入用户名"/>);
+            globalMessage.warning(<LocalizedText source="请输入用户名"/>);
             return;
         }
         if (!form.name.trim()) {
-            globalMessage.messageApi?.warning(<LocalizedText source="请输入姓名"/>);
+            globalMessage.warning(<LocalizedText source="请输入姓名"/>);
             return;
         }
         if (!form.id && (form.password.trim().length === 0 || Array.from(form.password).length < 8
                 || new TextEncoder().encode(form.password).length > 72)) {
-            globalMessage.messageApi?.warning(<LocalizedText source="密码至少8个字符且不超过72字节"/>);
+            globalMessage.warning(<LocalizedText source="密码至少8个字符且不超过72字节"/>);
             return;
         }
         onSubmitted({

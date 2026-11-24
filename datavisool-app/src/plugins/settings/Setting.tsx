@@ -4,6 +4,7 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
+import {useGlobalMessage} from '@/shared/feedback/GlobalMessageContext.ts';
 import {LocalizedText} from "@/i18n/LocalizedText.tsx";
 import {Avatar, Button, Card, Input, Menu, Select, Tag} from "@datavisool/ui";
 import {KeyboardEvent, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore} from "react";
@@ -25,7 +26,6 @@ import styles from "./Setting.module.less";
 import type {BrandLogo} from "@datavisool/sdk/plugin/contracts/brand";
 import type {IUserInfo, SessionService} from "@datavisool/sdk/plugin/contracts/session";
 import packageJson from "@/../package.json";
-import {globalMessage} from "@datavisool/ui";
 import AuthFetchUtil, {type AuthRequestInit} from "@/util/AuthFetchUtil.ts";
 import {openExternalUrl} from "@/util/TauriCompatUtil.ts";
 import defaultBrand from "@/images/datavisool-brand.png";
@@ -56,6 +56,7 @@ interface SettingProps extends I18nBinding {
 }
 
 export default function Setting({i18n, subscribeLocale, session, requestOptions, trackWrite, canOperate, onBrandLogoChanged}: SettingProps) {
+    const globalMessage = useGlobalMessage();
     const locale = useSyncExternalStore(subscribeLocale, i18n.getLocale);
     const tx = i18n.translate;
     const [activeKey, setActiveKey] = useState<SettingSectionKey>('account');

@@ -1,4 +1,5 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
+import {createGlobalModalFixture} from './support/globalModalFixture.ts';
 import React, {Suspense} from 'react';
 import {act, cleanup, fireEvent, render, screen, waitFor} from '@testing-library/react';
 import {afterEach, expect, it, vi} from 'vitest';
@@ -37,6 +38,7 @@ const createProjectContext = () => {
         isOverlayOpen: () => false,
     };
     const context = {
+        globalModal: createGlobalModalFixture(),
         editorShell,
         editorCanvas: {prepareRepair: vi.fn()},
         editorCommands: {register: () => () => undefined},

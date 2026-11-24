@@ -4,6 +4,7 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
+import {useGlobalMessage} from '@/shared/feedback/GlobalMessageContext.ts';
 import {LocalizedText} from '@/i18n/LocalizedText.tsx';
 import React from 'react';
 import {ScreenReferenceController} from "./ScreenReferenceController.ts";
@@ -11,10 +12,10 @@ import type {ConfigType} from '@/shared/designer/ComponentConfigProps.ts';
 import {URLUtil} from "@datavisool/sdk";
 import AuthFetchUtil from "@/util/AuthFetchUtil.ts";
 import {FieldChangeData, DatavisoolGUI} from "@datavisool/ui";
-import {globalMessage} from "@datavisool/ui";
 import {Control} from "@datavisool/ui";
 
 export const ScreenReferenceConfig: React.FC<ConfigType<ScreenReferenceController>> = ({controller}) => {
+    const globalMessage = useGlobalMessage();
 
     const config = controller.getConfig()?.style;
     const {id: projectId} = URLUtil.parseUrlParams();
@@ -22,7 +23,7 @@ export const ScreenReferenceConfig: React.FC<ConfigType<ScreenReferenceControlle
     const onFieldChange = (fieldChangeData: FieldChangeData) => {
         const {dataFragment, data} = fieldChangeData;
         if (data === projectId) {
-            globalMessage?.messageApi?.error(<LocalizedText source={"大屏ID不能引用自身"}/>);
+            globalMessage.error(<LocalizedText source={"大屏ID不能引用自身"}/>);
             return;
         }
         controller.update(dataFragment);

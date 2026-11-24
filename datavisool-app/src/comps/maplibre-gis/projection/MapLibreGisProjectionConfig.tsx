@@ -1,10 +1,10 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
+import {useGlobalMessage} from '@/shared/feedback/GlobalMessageContext.ts';
 import {LocalizedText} from '@/i18n/LocalizedText.tsx';
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import React, {useState} from 'react';
 import type {ConfigType} from '@/shared/designer/ComponentConfigProps.ts';
 import MapLibreGisController from '@/comps/maplibre-gis/MapLibreGisController.ts';
-import {globalMessage} from "@datavisool/ui";
 import {MapLibreProjectionConfig, MapLibreProjectionType} from '@datavisool/sdk/types';
 import '@/comps/maplibre-gis/projection/MapLibreGisProjectionConfig.less';
 import {applyProjection} from "@/comps/maplibre-gis/runtime/MapLibreGisMapRuntime.ts";
@@ -28,6 +28,7 @@ const projectionOptions: Array<{label: string; value: MapLibreProjectionType}> =
 ];
 
 const MapLibreGisProjectionConfigPanel: React.FC<ConfigType<MapLibreGisController>> = ({controller}) => {
+    const globalMessage = useGlobalMessage();
     const uiTranslate = useDataVisoolUITranslate();
     const style = controller.getConfig()?.style as any;
     const projection = (style?.projection ?? {mode: 'static', type: 'mercator'}) as MapLibreProjectionConfig;
@@ -79,7 +80,7 @@ const MapLibreGisProjectionConfigPanel: React.FC<ConfigType<MapLibreGisControlle
     const readLive = () => {
         const p = controller.readCurrentProjection();
         if (!p) {
-            globalMessage.messageApi?.warning(<LocalizedText source={"地图尚未初始化，无法读取当前投影"}/>);
+            globalMessage.warning(<LocalizedText source={"地图尚未初始化，无法读取当前投影"}/>);
             return;
         }
         setLiveProjection(p);
@@ -89,7 +90,7 @@ const MapLibreGisProjectionConfigPanel: React.FC<ConfigType<MapLibreGisControlle
         const p = controller.readCurrentProjection();
         const t = p?.type as MapLibreProjectionType | undefined;
         if (!t) {
-            globalMessage.messageApi?.warning(<LocalizedText source={"无法识别当前投影类型"}/>);
+            globalMessage.warning(<LocalizedText source={"无法识别当前投影类型"}/>);
             return;
         }
         updateProjection({mode: 'static', type: t});

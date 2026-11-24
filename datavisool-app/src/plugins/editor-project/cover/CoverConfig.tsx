@@ -4,11 +4,12 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
+import {useGlobalMessage} from '@/shared/feedback/GlobalMessageContext.ts';
 import {LocalizedText} from '@/i18n/LocalizedText.tsx';
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import './CoverConfig.less';
 import {useEffect, useRef, useState} from "react";
-import {Button, Dialog, globalMessage, Upload as DatavisoolUpload, type UploadFile} from "@datavisool/ui";
+import {Button, Dialog, Upload as DatavisoolUpload, type UploadFile} from "@datavisool/ui";
 import {DeleteOne, UploadLaptop} from "@icon-park/react";
 import baseApi from "@/api/engineering/BaseApi.ts";
 
@@ -26,6 +27,7 @@ export interface CoverConfigProps {
 }
 
 export const CoverConfig = (prop: CoverConfigProps) => {
+    const globalMessage = useGlobalMessage();
     const uiTranslate = useDataVisoolUITranslate();
     const {onClose, canEdit, isActive, trackTask} = prop;
     const urlRef = useRef<string | null>(null);
@@ -48,7 +50,7 @@ export const CoverConfig = (prop: CoverConfigProps) => {
     const doSave = () => {
         if (!canEdit()) return;
         if (!imageFileRef.current) {
-            globalMessage.messageApi?.warning(<LocalizedText source={"请先上传封面"}/>);
+            globalMessage.warning(<LocalizedText source={"请先上传封面"}/>);
             return;
         }
         if (saving) return;
@@ -60,13 +62,13 @@ export const CoverConfig = (prop: CoverConfigProps) => {
                 if (!mounted.current || !isActive()) return;
                 setSaving(false);
                 if (data) {
-                    globalMessage.messageApi?.info(<LocalizedText source={"封面生成成功！"}/>);
+                    globalMessage.info(<LocalizedText source={"封面生成成功！"}/>);
                     _onClose(true);
-                } else globalMessage.messageApi?.error(<LocalizedText source={"封面生成失败！"}/>);
+                } else globalMessage.error(<LocalizedText source={"封面生成失败！"}/>);
             } catch {
                 if (!mounted.current || !isActive()) return;
                 setSaving(false);
-                globalMessage.messageApi?.error(<LocalizedText source={"封面生成失败！"}/>);
+                globalMessage.error(<LocalizedText source={"封面生成失败！"}/>);
             }
         })());
     }

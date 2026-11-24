@@ -12,10 +12,10 @@ export function createEditorResourceLibraryPlugin(): Plugin {
     return {
         id: 'editor-resource-library',
         version: '0.1.0',
-        requires: ['designerCatalog', 'editorCanvas', 'editorShell'],
+        requires: ['globalMessage', 'globalModal', 'designerCatalog', 'editorCanvas', 'editorShell'],
         provides: [],
         activate(context) {
-            const {designerCatalog, editorCanvas, editorShell} = context;
+            const {designerCatalog, editorCanvas, editorShell, globalModal} = context;
             const lifecycle = createResourceLibraryLifecycle();
             context.onStop({
                 pause() { lifecycle.pause(); },
@@ -30,7 +30,7 @@ export function createEditorResourceLibraryPlugin(): Plugin {
                         import('./SourceList.tsx'),
                         designerCatalog.prepare(),
                     ]);
-                    return {default: ({onClose}: EditorDockPanelProps) => <SourceList canvas={editorCanvas} catalog={catalog} lifecycle={lifecycle} onClose={onClose}/>};
+                    return {default: ({onClose}: EditorDockPanelProps) => <SourceList canvas={editorCanvas} catalog={catalog} lifecycle={lifecycle} globalModal={globalModal} onClose={onClose}/>};
                 }),
             }));
         },

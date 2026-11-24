@@ -4,8 +4,9 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
+import {useGlobalMessage} from '@/shared/feedback/GlobalMessageContext.ts';
 import {LocalizedText} from "@/i18n/LocalizedText.tsx";
-import {Button, Dialog, Grid, Input, NumberInput, Switch, globalMessage} from "@datavisool/ui";
+import {Button, Dialog, Grid, Input, NumberInput, Switch} from "@datavisool/ui";
 import {observer} from "mobx-react";
 import type {ReleaseStore} from "./ReleaseStore.ts";
 import {useState} from "react";
@@ -16,6 +17,7 @@ const ReleaseEditPanel = observer(({store: releaseStore, translate: tx}: {
     translate: (source: string) => string;
     locale: LocaleCode;
 }) => {
+    const globalMessage = useGlobalMessage();
 
     const _close = () => {
         releaseStore.setModalVisible(false)
@@ -26,7 +28,7 @@ const ReleaseEditPanel = observer(({store: releaseStore, translate: tx}: {
 
     const doUpdate = () => {
         if (currentItem?.encrypt && !currentItem?.password) {
-            globalMessage.messageApi?.error(<LocalizedText source='请输入密码！'/>);
+            globalMessage.error(<LocalizedText source='请输入密码！'/>);
             return;
         }
         releaseStore.updateItem();

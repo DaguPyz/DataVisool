@@ -6,7 +6,6 @@
 
 import type {WorkbenchPageServices} from "@/shared/workbench/pageServices.ts";
 import {action, makeObservable, observable, override, runInAction} from "mobx";
-import {globalMessage} from "@datavisool/ui";
 import {createElement} from "react";
 import {LocalizedText} from "@/i18n/LocalizedText.tsx";
 import {BaseResourceStore} from "@/shared/resources/BaseResourceStore.ts";
@@ -80,11 +79,11 @@ export class DynamicScriptManagementStore extends BaseResourceStore<IDynamicScri
         const {name, type, url, id, scriptFile} = this.currentItem;
         const projectId = this.currentItem.projectId ?? this.projectId;
         if (type === 'LOCAL' && !scriptFile) {
-            globalMessage.messageApi?.error(liveText('请选择脚本文件'));
+            this.services.globalMessage.error(liveText('请选择脚本文件'));
             return;
         }
         if (type === 'REMOTE' && !url) {
-            globalMessage.messageApi?.error(liveText('请输入远程脚本地址'));
+            this.services.globalMessage.error(liveText('请输入远程脚本地址'));
             return;
         }
 
@@ -95,7 +94,7 @@ export class DynamicScriptManagementStore extends BaseResourceStore<IDynamicScri
                 const parsed = new URL(address.startsWith('//') ? `https:${address}` : address);
                 if (!['http:', 'https:'].includes(parsed.protocol) || !parsed.hostname) throw new Error('invalid url');
             } catch {
-                globalMessage.messageApi?.error(liveText('请输入有效的 HTTP 或 HTTPS 脚本地址'));
+                this.services.globalMessage.error(liveText('请输入有效的 HTTP 或 HTTPS 脚本地址'));
                 return false;
             }
         }
@@ -135,12 +134,12 @@ export class DynamicScriptManagementStore extends BaseResourceStore<IDynamicScri
 
             if (!this.isRequestContextCurrent(context)) return false;
             if (res === true) {
-                globalMessage.messageApi?.success(liveText('操作成功'));
+                this.services.globalMessage.success(liveText('操作成功'));
                 this.setModalVisible(false);
                 this.getList();
                 return true;
             }
-            if (res === false) globalMessage.messageApi?.error(liveText('操作失败'));
+            if (res === false) this.services.globalMessage.error(liveText('操作失败'));
             return false;
         } finally {
             if (this.isRequestContextCurrent(context)) runInAction(() => { this.saving = false; });

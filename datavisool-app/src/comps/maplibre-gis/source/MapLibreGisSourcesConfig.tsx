@@ -1,4 +1,5 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
+import {useGlobalMessage} from '@/shared/feedback/GlobalMessageContext.ts';
 import {LocalizedText} from '@/i18n/LocalizedText.tsx';
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import React, {useMemo, useState} from 'react';
@@ -20,7 +21,6 @@ import {
     removeMapLibreLayer
 } from "@/comps/maplibre-gis/layer/LayerTools.ts";
 import type {ComponentDataUpdater} from "@datavisool/sdk/core";
-import {globalMessage} from "@datavisool/ui";
 import {MapLibreActionButton, MapLibreButton as Button, MapLibreSelect as Select, MapLibreSwitch as Switch} from '@/comps/maplibre-gis/comm/MapLibreGisConfigUI.tsx';
 
 /**
@@ -37,6 +37,7 @@ import {MapLibreActionButton, MapLibreButton as Button, MapLibreSelect as Select
 const normalizeSources = (raw: any): StructuredSourceConfig[] => normalizeStructuredSources(raw).sources;
 
 const MapLibreGisSourcesConfig: React.FC<ConfigType<MapLibreGisController>> = ({controller}) => {
+    const globalMessage = useGlobalMessage();
     const uiTranslate = useDataVisoolUITranslate();
     const style = controller.getConfig()?.style;
     const sources = normalizeSources((style as any)?.sources);
@@ -111,7 +112,7 @@ const MapLibreGisSourcesConfig: React.FC<ConfigType<MapLibreGisController>> = ({
                     }
                 }
             }
-            if (warning) globalMessage.messageApi?.warning(warning);
+            if (warning) globalMessage.warning(warning);
         };
 
         try {
@@ -123,13 +124,13 @@ const MapLibreGisSourcesConfig: React.FC<ConfigType<MapLibreGisController>> = ({
         } catch (error) {
             onDispose();
             console.error('[MapLibreGisSourcesConfig] create dynamic data updater failed', error);
-            globalMessage.messageApi?.warning(<LocalizedText source={"动态数据源请求失败"}/>);
+            globalMessage.warning(<LocalizedText source={"动态数据源请求失败"}/>);
             return;
         }
         if (!updater) {
             done = true;
             onDispose();
-            globalMessage.messageApi?.warning(<LocalizedText source={"动态数据源请求失败"}/>);
+            globalMessage.warning(<LocalizedText source={"动态数据源请求失败"}/>);
             return;
         }
 

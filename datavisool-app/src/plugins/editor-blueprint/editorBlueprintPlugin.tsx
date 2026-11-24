@@ -16,7 +16,7 @@ export function createEditorBlueprintPlugin(): Plugin {
     return {
         id: 'editor-blueprint',
         version: '0.1.0',
-        requires: ['designerRuntime', 'editorCanvas', 'editorShell', 'editorCommands'],
+        requires: ['globalMessage', 'globalModal', 'designerRuntime', 'editorCanvas', 'editorShell', 'editorCommands'],
         provides: [],
         activate(context) {
             let active = true;
@@ -49,7 +49,7 @@ export function createEditorBlueprintPlugin(): Plugin {
                     return {
                         default: (props: {onClose(): void; project: import('@datavisool/sdk/plugin/contracts/designerRuntime').DesignerProjectSession}) => (
                             <BlueprintNodeRegistryProvider registry={registry}>
-                                <EditorBlueprintOverlay {...props} canvas={context.editorCanvas} registry={registry} onSession={setActiveSession}/>
+                                <EditorBlueprintOverlay {...props} canvas={context.editorCanvas} globalModal={context.globalModal} registry={registry} onSession={setActiveSession}/>
                             </BlueprintNodeRegistryProvider>
                         ),
                     };

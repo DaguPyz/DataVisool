@@ -7,6 +7,7 @@
 
 import {lazy} from "react";
 import type {RouteDefinition} from '@datavisool/sdk/plugin/contracts/router';
+import type {GlobalModalService} from '@datavisool/sdk/plugin/contracts/globalModal';
 import type {DesignerRuntimeService} from '@datavisool/sdk/plugin/contracts/designerRuntime';
 import {DesignerMode} from '@datavisool/sdk/types';
 
@@ -14,7 +15,7 @@ const Demo = lazy(() => import('@/test/Demo'));
 const NotFound = lazy(() => import('@/pages/result/NotFound.tsx'));
 const NoAuth = lazy(() => import('@/pages/result/NoAuth.tsx'));
 
-export function createLegacyRoutes(runtime: DesignerRuntimeService): readonly RouteDefinition[] {
+export function createLegacyRoutes(runtime: DesignerRuntimeService, globalModal: GlobalModalService): readonly RouteDefinition[] {
     const Preview = lazy(async () => {
         const [{default: Page}, createSession] = await Promise.all([
             import('@/pages/preview/DesignerViewPage.tsx'),
@@ -27,7 +28,7 @@ export function createLegacyRoutes(runtime: DesignerRuntimeService): readonly Ro
             import('@/pages/release/DesignerReleasePage.tsx'),
             runtime.prepare(DesignerMode.RELEASE),
         ]);
-        return {default: () => <Page createSession={createSession}/>};
+        return {default: () => <Page createSession={createSession} globalModal={globalModal}/>};
     });
 
     return [

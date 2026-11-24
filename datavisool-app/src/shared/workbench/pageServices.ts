@@ -2,11 +2,13 @@
 
 import {useSyncExternalStore} from 'react';
 import type {PluginContext} from '@datavisool/sdk/plugin';
+import type {} from '@datavisool/sdk/plugin/contracts/globalModal';
+import type {} from '@datavisool/sdk/plugin/contracts/globalMessage';
 import {createSessionRequestOptions} from '@/api/sessionRequestOptions.ts';
 import {createI18nBinding} from '@/i18n/i18nBinding.ts';
 import AuthFetchUtil, {type AuthRequestInit} from '@/util/AuthFetchUtil.ts';
 
-export function createWorkbenchPageServices(context: Pick<PluginContext, 'i18n' | 'on' | 'session' | 'onStop' | 'onDispose'>) {
+export function createWorkbenchPageServices(context: Pick<PluginContext, 'globalModal' | 'globalMessage' | 'i18n' | 'on' | 'session' | 'onStop' | 'onDispose'>) {
     const i18n = createI18nBinding(context);
     const session = context.session;
     const sessionOptions = createSessionRequestOptions(context);
@@ -30,6 +32,8 @@ export function createWorkbenchPageServices(context: Pick<PluginContext, 'i18n' 
 
     return {
         ...i18n,
+        globalModal: context.globalModal,
+        globalMessage: context.globalMessage,
         session,
         canOperate,
         requestOptions,

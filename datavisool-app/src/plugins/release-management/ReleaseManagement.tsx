@@ -10,8 +10,6 @@ import {Button, Empty, Input, Pagination, Switch} from "@datavisool/ui";
 import {Delete, Edit, Lock, PreviewOpen, Search, Send, Sort, Unlock} from "@icon-park/react";
 import {useEffect, useState} from "react";
 import type {KeyboardEvent} from "react";
-import {globalModal} from "@datavisool/ui";
-import {globalMessage} from "@datavisool/ui";
 import {observer} from "mobx-react";
 import {ReleaseStore, type IReleaseProjectItem} from "./ReleaseStore.ts";
 import ReleaseEditPanel from "./ReleaseEditPanel.tsx";
@@ -32,6 +30,7 @@ const getDescription = (record: IReleaseProjectItem, translate: (source: string)
 };
 
 const ReleaseManagement = observer(({services}: {services: WorkbenchPageServices}) => {
+    const {globalMessage} = services;
     const locale = useWorkbenchLocale(services);
     const tx = services.i18n.translate;
     const [releaseStore] = useState(() => new ReleaseStore(services));
@@ -72,10 +71,10 @@ const ReleaseManagement = observer(({services}: {services: WorkbenchPageServices
 
     const handleBatchDelete = () => {
         if (selectedIds.length === 0) {
-            globalMessage.messageApi?.warning(<LocalizedText source="请选择要删除的项目"/>);
+            globalMessage.warning(<LocalizedText source="请选择要删除的项目"/>);
             return;
         }
-        globalModal.modalApi?.confirm({
+        services.globalModal.confirm({
             title: <LocalizedText source="删除确认"/>,
             content: <LocalizedText source="确定删除选中的发布项目吗？删除后无法恢复，请谨慎操作！"/>,
             onOk: () => {
@@ -89,7 +88,7 @@ const ReleaseManagement = observer(({services}: {services: WorkbenchPageServices
 
     const handleDelete = (id?: string) => {
         if (!id) return;
-        globalModal.modalApi?.confirm({
+        services.globalModal.confirm({
             title: <LocalizedText source="删除确认"/>,
             content: <LocalizedText source="确定删除已发布的项目嘛？删除后无法恢复，请谨慎操作！"/>,
             onOk: () => releaseStore.doBatchDelete([id]),

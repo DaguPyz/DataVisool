@@ -12,12 +12,12 @@ export function createLegacyRoutesPlugin(): Plugin {
     return {
         id: 'legacy-routes',
         version: '0.1.0',
-        requires: ['designerRuntime', 'dynamicScripts', 'i18n', 'router', 'session', 'workbenchPages'],
+        requires: ['globalMessage', 'globalModal', 'designerRuntime', 'dynamicScripts', 'i18n', 'router', 'session', 'workbenchPages'],
         provides: [],
         activate(context) {
             const i18n = createI18nBinding(context);
             context.onDispose(bindLegacyI18n(i18n));
-            const routes = context.router.registerRoutes(createLegacyRoutes(context.designerRuntime));
+            const routes = context.router.registerRoutes(createLegacyRoutes(context.designerRuntime, context.globalModal));
             context.onStop(routes);
             context.onDispose(routes.dispose);
             for (const page of createLegacyWorkbenchPages(context.dynamicScripts)) registerWorkbenchPage(context, page);

@@ -1,12 +1,12 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
+import {createGlobalModalFixture} from './support/globalModalFixture.ts';
 import {beforeEach, describe, expect, it, vi} from "vitest";
 import {createElement} from "react";
 import {LocalizedText} from "@/i18n/LocalizedText.tsx";
 import {translateText} from "@/plugins/i18n/translate.ts";
 
-const {warning, success, error, request} = vi.hoisted(() => ({warning: vi.fn(), success: vi.fn(), error: vi.fn(), request: vi.fn()}));
+const {warning, success, error, request} = vi.hoisted(() => ({warning: vi.fn(() => "import-warning"), success: vi.fn(), error: vi.fn(), request: vi.fn()}));
 vi.mock("@datavisool/ui", () => ({
-    globalModal: {modalApi: {warning}},
     globalMessage: {messageApi: {success, error}},
 }));
 vi.mock("@/util/AuthTools.ts", () => ({default: {removeUser: vi.fn(), getToken: () => "test-token"}}));
@@ -15,6 +15,8 @@ vi.mock("axios", () => ({default: Object.assign(request, {isCancel: () => false}
 import responseHandler from "@/api/ReponseHandler.ts";
 import AuthFetchUtil from "@/util/AuthFetchUtil.ts";
 import {showProjectImportSuccess} from '@/plugins/editor-project/ProjectImportResult.ts';
+
+const globalModal = createGlobalModalFixture({warning});
 
 describe("project import notices", () => {
     beforeEach(() => vi.clearAllMocks());
@@ -25,7 +27,7 @@ describe("project import notices", () => {
         const result = responseHandler({code: 200, msg: notice, data: true}, {
             onSuccess: response => { if (response.msg !== "操作成功") importNotice = response.msg || ""; },
         });
-        if (result === true) showProjectImportSuccess(importNotice);
+        if (result === true) showProjectImportSuccess(globalModal, importNotice);
         expect(warning).toHaveBeenCalledWith(expect.objectContaining({
             content: createElement(LocalizedText, {source: notice}), closable: false, maskClosable: false, keyboard: false,
         }));
@@ -34,7 +36,7 @@ describe("project import notices", () => {
 
     it("shows missing asset locations in the import notice", () => {
         const notice = "项目已导入，但有 1 处本地资源未能关联到项目包，原地址已保留，请检查：项目 42：BaseImage（Logo）.style.localUrl。";
-        showProjectImportSuccess(notice);
+        showProjectImportSuccess(globalModal, notice);
         expect(warning).toHaveBeenCalledWith(expect.objectContaining({content: createElement(LocalizedText, {source: notice})}));
         expect(success).not.toHaveBeenCalled();
     });

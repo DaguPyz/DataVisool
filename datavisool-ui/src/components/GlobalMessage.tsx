@@ -73,8 +73,8 @@ class GMessage {
 
     private clearTimer(id: string) {
         const timer = this.timers.get(id);
-        if (timer)
-            window.clearTimeout(timer);
+        if (timer !== undefined)
+            clearTimeout(timer);
         this.timers.delete(id);
     }
 
@@ -114,20 +114,23 @@ class GMessage {
     }
 
     public destroy(key?: string) {
-        if (!key) {
-            this.items.forEach((item) => item.onClose?.());
-            this.timers.forEach((timer) => window.clearTimeout(timer));
+        const removed = key === undefined ? this.items : this.items.filter(item => item.id === key);
+        if (key === undefined) {
+            this.timers.forEach(timer => clearTimeout(timer));
             this.timers.clear();
             this.items = [];
-            this.emit();
-            return;
+        } else {
+            this.clearTimer(key);
+            this.items = this.items.filter(item => item.id !== key);
         }
 
-        const removed = this.items.find((item) => item.id === key);
-        this.clearTimer(key);
-        this.items = this.items.filter((item) => item.id !== key);
-        removed?.onClose?.();
+        const errors: unknown[] = [];
+        for (const item of removed) {
+            try { item.onClose?.(); } catch (error) { errors.push(error); }
+        }
         this.emit();
+        if (errors.length === 1) throw errors[0];
+        if (errors.length > 1) throw new AggregateError(errors, 'Failed to close global messages.');
     }
 
     public success(content: React.ReactNode, key?: string, duration?: number) { return this.open({type: 'success', content, key, duration}); }

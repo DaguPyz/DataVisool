@@ -4,9 +4,10 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
+import {useGlobalMessage} from '@/shared/feedback/GlobalMessageContext.ts';
 import {LocalizedText} from '@/i18n/LocalizedText.tsx';
 import {useRef, useState} from "react";
-import {Control, FieldChangeData, globalMessage, DatavisoolGUI} from "@datavisool/ui";
+import {Control, FieldChangeData, DatavisoolGUI} from "@datavisool/ui";
 import {ObjectUtil} from "@datavisool/sdk";
 import {IGlobalVariableDataConfigType} from "@datavisool/sdk/types";
 import {SafeEvalUtil} from "@/util/SafeEvalUtil.ts";
@@ -26,6 +27,7 @@ export interface GlobalVariableConfigProps {
 }
 
 export function GlobalVariableConfig(props: GlobalVariableConfigProps) {
+    const globalMessage = useGlobalMessage();
     const {data, doTestBefore, doTestAfter, onSave, options, readValue} = props;
     const dataRef = useRef<IGlobalVariableDataConfigType>(ObjectUtil.merge({
         gvId: undefined,
@@ -110,18 +112,18 @@ export function GlobalVariableConfig(props: GlobalVariableConfigProps) {
 
     const doTest = async () => {
         if (!dataRef.current?.gvId) {
-            globalMessage.messageApi?.warning(<LocalizedText source={"请先选择全局变量"}/>);
+            globalMessage.warning(<LocalizedText source={"请先选择全局变量"}/>);
             return;
         }
         try {
             const testConfig = doTestBefore?.(dataRef.current) ?? dataRef.current;
             if (!testConfig.gvId) {
-                globalMessage.messageApi?.warning(<LocalizedText source={"请先选择全局变量"}/>);
+                globalMessage.warning(<LocalizedText source={"请先选择全局变量"}/>);
                 return;
             }
             const value = readValue(testConfig.gvId);
             if (value === undefined) {
-                globalMessage.messageApi?.warning(<LocalizedText source={"全局变量不存在"}/>);
+                globalMessage.warning(<LocalizedText source={"全局变量不存在"}/>);
                 return;
             }
             let gvValue = value;
@@ -132,7 +134,7 @@ export function GlobalVariableConfig(props: GlobalVariableConfigProps) {
                 doTestAfter && doTestAfter(gvValue);
             }
         } catch (e) {
-            globalMessage.messageApi?.error(<LocalizedText source={"测试未通过"}/>);
+            globalMessage.error(<LocalizedText source={"测试未通过"}/>);
             JSON.stringify({msg: '测试未通过'}, null, 2);
             console.error(e);
         } finally {
@@ -142,7 +144,7 @@ export function GlobalVariableConfig(props: GlobalVariableConfigProps) {
 
     const doSave = () => {
         if (!dataRef.current?.gvId) {
-            globalMessage.messageApi?.warning(<LocalizedText source={"请先选择全局变量"}/>);
+            globalMessage.warning(<LocalizedText source={"请先选择全局变量"}/>);
             return;
         }
         onSave(dataRef.current, SafeEvalUtil.run(gvTestResRef.current));

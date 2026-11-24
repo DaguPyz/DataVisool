@@ -3,13 +3,14 @@
  * All rights reserved.
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
+import {useGlobalMessage} from '@/shared/feedback/GlobalMessageContext.ts';
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import {MouseEvent, useEffect, useState} from 'react';
 import './ThemeEditor.less';
 import ThemeList from "@/comps/common-component/theme-config/theme-list/ThemeList";
 import {cloneDeep} from "lodash";
 import {IThemeItem} from "@datavisool/sdk/types";
-import {globalMessage, Button, Card, ColorPicker, Input} from "@datavisool/ui";
+import {Button, Card, ColorPicker, Input} from "@datavisool/ui";
 import {Check, ColorFilter, Edit, PreviewOpen, Theme} from "@icon-park/react";
 import {IdGenerate} from "@datavisool/sdk";
 
@@ -38,6 +39,7 @@ const colorFields: Array<{ key: ThemeColorKey; label: string; desc: string }> = 
 ];
 
 const ThemeEditor = ({data, onChange}: {data: readonly IThemeItem[]; onChange(themes: readonly IThemeItem[]): boolean}) => {
+    const globalMessage = useGlobalMessage();
     const uiTranslate = useDataVisoolUITranslate();
     const [themeList, setThemeList] = useState<IThemeItem[]>(() => cloneDeep([...data]));
     const [themeConfig, setThemeConfig] = useState<IThemeItem>(cloneDeep(defaultThemeConfig));
@@ -50,17 +52,17 @@ const ThemeEditor = ({data, onChange}: {data: readonly IThemeItem[]; onChange(th
         e?.preventDefault();
         const name = themeConfig.name.trim();
         if (!name) {
-            globalMessage.messageApi?.warning(uiTranslate('请输入主题名称'));
+            globalMessage.warning(uiTranslate('请输入主题名称'));
             return;
         }
         if (themeList.some((item, index) => index !== editingIndex && item.name.trim() === name)) {
-            globalMessage.messageApi?.warning(uiTranslate('主题名称不能重复'));
+            globalMessage.warning(uiTranslate('主题名称不能重复'));
             return;
         }
         let nextThemes: IThemeItem[];
         if (editingIndex === null) {
             if (themeList.length >= 20) {
-                globalMessage.messageApi?.warning(uiTranslate('主题数量不能超过20'));
+                globalMessage.warning(uiTranslate('主题数量不能超过20'));
                 return;
             }
             let id: string;

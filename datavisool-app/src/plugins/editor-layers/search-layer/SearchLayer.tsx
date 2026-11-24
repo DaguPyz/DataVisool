@@ -1,4 +1,5 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
+import {useGlobalMessage} from '@/shared/feedback/GlobalMessageContext.ts';
 import {LocalizedText} from '@/i18n/LocalizedText.tsx';
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import type {LayerCanvas} from '../LayerConsumer.ts';
@@ -10,7 +11,6 @@ import type {EditorLayerDomain, EditorLayerNode} from '@datavisool/sdk/plugin/co
 import type {EditorLayersState} from '../EditorLayersState.ts';
 import {Dialog, Input, Tag} from '@datavisool/ui';
 import {IdGenerate} from '@datavisool/sdk';
-import {globalMessage} from '@datavisool/ui';
 import {AddOne, Components, Layers, Search, Target} from '@icon-park/react';
 import searchLayerVisual from './assets/search-layer-visual.webp';
 
@@ -94,6 +94,7 @@ export const SearchLayer = ({
     catalog: DesignerCatalog;
     prepareLayerDomain(signal?: AbortSignal): Promise<EditorLayerDomain>;
 }) => {
+    const globalMessage = useGlobalMessage();
     const uiTranslate = useDataVisoolUITranslate();
     const stateVersion = useSyncExternalStore(state.subscribe, state.getSnapshot, state.getSnapshot);
     const [domain, setDomain] = useState<EditorLayerDomain | null>(null);
@@ -166,7 +167,7 @@ export const SearchLayer = ({
 
     const locateLayer = useCallback((item: SearchLayerResult) => {
         if (!activeDomain?.readLayer(item.id)?.type) {
-            globalMessage.messageApi?.warning(<LocalizedText source={"未找到对应图层"}/>);
+            globalMessage.warning(<LocalizedText source={"未找到对应图层"}/>);
             return;
         }
         selectResult(item.id, 'search');
@@ -176,7 +177,7 @@ export const SearchLayer = ({
         if (!activeDomain?.isActive()) return;
         const component = catalog.getComponent(item.compKey);
         if (!component) {
-            globalMessage.messageApi?.error(<LocalizedText source="未找到组件定义：{name}" values={{name: item.compName}}/>);
+            globalMessage.error(<LocalizedText source="未找到组件定义：{name}" values={{name: item.compName}}/>);
             return;
         }
         const baseInfo = component.baseInfo;

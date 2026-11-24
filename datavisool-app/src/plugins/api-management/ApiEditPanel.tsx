@@ -4,6 +4,7 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
+import {useGlobalMessage} from '@/shared/feedback/GlobalMessageContext.ts';
 import {LocalizedText} from "@/i18n/LocalizedText.tsx";
 import {type ReactNode, useRef, useState} from "react";
 import {observer} from "mobx-react";
@@ -11,7 +12,6 @@ import {Api, Cube, Down, Help, Light, LinkOne, Play, Plus, Text} from "@icon-par
 import {Button, CodeEditor, Dialog, Input, Select} from "@datavisool/ui";
 import type {ApiManagementStore} from "./ApiManagementStore.ts";
 import type {LocaleCode} from "@datavisool/sdk/plugin/contracts/i18n";
-import {globalMessage} from "@datavisool/ui";
 import FetchUtil from "@/util/FetchUtil.ts";
 import DataUtil from "@/util/DataUtil.ts";
 import styles from "./ApiManagement.module.less";
@@ -44,6 +44,7 @@ const ApiEditPanel = observer(({store: apiManagementStore, translate: tx}: {
     translate: (source: string) => string;
     locale: LocaleCode;
 }) => {
+    const globalMessage = useGlobalMessage();
     const testResultRef = useRef("");
     const [count, setCount] = useState(0);
 
@@ -63,7 +64,7 @@ const ApiEditPanel = observer(({store: apiManagementStore, translate: tx}: {
     const test = async () => {
         const {url, params, headers, method = "GET"} = currentItem;
         if (!url) {
-            globalMessage.messageApi?.warning(<LocalizedText source="请输入URL"/>);
+            globalMessage.warning(<LocalizedText source="请输入URL"/>);
             return;
         }
         const paramsObj = await DataUtil.resolveParams(params);

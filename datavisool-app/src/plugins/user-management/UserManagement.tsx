@@ -12,12 +12,12 @@ import {Button, Empty, Input, Pagination} from "@datavisool/ui";
 import {Delete, Edit, Iphone, Mail, Peoples, Plus, Search, Shield} from "@icon-park/react";
 import {UserManagementStore, type IUser} from "./UserManagementStore.ts";
 import UserPanel from "./UserPanel.tsx";
-import {globalMessage, globalModal} from "@datavisool/ui";
 import styles from "./UserManagement.module.less";
 
 const formatContact = (value?: string) => value?.trim() || "-";
 
 const UserManagement = observer(({services}: {services: WorkbenchPageServices}) => {
+    const {globalMessage} = services;
     useWorkbenchLocale(services);
     const tx = services.i18n.translate;
     const [userManagementStore] = useState(() => new UserManagementStore(services));
@@ -78,10 +78,10 @@ const UserManagement = observer(({services}: {services: WorkbenchPageServices}) 
 
     const handleBatchDelete = () => {
         if (selectedIds.length === 0) {
-            globalMessage.messageApi?.warning(<LocalizedText source="请选择要删除的用户"/>);
+            globalMessage.warning(<LocalizedText source="请选择要删除的用户"/>);
             return;
         }
-        globalModal.modalApi?.confirm({
+        services.globalModal.confirm({
             title: <LocalizedText source="删除确认"/>,
             content: <LocalizedText source="确定删除选中的用户吗？删除后无法恢复，请谨慎操作。"/>,
             okText: <LocalizedText source="确定"/>,
@@ -95,7 +95,7 @@ const UserManagement = observer(({services}: {services: WorkbenchPageServices}) 
 
     const handleDelete = (id?: string) => {
         if (!id) return;
-        globalModal.modalApi?.confirm({
+        services.globalModal.confirm({
             title: <LocalizedText source="删除确认"/>,
             content: <LocalizedText source="确定删除该用户吗？删除后无法恢复，请谨慎操作。"/>,
             okText: <LocalizedText source="确定"/>,

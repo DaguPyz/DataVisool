@@ -5,7 +5,7 @@
  */
 
 import AuthTools from "@/util/AuthTools.ts";
-import {globalMessage} from "@datavisool/ui";
+import type {GlobalMessageService} from '@datavisool/sdk/plugin/contracts/globalMessage';
 import {createElement} from 'react';
 import {LocalizedText} from '@/i18n/LocalizedText.tsx';
 import type {HttpResponse} from "../util/FetchUtil.ts";
@@ -28,7 +28,7 @@ export interface ResponseHandlerOptions {
     onSessionExpiry?: () => void;
 }
 
-const responseHandler = (response: HttpResponse, options: ResponseHandlerOptions = {}): unknown => {
+const responseHandler = (response: HttpResponse, options: ResponseHandlerOptions = {}, messages?: GlobalMessageService): unknown => {
     const {code, msg} = response;
     if (code == 200) {
         options.onSuccess?.(response);
@@ -39,7 +39,7 @@ const responseHandler = (response: HttpResponse, options: ResponseHandlerOptions
             ? options.suppressErrorMessage(response)
             : options.suppressErrorMessage === true;
         if (!suppressErrorMessage) {
-            globalMessage.messageApi?.error(createElement(LocalizedText, {source: msg}));
+            void messages?.error(createElement(LocalizedText, {source: msg}));
         }
         return null;
     }

@@ -1,8 +1,8 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
+import {useGlobalMessage} from '@/shared/feedback/GlobalMessageContext.ts';
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import {CodeBrackets} from '@icon-park/react';
-import {globalMessage} from '@datavisool/ui';
 import {observer} from 'mobx-react';
 import {useCallback, useEffect, useRef, useState} from 'react';
 import {useEditorScene} from '@/shared/designer/EditorWorkspaceContext.ts';
@@ -13,6 +13,7 @@ import {tx} from '@/i18n/miniI18n.ts';
 import ConfigCode from './config-code/ConfigCode.tsx';
 
 const SceneCodeAction = observer(({canvas, prepareDomain, store, accepting}: {canvas: EditorCanvasService; prepareDomain(): Promise<EditorInspectorDomain>; store: InspectorStore; accepting: boolean}) => {
+    const globalMessage = useGlobalMessage();
     const uiTranslate = useDataVisoolUITranslate();
     const [domain, setDomain] = useState<EditorInspectorDomain>();
     const request = useRef(0);
@@ -36,7 +37,7 @@ const SceneCodeAction = observer(({canvas, prepareDomain, store, accepting}: {ca
                 if (generation === request.current && (error as Error)?.name !== 'AbortError') console.error('准备组件代码配置失败', error);
             });
         } else {
-            globalMessage.messageApi?.info(tx('请选择组件后进行操作'));
+            globalMessage.info(tx('请选择组件后进行操作'));
         }
     };
 

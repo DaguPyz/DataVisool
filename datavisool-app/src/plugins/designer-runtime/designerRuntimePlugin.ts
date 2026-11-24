@@ -62,11 +62,11 @@ export function createDesignerRuntimePlugin(): Plugin {
     return {
         id: 'designer-runtime',
         version: '0.1.0',
-        requires: [],
+        requires: ['globalMessage'],
         provides: ['designerRuntime', 'designerCatalog'],
         async activate(context) {
             const {default: DesignerRuntimeContext} = await import('./internal/DesignerRuntimeContext.ts');
-            const runtimeContext = new DesignerRuntimeContext();
+            const runtimeContext = new DesignerRuntimeContext(context.globalMessage);
             const factories = new Map<DesignerRuntimeMode, Promise<DesignerSessionFactory>>();
             const sessions = new Set<RuntimeManagedProjectSession>();
             const aiRendererDisposers = new Set<() => void>();

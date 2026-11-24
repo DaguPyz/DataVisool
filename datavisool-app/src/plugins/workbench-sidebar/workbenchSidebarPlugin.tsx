@@ -24,7 +24,7 @@ export function createWorkbenchSidebarPlugin({loginPath}: WorkbenchSidebarOption
     return {
         id: 'workbench-sidebar',
         version: '0.1.0',
-        requires: ['layout', 'router', 'session', 'workbenchPages'],
+        requires: ['globalMessage', 'layout', 'router', 'session', 'workbenchPages'],
         provides: ['workbenchSidebar'],
         activate(context) {
             const {router, session, layout, workbenchPages} = context;

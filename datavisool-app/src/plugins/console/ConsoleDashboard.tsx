@@ -4,6 +4,7 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
+import {useGlobalMessage} from '@/shared/feedback/GlobalMessageContext.ts';
 import {LocalizedText} from "@/i18n/LocalizedText.tsx";
 import {CountUp} from "countup.js";
 import {type ReactNode, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore} from "react";
@@ -24,7 +25,7 @@ import {
     Send,
     VideoOne
 } from "@icon-park/react";
-import {Button, globalMessage} from "@datavisool/ui";
+import {Button} from "@datavisool/ui";
 import type {IProjectInfoManager} from "@datavisool/sdk/types";
 import type {I18nBinding} from "@/i18n/i18nBinding.ts";
 import NewProjectDialog, {type INewProjectInfo} from "@/shared/project/NewProjectDialog.tsx";
@@ -306,6 +307,7 @@ function getTrendSummary(points: TrendPoint[], tx: Translate): string {
 }
 
 export default function ConsoleDashboard({i18n, subscribeLocale, post, createProject, canOperate, navigate}: ConsoleDashboardProps) {
+    const globalMessage = useGlobalMessage();
     const locale = useSyncExternalStore(subscribeLocale, i18n.getLocale);
     const tx = i18n.translate;
     const [dashboardData, setDashboardData] = useState<DashboardData>(createEmptyDashboardData);
@@ -597,7 +599,7 @@ export default function ConsoleDashboard({i18n, subscribeLocale, post, createPro
             });
             if (signal.aborted) return;
             if (!id || !String(id).trim()) {
-                globalMessage.messageApi?.error(<LocalizedText source="创建失败"/>);
+                globalMessage.error(<LocalizedText source="创建失败"/>);
                 return;
             }
             setProjectDialogVisible(false);
@@ -606,7 +608,7 @@ export default function ConsoleDashboard({i18n, subscribeLocale, post, createPro
         } catch (error) {
             if (!signal.aborted) {
                 console.error("ConsoleDashboard.createProject failed", error);
-                globalMessage.messageApi?.error(<LocalizedText source="创建失败"/>);
+                globalMessage.error(<LocalizedText source="创建失败"/>);
             }
         } finally {
             creatingProjectRef.current = false;

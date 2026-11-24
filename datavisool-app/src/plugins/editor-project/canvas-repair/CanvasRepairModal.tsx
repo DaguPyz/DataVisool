@@ -4,11 +4,11 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
+import {useGlobalMessage} from '@/shared/feedback/GlobalMessageContext.ts';
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import {CheckOne, DeleteOne, Layers, LinkBreak, LinkOne, Repair, Target, TreeDiagram} from "@icon-park/react";
 import {Button, Dialog, Tag} from "@datavisool/ui";
 import {observer} from "mobx-react";
-import {globalMessage} from "@datavisool/ui";
 import {LocalizedText} from '@/i18n/LocalizedText.tsx';
 import type {CanvasRepairAnalysis, EditorCanvasRepairService} from '@datavisool/sdk/plugin/contracts/editorCanvas';
 import "./CanvasRepairModal.less";
@@ -52,6 +52,7 @@ interface CanvasRepairModalProps {
 }
 
 const CanvasRepairModal = observer(({canvasRepair, sceneVersion, onClose, canEdit}: CanvasRepairModalProps) => {
+    const globalMessage = useGlobalMessage();
     const uiTranslate = useDataVisoolUITranslate();
     const analysis = canvasRepair.readRepairAnalysis(sceneVersion) ?? createEmptyAnalysis();
     const hasOrphans = analysis.orphanIds.length > 0;
@@ -71,7 +72,7 @@ const CanvasRepairModal = observer(({canvasRepair, sceneVersion, onClose, canEdi
         if (!canEdit() || !hasOrphans)
             return;
         if (!canvasRepair.deleteRepairOrphans(sceneVersion, analysis.orphanIds)) return;
-        globalMessage.messageApi?.success(<LocalizedText source="已删除 {count} 个孤儿节点" values={{count: analysis.orphanIds.length}}/>);
+        globalMessage.success(<LocalizedText source="已删除 {count} 个孤儿节点" values={{count: analysis.orphanIds.length}}/>);
         onClose();
     }
 
@@ -79,7 +80,7 @@ const CanvasRepairModal = observer(({canvasRepair, sceneVersion, onClose, canEdi
         if (!canEdit() || !hasOrphans)
             return;
         if (!canvasRepair.prependRepairOrphans(sceneVersion, analysis.orphanIds)) return;
-        globalMessage.messageApi?.success(<LocalizedText source="已将 {count} 个孤儿节点追加到画布前端" values={{count: analysis.orphanIds.length}}/>);
+        globalMessage.success(<LocalizedText source="已将 {count} 个孤儿节点追加到画布前端" values={{count: analysis.orphanIds.length}}/>);
         onClose();
     }
 
@@ -87,7 +88,7 @@ const CanvasRepairModal = observer(({canvasRepair, sceneVersion, onClose, canEdi
         if (!canEdit() || !canRepairTailPointer)
             return;
         if (!canvasRepair.repairTailPointer(sceneVersion)) return;
-        globalMessage.messageApi?.success(<LocalizedText source="已修复尾指针"/>);
+        globalMessage.success(<LocalizedText source="已修复尾指针"/>);
         onClose();
     }
 

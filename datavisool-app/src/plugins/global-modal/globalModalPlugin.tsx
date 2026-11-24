@@ -1,0 +1,25 @@
+/* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
+
+import {GlobalModal, globalModal} from '@datavisool/ui';
+import type {Plugin} from '@datavisool/sdk/plugin';
+import type {} from '@datavisool/sdk/plugin/contracts/globalModal';
+import type {} from '@datavisool/sdk/plugin/contracts/ui';
+
+/**
+ * 挂载全局弹框并提供确认、提示和关闭操作，停用时清理弹框。
+ * @pluginDocs
+ */
+export function createGlobalModalPlugin(): Plugin {
+    return {
+        id: 'global-modal',
+        version: '0.1.0',
+        requires: ['ui'],
+        provides: ['globalModal'],
+        activate(context) {
+            const overlay = context.ui.registerOverlay({id: 'global-modal', View: GlobalModal});
+            context.onDispose(() => globalModal.destroy());
+            context.onDispose(overlay.dispose);
+            context.provide('globalModal', globalModal.modalApi);
+        },
+    };
+}

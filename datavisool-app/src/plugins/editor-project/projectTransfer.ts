@@ -1,8 +1,8 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
-import {globalMessage} from "@datavisool/ui";
+import type {GlobalMessageService} from '@datavisool/sdk/plugin/contracts/globalMessage';
 import AuthFetchUtil from "@/util/AuthFetchUtil.ts";
-import {globalModal} from "@datavisool/ui";
+import type {GlobalModalOptions, GlobalModalService} from '@datavisool/sdk/plugin/contracts/globalModal';
 import {createElement, useState} from "react";
 import {CheckBox, Input} from "@datavisool/ui";
 import ProjectUtil from "@/util/ProjectUtil.ts";
@@ -22,26 +22,24 @@ import baseApi from '@/api/engineering/BaseApi.ts';
 const liveText = (source: string, values?: Record<string, string | number>) =>
     createElement(LocalizedText, {source, values});
 
-type ConfirmConfig = Parameters<typeof globalModal.modalApi.confirm>[0];
-
 function confirmTransfer<T>(
+    globalModal: GlobalModalService,
     signal: AbortSignal,
     cancelled: T,
-    createConfig: (finish: (result: T) => void) => ConfirmConfig,
+    createConfig: (finish: (result: T) => void) => GlobalModalOptions,
 ): Promise<T> {
     if (signal.aborted) return Promise.resolve(cancelled);
-    const modalApi = globalModal.modalApi;
     return new Promise<T>(resolve => {
         let key: string | undefined;
         const abort = () => {
-            if (key !== undefined) modalApi.destroy(key);
+            if (key !== undefined) globalModal.destroy(key);
             finish(cancelled);
         };
         const finish = (result: T) => {
             signal.removeEventListener('abort', abort);
             resolve(result);
         };
-        key = modalApi.confirm({
+        key = globalModal.confirm({
             ...createConfig(finish),
             afterClose: () => finish(cancelled),
         });
@@ -50,12 +48,13 @@ function confirmTransfer<T>(
 }
 
 export async function exportProject(
+    globalModal: GlobalModalService,
+    globalMessage: GlobalMessageService,
     snapshot: DesignerProjectSnapshot,
     remoteComponentPaths: Readonly<Record<string, string>>,
     signal: AbortSignal,
 ) {
-    const messageApi = globalMessage.messageApi;
-    const progress = messageApi?.open({
+    const progress = globalMessage.open({
         type: 'loading',
         content: liveText('正在导出项目数据，需要一些时间，请耐心等候...'),
         duration: 0,
@@ -72,14 +71,14 @@ export async function exportProject(
             projectJson: ProjectDataCodecUtil.compressIfBeneficial(item.projectJson),
         }));
         const packageEncryptionRequired = dependency.commonApiIds.length > 0 || dependency.databaseIds.length > 0;
-        const exportOptions = await confirmExportSecretOptions(packageEncryptionRequired, signal);
+        const exportOptions = await confirmExportSecretOptions(globalModal, packageEncryptionRequired, signal);
         if (!exportOptions || signal.aborted) return;
 
         const riskWarnings = [
             ...(await collectCommonApiExportRiskWarnings(dependency.commonApiIds, signal)),
             ...(await collectDatabaseExportRiskWarnings(dependency.databaseIds, signal)),
         ];
-        if (signal.aborted || !(await confirmExportRiskWarnings(riskWarnings, exportOptions.secretMode, signal))) return;
+        if (signal.aborted || !(await confirmExportRiskWarnings(globalModal, riskWarnings, exportOptions.secretMode, signal))) return;
         if (signal.aborted) return;
 
         const blob = await AuthFetchUtil.post<Blob | null>('/api/export/exportProject', {
@@ -98,18 +97,14 @@ export async function exportProject(
         } finally {
             URL.revokeObjectURL(url);
         }
-        messageApi?.success(liveText('项目数据导出成功'));
+        globalMessage.success(liveText('项目数据导出成功'));
     } finally {
-        if (progress !== undefined) messageApi?.destroy(progress);
+        if (progress !== undefined) globalMessage.destroy(progress);
     }
 }
 
-const confirmExportSecretOptions = async (packageEncryptionRequired: boolean, signal: AbortSignal) => {
-    const modalApi = globalModal.modalApi;
-    if (!modalApi)
-        return packageEncryptionRequired ? null : ExportSecretUtil.buildExportSecretPayload(false);
-
-    return confirmTransfer<ReturnType<typeof ExportSecretUtil.buildExportSecretPayload> | null>(signal, null, finish => {
+const confirmExportSecretOptions = (globalModal: GlobalModalService, packageEncryptionRequired: boolean, signal: AbortSignal) => {
+    return confirmTransfer<ReturnType<typeof ExportSecretUtil.buildExportSecretPayload> | null>(globalModal, signal, null, finish => {
         let formValues = {encryptPackage: true, secretPassphrase: '', confirmSecretPassphrase: ''};
         let setFormErrors: ((errors: { secretPassphraseErrors: string[], confirmSecretPassphraseErrors: string[] }) => void) | null = null;
 
@@ -270,9 +265,9 @@ const ExportRiskWarningContent = ({warnings, secretMode}: {warnings: ExportRiskW
     ]);
 };
 
-const confirmExportRiskWarnings = (warnings: ExportRiskWarning[], secretMode: ExportSecretMode, signal: AbortSignal) => {
-    if (!warnings.length || !globalModal.modalApi) return Promise.resolve(true);
-    return confirmTransfer(signal, false, finish => ({
+const confirmExportRiskWarnings = (globalModal: GlobalModalService, warnings: ExportRiskWarning[], secretMode: ExportSecretMode, signal: AbortSignal) => {
+    if (!warnings.length) return Promise.resolve(true);
+    return confirmTransfer(globalModal, signal, false, finish => ({
         title: liveText('导出风险提示'),
         content: createElement(ExportRiskWarningContent, {warnings, secretMode}),
         okText: liveText('继续导出'),
@@ -281,12 +276,8 @@ const confirmExportRiskWarnings = (warnings: ExportRiskWarning[], secretMode: Ex
     }));
 };
 
-const requestImportSecretPassphrase = async (signal: AbortSignal) => {
-    const modalApi = globalModal.modalApi;
-    if (!modalApi)
-        return '';
-
-    return confirmTransfer<string | null>(signal, null, finish => {
+const requestImportSecretPassphrase = (globalModal: GlobalModalService, signal: AbortSignal) => {
+    return confirmTransfer<string | null>(globalModal, signal, null, finish => {
         let secretPassphrase = '';
         return {
             title: liveText('导入项目'),
@@ -353,10 +344,10 @@ function selectProjectPackage(signal: AbortSignal): Promise<File | undefined> {
     });
 }
 
-export async function importProject(projectId: string, signal: AbortSignal, enqueue: QueueProjectWrite, onImported: () => void) {
+export async function importProject(globalModal: GlobalModalService, globalMessage: GlobalMessageService, projectId: string, signal: AbortSignal, enqueue: QueueProjectWrite, onImported: () => void) {
     const file = await selectProjectPackage(signal);
     if (!file || signal.aborted) return;
-    const secretPassphrase = await requestImportSecretPassphrase(signal);
+    const secretPassphrase = await requestImportSecretPassphrase(globalModal, signal);
     if (secretPassphrase === null || signal.aborted) return;
 
     const formData = new FormData();
@@ -376,5 +367,5 @@ export async function importProject(projectId: string, signal: AbortSignal, enqu
         if (applied) onImported();
         return applied;
     });
-    if (imported && !signal.aborted) await showProjectImportSuccess(importNotice, signal);
+    if (imported && !signal.aborted) await showProjectImportSuccess(globalModal, globalMessage, importNotice, signal);
 }

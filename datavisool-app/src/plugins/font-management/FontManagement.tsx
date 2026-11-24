@@ -12,8 +12,6 @@ import type {ChangeEvent, DragEvent, KeyboardEvent, MouseEvent} from "react";
 import {observer} from "mobx-react";
 import {Delete, Edit, FontSize, Search, Upload} from "@icon-park/react";
 import {Button, CheckBox, Dialog, Input, Pagination} from "@datavisool/ui";
-import {globalModal} from "@datavisool/ui";
-import {globalMessage} from "@datavisool/ui";
 import {FontManagementStore, type IFont} from "./FontManagementStore.ts";
 import styles from "./FontManagement.module.less";
 
@@ -34,6 +32,7 @@ interface FontUploadItem {
 const getFontName = (record: IFont, translate: (source: string) => string) => record.name?.trim() || translate("未命名字体");
 
 const FontManagement = observer(({services}: {services: WorkbenchPageServices}) => {
+    const {globalMessage} = services;
     useWorkbenchLocale(services);
     const tx = services.i18n.translate;
     const [fontManagementStore] = useState(() => new FontManagementStore(services));
@@ -42,7 +41,7 @@ const FontManagement = observer(({services}: {services: WorkbenchPageServices}) 
         const fileExtension = file.name.toLowerCase().split(".").pop();
 
         if (!fontExtensions.includes(`.${fileExtension}`)) {
-            globalMessage.messageApi?.error(<LocalizedText source="请上传字体文件"/>);
+            globalMessage.error(<LocalizedText source="请上传字体文件"/>);
             return false;
         }
 
@@ -104,7 +103,7 @@ const FontManagement = observer(({services}: {services: WorkbenchPageServices}) 
             setUploadProgress(percent);
         }).then((res) => {
             if (!res) return;
-            globalMessage.messageApi?.success(<LocalizedText source="操作成功"/>);
+            globalMessage.success(<LocalizedText source="操作成功"/>);
             setFileList([]);
             fontManagementStore.setModalVisible(false);
             fontManagementStore.getList();
@@ -117,7 +116,7 @@ const FontManagement = observer(({services}: {services: WorkbenchPageServices}) 
     const editFont = (event: MouseEvent, record: IFont) => {
         event.stopPropagation();
         fontManagementStore.setCurrentItem(record);
-        globalModal.modalApi?.confirm({
+        services.globalModal.confirm({
             title: <LocalizedText source="修改字体名称"/>,
             content: (
                 <div className={styles.editModalContent}>
@@ -144,7 +143,7 @@ const FontManagement = observer(({services}: {services: WorkbenchPageServices}) 
         event.stopPropagation();
         if (!id) return;
 
-        globalModal.modalApi?.confirm({
+        services.globalModal.confirm({
             title: <LocalizedText source="删除确认"/>,
             content: <LocalizedText source="确定删除该字体吗？删除后无法恢复，请谨慎操作！"/>,
             onOk: () => fontManagementStore.doBatchDelete([id]),
@@ -156,11 +155,11 @@ const FontManagement = observer(({services}: {services: WorkbenchPageServices}) 
 
     const handleBatchDelete = () => {
         if (selectedIds.length === 0) {
-            globalMessage.messageApi?.warning(<LocalizedText source="请选择要删除的字体"/>);
+            globalMessage.warning(<LocalizedText source="请选择要删除的字体"/>);
             return;
         }
 
-        globalModal.modalApi?.confirm({
+        services.globalModal.confirm({
             title: <LocalizedText source="删除确认"/>,
             content: <LocalizedText source="确定删除选中的字体吗？删除后无法恢复，请谨慎操作！"/>,
             onOk: () => {
@@ -179,7 +178,7 @@ const FontManagement = observer(({services}: {services: WorkbenchPageServices}) 
             const availableCount = maxUploadCount - prev.length;
 
             if (availableCount <= 0) {
-                globalMessage.messageApi?.warning(<LocalizedText source="最多上传 10 个字体文件"/>);
+                globalMessage.warning(<LocalizedText source="最多上传 10 个字体文件"/>);
                 return prev;
             }
 
@@ -189,7 +188,7 @@ const FontManagement = observer(({services}: {services: WorkbenchPageServices}) 
             const acceptedFiles = validFiles.slice(0, availableCount);
 
             if (validFiles.length > acceptedFiles.length) {
-                globalMessage.messageApi?.warning(<LocalizedText source="最多上传 10 个字体文件"/>);
+                globalMessage.warning(<LocalizedText source="最多上传 10 个字体文件"/>);
             }
 
             return [

@@ -10,8 +10,6 @@ import {useEffect, useState} from "react";
 import type {MouseEvent} from "react";
 import {observer} from "mobx-react";
 import {Api, Copy, Delete, Edit, LinkOne, Plus, Search} from "@icon-park/react";
-import {globalMessage} from "@datavisool/ui";
-import {globalModal} from "@datavisool/ui";
 import {ApiManagementStore, type ICommonApi} from "./ApiManagementStore.ts";
 import ApiEditPanel from "./ApiEditPanel.tsx";
 import styles from "./ApiManagement.module.less";
@@ -27,6 +25,7 @@ const vehicleNamePattern = /(车|车辆|汽车|轨迹|fleet|vehicle|car)/i;
 const getMethod = (record: ICommonApi) => (record.method?.trim() || "GET").toUpperCase();
 
 const ApiManagement = observer(({services}: {services: WorkbenchPageServices}) => {
+    const {globalMessage} = services;
     const locale = useWorkbenchLocale(services);
     const tx = services.i18n.translate;
     const [apiManagementStore] = useState(() => new ApiManagementStore(services));
@@ -73,7 +72,7 @@ const ApiManagement = observer(({services}: {services: WorkbenchPageServices}) =
         const text = value?.trim();
         if (!text || !navigator.clipboard) return;
         navigator.clipboard.writeText(text).then(() => {
-            globalMessage.messageApi?.success(<LocalizedText source="复制成功"/>);
+            globalMessage.success(<LocalizedText source="复制成功"/>);
         });
     };
 
@@ -86,7 +85,7 @@ const ApiManagement = observer(({services}: {services: WorkbenchPageServices}) =
     const duplicateApi = (event: MouseEvent, id?: string) => {
         event.stopPropagation();
         if (!id) return;
-        globalModal.modalApi?.confirm({
+        services.globalModal.confirm({
             title: <LocalizedText source="复制确认"/>,
             content: <LocalizedText source="确定复制该公共API吗？"/>,
             onOk: () => copyItem(`/api/commonApi/copy/${id}`),
@@ -99,7 +98,7 @@ const ApiManagement = observer(({services}: {services: WorkbenchPageServices}) =
     const deleteApi = (event: MouseEvent, id?: string) => {
         event.stopPropagation();
         if (!id) return;
-        globalModal.modalApi?.confirm({
+        services.globalModal.confirm({
             title: <LocalizedText source="删除确认"/>,
             content: <LocalizedText source="确定删除该公共API吗？删除后无法恢复，请谨慎操作。"/>,
             onOk: () => doBatchDelete([id]),
@@ -111,11 +110,11 @@ const ApiManagement = observer(({services}: {services: WorkbenchPageServices}) =
 
     const handleBatchDelete = () => {
         if (selectedIds.length === 0) {
-            globalMessage.messageApi?.warning(<LocalizedText source="请选择要删除的公共API"/>);
+            globalMessage.warning(<LocalizedText source="请选择要删除的公共API"/>);
             return;
         }
 
-        globalModal.modalApi?.confirm({
+        services.globalModal.confirm({
             title: <LocalizedText source="删除确认"/>,
             content: <LocalizedText source="确定删除选中的公共API吗？删除后无法恢复，请谨慎操作。"/>,
             okText: <LocalizedText source="确定"/>,

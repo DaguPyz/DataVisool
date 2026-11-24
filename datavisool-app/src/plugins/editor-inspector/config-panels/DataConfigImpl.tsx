@@ -1,12 +1,12 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
+import {useGlobalMessage} from '@/shared/feedback/GlobalMessageContext.ts';
 import {LocalizedText} from '@/i18n/LocalizedText.tsx';
 import {useContext, useEffect, useRef} from 'react';
 import type {ConfigPanelProps} from '@datavisool/sdk/host';
 import type {AbstractDesignerController} from '@datavisool/sdk/core';
 import type {DataConfigType} from '@datavisool/sdk/types';
 import type {EditorInspectorDomain} from '@datavisool/sdk/plugin/contracts/editorInspector';
-import {globalMessage} from '@datavisool/ui';
 import {normalizeDataConfigAsync} from '@/util/DataSourceConfigUtil.ts';
 import DataSourceConfig from '@/comps/common-component/data-source-config/DataSourceConfig.tsx';
 import {isDataConfigControllerCurrent} from '@/comps/common-component/data-config/DataConfigControllerGuard.ts';
@@ -22,6 +22,7 @@ const testConfig = <T,>(domain: EditorInspectorDomain, id: string, kind: 'api' |
 };
 
 export default function DataConfigImpl(props: ConfigPanelProps) {
+    const globalMessage = useGlobalMessage();
     const context = useContext(InspectorDomainContext);
     const scene = useEditorScene();
     const controller = props.controller as AbstractDesignerController & {isCurrent?: () => boolean};
@@ -51,7 +52,7 @@ export default function DataConfigImpl(props: ConfigPanelProps) {
         controller.update({data: normalized} as any, {reRender: false});
         if (normalized.sourceType === 'static') controller.changeData(testResult ?? normalized.value);
         if (!isCurrent()) return;
-        globalMessage.messageApi?.success(<LocalizedText source={"配置项已保存"}/>);
+        globalMessage.success(<LocalizedText source={"配置项已保存"}/>);
     };
 
     return (

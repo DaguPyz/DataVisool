@@ -10,8 +10,6 @@ import {LocalizedText} from "@/i18n/LocalizedText.tsx";
 import {useEffect, useState} from "react";
 import {observer} from "mobx-react";
 import {Copy, DataOne, Delete, Edit, LinkOne, Plus, Search} from "@icon-park/react";
-import {globalMessage} from "@datavisool/ui";
-import {globalModal} from "@datavisool/ui";
 import {DataBaseStore} from "./DataBaseStore.ts";
 import DataBasePanel from "./DataBasePanel.tsx";
 import styles from "./DataBaseList.module.less";
@@ -83,6 +81,7 @@ const getDataSourceMeta = (item: IDataSource): DataSourceMeta => {
 };
 
 const DataBaseList = observer(({services}: {services: WorkbenchPageServices}) => {
+    const {globalMessage} = services;
     useWorkbenchLocale(services);
     const tx = services.i18n.translate;
     const [dataSourceStore] = useState(() => new DataBaseStore(services));
@@ -135,7 +134,7 @@ const DataBaseList = observer(({services}: {services: WorkbenchPageServices}) =>
     };
 
     const doDeleteDataSource = (id: string) => {
-        globalModal.modalApi?.confirm({
+        services.globalModal.confirm({
             title: <LocalizedText source="删除确认"/>,
             content: <LocalizedText source="确定删除该数据库链接吗？"/>,
             onOk: () => doBatchDelete([id]),
@@ -146,7 +145,7 @@ const DataBaseList = observer(({services}: {services: WorkbenchPageServices}) =>
     };
 
     const doCopyDataSource = (id: string) => {
-        globalModal.modalApi?.confirm({
+        services.globalModal.confirm({
             title: <LocalizedText source="复制确认"/>,
             content: <LocalizedText source="确定复制该数据库链接吗？"/>,
             onOk: () => copyItem(`/api/commonDatabase/copy/${id}`),
@@ -158,11 +157,11 @@ const DataBaseList = observer(({services}: {services: WorkbenchPageServices}) =>
 
     const doBatchDeleteDataSource = () => {
         if (selectedIds.length === 0) {
-            globalMessage.messageApi?.warning(<LocalizedText source="请选择要删除的数据源"/>);
+            globalMessage.warning(<LocalizedText source="请选择要删除的数据源"/>);
             return;
         }
 
-        globalModal.modalApi?.confirm({
+        services.globalModal.confirm({
             title: <LocalizedText source="删除确认"/>,
             content: <LocalizedText source="确定删除选中的数据库链接吗？删除后无法恢复，请谨慎操作！"/>,
             okText: <LocalizedText source="确定"/>,

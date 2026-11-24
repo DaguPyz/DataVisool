@@ -1,5 +1,6 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
+import {createGlobalModalFixture} from './support/globalModalFixture.ts';
 import {Suspense} from 'react';
 import {act, cleanup, render, waitFor} from '@testing-library/react';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
@@ -45,6 +46,7 @@ function fixture(catalog: Promise<unknown> = Promise.resolve({})) {
     let stop!: PluginStopParticipant;
     const prepare = vi.fn(() => catalog);
     const context = {
+        globalModal: createGlobalModalFixture(),
         designerCatalog: {prepare}, editorCanvas: {readAiWorkspace: () => ({scope: stableScope, sceneVersion: 7})},
         editorShell: {
             registerView: (id: string, view: unknown) => { views.set(id, view); return () => { views.delete(id); }; },

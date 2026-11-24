@@ -4,17 +4,18 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
+import {useGlobalMessage} from '@/shared/feedback/GlobalMessageContext.ts';
 import {BookOpen, Headset, Peoples, Right, VideocameraOne} from "@icon-park/react";
 import styles from "./MoreInfo.module.less";
 import {type ReactNode, useState, useSyncExternalStore} from "react";
 import author from "@/images/support-qr-code.webp";
 import ContactAuthorModal from "@/comps/common-component/contact-author/ContactAuthorModal.tsx";
-import {globalMessage} from "@datavisool/ui";
 import {openExternalUrl} from "@/util/TauriCompatUtil.ts";
 import type {I18nBinding} from "@/i18n/i18nBinding.ts";
 import {LocalizedText} from "@/i18n/LocalizedText.tsx";
 
 export default function MoreInfo({i18n, subscribeLocale}: I18nBinding) {
+    const globalMessage = useGlobalMessage();
     useSyncExternalStore(subscribeLocale, i18n.getLocale);
     const translate = i18n.translate;
     const [wechatQrOpen, setWechatQrOpen] = useState<boolean>(false);

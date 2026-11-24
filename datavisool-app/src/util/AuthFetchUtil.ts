@@ -6,7 +6,8 @@
 
 import FetchUtil, {type FetchRequestInit} from "./FetchUtil.ts";
 import AuthTools from "@/util/AuthTools.ts";
-import {globalMessage} from "@datavisool/ui";
+import type {GlobalMessageService} from '@datavisool/sdk/plugin/contracts/globalMessage';
+import {getRequestMessages} from "@/api/requestMessages.ts";
 import {createElement} from "react";
 import {LocalizedText} from "@/i18n/LocalizedText.tsx";
 import responseHandler from "@/api/ReponseHandler.ts";
@@ -23,9 +24,9 @@ export class AuthRequestError extends Error {
     }
 }
 
-function showLoading(source: string | undefined): string | undefined {
+function showLoading(messages: GlobalMessageService | undefined, source: string | undefined): string | undefined {
     if (!source) return;
-    return globalMessage.open({
+    return messages?.open({
         type: 'loading',
         content: createElement(LocalizedText, {source}),
         closable: false,
@@ -37,17 +38,19 @@ function showLoading(source: string | undefined): string | undefined {
  */
 export default class AuthFetchUtil {
     public static async post<T>(url: string, data: any, options?: AuthRequestInit): Promise<T> {
-        const loadingKey = showLoading(options?.loadingText);
+        const messages = getRequestMessages();
+        const loadingKey = showLoading(messages, options?.loadingText);
         try {
             options = AuthFetchUtil.addToken(options);
             return await FetchUtil.post<T>(url, data, options);
         } finally {
-            if (loadingKey) globalMessage.destroy(loadingKey);
+            if (loadingKey) messages?.destroy(loadingKey);
         }
     }
 
     public static async postOrThrow<T>(url: string, data: any, options?: AuthRequestInit): Promise<T> {
-        const loadingKey = showLoading(options?.loadingText);
+        const messages = getRequestMessages();
+        const loadingKey = showLoading(messages, options?.loadingText);
         try {
             const requestOptions = AuthFetchUtil.addToken(options);
             const response = await FetchUtil.doRequest(
@@ -58,39 +61,41 @@ export default class AuthFetchUtil {
                 requestOptions,
             );
             if (response.code !== 200) {
-                responseHandler(response, options);
+                responseHandler(response, options, messages);
                 throw new AuthRequestError(response.code, response.msg || "请求失败");
             }
             return response.data as T;
         } finally {
-            if (loadingKey) globalMessage.destroy(loadingKey);
+            if (loadingKey) messages?.destroy(loadingKey);
         }
     }
 
     public static async get<T>(url: string, options?: AuthRequestInit): Promise<T> {
-        const loadingKey = showLoading(options?.loadingText);
+        const messages = getRequestMessages();
+        const loadingKey = showLoading(messages, options?.loadingText);
         try {
             options = AuthFetchUtil.addToken(options);
             return await FetchUtil.get<T>(url, options);
         } finally {
-            if (loadingKey) globalMessage.destroy(loadingKey);
+            if (loadingKey) messages?.destroy(loadingKey);
         }
     }
 
     public static async getOrThrow<T>(url: string, options?: AuthRequestInit): Promise<T> {
-        const loadingKey = showLoading(options?.loadingText);
+        const messages = getRequestMessages();
+        const loadingKey = showLoading(messages, options?.loadingText);
         try {
             const requestOptions = AuthFetchUtil.addToken(options);
             const response = await FetchUtil.doRequest(
                 url, "GET", requestOptions.headers as Record<string, string>, {}, requestOptions,
             );
             if (response.code !== 200) {
-                responseHandler(response, options);
+                responseHandler(response, options, messages);
                 throw new AuthRequestError(response.code, response.msg || "请求失败");
             }
-            return responseHandler(response, options) as T;
+            return responseHandler(response, options, messages) as T;
         } finally {
-            if (loadingKey) globalMessage.destroy(loadingKey);
+            if (loadingKey) messages?.destroy(loadingKey);
         }
     }
 

@@ -5,7 +5,6 @@
  */
 
 import {BaseResourceStore, IBaseResource} from "@/shared/resources/BaseResourceStore.ts";
-import {globalMessage} from "@datavisool/ui";
 import {createElement, Fragment} from "react";
 import {LocalizedText} from "@/i18n/LocalizedText.tsx";
 import axios, {AxiosError, AxiosProgressEvent, AxiosResponse} from "axios";
@@ -63,7 +62,7 @@ export class FontManagementStore extends BaseResourceStore<IFont> {
         return new Promise((resolve) => {
             const isTauri = typeof window !== 'undefined' && (('__TAURI_INTERNALS__' in window) || ('__TAURI__' in window));
             if (isTauri) {
-                globalMessage.messageApi?.open({
+                this.services.globalMessage.open({
                     key: 'uploadFont',
                     type: 'loading',
                     content: liveText('正在上传字体...'),
@@ -107,18 +106,18 @@ export class FontManagementStore extends BaseResourceStore<IFont> {
                         return this.services.post<any>('/api/font/upload', {fonts});
                     })
                     .then((res) => {
-                        globalMessage.messageApi?.destroy('uploadFont');
+                        this.services.globalMessage.destroy('uploadFont');
                         if (res === true) {
                             onProgress?.(100);
                             resolve(true);
                         } else {
-                            globalMessage.messageApi?.error(liveText('上传失败'));
+                            this.services.globalMessage.error(liveText('上传失败'));
                             resolve(false);
                         }
                     })
                     .catch((error) => {
-                        globalMessage.messageApi?.destroy('uploadFont');
-                        globalMessage.messageApi?.error(liveText('上传失败'));
+                        this.services.globalMessage.destroy('uploadFont');
+                        this.services.globalMessage.error(liveText('上传失败'));
                         console.error(error);
                         resolve(false);
                     });
@@ -133,7 +132,7 @@ export class FontManagementStore extends BaseResourceStore<IFont> {
 
             const token = (this.services.session.getUserInfo()?.token ?? null);
 
-            globalMessage.messageApi?.open({
+            this.services.globalMessage.open({
                 key: 'uploadFont',
                 type: 'loading',
                 content: liveText('正在上传字体...'),
@@ -152,22 +151,22 @@ export class FontManagementStore extends BaseResourceStore<IFont> {
                     }
                 }
             })).then((response: AxiosResponse<any>) => {
-                globalMessage.messageApi?.destroy('uploadFont');
+                this.services.globalMessage.destroy('uploadFont');
                 if (response.status === 200) {
                     const res = response.data;
                     if (res.code === 200 && res.data === true) {
                         resolve(true);
                     } else {
-                        globalMessage.messageApi?.error(liveText(res.code === 200 ? '上传失败' : (res.msg || '上传失败')));
+                        this.services.globalMessage.error(liveText(res.code === 200 ? '上传失败' : (res.msg || '上传失败')));
                         resolve(false);
                     }
                 } else {
-                    globalMessage.messageApi?.error(liveUploadError(response.statusText));
+                    this.services.globalMessage.error(liveUploadError(response.statusText));
                     resolve(false);
                 }
             }).catch((error: AxiosError) => {
-                globalMessage.messageApi?.destroy('uploadFont');
-                globalMessage.messageApi?.error(liveText('网络错误，上传失败'));
+                this.services.globalMessage.destroy('uploadFont');
+                this.services.globalMessage.error(liveText('网络错误，上传失败'));
                 console.error(error);
                 resolve(false);
             });

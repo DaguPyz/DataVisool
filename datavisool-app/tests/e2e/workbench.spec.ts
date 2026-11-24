@@ -1,5 +1,6 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 import {expect, test, type Page} from '@playwright/test';
+import type {GlobalMessageService} from '@datavisool/sdk/plugin/contracts/globalMessage';
 import type {RoleType, SessionService} from '@datavisool/sdk/plugin/contracts/session';
 
 const logoutEndpoint = '/api/authenticate/logout';
@@ -17,6 +18,77 @@ async function prepareWorkbench(page: Page, role = 'ROLE_USER') {
         json: {code: 200, msg: '', data: {records: [], total: 0}},
     }));
 }
+
+test('全局消息由内核提供，在根层显示并在停用时清理', async ({page}) => {
+    await prepareWorkbench(page);
+    await page.goto('/home/console');
+    await expect(page.getByRole('heading', {name: '控制台', exact: true})).toBeVisible();
+    const version = await page.evaluate(async () => {
+        const appModule = '/src/bootstrap/startApplication.ts';
+        const {startApplication} = await import(/* @vite-ignore */ appModule);
+        const runtime = await startApplication();
+        const messages: GlobalMessageService = runtime.get('globalMessage');
+        messages.open({key: 'loading-fixture', type: 'loading', content: '正在加载测试数据'});
+        return runtime.getPluginVersion('global-message');
+    });
+    expect(version).toBe('0.1.0');
+    const loading = page.getByRole('status').filter({hasText: '正在加载测试数据'});
+    await expect(loading).toHaveCount(1);
+    await page.getByRole('menuitem', {name: 'AI模型管理', exact: true}).click();
+    await expect(page).toHaveURL('/home/aiModel');
+    await expect(loading).toHaveCount(1);
+
+    await page.evaluate(async () => {
+        const appModule = '/src/bootstrap/startApplication.ts';
+        const {startApplication} = await import(/* @vite-ignore */ appModule);
+        const runtime = await startApplication();
+        const messages: GlobalMessageService = runtime.get('globalMessage');
+        messages.destroy('loading-fixture');
+        messages.open({
+            content: '应用停用时清理的消息',
+            duration: 0,
+            onClose: () => { document.documentElement.dataset.messageClosed = 'true'; },
+        });
+    });
+    const pending = page.getByRole('status').filter({hasText: '应用停用时清理的消息'});
+    await expect(loading).toHaveCount(0);
+    await expect(pending).toHaveCount(1);
+    await page.evaluate(async () => {
+        const appModule = '/src/bootstrap/startApplication.ts';
+        const {startApplication} = await import(/* @vite-ignore */ appModule);
+        await (await startApplication()).stop();
+    });
+    await expect(pending).toHaveCount(0);
+    await expect(page.locator('html')).toHaveAttribute('data-message-closed', 'true');
+});
+
+test('全局弹框服务在根层显示一次并在应用停用时清理', async ({page}) => {
+    await prepareWorkbench(page);
+    await page.goto('/home/console');
+    await expect(page.getByRole('heading', {name: '控制台', exact: true})).toBeVisible();
+    await page.evaluate(async () => {
+        const appModule = '/src/bootstrap/startApplication.ts';
+        const {startApplication} = await import(/* @vite-ignore */ appModule);
+        const runtime = await startApplication();
+        runtime.get('globalModal').confirm({
+            title: '弹框生命周期检查',
+            onOk: () => false,
+            afterClose: () => { document.documentElement.dataset.modalClosed = 'true'; },
+        });
+    });
+    const modal = page.getByRole('dialog', {name: '弹框生命周期检查'});
+    await expect(modal).toHaveCount(1);
+    await modal.getByRole('button', {name: '确定', exact: true}).click();
+    await expect(modal).toBeVisible();
+
+    await page.evaluate(async () => {
+        const appModule = '/src/bootstrap/startApplication.ts';
+        const {startApplication} = await import(/* @vite-ignore */ appModule);
+        await (await startApplication()).stop();
+    });
+    await expect(modal).toHaveCount(0);
+    await expect(page.locator('html')).toHaveAttribute('data-modal-closed', 'true');
+});
 
 test('工作台默认打开控制台并按角色显示登记的菜单', async ({page}) => {
     await prepareWorkbench(page);

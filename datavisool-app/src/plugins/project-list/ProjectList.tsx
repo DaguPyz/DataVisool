@@ -4,9 +4,10 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
+import {useGlobalMessage} from '@/shared/feedback/GlobalMessageContext.ts';
 import {LocalizedText} from "@/i18n/LocalizedText.tsx";
 import React, {memo, useCallback, useEffect, useRef, useSyncExternalStore} from 'react';
-import {Button, globalMessage, Input, Pagination} from "@datavisool/ui";
+import {Button, Input, Pagination} from "@datavisool/ui";
 import type {RouterService} from "@datavisool/sdk/plugin/contracts/router";
 import {NewProjectDialog, type INewProjectInfo} from "@/shared/project/NewProjectDialog.tsx";
 import type {I18nBinding} from "@/i18n/i18nBinding.ts";
@@ -60,6 +61,7 @@ const formatProjectDate = (value?: unknown) => {
 }
 
 const ProjectList = memo(({i18n, subscribeLocale, canOperate, navigate, requestOptions, trackWrite}: ProjectListProps) => {
+    const globalMessage = useGlobalMessage();
     useSyncExternalStore(subscribeLocale, i18n.getLocale);
     const tx = i18n.translate;
     const [addDialog, setAddDialog] = React.useState(false);
@@ -115,7 +117,7 @@ const ProjectList = memo(({i18n, subscribeLocale, canOperate, navigate, requestO
         }, requestOptions()));
         if (!mounted.current) return;
         if (!isProjectId(id)) {
-            globalMessage.messageApi?.error(<LocalizedText source='创建失败'/>);
+            globalMessage.error(<LocalizedText source='创建失败'/>);
             return;
         }
         setAddDialog(false);
@@ -158,14 +160,14 @@ const ProjectList = memo(({i18n, subscribeLocale, canOperate, navigate, requestO
             const id = await trackWrite(baseApi.copyProject(cloneIdRef.current, requestOptions()));
             if (!mounted.current) return;
             if (!id) {
-                globalMessage.messageApi?.error(<LocalizedText source='克隆失败'/>);
+                globalMessage.error(<LocalizedText source='克隆失败'/>);
                 return;
             }
             setCloneDialog(false);
             void getProjectPageList();
-            globalMessage.messageApi?.success(<LocalizedText source='克隆成功'/>);
+            globalMessage.success(<LocalizedText source='克隆成功'/>);
         } catch {
-            if (mounted.current) globalMessage.messageApi?.error(<LocalizedText source='克隆失败'/>);
+            if (mounted.current) globalMessage.error(<LocalizedText source='克隆失败'/>);
         }
     };
 
@@ -177,13 +179,13 @@ const ProjectList = memo(({i18n, subscribeLocale, canOperate, navigate, requestO
             const deleted = await trackWrite(baseApi.deleteProject(delIdRef.current, requestOptions()));
             if (!mounted.current) return;
             if (!deleted) {
-                globalMessage.messageApi?.error(<LocalizedText source='删除失败'/>);
+                globalMessage.error(<LocalizedText source='删除失败'/>);
                 return;
             }
             setDelDialog(false);
             await getProjectPageList();
         } catch {
-            if (mounted.current) globalMessage.messageApi?.error(<LocalizedText source='删除失败'/>);
+            if (mounted.current) globalMessage.error(<LocalizedText source='删除失败'/>);
         }
     }
 

@@ -1,9 +1,9 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
+import {useGlobalMessage} from '@/shared/feedback/GlobalMessageContext.ts';
 import {LocalizedText} from '@/i18n/LocalizedText.tsx';
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import React, {useState} from 'react';
 import type {ConfigType} from '@/shared/designer/ComponentConfigProps.ts';
-import {globalMessage} from "@datavisool/ui";
 import MapLibreGisController from '@/comps/maplibre-gis/MapLibreGisController.ts';
 import {MapLibreSkyConfig, MapLibreSkyMode} from '@datavisool/sdk/types';
 import {applySky} from '@/comps/maplibre-gis/runtime/MapLibreGisMapRuntime.ts';
@@ -58,6 +58,7 @@ const modeOptions: Array<{label: string; value: MapLibreSkyMode}> = [
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
 
 const MapLibreGisSkyConfigPanel: React.FC<ConfigType<MapLibreGisController>> = ({controller}) => {
+    const globalMessage = useGlobalMessage();
     const uiTranslate = useDataVisoolUITranslate();
     const style = controller.getConfig()?.style as any;
     const sky = (style?.sky ?? defaultSky) as MapLibreSkyConfig;
@@ -86,7 +87,7 @@ const MapLibreGisSkyConfigPanel: React.FC<ConfigType<MapLibreGisController>> = (
     const readLive = () => {
         const map = controller.getMap();
         if (!map || typeof (map as any).getSky !== 'function') {
-            globalMessage.messageApi?.warning(<LocalizedText source={"地图尚未初始化或当前版本不支持读取 sky"}/>);
+            globalMessage.warning(<LocalizedText source={"地图尚未初始化或当前版本不支持读取 sky"}/>);
             return;
         }
         try {
@@ -94,14 +95,14 @@ const MapLibreGisSkyConfigPanel: React.FC<ConfigType<MapLibreGisController>> = (
             setLiveSky(spec);
         } catch (e) {
             console.error('[MapLibreGisSkyConfig] read sky failed', e);
-            globalMessage.messageApi?.warning(<LocalizedText source={"读取当前 sky 失败"}/>);
+            globalMessage.warning(<LocalizedText source={"读取当前 sky 失败"}/>);
         }
     };
 
     const applyLive = () => {
         const map = controller.getMap();
         if (!map || typeof (map as any).getSky !== 'function') {
-            globalMessage.messageApi?.warning(<LocalizedText source={"地图尚未初始化或当前版本不支持读取 sky"}/>);
+            globalMessage.warning(<LocalizedText source={"地图尚未初始化或当前版本不支持读取 sky"}/>);
             return;
         }
         try {
@@ -129,7 +130,7 @@ const MapLibreGisSkyConfigPanel: React.FC<ConfigType<MapLibreGisController>> = (
             setLiveSky(spec);
         } catch (e) {
             console.error('[MapLibreGisSkyConfig] applyLive failed', e);
-            globalMessage.messageApi?.warning(<LocalizedText source={"应用当前 sky 失败"}/>);
+            globalMessage.warning(<LocalizedText source={"应用当前 sky 失败"}/>);
         }
     };
 

@@ -22,7 +22,7 @@ export function createNavigationPlugin(): Plugin {
     return {
         id: 'navigation',
         version: '0.1.0',
-        requires: ['layout', 'router', 'session', 'workbenchPages'],
+        requires: ['globalMessage', 'layout', 'router', 'session', 'workbenchPages'],
         provides: ['navigation'],
         activate(context) {
             const {router, session, workbenchPages} = context;

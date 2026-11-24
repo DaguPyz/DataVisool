@@ -10,33 +10,38 @@ import {Plus} from "@icon-park/react";
 import DesignerPanelHeader from '@/shared/components/panel-header/DesignerPanelHeader';
 import {observer} from "mobx-react";
 import GlobalVariableEditPanel from "./GlobalVariableEditPanel.tsx";
-import {Button, globalMessage, globalModal} from '@datavisool/ui';
+import {Button} from '@datavisool/ui';
+import type {GlobalModalService} from '@datavisool/sdk/plugin/contracts/globalModal';
+import type {GlobalMessageService} from '@datavisool/sdk/plugin/contracts/globalMessage';
+import {useGlobalMessage} from '@/shared/feedback/GlobalMessageContext.ts';
 import {LocalizedText} from '@/i18n/LocalizedText.tsx';
 import {useEffect, useRef, useState} from 'react';
 import {useEditorScene} from '@/shared/designer/EditorWorkspaceContext.ts';
 import type {DesignerSceneVariables, DesignerVariableWriteResult} from '@datavisool/sdk/plugin/contracts/designerRuntime';
 import type {IGlobalVariable} from '@datavisool/sdk/types';
 
-function showVariableError(result: DesignerVariableWriteResult) {
-    if (result === 'missing-name') globalMessage.messageApi?.error(<LocalizedText source="请填写变量名"/>);
-    if (result === 'duplicate-name') globalMessage.messageApi?.error(<LocalizedText source="全局变量名重复"/>);
-    if (result === 'missing-variable') globalMessage.messageApi?.error(<LocalizedText source="全局变量已不存在"/>);
+function showVariableError(globalMessage: GlobalMessageService, result: DesignerVariableWriteResult) {
+    if (result === 'missing-name') globalMessage.error(<LocalizedText source="请填写变量名"/>);
+    if (result === 'duplicate-name') globalMessage.error(<LocalizedText source="全局变量名重复"/>);
+    if (result === 'missing-variable') globalMessage.error(<LocalizedText source="全局变量已不存在"/>);
 }
 
 interface VariablePanelLifecycle {
+    readonly globalModal: GlobalModalService;
     canEdit(): boolean;
     trackTask<T>(task: Promise<T>): Promise<T>;
 }
 
-const SceneVariableList = observer(({variables, onClose, canEdit, trackTask}: {variables: DesignerSceneVariables; onClose(): void; canEdit(): boolean; trackTask<T>(task: Promise<T>): Promise<T>}) => {
+const SceneVariableList = observer(({variables, onClose, canEdit, trackTask, globalModal}: {variables: DesignerSceneVariables; onClose(): void} & VariablePanelLifecycle) => {
+    const globalMessage = useGlobalMessage();
     const uiTranslate = useDataVisoolUITranslate();
     const globalVariables = variables.list();
     const [draft, setDraft] = useState<IGlobalVariable>();
     const confirmation = useRef<string>();
 
     useEffect(() => () => {
-        if (confirmation.current) globalModal.modalApi?.destroy(confirmation.current);
-    }, []);
+        if (confirmation.current) globalModal.destroy(confirmation.current);
+    }, [globalModal]);
 
     const newVariable = () => { if (canEdit()) setDraft({triggerSource: {sourceType: 'static'}}); };
     const saveVariable = (variable: IGlobalVariable) => {
@@ -44,16 +49,16 @@ const SceneVariableList = observer(({variables, onClose, canEdit, trackTask}: {v
         const result = variables.save(variable);
         if (result === 'saved') {
             setDraft(undefined);
-            globalMessage.messageApi?.success(<LocalizedText source="保存成功"/>);
+            globalMessage.success(<LocalizedText source="保存成功"/>);
         } else {
-            showVariableError(result);
+            showVariableError(globalMessage, result);
         }
     };
 
     const confirmDeleteGlobalVariable = (id: string) => {
         if (!canEdit()) return;
         if (confirmation.current) return;
-        confirmation.current = globalModal.modalApi?.confirm({
+        confirmation.current = globalModal.confirm({
             title: <LocalizedText source="提示信息"/>,
             content: <LocalizedText source="删除后无法撤销，确认删除嘛？"/>,
             okText: <LocalizedText source="是"/>,
@@ -92,7 +97,7 @@ const SceneVariableList = observer(({variables, onClose, canEdit, trackTask}: {v
                                         if (canEdit()) setDraft(variables.read(gv.id));
                                     }}>{uiTranslate("编辑")}</Button>
                                     <Button type="text" size="sm" className="gv-action" onClick={() => {
-                                        if (canEdit()) showVariableError(variables.copy(gv.id));
+                                        if (canEdit()) showVariableError(globalMessage, variables.copy(gv.id));
                                     }}>{uiTranslate("复制")}</Button>
                                     <Button type="text" size="sm" className="gv-action delete" onClick={() => confirmDeleteGlobalVariable(gv.id)}>{uiTranslate("删除")}</Button>
                                 </div>
@@ -115,9 +120,9 @@ const SceneVariableList = observer(({variables, onClose, canEdit, trackTask}: {v
     )
 })
 
-const GlobalVariableList = observer(({onClose, canEdit, trackTask}: {onClose(): void} & VariablePanelLifecycle) => {
+const GlobalVariableList = observer(({onClose, canEdit, trackTask, globalModal}: {onClose(): void} & VariablePanelLifecycle) => {
     const scene = useEditorScene();
-    return scene ? <SceneVariableList key={scene.version} variables={scene.variables} onClose={() => { if (canEdit()) onClose(); }} canEdit={canEdit} trackTask={trackTask}/> : null;
+    return scene ? <SceneVariableList key={scene.version} variables={scene.variables} onClose={() => { if (canEdit()) onClose(); }} canEdit={canEdit} trackTask={trackTask} globalModal={globalModal}/> : null;
 });
 
 export default GlobalVariableList;

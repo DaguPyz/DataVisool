@@ -1,6 +1,6 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 import {cloneDeep} from "lodash";
-import {globalMessage} from "@datavisool/ui";
+import type {GlobalMessageService} from '@datavisool/sdk/plugin/contracts/globalMessage';
 import {createElement} from 'react';
 import {LocalizedText} from '@/i18n/LocalizedText.tsx';
 import type {ILayerItem} from "@datavisool/sdk/types";
@@ -21,6 +21,7 @@ import type {SelectionAlignment} from "./SelectionTypes.ts";
 import {createDeleteSelectionTreeWithHistory} from "./SelectionDeleteCommand.ts";
 
 export interface SelectionCommandOptions {
+    readonly globalMessage: GlobalMessageService;
     readonly eventOperateStore: EventOperateStore;
     readonly historyProxy: HistoryRecordOperateProxy;
     readScene(): DesignerEditingScene | undefined;
@@ -29,7 +30,7 @@ export interface SelectionCommandOptions {
 }
 
 export function createSelectionCommands(options: SelectionCommandOptions) {
-    const {eventOperateStore, historyProxy, readScene, isActive} = options;
+    const {eventOperateStore, historyProxy, readScene, isActive, globalMessage} = options;
     const deleteSelectionTreeWithHistory = createDeleteSelectionTreeWithHistory({historyProxy, readScene, isActive});
 const getLayerConfigs = () => ({...(isActive() ? readScene()?.readLayerConfigs() ?? {} : {})});
 
@@ -117,7 +118,7 @@ const doCopy = () => {
     });
 
     return TextUtil.copyToClipboard(JSON.stringify(tempData))
-        .then(() => globalMessage.messageApi?.success(createElement(LocalizedText, {source: '组件已复制到剪贴板'})));
+        .then(() => globalMessage.success(createElement(LocalizedText, {source: '组件已复制到剪贴板'})));
 };
 
 const updateLockState = (lock: boolean) => {

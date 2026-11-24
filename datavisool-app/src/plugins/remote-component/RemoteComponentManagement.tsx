@@ -13,8 +13,6 @@ import {Button, Dialog, Empty, Input, Pagination, Progress, Upload as Datavisool
 import type {UploadFile} from "@datavisool/ui";
 import {observer} from "mobx-react";
 import {DataServer, Delete, Edit, Search, Switch, Upload as UploadIcon} from "@icon-park/react";
-import {globalModal} from "@datavisool/ui";
-import {globalMessage} from "@datavisool/ui";
 import baseApi from "@/api/engineering/BaseApi.ts";
 import {RemoteComponentStore, type IRemoteComponent} from "./RemoteComponentStore.ts";
 import styles from "./RemoteComponentManagement.module.less";
@@ -31,6 +29,7 @@ function LocalizedInput({source, ...props}: {source: string; defaultValue?: stri
 const getComponentName = (record: IRemoteComponent, translate: (source: string) => string) => record.componentName?.trim() || translate("未命名组件");
 
 const RemoteComponentManagement = observer(({services}: {services: WorkbenchPageServices}) => {
+    const {globalMessage} = services;
     useWorkbenchLocale(services);
     const tx = services.i18n.translate;
     const [remoteComponentStore] = useState(() => new RemoteComponentStore(services));
@@ -38,12 +37,12 @@ const RemoteComponentManagement = observer(({services}: {services: WorkbenchPage
     const validateComponentFile = (file: File) => {
         const lower = file.name.toLowerCase();
         if (!lower.endsWith(".js") && !lower.endsWith(".mjs") && !lower.endsWith(".zip")) {
-            globalMessage.messageApi?.error(<LocalizedText source="请上传 js、mjs 或 zip 文件"/>);
+            globalMessage.error(<LocalizedText source="请上传 js、mjs 或 zip 文件"/>);
             return false;
         }
 
         if (file.size === 0) {
-            globalMessage.messageApi?.error(<LocalizedText source="组件文件不能为空"/>);
+            globalMessage.error(<LocalizedText source="组件文件不能为空"/>);
             return false;
         }
 
@@ -106,7 +105,7 @@ const RemoteComponentManagement = observer(({services}: {services: WorkbenchPage
     const editComponent = (event: MouseEvent, record: IRemoteComponent) => {
         event.stopPropagation();
         let name = record.componentName || "";
-        globalModal.modalApi?.confirm({
+        services.globalModal.confirm({
             title: <LocalizedText source="修改组件名称"/>,
             content: (
                 <div className={styles.editModalContent}>
@@ -122,16 +121,16 @@ const RemoteComponentManagement = observer(({services}: {services: WorkbenchPage
             cancelText: <LocalizedText source="取消"/>,
             onOk: async () => {
                 if (!record.id || !name.trim()) {
-                    globalMessage.messageApi?.error(<LocalizedText source="请输入组件名称"/>);
+                    globalMessage.error(<LocalizedText source="请输入组件名称"/>);
                     return false;
                 }
                 const result = await services.post<boolean>("/api/remote/component/update", {id: record.id, componentName: name.trim()});
                 if (result !== true) {
-                    if (result === false) globalMessage.messageApi?.error(<LocalizedText source="修改失败"/>);
+                    if (result === false) globalMessage.error(<LocalizedText source="修改失败"/>);
                     return false;
                 }
                 remoteComponentStore.getList();
-                globalMessage.messageApi?.success(<LocalizedText source="操作成功"/>);
+                globalMessage.success(<LocalizedText source="操作成功"/>);
             },
             width: 400,
         });
@@ -140,19 +139,19 @@ const RemoteComponentManagement = observer(({services}: {services: WorkbenchPage
     const deleteItems = async (ids: string[]) => {
         const result = await services.post<boolean>("/api/remote/component/batchDel", ids);
         if (result !== true) {
-            if (result === false) globalMessage.messageApi?.error(<LocalizedText source="删除失败"/>);
+            if (result === false) globalMessage.error(<LocalizedText source="删除失败"/>);
             return false;
         }
         setSelectedIds([]);
         remoteComponentStore.getList();
-        globalMessage.messageApi?.success(<LocalizedText source="删除成功"/>);
+        globalMessage.success(<LocalizedText source="删除成功"/>);
     };
 
     const deleteComponent = (event: MouseEvent, id?: string) => {
         event.stopPropagation();
         if (!id) return;
 
-        globalModal.modalApi?.confirm({
+        services.globalModal.confirm({
             title: <LocalizedText source="删除确认"/>,
             content: <LocalizedText source="确定删除选中的服务器组件吗？删除前请确保该组件没有被其他项目使用。否则将导致使用的项目无法渲染对应的组件，删除后无法恢复，请谨慎操作！"/>,
             onOk: () => deleteItems([id]),
@@ -164,11 +163,11 @@ const RemoteComponentManagement = observer(({services}: {services: WorkbenchPage
 
     const handleBatchDelete = () => {
         if (selectedIds.length === 0) {
-            globalMessage.messageApi?.warning(<LocalizedText source="请选择要删除的服务器组件"/>);
+            globalMessage.warning(<LocalizedText source="请选择要删除的服务器组件"/>);
             return;
         }
 
-        globalModal.modalApi?.confirm({
+        services.globalModal.confirm({
             title: <LocalizedText source="删除确认"/>,
             content: <LocalizedText source="确定删除选中的服务器组件吗？删除前请确保该组件没有被其他项目使用。否则将导致使用的项目无法渲染对应的组件，删除后无法恢复，请谨慎操作！"/>,
             onOk: () => deleteItems(selectedIds),
@@ -188,11 +187,11 @@ const RemoteComponentManagement = observer(({services}: {services: WorkbenchPage
 
         services.trackWrite(baseApi.uploadRemoteComponent(file, currentItem.id, services.requestOptions())).then((res) => {
             if (res !== true) {
-                if (res === false) globalMessage.messageApi?.error(<LocalizedText source="上传失败"/>);
+                if (res === false) globalMessage.error(<LocalizedText source="上传失败"/>);
                 return;
             }
             setUploadProgress(100);
-            globalMessage.messageApi?.success(<LocalizedText source="操作成功"/>);
+            globalMessage.success(<LocalizedText source="操作成功"/>);
             setFileList([]);
             remoteComponentStore.setModalVisible(false);
             remoteComponentStore.getList();

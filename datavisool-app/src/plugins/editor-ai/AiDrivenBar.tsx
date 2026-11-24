@@ -38,6 +38,7 @@ import AiDrivenShortcutPanel from "./AiDrivenShortcutPanel.tsx";
 import AiDrivenSettingsPanel from "./AiDrivenSettingsPanel.tsx";
 import AiDrivenHistoryPanel from "./thread/AiDrivenHistoryPanel.tsx";
 import {resumeInterruptedTask} from "./AiDrivenTaskResumeController.ts";
+import {useGlobalMessage} from '@/shared/feedback/GlobalMessageContext.ts';
 import "./AiDrivenBar.less";
 
 const CLOSE_TRANSITION_MS = 320;
@@ -61,6 +62,7 @@ const AiDrivenBar = observer((props: AiDrivenBarProps) => {
     const uiTranslate = useDataVisoolUITranslate();
 
     const {open, onClose, canvas, terminal, onTaskEvent} = props;
+    const globalMessage = useGlobalMessage();
     const storeRef = useRef<AiDrivenBarStore | null>(null);
     const panelRef = useRef<HTMLDivElement>(null);
     const headerRef = useRef<HTMLDivElement>(null);
@@ -72,7 +74,7 @@ const AiDrivenBar = observer((props: AiDrivenBarProps) => {
     const [shortcutPanelStyle, setShortcutPanelStyle] = useState<CSSProperties | null>(null);
     const [settingsVisible, setSettingsVisible] = useState(false);
     if (!storeRef.current)
-        storeRef.current = new AiDrivenBarStore(open, {canvas, terminal, onTaskEvent});
+        storeRef.current = new AiDrivenBarStore(open, {canvas, terminal, onTaskEvent, globalMessage});
     const aiDrivenBarStore = storeRef.current;
 
     useEffect(() => {
@@ -368,7 +370,7 @@ const AiDrivenBar = observer((props: AiDrivenBarProps) => {
                                       onClose={() => aiDrivenBarStore.setHistoryVisible(false)}
                                       onNewConversation={aiDrivenBarStore.startNewConversation}
                                       onResumeTurn={(turn, budgetExtension) => void resumeInterruptedTask(
-                                          aiDrivenBarStore, aiDrivenBarStore.threadStore.projectId, turn, budgetExtension, canvas, terminal,
+                                          aiDrivenBarStore, aiDrivenBarStore.threadStore.projectId, turn, budgetExtension, canvas, terminal, globalMessage,
                                       )}
                                       onThreadSelected={aiDrivenBarStore.selectThreadFromHistory}/>
                 <AiDrivenProgressTerminal store={terminal}/>

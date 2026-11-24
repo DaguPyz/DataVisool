@@ -7,7 +7,6 @@ import type {IDataSource} from "@/api/DatabaseTypes.ts";
 import type {WorkbenchPageServices} from "@/shared/workbench/pageServices.ts";
 
 import {action, makeObservable} from "mobx";
-import {globalMessage} from "@datavisool/ui";
 import {createElement} from "react";
 import {LocalizedText} from "@/i18n/LocalizedText.tsx";
 import {EncryptResult, HybridCryptoUtil} from "@/util/HybridCryptoUtil.ts";
@@ -36,16 +35,16 @@ export class DataBaseStore extends BaseResourceStore<IDataSource> {
     }
 
     testConnect = (id: string) => {
-        globalMessage.messageApi?.open({
+        this.services.globalMessage.open({
             key: 'testDBConnect',
             content: liveText('正在测试数据库连接，请稍后...'),
             type: 'loading',
             duration: 0
         });
         this.services.get(`/api/commonDatabase/test/${id}`).then(res => {
-            globalMessage.messageApi?.destroy('testDBConnect');
+            this.services.globalMessage.destroy('testDBConnect');
             if (res !== null)
-                globalMessage.messageApi?.success(liveText('连接正常'));
+                this.services.globalMessage.success(liveText('连接正常'));
         })
     }
 
@@ -68,7 +67,7 @@ export class DataBaseStore extends BaseResourceStore<IDataSource> {
         const path = data.id ? '/api/commonDatabase/update' : '/api/commonDatabase/add';
         const res = await this.services.post(path, encoded);
         if (res !== null && this.isRequestContextCurrent(context)) {
-            globalMessage.messageApi?.success(liveText('操作成功'));
+            this.services.globalMessage.success(liveText('操作成功'));
             this.getList();
             this.setModalVisible(false);
         }

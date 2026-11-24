@@ -10,7 +10,8 @@ import React, {useLayoutEffect, useRef, useState} from "react";
 import './BPFooter.less';
 import BPZoomControls from './BPZoomControls';
 import {observer} from "mobx-react";
-import {Dropdown, Input, globalModal} from "@datavisool/ui";
+import {Dropdown, Input} from "@datavisool/ui";
+import type {GlobalModalService} from '@datavisool/sdk/plugin/contracts/globalModal';
 import {Check, Copy, Delete, Edit, FileText, More, Plus} from "@icon-park/react";
 import {useEditorBlueprintSession} from '@/plugins/editor-blueprint/session/EditorBlueprintSessionContext.tsx';
 
@@ -18,7 +19,7 @@ const PageIcon = () => <FileText size={16} strokeWidth={3}
                                 theme="multi-color" fill={['currentColor', 'none', 'none', 'none']}
                                 aria-hidden="true"/>;
 
-const BPFooter: React.FC = observer(() => {
+const BPFooter = observer(({globalModal}: {globalModal: GlobalModalService}) => {
     const uiTranslate = useDataVisoolUITranslate();
     const manager = useEditorBlueprintSession();
     const {bpPageMangers, currentPageManager} = manager;
@@ -107,7 +108,7 @@ const BPFooter: React.FC = observer(() => {
 
     const deletePage = (pageId: string) => {
         if (bpPageMangers.length <= 1) return;
-        globalModal.modalApi?.confirm({
+        globalModal.confirm({
             title: <LocalizedText source="删除页面"/>,
             content: <LocalizedText source="删除后将无法恢复，确认删除吗？"/>,
             onOk: () => {

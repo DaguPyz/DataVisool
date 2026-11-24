@@ -1,7 +1,6 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 import type {IAiModel} from "@/api/AiModelApi.ts";
 import { BaseResourceStore } from "@/shared/resources/BaseResourceStore.ts";
-import {globalMessage} from "@datavisool/ui";
 import {createElement} from "react";
 import {LocalizedText} from "@/i18n/LocalizedText.tsx";
 import {runInAction} from "mobx";
@@ -24,12 +23,12 @@ export class AiModelManagementStore extends BaseResourceStore<IAiModel> {
         const created = typeof result === "string" ? /^[1-9]\d*$/.test(result)
             : typeof result === "number" && Number.isSafeInteger(result) && result > 0;
         if (updating ? result !== true : !created) {
-            if (result !== null) globalMessage.messageApi?.error(liveText(updating ? "保存失败" : "创建失败"));
+            if (result !== null) this.services.globalMessage.error(liveText(updating ? "保存失败" : "创建失败"));
             return false;
         }
         runInAction(() => this.setModalVisible(false));
         this.getList();
-        globalMessage.messageApi?.success(liveText("操作成功"));
+        this.services.globalMessage.success(liveText("操作成功"));
         return true;
     }
 
@@ -39,11 +38,11 @@ export class AiModelManagementStore extends BaseResourceStore<IAiModel> {
         const result = await this.services.post<boolean>(this.deleteApiUrl, ids);
         if (!this.isRequestContextCurrent(context)) return false;
         if (result !== true) {
-            if (result !== null) globalMessage.messageApi?.error(liveText("删除失败"));
+            if (result !== null) this.services.globalMessage.error(liveText("删除失败"));
             return false;
         }
         this.getList();
-        globalMessage.messageApi?.success(liveText("删除成功"));
+        this.services.globalMessage.success(liveText("删除成功"));
         return true;
     }
 }

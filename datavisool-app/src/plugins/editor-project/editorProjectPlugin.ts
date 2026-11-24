@@ -24,10 +24,10 @@ export function createEditorProjectPlugin(): Plugin {
     return {
         id: 'editor-project',
         version: '0.1.0',
-        requires: ['designerRuntime', 'editorCanvas', 'editorShell', 'editorCommands'],
+        requires: ['globalMessage', 'globalModal', 'designerRuntime', 'editorCanvas', 'editorShell', 'editorCommands'],
         provides: ['editorProject'],
         activate(context) {
-            const {editorShell, editorCanvas, editorCommands} = context;
+            const {editorShell, editorCanvas, editorCommands, globalModal, globalMessage} = context;
             let active = true;
             let acceptingWrites = true;
             let preparation: Promise<EditorProjectFeature> | undefined;
@@ -167,7 +167,7 @@ export function createEditorProjectPlugin(): Plugin {
                                     pauseCleanups.add(cleanup);
                                     return () => { pauseCleanups.delete(cleanup); };
                                 },
-                            }, trackTask),
+                            }, globalModal, globalMessage, trackTask),
                         };
                     });
                     return preparation;

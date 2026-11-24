@@ -4,13 +4,11 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
-import {globalModal} from "@datavisool/ui";
 import {observer} from "mobx-react";
 import {ChangeEvent, DragEvent, useEffect, useRef, useState} from "react";
 import {Button, Dialog, Empty, Input, Pagination, Select} from "@datavisool/ui";
 import {Check, Close, Code, Delete, Down, Earth, Edit, LinkOne, Plus, Search, Switch} from "@icon-park/react";
 import {DynamicScriptManagementStore, type IDynamicScript} from "./DynamicScriptManagementStore.ts";
-import {globalMessage} from "@datavisool/ui";
 import styles from "./DynamicScriptList.module.less";
 import waveBg from "./assets/dynamic-script-wave.webp";
 import {useWorkbenchLocale, type WorkbenchPageServices} from "@/shared/workbench/pageServices.ts";
@@ -24,6 +22,7 @@ function LocalizedInput({source, ...props}: {source: string; defaultValue?: stri
 }
 
 const DynamicScriptList = observer(({projectId, title, variant, services}: DynamicScriptListProps & {services: WorkbenchPageServices}) => {
+    const {globalMessage} = services;
     useWorkbenchLocale(services);
     const tx = services.i18n.translate;
     const [scriptManagementStore] = useState(() => new DynamicScriptManagementStore(services));
@@ -74,11 +73,11 @@ const DynamicScriptList = observer(({projectId, title, variant, services}: Dynam
 
     const handleBatchDelete = () => {
         if (selectedIds.length === 0) {
-            globalMessage.messageApi?.warning(<LocalizedText source="请选择要删除的项目"/>);
+            globalMessage.warning(<LocalizedText source="请选择要删除的项目"/>);
             return;
         }
 
-        globalModal.modalApi?.confirm({
+        services.globalModal.confirm({
             title: <LocalizedText source="删除脚本"/>,
             content: <LocalizedText source="确定删除所选脚本吗？此操作无法撤销。"/>,
             tone: 'danger',
@@ -93,7 +92,7 @@ const DynamicScriptList = observer(({projectId, title, variant, services}: Dynam
     };
 
     const handleDelete = (id: string) => {
-        globalModal.modalApi?.confirm({
+        services.globalModal.confirm({
             title: <LocalizedText source="删除脚本"/>,
             content: <LocalizedText source="确定删除这个脚本吗？此操作无法撤销。"/>,
             tone: 'danger',
@@ -106,7 +105,7 @@ const DynamicScriptList = observer(({projectId, title, variant, services}: Dynam
 
     const handleEditName = (record: IDynamicScript) => {
         setCurrentItem(record);
-        globalModal.modalApi?.confirm({
+        services.globalModal.confirm({
             title: <LocalizedText source="修改脚本名称"/>,
             content: <div className={styles.renameContent}>
                 <LocalizedInput
@@ -121,7 +120,7 @@ const DynamicScriptList = observer(({projectId, title, variant, services}: Dynam
             cancelText: <LocalizedText source="取消"/>,
             onOk: () => {
                 if (!scriptManagementStore.currentItem.name?.trim()) {
-                    globalMessage.messageApi?.error(<LocalizedText source="请输入脚本名称"/>);
+                    globalMessage.error(<LocalizedText source="请输入脚本名称"/>);
                     return false;
                 }
                 scriptManagementStore.updateItem();
@@ -226,7 +225,7 @@ const DynamicScriptList = observer(({projectId, title, variant, services}: Dynam
         if (!file || saving) return;
         const jsMimeTypes = ["text/javascript", "application/javascript", "application/x-javascript", ""];
         if (!file.name.endsWith(".js") || !jsMimeTypes.includes(file.type)) {
-            globalMessage.messageApi?.error(<LocalizedText source="请上传js文件"/>);
+            globalMessage.error(<LocalizedText source="请上传js文件"/>);
             return;
         }
 

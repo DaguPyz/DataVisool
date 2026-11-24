@@ -15,7 +15,7 @@ export function createSettingsPlugin(): Plugin {
     return {
         id: 'settings',
         version: '0.1.0',
-        requires: ['i18n', 'session', 'workbenchPages', 'workbenchSidebar'],
+        requires: ['globalMessage', 'i18n', 'session', 'workbenchPages', 'workbenchSidebar'],
         provides: [],
         activate(context) {
             const i18n = createI18nBinding(context);

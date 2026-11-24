@@ -1,4 +1,5 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
+import {createGlobalModalFixture} from './support/globalModalFixture.ts';
 import React, {Suspense} from 'react';
 import {act, cleanup, fireEvent, render, screen, waitFor, within} from '@testing-library/react';
 import {afterEach, expect, it, vi} from 'vitest';
@@ -27,7 +28,6 @@ vi.mock('@datavisool/ui', () => ({
     Input: ({value, onChange, placeholder, className}: any) =>
         <input value={value} placeholder={placeholder} className={className} onChange={event => onChange?.(event.target.value)}/>,
     globalMessage: {messageApi: {success: vi.fn(), error: vi.fn()}},
-    globalModal: {modalApi: {confirm: vi.fn(), destroy: vi.fn()}},
 }));
 
 import {createEditorSubprojectsPlugin} from '@/plugins/editor-subprojects/editorSubprojectsPlugin.tsx';
@@ -44,6 +44,7 @@ it('waits for an already submitted subproject creation before stopping', async (
     let stop: any;
     let dockPanel: any;
     const context = {
+        globalModal: createGlobalModalFixture(),
         onStop: (participant: any) => { stop = participant; },
         onDispose: () => () => undefined,
         editorShell: {registerDockPanel: (panel: any) => { dockPanel = panel; return () => undefined; }},

@@ -79,7 +79,24 @@ test('the original five-panel batch remains supported', t => {
 
 test('runtime stop withdraws registered panels and a captured capability rejects late registrations', async t => {
     const application = new Visloom();
-    await application.start([createDesignerRuntimePlugin()]);
+    const messages = {
+        id: 'test-message-service',
+        version: '0.1.0',
+        requires: [],
+        provides: ['globalMessage'],
+        activate(context) {
+            const notify = async () => {};
+            context.provide('globalMessage', {
+                open: () => 'test-message',
+                destroy() {},
+                success: notify,
+                error: notify,
+                info: notify,
+                warning: notify,
+            });
+        },
+    };
+    await application.start([messages, createDesignerRuntimePlugin()]);
     t.after(() => application.stop());
     const runtime = application.get('designerRuntime');
     const panel = () => null;

@@ -4,9 +4,10 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
+import {useGlobalMessage} from '@/shared/feedback/GlobalMessageContext.ts';
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import {Close, Refresh, Setting} from "@icon-park/react";
-import {Button, globalMessage, NumberInput, Spin, Switch} from "@datavisool/ui";
+import {Button, NumberInput, Spin, Switch} from "@datavisool/ui";
 import {useEffect, useState, type ReactNode} from "react";
 import {
     getAiDrivenRuntimeSettings,
@@ -59,6 +60,7 @@ const SettingsField = ({fieldKey, label, description, value, min, max, step, suf
 };
 
 const AiDrivenSettingsPanel = ({visible, running, onClose}: AiDrivenSettingsPanelProps) => {
+    const globalMessage = useGlobalMessage();
     const uiTranslate = useDataVisoolUITranslate();
     useLocaleVersion();
 

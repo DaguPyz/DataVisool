@@ -4,6 +4,7 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
+import {useGlobalMessage} from '@/shared/feedback/GlobalMessageContext.ts';
 import {LocalizedText} from '@/i18n/LocalizedText.tsx';
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import type {ConfigType} from '@/shared/designer/ComponentConfigProps.ts';
@@ -11,9 +12,9 @@ import EChartsController from "./EChartsController.ts";
 import {useRef} from "react";
 import {FieldChangeData, DatavisoolGUI} from "@datavisool/ui";
 import {Control} from "@datavisool/ui";
-import {globalMessage} from "@datavisool/ui";
 
 export default function EChartsCustomDataUpdateConfig(props: ConfigType<EChartsController>) {
+    const globalMessage = useGlobalMessage();
     const uiTranslate = useDataVisoolUITranslate();
     const {controller} = props;
     const config = controller.getConfig()?.style;
@@ -28,7 +29,7 @@ export default function EChartsCustomDataUpdateConfig(props: ConfigType<EChartsC
         }
         if (id === 'saveDataUpdateFun') {
             controller.update({style: {customDataUpdateCode: codeRef.current}}, {reRender: false});
-            globalMessage.messageApi?.success(<LocalizedText source={"保存成功"}/>);
+            globalMessage.success(<LocalizedText source={"保存成功"}/>);
         }
     }
 

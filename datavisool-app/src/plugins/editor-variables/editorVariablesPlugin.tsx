@@ -10,7 +10,7 @@ export function createEditorVariablesPlugin(): Plugin {
     return {
         id: 'editor-variables',
         version: '0.1.0',
-        requires: ['designerRuntime', 'editorShell'],
+        requires: ['globalMessage', 'globalModal', 'designerRuntime', 'editorShell'],
         provides: [],
         activate(context) {
             let active = true;
@@ -33,7 +33,7 @@ export function createEditorVariablesPlugin(): Plugin {
                 id: 'global-variable', label: '全局变量', icon: <CodeBrackets theme="outline" size={20}/>, order: 50,
                 Panel: lazy(async () => {
                     const {default: GlobalVariableList} = await import('./GlobalVariableList.tsx');
-                    return {default: props => <GlobalVariableList {...props} canEdit={canEdit} trackTask={trackTask}/>};
+                    return {default: props => <GlobalVariableList {...props} canEdit={canEdit} trackTask={trackTask} globalModal={context.globalModal}/>};
                 }),
             }));
         },

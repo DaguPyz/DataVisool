@@ -1,8 +1,8 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
+import {useGlobalMessage} from '@/shared/feedback/GlobalMessageContext.ts';
 import {LocalizedText} from '@/i18n/LocalizedText.tsx';
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import React, {useEffect, useMemo, useState} from 'react';
-import {globalMessage} from "@datavisool/ui";
 import {IdGenerate} from '@datavisool/sdk';
 import {
     LayerFilterCompareCondition,
@@ -51,6 +51,7 @@ export interface LayerEditorDrawerProps {
 }
 
 const LayerEditorDrawer: React.FC<LayerEditorDrawerProps> = ({ open, layer, sources, onClose, onSave }) => {
+    const globalMessage = useGlobalMessage();
     const uiTranslate = useDataVisoolUITranslate();
     const [draft, setDraft] = useState<StructuredLayerConfig | null>(null);
     const [styleSearch, setStyleSearch] = useState('');
@@ -100,12 +101,12 @@ const LayerEditorDrawer: React.FC<LayerEditorDrawerProps> = ({ open, layer, sour
         if (selectedSource?.sourceType === 'vector') {
             const sl = (baseDraft.sourceLayer ?? '').trim();
             if (!sl) {
-                globalMessage.messageApi?.error(<LocalizedText source={"Vector 数据源需要配置“源图层”"}/>);
+                globalMessage.error(<LocalizedText source={"Vector 数据源需要配置“源图层”"}/>);
                 return;
             }
         }
         if (baseDraft.type !== 'background' && (!baseDraft.sourceRef || String(baseDraft.sourceRef).trim() === '')) {
-            globalMessage.messageApi?.error(<LocalizedText source={"请先绑定数据源"}/>);
+            globalMessage.error(<LocalizedText source={"请先绑定数据源"}/>);
             return;
         }
         const compiledFilter = baseDraft.filterConfig ? compileLayerFilter(baseDraft.filterConfig) : undefined;

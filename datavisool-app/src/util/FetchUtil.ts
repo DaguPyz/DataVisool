@@ -5,6 +5,7 @@
  */
 
 import responseHandler, {type ResponseHandlerOptions} from "../api/ReponseHandler.ts";
+import {getRequestMessages} from "@/api/requestMessages.ts";
 import axios, {AxiosRequestConfig} from 'axios';
 
 export interface HttpResponse {
@@ -24,13 +25,14 @@ export default class FetchUtil {
      * @param options
      */
     static async get<T>(url: string, options: FetchRequestInit = {}): Promise<T> {
+        const messages = getRequestMessages();
         const config: AxiosRequestConfig = {
             method: 'GET',
             headers: options.headers as any,
             signal: options.signal as any,
         };
         const response = await FetchUtil.request(url, config);
-        return responseHandler(response, options) as T;
+        return responseHandler(response, options, messages) as T;
     }
 
     /**
@@ -40,6 +42,7 @@ export default class FetchUtil {
      * @param options
      */
     static async post<T>(url: string, data: any, options: FetchRequestInit = {}): Promise<T> {
+        const messages = getRequestMessages();
         const config: AxiosRequestConfig = {
             method: 'POST',
             headers: options.headers as any || {},
@@ -87,7 +90,7 @@ export default class FetchUtil {
         }
         
         const response = await FetchUtil.request(url, config);
-        return responseHandler(response, options) as T;
+        return responseHandler(response, options, messages) as T;
     }
 
     /**

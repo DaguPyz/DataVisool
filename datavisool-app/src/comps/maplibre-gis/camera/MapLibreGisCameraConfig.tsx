@@ -1,10 +1,10 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
+import {useGlobalMessage} from '@/shared/feedback/GlobalMessageContext.ts';
 import {LocalizedText} from '@/i18n/LocalizedText.tsx';
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import React, {useState} from 'react';
 import type {ConfigType} from '@/shared/designer/ComponentConfigProps.ts';
 import MapLibreGisController from '@/comps/maplibre-gis/MapLibreGisController.ts';
-import {globalMessage} from "@datavisool/ui";
 import {MapLibreButton as Button, MapLibreField as Field, MapLibreNumberInput as InputNumber} from '@/comps/maplibre-gis/comm/MapLibreGisConfigUI.tsx';
 import {
     MapLibreCameraConfig,
@@ -48,6 +48,7 @@ const makeBoundsFromCenter = (center?: [number, number]): [number, number, numbe
 };
 
 const MapLibreGisCameraConfigPanel: React.FC<ConfigType<MapLibreGisController>> = ({controller}) => {
+    const globalMessage = useGlobalMessage();
     const uiTranslate = useDataVisoolUITranslate();
     const style = controller.getConfig()?.style as any;
     const camera = (style?.camera ?? {mode: 'center'}) as MapLibreCameraConfig;
@@ -113,7 +114,7 @@ const MapLibreGisCameraConfigPanel: React.FC<ConfigType<MapLibreGisController>> 
     const readLive = () => {
         const c = readCurrentCamera(controller.getMap());
         if (!c) {
-            globalMessage.messageApi?.warning(<LocalizedText source={"地图尚未初始化，无法读取当前视角"}/>);
+            globalMessage.warning(<LocalizedText source={"地图尚未初始化，无法读取当前视角"}/>);
             return;
         }
         setLiveCamera(c);
@@ -122,7 +123,7 @@ const MapLibreGisCameraConfigPanel: React.FC<ConfigType<MapLibreGisController>> 
     const useLiveAsCamera = () => {
         const c = readCurrentCamera(controller.getMap());
         if (!c) {
-            globalMessage.messageApi?.warning(<LocalizedText source={"地图尚未初始化，无法读取当前视角"}/>);
+            globalMessage.warning(<LocalizedText source={"地图尚未初始化，无法读取当前视角"}/>);
             return;
         }
         patchCamera({center: c.center, zoom: c.zoom, bearing: c.bearing, pitch: c.pitch});

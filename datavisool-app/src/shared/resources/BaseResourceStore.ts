@@ -6,7 +6,6 @@
 
 import {action, makeObservable, observable, runInAction} from "mobx";
 import {IPage} from "@datavisool/sdk/types";
-import {globalMessage} from "@datavisool/ui";
 import {createElement} from 'react';
 import {LocalizedText} from '@/i18n/LocalizedText.tsx';
 import type {WorkbenchPageServices} from "@/shared/workbench/pageServices.ts";
@@ -149,7 +148,7 @@ export abstract class BaseResourceStore<T extends IBaseResource> {
         const context = this.captureRequestContext();
         this.services.post(this.deleteApiUrl, ids).then((res) => {
             if (res !== null && this.isRequestContextCurrent(context)) {
-                globalMessage.messageApi?.success(createElement(LocalizedText, {source: '删除成功'}));
+                this.services.globalMessage.success(createElement(LocalizedText, {source: '删除成功'}));
                 this.getList();
             }
         })
@@ -175,7 +174,7 @@ export abstract class BaseResourceStore<T extends IBaseResource> {
                     this.setModalVisible(false);
                     this.currentItem = {};
                     this.getList();
-                    globalMessage.messageApi?.success(createElement(LocalizedText, {source: '操作成功'}));
+                    this.services.globalMessage.success(createElement(LocalizedText, {source: '操作成功'}));
                 })
             }
         })
@@ -185,7 +184,7 @@ export abstract class BaseResourceStore<T extends IBaseResource> {
         const context = this.captureRequestContext();
         this.services.get(url).then(res => {
             if (res !== null && this.isRequestContextCurrent(context)) {
-                globalMessage.messageApi?.success(createElement(LocalizedText, {source: '复制成功'}));
+                this.services.globalMessage.success(createElement(LocalizedText, {source: '复制成功'}));
                 this.getList();
             }
         });

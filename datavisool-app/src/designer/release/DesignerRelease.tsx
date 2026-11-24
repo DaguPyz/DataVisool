@@ -4,12 +4,14 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
+import {useGlobalMessage} from '@/shared/feedback/GlobalMessageContext.ts';
 import {lazy, Suspense, useEffect, useState} from 'react';
 import type {DesignerProjectSession, DesignerSessionFactory} from '@datavisool/sdk/plugin/contracts/designerRuntime';
 import './DesignerRelease.less';
 import {observer} from "mobx-react";
 import ScaleAction from "@/framework/core/ScaleAction.ts";
-import {Button, globalMessage, globalModal, Input, Loading} from "@datavisool/ui";
+import {Button, Input, Loading} from "@datavisool/ui";
+import type {GlobalModalService} from '@datavisool/sdk/plugin/contracts/globalModal';
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import {LocalizedText} from '@/i18n/LocalizedText.tsx';
 import FetchUtil from "@/util/FetchUtil.ts";
@@ -21,7 +23,8 @@ function ReleasePasswordInput({onChange}: {onChange: (password: string) => void}
     return <Input placeholder={t('请修输入密码')} type="password" onChange={onChange}/>;
 }
 
-const DesignerRelease = observer(({id, createSession}: {id: string; createSession: DesignerSessionFactory}) => {
+const DesignerRelease = observer(({id, createSession, globalModal}: {id: string; createSession: DesignerSessionFactory; globalModal: GlobalModalService}) => {
+    const globalMessage = useGlobalMessage();
     const [project, setProject] = useState<DesignerProjectSession>();
 
     useEffect(() => {
@@ -32,7 +35,7 @@ const DesignerRelease = observer(({id, createSession}: {id: string; createSessio
         setProject(session);
 
         const closeModal = () => {
-            if (modalId) globalModal.modalApi?.destroy(modalId);
+            if (modalId) globalModal.destroy(modalId);
             modalId = undefined;
         };
         const load = async (confirmedPassword?: string) => {
@@ -52,7 +55,7 @@ const DesignerRelease = observer(({id, createSession}: {id: string; createSessio
                 void load();
                 return;
             }
-            modalId = globalModal.modalApi?.confirm({
+            modalId = globalModal.confirm({
                 title: <LocalizedText source="密码校验"/>,
                 closable: false,
                 maskClosable: false,
@@ -64,7 +67,7 @@ const DesignerRelease = observer(({id, createSession}: {id: string; createSessio
                     <div style={{textAlign: 'right'}} key="confirm">
                         <Button type="primary" onClick={() => {
                             if (password) void load(password);
-                            else globalMessage.messageApi?.warning(<LocalizedText source="请输入密码"/>);
+                            else globalMessage.warning(<LocalizedText source="请输入密码"/>);
                         }}><LocalizedText source="确认"/></Button>
                     </div>
                 ],
@@ -78,7 +81,7 @@ const DesignerRelease = observer(({id, createSession}: {id: string; createSessio
             closeModal();
             session.close();
         };
-    }, [createSession, id]);
+    }, [createSession, globalModal, id]);
 
     if (!project?.loaded) return <Loading/>;
 

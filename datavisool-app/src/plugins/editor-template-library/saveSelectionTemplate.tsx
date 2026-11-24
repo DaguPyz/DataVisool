@@ -5,11 +5,15 @@ import {createElement, useState} from 'react';
 import type {ChangeEvent} from 'react';
 import type {EditorSelectionTemplateSnapshot} from '@datavisool/sdk/plugin/contracts/editorCanvas';
 import baseApi from '@/api/engineering/BaseApi.ts';
-import {globalMessage, globalModal, Input, TextArea} from '@datavisool/ui';
+import {Input, TextArea} from '@datavisool/ui';
+import type {GlobalMessageService} from '@datavisool/sdk/plugin/contracts/globalMessage';
+import type {GlobalModalService} from '@datavisool/sdk/plugin/contracts/globalModal';
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 
 interface SaveSelectionTemplateOptions {
     readonly signal: AbortSignal;
+    readonly globalModal: GlobalModalService;
+    readonly globalMessage: GlobalMessageService;
     readonly snapshot: EditorSelectionTemplateSnapshot;
     readonly isSceneActive: (sceneVersion: number) => boolean;
     readonly isAccepting: () => boolean;
@@ -22,6 +26,8 @@ interface SaveSelectionTemplateOptions {
 /** Open the save form from an immutable snapshot captured by the canvas service. */
 export async function saveSelectionTemplate({
     signal,
+    globalModal,
+    globalMessage,
     snapshot,
     isSceneActive,
     isAccepting,
@@ -56,7 +62,7 @@ export async function saveSelectionTemplate({
         const isSnapshotCurrent = () => isSceneActive(snapshot.sceneVersion);
         const cancelDraft = () => {
             if (submitted || settled) return;
-            if (modalId) globalModal.modalApi?.destroy(modalId);
+            if (modalId) globalModal.destroy(modalId);
             finish(false);
         };
         const abort = () => cancelDraft();
@@ -67,13 +73,7 @@ export async function saveSelectionTemplate({
             return;
         }
 
-        const modalApi = globalModal.modalApi;
-        if (!modalApi) {
-            finish(false);
-            return;
-        }
-
-        modalId = modalApi.confirm({
+        modalId = globalModal.confirm({
             title: createElement(LocalizedText, {source: '存为模板'}),
             content: createElement(() => {
                 const uiTranslate = useDataVisoolUITranslate();
@@ -164,7 +164,7 @@ export async function saveSelectionTemplate({
                         await baseApi.createTemplate(formData);
                         if (isActive()) await emitCreated().catch(error => console.error('通知模板库刷新失败', error));
                     })());
-                    if (isActive()) globalMessage.messageApi?.success(createElement(LocalizedText, {source: '操作成功'}));
+                    if (isActive()) globalMessage.success(createElement(LocalizedText, {source: '操作成功'}));
                     finish(true);
                     return true;
                 } catch (error) {

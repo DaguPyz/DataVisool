@@ -14,10 +14,10 @@ export function createEditorTemplateLibraryPlugin(): Plugin {
     return {
         id: 'editor-template-library',
         version: '0.1.0',
-        requires: ['designerRuntime', 'editorCanvas', 'editorShell', 'editorCommands'],
+        requires: ['globalMessage', 'globalModal', 'designerRuntime', 'editorCanvas', 'editorShell', 'editorCommands'],
         provides: [],
         activate(context) {
-            const {editorCanvas, editorShell, editorCommands} = context;
+            const {editorCanvas, editorShell, editorCommands, globalModal, globalMessage} = context;
             const templateStore = new TemplateLibraryStore();
             const drafts = new Set<{sceneVersion: number; cancel(): void}>();
             const pendingTasks = new Set<Promise<unknown>>();
@@ -94,6 +94,8 @@ export function createEditorTemplateLibraryPlugin(): Plugin {
 
                 const saving = saveSelectionTemplate({
                     signal,
+                    globalModal,
+                    globalMessage,
                     snapshot,
                     isSceneActive: sceneVersion => editorCanvas.isSceneActive(sceneVersion),
                     isAccepting: () => acceptingSaves,
@@ -108,7 +110,7 @@ export function createEditorTemplateLibraryPlugin(): Plugin {
                 id: 'template-lib', label: '模板库', icon: <PageTemplate theme="outline" size={20}/>, order: 40,
                 Panel: lazy(async () => {
                     const {default: TemplateLib} = await import('./TemplateLib.tsx');
-                    return {default: props => <TemplateLib {...props} canvas={editorCanvas} store={templateStore} lifecycle={lifecycle}/>};
+                    return {default: props => <TemplateLib {...props} canvas={editorCanvas} store={templateStore} lifecycle={lifecycle} globalModal={globalModal}/>};
                 }),
             }));
         },

@@ -1,4 +1,5 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
+import {createGlobalModalFixture} from './support/globalModalFixture.ts';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import {createElement} from 'react';
 import {LocalizedText} from '@/i18n/LocalizedText.tsx';
@@ -14,7 +15,6 @@ vi.mock('@/api/engineering/BaseApi.ts', () => ({
 
 vi.mock('@datavisool/ui', () => ({
     globalMessage: {messageApi: {error: saveMocks.showSaveError}},
-    globalModal: {},
     CheckBox: () => null,
     Input: () => null,
     TextArea: () => null,
@@ -62,6 +62,7 @@ const createProjectData = (): IDesignerManager => ({
     } as any,
 });
 
+const globalModal = createGlobalModalFixture();
 const createActions = (hasSnapshot = true, saveStatus = createProjectSaveStatusStore()) => createProjectActions('project-1', {
     loaded: true,
     load: async () => {},
@@ -70,7 +71,7 @@ const createActions = (hasSnapshot = true, saveStatus = createProjectSaveStatusS
     readRemoteComponentPaths: () => ({}),
     renderCanvas: () => ({filterStyle: {}, content: null}),
     close() {},
-}, write => write(), saveStatus, {isActive: () => true, open: () => true, close: () => {}});
+}, write => write(), saveStatus, {isActive: () => true, open: () => true, close: () => {}}, globalModal);
 
 describe('single-artboard V1 persistence regression', () => {
     beforeEach(() => {
@@ -255,7 +256,7 @@ describe('single-artboard V1 persistence regression', () => {
             isActive: () => accepting,
             open: () => true,
             close: () => {},
-        });
+        }, globalModal);
 
         const saving = actions.save();
         expect(saveStatus.read()).toMatchObject({saveState:'saving', saving:true});

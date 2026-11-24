@@ -4,17 +4,19 @@ import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import {Suspense, useEffect, useState} from 'react';
 import type {EditorCanvasService} from '@datavisool/sdk/plugin/contracts/editorCanvas';
 import type {DesignerBlueprintNodeRegistry} from '@datavisool/sdk/plugin/contracts/editorBlueprint';
+import type {GlobalModalService} from '@datavisool/sdk/plugin/contracts/globalModal';
 import type {EditorOverlayProps} from '@datavisool/sdk/plugin/contracts/editorShell';
 import {EditorBlueprintSession} from './EditorBlueprintSession.ts';
 import {EditorBlueprintSessionProvider} from './EditorBlueprintSessionContext.tsx';
 
 interface Props extends EditorOverlayProps {
     readonly canvas: EditorCanvasService;
+    readonly globalModal: GlobalModalService;
     readonly registry: DesignerBlueprintNodeRegistry;
     readonly onSession: (next: EditorBlueprintSession | undefined, previous?: EditorBlueprintSession) => void;
 }
 
-export function EditorBlueprintOverlay({onClose, project, canvas, registry, onSession}: Props) {
+export function EditorBlueprintOverlay({onClose, project, canvas, registry, onSession, globalModal}: Props) {
     const uiTranslate = useDataVisoolUITranslate();
     const scene = project.editing?.readScene();
     const [session, setSession] = useState<EditorBlueprintSession>();
@@ -64,7 +66,7 @@ export function EditorBlueprintOverlay({onClose, project, canvas, registry, onSe
     if (!scene) return <div role="alert">{uiTranslate("蓝图编辑器需要一个有效的编辑场景。")}</div>;
     if (!session || session.scene !== scene || !session.isActive()) return null;
     return <EditorBlueprintSessionProvider value={session}>
-        <Suspense fallback={null}><BlueprintDialog onClose={onClose}/></Suspense>
+        <Suspense fallback={null}><BlueprintDialog onClose={onClose} globalModal={globalModal}/></Suspense>
     </EditorBlueprintSessionProvider>;
 }
 

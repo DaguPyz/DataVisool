@@ -1,7 +1,8 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
+import {useGlobalMessage} from '@/shared/feedback/GlobalMessageContext.ts';
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import React, {useEffect, useState} from 'react';
-import {CodeEditor, globalMessage} from "@datavisool/ui";
+import {CodeEditor} from "@datavisool/ui";
 import DataSourceConfig from '@/comps/common-component/data-source-config/DataSourceConfig.tsx';
 import {DataConfigType} from '@datavisool/sdk/types';
 import {GisSourceType, StructuredSourceConfig} from '@datavisool/sdk/types';
@@ -55,6 +56,7 @@ const toLineText = (arr?: string[]) => {
 };
 
 const SourceEditorDrawer: React.FC<SourceEditorDrawerProps> = ({open, source, onClose, onSave}) => {
+    const globalMessage = useGlobalMessage();
     const uiTranslate = useDataVisoolUITranslate();
     const scene = useEditorScene();
     const [draft, setDraft] = useState<StructuredSourceConfig | null>(null);
@@ -149,7 +151,7 @@ const SourceEditorDrawer: React.FC<SourceEditorDrawerProps> = ({open, source, on
 
             onSave(next as StructuredSourceConfig);
         } catch (e: any) {
-            globalMessage.messageApi?.error(e?.message ?? '保存失败');
+            globalMessage.error(e?.message ?? '保存失败');
         }
     };
 

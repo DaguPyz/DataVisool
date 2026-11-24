@@ -20,7 +20,7 @@ export function createConsolePlugin(): Plugin {
     return {
         id: 'console',
         version: '0.1.0',
-        requires: ['i18n', 'router', 'session', 'workbenchPages'],
+        requires: ['globalMessage', 'i18n', 'router', 'session', 'workbenchPages'],
         provides: [],
         activate(context) {
             const i18n = createI18nBinding(context);

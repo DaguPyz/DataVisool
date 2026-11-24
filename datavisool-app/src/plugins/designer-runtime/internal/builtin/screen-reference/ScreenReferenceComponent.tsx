@@ -4,6 +4,7 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
+import {useGlobalMessage} from '@/shared/feedback/GlobalMessageContext.ts';
 import {LocalizedText} from '@/i18n/LocalizedText.tsx';
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import React, {ForwardedRef, useEffect, useImperativeHandle, useRef, useState} from 'react';
@@ -11,7 +12,6 @@ import canvasRender from "@/plugins/designer-runtime/internal/designer/left/laye
 import {ComponentInfoType} from "@datavisool/sdk/types";
 import {IFilterConfigType} from "@datavisool/sdk/types";
 import {DesignerMode} from "@datavisool/sdk/types";
-import {globalMessage} from "@datavisool/ui";
 import {Loading} from "@datavisool/ui";
 import type DesignerLoader from "@/plugins/designer-runtime/internal/designer/loader/DesignerLoader.ts";
 import EnvUtil from "@/util/EnvUtil.ts";
@@ -38,6 +38,7 @@ export interface ScreenReferenceComponentRef {
 
 const ScreenReferenceComponent = React.forwardRef((props: ScreenReferenceComponentProps,
                                                    ref: ForwardedRef<ScreenReferenceComponentRef>) => {
+    const globalMessage = useGlobalMessage();
     const uiTranslate = useDataVisoolUITranslate();
     const [config, setConfig] = useState<ScreenReferenceComponentProps>({...props});
     const [visible, setVisible] = useState(true);
@@ -99,7 +100,7 @@ const ScreenReferenceComponent = React.forwardRef((props: ScreenReferenceCompone
                 cleanupLoader();
                 console.error(error);
                 setErrorTarget({screenId, componentId});
-                globalMessage?.messageApi?.error(<LocalizedText source={"大屏引用失败"}/>);
+                globalMessage.error(<LocalizedText source={"大屏引用失败"}/>);
             });
         }
         return () => {

@@ -167,13 +167,13 @@ test('Visloom requires plugin versions before activation and keeps them while th
     assert.equal(runtime.getPluginVersion('second'), undefined);
 });
 
-test('the built-in inventory matches the plugin versions read from the startup declarations', () => {
+test('the built-in inventory matches the plugin versions and services read from the startup declarations', () => {
     const {articles: [overview]} = createPluginDocArticles();
     const inventory = readFileSync(new URL('../../datavisool-doc/系统内置插件清单.md', import.meta.url), 'utf8');
-    const declarations = [...overview.markdown.matchAll(/^\| (?:\[)?`([^`]+)`.*? \| `([^`]+)` \|/gm)]
-        .map(([, id, version]) => [id, version]);
-    const documented = [...inventory.matchAll(/^\| [^|]+ \| `([^`]+)` \| `([^`]+)` \|$/gm)]
-        .map(([, id, version]) => [id, version]);
+    const declarations = [...overview.markdown.matchAll(/^\| (?:\[)?`([^`]+)`[^|\r\n]* \| `([^`]+)` \| ([^|\r\n]+) \| ([^|\r\n]+) \|$/gm)]
+        .map(([, id, version, requires, provides]) => [id, version, provides, requires]);
+    const documented = [...inventory.matchAll(/^\| [^|\r\n]+ \| `([^`]+)` \| `([^`]+)` \| ([^|\r\n]+) \| ([^|\r\n]+) \|$/gm)]
+        .map(([, id, version, provides, requires]) => [id, version, provides, requires]);
     assert.ok(declarations.length > 0);
     assert.deepEqual(documented.sort(), declarations.sort());
 });

@@ -12,6 +12,8 @@ import {createDocsPlugin} from '@/plugins/docs/docsPlugin.tsx';
 import {createDynamicScriptPlugin} from '@/plugins/dynamic-script/dynamicScriptPlugin.tsx';
 import {createErrorUiPlugin} from '@/plugins/error-ui/errorUiPlugin.ts';
 import {createFontManagementPlugin} from '@/plugins/font-management/fontManagementPlugin.tsx';
+import {createGlobalMessagePlugin} from '@/plugins/global-message/globalMessagePlugin.tsx';
+import {createGlobalModalPlugin} from '@/plugins/global-modal/globalModalPlugin.tsx';
 import {createHelpPlugin} from '@/plugins/help/helpPlugin.tsx';
 import {createHomeLayoutPlugin} from '@/plugins/home-layout/homeLayoutPlugin.ts';
 import {createI18nPlugin} from '@/plugins/i18n/i18nPlugin.ts';
@@ -57,6 +59,8 @@ export function createAppPlugins(layouts: LayoutPreferences = {}): readonly Plug
         createI18nPlugin(),
         createRouterPlugin({homePath, errorPath: '/error'}),
         createUiPlugin({RootProviders: AppProviders, homePath}),
+        createGlobalMessagePlugin(),
+        createGlobalModalPlugin(),
         createDocsPlugin({workbenchPath: homePath}),
         createSessionPlugin(),
         createLoginPlugin({successPath: homePath}),

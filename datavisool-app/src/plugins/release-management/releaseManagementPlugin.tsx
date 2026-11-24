@@ -12,7 +12,7 @@ export function createReleaseManagementPlugin(): Plugin {
     return {
         id: 'release-management',
         version: '0.1.0',
-        requires: ['i18n', 'session', 'workbenchPages'],
+        requires: ['globalMessage', 'globalModal', 'i18n', 'session', 'workbenchPages'],
         provides: [],
         activate(context) {
             const services = createWorkbenchPageServices(context);

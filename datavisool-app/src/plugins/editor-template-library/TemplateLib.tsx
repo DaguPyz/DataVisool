@@ -4,6 +4,7 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
+import {useGlobalMessage} from '@/shared/feedback/GlobalMessageContext.ts';
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import type {EditorCanvasService} from '@datavisool/sdk/plugin/contracts/editorCanvas';
 import type TemplateLibraryStore from './TemplateLibraryStore.ts';
@@ -14,8 +15,7 @@ import {useCallback, useEffect, useRef, useState} from "react";
 import baseApi from "@/api/engineering/BaseApi.ts";
 import {useEditorScene} from '@/shared/designer/EditorWorkspaceContext.ts';
 import {Input} from "@datavisool/ui";
-import {globalModal} from "@datavisool/ui";
-import {globalMessage} from "@datavisool/ui";
+import type {GlobalModalService} from '@datavisool/sdk/plugin/contracts/globalModal';
 import {LocalizedText} from '@/i18n/LocalizedText.tsx';
 import DesignerPanelHeader from '@/shared/components/panel-header/DesignerPanelHeader';
 
@@ -26,7 +26,8 @@ interface TemplateLibraryLifecycle {
     trackTask<T>(task: Promise<T>): Promise<T>;
 }
 
-const TemplateLib = observer(({canvas, onClose, store, lifecycle}: {canvas: EditorCanvasService; onClose(): void; store: TemplateLibraryStore; lifecycle: TemplateLibraryLifecycle}) => {
+const TemplateLib = observer(({canvas, onClose, store, lifecycle, globalModal}: {canvas: EditorCanvasService; onClose(): void; store: TemplateLibraryStore; lifecycle: TemplateLibraryLifecycle; globalModal: GlobalModalService}) => {
+    const globalMessage = useGlobalMessage();
     const uiTranslate = useDataVisoolUITranslate();
 
     const [data, setData] = useState<{ id: string, name: string, description?: string, coverUrl?: string }[]>([]);
@@ -65,7 +66,7 @@ const TemplateLib = observer(({canvas, onClose, store, lifecycle}: {canvas: Edit
             }
         };
         void lifecycle.trackTask(insert()).catch(() => {
-            if (lifecycle.isActive()) globalMessage.messageApi?.error(<LocalizedText source="模板添加失败"/>);
+            if (lifecycle.isActive()) globalMessage.error(<LocalizedText source="模板添加失败"/>);
         });
     }, [canvas, lifecycle, scene?.version]);
 
@@ -164,7 +165,7 @@ const TemplateLib = observer(({canvas, onClose, store, lifecycle}: {canvas: Edit
     // 删除模板
     const handleDeleteTemplate = (templateId: string, templateName: string) => {
         if (!lifecycle.isAccepting()) return;
-        deleteModalRef.current = globalModal.modalApi?.confirm({
+        deleteModalRef.current = globalModal.confirm({
             title: <LocalizedText source="确认删除"/>,
             content: <LocalizedText source={'确定要删除模板 "{name}" 吗？此操作不可恢复。'} values={{name: templateName}}/>,
             okText: <LocalizedText source="确认"/>,
@@ -179,12 +180,12 @@ const TemplateLib = observer(({canvas, onClose, store, lifecycle}: {canvas: Edit
                         return res;
                     })());
                     if (lifecycle.isActive()) {
-                        if (deleted) globalMessage.messageApi?.success(<LocalizedText source="删除成功"/>);
-                        else globalMessage.messageApi?.error(<LocalizedText source="删除失败"/>);
+                        if (deleted) globalMessage.success(<LocalizedText source="删除成功"/>);
+                        else globalMessage.error(<LocalizedText source="删除失败"/>);
                     }
                     return deleted;
                 } catch {
-                    if (lifecycle.isActive()) globalMessage.messageApi?.error(<LocalizedText source="删除失败"/>);
+                    if (lifecycle.isActive()) globalMessage.error(<LocalizedText source="删除失败"/>);
                     return false;
                 }
             },
@@ -215,9 +216,9 @@ const TemplateLib = observer(({canvas, onClose, store, lifecycle}: {canvas: Edit
             requestVersionRef.current += 1;
             unregisterPauseCleanup();
             stopDraggingRef.current();
-            if (deleteModalRef.current) globalModal.modalApi?.destroy(deleteModalRef.current);
+            if (deleteModalRef.current) globalModal.destroy(deleteModalRef.current);
         };
-    }, [loadTemplateList, store, lifecycle]);
+    }, [loadTemplateList, store, lifecycle, globalModal]);
 
     return (
         <div className={'template-lib'}>

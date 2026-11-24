@@ -4,8 +4,9 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
+import {useGlobalMessage} from '@/shared/feedback/GlobalMessageContext.ts';
 import {LocalizedText} from '@/i18n/LocalizedText.tsx';
-import {FieldChangeData, globalMessage, DatavisoolGUI, type Control} from "@datavisool/ui";
+import {FieldChangeData, DatavisoolGUI, type Control} from "@datavisool/ui";
 import {useRef, useState} from "react";
 import {ICommonApi} from "@datavisool/sdk/types";
 import {ObjectUtil} from "@datavisool/sdk";
@@ -26,6 +27,7 @@ export interface CommonApiConfigProps {
 }
 
 export default function CommonApiConfig(props: CommonApiConfigProps) {
+    const globalMessage = useGlobalMessage();
     const {data, onSave, doTestBefore, doTestAfter} = props;
     const configRef = useRef<ICommonApi>(data ?? {});
     const [count, setCount] = useState(0);
@@ -151,7 +153,7 @@ export default function CommonApiConfig(props: CommonApiConfigProps) {
 
     const doTest = () => {
         if (!configRef.current?.commonApiId) {
-            globalMessage.messageApi?.error(<LocalizedText source={"请先选择一个公共API"}/>);
+            globalMessage.error(<LocalizedText source={"请先选择一个公共API"}/>);
             return;
         }
         AuthFetchUtil.get<ICommonApi>(`/api/commonApi/getCommonApi/${configRef.current?.commonApiId}`).then((response) => {
@@ -174,7 +176,7 @@ export default function CommonApiConfig(props: CommonApiConfigProps) {
                         } else {
                             testResultRef.current = JSON.stringify({msg: '请求错误'}, null, 2);
                             doTestAfter && doTestAfter(null);
-                            globalMessage.messageApi?.warning(<LocalizedText source={"测试未通过"}/>);
+                            globalMessage.warning(<LocalizedText source={"测试未通过"}/>);
                         }
                     }).catch((e) => {
                         console.error('请求测试失败', e)
@@ -188,7 +190,7 @@ export default function CommonApiConfig(props: CommonApiConfigProps) {
 
     const doSave = () => {
         if (!configRef.current?.commonApiId) {
-            globalMessage.messageApi?.error(<LocalizedText source={"请先选择一个公共API"}/>);
+            globalMessage.error(<LocalizedText source={"请先选择一个公共API"}/>);
             return;
         }
         onSave(configRef.current, SafeEvalUtil.run(testResultRef.current))

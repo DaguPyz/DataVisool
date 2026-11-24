@@ -10,8 +10,6 @@ import {Button, Dialog, Dropdown, Empty, Input, Pagination, Progress, Upload as 
 import type {DropdownMenuItem, UploadFile} from "@datavisool/ui";
 import {Copy, Cube, Delete, Edit, More, Refresh, Search, Upload} from "@icon-park/react";
 import {ThreeDModelResourceStore} from "./ThreeDModelResourceStore";
-import {globalMessage} from "@datavisool/ui";
-import {globalModal} from "@datavisool/ui";
 import axios from "axios";
 import AssetUrlUtil from "@/util/AssetUrlUtil.ts";
 import styles from "./ThreeDModelResourceManagement.module.less";
@@ -48,6 +46,7 @@ const getModelType = (item: IThreeDModelResource) => {
 const isZipModel = (item: IThreeDModelResource) => getModelType(item) === "ZIP";
 
 const ThreeDModelResourceManagement = observer(({services}: {services: WorkbenchPageServices}) => {
+    const {globalMessage} = services;
     useWorkbenchLocale(services);
     const tx = services.i18n.translate;
     const [threeDModelResourceStore] = useState(() => new ThreeDModelResourceStore(services));
@@ -97,7 +96,7 @@ const ThreeDModelResourceManagement = observer(({services}: {services: Workbench
 
     const handleRename = (item: IThreeDModelResource) => {
         let newName = getDisplayName(item);
-        globalModal.modalApi?.confirm({
+        services.globalModal.confirm({
             title: <LocalizedText source="重命名模型"/>,
             content: (
                 <LocalizedInput
@@ -111,16 +110,16 @@ const ThreeDModelResourceManagement = observer(({services}: {services: Workbench
             cancelText: <LocalizedText source="取消"/>,
             onOk: async () => {
                 if (!newName.trim() || !item.id) {
-                    globalMessage.messageApi?.error(<LocalizedText source="请输入新的模型名称"/>);
+                    globalMessage.error(<LocalizedText source="请输入新的模型名称"/>);
                     return false;
                 }
                 const result = await services.post<boolean>("/api/model/update", {id: item.id, name: newName.trim()});
                 if (result !== true) {
-                    if (result === false) globalMessage.messageApi?.error(<LocalizedText source="重命名失败"/>);
+                    if (result === false) globalMessage.error(<LocalizedText source="重命名失败"/>);
                     return false;
                 }
                 threeDModelResourceStore.getList();
-                globalMessage.messageApi?.success(<LocalizedText source="重命名成功"/>);
+                globalMessage.success(<LocalizedText source="重命名成功"/>);
             }
         });
     };
@@ -129,14 +128,14 @@ const ThreeDModelResourceManagement = observer(({services}: {services: Workbench
         event.stopPropagation();
         if (!url || !navigator.clipboard) return;
         navigator.clipboard.writeText(resolveModelUrl(url) || url).then(() => {
-            globalMessage.messageApi?.success(<LocalizedText source="链接已复制"/>);
+            globalMessage.success(<LocalizedText source="链接已复制"/>);
         });
     };
 
     const handleSingleDelete = (event: MouseEvent, id?: string) => {
         event.stopPropagation();
         if (!id) return;
-        globalModal.modalApi?.confirm({
+        services.globalModal.confirm({
             title: <LocalizedText source="删除确认"/>,
             content: <LocalizedText source="确定要删除这个模型吗？删除后无法恢复，请谨慎操作。"/>,
             okText: <LocalizedText source="确定"/>,
@@ -147,11 +146,11 @@ const ThreeDModelResourceManagement = observer(({services}: {services: Workbench
 
     const handleBatchDelete = () => {
         if (selectedIds.length === 0) {
-            globalMessage.messageApi?.warning(<LocalizedText source="请选择要删除的模型"/>);
+            globalMessage.warning(<LocalizedText source="请选择要删除的模型"/>);
             return;
         }
 
-        globalModal.modalApi?.confirm({
+        services.globalModal.confirm({
             title: <LocalizedText source="删除确认"/>,
             content: <LocalizedText source="确定要删除选中的模型吗？删除后无法恢复，请谨慎操作。"/>,
             okText: <LocalizedText source="确定"/>,
@@ -181,7 +180,7 @@ const ThreeDModelResourceManagement = observer(({services}: {services: Workbench
                 const maxBytes = 500 * 1024 * 1024;
                 const tooLarge = files.find((file) => file.size > maxBytes);
                 if (tooLarge) {
-                    globalMessage.messageApi?.error(<><LocalizedText source="文件过大："/>{tooLarge.name}。<LocalizedText source="请控制在 500MB 以内"/></>);
+                    globalMessage.error(<><LocalizedText source="文件过大："/>{tooLarge.name}。<LocalizedText source="请控制在 500MB 以内"/></>);
                     resolve(false);
                     return;
                 }
@@ -224,11 +223,11 @@ const ThreeDModelResourceManagement = observer(({services}: {services: Workbench
                         onProgress?.(100);
                         resolve(true);
                     } else {
-                        if (res !== null) globalMessage.messageApi?.error(<LocalizedText source="上传失败"/>);
+                        if (res !== null) globalMessage.error(<LocalizedText source="上传失败"/>);
                         resolve(false);
                     }
                 }).catch((error) => {
-                    globalMessage.messageApi?.error(<LocalizedText source="上传失败"/>);
+                    globalMessage.error(<LocalizedText source="上传失败"/>);
                     console.error(error);
                     resolve(false);
                 });
@@ -258,15 +257,15 @@ const ThreeDModelResourceManagement = observer(({services}: {services: Workbench
                     if (res.code === 200 && Array.isArray(res.data) && res.data.length === files.length) {
                         resolve(true);
                     } else {
-                        globalMessage.messageApi?.error(<LocalizedText source={res.code === 200 ? "上传失败" : (res.msg || "上传失败")}/>);
+                        globalMessage.error(<LocalizedText source={res.code === 200 ? "上传失败" : (res.msg || "上传失败")}/>);
                         resolve(false);
                     }
                 } else {
-                    globalMessage.messageApi?.error(<><LocalizedText source="上传失败:"/> {response.statusText}</>);
+                    globalMessage.error(<><LocalizedText source="上传失败:"/> {response.statusText}</>);
                     resolve(false);
                 }
             }).catch((error) => {
-                globalMessage.messageApi?.error(<LocalizedText source="网络错误，上传失败"/>);
+                globalMessage.error(<LocalizedText source="网络错误，上传失败"/>);
                 console.error(error);
                 resolve(false);
             });
@@ -282,7 +281,7 @@ const ThreeDModelResourceManagement = observer(({services}: {services: Workbench
         const files = fileList.map((file) => file.originFileObj as File).filter(Boolean);
         uploadAction(files, currentItem.id, setUploadProgress).then((res) => {
             if (res) {
-                globalMessage.messageApi?.success(<LocalizedText source="操作成功"/>);
+                globalMessage.success(<LocalizedText source="操作成功"/>);
                 setFileList([]);
                 threeDModelResourceStore.setModalVisible(false);
                 threeDModelResourceStore.getList();
@@ -478,11 +477,11 @@ const ThreeDModelResourceManagement = observer(({services}: {services: Workbench
                     beforeUpload={(file: File) => {
                         const isSupported = /\.(glb|gltf|fbx|obj|zip)$/i.test(file.name);
                         if (!isSupported) {
-                            globalMessage.messageApi?.warning(<LocalizedText source="仅支持 .glb、.gltf、.fbx、.obj 或 .zip 文件"/>);
+                            globalMessage.warning(<LocalizedText source="仅支持 .glb、.gltf、.fbx、.obj 或 .zip 文件"/>);
                             return DatavisoolUpload.LIST_IGNORE;
                         }
                         if (file.size === 0) {
-                            globalMessage.messageApi?.error(<LocalizedText source="模型文件不能为空"/>);
+                            globalMessage.error(<LocalizedText source="模型文件不能为空"/>);
                             return DatavisoolUpload.LIST_IGNORE;
                         }
                         setFileList((prev) => [

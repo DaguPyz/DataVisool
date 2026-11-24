@@ -162,8 +162,9 @@ test('插件专题通过目录和搜索展示生成的能力、路由和规则',
     expect(versions.length).toBeGreaterThan(0);
     for (const {id, version, activeVersion} of versions) {
         expect(activeVersion, id).toBe(version);
-        await expect(article.getByRole('row').filter({has: page.getByRole('cell', {name: id, exact: true})})
-            .getByRole('cell', {name: version, exact: true})).toBeVisible();
+        const idCell = page.getByRole('cell', {name: id, exact: true}).and(page.locator('td:first-child'));
+        const pluginRow = article.getByRole('row').filter({has: idCell});
+        await expect(pluginRow.getByRole('cell').nth(1)).toHaveText(version);
     }
     await article.getByRole('link', {name: 'router', exact: true}).click();
     await expect(page).toHaveURL(topic + '/router');

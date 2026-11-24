@@ -5,7 +5,7 @@
  */
 
 import {createElement, useState} from "react";
-import {globalModal} from "@datavisool/ui";
+import type {GlobalModalService} from '@datavisool/sdk/plugin/contracts/globalModal';
 import {FrontendEffectClientError} from "@/plugins/editor-ai/frontend-effect/FrontendEffectClientError.ts";
 import type {
     ComponentSelectionPayload,
@@ -41,7 +41,7 @@ interface NormalizedSelectionRequest {
 }
 
 /** 确认当前临时草稿；确认结果由任务完成流程写入正式画布。 */
-export function runShowPreviewTool(payload: unknown, session: EditorAiEditingSession, terminal: AiDrivenProgressTerminalStore, signal?: AbortSignal): Promise<PreviewConfirmationResult> {
+export function runShowPreviewTool(payload: unknown, session: EditorAiEditingSession, terminal: AiDrivenProgressTerminalStore, globalModal: GlobalModalService, signal?: AbortSignal): Promise<PreviewConfirmationResult> {
     const request = normalizePreviewConfirmationPayload(payload);
     const activeDraft = session.readDraft();
     if (!activeDraft || activeDraft.draftId !== request.draftId) {
@@ -72,16 +72,17 @@ export function runShowPreviewTool(payload: unknown, session: EditorAiEditingSes
         return inlineCompletion.finally(unbind).then((completion) => resolveInlinePreview(
             completion,
             request,
-            session, signal,
+            session, globalModal, signal,
         ));
     }
 
-    return runPreviewModal(request, session, signal);
+    return runPreviewModal(request, session, globalModal, signal);
 }
 
 function runPreviewModal(
     request: PreviewConfirmationPayload,
     session: EditorAiEditingSession,
+    globalModal: GlobalModalService,
     signal?: AbortSignal,
 ): Promise<PreviewConfirmationResult> {
     const activeDraft = session.readDraft();
@@ -94,12 +95,6 @@ function runPreviewModal(
     let unbind = () => {};
     let unbindAbort = () => {};
     return new Promise<PreviewConfirmationResult>((resolve, reject) => {
-        if (!globalModal.modalApi) {
-            reject(new FrontendEffectClientError("modal_unavailable", "全局弹窗尚未初始化", {
-                fieldPath: "globalModal.modalApi", actualValue: null, expectedValue: "initialized modal API",
-            }));
-            return;
-        }
         let settled = false;
         const finish = (result: PreviewConfirmationResult | FrontendEffectClientError, isError = false) => {
             if (settled)
@@ -110,7 +105,7 @@ function runPreviewModal(
             else
                 resolve(result as PreviewConfirmationResult);
         };
-        const modalId = globalModal.modalApi.confirm({
+        const modalId = globalModal.confirm({
             title: "页面预览确认",
             okText: "确认预览",
             cancelText: "返回调整",
@@ -148,9 +143,9 @@ function runPreviewModal(
         });
         unbind = session.bindDraftPreviewConfirmation(request.draftId, (confirmed) => {
             finish({confirmed, draftId: request.draftId});
-            globalModal.modalApi?.destroy(modalId);
+            globalModal.destroy(modalId);
         });
-        unbindAbort = bindAbort(signal, modalId, () => finish(
+        unbindAbort = bindAbort(globalModal, signal, modalId, () => finish(
             new FrontendEffectClientError("effect_cancelled", "任务已停止等待页面预览确认"),
             true,
         ));
@@ -162,7 +157,7 @@ function runPreviewModal(
 }
 
 /** 从服务端给定的有限候选中选择组件，不接受任意文本组件类型。 */
-export function runRequestComponentSelectionTool(payload: unknown, terminal: AiDrivenProgressTerminalStore, signal?: AbortSignal): Promise<ComponentSelectionToolResult> {
+export function runRequestComponentSelectionTool(payload: unknown, terminal: AiDrivenProgressTerminalStore, globalModal: GlobalModalService, signal?: AbortSignal): Promise<ComponentSelectionToolResult> {
     const request = normalizeComponentSelectionPayload(payload);
     const inlineCompletion = terminal.requestInlineInteraction({
         kind: "componentSelection",
@@ -173,27 +168,23 @@ export function runRequestComponentSelectionTool(payload: unknown, terminal: AiD
         return inlineCompletion.then((completion) => resolveInlineComponentSelection(
             completion,
             request,
+            globalModal,
             signal,
         ));
     }
 
-    return runComponentSelectionModal(request, signal);
+    return runComponentSelectionModal(request, globalModal, signal);
 }
 
 function runComponentSelectionModal(
     request: NormalizedSelectionRequest,
+    globalModal: GlobalModalService,
     signal?: AbortSignal,
 ): Promise<ComponentSelectionToolResult> {
     let selectedComponentTypes = request.initialSelected;
     let unbindAbort = () => {};
 
     return new Promise<ComponentSelectionToolResult>((resolve, reject) => {
-        if (!globalModal.modalApi) {
-            reject(new FrontendEffectClientError("modal_unavailable", "全局弹窗尚未初始化", {
-                fieldPath: "globalModal.modalApi", actualValue: null, expectedValue: "initialized modal API",
-            }));
-            return;
-        }
         let settled = false;
         const finish = (result: ComponentSelectionToolResult | FrontendEffectClientError, isError = false) => {
             if (settled)
@@ -204,7 +195,7 @@ function runComponentSelectionModal(
             else
                 resolve(result as ComponentSelectionToolResult);
         };
-        const modalId = globalModal.modalApi.confirm({
+        const modalId = globalModal.confirm({
             title: "选择页面组件",
             okText: "确认选择",
             cancelText: "取消",
@@ -223,7 +214,7 @@ function runComponentSelectionModal(
             onCancel: () => finish({confirmed: false, selectedComponentTypes: []}),
             afterClose: () => finish({confirmed: false, selectedComponentTypes: []}),
         });
-        unbindAbort = bindAbort(signal, modalId, () => finish(
+        unbindAbort = bindAbort(globalModal, signal, modalId, () => finish(
             new FrontendEffectClientError("effect_cancelled", "任务已停止等待组件选择"),
             true,
         ));
@@ -235,10 +226,11 @@ function resolveInlinePreview(
     completion: IAiDrivenInlineInteractionCompletion,
     request: PreviewConfirmationPayload,
     session: EditorAiEditingSession,
+    globalModal: GlobalModalService,
     signal?: AbortSignal,
 ): PreviewConfirmationResult | Promise<PreviewConfirmationResult> {
     if (completion.action === "unavailable")
-        return runPreviewModal(request, session, signal);
+        return runPreviewModal(request, session, globalModal, signal);
     if (completion.action === "abort")
         throw new FrontendEffectClientError("effect_cancelled", "任务已停止等待页面预览确认");
     const result = completion.data as PreviewConfirmationResult | undefined;
@@ -257,10 +249,11 @@ function resolveInlinePreview(
 function resolveInlineComponentSelection(
     completion: IAiDrivenInlineInteractionCompletion,
     request: NormalizedSelectionRequest,
+    globalModal: GlobalModalService,
     signal?: AbortSignal,
 ): ComponentSelectionToolResult | Promise<ComponentSelectionToolResult> {
     if (completion.action === "unavailable")
-        return runComponentSelectionModal(request, signal);
+        return runComponentSelectionModal(request, globalModal, signal);
     if (completion.action === "abort")
         throw new FrontendEffectClientError("effect_cancelled", "任务已停止等待组件选择");
     return completion.data as ComponentSelectionToolResult
@@ -405,10 +398,10 @@ export function normalizeComponentSelectionPayload(payload: unknown): Normalized
     return {message, candidates, minSelected, maxSelected, initialSelected};
 }
 
-function bindAbort(signal: AbortSignal | undefined, modalId: string, onAbort: () => void): () => void {
+function bindAbort(globalModal: GlobalModalService, signal: AbortSignal | undefined, modalId: string, onAbort: () => void): () => void {
     const abort = () => {
         onAbort();
-        globalModal.modalApi?.destroy(modalId);
+        globalModal.destroy(modalId);
     };
     signal?.addEventListener("abort", abort, {once: true});
     if (signal?.aborted)

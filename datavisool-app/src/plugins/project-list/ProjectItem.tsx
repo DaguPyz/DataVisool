@@ -4,12 +4,12 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
+import {useGlobalMessage} from '@/shared/feedback/GlobalMessageContext.ts';
 import {LocalizedText} from "@/i18n/LocalizedText.tsx";
 import "./ProjectItem.less";
 import {CopyOne, DataServer, Delete, Edit, EditOne, FileText, MapDraw, MoreOne, PreviewOpen, Setting} from "@icon-park/react";
 import {type MouseEvent, useEffect, useRef, useState} from "react";
 import type {RouterService} from "@datavisool/sdk/plugin/contracts/router";
-import {globalMessage} from "@datavisool/ui";
 import {Dropdown, DropdownMenuItem} from "@datavisool/ui";
 import {PROJECT_NAME_MAX_LENGTH} from "@/shared/project/project-name.ts";
 
@@ -28,6 +28,7 @@ export interface ProjectItemProps {
 }
 
 export default function ProjectItem(props: ProjectItemProps) {
+    const globalMessage = useGlobalMessage();
     const {cover, description, id, updatedAt, variant = "analytics", doOperate,
         canOperate, navigate, renameProject, translate: tx} = props;
     const [displayName, setDisplayName] = useState(props.name);
@@ -89,7 +90,7 @@ export default function ProjectItem(props: ProjectItemProps) {
         if (renameValue === null || !canOperate()) return;
         setRenameValue(null);
         if (!renameValue.trim()) {
-            globalMessage.messageApi?.error(<LocalizedText source="请输入项目名称"/>);
+            globalMessage.error(<LocalizedText source="请输入项目名称"/>);
             return;
         }
         if (renameValue === displayName) return;
@@ -100,9 +101,9 @@ export default function ProjectItem(props: ProjectItemProps) {
         setSavingName(false);
         if (saved) {
             setDisplayName(renameValue);
-            globalMessage.messageApi?.success(<LocalizedText source="保存成功"/>);
+            globalMessage.success(<LocalizedText source="保存成功"/>);
         } else {
-            globalMessage.messageApi?.error(<LocalizedText source="保存失败"/>);
+            globalMessage.error(<LocalizedText source="保存失败"/>);
         }
     }
 

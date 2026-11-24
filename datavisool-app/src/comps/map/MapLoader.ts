@@ -5,7 +5,7 @@
  */
 
 import AMapLoader from "@amap/amap-jsapi-loader";
-import {globalMessage} from "@datavisool/ui";
+import type {GlobalMessageService} from '@datavisool/sdk/plugin/contracts/globalMessage';
 import {createElement} from 'react';
 import {LocalizedText} from '@/i18n/LocalizedText.tsx';
 
@@ -15,12 +15,12 @@ class MapLoader {
 
     loadPromise: Promise<Window["AMap"] | null> | null = null;
 
-    public async load(key: string, securityJsCode: string): Promise<Window["AMap"] | null> {
+    public async load(key: string, securityJsCode: string, globalMessage: GlobalMessageService): Promise<Window["AMap"] | null> {
         if (window.AMap) {
             return window.AMap;
         } else {
             if (!securityJsCode || securityJsCode === "")
-                globalMessage.messageApi?.info(liveText('缺少安全密钥'))
+                globalMessage.info(liveText('缺少安全密钥'))
             window._AMapSecurityConfig = {
                 securityJsCode: securityJsCode,
             };
@@ -42,7 +42,7 @@ class MapLoader {
                         window.AMap_securityJsCode = securityJsCode;
                         resolve(AMap);
                     } else {
-                        globalMessage.messageApi?.error(liveText('地图加载失败...'))
+                        globalMessage.error(liveText('地图加载失败...'))
                         this.loadPromise = null;
                         resolve(null);
                     }

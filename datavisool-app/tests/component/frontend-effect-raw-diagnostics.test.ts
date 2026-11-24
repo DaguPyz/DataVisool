@@ -1,4 +1,5 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
+import {createGlobalModalFixture} from './support/globalModalFixture.ts';
 import {describe, expect, test, vi} from "vitest";
 
 vi.hoisted(() => {
@@ -50,7 +51,7 @@ describe("frontend tool raw input diagnostics", () => {
             expectedValue: {type: "array", minItems: 1, maxItems: 30},
         });
 
-        const questionsError = await captureAsync(() => runUserInputTool("补充输入", {questions: []}, {} as any));
+        const questionsError = await captureAsync(() => runUserInputTool("补充输入", {questions: []}, {} as any, createGlobalModalFixture()));
         expect(questionsError).toMatchObject({
             fieldPath: "questions", actualValue: [], actualType: "array", actualCount: 0,
             expectedValue: {type: "array", minItems: 1, maxItems: 3},

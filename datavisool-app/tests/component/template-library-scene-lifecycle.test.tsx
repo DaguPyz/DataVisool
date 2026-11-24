@@ -1,4 +1,5 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
+import {createGlobalModalFixture} from './support/globalModalFixture.ts';
 import React from 'react';
 import {act, cleanup, fireEvent, render, screen, waitFor} from '@testing-library/react';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
@@ -9,7 +10,6 @@ const api = vi.hoisted(() => ({getTemplateList: vi.fn(), getTemplate: vi.fn()}))
 vi.mock('@/api/engineering/BaseApi.ts', () => ({default: api}));
 vi.mock('@datavisool/ui', () => ({
     Input: ({placeholder, value, onChange}: any) => <input placeholder={placeholder} value={value} onChange={event => onChange?.(event.target.value)}/>,
-    globalModal: {modalApi: {destroy: vi.fn()}},
     globalMessage: {messageApi: {error: vi.fn(), success: vi.fn()}},
 }));
 vi.mock('@/shared/components/panel-header/DesignerPanelHeader', () => ({
@@ -18,6 +18,7 @@ vi.mock('@/shared/components/panel-header/DesignerPanelHeader', () => ({
 
 import TemplateLib from '@/plugins/editor-template-library/TemplateLib.tsx';
 
+const globalModal = createGlobalModalFixture();
 const createScene = (version: number) => ({version});
 const workspace = (scene: ReturnType<typeof createScene>) => ({readScene: () => scene}) as any;
 const templateInfo = {layers: {layer1: {id: 'layer1', type: 'BaseText', x: 10, y: 20}}, configs: {layer1: {base: {id: 'layer1'}}}};
@@ -28,7 +29,7 @@ function renderTemplateLibrary(version: number, canvas: any, lifecycle: any, sto
         scene,
         store,
         view: render(<EditorWorkspaceContext.Provider value={workspace(scene)}>
-            <TemplateLib canvas={canvas} store={store} lifecycle={lifecycle} onClose={vi.fn()}/>
+            <TemplateLib globalModal={globalModal} canvas={canvas} store={store} lifecycle={lifecycle} onClose={vi.fn()}/>
         </EditorWorkspaceContext.Provider>),
     };
 }
@@ -69,7 +70,7 @@ describe('template insertion scene lifecycle', () => {
         const nextScene = createScene(2);
         harness.setActiveScene(2);
         view.rerender(<EditorWorkspaceContext.Provider value={workspace(nextScene)}>
-            <TemplateLib canvas={harness.canvas} store={store} lifecycle={harness.lifecycle} onClose={vi.fn()}/>
+            <TemplateLib globalModal={globalModal} canvas={harness.canvas} store={store} lifecycle={harness.lifecycle} onClose={vi.fn()}/>
         </EditorWorkspaceContext.Provider>);
         await act(async () => { resolveTemplate({templateJson: JSON.stringify(templateInfo)}); });
 

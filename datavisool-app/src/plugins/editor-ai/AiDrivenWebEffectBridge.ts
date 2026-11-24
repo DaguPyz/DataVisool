@@ -25,6 +25,7 @@ import type {IAiDrivenTaskEvent} from './types/AiDrivenTaskSubmitTypes.ts';
 import {FrontendEffectClientError, serializeFrontendEffectError} from '@/plugins/editor-ai/frontend-effect/FrontendEffectClientError.ts';
 import {createCanvasOperationJournal} from '@/plugins/editor-ai/frontend-effect/CanvasOperationJournal.ts';
 import type {EditorAiEditingSession, EditorCanvasService} from '@datavisool/sdk/plugin/contracts/editorCanvas';
+import type {GlobalModalService} from '@datavisool/sdk/plugin/contracts/globalModal';
 import type {DesignerCatalog} from '@datavisool/sdk/plugin/contracts/designerCatalog';
 import type {DesignerWorkspaceIdentity} from '@datavisool/sdk/plugin/contracts/designerRuntime';
 import type {AiDrivenProgressTerminalStore} from './AiDrivenProgressTerminalStore.ts';
@@ -35,6 +36,7 @@ interface AiDrivenWebEffectBridgeDependencies {
     readonly canvas: EditorCanvasService;
     readonly catalog: DesignerCatalog;
     readonly terminal: AiDrivenProgressTerminalStore;
+    readonly globalModal: GlobalModalService;
 }
 
 interface TaskWorkspaceScope {
@@ -55,7 +57,7 @@ interface TurnResources {
 
 /** Per-activation Web effect bridge. Queues, sessions and abort controllers die with the plugin. */
 export function createAiDrivenWebEffectBridge(dependencies: AiDrivenWebEffectBridgeDependencies) {
-    const {canvas, catalog, terminal} = dependencies;
+    const {canvas, catalog, terminal, globalModal} = dependencies;
     const activeEffectIds = new Set<string>();
     const effectQueues = new Map<string, {exclusive: Promise<void>; reads: Set<Promise<void>>; pending: number}>();
     const endedRuns = new Set<string>();
@@ -194,8 +196,8 @@ export function createAiDrivenWebEffectBridge(dependencies: AiDrivenWebEffectBri
         delete_canvas_components: (payload, session) => runDeleteCanvasComponentsTool(payload, session, journal),
         render_draft: (payload, session, signal) => executeCreateOrRender(payload, session, signal, 'render_draft'),
         discard_canvas_draft: (payload, session) => runRenderDraftTool({...asRecord(payload), action: 'clear'}, session, journal),
-        confirm_canvas_patch: (payload, _session, signal) => runConfirmCanvasPatchTool(payload, signal),
-        request_component_selection: (payload, _session, signal) => runRequestComponentSelectionTool(payload, terminal, signal),
+        confirm_canvas_patch: (payload, _session, signal) => runConfirmCanvasPatchTool(payload, globalModal, signal),
+        request_component_selection: (payload, _session, signal) => runRequestComponentSelectionTool(payload, terminal, globalModal, signal),
     };
 
     const executeCreateOrRender = async (raw: unknown, session: EditorAiEditingSession, signal: AbortSignal, operationType: string) => {
@@ -212,7 +214,7 @@ export function createAiDrivenWebEffectBridge(dependencies: AiDrivenWebEffectBri
                     fieldPath: 'expectedDraftRevision', actualValue: revision, expectedValue: request.expectedDraftRevision,
                 });
             try {
-                const preview = await runShowPreviewTool({draftId, message: text(request.message) || '请检查完整页面预览。确认后将统一写入正式画布。'}, session, terminal, signal);
+                const preview = await runShowPreviewTool({draftId, message: text(request.message) || '请检查完整页面预览。确认后将统一写入正式画布。'}, session, terminal, globalModal, signal);
                 if (!preview.confirmed) {
                     if (!signal.aborted) session.clearDraft(ownerKey);
                     return {status: 'draft-rejected', confirmed: false, draftId, layerCount: 0};
@@ -245,7 +247,7 @@ export function createAiDrivenWebEffectBridge(dependencies: AiDrivenWebEffectBri
             const preview = await runShowPreviewTool({
                 draftId,
                 message: text(request.message) || '请检查画布上的临时页面预览。确认后将写入正式画布。',
-            }, session, terminal, signal);
+            }, session, terminal, globalModal, signal);
             if (!preview.confirmed) {
                 if (!signal.aborted) session.clearDraft(ownerKey);
                 return {status: 'draft-rejected', confirmed: false, draftId, layerCount: 0};
@@ -348,7 +350,7 @@ export function createAiDrivenWebEffectBridge(dependencies: AiDrivenWebEffectBri
         activeEffectControllers.set(event.eventId, {controller, projectId: event.projectId, threadId: event.threadId,
             turnId: event.turnId, runId: event.runId});
         try {
-            const result = await runUserInputTool('用户补充输入', event.payload, terminal, controller.signal);
+            const result = await runUserInputTool('用户补充输入', event.payload, terminal, globalModal, controller.signal);
             if (controller.signal.aborted || !accepting) return;
             await steerAiDrivenTask({
                 threadId: event.threadId, expectedTurnId: event.turnId, runId: event.runId,

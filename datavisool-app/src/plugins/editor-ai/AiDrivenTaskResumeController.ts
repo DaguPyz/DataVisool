@@ -1,5 +1,5 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
-import {globalMessage} from "@datavisool/ui";
+import type {GlobalMessageService} from '@datavisool/sdk/plugin/contracts/globalMessage';
 import {resumeAiDrivenTask} from "@/plugins/editor-ai/api/AiDrivenTaskApi.ts";
 import {tx} from "@/i18n/miniI18n.ts";
 import type {AiDrivenProgressTerminalStore} from "./AiDrivenProgressTerminalStore.ts";
@@ -40,16 +40,17 @@ export const resumeInterruptedTask = async (
     budgetExtension: IAiDrivenBudgetExtension | undefined,
     canvas: EditorCanvasService,
     terminal: AiDrivenProgressTerminalStore,
+    globalMessage: GlobalMessageService,
 ) => {
     if (host.running) {
-        globalMessage.messageApi?.warning(tx("请先等待当前任务结束"));
+        globalMessage.warning(tx("请先等待当前任务结束"));
         return;
     }
     if (!projectId || turn.projectId !== projectId || turn.recoverable === false
         || (turn.status !== "interrupted" && turn.status !== "budgetExhausted"))
         return;
     if (turn.status === "budgetExhausted" && !budgetExtension) {
-        globalMessage.messageApi?.warning(tx("请先明确增加至少一项预算后继续"));
+        globalMessage.warning(tx("请先明确增加至少一项预算后继续"));
         return;
     }
 
@@ -100,7 +101,7 @@ export const resumeInterruptedTask = async (
             return;
         clearPendingTaskScope(projectId);
         if (!result) {
-            globalMessage.messageApi?.error(tx("任务恢复失败"));
+            globalMessage.error(tx("任务恢复失败"));
             host.finishRunningTask(turn.requestId);
             return;
         }
@@ -132,7 +133,7 @@ export const resumeInterruptedTask = async (
                 ? tx("预算已用尽，可增加预算后继续")
                 : message);
         } else {
-            globalMessage.messageApi?.error(message);
+            globalMessage.error(message);
             terminal.finishRun("failed", message);
         }
         host.finishRunningTask(turn.requestId);

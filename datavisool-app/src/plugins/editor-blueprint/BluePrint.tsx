@@ -5,6 +5,7 @@
  */
 
 import {lazy} from "react";
+import type {GlobalModalService} from '@datavisool/sdk/plugin/contracts/globalModal';
 import {useEditorBlueprintSession} from './session/EditorBlueprintSessionContext.tsx';
 import BPWorkspaceShell from './workspace/BPWorkspaceShell';
 import useBPPanelResize from './workspace/useBPPanelResize';
@@ -15,7 +16,7 @@ const BPLeft = lazy(() => import("./left/BPLeft"));
 const BPRight = lazy(() => import("./right/BPRight"));
 const BPCanvas = lazy(() => import("./BPCanvas"));
 
-export default function BluePrint({onClose}: {onClose(): void}) {
+export default function BluePrint({onClose, globalModal}: {onClose(): void; globalModal: GlobalModalService}) {
     const startRightResize = useBPPanelResize();
     useEditorBlueprintSession();
 
@@ -24,6 +25,6 @@ export default function BluePrint({onClose}: {onClose(): void}) {
                           header={<BPHeader onClose={onClose}/>}
                           left={<BPLeft/>}
                           right={<BPRight onResizeStart={startRightResize}/>}
-                          footer={<BPFooter/>}/>
+                          footer={<BPFooter globalModal={globalModal}/>}/>
     )
 }

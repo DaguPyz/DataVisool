@@ -4,6 +4,7 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
+import {useGlobalMessage} from '@/shared/feedback/GlobalMessageContext.ts';
 import {LocalizedText} from '@/i18n/LocalizedText.tsx';
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import React, {ForwardedRef, useEffect, useImperativeHandle, useRef, useState} from 'react';
@@ -13,7 +14,6 @@ import AMapScaleObserver from "./AMapScaleObserver.ts";
 import mapLoader from "./MapLoader.ts";
 import {ComponentInfoType} from "@datavisool/sdk/types";
 import {IFilterConfigType} from "@datavisool/sdk/types";
-import {globalMessage} from "@datavisool/ui";
 import {SafeEvalUtil} from "@/util/SafeEvalUtil.ts";
 
 export interface AMapComponentStyle {
@@ -35,6 +35,7 @@ export interface AMapComponentRef {
 }
 
 const AMapComponent = React.forwardRef((props: AMapComponentProps, ref: ForwardedRef<AMapComponentRef>) => {
+    const globalMessage = useGlobalMessage();
     const uiTranslate = useDataVisoolUITranslate();
     const [config, setConfig] = useState<AMapComponentProps>({...props});
     const mapContainerRef = useRef<HTMLDivElement>(null);
@@ -54,14 +55,14 @@ const AMapComponent = React.forwardRef((props: AMapComponentProps, ref: Forwarde
 
     useEffect(() => {
         const {key, securityJsCode} = config.style!;
-        mapLoader.load(key!, securityJsCode!).then((AMap) => {
+        mapLoader.load(key!, securityJsCode!, globalMessage).then((AMap) => {
             if (!AMap) return;
             const code = config.style?.customCode;
             const fun = SafeEvalUtil.run(code);
             if (typeof fun === 'function') {
                 mapRef.current = fun(mapContainerRef.current!, AMap, eventHandlerMap);
             } else {
-                globalMessage.messageApi?.error(<LocalizedText source={"自定义代码错误,请检查"}/>);
+                globalMessage.error(<LocalizedText source={"自定义代码错误,请检查"}/>);
             }
         })
     }, [config]);

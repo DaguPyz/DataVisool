@@ -4,9 +4,10 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
+import {useGlobalMessage} from '@/shared/feedback/GlobalMessageContext.ts';
 import {LocalizedText} from '@/i18n/LocalizedText.tsx';
 import {useRef, useState} from "react";
-import {Control, FieldChangeData, globalMessage, DatavisoolGUI} from "@datavisool/ui";
+import {Control, FieldChangeData, DatavisoolGUI} from "@datavisool/ui";
 import {ObjectUtil} from "@datavisool/sdk";
 import {IMQTTConfig} from "@datavisool/sdk/types";
 import mqtt, {IClientOptions, MqttClient} from "mqtt";
@@ -26,6 +27,7 @@ export interface MQTTConfigProps {
 }
 
 export function MQTTConfig(props: MQTTConfigProps) {
+    const globalMessage = useGlobalMessage();
     const {data, doTestBefore, onSave, doTestAfter} = props;
     const dataRef = useRef<IMQTTConfig>({...data});
     const testResRef = useRef<string>("")
@@ -226,11 +228,11 @@ export function MQTTConfig(props: MQTTConfigProps) {
 
     const validate = () => {
         if (!dataRef.current?.host) {
-            globalMessage.messageApi?.error(<LocalizedText source={"MQTT服务器地址不能为空"}/>);
+            globalMessage.error(<LocalizedText source={"MQTT服务器地址不能为空"}/>);
             return false;
         }
         if (!dataRef.current?.topics) {
-            globalMessage.messageApi?.error(<LocalizedText source={"主题不能为空"}/>);
+            globalMessage.error(<LocalizedText source={"主题不能为空"}/>);
             return false;
         }
         return true;
@@ -246,19 +248,19 @@ export function MQTTConfig(props: MQTTConfigProps) {
             testConfig = doTestBefore(dataRef.current);
         const {host, path = '/mqtt', port, topics, qos = 0, filter, ...rest} = testConfig;
         if (!host || !port || !topics) {
-            globalMessage.messageApi?.error(<LocalizedText source={"请填写完整的MQTT链接地址、端口和主题"}/>);
+            globalMessage.error(<LocalizedText source={"请填写完整的MQTT链接地址、端口和主题"}/>);
             return;
         }
         mqttClientRef.current?.end();
-        globalMessage.messageApi?.open({key: "connectMqttServer", type: 'loading', content: <LocalizedText source="正在连接服务器..."/>})
+        globalMessage.open({key: "connectMqttServer", type: 'loading', content: <LocalizedText source="正在连接服务器..."/>})
         mqttClientRef.current = mqtt.connect(`${host}:${port}${path}`, ObjectUtil.removeEmptyKeys(rest) as IClientOptions);
         if (mqttClientRef.current) {
             mqttClientRef.current.subscribe(parseMqttTopics(topics), {qos}, (err) => {
-                globalMessage.messageApi?.destroy("connectMqttServer");
+                globalMessage.destroy("connectMqttServer");
                 if (err) {
-                    globalMessage.messageApi?.error(<LocalizedText source="无法订阅该服务器：{error}" values={{error: err.message}}/>);
+                    globalMessage.error(<LocalizedText source="无法订阅该服务器：{error}" values={{error: err.message}}/>);
                 } else {
-                    globalMessage.messageApi?.success(<LocalizedText source="{topics} - 订阅成功" values={{topics}}/>);
+                    globalMessage.success(<LocalizedText source="{topics} - 订阅成功" values={{topics}}/>);
                     mqttClientRef.current!.on('message', async (topic, message) => {
                         let data: any = {
                             topic,

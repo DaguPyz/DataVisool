@@ -1,6 +1,6 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 import {createElement} from "react";
-import {globalModal} from "@datavisool/ui";
+import type {GlobalModalService} from '@datavisool/sdk/plugin/contracts/globalModal';
 import {FrontendEffectClientError} from "@/plugins/editor-ai/frontend-effect/FrontendEffectClientError.ts";
 
 interface PatchSummary {
@@ -9,16 +9,9 @@ interface PatchSummary {
 }
 
 /** R2/R3 画布修改的逐次确认。确认结果只会触发 Rust 签发一次性票据。 */
-export function runConfirmCanvasPatchTool(payload: unknown, signal?: AbortSignal): Promise<{confirmed: boolean}> {
+export function runConfirmCanvasPatchTool(payload: unknown, globalModal: GlobalModalService, signal?: AbortSignal): Promise<{confirmed: boolean}> {
     const {risk, patches} = normalize(payload);
     return new Promise((resolve, reject) => {
-        const modalApi = globalModal.modalApi;
-        if (!modalApi) {
-            reject(new FrontendEffectClientError("modal_unavailable", "全局弹窗尚未初始化", {
-                fieldPath: "globalModal.modalApi", actualValue: null, expectedValue: "initialized modal API",
-            }));
-            return;
-        }
         let settled = false;
         const finish = (value: {confirmed: boolean} | FrontendEffectClientError, failed = false) => {
             if (settled)
@@ -27,7 +20,7 @@ export function runConfirmCanvasPatchTool(payload: unknown, signal?: AbortSignal
             failed ? reject(value) : resolve(value as {confirmed: boolean});
         };
         const detail = patches.map((patch) => `${patch.componentId}：${patch.fields.join("、")}`).join("；");
-        const modalId = modalApi.confirm({
+        const modalId = globalModal.confirm({
             title: risk === "r3" ? "确认高风险画布修改" : "确认画布修改",
             content: createElement("div", {style: {lineHeight: "22px"}}, `将修改 ${patches.length} 个组件：${detail}`),
             okText: "确认修改",
@@ -42,7 +35,7 @@ export function runConfirmCanvasPatchTool(payload: unknown, signal?: AbortSignal
         });
         const abort = () => {
             finish(new FrontendEffectClientError("effect_cancelled", "任务已停止等待修改确认"), true);
-            modalApi.destroy(modalId);
+            globalModal.destroy(modalId);
         };
         signal?.addEventListener("abort", abort, {once: true});
         if (signal?.aborted)

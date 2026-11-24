@@ -75,6 +75,14 @@
       "types": "./dist/plugin/contracts/layout.d.ts",
       "import": "./dist/plugin/contracts/layout.js"
     },
+    "./plugin/contracts/globalMessage": {
+      "types": "./dist/plugin/contracts/globalMessage.d.ts",
+      "import": "./dist/plugin/contracts/globalMessage.js"
+    },
+    "./plugin/contracts/globalModal": {
+      "types": "./dist/plugin/contracts/globalModal.d.ts",
+      "import": "./dist/plugin/contracts/globalModal.js"
+    },
     "./plugin/contracts/i18n": {
       "types": "./dist/plugin/contracts/i18n.d.ts",
       "import": "./dist/plugin/contracts/i18n.js"
