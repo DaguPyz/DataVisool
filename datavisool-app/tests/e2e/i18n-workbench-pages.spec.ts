@@ -8,7 +8,6 @@ const pages = [
     ['/home/server', '项目列表', 'Projects'],
     ['/home/setting', '当前登录账号信息', 'Current account information'],
     ['/home/more', '帮助信息', 'Help'],
-    ['/home/resource', '资源管理', 'Resource Management'],
     ['/home/database', '数据源管理', 'Data Source Management'],
     ['/home/api', 'API管理', 'API Management'],
     ['/home/font', '字体管理', 'Font Management'],
