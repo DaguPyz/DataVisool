@@ -1,0 +1,178 @@
+/*
+ * Copyright © 2023-2026 xiaopujun
+ * All rights reserved.
+ * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
+ */
+
+.aboutWrap {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.aboutTopCard {
+  position: relative;
+  min-height: 104px;
+  overflow: hidden;
+  border: 1px solid var(--home-border-default, rgba(255, 255, 255, 0.08));
+  border-radius: 12px;
+  background: var(--home-bg-surface-1, #111a2e);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.24);
+}
+
+.aboutTopCard::before {
+  display: none;
+}
+
+.aboutVersionBanner {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  opacity: 0.08;
+  pointer-events: none;
+  user-select: none;
+}
+
+.aboutTopRow {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  min-height: 104px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px 24px;
+  box-sizing: border-box;
+}
+
+.aboutTopVersion {
+  color: var(--home-text-primary, #f3f7ff);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 22px;
+}
+
+.aboutListCard {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--home-border-default, rgba(255, 255, 255, 0.08));
+  border-radius: 12px;
+  background: var(--home-bg-surface-1, #111a2e);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.24);
+}
+
+.aboutRow {
+  position: relative;
+  display: flex;
+  width: 100%;
+  min-height: 72px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 20px 10px 16px;
+  border: 0;
+  border-bottom: 1px solid var(--home-border-subtle, rgba(255, 255, 255, 0.06));
+  border-radius: 0;
+  background: transparent;
+  color: var(--home-text-primary, #f3f7ff);
+  cursor: pointer;
+  text-align: left;
+  box-sizing: border-box;
+  transition: background-color 140ms ease-out, color 140ms ease-out;
+}
+
+.aboutRow:last-child {
+  border-bottom: 0;
+}
+
+.aboutRow:hover {
+  background: var(--home-bg-hover, #1a2740);
+}
+
+.aboutRow:focus-visible {
+  z-index: 1;
+  outline: 0;
+  box-shadow: 0 0 0 2px var(--home-border-focus, rgba(59, 130, 246, 0.45));
+}
+
+.aboutRowMain {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 12px;
+}
+
+.aboutRowIconWrap {
+  display: inline-flex;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  background: rgba(59, 130, 246, 0.14);
+  color: var(--home-primary, #3b82f6);
+  line-height: 0;
+}
+
+.aboutRowIconWrap :global(.i-icon),
+.aboutRowIconWrap :global(.i-icon svg) {
+  display: block;
+  width: 20px;
+  height: 20px;
+}
+
+.aboutRowText {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.aboutRowLabel {
+  overflow: hidden;
+  color: var(--home-text-primary, #f3f7ff);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.aboutRowDesc {
+  overflow: hidden;
+  color: var(--home-text-tertiary, #7c8aa5);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 18px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.aboutRowIcon {
+  display: inline-flex;
+  width: 20px;
+  height: 20px;
+  flex: 0 0 20px;
+  align-items: center;
+  justify-content: center;
+  color: var(--home-text-tertiary, #7c8aa5);
+  line-height: 0;
+}
+
+.aboutRowIcon :global(.i-icon),
+.aboutRowIcon :global(.i-icon svg) {
+  display: block;
+  width: 16px;
+  height: 16px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aboutRow {
+    transition: none;
+  }
+}

@@ -107,6 +107,10 @@
       "types": "./dist/plugin/contracts/session.d.ts",
       "import": "./dist/plugin/contracts/session.js"
     },
+    "./plugin/contracts/settings": {
+      "types": "./dist/plugin/contracts/settings.d.ts",
+      "import": "./dist/plugin/contracts/settings.js"
+    },
     "./plugin/contracts/ui": {
       "types": "./dist/plugin/contracts/ui.d.ts",
       "import": "./dist/plugin/contracts/ui.js"

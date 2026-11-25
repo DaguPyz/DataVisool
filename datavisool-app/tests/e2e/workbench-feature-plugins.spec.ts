@@ -1,6 +1,9 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
-import {expect, test} from '@playwright/test';
+import {generateKeyPairSync} from 'node:crypto';
+import {expect, test, type Route} from '@playwright/test';
+import type {Plugin} from '@datavisool/sdk/plugin';
+import type {} from '@datavisool/sdk/plugin/contracts/settings';
 
 const listPages = [
     ['/home/database', '数据源管理', '/api/commonDatabase/pageList'],
@@ -65,6 +68,111 @@ test('设置页校验空显示名称并支持取消编辑', async ({page}) => {
     await expect(page.getByRole('alert').filter({hasText: '请输入显示名称'})).toBeVisible();
     await page.getByRole('button', {name: '取消', exact: true}).click();
     await expect(input).toHaveCount(0);
+});
+
+test('设置分区可独立停用，移除当前项后显示剩余的第一项', async ({page}) => {
+    await page.goto('/home/setting');
+    const nav = page.locator('[class*="navCard"]');
+    const body = page.locator('[class*="contentCard"]');
+    const items = nav.getByRole('menuitem');
+    await expect(items).toHaveText(['账号', '通用', '品牌', '关于']);
+    await nav.getByRole('menuitem', {name: '品牌'}).click();
+    await expect(body.getByText('品牌设置', {exact: true})).toBeVisible();
+
+    const stop = (id: string) => page.evaluate(async id => {
+        const entry = '/src/bootstrap/startApplication.ts';
+        const {startApplication} = await import(/* @vite-ignore */ entry);
+        await (await startApplication()).stopPlugin(id);
+    }, id);
+    await stop('settings-account');
+    await expect(items).toHaveText(['通用', '品牌', '关于']);
+    await expect(body.getByText('品牌设置', {exact: true})).toBeVisible();
+    await page.getByRole('button', {name: '账号菜单'}).click();
+    await expect(page.getByText('退出登录', {exact: true})).toBeVisible();
+    await expect(page.getByText('账号设置', {exact: true})).toHaveCount(0);
+    await stop('settings-brand');
+    await expect(body.getByText('界面语言', {exact: true})).toBeVisible();
+    await stop('settings-general');
+    await expect(body.getByRole('button', {name: /报告问题/})).toBeVisible();
+    await stop('settings-about');
+    await expect(items).toHaveCount(0);
+    await expect(body.getByText('暂无配置项', {exact: true})).toBeVisible();
+    await expect(page).toHaveURL('/home/setting');
+});
+
+test('设置页按插件声明的顺序展示分区，支持只启用部分内置插件', async ({page}) => {
+    await page.route('**/src/index.tsx', route => route.abort());
+    await page.goto('/home/setting');
+    await page.evaluate(async () => {
+        const pluginsPath = '/src/bootstrap/appPlugins.ts';
+        const runtimePath = '/src/bootstrap/createAppRuntime.ts';
+        const {createAppPlugins} = await import(/* @vite-ignore */ pluginsPath);
+        const {createAppRuntime, mountAppRuntime} = await import(/* @vite-ignore */ runtimePath);
+        const extra: Plugin = {
+            id: 'fixture-settings', version: '1.0.0', requires: ['settings'], provides: [],
+            activate(context) {
+                const withdraw = context.settings.registerSection({
+                    id: 'fixture', order: 50, title: '测试分区', View: () => '扩展插件内容',
+                });
+                context.onStop({withdraw});
+            },
+        };
+        const plugins = createAppPlugins().filter(({id}: Plugin) => !id.startsWith('settings-') || id === 'settings-about');
+        const runtime = await createAppRuntime([extra, ...plugins]);
+        await mountAppRuntime(runtime, document.getElementById('root')!);
+    });
+    const nav = page.locator('[class*="navCard"]');
+    await expect(nav.getByRole('menuitem')).toHaveText(['关于', '测试分区']);
+    await expect(page.getByRole('button', {name: /报告问题/})).toBeVisible();
+    await nav.getByRole('menuitem', {name: '测试分区'}).click();
+    await expect(page.getByText('扩展插件内容', {exact: true})).toBeVisible();
+});
+
+test('账号设置保存中切换分区，返回时仍能收到保存结果', async ({page}) => {
+    const {publicKey} = generateKeyPairSync('rsa', {modulusLength: 2048});
+    await page.route('**/api/security/getEncryptKey', route => route.fulfill({
+        json: {code: 200, msg: '', data: {key: publicKey.export({format: 'pem', type: 'spki'})}},
+    }));
+    let receive!: (route: Route) => void;
+    const update = new Promise<Route>(resolve => { receive = resolve; });
+    await page.route('**/api/user/update', receive);
+    await page.goto('/home/setting');
+    await page.getByRole('button', {name: '编辑显示名称'}).click();
+    await page.getByPlaceholder('请输入显示名称').fill('新的显示名');
+    await page.getByRole('button', {name: '保存', exact: true}).click();
+    const pending = await update;
+    const nav = page.locator('[class*="navCard"]');
+    await nav.getByRole('menuitem', {name: '关于'}).click();
+    await nav.getByRole('menuitem', {name: '账号'}).click();
+    await expect(page.getByRole('button', {name: '编辑显示名称'})).toBeVisible();
+    await pending.fulfill({json: {code: 200, msg: '', data: true}});
+    await expect(page.locator('[class*="accountFieldValue"]').filter({hasText: '新的显示名'})).toHaveText('新的显示名');
+    await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('DATAVISOOL_USER_INFO')!).name)).toBe('新的显示名');
+});
+
+test('停用品牌设置会等待上传并通知工作台刷新图片', async ({page}) => {
+    const image = Buffer.from('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', 'base64');
+    await page.route('**/static/logo/**', route => route.fulfill({body: image, contentType: 'image/gif'}));
+    let receive!: (route: Route) => void;
+    const upload = new Promise<Route>(resolve => { receive = resolve; });
+    await page.route('**/api/config/updateMainLogo', receive);
+    await page.goto('/home/setting');
+    const brand = page.locator('[class*="navCard"]').getByRole('menuitem', {name: '品牌'});
+    await brand.click();
+    const chooser = page.waitForEvent('filechooser');
+    await page.getByRole('button', {name: /品牌主图/}).click();
+    await (await chooser).setFiles({name: 'brand.gif', mimeType: 'image/gif', buffer: image});
+    const pending = await upload;
+    const stopping = page.evaluate(async () => {
+        const entry = '/src/bootstrap/startApplication.ts';
+        const {startApplication} = await import(/* @vite-ignore */ entry);
+        await (await startApplication()).stopPlugin('settings-brand');
+    });
+    await expect(brand).toBeVisible();
+    await pending.fulfill({json: {code: 200, msg: '', data: true}});
+    await stopping;
+    await expect(brand).toHaveCount(0);
+    await expect(page.locator('.sidebar-brand-main')).toHaveAttribute('src', /\?\d+$/);
 });
 
 test('项目脚本和全局脚本的查询范围相互独立', async ({page}) => {

@@ -1,11 +1,10 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
 import {Setting as SettingsIcon} from '@icon-park/react';
-import {lazy} from 'react';
+import {lazy, useSyncExternalStore} from 'react';
 import type {Plugin} from '@datavisool/sdk/plugin';
-import {brandLogoChangedKey, type BrandLogo} from '@datavisool/sdk/plugin/contracts/brand';
 import {RoleType} from '@datavisool/sdk/plugin/contracts/session';
-import {createSessionRequestOptions} from '@/api/sessionRequestOptions.ts';
+import type {SettingsSection} from '@datavisool/sdk/plugin/contracts/settings';
 import {createI18nBinding} from '@/i18n/i18nBinding.ts';
 import {registerWorkbenchPage, workbenchIconProps} from '@/shared/workbench/registerWorkbenchPage.ts';
 
@@ -15,46 +14,63 @@ export function createSettingsPlugin(): Plugin {
     return {
         id: 'settings',
         version: '0.1.0',
-        requires: ['globalMessage', 'i18n', 'session', 'workbenchPages', 'workbenchSidebar'],
-        provides: [],
+        requires: ['i18n', 'workbenchPages'],
+        provides: ['settings'],
         activate(context) {
             const i18n = createI18nBinding(context);
-            const requestOptions = createSessionRequestOptions(context);
-            const session = context.session;
-            const pendingWrites = new Set<Promise<unknown>>();
-            let acceptingOperations = true;
-            const canOperate = () => acceptingOperations;
-            const trackWrite = async <T,>(request: Promise<T>): Promise<T> => {
-                pendingWrites.add(request);
-                try {
-                    return await request;
-                } finally {
-                    pendingWrites.delete(request);
-                }
-            };
-            const onBrandLogoChanged = (logo: BrandLogo) => {
-                if (canOperate()) {
-                    void context.emit(brandLogoChangedKey, logo).catch(error => console.error('Brand update notification failed.', error));
-                }
-            };
-            context.onStop({
-                pause() { acceptingOperations = false; },
-                async prepare() { await Promise.allSettled(pendingWrites); },
-                cancel() { acceptingOperations = true; },
-            });
-            context.onDispose(() => { acceptingOperations = false; });
+            const sections = new Map<string, SettingsSection>();
+            let snapshot: readonly SettingsSection[] = [];
+            const listeners = new Set<() => void>();
+            let accepting = true;
 
-            const pageKey = 'setting';
+            function publish() {
+                // Keep the current view mounted until shutdown commits or is cancelled.
+                if (!accepting) return;
+                snapshot = [...sections.values()].sort((a, b) => a.order - b.order || a.id.localeCompare(b.id));
+                for (const listener of listeners) listener();
+            }
+            const subscribe = (listener: () => void) => {
+                listeners.add(listener);
+                return () => { listeners.delete(listener); };
+            };
+            const getSections = () => snapshot;
+            function SettingsPage() {
+                const registered = useSyncExternalStore(subscribe, getSections);
+                return <Setting {...i18n} sections={registered}/>;
+            }
+
+            context.onStop({
+                pause() { accepting = false; },
+                cancel() { accepting = true; publish(); },
+            });
+            context.onDispose(() => {
+                accepting = false;
+                listeners.clear();
+                sections.clear();
+                snapshot = [];
+            });
+            context.provide('settings', {
+                registerSection(section) {
+                    if (!accepting) throw new Error('The settings plugin is stopping.');
+                    if (!section.id.trim() || sections.has(section.id)) {
+                        throw new Error(`Invalid or duplicate settings section ID '${section.id}'.`);
+                    }
+                    const entry = {...section};
+                    sections.set(entry.id, entry);
+                    publish();
+                    return () => {
+                        if (sections.get(entry.id) !== entry) return;
+                        sections.delete(entry.id);
+                        publish();
+                    };
+                },
+            });
             registerWorkbenchPage(context, {
-                key: pageKey,
+                key: 'setting',
                 aliases: ['userInfo'],
-                render: () => <Setting {...i18n} session={session} requestOptions={requestOptions} trackWrite={trackWrite}
-                                        canOperate={canOperate} onBrandLogoChanged={onBrandLogoChanged}/>,
+                render: () => <SettingsPage/>,
                 menu: {label: '设置', order: 90, icon: <SettingsIcon {...workbenchIconProps}/>, roles: [RoleType.SYSTEM_ADMIN]},
             });
-            const account = context.workbenchSidebar.registerAccountEntries([{pageKey, label: '账号设置'}]);
-            context.onStop(account);
-            context.onDispose(account.dispose);
         },
     };
 }

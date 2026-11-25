@@ -1,0 +1,56 @@
+/* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
+
+import {Picture} from '@icon-park/react';
+import {observable, runInAction} from 'mobx';
+import {lazy} from 'react';
+import type {Plugin} from '@datavisool/sdk/plugin';
+import {brandLogoChangedKey, type BrandLogo} from '@datavisool/sdk/plugin/contracts/brand';
+import type {} from '@datavisool/sdk/plugin/contracts/settings';
+import {LocalizedText} from '@/i18n/LocalizedText.tsx';
+import {createWorkbenchRequests} from '@/shared/workbench/pageServices.ts';
+import AuthFetchUtil from '@/util/AuthFetchUtil.ts';
+
+const BrandSettings = lazy(() => import('./BrandSettings.tsx'));
+const logos = {
+    main: {url: '/static/logo/main-logo.png', uploadUrl: '/api/config/updateMainLogo'},
+    icon: {url: '/static/logo/logo.png', uploadUrl: '/api/config/updateLogo'},
+};
+
+export function createSettingsBrandPlugin(): Plugin {
+    return {
+        id: 'settings-brand',
+        version: '0.1.0',
+        requires: ['globalMessage', 'session', 'settings'],
+        provides: [],
+        activate(context) {
+            const {globalMessage} = context;
+            const requests = createWorkbenchRequests(context);
+            const images = observable({main: logos.main.url, icon: logos.icon.url});
+
+            function upload(logo: BrandLogo, file: File) {
+                if (!requests.canOperate()) return Promise.resolve();
+                const form = new FormData();
+                form.append('file', file);
+                const options = requests.requestOptions({headers: {'Content-Type': 'multipart/form-data'}});
+                const update = AuthFetchUtil.post<boolean>(logos[logo].uploadUrl, form, options).then(async saved => {
+                    if (saved === true) {
+                        runInAction(() => { images[logo] = logos[logo].url + '?' + Date.now(); });
+                        await context.emit(brandLogoChangedKey, logo).catch(error => console.error('Brand update notification failed.', error));
+                        void globalMessage.success(<LocalizedText source="已保存"/>);
+                    } else if (saved !== null) {
+                        void globalMessage.error(<LocalizedText source="保存失败"/>);
+                    }
+                }).catch(() => {
+                    void globalMessage.error(<LocalizedText source="保存失败"/>);
+                });
+                return requests.trackWrite(update);
+            }
+
+            const withdraw = context.settings.registerSection({
+                id: 'brand', order: 30, title: '品牌', subtitle: '设置系统主界面与登录页展示的品牌图片。', icon: <Picture size={20}/>,
+                View: () => <BrandSettings images={images} upload={upload}/>,
+            });
+            context.onStop({withdraw});
+        },
+    };
+}

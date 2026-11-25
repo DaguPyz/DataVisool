@@ -1,0 +1,143 @@
+/*
+ * Copyright © 2023-2026 xiaopujun
+ * All rights reserved.
+ * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
+ */
+
+@import "../../shared/workbench/SettingsSectionSurface.less";
+
+.brandBlock {
+  padding: 24px;
+  border: 1px solid var(--setting-border, rgba(255, 255, 255, 0.08));
+  border-radius: 12px;
+  background: var(--setting-surface, #111a2e);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.24);
+}
+
+.brandHeader {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.brandHeader .generalIcon {
+  width: 48px;
+  height: 48px;
+  background: rgba(59, 130, 246, 0.14);
+  border-color: rgba(59, 130, 246, 0.26);
+  box-shadow: none;
+  color: var(--setting-primary, #3b82f6);
+}
+
+.brandHeader .generalIcon :global(.i-icon),
+.brandHeader .generalIcon :global(.i-icon svg) {
+  width: 24px;
+  height: 24px;
+}
+
+.brandGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.brandUploadCard {
+  display: flex;
+  min-width: 0;
+  min-height: 208px;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 16px;
+  border: 1px solid var(--setting-border, rgba(255, 255, 255, 0.08));
+  border-radius: 10px;
+  background: var(--setting-surface-raised, #162238);
+  color: var(--setting-text, #f3f7ff);
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 140ms ease-out, background-color 140ms ease-out;
+}
+
+.brandUploadCard:hover {
+  border-color: var(--setting-border-strong, rgba(255, 255, 255, 0.12));
+  background: var(--setting-hover, #1a2740);
+}
+
+.brandUploadTitle {
+  color: var(--setting-text, #f3f7ff);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 22px;
+}
+
+.brandUploadDesc {
+  margin-top: 2px;
+  color: var(--setting-text-tertiary, #7c8aa5);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.brandImageBox {
+  display: flex;
+  width: 100%;
+  min-height: 92px;
+  align-items: center;
+  justify-content: center;
+  margin: 14px 0 12px;
+  overflow: hidden;
+  border: 1px solid var(--setting-border-subtle, rgba(255, 255, 255, 0.06));
+  border-radius: 8px;
+  background: rgba(10, 16, 32, 0.72);
+}
+
+.brandImageBox img {
+  display: block;
+  max-width: ~"min(100%, 320px)";
+  max-height: 64px;
+  object-fit: contain;
+}
+
+.logoCard .brandImageBox img {
+  width: 64px;
+  height: 64px;
+}
+
+.brandUploadAction {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--setting-primary, #3b82f6);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 20px;
+}
+
+.brandUploadCard:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.28);
+}
+
+@media (max-width: 767px) {
+  .brandGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .brandBlock {
+    padding: 20px;
+  }
+
+  .brandHeader {
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .brandUploadCard {
+    min-height: 192px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .brandUploadCard {
+    transition: none;
+  }
+}

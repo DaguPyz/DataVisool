@@ -1,0 +1,349 @@
+/*
+ * Copyright © 2023-2026 xiaopujun
+ * All rights reserved.
+ * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
+ */
+
+.accountWrap {
+  display: flex;
+  flex-direction: column;
+}
+
+.accountCard {
+  overflow: hidden;
+  border: 1px solid var(--home-border-default, rgba(255, 255, 255, 0.08));
+  border-radius: 16px;
+  background: var(--home-bg-surface-1, #111a2e);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.24);
+}
+
+.accountTop {
+  display: flex;
+  min-height: 104px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px 24px;
+  border-bottom: 1px solid var(--home-border-subtle, rgba(255, 255, 255, 0.06));
+  background: var(--home-bg-surface-2, #162238) !important;
+  box-sizing: border-box;
+}
+
+.accountLeft {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 16px;
+}
+
+.accountAvatar {
+  position: relative;
+  flex: 0 0 auto;
+  overflow: visible;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: var(--home-bg-active, #1d3155);
+  box-shadow: none;
+}
+
+.accountAvatar :global(img) {
+  border-radius: 50%;
+}
+
+.accountMeta {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.accountNameRow {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 10px;
+}
+
+.accountName {
+  max-width: 360px;
+  overflow: hidden;
+  color: var(--home-text-primary, #f3f7ff);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 22px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.accountIdTag {
+  margin: 0;
+  padding: 0 10px;
+  border: 1px solid rgba(59, 130, 246, 0.28);
+  border-radius: 999px;
+  background: rgba(59, 130, 246, 0.14);
+  color: #a9c8ff;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 22px;
+}
+
+.accountStatusDot {
+  width: 8px;
+  height: 8px;
+  flex: 0 0 8px;
+  border-radius: 999px;
+  background: var(--home-success, #22c55e);
+  box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.14);
+}
+
+.accountStatusText,
+.accountSub {
+  color: var(--home-text-secondary, #aab7d1);
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.accountSub {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 400;
+}
+
+.accountSections {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 20px 24px 24px;
+}
+
+.accountSection {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.accountSectionTitle {
+  color: var(--setting-text-secondary, #aab7d1);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 22px;
+}
+
+.accountFieldGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.accountFieldCard {
+  min-width: 0;
+  min-height: 100px;
+  padding: 14px 16px;
+  border: 1px solid var(--setting-border, rgba(255, 255, 255, 0.08));
+  border-radius: 12px;
+  background: var(--setting-surface-raised, #162238);
+  box-sizing: border-box;
+  transition: border-color 140ms ease-out, background-color 140ms ease-out;
+}
+
+.accountFieldCard[data-editing="true"] {
+  border-color: var(--setting-focus, rgba(59, 130, 246, 0.45));
+  background: var(--setting-surface, #111a2e);
+}
+
+.accountFieldCardWide {
+  grid-column: ~"1 / -1";
+}
+
+.accountFieldHeader {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
+}
+
+.accountFieldIcon {
+  display: inline-flex;
+  width: 16px;
+  height: 16px;
+  flex: 0 0 16px;
+  align-items: center;
+  justify-content: center;
+  color: var(--setting-text-tertiary, #7c8aa5);
+  line-height: 0;
+}
+
+.accountFieldIcon :global(.i-icon),
+.accountFieldIcon :global(.i-icon svg) {
+  display: block;
+  width: 16px;
+  height: 16px;
+}
+
+.accountFieldLabel {
+  overflow: hidden;
+  color: var(--setting-text-secondary, #aab7d1);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 20px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.accountFieldEditButton {
+  display: inline-flex;
+  width: 28px;
+  height: 28px;
+  flex: 0 0 28px;
+  align-items: center;
+  justify-content: center;
+  margin-left: auto;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--setting-text-tertiary, #7c8aa5);
+  cursor: pointer;
+  transition: border-color 140ms ease-out, background-color 140ms ease-out, color 140ms ease-out;
+}
+
+.accountFieldEditButton:hover {
+  border-color: var(--setting-border-strong, rgba(255, 255, 255, 0.12));
+  background: var(--setting-hover, #1a2740);
+  color: var(--setting-text, #f3f7ff);
+}
+
+.accountFieldEditButton:focus-visible,
+.accountSaveButton:focus-visible,
+.accountCancelButton:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.28);
+}
+
+.accountFieldValue {
+  min-height: 22px;
+  margin-top: 8px;
+  overflow-wrap: anywhere;
+  color: var(--setting-text, #f3f7ff);
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 22px;
+}
+
+.accountFieldPlaceholder {
+  color: var(--setting-text-tertiary, #7c8aa5);
+}
+
+.accountFieldEditor {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.accountFieldInput {
+  width: 100%;
+  height: 40px;
+}
+
+.accountFieldInput :global(.datavisool-input-shell) {
+  min-height: 40px !important;
+  padding: 0 12px;
+  border: 1px solid var(--setting-border, rgba(255, 255, 255, 0.08));
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.03);
+  box-shadow: none;
+}
+
+.accountFieldInput :global(.datavisool-input-shell:focus-within) {
+  border-color: var(--setting-focus, rgba(59, 130, 246, 0.45));
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.14);
+}
+
+.accountFieldInput :global(.datavisool-input-native) {
+  color: var(--setting-text, #f3f7ff);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.accountFieldInput :global(.datavisool-input-native::placeholder) {
+  color: var(--setting-text-tertiary, #7c8aa5);
+}
+
+.accountFieldActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.accountSaveButton,
+.accountCancelButton {
+  min-width: 76px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 20px;
+}
+
+.accountSaveButton {
+  border-color: transparent;
+  background: linear-gradient(135deg, #4c8dff 0%, #3b82f6 100%);
+  box-shadow: 0 4px 12px rgba(59, 130, 246, 0.18);
+  color: #fff;
+}
+
+.accountSaveButton:hover {
+  border-color: transparent;
+  background: #4a90ff;
+  color: #fff;
+}
+
+.accountCancelButton {
+  border: 1px solid var(--setting-border, rgba(255, 255, 255, 0.08));
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--setting-text-secondary, #aab7d1);
+}
+
+.accountCancelButton:hover {
+  border-color: var(--setting-border-strong, rgba(255, 255, 255, 0.12));
+  background: var(--setting-hover, #1a2740);
+  color: var(--setting-text, #f3f7ff);
+}
+
+@media (max-width: 980px) {
+  .accountName {
+    max-width: 240px;
+  }
+}
+
+@media (max-width: 767px) {
+  .accountTop {
+    padding: 16px;
+  }
+
+  .accountSections {
+    gap: 16px;
+    padding: 16px;
+  }
+
+  .accountFieldGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .accountFieldCardWide {
+    grid-column: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .accountFieldCard,
+  .accountFieldEditButton,
+  .accountSaveButton,
+  .accountCancelButton {
+    transition: none;
+  }
+}

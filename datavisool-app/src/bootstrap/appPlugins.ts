@@ -33,6 +33,10 @@ import {createRemoteComponentPlugin} from '@/plugins/remote-component/remoteComp
 import {createRouterPlugin} from '@/plugins/router/routerPlugin.tsx';
 import {createSessionPlugin} from '@/plugins/session/sessionPlugin.ts';
 import {createSettingsPlugin} from '@/plugins/settings/settingsPlugin.tsx';
+import {createSettingsAccountPlugin} from '@/plugins/settings-account/settingsAccountPlugin.tsx';
+import {createSettingsGeneralPlugin} from '@/plugins/settings-general/settingsGeneralPlugin.tsx';
+import {createSettingsBrandPlugin} from '@/plugins/settings-brand/settingsBrandPlugin.tsx';
+import {createSettingsAboutPlugin} from '@/plugins/settings-about/settingsAboutPlugin.tsx';
 import {createUiPlugin} from '@/plugins/ui/uiPlugin.tsx';
 import {createUserManagementPlugin} from '@/plugins/user-management/userManagementPlugin.tsx';
 import {createVideoResourcePlugin} from '@/plugins/video-resource/videoResourcePlugin.tsx';
@@ -91,6 +95,10 @@ export function createAppPlugins(layouts: LayoutPreferences = {}): readonly Plug
         createConsolePlugin(),
         createProjectListPlugin(),
         createSettingsPlugin(),
+        createSettingsAccountPlugin(),
+        createSettingsGeneralPlugin(),
+        createSettingsBrandPlugin(),
+        createSettingsAboutPlugin(),
         createHelpPlugin(),
         createDynamicScriptPlugin(),
         createProjectSettingPlugin(),

@@ -28,28 +28,29 @@ export function createWorkbenchAccountPlugin({loginPath}: WorkbenchAccountOption
             const accountGroups = new Set<readonly WorkbenchAccountEntry[]>();
             const listeners = new Set<() => void>();
             const requests = new AbortController();
-            let sessionRevision = 0;
+            let revision = 0;
             let accepting = true;
             let region: RegionRegistration | undefined;
 
             const canOperate = () => accepting;
-            const getSessionRevision = () => sessionRevision;
+            const getRevision = () => revision;
+            const notify = () => {
+                revision++;
+                for (const listener of listeners) listener();
+            };
             const subscribe = (listener: () => void) => {
                 listeners.add(listener);
                 return () => { listeners.delete(listener); };
             };
 
             function AccountRegion({compact}: WorkbenchRegionProps['account']) {
-                useSyncExternalStore(subscribe, getSessionRevision);
+                useSyncExternalStore(subscribe, getRevision);
                 return <Account compact={compact} accountEntries={[...accountGroups].flat()} router={router}
                                 pathForPage={workbenchPages.pathFor} session={session} loginPath={loginPath}
                                 signal={requests.signal} canOperate={canOperate}/>;
             }
 
-            context.onDispose(context.on(sessionChangedKey, () => {
-                sessionRevision++;
-                for (const listener of listeners) listener();
-            }));
+            context.onDispose(context.on(sessionChangedKey, notify));
             context.onDispose(context.on(layoutResolvedKey, ({sceneId}) => {
                 if (sceneId !== 'workbench') return;
                 region = layout.resolveLayout('workbench').registerRegion('account', {id: 'workbench-account', View: AccountRegion});
@@ -71,20 +72,11 @@ export function createWorkbenchAccountPlugin({loginPath}: WorkbenchAccountOption
                 registerAccountEntries(entries) {
                     if (!accepting || router.getLocation()) throw new Error('Register account entries before mounting the UI.');
                     const group = [...entries];
-                    if (group.length) accountGroups.add(group);
-                    return {
-                        prepare(scope) {
-                            if (scope === 'plugin' && router.getLocation() && accountGroups.has(group)) {
-                                throw new Error('Registered account entries stop with the mounted application.');
-                            }
-                        },
-                        dispose() {
-                            if (router.getLocation() && accountGroups.has(group)) {
-                                throw new Error('Unmount the workbench before removing registered account entries.');
-                            }
-                            accountGroups.delete(group);
-                        },
+                    accountGroups.add(group);
+                    const dispose = () => {
+                        if (accountGroups.delete(group)) notify();
                     };
+                    return {withdraw: dispose, dispose};
                 },
             });
         },
