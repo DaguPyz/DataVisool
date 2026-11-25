@@ -9,6 +9,7 @@ import {createAiModelManagementPlugin} from "@/plugins/ai-model-management/aiMod
 import {createHomeLayoutPlugin} from "@/plugins/home-layout/homeLayoutPlugin.ts";
 import {createLayoutDispatcherPlugin} from "@/plugins/layout-dispatcher/layoutDispatcherPlugin.ts";
 import {createNavigationPlugin} from "@/plugins/navigation/navigationPlugin.tsx";
+import {createNotFoundPlugin} from "@/plugins/not-found/notFoundPlugin.tsx";
 import {createSettingsPlugin} from "@/plugins/settings/settingsPlugin.tsx";
 import {createUserManagementPlugin} from "@/plugins/user-management/userManagementPlugin.tsx";
 import {createWorkbenchAccountPlugin} from "@/plugins/workbench-account/workbenchAccountPlugin.tsx";
@@ -63,6 +64,7 @@ async function renderMenus(role: RoleType) {
         fallback: {layoutId: 'workbench.classic', pluginId: 'home-layout'},
     }}});
     await runtime.start([services, createI18nPlugin(), dispatcher, createHomeLayoutPlugin(),
+        createNotFoundPlugin({homePath: '/home/aiModel'}),
         createWorkbenchRoutePlugin({homePage: 'aiModel', loginPath: '/login'}),
         createNavigationPlugin(), createWorkbenchAccountPlugin({loginPath: '/login'}),
         createAiModelManagementPlugin(), createUserManagementPlugin(), createSettingsPlugin()]);

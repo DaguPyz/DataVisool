@@ -91,6 +91,10 @@
       "types": "./dist/plugin/contracts/navigation.d.ts",
       "import": "./dist/plugin/contracts/navigation.js"
     },
+    "./plugin/contracts/notFoundPage": {
+      "types": "./dist/plugin/contracts/notFoundPage.d.ts",
+      "import": "./dist/plugin/contracts/notFoundPage.js"
+    },
     "./plugin/contracts/projectCreation": {
       "types": "./dist/plugin/contracts/projectCreation.d.ts",
       "import": "./dist/plugin/contracts/projectCreation.js"

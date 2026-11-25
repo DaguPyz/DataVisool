@@ -181,6 +181,8 @@ test('未登记的工作台页面键和多余的详情参数显示 404', async (
         await expect(page.getByText('找不到页面', {exact: true})).toBeVisible();
         await expect(page).toHaveURL(path);
     }
+    await page.getByRole('button', {name: '返回首页'}).click();
+    await expect(page).toHaveURL('/home/console');
 });
 
 test('退出失败保留会话，重试成功后返回登录入口', async ({page}) => {

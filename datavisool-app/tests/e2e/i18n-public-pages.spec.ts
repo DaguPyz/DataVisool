@@ -37,8 +37,36 @@ const resultRoutes = [
     ['/error', '页面暂时无法正常显示', 'This page cannot be displayed right now'],
     ['/noAuth', '没有权限访问此页面，请联系管理员申请权限。', 'You do not have permission to access this page. Contact an administrator to request access.'],
     ['/notFound', '找不到页面', 'Page not found'],
-    ['/i18n-missing-page', '找不到页面', 'Page not found'],
+    ['/test', '找不到页面', 'Page not found'],
 ] as const;
+
+for (const [pluginId, path, routeId, code] of [
+    ['access-denied', '/noAuth', 'legacy:no-auth', '403'],
+    ['not-found', '/notFound', 'legacy:not-found', '404'],
+    ['not-found', '/unknown-result-page', 'legacy:fallback', '404'],
+] as const) {
+    test(`${pluginId} 单独注册 ${path} 并支持返回首页`, async ({page}) => {
+        await page.route('**/src/index.tsx', route => route.abort());
+        await page.goto(path);
+        const matches = await page.evaluate(async pluginId => {
+            const {createAppPlugins} = await import(/* @vite-ignore */ '/src/bootstrap/appPlugins.ts');
+            const {createAppRuntime} = await import(/* @vite-ignore */ '/src/bootstrap/createAppRuntime.ts');
+            const enabled = new Set(['router', 'error-ui', 'i18n', 'ui', pluginId]);
+            const runtime = await createAppRuntime(createAppPlugins().filter(({id}: {id: string}) => enabled.has(id)));
+            const router = runtime.get('router');
+            router.registerRoutes([{id: 'fixture:home', path: '/home/console', render: () => '测试首页'}]);
+            runtime.get('ui').mount(document.getElementById('root')!);
+            return router.getLocation().matchedRouteIds;
+        }, pluginId);
+
+        expect(matches).toContain(routeId);
+        await expect(page.locator('.datavisool-result-code')).toHaveText(code);
+        await expect(page).toHaveURL(path);
+        await page.getByRole('button', {name: '返回首页'}).click();
+        await expect(page).toHaveURL('/home/console');
+        await expect(page.getByText('测试首页', {exact: true})).toBeVisible();
+    });
+}
 
 for (const [path, chinese, english] of resultRoutes) {
     test(`${path} 在当前路由原地切换语言`, async ({page}) => {

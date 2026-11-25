@@ -1,14 +1,14 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
-import {lazy, useEffect} from 'react';
+import {useEffect} from 'react';
 import {layoutResolvedKey} from '@datavisool/sdk/plugin/contracts/layout';
+import type {} from '@datavisool/sdk/plugin/contracts/notFoundPage';
 import {homeRouteId, type RouterService} from '@datavisool/sdk/plugin/contracts/router';
 import type {WorkbenchRouteViewProps, RegionRegistration} from '@datavisool/sdk/plugin/contracts/workbenchLayout';
 import type {WorkbenchPageDefinition, WorkbenchPagesService} from '@datavisool/sdk/plugin/contracts/workbenchPages';
 import type {Plugin} from '@datavisool/sdk/plugin';
 
 const pageRouteId = 'app:home-page';
-const NotFound = lazy(() => import('@/pages/result/NotFound.tsx'));
 
 interface WorkbenchRouteOptions {
     readonly homePage: string;
@@ -36,10 +36,10 @@ export function createWorkbenchRoutePlugin({homePage, loginPath}: WorkbenchRoute
     return {
         id: 'workbench-route',
         version: '0.1.0',
-        requires: ['layout', 'router'],
+        requires: ['layout', 'notFoundPage', 'router'],
         provides: ['workbenchPages'],
         activate(context) {
-            const {layout, router} = context;
+            const {layout, notFoundPage, router} = context;
             const pages = new Map<string, WorkbenchPageDefinition>();
             const aliases = new Map<string, WorkbenchPageDefinition>();
             let active = true;
@@ -103,7 +103,7 @@ export function createWorkbenchRoutePlugin({homePage, loginPath}: WorkbenchRoute
                     path: '/home/:page/:id?',
                     render: ({params: {page: key, id}, location}) => {
                         const page = findPage(key, id);
-                        if (!page) return <NotFound/>;
+                        if (!page) return notFoundPage.render();
                         if (page.key.toLowerCase() !== key?.toLowerCase()) {
                             const to = pagePath(page.key, id) + location.search + location.hash;
                             return <PageRedirect to={to} navigate={router.navigate}/>;

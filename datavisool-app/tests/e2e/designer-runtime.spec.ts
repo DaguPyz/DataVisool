@@ -117,6 +117,35 @@ test.beforeEach(async ({page}) => {
     });
 });
 
+for (const view of [
+    {plugin: 'project-preview', omit: 'release-access', path: '/preview?id=fixture', routeId: 'legacy:preview',
+        request: '**/api/project/getProjectData/fixture', canvas: '.datavisool-project-view', width: '840px'},
+    {plugin: 'release-access', omit: 'project-preview', path: `/release/${Buffer.from('published').toString('base64')}`, routeId: 'legacy:release',
+        request: '**/api/release/getReleaseData', canvas: '.datavisool-project-release', width: '960px'},
+]) {
+    test(`${view.plugin} 可单独注册并打开原地址`, async ({page}) => {
+        await page.route('**/src/index.tsx', route => route.abort());
+        await page.goto(view.path);
+        if (view.plugin === 'release-access') await page.evaluate(() => localStorage.removeItem('DATAVISOOL_USER_INFO'));
+
+        const requested = page.waitForRequest(view.request);
+        const matches = await page.evaluate(async omit => {
+            const {createAppPlugins} = await import(/* @vite-ignore */ '/src/bootstrap/appPlugins.ts');
+            const {createAppRuntime, mountAppRuntime} = await import(/* @vite-ignore */ '/src/bootstrap/createAppRuntime.ts');
+            const plugins = createAppPlugins().filter(({id}: {id: string}) => id !== omit);
+            const runtime = await createAppRuntime(plugins);
+            await mountAppRuntime(runtime, document.getElementById('root')!);
+            return runtime.get('router').getLocation().matchedRouteIds;
+        }, view.omit);
+
+        expect(matches).toContain(view.routeId);
+        const request = await requested;
+        if (view.plugin === 'project-preview') expect(request.headers().authorization).toBe('Bearer fixture-token');
+        else expect(request.postDataJSON()).toEqual({id: 'published', password: null});
+        await expect(page.locator(view.canvas)).toHaveCSS('width', view.width, {timeout: projectViewTimeout});
+    });
+}
+
 test('主编辑器、预览和发布沿用各自的数据来源及运行模式', async ({page}) => {
     await page.goto('/designer?id=fixture');
     await expect(page.locator('#designer-ds-content')).toBeVisible({timeout: projectViewTimeout});

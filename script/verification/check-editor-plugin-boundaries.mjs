@@ -11,6 +11,8 @@ const require = createRequire(path.join(root, 'datavisool-app/package.json'));
 const ts = require('typescript');
 const entries = new Map([
     ['designer-runtime', 'designerRuntimePlugin.ts'],
+    ['project-preview', 'projectPreviewPlugin.tsx'],
+    ['release-access', 'releaseAccessPlugin.tsx'],
     ['editor-shell', 'editorShellPlugin.tsx'],
     ['editor-canvas', 'editorCanvasPlugin.tsx'],
     ['editor-project', 'editorProjectPlugin.ts'],
@@ -178,12 +180,9 @@ for (const filename of walk(sourceRoot).filter(filename => /\.[cm]?[jt]sx?$/.tes
     }
 }
 
-// Preview and release page entrypoints stay in this directory for the explicitly deferred migration batch.
 const legacy = path.join(sourceRoot, 'designer');
 if (fs.existsSync(legacy)) {
     for (const filename of walk(legacy)) {
-        const remaining = path.relative(legacy, filename).split(path.sep).join('/');
-        if (/^(view|release)\//.test(remaining)) continue;
         failures.push(`Editor implementation still outside its plugin: ${relative(filename)}`);
     }
 }
@@ -193,5 +192,5 @@ if (failures.length) {
     failures.forEach(failure => console.error(`- ${failure}`));
     process.exitCode = 1;
 } else {
-    console.log('All 14 editor plugin entries, production selection, service declarations, source imports and legacy directory ownership verified.');
+    console.log(`Verified ${entries.size} editor, runtime and project view plugin entries, production selection, service declarations, source imports and legacy directory ownership.`);
 }

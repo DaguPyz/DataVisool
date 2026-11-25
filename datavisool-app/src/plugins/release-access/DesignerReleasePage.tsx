@@ -7,7 +7,7 @@
 import type {DesignerSessionFactory} from '@datavisool/sdk/plugin/contracts/designerRuntime';
 import type {GlobalModalService} from '@datavisool/sdk/plugin/contracts/globalModal';
 import {useParams} from "react-router-dom";
-import DesignerRelease from "../../designer/release/DesignerRelease.tsx";
+import DesignerRelease from "./DesignerRelease.tsx";
 import {Base64Util} from "@datavisool/sdk";
 
 export default function DesignerReleasePage({createSession, globalModal}: {

@@ -5,6 +5,8 @@ import {localeChangedKey, type I18nService, type LocaleCode} from '@datavisool/s
 import dayjs from 'dayjs';
 import 'dayjs/locale/zh-cn.js';
 import {AVAILABLE_LOCALES, isLocaleCode, LOCALE_STORAGE_KEY, readInitialLocale} from '../../i18n/localePreference.ts';
+import {createI18nBinding} from '@/i18n/i18nBinding.ts';
+import {bindLegacyI18n} from '@/i18n/miniI18n.ts';
 import {translateText} from './translate.ts';
 
 interface LegacyI18nApi {
@@ -100,6 +102,7 @@ export function createI18nPlugin(): Plugin {
                 browser.lcI18n = legacyApi;
             }
             context.provide('i18n', service);
+            context.onDispose(bindLegacyI18n(createI18nBinding(context)));
         },
     };
 }

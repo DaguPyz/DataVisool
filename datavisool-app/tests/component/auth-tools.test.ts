@@ -2,7 +2,7 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import {RoleType} from '@datavisool/sdk/plugin/contracts/session';
 import {createSessionPlugin} from '@/plugins/session/sessionPlugin.ts';
-import AuthTools, {bindLegacySession} from '@/util/AuthTools.ts';
+import AuthTools from '@/util/AuthTools.ts';
 import {Visloom} from '@/visloom/index.ts';
 
 const USER_INFO_KEY = 'DATAVISOOL_USER_INFO';
@@ -19,18 +19,7 @@ describe('Web authentication tools', () => {
             removeItem: (key: string) => values.delete(key),
         });
         runtime = new Visloom();
-        await runtime.start([
-            createSessionPlugin(),
-            {
-                id: 'legacy-auth-consumer',
-                version: '0.1.0',
-                requires: ['session'],
-                provides: [],
-                activate(context) {
-                    context.onDispose(bindLegacySession(() => context.session));
-                },
-            },
-        ]);
+        await runtime.start([createSessionPlugin()]);
     });
 
     afterEach(async () => {

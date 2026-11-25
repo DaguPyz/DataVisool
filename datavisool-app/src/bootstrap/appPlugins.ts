@@ -1,5 +1,6 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
+import {createAccessDeniedPlugin} from '@/plugins/access-denied/accessDeniedPlugin.tsx';
 import {createAiModelManagementPlugin} from '@/plugins/ai-model-management/aiModelManagementPlugin.tsx';
 import {createApiManagementPlugin} from '@/plugins/api-management/apiManagementPlugin.tsx';
 import {createConsolePlugin} from '@/plugins/console/consolePlugin.tsx';
@@ -18,13 +19,15 @@ import {createHelpPlugin} from '@/plugins/help/helpPlugin.tsx';
 import {createHomeLayoutPlugin} from '@/plugins/home-layout/homeLayoutPlugin.ts';
 import {createI18nPlugin} from '@/plugins/i18n/i18nPlugin.ts';
 import {createLayoutDispatcherPlugin} from '@/plugins/layout-dispatcher/layoutDispatcherPlugin.ts';
-import {createLegacyRoutesPlugin} from '@/plugins/legacy-routes/legacyRoutesPlugin.ts';
 import {createLoginPlugin} from '@/plugins/login/loginPlugin.tsx';
 import {createModelResourcePlugin} from '@/plugins/model-resource/modelResourcePlugin.tsx';
 import {createNavigationPlugin} from '@/plugins/navigation/navigationPlugin.tsx';
+import {createNotFoundPlugin} from '@/plugins/not-found/notFoundPlugin.tsx';
 import {createProjectCreationPlugin} from '@/plugins/project-creation/projectCreationPlugin.tsx';
 import {createProjectListPlugin} from '@/plugins/project-list/projectListPlugin.tsx';
+import {createProjectPreviewPlugin} from '@/plugins/project-preview/projectPreviewPlugin.tsx';
 import {createProjectSettingPlugin} from '@/plugins/project-setting/projectSettingPlugin.tsx';
+import {createReleaseAccessPlugin} from '@/plugins/release-access/releaseAccessPlugin.tsx';
 import {createReleaseManagementPlugin} from '@/plugins/release-management/releaseManagementPlugin.tsx';
 import {createRemoteComponentPlugin} from '@/plugins/remote-component/remoteComponentPlugin.tsx';
 import {createRouterPlugin} from '@/plugins/router/routerPlugin.tsx';
@@ -61,6 +64,8 @@ export function createAppPlugins(layouts: LayoutPreferences = {}): readonly Plug
         createErrorUiPlugin(),
         createI18nPlugin(),
         createRouterPlugin({homePath, errorPath: '/error'}),
+        createAccessDeniedPlugin({homePath}),
+        createNotFoundPlugin({homePath}),
         createUiPlugin({RootProviders: AppProviders, homePath}),
         createGlobalMessagePlugin(),
         createGlobalModalPlugin(),
@@ -99,6 +104,8 @@ export function createAppPlugins(layouts: LayoutPreferences = {}): readonly Plug
         createAiModelManagementPlugin(),
         createUserManagementPlugin(),
         createDesignerRuntimePlugin(),
+        createProjectPreviewPlugin(),
+        createReleaseAccessPlugin(),
         createEditorProjectPlugin(),
         createEditorShellPlugin(),
         createEditorCanvasPlugin(),
@@ -112,6 +119,5 @@ export function createAppPlugins(layouts: LayoutPreferences = {}): readonly Plug
         createEditorInspectorPlugin(),
         createEditorShortcutsPlugin(),
         createEditorAiPlugin(),
-        createLegacyRoutesPlugin(),
     ];
 }

@@ -2,6 +2,7 @@
 
 import {sessionChangedKey, type IUserInfo} from '@datavisool/sdk/plugin/contracts/session';
 import FetchUtil from '@/util/FetchUtil.ts';
+import {bindLegacySession} from '@/util/AuthTools.ts';
 import type {Plugin} from '@datavisool/sdk/plugin';
 
 const USER_INFO_KEY = 'DATAVISOOL_USER_INFO';
@@ -49,6 +50,7 @@ export function createSessionPlugin(): Plugin {
                     return true;
                 },
             });
+            context.onDispose(bindLegacySession(() => context.session));
         },
     };
 }

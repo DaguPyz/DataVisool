@@ -3,8 +3,6 @@ import {act, waitFor} from '@testing-library/react';
 import {Component, createElement, forwardRef, memo, useImperativeHandle} from 'react';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import {useDataVisoolUI} from '@datavisool/ui';
-import {bindLegacyI18n} from '@/i18n/miniI18n';
-import {createI18nBinding} from '@/i18n/i18nBinding.ts';
 import {LOCALE_STORAGE_KEY} from '@/i18n/localePreference.ts';
 import {createI18nPlugin} from '@/plugins/i18n/i18nPlugin.ts';
 import ComponentUtil from '@/util/ComponentUtil';
@@ -99,15 +97,7 @@ describe('ComponentUtil shared SDK adapter', () => {
         const storedLocale = localStorage.getItem(LOCALE_STORAGE_KEY);
         localStorage.setItem(LOCALE_STORAGE_KEY, 'zh-CN');
         const runtime = new Visloom();
-        await runtime.start([createI18nPlugin(), {
-            id: 'fixture-design-host',
-            version: '0.1.0',
-            requires: ['i18n'],
-            provides: [],
-            activate(context) {
-                context.onDispose(bindLegacyI18n(createI18nBinding(context)));
-            },
-        }]);
+        await runtime.start([createI18nPlugin()]);
         const Consumer = () => {
             const context = useDataVisoolUI();
             return createElement('span', null, `${context.locale}: ${context.translate?.('保存')}`);
