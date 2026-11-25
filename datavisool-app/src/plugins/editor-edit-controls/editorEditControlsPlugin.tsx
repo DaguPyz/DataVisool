@@ -20,7 +20,7 @@ export function createEditorEditControlsPlugin(): Plugin {
                 const controls = canvas.readControls?.();
                 return controls ? <View controls={controls}/> : null;
             });
-            context.onDispose(context.editorShell.registerView('editControls', Region));
+            context.onDispose(context.editorShell.registerView('editControls', Region, this.id));
         },
     };
 }

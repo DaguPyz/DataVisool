@@ -43,6 +43,13 @@ async function selectedLayouts(page: Page) {
     });
 }
 
+async function stopPlugin(page: Page, id: string) {
+    await page.evaluate(async pluginId => {
+        const {startApplication} = await import(/* @vite-ignore */ '/src/bootstrap/startApplication.ts');
+        await (await startApplication()).stopPlugin(pluginId);
+    }, id);
+}
+
 test('主编辑器默认使用内置悬浮布局，窄屏工具栏与面板各自可用', async ({page}) => {
     await page.setViewportSize({width: 390, height: 844});
     await page.goto('/designer?id=floating-layout');
@@ -66,7 +73,7 @@ test('主编辑器默认使用内置悬浮布局，窄屏工具栏与面板各�
         .toBeGreaterThan(wideDock.x + wideDock.width);
 });
 
-test('启动配置可选用分栏布局或内置布局，编辑功能跟随选中的布局', async ({page}) => {
+test('两个布局按各自的规则选出唯一工具栏，停用胜出插件后自动换用下一位', async ({page}) => {
     await page.route(url => url.pathname === '/src/index.tsx', async route => {
         const url = new URL('/tests/e2e/fixtures/editor-layout-host.tsx', route.request().url());
         await route.fulfill({response: await route.fetch({url: url.href})});
@@ -78,6 +85,10 @@ test('启动配置可选用分栏布局或内置布局，编辑功能跟随选�
     await expect(artboard).toBeVisible({timeout: projectViewTimeout});
     await expect(columns.locator('header .workspace-footer-status')).toBeVisible();
     await expect(columns.locator('.workspace-project-identity')).toHaveCount(0);
+    const compact = page.getByRole('toolbar', {name: '精简工具栏', exact: true});
+    const standard = page.getByRole('toolbar', {name: '画布工具', exact: true});
+    await expect(standard).toBeVisible();
+    await expect(compact).toHaveCount(0);
     const selections = await selectedLayouts(page);
     expect(selections).toContainEqual(expect.objectContaining({
         sceneId: 'editor', candidate: {layoutId: 'editor.columns', pluginId: 'fixture-editor-columns'}, reason: 'configured',
@@ -89,7 +100,9 @@ test('启动配置可选用分栏布局或内置布局，编辑功能跟随选�
     const viewport = (await columns.locator('.designer-ds-container').boundingBox())!;
     // In this wide column the artboard is limited by height, with the canvas's 48px padding at each edge.
     await expect.poll(async () => (await artboard.boundingBox())!.height).toBeCloseTo(viewport.height - 96, 0);
-    await columns.getByRole('button', {name: '添加基础文本', exact: true}).click();
+    await stopPlugin(page, 'editor-toolbar');
+    await expect(standard).toHaveCount(0);
+    await compact.getByRole('button', {name: '添加基础文本', exact: true}).click();
     await expect(artboard.locator('.base-text-component')).toHaveCount(1);
     const dock = columns.getByRole('complementary', {name: 'Dock column'});
     await dock.getByRole('button', {name: '图层', exact: true}).click();
@@ -109,6 +122,19 @@ test('启动配置可选用分栏布局或内置布局，编辑功能跟随选�
     expect(await selectedLayouts(page)).toContainEqual(expect.objectContaining({
         sceneId: 'editor', candidate: {layoutId: 'editor.floating', pluginId: 'editor-floating-layout'}, reason: 'configured',
     }));
+    await expect(compact).toBeVisible();
+    await expect(standard).toHaveCount(0);
+    const layers = page.locator('#designer-ds-content .base-text-component');
+    await compact.getByRole('button', {name: '添加基础文本', exact: true}).click();
+    await expect(layers).toHaveCount(1);
+    await stopPlugin(page, 'fixture-compact-toolbar');
+    await expect(compact).toHaveCount(0);
+    await standard.getByRole('button', {name: '添加基础文本', exact: true}).click();
+    await expect(layers).toHaveCount(2);
+    await stopPlugin(page, 'editor-toolbar');
+    await expect(standard).toHaveCount(0);
+    await expect(compact).toHaveCount(0);
+    await expect(page.getByRole('group', {name: '画布缩放'})).toBeVisible();
 });
 
 test('七个编辑器区域可分别停用，其他区域和当前项目继续工作', async ({page}) => {
@@ -149,10 +175,7 @@ test('七个编辑器区域可分别停用，其他区域和当前项目继续�
     await expect(page.locator('.workspace-footer-status')).toContainText('图层 1');
 
     for (const [index, [plugin, selector]] of regions.entries()) {
-        await page.evaluate(async id => {
-            const {startApplication} = await import(/* @vite-ignore */ '/src/bootstrap/startApplication.ts');
-            await (await startApplication()).stopPlugin(id);
-        }, plugin);
+        await stopPlugin(page, plugin);
         await expect(page.locator(selector)).toHaveCount(0);
         if (plugin === 'editor-dock') await expect(page.getByRole('button', {name: '打开组件库'})).toHaveCount(0);
         for (const [, remaining] of regions.slice(index + 1)) await expect(page.locator(remaining)).toBeVisible();

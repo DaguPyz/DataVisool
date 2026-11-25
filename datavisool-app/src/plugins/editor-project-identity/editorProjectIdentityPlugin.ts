@@ -13,7 +13,7 @@ export function createEditorProjectIdentityPlugin(): Plugin {
         provides: [],
         activate(context) {
             const View = lazy(() => import('./ProjectIdentity.tsx'));
-            context.onDispose(context.editorShell.registerView('projectIdentity', View));
+            context.onDispose(context.editorShell.registerView('projectIdentity', View, this.id));
         },
     };
 }

@@ -109,6 +109,10 @@ export const getNotFoundPage = (context: PluginContext): NotFoundPageService => 
 export const getEditorCanvas = (context: PluginContext): EditorCanvasService => context.editorCanvas;
 export const getEditorProject = (context: PluginContext): EditorProjectService => context.editorProject;
 export const getEditorShell = (context: PluginContext): EditorShellService => context.editorShell;
+export const registerToolbar = (shell: EditorShellService, pluginId: string) =>
+    shell.registerView('toolbar', () => null, {pluginId, priority: 10, variant: 'compact'});
+// @ts-expect-error Shortcuts are a singleton outside the layout regions.
+export const registerNamedShortcuts = (shell: EditorShellService) => shell.registerView('shortcuts', () => null, 'shortcuts');
 export const getEditorCommands = (context: PluginContext): EditorCommandService => context.editorCommands;
 export const canvasToolShortcut: ShortcutActionId = SHORTCUT_ACTION_IDS.CANVAS_TOOL_HAND;
 export const attachShortcutInput = (canvas: EditorCanvasService, query: EditorShortcutInputQuery): (() => void) => canvas.registerShortcutInput(query);

@@ -198,8 +198,12 @@ export function checkContracts(layout: LayoutService) {
     const editor: EditorLayoutApi = layout.resolveLayout('editor');
     layout.registerLayout({
         sceneId: 'editor', layoutId: 'editor.columns', pluginId: 'columns', priority: 0, interfaceVersion: editorLayoutInterfaceVersion,
-        create: () => ({api: {layoutId: 'editor.columns', View: ({project}) => project.name ?? null}}),
+        create: () => ({api: {layoutId: 'editor.columns', regionRules: {
+            toolbar: ({priority, variant}) => variant === 'standard' ? priority + 20 : priority,
+        }, View: ({project}) => project.name ?? null}}),
     });
+    // @ts-expect-error A rule must score the candidate with a number.
+    const invalid: EditorLayoutApi['regionRules'] = {toolbar: candidate => candidate.pluginId};
     const toolbar: Parameters<typeof EditorRegion>[0] = {name: 'toolbar'};
     // @ts-expect-error The header has three independent regions.
     const oldHeader: typeof toolbar = {name: 'header'};

@@ -152,7 +152,7 @@ export function createEditorCanvasPlugin(): Plugin {
             const unregisterCanvas = context.editorShell.registerCanvas({
                 Canvas: props => <RuntimeCanvas loader={runtimeLoader} props={props}/>,
                 history: {undo: canvas.undo, redo: canvas.redo},
-            });
+            }, this.id);
             const unregisterWorkspaceListener = context.on(designerWorkspaceChangedKey, () => {
                 if (!pluginActive) return;
                 // Workspace entry is the first real use of canvas runtime; failure is local and retriable.

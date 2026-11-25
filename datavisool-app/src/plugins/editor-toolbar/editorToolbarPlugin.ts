@@ -13,7 +13,9 @@ export function createEditorToolbarPlugin(): Plugin {
         provides: [],
         activate(context) {
             const View = lazy(() => import('./WorkspaceToolbar.tsx'));
-            context.onDispose(context.editorShell.registerView('toolbar', View));
+            context.onDispose(context.editorShell.registerView('toolbar', View, {
+                pluginId: this.id, priority: 0, variant: 'standard',
+            }));
         },
     };
 }

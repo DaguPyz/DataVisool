@@ -3,7 +3,7 @@
 import type {ComponentType, ReactNode} from 'react';
 import type {DesignerProjectSession} from './designerRuntime.js';
 import type {EditorCanvasService} from './editorCanvas.js';
-import type {EditorLayoutApi, EditorRegionName} from './editorLayout.js';
+import type {EditorLayoutApi, EditorRegionCandidate, EditorRegionName} from './editorLayout.js';
 import type {EditorProjectFeature} from './editorProject.js';
 import type {ShortcutActionId} from './editorShortcuts.js';
 
@@ -94,9 +94,11 @@ export interface EditorShellService {
     readToolbarItems(): readonly EditorToolbarItem[];
     readView<K extends keyof EditorViews>(slot: K): EditorViews[K] | undefined;
     registerProject(contribution: EditorProjectContribution): () => void;
-    registerCanvas(contribution: EditorCanvasContribution): () => void;
+    registerCanvas(contribution: EditorCanvasContribution, candidate?: string | EditorRegionCandidate): () => void;
     registerDockPanel(panel: EditorDockPanel): () => void;
-    registerView<K extends keyof EditorViews>(slot: K, view: EditorViews[K]): () => void;
+    /** Register a region candidate. A bare plugin ID has priority zero. */
+    registerView<K extends keyof EditorViews>(slot: K, view: EditorViews[K],
+        candidate?: K extends EditorRegionName ? string | EditorRegionCandidate : never): () => void;
     registerOverlay(overlay: EditorOverlayContribution): () => void;
     openOverlay(id: string): boolean;
     closeOverlay(id: string): void;

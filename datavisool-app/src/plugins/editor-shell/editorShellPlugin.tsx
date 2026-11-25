@@ -6,12 +6,58 @@ import {observable, reaction, runInAction} from 'mobx';
 import {observer} from 'mobx-react';
 import {Loading} from '@datavisool/ui';
 import type {Plugin} from '@datavisool/sdk/plugin';
+import {isEditorRegionName, type EditorLayoutApi, type EditorRegionCandidate, type EditorRegionRule} from '@datavisool/sdk/plugin/contracts/editorLayout';
 import type {EditorCanvasContribution, EditorDockPanel, EditorOverlayContribution, EditorProjectContribution, EditorRegionProps, EditorShellService, EditorToolbarItem, EditorViews, EditorSidePanel} from '@datavisool/sdk/plugin/contracts/editorShell';
 import type {ShortcutActionId} from '@datavisool/sdk/plugin/contracts/editorShortcuts';
+import {layoutResolvedKey} from '@datavisool/sdk/plugin/contracts/layout';
 import {DesignerMode} from '@datavisool/sdk/types';
 import {createCommandRegistry} from './commandRegistry.ts';
 import {DesignerDockState} from './dock/DesignerDockState.ts';
 import type {OpenEditorOverlay} from './OpenEditorOverlay.ts';
+
+interface ViewProvider<T> {
+    readonly view: T;
+    readonly candidate?: EditorRegionCandidate;
+}
+
+type ViewProviders = {[K in keyof EditorViews]?: ReadonlyMap<string | undefined, ViewProvider<EditorViews[K]>>};
+
+function readCandidate(slot: keyof EditorViews, registration?: string | EditorRegionCandidate): EditorRegionCandidate | undefined {
+    if (registration === undefined) return undefined;
+    const candidate = typeof registration === 'string' ? {pluginId: registration, priority: 0} : registration;
+    if (!isEditorRegionName(slot) || typeof candidate?.pluginId !== 'string'
+        || !candidate.pluginId.trim() || !Number.isFinite(candidate.priority)) {
+        throw new Error(`Invalid candidate for editor slot '${slot}'. A plugin ID and finite priority are required.`);
+    }
+    return Object.freeze({...candidate});
+}
+
+function regionPriority(candidate?: EditorRegionCandidate, rule?: EditorRegionRule): number {
+    if (!candidate) return 0;
+    if (rule) {
+        try {
+            const priority = rule(candidate);
+            if (Number.isFinite(priority)) return priority;
+        } catch {
+            // A failed layout rule leaves this candidate at its declared priority.
+        }
+    }
+    return candidate.priority;
+}
+
+function selectRegionView<T>(providers: Iterable<ViewProvider<T>>, rule?: EditorRegionRule): T | undefined {
+    let winner: ViewProvider<T> | undefined;
+    let highestPriority = -Infinity;
+    for (const provider of providers) {
+        const priority = regionPriority(provider.candidate, rule);
+        const pluginId = provider.candidate?.pluginId ?? '';
+        if (priority > highestPriority || (priority === highestPriority && pluginId < (winner?.candidate?.pluginId ?? ''))) {
+            winner = provider;
+            highestPriority = priority;
+        }
+    }
+    return winner?.view;
+}
 
 const once = (cleanup: () => void) => {
     let withdrawn = false;
@@ -67,7 +113,11 @@ export function createEditorShellPlugin(): Plugin {
             ));
             window.addEventListener('resize', enforceSidePanels);
             context.onDispose(() => window.removeEventListener('resize', enforceSidePanels));
-            const views = observable.box<Partial<EditorViews>>({}, {deep: false});
+            const views = observable.box<ViewProviders>({}, {deep: false});
+            const regionRules = observable.box<EditorLayoutApi['regionRules']>(undefined, {deep: false});
+            context.onDispose(context.on(layoutResolvedKey, ({sceneId}) => {
+                if (sceneId === 'editor') runInAction(() => regionRules.set(layout.resolveLayout('editor').regionRules));
+            }));
             const overlays = observable.map<string, EditorOverlayContribution>(undefined, {deep: false});
             const openOverlays = observable.map<string, OpenEditorOverlay>(undefined, {deep: false});
             let nextOverlayInstance = 0;
@@ -85,6 +135,7 @@ export function createEditorShellPlugin(): Plugin {
                     panels.clear();
                     sidePanels.clear();
                     views.set({});
+                    regionRules.set(undefined);
                     overlays.clear();
                     openOverlays.clear();
                     toolbar.clear();
@@ -101,7 +152,12 @@ export function createEditorShellPlugin(): Plugin {
                 consumeDockFocusRestore: designerLeftStore.consumeDockFocusRestore,
                 readDockPanels: () => [...panels.values()].sort((a, b) => a.order - b.order),
                 readToolbarItems: () => [...toolbar.values()].sort((a, b) => a.order - b.order),
-                readView: slot => views.get()[slot],
+                readView<K extends keyof EditorViews>(slot: K): EditorViews[K] | undefined {
+                    const providers = views.get()[slot];
+                    if (!providers?.size) return undefined;
+                    if (!isEditorRegionName(slot)) return providers.get(undefined)?.view;
+                    return selectRegionView(providers.values(), regionRules.get()?.[slot]);
+                },
                 registerProject(contribution: EditorProjectContribution) {
                     assertAccepting();
                     if (projectEditor.get()) throw new Error('An editor project is already registered.');
@@ -125,11 +181,11 @@ export function createEditorShellPlugin(): Plugin {
                         if (projectEditor.get() === Editor) projectEditor.set(undefined);
                     });
                 },
-                registerCanvas({Canvas}: EditorCanvasContribution) {
+                registerCanvas({Canvas}: EditorCanvasContribution, candidate) {
                     return shell.registerView('canvas', observer((props: EditorRegionProps) => {
                         const Draft = shell.readView('canvasDraft');
                         return <Canvas {...props} overlay={Draft && <Suspense><Draft/></Suspense>}/>;
-                    }));
+                    }), candidate);
                 },
                 registerDockPanel(panel) {
                     assertAccepting();
@@ -143,17 +199,26 @@ export function createEditorShellPlugin(): Plugin {
                         });
                     });
                 },
-                registerView(slot, view) {
+                registerView(slot, view, registration) {
                     assertAccepting();
-                    if (views.get()[slot]) throw new Error(`Editor slot '${slot}' is already registered.`);
-                    runInAction(() => views.set({...views.get(), [slot]: view}));
+                    const candidate = readCandidate(slot, registration);
+                    const pluginId = candidate?.pluginId;
+                    const providers = new Map(views.get()[slot]);
+                    if (providers.has(pluginId)) {
+                        const source = pluginId === undefined ? '' : ` from plugin '${pluginId}'`;
+                        throw new Error(`Editor slot '${slot}'${source} is already registered.`);
+                    }
+                    const provider = {view, candidate};
+                    providers.set(pluginId, provider);
+                    runInAction(() => views.set({...views.get(), [slot]: providers}));
                     return once(() => runInAction(() => {
-                        const current = views.get();
-                        if (current[slot] !== view) return;
+                        const current = views.get()[slot];
+                        if (!current || current.get(pluginId) !== provider) return;
+                        const remaining = new Map(current);
+                        remaining.delete(pluginId);
+                        views.set({...views.get(), [slot]: remaining});
                         if (slot === 'assistant') designerLeftStore.setAiDrivenVisible(false);
-                        if (slot === 'dock') designerLeftStore.closePanel(false);
-                        const {[slot]: _removed, ...remaining} = current;
-                        views.set(remaining);
+                        if (slot === 'dock' && !shell.readView('dock')) designerLeftStore.closePanel(false);
                     }));
                 },
                 registerOverlay(overlay) {
@@ -207,7 +272,7 @@ export function createEditorShellPlugin(): Plugin {
                     else designerLeftStore.setActiveModule(id);
                     return true;
                 },
-                hasDockPanel(id) { return Boolean(views.get().dock) && panels.has(id); },
+                hasDockPanel(id) { return Boolean(shell.readView('dock')) && panels.has(id); },
                 isDockPanelOpen(id) {
                     return active && panels.has(id) && designerLeftStore.panelOpen && designerLeftStore.activeModule === id;
                 },

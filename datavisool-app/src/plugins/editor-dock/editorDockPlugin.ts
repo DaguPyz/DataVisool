@@ -13,7 +13,7 @@ export function createEditorDockPlugin(): Plugin {
         provides: [],
         activate(context) {
             const View = lazy(() => import('./DesignerLeft.tsx'));
-            context.onDispose(context.editorShell.registerView('dock', View));
+            context.onDispose(context.editorShell.registerView('dock', View, this.id));
         },
     };
 }

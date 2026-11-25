@@ -14,7 +14,7 @@ export function createEditorProjectActionsPlugin(): Plugin {
         provides: [],
         activate(context) {
             const View = lazy(() => import('./ProjectHeaderActions.tsx'));
-            context.onDispose(context.editorShell.registerView('projectActions', View));
+            context.onDispose(context.editorShell.registerView('projectActions', View, this.id));
         },
     };
 }

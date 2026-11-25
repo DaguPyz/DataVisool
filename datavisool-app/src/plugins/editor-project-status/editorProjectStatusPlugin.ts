@@ -13,7 +13,7 @@ export function createEditorProjectStatusPlugin(): Plugin {
         provides: [],
         activate(context) {
             const View = lazy(() => import('./ProjectStatus.tsx'));
-            context.onDispose(context.editorShell.registerView('projectStatus', View));
+            context.onDispose(context.editorShell.registerView('projectStatus', View, this.id));
         },
     };
 }

@@ -20,7 +20,7 @@ export function createEditorZoomControlsPlugin(): Plugin {
                 const controls = canvas.readControls?.();
                 return controls ? <View controls={controls}/> : null;
             });
-            context.onDispose(context.editorShell.registerView('zoomControls', Region));
+            context.onDispose(context.editorShell.registerView('zoomControls', Region, this.id));
         },
     };
 }

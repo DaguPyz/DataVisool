@@ -210,7 +210,7 @@ export function createEditorInspectorPlugin(): Plugin {
             context.onDispose(context.editorShell.registerView('inspector', lazy(async () => {
                 const {default: InspectorRoot} = await import('./InspectorRoot.tsx');
                 return {default: () => <InspectorRoot prepareDomain={prepareDomain} closePanel={closePanel} store={store} trackTask={trackTask}/>};
-            })));
+            }), this.id));
             context.onDispose(context.editorShell.registerView('inspectorAction', lazy(async () => {
                 const {default: InspectorCodeAction} = await import('./InspectorCodeAction.tsx');
                 return {default: () => <InspectorCodeAction canvas={editorCanvas} prepareDomain={prepareDomain} store={store}/>};
