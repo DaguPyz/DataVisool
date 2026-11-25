@@ -4,10 +4,9 @@ import {action, makeObservable, observable} from 'mobx';
 
 /** The shell owns dock visibility; each activation gets an independent instance. */
 export class DesignerDockState {
-    activeModule = 'components';
+    activeModule = '';
     panelOpen = false;
     panelOpenOrder = 0;
-    aiDrivenVisible = false;
     private restoreDockFocusAfterClose = true;
     private disposed = false;
     private paused = false;
@@ -17,12 +16,10 @@ export class DesignerDockState {
             activeModule: observable,
             panelOpen: observable,
             panelOpenOrder: observable,
-            aiDrivenVisible: observable,
             setActiveModule: action,
             openPanel: action,
             closePanel: action,
             togglePanel: action,
-            setAiDrivenVisible: action,
             dispose: action,
         });
     }
@@ -57,18 +54,11 @@ export class DesignerDockState {
         else this.setActiveModule(module);
     };
 
-    setAiDrivenVisible = (visible: boolean) => {
-        if (this.disposed || (visible && this.paused)) return;
-        this.aiDrivenVisible = visible;
-        if (visible) this.closePanel(false);
-    };
-
     pause() { this.paused = true; }
     resume() { if (!this.disposed) this.paused = false; }
 
     dispose = () => {
         this.disposed = true;
         this.panelOpen = false;
-        this.aiDrivenVisible = false;
     };
 }

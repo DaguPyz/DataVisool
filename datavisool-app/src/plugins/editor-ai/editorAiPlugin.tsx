@@ -6,13 +6,15 @@ import {observer} from 'mobx-react';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import {editorAiDraftChangedKey, type EditorAiEditingSession} from '@datavisool/sdk/plugin/contracts/editorCanvas';
 import {designerWorkspaceChangedKey} from '@datavisool/sdk/plugin/contracts/designerRuntime';
-import type {} from '@datavisool/sdk/plugin/contracts/editorShell';
+import type {EditorDockPanelProps} from '@datavisool/sdk/plugin/contracts/editorShell';
 import type {} from '@datavisool/sdk/plugin/contracts/editorCommands';
 import type {DesignerWorkspaceIdentity} from '@datavisool/sdk/plugin/contracts/designerRuntime';
 import {Brain} from '@icon-park/react';
 import {AiDrivenProgressTerminalStore} from './AiDrivenProgressTerminalStore.ts';
 import type {createAiDrivenWebEffectBridge} from './AiDrivenWebEffectBridge.ts';
 import type {IAiDrivenTaskEvent} from './types/AiDrivenTaskSubmitTypes.ts';
+
+const panelId = 'assistant';
 
 interface PausedDraftView {
     readonly session: EditorAiEditingSession;
@@ -137,20 +139,18 @@ export function createEditorAiPlugin(): Plugin {
                     return bridge?.withdraw();
                 },
             });
-            context.onDispose(() => context.editorShell.setAssistantVisible(false));
             context.onDispose(context.editorCommands.register('assistant.open', () => {
-                if (active && accepting) context.editorShell.setAssistantVisible(true);
+                if (active && accepting) context.editorShell.openDockPanel(panelId);
             }));
-            const AssistantPanel = lazy(async () => {
-                const {default: AiDrivenBar} = await import('./AiDrivenBar.tsx');
-                return {default: (props: {open: boolean; onClose(): void}) => (
-                    <AiDrivenBar {...props} canvas={context.editorCanvas} terminal={terminal} onTaskEvent={onTaskEvent}/>
-                )};
-            });
-            context.onDispose(context.editorShell.registerView('assistant', {
+            context.onDispose(context.editorShell.registerDockPanel({
+                id: panelId, group: 'tools', order: 70, presentation: 'floating',
                 label: 'AI驱动', title: 'AI驱动（Ctrl + Alt + A / Command + Option + A）',
                 icon: <Brain theme="outline" size={20}/>,
-                Panel: AssistantPanel,
+                Panel: lazy(async () => {
+                    const {default: AiDrivenBar} = await import('./AiDrivenBar.tsx');
+                    return {default: ({open = true, onClose}: EditorDockPanelProps) =>
+                        <AiDrivenBar open={open} onClose={onClose} canvas={context.editorCanvas} terminal={terminal} onTaskEvent={onTaskEvent}/>};
+                }),
             }));
             const DraftCanvas = lazy(async () => {
                 const {default: AiLayerDraftCanvas} = await import('./AiLayerDraftCanvas.tsx');

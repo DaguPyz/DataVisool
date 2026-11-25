@@ -43,6 +43,17 @@ const RegisteredRegion = observer(({name, ...props}: EditorRegionProps & {name: 
     return View ? <Suspense><View {...props}/></Suspense> : null;
 });
 
+const FloatingDockPanels = observer(() => {
+    const shell = useEditorShell();
+    return <>{shell.readDockPanels().filter(panel => panel.presentation === 'floating').map(({id, Panel}) =>
+        <Suspense key={id}>
+            <Panel open={shell.isDockPanelOpen(id)} onClose={() => {
+                if (shell.isDockPanelOpen(id)) shell.closeDockPanel();
+            }}/>
+        </Suspense>
+    )}</>;
+});
+
 const Designer = observer(({id, layout, createSession, projectFeature, returnHome, getOverlays, shell, commands}: DesignerProps) => {
     const uiTranslate = useDataVisoolUITranslate();
     const {createActions} = projectFeature;
@@ -106,7 +117,6 @@ const Designer = observer(({id, layout, createSession, projectFeature, returnHom
         return <Loading/>;
     const Shortcuts = shell.readView('shortcuts');
     const LayerSearch = shell.readView('layerSearch');
-    const assistant = shell.readView('assistant');
     return (
         <EditorShellContext.Provider value={shell}>
         <EditorCommandContext.Provider value={commands}>
@@ -120,7 +130,7 @@ const Designer = observer(({id, layout, createSession, projectFeature, returnHom
                             <layout.View project={project.session}/>
                         </EditorRegionsContext.Provider>
                     </Suspense>
-                    {assistant && <Suspense><assistant.Panel open={shell.readDockState().assistantVisible} onClose={() => shell.setAssistantVisible(false)}/></Suspense>}
+                    <FloatingDockPanels/>
                 </div>
                 {getOverlays().map(({instanceId, View, onClose}) => <Suspense key={instanceId} fallback={<Loading/>}>
                     <View onClose={onClose} project={project.session}/>

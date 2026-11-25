@@ -92,11 +92,13 @@ export function createEditorShellPlugin(): Plugin {
             const projectEditor = observable.box<ComponentType<{id: string}> | undefined>(undefined, {deep: false});
             const panels = observable.map<string, EditorDockPanel>(undefined, {deep: false});
             const sidePanels = observable.map<string, EditorSidePanel>(undefined, {deep: false});
+            const isDockedPanelOpen = () => designerLeftStore.panelOpen
+                && panels.get(designerLeftStore.activeModule)?.presentation !== 'floating';
             const enforceSidePanels = () => {
                 if (!active || window.innerWidth > 959) return;
                 const open = [{
                     side: 'left',
-                    open: designerLeftStore.panelOpen,
+                    open: isDockedPanelOpen(),
                     order: designerLeftStore.panelOpenOrder,
                     close: designerLeftStore.closePanel,
                 }, ...[...sidePanels.values()].map(panel => ({...panel.readState(), side: panel.side, close: panel.close}))]
@@ -107,7 +109,7 @@ export function createEditorShellPlugin(): Plugin {
                 }
             };
             context.onDispose(reaction(
-                () => [designerLeftStore.panelOpen, designerLeftStore.panelOpenOrder,
+                () => [isDockedPanelOpen(), designerLeftStore.panelOpenOrder,
                     ...[...sidePanels.values()].map(panel => panel.readState())],
                 enforceSidePanels,
             ));
@@ -146,7 +148,6 @@ export function createEditorShellPlugin(): Plugin {
                 readDockState: () => ({
                     activePanelId: designerLeftStore.activeModule,
                     open: designerLeftStore.panelOpen,
-                    assistantVisible: designerLeftStore.aiDrivenVisible,
                 }),
                 closeDockPanel: designerLeftStore.closePanel,
                 consumeDockFocusRestore: designerLeftStore.consumeDockFocusRestore,
@@ -190,7 +191,7 @@ export function createEditorShellPlugin(): Plugin {
                 registerDockPanel(panel) {
                     assertAccepting();
                     if (panels.has(panel.id)) throw new Error(`Editor panel '${panel.id}' is already registered.`);
-                    panels.set(panel.id, panel);
+                    runInAction(() => panels.set(panel.id, panel));
                     return once(() => {
                         if (panels.get(panel.id) !== panel) return;
                         runInAction(() => {
@@ -217,8 +218,7 @@ export function createEditorShellPlugin(): Plugin {
                         const remaining = new Map(current);
                         remaining.delete(pluginId);
                         views.set({...views.get(), [slot]: remaining});
-                        if (slot === 'assistant') designerLeftStore.setAiDrivenVisible(false);
-                        if (slot === 'dock' && !shell.readView('dock')) designerLeftStore.closePanel(false);
+                        if (slot === 'dock' && !shell.readView('dock') && isDockedPanelOpen()) designerLeftStore.closePanel(false);
                     }));
                 },
                 registerOverlay(overlay) {
@@ -272,7 +272,10 @@ export function createEditorShellPlugin(): Plugin {
                     else designerLeftStore.setActiveModule(id);
                     return true;
                 },
-                hasDockPanel(id) { return Boolean(shell.readView('dock')) && panels.has(id); },
+                hasDockPanel(id) {
+                    const panel = panels.get(id);
+                    return !!panel && (panel.presentation === 'floating' || !!shell.readView('dock'));
+                },
                 isDockPanelOpen(id) {
                     return active && panels.has(id) && designerLeftStore.panelOpen && designerLeftStore.activeModule === id;
                 },
@@ -297,9 +300,6 @@ export function createEditorShellPlugin(): Plugin {
                 readShortcutHint(id) {
                     const parts = shortcutHints.get()?.(id);
                     return parts && Object.freeze([...parts]);
-                },
-                setAssistantVisible(visible) {
-                    if (active && (!visible || accepting)) designerLeftStore.setAiDrivenVisible(visible);
                 },
             };
             context.provide('editorShell', shell);

@@ -5,6 +5,7 @@ import {Suspense} from 'react';
 import {act, cleanup, render, waitFor} from '@testing-library/react';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import type {PluginStopParticipant} from '@datavisool/sdk/plugin';
+import type {EditorDockPanel} from '@datavisool/sdk/plugin/contracts/editorShell';
 import {editorAiDraftChangedKey, type EditorAiEditingSession} from '@datavisool/sdk/plugin/contracts/editorCanvas';
 import {createEditorAiPlugin} from '@/plugins/editor-ai/editorAiPlugin.tsx';
 
@@ -42,6 +43,7 @@ afterEach(async () => {
 
 function fixture(catalog: Promise<unknown> = Promise.resolve({})) {
     const views = new Map<string, any>();
+    const panels = new Map<string, EditorDockPanel>();
     const listeners = new Map<unknown, (value: any) => void>();
     let stop!: PluginStopParticipant;
     const prepare = vi.fn(() => catalog);
@@ -50,7 +52,8 @@ function fixture(catalog: Promise<unknown> = Promise.resolve({})) {
         designerCatalog: {prepare}, editorCanvas: {readAiWorkspace: () => ({scope: stableScope, sceneVersion: 7})},
         editorShell: {
             registerView: (id: string, view: unknown) => { views.set(id, view); return () => { views.delete(id); }; },
-            setAssistantVisible: vi.fn(),
+            registerDockPanel: (panel: EditorDockPanel) => { panels.set(panel.id, panel); return () => { panels.delete(panel.id); }; },
+            openDockPanel: vi.fn(),
         },
         editorCommands: {register: () => () => {}},
         on: (key: unknown, listener: (value: any) => void) => {
@@ -61,21 +64,21 @@ function fixture(catalog: Promise<unknown> = Promise.resolve({})) {
         onStop: (participant: PluginStopParticipant) => { stop = participant; return () => {}; },
     };
     createEditorAiPlugin().activate(context as never);
-    return {prepare, views, emit: (key: unknown, value: unknown) => listeners.get(key)?.(value), get stop() { return stop; }};
+    return {prepare, views, panels, emit: (key: unknown, value: unknown) => listeners.get(key)?.(value), get stop() { return stop; }};
 }
 
-async function mountAssistant(views: Map<string, any>) {
-    const Panel = views.get('assistant').Panel;
+async function mountAssistant(panels: Map<string, EditorDockPanel>) {
+    const Panel = panels.get('assistant')!.Panel;
     render(<Suspense fallback={null}><Panel open onClose={() => {}}/></Suspense>);
     await waitFor(() => expect(mocks.onTaskEvent).toBeTypeOf('function'));
 }
 
 describe('AI activation owns lazy task initialization', () => {
     it('prepares the catalog and effect tools only when the first task event arrives', async () => {
-        const {prepare, views} = fixture();
+        const {prepare, panels} = fixture();
         expect(prepare).not.toHaveBeenCalled();
         expect(mocks.createBridge).not.toHaveBeenCalled();
-        await mountAssistant(views);
+        await mountAssistant(panels);
         expect(prepare).not.toHaveBeenCalled();
         await mocks.onTaskEvent!({eventId: 'first'} as never);
         await mocks.onTaskEvent!({eventId: 'second'} as never);
@@ -86,8 +89,8 @@ describe('AI activation owns lazy task initialization', () => {
 
     it('rejects initialization that finishes after pause and creates a fresh bridge after cancel', async () => {
         let resolve!: (value: unknown) => void;
-        const {prepare, views, stop} = fixture(new Promise(done => { resolve = done; }));
-        await mountAssistant(views);
+        const {prepare, panels, stop} = fixture(new Promise(done => { resolve = done; }));
+        await mountAssistant(panels);
         const pending = mocks.onTaskEvent!({eventId: 'before-pause'} as never);
         await waitFor(() => expect(prepare).toHaveBeenCalledOnce());
         await stop.pause?.('plugin');
@@ -102,8 +105,8 @@ describe('AI activation owns lazy task initialization', () => {
 
     it('reports a failed lazy preparation and retries on the next task event', async () => {
         let reject!: (error: Error) => void;
-        const {prepare, views} = fixture(new Promise((_resolve, fail) => { reject = fail; }));
-        await mountAssistant(views);
+        const {prepare, panels} = fixture(new Promise((_resolve, fail) => { reject = fail; }));
+        await mountAssistant(panels);
         const pending = mocks.onTaskEvent!({eventId: 'failed-prepare'} as never);
         reject(new Error('catalog unavailable'));
         await expect(pending).resolves.toBeUndefined();
@@ -117,8 +120,8 @@ describe('AI activation owns lazy task initialization', () => {
 
     it('ignores a failed lazy preparation that returns after the plugin paused', async () => {
         let reject!: (error: Error) => void;
-        const {views, stop} = fixture(new Promise((_resolve, fail) => { reject = fail; }));
-        await mountAssistant(views);
+        const {panels, stop} = fixture(new Promise((_resolve, fail) => { reject = fail; }));
+        await mountAssistant(panels);
         const pending = mocks.onTaskEvent!({eventId: 'stale-prepare'} as never);
         await stop.pause?.('plugin');
         reject(new Error('late catalog failure'));
@@ -140,8 +143,8 @@ describe('AI activation owns lazy task initialization', () => {
             renderDraftBatch: vi.fn(() => <div data-testid="ai-draft-batch">pending draft</div>),
         } as unknown as EditorAiEditingSession;
         mocks.readDraftSession.mockReturnValue(session);
-        const {views, stop, emit} = fixture();
-        await mountAssistant(views);
+        const {views, panels, stop, emit} = fixture();
+        await mountAssistant(panels);
         await mocks.onTaskEvent!({eventId: 'create-bridge'} as never);
         emit(editorAiDraftChangedKey, {sceneIdentity, sceneVersion: 7, scope: stableScope, revision: 6});
 

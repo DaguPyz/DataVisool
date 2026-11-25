@@ -53,7 +53,7 @@ vi.mock('@datavisool/ui', () => ({Loading: () => <div>加载中</div>}));
 
 import Designer from '@/plugins/editor-shell/Designer.tsx';
 const layout = {layoutId: 'test', View: () => <div>主设计器</div>};
-const shell = {readView: () => undefined};
+const shell = {readView: () => undefined, readDockPanels: () => []};
 const empty = () => [];
 
 function Editor({id}: {id: string}) {

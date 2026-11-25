@@ -22,14 +22,21 @@ export interface EditorCanvasContribution {
 }
 
 export interface EditorDockPanelProps {
+    /** Defaults to true for hosts that mount a panel only while it is open. */
+    readonly open?: boolean;
     onClose(): void;
 }
 
 export interface EditorDockPanel {
     readonly id: string;
     readonly label: string;
+    readonly title?: string;
     readonly icon: ReactNode;
+    /** Items with the same group stay together. The first item's order determines the group's position. */
+    readonly group?: string;
     readonly order: number;
+    /** Floating panels stay mounted in the editor and receive visibility changes through `open`. */
+    readonly presentation?: 'docked' | 'floating';
     readonly Panel: ComponentType<EditorDockPanelProps>;
 }
 
@@ -39,13 +46,6 @@ export interface EditorSidePanel {
     readonly side: 'left' | 'right';
     readState(): {readonly open: boolean; readonly order: number};
     close(restoreFocus: boolean): void;
-}
-
-export interface EditorAssistantPanel {
-    readonly icon: ReactNode;
-    readonly label: string;
-    readonly title: string;
-    readonly Panel: ComponentType<{open: boolean; onClose(): void}>;
 }
 
 export interface EditorProjectContribution {
@@ -78,7 +78,6 @@ export interface EditorViews extends Record<EditorRegionName, ComponentType<Edit
     readonly inspectorAction: ComponentType;
     readonly shortcuts: ComponentType;
     readonly layerSearch: ComponentType;
-    readonly assistant: EditorAssistantPanel;
     readonly canvasDraft: ComponentType;
 }
 
@@ -86,7 +85,6 @@ export interface EditorShellService {
     readDockState(): {
         readonly activePanelId: string;
         readonly open: boolean;
-        readonly assistantVisible: boolean;
     };
     closeDockPanel(): void;
     consumeDockFocusRestore(): boolean;
@@ -111,7 +109,6 @@ export interface EditorShellService {
     nextPanelOpenOrder(): number;
     registerShortcutHints(read: (id: ShortcutActionId) => readonly string[] | undefined): () => void;
     readShortcutHint(id: ShortcutActionId): readonly string[] | undefined;
-    setAssistantVisible(visible: boolean): void;
 }
 
 declare module '../../plugin.js' {

@@ -7,16 +7,16 @@
 import {observer} from "mobx-react";
 import './LeftMenus.less';
 import {useEditorShell} from '@/shared/designer/EditorShellContext.ts';
-import type {EditorAssistantPanel, EditorDockPanel} from '@datavisool/sdk/plugin/contracts/editorShell';
+import type {EditorDockPanel} from '@datavisool/sdk/plugin/contracts/editorShell';
 import {useEffect, useRef} from "react";
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import useToolbarMagnification from "@/shared/components/toolbar/useToolbarMagnification.ts";
 
-const LeftMenus = observer(({panels, assistant}: {panels: readonly EditorDockPanel[]; assistant?: EditorAssistantPanel}) => {
+const LeftMenus = observer(({panels}: {panels: readonly EditorDockPanel[]}) => {
     const uiTranslate = useDataVisoolUITranslate();
     const shell = useEditorShell();
-    const toolbarRef = useToolbarMagnification('y', '.menu-item, .ai-driven-button');
-    const {activePanelId, open, assistantVisible} = shell.readDockState();
+    const toolbarRef = useToolbarMagnification('y', '.menu-item');
+    const {activePanelId, open} = shell.readDockState();
     const dockButtonsRef = useRef(new Map<string, HTMLButtonElement>());
     const wasPanelOpenRef = useRef(open);
 
@@ -37,50 +37,34 @@ const LeftMenus = observer(({panels, assistant}: {panels: readonly EditorDockPan
         wasPanelOpenRef.current = open;
     }, [activePanelId, open, shell]);
 
-    const changeMenu = (menu: string) => {
-        if (assistantVisible) shell.setAssistantVisible(false);
-        shell.openDockPanel(menu, {toggle: true});
-    };
-
-    const buildClassifyList = () => {
-        const classifyArr = [];
-        for (let i = 0; i < panels.length; i++) {
-            const {icon, label: name, id: key} = panels[i];
-            const expanded = open && key === activePanelId;
-            classifyArr.push(
-                <button type="button" key={key} ref={(element) => {
-                    if (element)
-                        dockButtonsRef.current.set(key, element);
-                    else
-                        dockButtonsRef.current.delete(key);
-                }} className={`menu-item ${expanded ? "menu-item-active" : ""}`}
-                     aria-label={uiTranslate(name)} aria-expanded={expanded}
-                     title={uiTranslate(name)} onClick={() => changeMenu(key)}>
-                    <div className={'menu-item-icon'}>{icon}</div>
-                    <span className={'menu-item-content'} title={uiTranslate(name)}>{uiTranslate(name)}</span>
-                </button>
-            )
-        }
-        return classifyArr;
+    const groups = new Map<string, EditorDockPanel[]>();
+    for (const panel of panels) {
+        const key = panel.group ?? '';
+        const group = groups.get(key);
+        if (group) group.push(panel);
+        else groups.set(key, [panel]);
     }
 
     return (
-        <div ref={toolbarRef} className={'designer-left-menus'} data-viewport-ui="" data-toolbar-magnification="">
-            <div className={'designer-left-menus-top'}>
-                {buildClassifyList()}
-            </div>
-            {assistant && <div className={'designer-left-menus-bottom'}>
-                <button
-                    type="button"
-                    className={`ai-driven-button ${assistantVisible ? "ai-driven-button-active" : ""}`}
-                    onClick={() => shell.setAssistantVisible(!assistantVisible)}
-                    title={uiTranslate(assistant.title)}
-                    aria-label={uiTranslate(assistant.label)} aria-expanded={assistantVisible}
-                >
-                    {assistant.icon}
-                    <span className="ai-driven-button-label">{uiTranslate(assistant.label)}</span>
-                </button>
-            </div>}
+        <div ref={toolbarRef} className="designer-left-menus" data-viewport-ui="" data-toolbar-magnification="">
+            {[...groups].map(([group, items]) => (
+                <div className="designer-left-menu-group" key={group}>
+                    {items.map(({id, icon, label, title}) => {
+                        const expanded = open && id === activePanelId;
+                        return (
+                            <button key={id} type="button" ref={element => {
+                                if (element) dockButtonsRef.current.set(id, element);
+                                else dockButtonsRef.current.delete(id);
+                            }} className={`menu-item ${expanded ? 'menu-item-active' : ''}`}
+                                    aria-label={uiTranslate(label)} aria-expanded={expanded}
+                                    title={uiTranslate(title ?? label)} onClick={() => shell.openDockPanel(id, {toggle: true})}>
+                                <span className="menu-item-icon">{icon}</span>
+                                <span className="menu-item-content">{uiTranslate(label)}</span>
+                            </button>
+                        );
+                    })}
+                </div>
+            ))}
         </div>
     );
 })

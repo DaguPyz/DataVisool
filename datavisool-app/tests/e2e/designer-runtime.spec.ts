@@ -424,7 +424,7 @@ test('项目保存失败后保留编辑界面，重试沿用原存储格式', as
 test('编辑器按注册顺序呈现各面板，并装配蓝图和快捷键入口', async ({page}) => {
     await page.goto('/designer?id=panels');
     await expect(page.locator('#designer-ds-content')).toBeVisible({timeout: projectViewTimeout});
-    const dock = page.locator('.designer-left-menus-top');
+    const dock = page.locator('.designer-left-menus');
     const panels = [
         ['组件库', '组件库'],
         ['资源库', '资源库'],
@@ -433,16 +433,28 @@ test('编辑器按注册顺序呈现各面板，并装配蓝图和快捷键入�
         ['全局变量', '全局变量'],
         ['子项目', '子项目'],
     ];
-    await expect(dock.getByRole('button')).toHaveText(panels.map(([label]) => label));
+    await expect(dock.getByRole('button')).toHaveText([...panels.map(([label]) => label), 'AI驱动']);
     const content = page.locator('.designer-left-panel');
     for (const [label, heading] of panels) {
         await dock.getByRole('button', {name: label, exact: true}).click();
         await expect(content.getByRole('heading', {name: heading, exact: true})).toBeVisible();
     }
-    await page.getByRole('button', {name: 'AI驱动', exact: true}).click();
-    await expect(page.locator('.ai-driven-card')).toBeVisible();
+    const assistant = dock.getByRole('button', {name: 'AI驱动', exact: true});
+    const prompt = page.locator('.ai-driven-card').getByPlaceholder('请输入需求');
+    await assistant.click();
+    await expect(assistant).toHaveAttribute('aria-expanded', 'true');
     await expect(content).toHaveCount(0);
-    await page.getByRole('button', {name: 'AI驱动', exact: true}).click();
+    await prompt.fill('切换面板后保留输入');
+    await page.getByRole('button', {name: '打开组件库', exact: true}).click();
+    await expect(content.getByRole('heading', {name: '组件库', exact: true})).toBeVisible();
+    await expect(prompt).toBeHidden();
+    await expect(assistant).toHaveAttribute('aria-expanded', 'false');
+    await page.keyboard.press('ControlOrMeta+Alt+KeyA');
+    await expect(content).toHaveCount(0);
+    await expect(prompt).toHaveValue('切换面板后保留输入');
+    await page.keyboard.press('Escape');
+    await expect(prompt).toBeHidden();
+    await expect(assistant).toBeFocused();
     await page.getByRole('button', {name: '快捷键帮助', exact: true}).click();
     await expect(page.locator('.hotkey-modal')).toBeVisible();
     await page.locator('.hotkey-modal').getByRole('button', {name: '关闭', exact: true}).click();
@@ -451,10 +463,44 @@ test('编辑器按注册顺序呈现各面板，并装配蓝图和快捷键入�
     await expect(page.locator('.bp-header-title')).toHaveText('蓝图编辑器');
 });
 
+test('左侧栏按插件声明的分组和顺序排列，撤回最后一个入口时移除分组', async ({page}) => {
+    await page.goto('/designer?id=dock-groups');
+    const dock = page.locator('.designer-left-menus');
+    const groups = dock.locator('.designer-left-menu-group');
+    await expect(groups).toHaveCount(2);
+
+    const unregister = await page.evaluateHandle(async () => {
+        const entry = '/src/bootstrap/startApplication.ts';
+        const {startApplication} = await import(/* @vite-ignore */ entry);
+        const shell = (await startApplication()).get('editorShell');
+        const panel = {group: 'tools', icon: null, Panel: () => '工具面板'};
+        const removeAfter = shell.registerDockPanel({...panel, id: 'after', label: '后置工具', order: 80});
+        const removeBefore = shell.registerDockPanel({...panel, id: 'before', label: '前置工具', order: 5});
+        return () => { removeBefore(); removeAfter(); };
+    });
+    await expect(groups.first().getByRole('button')).toHaveText(['前置工具', 'AI驱动', '后置工具']);
+    const assistant = groups.first().getByRole('button', {name: 'AI驱动', exact: true});
+    await assistant.click();
+    await expect(page.locator('.ai-driven-card')).toBeVisible();
+    await page.evaluate(async () => {
+        const entry = '/src/bootstrap/startApplication.ts';
+        const {startApplication} = await import(/* @vite-ignore */ entry);
+        await (await startApplication()).stopPlugin('editor-ai');
+    });
+    await expect(page.locator('.ai-driven-card')).toHaveCount(0);
+    await expect(groups.first().getByRole('button')).toHaveText(['前置工具', '后置工具']);
+    await groups.first().getByRole('button', {name: '后置工具'}).click();
+    await expect(page.locator('.designer-left-panel')).toHaveText('工具面板');
+    await unregister.evaluate(remove => remove());
+    await expect(groups).toHaveCount(1);
+    await expect(page.locator('.designer-left-panel')).toHaveCount(0);
+    await unregister.dispose();
+});
+
 test('停用模板库插件撤下当前面板和按钮', async ({page}) => {
     await page.goto('/designer?id=unregister');
     await expect(page.locator('#designer-ds-content')).toBeVisible({timeout: projectViewTimeout});
-    const dock = page.locator('.designer-left-menus-top');
+    const dock = page.locator('.designer-left-menus');
     const templates = dock.getByRole('button', {name: '模板库', exact: true});
     await templates.click();
     await expect(page.locator('.designer-left-panel').getByRole('heading', {name: '模板库'})).toBeVisible();

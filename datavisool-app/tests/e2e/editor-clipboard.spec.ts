@@ -24,7 +24,7 @@ async function readClipboard(page: Page) {
 
 async function addAndSelectText(page: Page) {
     await page.getByRole('button', {name: '添加基础文本', exact: true}).click();
-    await page.locator('.designer-left-menus-top').getByRole('button', {name: '图层', exact: true}).click();
+    await page.locator('.designer-left-menus').getByRole('button', {name: '图层', exact: true}).click();
     const row = page.locator('.layer-list .layer-item').filter({hasText: '基础文本'}).first();
     await expect(row).toBeVisible();
     await row.click();
@@ -92,7 +92,7 @@ test('普通输入框的全选删除和文本复制粘贴不操作画布图层',
     await page.goto('/designer?id=clipboard-input');
     await expect(page.locator('#designer-ds-content')).toBeVisible({timeout: projectViewTimeout});
     await addAndSelectText(page);
-    await page.locator('.designer-left-menus-top').getByRole('button', {name: '全局变量', exact: true}).click();
+    await page.locator('.designer-left-menus').getByRole('button', {name: '全局变量', exact: true}).click();
     await page.locator('.global-variable').getByRole('button', {name: '新建全局变量', exact: true}).click();
 
     const input = page.locator('.global-variable-edit-panel input').first();

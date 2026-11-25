@@ -66,7 +66,7 @@ const dock = [
 
 for (const [button, heading] of dock) {
     test(`${button} 打开后即时更新文案和控件标签`, async ({page}) => {
-        await page.locator('.designer-left-menus-top').getByRole('button', {name: button, exact: true}).click();
+        await page.locator('.designer-left-menus').getByRole('button', {name: button, exact: true}).click();
         const region = page.locator('.designer-left-panel');
         await expect(region.getByRole('heading', {name: heading, exact: true})).toBeVisible();
         await switchLocale(page, 'en-US');
@@ -110,7 +110,7 @@ test('蓝图工作区在打开后即时切换语言', async ({page}) => {
 });
 
 test('属性区保持同一配置页切换，仍显示原项目数据', async ({page}) => {
-    await page.locator('.designer-left-menus-top').getByRole('button', {name: '图层', exact: true}).click();
+    await page.locator('.designer-left-menus').getByRole('button', {name: '图层', exact: true}).click();
     await page.locator(`.layer-list .layer-item[data-id="${layerId}"]`).click();
     const inspector = page.locator('.designer-right');
     await inspector.getByRole('button', {name: '基础', exact: true}).click();
