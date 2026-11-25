@@ -1,5 +1,7 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
+import {observable, runInAction} from 'mobx';
+
 export interface LazyCanvasRuntimeControls {
     pause?(): void;
     prepare?(): Promise<void>;
@@ -15,7 +17,7 @@ export function createLazyCanvasRuntime<Module, Runtime extends LazyCanvasRuntim
     let active = true;
     let paused = false;
     let generation = 0;
-    let runtime: Runtime | undefined;
+    const current = observable.box<Runtime | undefined>(undefined, {deep: false});
     let pending: {readonly generation: number; readonly promise: Promise<Runtime>} | undefined;
     const pendingTasks = new Set<Promise<Runtime>>();
     let revision = 0;
@@ -33,6 +35,7 @@ export function createLazyCanvasRuntime<Module, Runtime extends LazyCanvasRuntim
 
     const ensure = (): Promise<Runtime> => {
         if (!active || paused) return Promise.reject(abortError());
+        const runtime = current.get();
         if (runtime) return Promise.resolve(runtime);
         if (pending?.generation === generation) return pending.promise;
         const token = generation;
@@ -44,7 +47,7 @@ export function createLazyCanvasRuntime<Module, Runtime extends LazyCanvasRuntim
                 try { created.dispose?.(); }
                 finally { throw abortError(); }
             }
-            runtime = created;
+            runInAction(() => current.set(created));
             notify();
             return created;
         }).catch(error => {
@@ -58,7 +61,7 @@ export function createLazyCanvasRuntime<Module, Runtime extends LazyCanvasRuntim
 
     return {
         ensure,
-        get current() { return runtime; },
+        get current() { return current.get(); },
         get isActive() { return active; },
         get isPaused() { return paused; },
         getRevision: () => revision,
@@ -70,25 +73,25 @@ export function createLazyCanvasRuntime<Module, Runtime extends LazyCanvasRuntim
             if (!active || paused) return;
             paused = true;
             generation += 1;
-            runtime?.pause?.();
+            current.get()?.pause?.();
             notify();
         },
         async prepare() {
             while (pendingTasks.size > 0) await Promise.allSettled([...pendingTasks]);
-            await runtime?.prepare?.();
+            await current.get()?.prepare?.();
         },
         cancel() {
             if (!active || !paused) return;
             paused = false;
             generation += 1;
-            runtime?.cancel?.();
+            current.get()?.cancel?.();
             notify();
         },
         withdraw() {
             if (!active || paused) return;
             paused = true;
             generation += 1;
-            runtime?.withdraw?.();
+            current.get()?.withdraw?.();
             notify();
         },
         async dispose() {
@@ -98,8 +101,8 @@ export function createLazyCanvasRuntime<Module, Runtime extends LazyCanvasRuntim
             generation += 1;
             notify();
             while (pendingTasks.size > 0) await Promise.allSettled([...pendingTasks]);
-            const ownedRuntime = runtime;
-            runtime = undefined;
+            const ownedRuntime = current.get();
+            runInAction(() => current.set(undefined));
             listeners.clear();
             if (ownedRuntime) await ownedRuntime.dispose?.();
         },

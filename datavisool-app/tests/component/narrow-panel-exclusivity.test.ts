@@ -15,6 +15,7 @@ function createShellHarness() {
         onDispose: (dispose: () => void) => { disposers.push(dispose); },
         onStop: (stop: {pause?(): void; cancel?(): void}) => { stops.push(stop); },
     } as never);
+    shell.registerView('dock', () => null);
     shell.registerDockPanel({id: 'components', Panel: () => null});
     return {shell, stops, dispose: () => disposers.reverse().forEach(dispose => dispose())};
 }

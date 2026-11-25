@@ -1,6 +1,7 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
+import '@/shared/components/toolbar/WorkspaceControls.less';
 import './ProjectHeaderActions.less';
 import {useSyncExternalStore} from 'react';
 import {Observer, observer} from 'mobx-react';
@@ -10,10 +11,11 @@ import {useEditorProject} from '@/shared/designer/EditorProjectContext.ts';
 import {useEditorWorkspace} from '@/shared/designer/EditorWorkspaceContext.ts';
 import WorkspacePopover from '@/shared/components/toolbar/WorkspacePopover.tsx';
 
-const ProjectHeaderActions = observer(({canEdit}: {canEdit(): boolean}) => {
+const ProjectHeaderActions = observer(() => {
     const uiTranslate = useDataVisoolUITranslate();
     const commands = useEditorCommands();
     const project = useEditorProject();
+    const canEdit = () => project.canEdit?.() ?? true;
     const workspace = useEditorWorkspace();
     const status = useSyncExternalStore(project.saveStatus.subscribe, project.saveStatus.read, project.saveStatus.read);
     const statusText = status.saveState === 'saving' ? uiTranslate('保存中') :
@@ -30,7 +32,7 @@ const ProjectHeaderActions = observer(({canEdit}: {canEdit(): boolean}) => {
         if (canEdit()) execute('project.dialog', commands.execute('project.dialog', dialog));
     };
 
-    return <div className="workspace-project-actions">
+    return <div className="workspace-project-actions" data-viewport-ui="">
         <button type="button" className={`workspace-save-status workspace-save-${status.saveState}`} aria-label={statusText}
                 title={status.latestSaveTime
                     ? uiTranslate('{status} · 最近保存 {time}', {status: statusText, time: status.latestSaveTime})

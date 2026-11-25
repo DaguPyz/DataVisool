@@ -63,8 +63,6 @@ export class DesignerDockState {
         if (visible) this.closePanel(false);
     };
 
-    toggleAiDrivenVisible = () => this.setAiDrivenVisible(!this.aiDrivenVisible);
-
     pause() { this.paused = true; }
     resume() { if (!this.disposed) this.paused = false; }
 

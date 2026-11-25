@@ -71,7 +71,7 @@ for (const [scenario, layoutId, reason, warnings] of layoutCases) {
                 ? page.locator('.home-content')
                 : page.getByRole('main', {name: 'Alternate layout'});
             await expect(layout.getByRole('heading', {name: 'Report 42'})).toBeVisible();
-            return readLayoutDiagnostics(page);
+            return (await readLayoutDiagnostics(page)).filter(item => item.sceneId === 'workbench');
         };
         const diagnostics = await run(false);
         expect(diagnostics.map(item => item.code)).toEqual([...warnings, 'selected']);

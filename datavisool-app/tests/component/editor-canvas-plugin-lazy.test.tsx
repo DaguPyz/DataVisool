@@ -20,7 +20,7 @@ describe('editor canvas plugin lazy activation', () => {
         const service = {prepareInspectorDomain: vi.fn().mockResolvedValue({kind: 'inspector-domain'})};
         const runtime = {
             service,
-            contribution: {Canvas: () => null, ZoomControls: () => null, Footer: () => null, history: {undo: vi.fn(), redo: vi.fn()}},
+            contribution: {Canvas: () => null, history: {undo: vi.fn(), redo: vi.fn()}},
             pause: vi.fn(), prepare: vi.fn().mockResolvedValue(undefined), cancel: vi.fn(), withdraw: vi.fn(), dispose: vi.fn(),
         };
         createRuntimeMock.mockReturnValue(runtime);
@@ -84,7 +84,7 @@ describe('editor canvas plugin lazy activation', () => {
                 performAction,
                 paste,
             },
-            contribution: {Canvas: () => null, ZoomControls: () => null, Footer: () => null, history: {undo: vi.fn(), redo: vi.fn()}},
+            contribution: {Canvas: () => null, history: {undo: vi.fn(), redo: vi.fn()}},
             pause: vi.fn(), prepare: vi.fn().mockResolvedValue(undefined), cancel: vi.fn(), withdraw: vi.fn(), dispose: vi.fn(),
         };
         createRuntimeMock.mockReturnValue(runtime);
@@ -140,8 +140,6 @@ describe('editor canvas plugin lazy activation', () => {
             service: {},
             contribution: {
                 Canvas: () => <div data-testid="loaded-canvas" />,
-                ZoomControls: () => null,
-                Footer: () => null,
                 history: {undo: vi.fn(), redo: vi.fn()},
             },
             pause: vi.fn(), prepare: vi.fn().mockResolvedValue(undefined), cancel: vi.fn(), withdraw: vi.fn(), dispose: vi.fn(),

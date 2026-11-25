@@ -1,6 +1,6 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
-import {lazy, useEffect, type ReactNode} from 'react';
+import {lazy, useLayoutEffect, useState} from 'react';
 import {observable, runInAction} from 'mobx';
 import {IdGenerate} from '@datavisool/sdk';
 import {cloneDeep} from 'lodash';
@@ -8,7 +8,7 @@ import type {PluginContext} from '@datavisool/sdk/plugin';
 import {
     editorAiDraftChangedKey, editorLayerDoubleClickedKey, editorLayerUiEventKey, editorSelectionChangedKey,
     type EditorAiCanvasSnapshot, type EditorAiEditingSession,
-    type EditorCanvasRepairService, type EditorCanvasService, type EditorLayerDomain,
+    type EditorCanvasControls, type EditorCanvasRepairService, type EditorCanvasService, type EditorLayerDomain,
     type EditorLayerUiEvent, type EditorSelection,
 } from '@datavisool/sdk/plugin/contracts/editorCanvas';
 import {
@@ -285,7 +285,20 @@ function createEditorCanvasRuntimeImpl(
         readAuxiliaryBorder: () => auxiliaryBorder.get(),
     };
 
+    const controls: EditorCanvasControls = {
+        get scale() { return viewportStore.scale; },
+        get showRulers() { return viewportStore.showRulers; },
+        get enableEvent() { return sceneStore.readOptions().enableEvent ?? false; },
+        get enableAdsorption() { return sceneStore.readOptions().enableAdsorption ?? false; },
+        get editable() { return canEdit(); },
+        setScale: viewportStore.setScale,
+        zoomBy: viewportStore.zoomBy,
+        fitArtboard: viewportStore.fitArtboard,
+        toggleRulers: viewportStore.toggleRulers,
+        updateOptions: patch => { sceneStore.updateOptions(patch); },
+    };
     const canvas: EditorCanvasService = {
+        readControls: () => sceneStore.readVersion() < 0 ? undefined : controls,
         readInputContext() {
             return Object.freeze({
                 pointerTarget: isActive() ? contextMenuStore.pointerTarget : null,
@@ -712,39 +725,25 @@ function createEditorCanvasRuntimeImpl(
                     .catch(error => console.error('通知画布双击失败', error));
             };
             const Canvas = (props: EditorCanvasProps) => {
-                const projectScene = props.project.editing?.readScene();
-                if (activeProject !== props.project || boundScene !== projectScene
-                    || boundSceneVersion !== (projectScene?.version ?? -1)) {
+                const [readyProject, setReadyProject] = useState<DesignerProjectSession>();
+                useLayoutEffect(() => {
                     bindProject(props.project);
-                    selectionSceneVersion = boundSceneVersion;
-                }
-                useEffect(() => {
-                    bindProject(props.project);
-                    selectionSceneVersion = boundSceneVersion;
                     eventOperateStore.reset(true, true);
                     contextMenuStore.reset();
                     viewportStore.reset();
                     const unregister = registerCanvasCommands(context.editorCommands, props.project, canvas);
+                    setReadyProject(props.project);
                     return () => {
                         unregister();
                         if (activeProject === props.project) bindProject(undefined);
                     };
                 }, [props.project]);
+                if (readyProject !== props.project) return null;
                 return <EditorCanvasActivationProvider value={activation}>
                     <DesignerCanvas {...props} canvas={canvas} input={shortcutInput.query} onLayerDoubleClick={onLayerDoubleClick}/>
                 </EditorCanvasActivationProvider>;
             };
             return {default: Canvas};
-        }),
-        ZoomControls: lazy(async () => {
-            const {default: ZoomControls} = await import('./WorkspaceZoomControls.tsx');
-            return {default: () => <EditorCanvasActivationProvider value={activation}><ZoomControls/></EditorCanvasActivationProvider>};
-        }),
-        Footer: lazy(async () => {
-            const {default: Footer} = await import('./DesignerFooter.tsx');
-            const CanvasFooter = (props: {inspectorAction?: ReactNode}) =>
-                <EditorCanvasActivationProvider value={activation}><Footer {...props}/></EditorCanvasActivationProvider>;
-            return {default: CanvasFooter};
         }),
         history: {undo: canvas.undo, redo: canvas.redo},
     };

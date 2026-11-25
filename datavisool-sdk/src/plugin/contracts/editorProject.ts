@@ -25,6 +25,7 @@ export interface EditorReleaseOptions {
 
 export interface EditorProjectActions {
     readonly rootProjectId: string;
+    canEdit?(): boolean;
     readonly saveStatus: EditorProjectSaveStatus;
     readWorkspace(): DesignerWorkspaceIdentity | undefined;
     switchWorkspace(id: string): Promise<void>;

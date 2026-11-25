@@ -10,10 +10,12 @@ import {observer} from "mobx-react";
 import ViewportController from "@/plugins/editor-canvas/viewport/ViewportController.ts";
 import '@/plugins/editor-canvas/viewport/Viewport.less';
 import type {EditorShortcutInputQuery} from '@datavisool/sdk/plugin/contracts/editorShortcuts';
+import type {EditorLayoutApi} from '@datavisool/sdk/plugin/contracts/editorLayout';
 import {useEditorCanvasActivation} from '@/plugins/editor-canvas/EditorCanvasActivationContext.tsx';
 
 export interface DesignerDragScaleContainerProps {
     input: EditorShortcutInputQuery;
+    getCanvasInsets?: EditorLayoutApi['getCanvasInsets'];
     children?: React.ReactNode;
     onDoubleClick?: (e: React.MouseEvent<HTMLDivElement, MouseEvent>) => void;
     canvasSize: {width?: number; height?: number};
@@ -45,6 +47,7 @@ const DesignerDragScaleContainer = observer((props: DesignerDragScaleContainerPr
                 contextMenuStore,
                 viewportStore,
                 input: props.input,
+                getCanvasInsets: props.getCanvasInsets,
                 viewport: container,
                 artboard: content,
                 getArtboardBounds: () => {
@@ -63,7 +66,7 @@ const DesignerDragScaleContainer = observer((props: DesignerDragScaleContainerPr
                 setDsContentRef(null);
             }
         }
-    }, [props.input, eventOperateStore, contextMenuStore, viewportStore, canInteract]);
+    }, [props.input, props.getCanvasInsets, eventOperateStore, contextMenuStore, viewportStore, canInteract]);
     useEffect(() => controllerRef.current?.refresh(), [canvasSize.width, canvasSize.height]);
     return (
         <div className={'designer-ds-container'} ref={containerRef} tabIndex={-1}>

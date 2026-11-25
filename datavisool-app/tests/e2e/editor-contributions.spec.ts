@@ -1,6 +1,7 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
 import {expect, test, type Page} from '@playwright/test';
+import type {LayoutDiagnostic} from '@datavisool/sdk/plugin/contracts/layout';
 
 const projectData = {canvasManager: {width: 840, height: 480, adaptationType: 'none'}};
 const projectViewTimeout = 20_000;
@@ -32,6 +33,131 @@ test.beforeEach(async ({page}) => {
         }
         return route.fulfill({json: {code: 200, msg: '', data}});
     });
+});
+
+async function selectedLayouts(page: Page) {
+    return page.evaluate(async () => {
+        const {startApplication} = await import(/* @vite-ignore */ '/src/bootstrap/startApplication.ts');
+        const diagnostics: readonly LayoutDiagnostic[] = (await startApplication()).get('layout').getDiagnostics();
+        return diagnostics.filter(item => item.code === 'selected');
+    });
+}
+
+test('主编辑器默认使用内置悬浮布局，窄屏工具栏与面板各自可用', async ({page}) => {
+    await page.setViewportSize({width: 390, height: 844});
+    await page.goto('/designer?id=floating-layout');
+    const floating = page.locator('.designer-workspace-shell');
+    await expect(floating.locator('#designer-ds-content')).toBeVisible({timeout: projectViewTimeout});
+    expect(await selectedLayouts(page)).toContainEqual(expect.objectContaining({
+        sceneId: 'editor', candidate: {layoutId: 'editor.floating', pluginId: 'editor-floating-layout'}, reason: 'fallback-empty',
+    }));
+    await floating.getByRole('button', {name: '图层', exact: true}).click();
+    const panel = floating.locator('.designer-left-panel');
+    await expect(panel).toBeVisible();
+    const toolbar = (await floating.locator('.workspace-toolbar-container').boundingBox())!;
+    const dock = (await panel.boundingBox())!;
+    expect(dock.y).toBeGreaterThanOrEqual(toolbar.y + toolbar.height);
+    const fit = floating.getByRole('button', {name: '适配画板'});
+    await expect(fit).toBeVisible();
+    await page.setViewportSize({width: 1440, height: 900});
+    await fit.click();
+    const wideDock = (await panel.boundingBox())!;
+    await expect.poll(async () => (await floating.locator('#designer-ds-content').boundingBox())!.x)
+        .toBeGreaterThan(wideDock.x + wideDock.width);
+});
+
+test('启动配置可选用分栏布局或内置布局，编辑功能跟随选中的布局', async ({page}) => {
+    await page.route(url => url.pathname === '/src/index.tsx', async route => {
+        const url = new URL('/tests/e2e/fixtures/editor-layout-host.tsx', route.request().url());
+        await route.fulfill({response: await route.fetch({url: url.href})});
+    });
+    await page.setViewportSize({width: 1640, height: 580});
+    await page.goto('/designer?id=layout-selection&layout=editor.columns');
+    const columns = page.getByTestId('editor-columns');
+    const artboard = columns.locator('#designer-ds-content');
+    await expect(artboard).toBeVisible({timeout: projectViewTimeout});
+    await expect(columns.locator('header .workspace-footer-status')).toBeVisible();
+    await expect(columns.locator('.workspace-project-identity')).toHaveCount(0);
+    const selections = await selectedLayouts(page);
+    expect(selections).toContainEqual(expect.objectContaining({
+        sceneId: 'editor', candidate: {layoutId: 'editor.columns', pluginId: 'fixture-editor-columns'}, reason: 'configured',
+    }));
+    expect(selections).toContainEqual(expect.objectContaining({
+        sceneId: 'workbench', candidate: {layoutId: 'workbench.classic', pluginId: 'home-layout'},
+    }));
+    await columns.getByRole('button', {name: '适配画板'}).click();
+    const viewport = (await columns.locator('.designer-ds-container').boundingBox())!;
+    // In this wide column the artboard is limited by height, with the canvas's 48px padding at each edge.
+    await expect.poll(async () => (await artboard.boundingBox())!.height).toBeCloseTo(viewport.height - 96, 0);
+    await columns.getByRole('button', {name: '添加基础文本', exact: true}).click();
+    await expect(artboard.locator('.base-text-component')).toHaveCount(1);
+    const dock = columns.getByRole('complementary', {name: 'Dock column'});
+    await dock.getByRole('button', {name: '图层', exact: true}).click();
+    await expect(dock.locator('.designer-left-panel')).toBeVisible();
+    const dockBounds = (await dock.locator('.designer-left').boundingBox())!;
+    const canvasBounds = (await columns.getByRole('main').boundingBox())!;
+    expect(dockBounds.x).toBeGreaterThanOrEqual(canvasBounds.x + canvasBounds.width - 1);
+    await expect(columns.getByRole('group', {name: '编辑辅助操作'})).toBeVisible();
+    await expect(columns.getByRole('group', {name: '画布缩放'})).toHaveCSS('position', 'static');
+    await dock.getByRole('button', {name: /基础文本/}).click();
+    const inspector = columns.getByRole('complementary', {name: 'Inspector column'});
+    await expect(inspector.getByRole('region', {name: '组件属性'})).toBeVisible();
+    await expect(inspector.locator('.designer-right')).toHaveCSS('position', 'static');
+
+    await page.goto('/designer?id=layout-selection&layout=editor.floating');
+    await expect(page.locator('.designer-workspace-shell #designer-ds-content')).toBeVisible({timeout: projectViewTimeout});
+    expect(await selectedLayouts(page)).toContainEqual(expect.objectContaining({
+        sceneId: 'editor', candidate: {layoutId: 'editor.floating', pluginId: 'editor-floating-layout'}, reason: 'configured',
+    }));
+});
+
+test('七个编辑器区域可分别停用，其他区域和当前项目继续工作', async ({page}) => {
+    await page.setViewportSize({width: 1600, height: 900});
+    await page.goto('/designer?id=independent-regions');
+    const artboard = page.locator('#designer-ds-content');
+    await expect(artboard).toBeVisible({timeout: projectViewTimeout});
+    const regions = [
+        ['editor-project-identity', '.workspace-project-identity'],
+        ['editor-project-actions', '.workspace-project-actions'],
+        ['editor-edit-controls', '.workspace-footer-actions'],
+        ['editor-dock', '.designer-left'],
+        ['editor-zoom-controls', '.workspace-zoom-controls'],
+        ['editor-toolbar', '.workspace-toolbar-container'],
+        ['editor-project-status', '.workspace-footer-status'],
+    ] as const;
+    for (const [, selector] of regions) await expect(page.locator(selector)).toBeVisible();
+    const [identity, projectActions, editControls, dock, zoom, toolbar, status] = await Promise.all(
+        regions.map(async ([, selector]) => (await page.locator(selector).boundingBox())!),
+    );
+    const center = page.viewportSize()!.width / 2;
+    expect(toolbar.x + toolbar.width / 2).toBeCloseTo(center, 0);
+    expect(zoom.x + zoom.width / 2).toBeCloseTo(center, 0);
+    expect(dock.x).toBeCloseTo(identity.x, 0);
+    expect(editControls.x).toBeCloseTo(identity.x, 0);
+    expect(status.x + status.width).toBeCloseTo(projectActions.x + projectActions.width, 0);
+    expect(dock.y).toBeGreaterThan(identity.y + identity.height);
+    expect(editControls.y).toBeGreaterThan(dock.y + dock.height);
+    const rulers = page.getByRole('button', {name: '显示标尺'});
+    const initialRulers = await rulers.getAttribute('aria-pressed');
+    await rulers.click();
+    await expect(rulers).toHaveAttribute('aria-pressed', String(initialRulers !== 'true'));
+    await page.getByRole('button', {name: '重置视图'}).click();
+    await expect(page.getByRole('textbox', {name: '缩放百分比'})).toHaveValue('100%');
+    await page.getByRole('button', {name: '图层', exact: true}).click();
+    await expect(page.locator('.designer-left-panel')).toBeVisible();
+    await page.getByRole('button', {name: '添加基础文本', exact: true}).click();
+    await expect(page.locator('.workspace-footer-status')).toContainText('图层 1');
+
+    for (const [index, [plugin, selector]] of regions.entries()) {
+        await page.evaluate(async id => {
+            const {startApplication} = await import(/* @vite-ignore */ '/src/bootstrap/startApplication.ts');
+            await (await startApplication()).stopPlugin(id);
+        }, plugin);
+        await expect(page.locator(selector)).toHaveCount(0);
+        if (plugin === 'editor-dock') await expect(page.getByRole('button', {name: '打开组件库'})).toHaveCount(0);
+        for (const [, remaining] of regions.slice(index + 1)) await expect(page.locator(remaining)).toBeVisible();
+        await expect(artboard.locator('.base-text-component')).toHaveCount(1);
+    }
 });
 
 test('画布设置与蓝图在 workspace overlay 组内互斥', async ({page}) => {

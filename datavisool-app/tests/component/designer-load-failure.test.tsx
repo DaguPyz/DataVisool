@@ -37,7 +37,7 @@ const pending: Array<{
 const createSession = () => new MockSession();
 const projectFeature = {
     createActions: () => ({
-        rootProjectId: 'project-1', readWorkspace: () => undefined,
+        rootProjectId: 'project-1', canEdit: () => true, readWorkspace: () => undefined,
         switchWorkspace: async () => {}, onWorkspaceDeleted: async () => {}, renameWorkspace() {},
         restoreSnapshot: async () => false, cancelSnapshotRestore() {}, openPreview: async () => {}, publish: async () => undefined,
         start() {}, close() {}, save: async () => true, saveThrottled() {}, importProject() {}, exportProject() {},
@@ -45,11 +45,6 @@ const projectFeature = {
     Dialogs: () => null,
 };
 
-vi.mock('@/plugins/editor-shell/dock/DesignerLeft.tsx', () => ({default: () => null}));
-vi.mock('@/plugins/editor-inspector/DesignerRight', () => ({default: () => null}));
-vi.mock('@/plugins/editor-canvas/DesignerFooter', () => ({default: () => null}));
-vi.mock('@/plugins/editor-shell/header/DesignerHeader', () => ({default: () => null}));
-vi.mock('@/plugins/editor-shell/DesignerWorkspaceShell.tsx', () => ({default: () => <div>主设计器</div>}));
 vi.mock('@/plugins/editor-canvas/context-menu/CanvasContextMenuStore.ts', () => ({default: {reset: vi.fn()}}));
 vi.mock('@/plugins/editor-canvas/state/EventOperateStore', () => ({default: {reset: vi.fn()}}));
 vi.mock('@/plugins/editor-canvas/commands/CanvasActions.ts', () => ({doPaste: vi.fn()}));
@@ -57,17 +52,14 @@ vi.mock('@/util/AuthTools.ts', () => ({default: {getUserId: () => 'test-user'}})
 vi.mock('@datavisool/ui', () => ({Loading: () => <div>加载中</div>}));
 
 import Designer from '@/plugins/editor-shell/Designer.tsx';
-import {DesignerDockState} from '@/plugins/editor-shell/dock/DesignerDockState.ts';
-
-const dock = new DesignerDockState(() => 1);
-const shell = {isOverlayOpen: () => false};
+const layout = {layoutId: 'test', View: () => <div>主设计器</div>};
+const shell = {readView: () => undefined};
 const empty = () => [];
 
 function Editor({id}: {id: string}) {
     const navigate = useNavigate();
-    return <Designer key={id} id={id} createSession={createSession} projectFeature={projectFeature}
-                     getCanvas={() => undefined} getDockPanels={empty} getViews={() => ({})}
-                     getOverlays={empty} getToolbarItems={empty} dock={dock} shell={shell as never}
+    return <Designer key={id} id={id} layout={layout} createSession={createSession} projectFeature={projectFeature}
+                     getOverlays={empty} shell={shell as never}
                      commands={{} as never} returnHome={async () => navigate('/home')}/>;
 }
 

@@ -1,0 +1,26 @@
+/* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
+
+import {lazy} from 'react';
+import {observer} from 'mobx-react';
+import type {Plugin} from '@datavisool/sdk/plugin';
+import type {} from '@datavisool/sdk/plugin/contracts/editorShell';
+import type {} from '@datavisool/sdk/plugin/contracts/editorCanvas';
+
+/** 提供事件、吸附、标尺和组件配置编辑入口。 */
+export function createEditorEditControlsPlugin(): Plugin {
+    return {
+        id: 'editor-edit-controls',
+        version: '0.1.0',
+        requires: ['editorShell', 'editorCanvas'],
+        provides: [],
+        activate(context) {
+            const canvas = context.editorCanvas;
+            const View = lazy(() => import('./EditControls.tsx'));
+            const Region = observer(() => {
+                const controls = canvas.readControls?.();
+                return controls ? <View controls={controls}/> : null;
+            });
+            context.onDispose(context.editorShell.registerView('editControls', Region));
+        },
+    };
+}

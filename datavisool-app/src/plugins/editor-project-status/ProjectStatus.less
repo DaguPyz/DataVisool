@@ -1,0 +1,39 @@
+/* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
+.workspace-footer-status {
+  display: flex;
+  align-items: center;
+  pointer-events: auto;
+  color: var(--text-tertiary, #7c8aa5);
+  font: 11px/18px var(--datavisool-font-family, sans-serif);
+  min-width: 0;
+  max-width: 38vw;
+  gap: 9px;
+  padding: 0 11px;
+  height: 34px;
+  border: 1px solid var(--border-default, rgba(255, 255, 255, 0.08));
+  border-radius: 9px;
+  background: rgba(17, 26, 46, 0.9);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+  white-space: nowrap;
+}
+
+.workspace-footer-project {
+  max-width: 16vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--text-secondary, #aab7d1);
+}
+
+.workspace-footer-separator {
+  width: 1px;
+  height: 14px;
+  background: var(--border-default, rgba(255, 255, 255, 0.08));
+}
+
+@media (max-width: 960px) {
+  .workspace-footer-status {
+    max-width: calc(100vw - 20px);
+  }
+
+  .workspace-footer-project { max-width: 38vw; }
+}

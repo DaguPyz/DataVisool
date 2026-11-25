@@ -561,14 +561,9 @@
 }
 
 .designer-right {
-  position: fixed;
-  z-index: 40;
-  top: calc(var(--datavisool-titlebar-height, 45px) + 76px + var(--workspace-toolbar-row-offset, 0px));
-  right: 16px;
   display: flex;
   align-items: flex-start;
   gap: 12px;
-  max-height: calc(100vh - var(--datavisool-titlebar-height, 45px) - 100px - var(--workspace-toolbar-row-offset, 0px));
   pointer-events: none;
 
   > * {
@@ -579,7 +574,7 @@
     flex: 0 0 56px;
     width: 56px;
     height: auto;
-    max-height: ~"min(560px, calc(100vh - var(--datavisool-titlebar-height, 45px) - 160px - var(--workspace-toolbar-row-offset, 0px)))";
+    max-height: ~"min(560px, var(--editor-inspector-panel-height, 100%))";
     pointer-events: auto;
   }
 
@@ -629,8 +624,8 @@
     position: relative;
     top: auto;
     right: auto;
-    height: calc(100vh - var(--datavisool-titlebar-height, 45px) - 160px - var(--workspace-toolbar-row-offset, 0px));
-    max-height: calc(100vh - var(--datavisool-titlebar-height, 45px) - 160px - var(--workspace-toolbar-row-offset, 0px));
+    height: var(--editor-inspector-panel-height, 100%);
+    max-height: var(--editor-inspector-panel-height, 100%);
     align-items: stretch;
     pointer-events: none;
   }
@@ -661,26 +656,10 @@
 }
 
 @media (max-width: 959px) {
-  .designer-right {
-    right: 12px;
-    max-width: calc(100vw - 24px);
-  }
-
   .designer-right .datavisool-config-panel .datavisool-config-detail {
     width: ~"min(420px, calc(100vw - 104px))";
     min-width: ~"min(280px, calc(100vw - 104px))";
     max-width: calc(100vw - 104px);
-  }
-}
-
-@media (max-width: 450px) {
-  .designer-right .datavisool-config-menu {
-    max-height: ~"min(560px, calc(100vh - var(--datavisool-titlebar-height, 45px) - 194px - var(--workspace-toolbar-row-offset, 0px)))";
-  }
-
-  .designer-right .datavisool-config-panel {
-    height: calc(100vh - var(--datavisool-titlebar-height, 45px) - 194px - var(--workspace-toolbar-row-offset, 0px));
-    max-height: calc(100vh - var(--datavisool-titlebar-height, 45px) - 194px - var(--workspace-toolbar-row-offset, 0px));
   }
 }
 

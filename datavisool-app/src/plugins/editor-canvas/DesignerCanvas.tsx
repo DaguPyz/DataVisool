@@ -27,7 +27,7 @@ interface CanvasProps extends EditorCanvasProps {
     onLayerDoubleClick(id: string | null): void;
 }
 
-const DesignerCanvas = memo(observer(({project, overlay, canvas, input, onLayerDoubleClick}: CanvasProps) => {
+const DesignerCanvas = memo(observer(({project, overlay, getCanvasInsets, canvas, input, onLayerDoubleClick}: CanvasProps) => {
     const activation = useEditorCanvasActivation();
     activation.sceneStore.revision;
     const layerConfigs = {...activation.sceneStore.readLayerConfigs()};
@@ -58,6 +58,7 @@ const DesignerCanvas = memo(observer(({project, overlay, canvas, input, onLayerD
                     <DesignerDragScaleContainer
                         onDoubleClick={updateActive}
                         input={input}
+                        getCanvasInsets={getCanvasInsets}
                         canvasSize={{width: projectCanvas.width, height: projectCanvas.height}}
                         filterStyle={projectCanvas.filterStyle}
                         loopScene={Boolean(workspace?.loopPath?.length)}>

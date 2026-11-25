@@ -5,12 +5,14 @@ import {createEditorCanvasStateFixture} from './support/editorCanvasStateFixture
 vi.mock('@/framework/core/ScaleAction.ts', () => ({default: {doScale: vi.fn()}}));
 
 import ViewportController from '@/plugins/editor-canvas/viewport/ViewportController.ts';
+import {getFloatingCanvasInsets} from '@/plugins/editor-floating-layout/getFloatingCanvasInsets.ts';
 
 describe('fit artboard around floating panels', () => {
     let controller: ViewportController;
     let canvasState: ReturnType<typeof createEditorCanvasStateFixture>;
     let viewportStore: ReturnType<typeof createEditorCanvasStateFixture>['viewportStore'];
     let viewport: HTMLDivElement;
+    let workspace: HTMLDivElement;
     let artboardBounds: {x: number; y: number; width: number; height: number};
     let frameId: number;
     let frames: Map<number, FrameRequestCallback>;
@@ -37,7 +39,10 @@ describe('fit artboard around floating panels', () => {
         viewport = document.createElement('div');
         const artboard = document.createElement('div');
         viewport.append(artboard);
-        document.body.append(viewport);
+        workspace = document.createElement('div');
+        workspace.className = 'designer-workspace-shell';
+        workspace.append(viewport);
+        document.body.append(workspace);
         Object.defineProperties(viewport, {
             clientWidth: {value: 900},
             clientHeight: {value: 800},
@@ -48,7 +53,7 @@ describe('fit artboard around floating panels', () => {
             contextMenuStore: canvasState.contextMenuStore,
             viewportStore,
             input: {isActive: () => false, isActiveWithExactModifiers: () => false, subscribePressedState: () => () => {}},
-            viewport, artboard, getArtboardBounds: () => artboardBounds,
+            viewport, artboard, getArtboardBounds: () => artboardBounds, getCanvasInsets: getFloatingCanvasInsets,
         });
         nextFrame();
         nextFrame();
@@ -64,7 +69,7 @@ describe('fit artboard around floating panels', () => {
         const element = document.createElement('div');
         element.dataset.workspaceOcclusion = side;
         element.getBoundingClientRect = () => new DOMRect(100 + x, 160, width, 595);
-        document.body.append(element);
+        workspace.append(element);
         return element;
     };
 

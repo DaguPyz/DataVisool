@@ -1,9 +1,5 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 .workspace-zoom-controls {
-  position: absolute;
-  left: 50%;
-  bottom: 0;
-  transform: translateX(-50%);
   display: flex;
   align-items: center;
   gap: 4px;
@@ -68,11 +64,6 @@
 }
 
 @media (max-width: 700px) {
-  .workspace-zoom-controls {
-    left: 0;
-    transform: none;
-  }
-
   .workspace-fit-button > span:last-child {
     display: none;
   }

@@ -6,7 +6,7 @@
 
 import {observer} from "mobx-react";
 import './LeftMenus.less';
-import {useDesignerDock} from "./DesignerDockContext.ts";
+import {useEditorShell} from '@/shared/designer/EditorShellContext.ts';
 import type {EditorAssistantPanel, EditorDockPanel} from '@datavisool/sdk/plugin/contracts/editorShell';
 import {useEffect, useRef} from "react";
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
@@ -14,19 +14,19 @@ import useToolbarMagnification from "@/shared/components/toolbar/useToolbarMagni
 
 const LeftMenus = observer(({panels, assistant}: {panels: readonly EditorDockPanel[]; assistant?: EditorAssistantPanel}) => {
     const uiTranslate = useDataVisoolUITranslate();
-    const designerLeftStore = useDesignerDock();
+    const shell = useEditorShell();
     const toolbarRef = useToolbarMagnification('y', '.menu-item, .ai-driven-button');
-    const {activeModule, panelOpen, aiDrivenVisible, setAiDrivenVisible, toggleAiDrivenVisible, consumeDockFocusRestore} = designerLeftStore;
+    const {activePanelId, open, assistantVisible} = shell.readDockState();
     const dockButtonsRef = useRef(new Map<string, HTMLButtonElement>());
-    const wasPanelOpenRef = useRef(panelOpen);
+    const wasPanelOpenRef = useRef(open);
 
     useEffect(() => {
-        if (wasPanelOpenRef.current && !panelOpen && consumeDockFocusRestore()) {
+        if (wasPanelOpenRef.current && !open && shell.consumeDockFocusRestore()) {
             const focus = () => {
-                if (!designerLeftStore.panelOpen)
-                    dockButtonsRef.current.get(activeModule)?.focus();
+                if (!shell.readDockState().open)
+                    dockButtonsRef.current.get(activePanelId)?.focus();
             };
-            wasPanelOpenRef.current = panelOpen;
+            wasPanelOpenRef.current = open;
             if (typeof window.requestAnimationFrame === 'function') {
                 const frame = window.requestAnimationFrame(focus);
                 return () => window.cancelAnimationFrame(frame);
@@ -34,31 +34,19 @@ const LeftMenus = observer(({panels, assistant}: {panels: readonly EditorDockPan
             const timer = window.setTimeout(focus, 0);
             return () => window.clearTimeout(timer);
         }
-        wasPanelOpenRef.current = panelOpen;
-    }, [activeModule, consumeDockFocusRestore, panelOpen, designerLeftStore]);
+        wasPanelOpenRef.current = open;
+    }, [activePanelId, open, shell]);
 
     const changeMenu = (menu: string) => {
-        if (!menu || menu === '')
-            return;
-        if (aiDrivenVisible) {
-            closeAiDrivenInput();
-        }
-        designerLeftStore.togglePanel(menu);
-    }
-
-    const closeAiDrivenInput = () => {
-        setAiDrivenVisible(false);
-    };
-
-    const handleAiDriven = () => {
-        toggleAiDrivenVisible();
+        if (assistantVisible) shell.setAssistantVisible(false);
+        shell.openDockPanel(menu, {toggle: true});
     };
 
     const buildClassifyList = () => {
         const classifyArr = [];
         for (let i = 0; i < panels.length; i++) {
             const {icon, label: name, id: key} = panels[i];
-            const expanded = panelOpen && key === activeModule;
+            const expanded = open && key === activePanelId;
             classifyArr.push(
                 <button type="button" key={key} ref={(element) => {
                     if (element)
@@ -84,10 +72,10 @@ const LeftMenus = observer(({panels, assistant}: {panels: readonly EditorDockPan
             {assistant && <div className={'designer-left-menus-bottom'}>
                 <button
                     type="button"
-                    className={`ai-driven-button ${aiDrivenVisible ? "ai-driven-button-active" : ""}`}
-                    onClick={handleAiDriven}
+                    className={`ai-driven-button ${assistantVisible ? "ai-driven-button-active" : ""}`}
+                    onClick={() => shell.setAssistantVisible(!assistantVisible)}
                     title={uiTranslate(assistant.title)}
-                    aria-label={uiTranslate(assistant.label)} aria-expanded={aiDrivenVisible}
+                    aria-label={uiTranslate(assistant.label)} aria-expanded={assistantVisible}
                 >
                     {assistant.icon}
                     <span className="ai-driven-button-label">{uiTranslate(assistant.label)}</span>

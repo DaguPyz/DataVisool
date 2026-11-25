@@ -104,6 +104,7 @@ export interface DesignerEditingScene {
     readonly layers: DesignerSceneLayers;
     readonly blueprints: DesignerSceneBlueprints;
     /** Detached layer snapshot for editor-owned node configuration views. */
+    readLayerCount?(): number;
     readLayerConfigs(): Readonly<Record<string, ILayerItem>> | undefined;
     /** Scene-bound, DTO-only metadata bridge for node default configuration. */
     readonly blueprintNodeMetadata: DesignerBlueprintNodeMetadataContext;

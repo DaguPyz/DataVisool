@@ -1,12 +1,12 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
-import {lazy} from 'react';
+import {lazy, Suspense} from 'react';
 import type {ComponentType} from 'react';
 import {observable, reaction, runInAction} from 'mobx';
 import {observer} from 'mobx-react';
 import {Loading} from '@datavisool/ui';
 import type {Plugin} from '@datavisool/sdk/plugin';
-import type {EditorCanvasContribution, EditorDockPanel, EditorOverlayContribution, EditorProjectContribution, EditorShellService, EditorToolbarItem, EditorViews, EditorSidePanel} from '@datavisool/sdk/plugin/contracts/editorShell';
+import type {EditorCanvasContribution, EditorDockPanel, EditorOverlayContribution, EditorProjectContribution, EditorRegionProps, EditorShellService, EditorToolbarItem, EditorViews, EditorSidePanel} from '@datavisool/sdk/plugin/contracts/editorShell';
 import type {ShortcutActionId} from '@datavisool/sdk/plugin/contracts/editorShortcuts';
 import {DesignerMode} from '@datavisool/sdk/types';
 import {createCommandRegistry} from './commandRegistry.ts';
@@ -27,10 +27,10 @@ export function createEditorShellPlugin(): Plugin {
     return {
         id: 'editor-shell',
         version: '0.1.0',
-        requires: ['designerRuntime', 'router'],
+        requires: ['designerRuntime', 'layout', 'router'],
         provides: ['editorShell', 'editorCommands'],
         activate(context) {
-            const {designerRuntime, router} = context;
+            const {designerRuntime, layout, router} = context;
             let active = true;
             let accepting = true;
             let panelOrder = 0;
@@ -44,7 +44,6 @@ export function createEditorShellPlugin(): Plugin {
                 cancel() { if (active) { accepting = true; designerLeftStore.resume(); } },
             });
             const projectEditor = observable.box<ComponentType<{id: string}> | undefined>(undefined, {deep: false});
-            const canvas = observable.box<EditorCanvasContribution | undefined>(undefined, {deep: false});
             const panels = observable.map<string, EditorDockPanel>(undefined, {deep: false});
             const sidePanels = observable.map<string, EditorSidePanel>(undefined, {deep: false});
             const enforceSidePanels = () => {
@@ -83,7 +82,6 @@ export function createEditorShellPlugin(): Plugin {
                 designerLeftStore.dispose();
                 runInAction(() => {
                     projectEditor.set(undefined);
-                    canvas.set(undefined);
                     panels.clear();
                     sidePanels.clear();
                     views.set({});
@@ -94,6 +92,16 @@ export function createEditorShellPlugin(): Plugin {
                 });
             });
             const shell: EditorShellService = {
+                readDockState: () => ({
+                    activePanelId: designerLeftStore.activeModule,
+                    open: designerLeftStore.panelOpen,
+                    assistantVisible: designerLeftStore.aiDrivenVisible,
+                }),
+                closeDockPanel: designerLeftStore.closePanel,
+                consumeDockFocusRestore: designerLeftStore.consumeDockFocusRestore,
+                readDockPanels: () => [...panels.values()].sort((a, b) => a.order - b.order),
+                readToolbarItems: () => [...toolbar.values()].sort((a, b) => a.order - b.order),
+                readView: slot => views.get()[slot],
                 registerProject(contribution: EditorProjectContribution) {
                     assertAccepting();
                     if (projectEditor.get()) throw new Error('An editor project is already registered.');
@@ -104,12 +112,11 @@ export function createEditorShellPlugin(): Plugin {
                             contribution.prepare(),
                         ]);
                         if (!active || projectEditor.get() !== Editor) throw new Error('The editor project was withdrawn.');
+                        const editorLayout = layout.resolveLayout('editor');
                         return {
                             default: ({id}: {id: string}) =>
-                                <Designer key={id} id={id} createSession={createSession} projectFeature={projectFeature} getCanvas={getCanvas}
-                                          getDockPanels={getDockPanels} getViews={getViews} getOverlays={getOverlays}
-                                          getToolbarItems={getToolbarItems}
-                                          shell={shell} commands={commands.service} dock={designerLeftStore}
+                                <Designer key={id} id={id} layout={editorLayout} createSession={createSession} projectFeature={projectFeature}
+                                          getOverlays={getOverlays} shell={shell} commands={commands.service}
                                           returnHome={() => router.navigate('/home')}/>,
                         };
                     });
@@ -118,13 +125,11 @@ export function createEditorShellPlugin(): Plugin {
                         if (projectEditor.get() === Editor) projectEditor.set(undefined);
                     });
                 },
-                registerCanvas(contribution) {
-                    assertAccepting();
-                    if (canvas.get()) throw new Error('An editor canvas is already registered.');
-                    canvas.set(contribution);
-                    return once(() => {
-                        if (canvas.get() === contribution) canvas.set(undefined);
-                    });
+                registerCanvas({Canvas}: EditorCanvasContribution) {
+                    return shell.registerView('canvas', observer((props: EditorRegionProps) => {
+                        const Draft = shell.readView('canvasDraft');
+                        return <Canvas {...props} overlay={Draft && <Suspense><Draft/></Suspense>}/>;
+                    }));
                 },
                 registerDockPanel(panel) {
                     assertAccepting();
@@ -141,14 +146,15 @@ export function createEditorShellPlugin(): Plugin {
                 registerView(slot, view) {
                     assertAccepting();
                     if (views.get()[slot]) throw new Error(`Editor slot '${slot}' is already registered.`);
-                    views.set({...views.get(), [slot]: view});
-                    return once(() => {
+                    runInAction(() => views.set({...views.get(), [slot]: view}));
+                    return once(() => runInAction(() => {
                         const current = views.get();
                         if (current[slot] !== view) return;
                         if (slot === 'assistant') designerLeftStore.setAiDrivenVisible(false);
+                        if (slot === 'dock') designerLeftStore.closePanel(false);
                         const {[slot]: _removed, ...remaining} = current;
                         views.set(remaining);
-                    });
+                    }));
                 },
                 registerOverlay(overlay) {
                     assertAccepting();
@@ -196,12 +202,12 @@ export function createEditorShellPlugin(): Plugin {
                     });
                 },
                 openDockPanel(id, {toggle = false} = {}) {
-                    if (!active || !accepting || !panels.has(id)) return false;
+                    if (!active || !accepting || !shell.hasDockPanel(id)) return false;
                     if (toggle) designerLeftStore.togglePanel(id);
                     else designerLeftStore.setActiveModule(id);
                     return true;
                 },
-                hasDockPanel(id) { return panels.has(id); },
+                hasDockPanel(id) { return Boolean(views.get().dock) && panels.has(id); },
                 isDockPanelOpen(id) {
                     return active && panels.has(id) && designerLeftStore.panelOpen && designerLeftStore.activeModule === id;
                 },
@@ -232,11 +238,7 @@ export function createEditorShellPlugin(): Plugin {
                 },
             };
             context.provide('editorShell', shell);
-            const getCanvas = () => canvas.get();
-            const getDockPanels = () => [...panels.values()].sort((a, b) => a.order - b.order);
-            const getViews = () => views.get();
             const getOverlays = () => [...openOverlays.values()];
-            const getToolbarItems = () => [...toolbar.values()].sort((a, b) => a.order - b.order);
             const ProjectRoute = observer(({id}: {id: string}) => {
                 const Editor = projectEditor.get();
                 return Editor ? <Editor id={id}/> : <Loading/>;

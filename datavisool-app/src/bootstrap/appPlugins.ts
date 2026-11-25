@@ -7,6 +7,14 @@ import {createConsolePlugin} from '@/plugins/console/consolePlugin.tsx';
 import {createDatabasePlugin} from '@/plugins/database/databasePlugin.tsx';
 import {createDesignerRuntimePlugin} from '@/plugins/designer-runtime/designerRuntimePlugin.ts';
 import {createEditorCanvasPlugin} from '@/plugins/editor-canvas/editorCanvasPlugin.tsx';
+import {createEditorProjectIdentityPlugin} from '@/plugins/editor-project-identity/editorProjectIdentityPlugin.ts';
+import {createEditorToolbarPlugin} from '@/plugins/editor-toolbar/editorToolbarPlugin.ts';
+import {createEditorProjectActionsPlugin} from '@/plugins/editor-project-actions/editorProjectActionsPlugin.ts';
+import {createEditorDockPlugin} from '@/plugins/editor-dock/editorDockPlugin.ts';
+import {createEditorEditControlsPlugin} from '@/plugins/editor-edit-controls/editorEditControlsPlugin.tsx';
+import {createEditorZoomControlsPlugin} from '@/plugins/editor-zoom-controls/editorZoomControlsPlugin.tsx';
+import {createEditorProjectStatusPlugin} from '@/plugins/editor-project-status/editorProjectStatusPlugin.ts';
+import {createEditorFloatingLayoutPlugin} from '@/plugins/editor-floating-layout/editorFloatingLayoutPlugin.ts';
 import {createEditorProjectPlugin} from '@/plugins/editor-project/editorProjectPlugin.ts';
 import {createEditorShellPlugin} from '@/plugins/editor-shell/editorShellPlugin.tsx';
 import {createDocsPlugin} from '@/plugins/docs/docsPlugin.tsx';
@@ -56,6 +64,7 @@ import {createEditorShortcutsPlugin} from '@/plugins/editor-shortcuts/editorShor
 import {createEditorAiPlugin} from '@/plugins/editor-ai/editorAiPlugin.tsx';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import type {LayoutPreferences} from '@datavisool/sdk/plugin/contracts/layout';
+import {editorLayoutInterfaceVersion} from '@datavisool/sdk/plugin/contracts/editorLayout';
 import {workbenchLayoutInterfaceVersion} from '@datavisool/sdk/plugin/contracts/workbenchLayout';
 import {AppProviders} from './AppProviders.tsx';
 
@@ -83,9 +92,14 @@ export function createAppPlugins(layouts: LayoutPreferences = {}): readonly Plug
                     interfaceVersion: workbenchLayoutInterfaceVersion,
                     fallback: {layoutId: 'workbench.classic', pluginId: 'home-layout'},
                 },
+                editor: {
+                    interfaceVersion: editorLayoutInterfaceVersion,
+                    fallback: {layoutId: 'editor.floating', pluginId: 'editor-floating-layout'},
+                },
             },
         }),
         createHomeLayoutPlugin(),
+        createEditorFloatingLayoutPlugin(),
         createNavigationPlugin(),
         createWorkbenchRoutePlugin({homePage, loginPath}),
         createWorkbenchLogoPlugin(),
@@ -116,6 +130,13 @@ export function createAppPlugins(layouts: LayoutPreferences = {}): readonly Plug
         createReleaseAccessPlugin(),
         createEditorProjectPlugin(),
         createEditorShellPlugin(),
+        createEditorProjectIdentityPlugin(),
+        createEditorToolbarPlugin(),
+        createEditorProjectActionsPlugin(),
+        createEditorDockPlugin(),
+        createEditorEditControlsPlugin(),
+        createEditorZoomControlsPlugin(),
+        createEditorProjectStatusPlugin(),
         createEditorCanvasPlugin(),
         createEditorComponentLibraryPlugin(),
         createEditorResourceLibraryPlugin(),

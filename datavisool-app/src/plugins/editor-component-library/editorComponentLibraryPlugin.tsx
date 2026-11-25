@@ -1,6 +1,7 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
 import {lazy} from 'react';
+import {observer} from 'mobx-react';
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import type {EditorDockPanelProps} from '@datavisool/sdk/plugin/contracts/editorShell';
@@ -33,7 +34,9 @@ export function createEditorComponentLibraryPlugin(): Plugin {
             context.onDispose(() => componentListStore.dispose());
             context.onDispose(editorShell.registerToolbarItem({
                 id: 'component-library-open', group: 'add', order: 20,
-                View: () => <ComponentLibraryOpenButton onClick={() => editorShell.openDockPanel('components', {toggle: true})}/>,
+                View: observer(() => editorShell.hasDockPanel('components')
+                    ? <ComponentLibraryOpenButton onClick={() => editorShell.openDockPanel('components', {toggle: true})}/>
+                    : null),
             }));
             context.onDispose(editorShell.registerDockPanel({
                 id: 'components', label: '组件库', icon: <Components theme="outline" size={20}/>, order: 10,

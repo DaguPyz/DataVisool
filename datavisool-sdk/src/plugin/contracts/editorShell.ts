@@ -3,18 +3,21 @@
 import type {ComponentType, ReactNode} from 'react';
 import type {DesignerProjectSession} from './designerRuntime.js';
 import type {EditorCanvasService} from './editorCanvas.js';
+import type {EditorLayoutApi, EditorRegionName} from './editorLayout.js';
 import type {EditorProjectFeature} from './editorProject.js';
 import type {ShortcutActionId} from './editorShortcuts.js';
 
-export interface EditorCanvasProps {
+export interface EditorRegionProps {
     readonly project: DesignerProjectSession;
+    readonly getCanvasInsets?: EditorLayoutApi['getCanvasInsets'];
+}
+
+export interface EditorCanvasProps extends EditorRegionProps {
     readonly overlay?: ReactNode;
 }
 
 export interface EditorCanvasContribution {
     readonly Canvas: ComponentType<EditorCanvasProps>;
-    readonly ZoomControls: ComponentType;
-    readonly Footer?: ComponentType<{inspectorAction?: ReactNode}>;
     readonly history: Pick<EditorCanvasService, 'undo' | 'redo'>;
 }
 
@@ -71,10 +74,8 @@ export interface EditorToolbarItem {
     readonly View: ComponentType;
 }
 
-export interface EditorViews {
-    readonly inspector: ComponentType;
+export interface EditorViews extends Record<EditorRegionName, ComponentType<EditorRegionProps>> {
     readonly inspectorAction: ComponentType;
-    readonly projectActions: ComponentType;
     readonly shortcuts: ComponentType;
     readonly layerSearch: ComponentType;
     readonly assistant: EditorAssistantPanel;
@@ -82,6 +83,16 @@ export interface EditorViews {
 }
 
 export interface EditorShellService {
+    readDockState(): {
+        readonly activePanelId: string;
+        readonly open: boolean;
+        readonly assistantVisible: boolean;
+    };
+    closeDockPanel(): void;
+    consumeDockFocusRestore(): boolean;
+    readDockPanels(): readonly EditorDockPanel[];
+    readToolbarItems(): readonly EditorToolbarItem[];
+    readView<K extends keyof EditorViews>(slot: K): EditorViews[K] | undefined;
     registerProject(contribution: EditorProjectContribution): () => void;
     registerCanvas(contribution: EditorCanvasContribution): () => void;
     registerDockPanel(panel: EditorDockPanel): () => void;

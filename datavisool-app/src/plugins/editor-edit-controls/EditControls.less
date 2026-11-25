@@ -1,0 +1,24 @@
+/* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
+.workspace-footer-actions {
+  display: flex;
+  align-items: center;
+  pointer-events: auto;
+  color: var(--text-tertiary, #7c8aa5);
+  font: 11px/18px var(--datavisool-font-family, sans-serif);
+  gap: 6px;
+}
+
+.workspace-footer-button {
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--border-default, rgba(255, 255, 255, 0.08));
+  border-radius: 10px;
+  background: rgba(17, 26, 46, 0.96);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+}
+
+.workspace-footer-actions .workspace-footer-button.is-active {
+  color: var(--primary-hover, #4a90ff);
+  border-color: var(--border-focus, rgba(59, 130, 246, 0.45));
+  background: var(--bg-active, #1d3155);
+}

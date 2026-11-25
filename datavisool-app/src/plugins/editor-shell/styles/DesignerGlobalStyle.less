@@ -73,6 +73,11 @@ html, body {
   --datavisool-titlebar-height: 0px;
 }
 
+.designer-layout-host {
+  height: 100%;
+  isolation: isolate;
+}
+
 .datavisool-designer {
   --bg-canvas: #0a1020;
   --bg-sidebar: #0b1222;
@@ -173,12 +178,6 @@ html, body {
   .datavisool-frame-content {
     position: relative;
     background: var(--bg-canvas);
-  }
-
-  .designer-workspace-shell {
-    --datavisool-workspace-panel: var(--bg-surface-1);
-    --datavisool-workspace-border: var(--border-default);
-    --datavisool-workspace-text-secondary: var(--text-secondary);
   }
 
 }

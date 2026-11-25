@@ -2,24 +2,21 @@
 import {render, screen} from '@testing-library/react';
 import {describe, expect, test} from 'vitest';
 
-import DesignerWorkspaceShell from '@/plugins/editor-shell/DesignerWorkspaceShell.tsx';
+import FloatingEditorLayout from '@/plugins/editor-floating-layout/FloatingEditorLayout.tsx';
 import {getMainCanvasDropPoint} from '@/plugins/editor-canvas/viewport/ArtboardDropTarget.ts';
-import WorkspaceZoomControls from '@/plugins/editor-canvas/WorkspaceZoomControls.tsx';
-import {EditorCanvasActivationProvider, type EditorCanvasActivation} from '@/plugins/editor-canvas/EditorCanvasActivationContext.tsx';
+import WorkspaceZoomControls from '@/plugins/editor-zoom-controls/WorkspaceZoomControls.tsx';
+import {EditorRegionsContext} from '@datavisool/sdk/plugin/contracts/editorLayout';
 import {ViewportStore} from '@/plugins/editor-canvas/viewport/ViewportStore.ts';
 
 const viewportStore = new ViewportStore();
-const activation = {viewportStore} as unknown as EditorCanvasActivation;
 
 describe('floating workspace drop boundaries', () => {
     test('rejects drops on zoom controls while accepting the same point on the artboard', () => {
-        const {container} = render(<DesignerWorkspaceShell
-            canvas={<div className="designer-ds-container"><div id="artboard"/></div>}
-            header={null} left={null} right={null} footer={null}
-            zoomControls={<EditorCanvasActivationProvider value={activation}>
-                <WorkspaceZoomControls/>
-            </EditorCanvasActivationProvider>}
-        />);
+        const {container} = render(<EditorRegionsContext.Provider value={name => {
+            if (name === 'canvas') return <div className="designer-ds-container"><div id="artboard"/></div>;
+            if (name === 'zoomControls') return <WorkspaceZoomControls controls={viewportStore}/>;
+            return null;
+        }}><FloatingEditorLayout/></EditorRegionsContext.Provider>);
         const canvas = container.querySelector<HTMLElement>('#artboard')!;
         const point = {x: 500, y: 760};
         const canvasSize = {width: 1920, height: 1080};

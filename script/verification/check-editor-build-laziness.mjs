@@ -59,12 +59,15 @@ function reachable(includeDynamic) {
 }
 const initial = reachable(false);
 const all = reachable(true);
-const canvasChunks = fs.readdirSync(path.join(output, 'assets'))
-    .filter(filename => /^editorCanvasRuntime-[^.]+\.js$/.test(filename))
-    .map(filename => path.join(output, 'assets', filename));
-if (!canvasChunks.length) throw new Error('The production Canvas runtime chunk is missing.');
-for (const filename of canvasChunks) {
-    if (initial.has(filename)) throw new Error(`Canvas runtime is eagerly imported: ${path.basename(filename)}`);
-    if (!all.has(filename)) throw new Error(`Canvas runtime is unreachable: ${path.basename(filename)}`);
+const assets = path.join(output, 'assets');
+const filenames = fs.readdirSync(assets);
+for (const moduleName of ['editorCanvasRuntime', 'FloatingEditorLayout']) {
+    const chunks = filenames.filter(name => name.startsWith(moduleName + '-') && name.endsWith('.js'));
+    if (!chunks.length) throw new Error(`Production chunk for ${moduleName} is missing.`);
+    for (const chunk of chunks) {
+        const filename = path.join(assets, chunk);
+        if (initial.has(filename)) throw new Error(`Production entry eagerly imports ${chunk}.`);
+        if (!all.has(filename)) throw new Error(`Production entry cannot reach ${chunk}.`);
+    }
+    console.log(`Production ${moduleName} is reachable through dynamic imports only.`);
 }
-console.log(`Production Canvas runtime is reachable through dynamic imports only (${canvasChunks.length} chunk).`);

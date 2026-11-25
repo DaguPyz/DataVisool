@@ -1,9 +1,5 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 .workspace-toolbar-container {
-  position: absolute;
-  top: 0;
-  left: 50%;
-  transform: translateX(-50%);
   display: flex;
   align-items: center;
   gap: 12px;
@@ -50,14 +46,6 @@
 
 
 @media (max-width: 1399px) {
-  .workspace-toolbar-container {
-    top: var(--workspace-toolbar-row-offset, 54px);
-    left: auto;
-    right: 0;
-    transform: none;
-    max-width: calc(100vw - 20px);
-  }
-
   .workspace-toolbar {
     overflow-x: auto;
     scrollbar-width: thin;

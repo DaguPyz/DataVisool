@@ -1,0 +1,26 @@
+/* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
+
+import {lazy} from 'react';
+import {observer} from 'mobx-react';
+import type {Plugin} from '@datavisool/sdk/plugin';
+import type {} from '@datavisool/sdk/plugin/contracts/editorShell';
+import type {} from '@datavisool/sdk/plugin/contracts/editorCanvas';
+
+/** 提供画布缩放、适配和重置操作。 */
+export function createEditorZoomControlsPlugin(): Plugin {
+    return {
+        id: 'editor-zoom-controls',
+        version: '0.1.0',
+        requires: ['editorShell', 'editorCanvas'],
+        provides: [],
+        activate(context) {
+            const canvas = context.editorCanvas;
+            const View = lazy(() => import('./WorkspaceZoomControls.tsx'));
+            const Region = observer(() => {
+                const controls = canvas.readControls?.();
+                return controls ? <View controls={controls}/> : null;
+            });
+            context.onDispose(context.editorShell.registerView('zoomControls', Region));
+        },
+    };
+}

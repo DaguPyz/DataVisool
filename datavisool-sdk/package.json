@@ -59,6 +59,10 @@
       "types": "./dist/plugin/contracts/editorCanvas.d.ts",
       "import": "./dist/plugin/contracts/editorCanvas.js"
     },
+    "./plugin/contracts/editorLayout": {
+      "types": "./dist/plugin/contracts/editorLayout.d.ts",
+      "import": "./dist/plugin/contracts/editorLayout.js"
+    },
     "./plugin/contracts/editorShell": {
       "types": "./dist/plugin/contracts/editorShell.d.ts",
       "import": "./dist/plugin/contracts/editorShell.js"

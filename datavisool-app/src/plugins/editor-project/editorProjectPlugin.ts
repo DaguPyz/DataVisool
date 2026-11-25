@@ -75,13 +75,7 @@ export function createEditorProjectPlugin(): Plugin {
             });
             context.onDispose(() => projectManager.destroy());
 
-            const ProjectHeaderActionsView = lazy(async () => {
-                const {default: View} = await import('./ProjectHeaderActions.tsx');
-                return {default: () => createElement(View, {canEdit})};
-            });
             const ProjectToolbarSettingsView = lazy(() => import('./ProjectToolbarSettings.tsx'));
-            context.onDispose(editorShell.registerView('projectActions', () =>
-                createElement(Suspense, {fallback:null}, createElement(ProjectHeaderActionsView))));
             context.onDispose(editorShell.registerToolbarItem({
                 id: 'project-settings',
                 group: 'settings',

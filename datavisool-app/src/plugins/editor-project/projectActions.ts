@@ -179,6 +179,7 @@ export function createProjectActions(
 
     return {
         rootProjectId: id,
+        canEdit: () => !closed && overlays.isActive(),
         readWorkspace: () => editing?.read(),
         switchWorkspace(target) {
             return trackProjectTask((async () => {

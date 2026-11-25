@@ -2,6 +2,7 @@
 import {reaction, type IReactionDisposer} from 'mobx';
 import ScaleAction from '@/framework/core/ScaleAction.ts';
 import {SHORTCUT_ACTION_IDS, type EditorShortcutInputQuery} from '@datavisool/sdk/plugin/contracts/editorShortcuts';
+import type {EditorLayoutApi} from '@datavisool/sdk/plugin/contracts/editorLayout';
 import type {EventOperateStore} from '@/plugins/editor-canvas/state/EventOperateStore.ts';
 import type {CanvasContextMenuStore} from '@/plugins/editor-canvas/context-menu/CanvasContextMenuStore.ts';
 import type {ViewportStore} from '@/plugins/editor-canvas/viewport/ViewportStore.ts';
@@ -11,7 +12,6 @@ import {
     visibleWorldBounds,
     zoomAtPoint,
     type ArtboardBounds,
-    type ViewportInsets,
     type ViewportPoint,
 } from '@/plugins/editor-canvas/viewport/ViewportMath.ts';
 
@@ -23,6 +23,7 @@ interface ViewportControllerOptions {
     viewport: HTMLDivElement;
     artboard: HTMLDivElement;
     getArtboardBounds: () => ArtboardBounds;
+    getCanvasInsets?: EditorLayoutApi['getCanvasInsets'];
 }
 
 interface PanSession {
@@ -134,6 +135,7 @@ export default class ViewportController {
     private readonly viewport: HTMLDivElement;
     private readonly artboard: HTMLDivElement;
     private readonly getArtboardBounds: () => ArtboardBounds;
+    private readonly getCanvasInsets: EditorLayoutApi['getCanvasInsets'];
     private readonly eventOperateStore: EventOperateStore;
     private readonly contextMenuStore: CanvasContextMenuStore;
     private readonly viewportStore: ViewportStore;
@@ -153,6 +155,7 @@ export default class ViewportController {
         this.viewport = options.viewport;
         this.artboard = options.artboard;
         this.getArtboardBounds = options.getArtboardBounds;
+        this.getCanvasInsets = options.getCanvasInsets;
         this.eventOperateStore = options.eventOperateStore;
         this.contextMenuStore = options.contextMenuStore;
         this.viewportStore = options.viewportStore;
@@ -287,27 +290,12 @@ export default class ViewportController {
         });
     }
 
-    private getInsets(): ViewportInsets {
-        const viewportRect = this.viewport.getBoundingClientRect();
-        const insets: ViewportInsets = {left: 0, top: 76, right: 0, bottom: 72};
-        document.querySelectorAll<HTMLElement>('[data-workspace-occlusion]').forEach((panel) => {
-            const rect = panel.getBoundingClientRect();
-            if (!rect.width || !rect.height || rect.bottom <= viewportRect.top || rect.top >= viewportRect.bottom) return;
-            if (panel.dataset.workspaceOcclusion === 'left') {
-                insets.left = Math.max(insets.left, Math.max(0, rect.right - viewportRect.left + 16));
-            } else if (panel.dataset.workspaceOcclusion === 'right') {
-                insets.right = Math.max(insets.right, Math.max(0, viewportRect.right - rect.left + 16));
-            }
-        });
-        return insets;
-    }
-
     fitArtboard() {
         const bounds = this.getArtboardBounds();
         this.viewportStore.setCamera(fitArtboard(
             {width: this.viewport.clientWidth, height: this.viewport.clientHeight},
             bounds,
-            this.getInsets(),
+            this.getCanvasInsets?.(this.viewport),
         ));
     }
 

@@ -1,20 +1,16 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
-import {createElement, useEffect, useState, useSyncExternalStore, type ComponentType, type ReactNode} from 'react';
+import {createElement, useEffect, useState, useSyncExternalStore, type ComponentType} from 'react';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import type {EditorCanvasService} from '@datavisool/sdk/plugin/contracts/editorCanvas';
 import {designerWorkspaceChangedKey} from '@datavisool/sdk/plugin/contracts/designerRuntime';
-import type {EditorCanvasContribution} from '@datavisool/sdk/plugin/contracts/editorShell';
+import type {EditorCanvasProps} from '@datavisool/sdk/plugin/contracts/editorShell';
 import {tx} from '@/i18n/miniI18n.ts';
 import {createCanvasShortcutInput} from './shortcutInput.ts';
 import {createLazyCanvasRuntime} from './lazyCanvasRuntime.ts';
 import type {EditorCanvasRuntime} from './editorCanvasRuntime.tsx';
 
 const emptySelection = Object.freeze({ids: Object.freeze([]), source: 'system' as const});
-const selectCanvas = (runtime: EditorCanvasRuntime) => runtime.contribution.Canvas;
-const selectZoomControls = (runtime: EditorCanvasRuntime) => runtime.contribution.ZoomControls;
-const EmptyFooter: ComponentType<{inspectorAction?: ReactNode}> = () => null;
-const selectFooter = (runtime: EditorCanvasRuntime) => runtime.contribution.Footer ?? EmptyFooter;
 
 type CanvasRuntimeLoader = {
     ensure(): Promise<EditorCanvasRuntime>;
@@ -72,6 +68,7 @@ export function createEditorCanvasPlugin(): Plugin {
             };
 
             const canvas: EditorCanvasService = {
+                readControls: () => currentService()?.readControls?.(),
                 registerShortcutInput: shortcutInput.register,
                 prepareInspectorDomain(signal) {
                     return loadThen(captureScene(), service => service.prepareInspectorDomain(signal), signal);
@@ -152,13 +149,10 @@ export function createEditorCanvasPlugin(): Plugin {
             };
             context.provide('editorCanvas', canvas);
 
-            const contribution: EditorCanvasContribution = {
-                Canvas: props => <RuntimeComponentSlot loader={runtimeLoader} select={selectCanvas} props={props} />,
-                ZoomControls: () => <RuntimeComponentSlot loader={runtimeLoader} select={selectZoomControls} />,
-                Footer: props => <RuntimeComponentSlot loader={runtimeLoader} select={selectFooter} props={props} />,
+            const unregisterCanvas = context.editorShell.registerCanvas({
+                Canvas: props => <RuntimeCanvas loader={runtimeLoader} props={props}/>,
                 history: {undo: canvas.undo, redo: canvas.redo},
-            };
-            const unregisterCanvas = context.editorShell.registerCanvas(contribution);
+            });
             const unregisterWorkspaceListener = context.on(designerWorkspaceChangedKey, () => {
                 if (!pluginActive) return;
                 // Workspace entry is the first real use of canvas runtime; failure is local and retriable.
@@ -194,17 +188,15 @@ export function createEditorCanvasPlugin(): Plugin {
     };
 }
 
-function RuntimeComponentSlot({
+function RuntimeCanvas({
     loader,
-    select,
     props,
 }: {
     readonly loader: CanvasRuntimeLoader;
-    readonly select: (runtime: EditorCanvasRuntime) => ComponentType<any> | undefined;
-    readonly props?: object;
+    readonly props: EditorCanvasProps;
 }) {
     const [attempt, setAttempt] = useState(0);
-    const [Component, setComponent] = useState<ComponentType<any>>();
+    const [Component, setComponent] = useState<ComponentType<EditorCanvasProps>>();
     const [error, setError] = useState<unknown>();
     const revision = useSyncExternalStore(
         loader.subscribe,
@@ -216,12 +208,12 @@ function RuntimeComponentSlot({
         let current = true;
         setError(undefined);
         void loader.ensure().then(runtime => {
-            if (current) setComponent(() => select(runtime));
+            if (current) setComponent(() => runtime.contribution.Canvas);
         }).catch(loadError => {
             if (current && !loader.isAbort(loadError)) setError(loadError);
         });
         return () => { current = false; };
-    }, [attempt, revision, select, loader]);
+    }, [attempt, revision, loader]);
 
     if (Component) return createElement(Component, props);
     if (error) {

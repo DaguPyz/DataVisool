@@ -184,6 +184,7 @@ test('the published layout contract keeps each scene and region typed', t => {
     createPluginProject(root);
     writeFileSync(join(root, 'src/layout.ts'), `
 import type {LayoutService} from '@datavisool/sdk/plugin/contracts/layout';
+import {EditorRegion, editorLayoutInterfaceVersion, type EditorLayoutApi} from '@datavisool/sdk/plugin/contracts/editorLayout';
 import type {WorkbenchRouteViewProps} from '@datavisool/sdk/plugin/contracts/workbenchLayout';
 
 declare module '@datavisool/sdk/plugin/contracts/layout' {
@@ -194,6 +195,16 @@ declare module '@datavisool/sdk/plugin/contracts/layout' {
 
 export function checkContracts(layout: LayoutService) {
     const workbench = layout.resolveLayout('workbench');
+    const editor: EditorLayoutApi = layout.resolveLayout('editor');
+    layout.registerLayout({
+        sceneId: 'editor', layoutId: 'editor.columns', pluginId: 'columns', priority: 0, interfaceVersion: editorLayoutInterfaceVersion,
+        create: () => ({api: {layoutId: 'editor.columns', View: ({project}) => project.name ?? null}}),
+    });
+    const toolbar: Parameters<typeof EditorRegion>[0] = {name: 'toolbar'};
+    // @ts-expect-error The header has three independent regions.
+    const oldHeader: typeof toolbar = {name: 'header'};
+    // @ts-expect-error Workbench routes and editor layouts receive different props.
+    const routeLayout: typeof workbench.View = editor.View;
     const reports = layout.resolveLayout('reports');
     workbench.registerRegion('logo', {id: 'brand', View: ({compact}) => compact ? 'DV' : 'DataVisool'});
     reports.setTitle('Reports');

@@ -242,7 +242,23 @@ export type EditorCanvasAction =
     | 'selectTool'
     | 'handTool';
 
+/** Display state and operations shared with independent editor controls. */
+export interface EditorCanvasControls {
+    readonly scale: number;
+    readonly showRulers: boolean;
+    readonly enableEvent: boolean;
+    readonly enableAdsorption: boolean;
+    readonly editable: boolean;
+    setScale(scale: number): void;
+    zoomBy(factor: number): void;
+    fitArtboard(): void;
+    toggleRulers(): void;
+    updateOptions(patch: {enableEvent?: boolean; enableAdsorption?: boolean}): void;
+}
+
 export interface EditorCanvasService {
+    /** Reactive controls become available when the canvas binds its active editing scene. */
+    readControls?(): EditorCanvasControls | undefined;
     registerShortcutInput(query: EditorShortcutInputQuery): () => void;
     prepareInspectorDomain(signal?: AbortSignal): Promise<EditorInspectorDomain>;
     prepareLayerDomain(signal?: AbortSignal): Promise<EditorLayerDomain>;

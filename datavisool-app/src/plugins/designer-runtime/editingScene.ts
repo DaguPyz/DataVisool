@@ -402,6 +402,7 @@ export function createEditingScene(
         blueprints,
         layers,
         blueprintNodeMetadata,
+        readLayerCount() { return sceneIsActive() ? Object.keys(layerManager.layerConfigs).length : 0; },
         readLayerConfigs() {
             if (!sceneIsActive()) return;
             return cloneDeep(layerManager.getData().layerConfigs ?? {});

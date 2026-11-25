@@ -248,6 +248,7 @@ export function createPluginDocArticles(locale = 'zh-CN', program = compileSourc
         login: 'Provides the workbench sign-in entry point. After sign-in, it stores the session through the session capability and navigates to the host-selected page. On shutdown, it cancels an in-flight sign-in request and removes its route registrations.',
         'layout-dispatcher': 'Selects a layout for each scene, publishes the selection, and validates contributed regions before the UI mounts.',
         'home-layout': 'Registers the built-in `workbench.classic` fallback. It places the sidebar regions and manages the content transition.',
+        'editor-floating-layout': 'Registers the built-in `editor.floating` fallback. It places the editor controls over the canvas and measures the space covered by open panels.',
         'workbench-route': 'Registers the flat workbench route, resolves the current page key and aliases, and supplies the selected layout with the page view.',
         'workbench-logo': 'Contributes the Logo to the selected workbench layout, refreshes it when the brand images change, and falls back to default images.',
         'workbench-account': 'Contributes the account view to the selected workbench layout, displays the current user, accepts account menu entries, and handles sign-out.',
@@ -273,14 +274,18 @@ export function createPluginDocArticles(locale = 'zh-CN', program = compileSourc
             )),
         ];
         const views = [english ? '## Factory Signature' : '## 工厂签名', code([signature, factoryTypes].filter(Boolean).join('\n\n'))];
-        if (id === 'home-layout') {
-            const contract = program.getSourceFile(path.join(pluginContracts, 'workbenchLayout.ts'));
-            const api = contract?.statements.find(node => ts.isInterfaceDeclaration(node) && node.name.text === 'WorkbenchLayoutApi');
-            if (!api) throw new Error('缺少 WorkbenchLayoutApi 公开接口。');
+        if (id === 'home-layout' || id === 'editor-floating-layout') {
+            const workbench = id === 'home-layout';
+            const contractName = workbench ? 'workbenchLayout' : 'editorLayout';
+            const apiName = workbench ? 'WorkbenchLayoutApi' : 'EditorLayoutApi';
+            const sceneName = workbench ? (english ? 'Workbench' : '工作台') : (english ? 'Editor' : '主编辑器');
+            const contract = program.getSourceFile(path.join(pluginContracts, contractName + '.ts'));
+            const api = contract?.statements.find(node => ts.isInterfaceDeclaration(node) && node.name.text === apiName);
+            if (!api) throw new Error('缺少 ' + apiName + ' 公开接口。');
             watchFiles.add(contract.fileName);
             views.push(
-                english ? '## Workbench Scene Contract' : '## 工作台场景契约',
-                inline('@datavisool/sdk/plugin/contracts/workbenchLayout'),
+                '## ' + sceneName + (english ? ' Scene Contract' : '场景契约'),
+                inline('@datavisool/sdk/plugin/contracts/' + contractName),
                 code([api.getText(), collectTypes(checker, api.members, watchFiles)].filter(Boolean).join('\n\n')),
             );
         }
