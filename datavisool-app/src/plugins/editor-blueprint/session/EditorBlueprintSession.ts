@@ -3,7 +3,7 @@
 import {action, computed, makeObservable, observable, runInAction} from 'mobx';
 import {cloneDeep, isEqual} from 'lodash';
 import {IdGenerate} from '@datavisool/sdk';
-import type {EditorCanvasService} from '@datavisool/sdk/plugin/contracts/editorCanvas';
+import type {EditorHistoryService} from '@datavisool/sdk/plugin/contracts/editorHistory';
 import type {
     DesignerBlueprintChangeEvent,
     DesignerBlueprintPage,
@@ -12,9 +12,10 @@ import type {
 import type {DesignerEditingScene} from '@datavisool/sdk/plugin/contracts/designerRuntime';
 import type {DesignerProjectSession} from '@datavisool/sdk/plugin/contracts/designerRuntime';
 import type {BPNodeLayoutType, IBluePrintManager, IBPLine, IPoint, NodeInfoType} from '@datavisool/sdk/types';
-import type {
-    DesignerBlueprintNodeRegistry,
-    EditorBlueprintNodeController,
+import {
+    blueprintHistoryOperations,
+    type DesignerBlueprintNodeRegistry,
+    type EditorBlueprintNodeController,
 } from '@datavisool/sdk/plugin/contracts/editorBlueprint';
 import type {Application, Graphics} from 'pixi.js';
 import {BPRightStore} from '@/plugins/editor-blueprint/state/BPRightStore.ts';
@@ -24,6 +25,8 @@ import {normalizeBlueprintNodeConfig} from '@/plugins/editor-blueprint/util/Blue
 import BpCanvasUtil from '@/plugins/editor-blueprint/util/BpCanvasUtil.ts';
 import {isBPCanvasPointAvailable} from '../workspace/BPCanvasHitTest.ts';
 import type BPViewportController from '../workspace/BPViewportController.ts';
+
+type BlueprintHistoryOperation = typeof blueprintHistoryOperations[keyof typeof blueprintHistoryOperations];
 
 function rebuildAnchorIndexes(page: IBluePrintManager): void {
     const anchorMap: Record<string, string[]> = {};
@@ -54,7 +57,7 @@ function deleteNodeData(page: IBluePrintManager, ids: ReadonlySet<string>): void
 export interface EditorBlueprintSessionOptions {
     readonly scene: DesignerEditingScene;
     readonly project: DesignerProjectSession;
-    readonly canvas: EditorCanvasService;
+    readonly history: Pick<EditorHistoryService, 'recordChange'>;
     readonly registry: DesignerBlueprintNodeRegistry;
     readonly contextMenus: ContextMenuService;
 }
@@ -63,7 +66,7 @@ export interface EditorBlueprintSessionOptions {
 export class EditorBlueprintSession {
     readonly scene: DesignerEditingScene;
     readonly project: DesignerProjectSession;
-    readonly canvas: EditorCanvasService;
+    private readonly history: Pick<EditorHistoryService, 'recordChange'>;
     readonly registry: DesignerBlueprintNodeRegistry;
     readonly rightStore = new BPRightStore();
     readonly contextMenu: ContextMenuScope;
@@ -94,11 +97,11 @@ export class EditorBlueprintSession {
     lineInstances: Record<string, Graphics> = {};
     pixiApp: Application | null = null;
 
-    constructor({scene, project, canvas, registry, contextMenus}: EditorBlueprintSessionOptions) {
+    constructor({scene, project, history, registry, contextMenus}: EditorBlueprintSessionOptions) {
         if (!scene.isActive()) throw new Error('蓝图编辑场景已失效。');
         this.scene = scene;
         this.project = project;
-        this.canvas = canvas;
+        this.history = history;
         this.registry = registry;
         this.contextMenus = contextMenus;
         this.contextMenu = contextMenus.createScope();
@@ -208,12 +211,12 @@ export class EditorBlueprintSession {
         this.scheduleLineRender();
     }
 
-    private replacePages(pages: readonly DesignerBlueprintPage[], expected: DesignerBlueprintSnapshot, recordHistory: boolean): boolean {
+    private replacePages(pages: readonly DesignerBlueprintPage[], expected: DesignerBlueprintSnapshot, operationId?: BlueprintHistoryOperation): boolean {
         if (!this.isActive()) return false;
         const change = this.scene.blueprints.write(pages, expected);
         if (!change) return false;
         let recorded: boolean;
-        try { recorded = !recordHistory || this.canvas.recordChange(change); }
+        try { recorded = !operationId || (this.isActive() && this.history.recordChange(operationId, change.steps)); }
         catch (error) {
             const reverted = change.rollback();
             const restored = this.scene.blueprints.read();
@@ -233,7 +236,7 @@ export class EditorBlueprintSession {
         return true;
     }
 
-    private updatePage(pageId: string, update: (page: IBluePrintManager) => void, recordHistory = true): boolean {
+    private updatePage(pageId: string, update: (page: IBluePrintManager) => void, operationId?: BlueprintHistoryOperation): boolean {
         const snapshot = this.snapshotBox.get();
         if (!this.isActive() || !snapshot) return false;
         const pages = cloneDeep([...snapshot.pages]);
@@ -242,12 +245,12 @@ export class EditorBlueprintSession {
         const before = cloneDeep(page);
         update(page);
         if (isEqual(before, page)) return false;
-        return this.replacePages(pages, snapshot, recordHistory);
+        return this.replacePages(pages, snapshot, operationId);
     }
 
-    private updateCurrentPage(update: (page: IBluePrintManager) => void, recordHistory = true): boolean {
+    private updateCurrentPage(update: (page: IBluePrintManager) => void, operationId?: BlueprintHistoryOperation): boolean {
         const pageId = this.currentPageId;
-        return pageId ? this.updatePage(pageId, update, recordHistory) : false;
+        return pageId ? this.updatePage(pageId, update, operationId) : false;
     }
 
     private syncControllersFromModel(pageIds: readonly string[]): void {
@@ -284,7 +287,7 @@ export class EditorBlueprintSession {
             this.updatePage(pageId, page => {
                 page.bpNodeConfigMap ??= {};
                 page.bpNodeConfigMap[id] = cloneDeep(config);
-            }, false);
+            });
         });
         this.controllerSubscriptions.set(id, unsubscribe);
     }
@@ -310,7 +313,7 @@ export class EditorBlueprintSession {
         return this.updateCurrentPage(page => {
             page.bpNodeConfigMap ??= {};
             page.bpNodeConfigMap[id] = cloneDeep(config);
-        }, false);
+        });
     }
 
     addBPNodeLayout(layout: BPNodeLayoutType): boolean {
@@ -335,7 +338,7 @@ export class EditorBlueprintSession {
             page.bpNodeLayoutMap[layout.id!] = cloneDeep(layout);
             page.bpNodeConfigMap ??= {};
             page.bpNodeConfigMap[layout.id!] = cloneDeep(defaultConfig!);
-        });
+        }, blueprintHistoryOperations.addNode);
     }
 
     canDropNodeAt = ({x, y}: IPoint): boolean =>
@@ -363,7 +366,7 @@ export class EditorBlueprintSession {
                 x: layout.position?.x ?? current.position?.x ?? 0,
                 y: layout.position?.y ?? current.position?.y ?? 0,
             }};
-        }, recordHistory);
+        }, recordHistory ? blueprintHistoryOperations.moveNode : undefined);
     }
 
     addLine(line: IBPLine): boolean {
@@ -372,7 +375,7 @@ export class EditorBlueprintSession {
             page.bpLines ??= {};
             page.bpLines[line.id!] = cloneDeep(line);
             rebuildAnchorIndexes(page);
-        });
+        }, blueprintHistoryOperations.addLine);
     }
 
     isRepeatLine(startAnchorId: string, endAnchorId: string): boolean {
@@ -385,7 +388,7 @@ export class EditorBlueprintSession {
             lines.forEach(line => {
                 if (line.id && page.bpLines![line.id]) page.bpLines![line.id] = cloneDeep(line);
             });
-        }, false);
+        });
     }
 
     moveNodes(nodes: readonly {id: string; x: number; y: number}[]): boolean {
@@ -417,14 +420,14 @@ export class EditorBlueprintSession {
             line.firstCP = {x: line.startPoint.x + width, y: line.startPoint.y};
             line.secondCP = {x: line.endPoint.x - width, y: line.endPoint.y};
         });
-        return this.replacePages(pages, snapshot, true);
+        return this.replacePages(pages, snapshot, blueprintHistoryOperations.moveNode);
     }
 
     delLine(ids: readonly string[]): boolean {
         const changed = this.updateCurrentPage(page => {
             ids.forEach(id => { delete page.bpLines?.[id]; });
             rebuildAnchorIndexes(page);
-        });
+        }, blueprintHistoryOperations.removeLine);
         if (changed) {
             ids.forEach(id => {
                 const graphic = this.lineInstances[id];
@@ -459,7 +462,7 @@ export class EditorBlueprintSession {
             deleteNodeData(page, new Set(ids));
             changed ||= !isEqual(before, page);
         });
-        if (!changed || !this.replacePages(pages, snapshot, true)) return false;
+        if (!changed || !this.replacePages(pages, snapshot, blueprintHistoryOperations.removeNode)) return false;
         removedLines.forEach(id => {
             const graphic = this.lineInstances[id];
             graphic?.removeAllListeners(); graphic?.clear(); graphic?.destroy();
@@ -488,18 +491,18 @@ export class EditorBlueprintSession {
         if (!snapshot || !this.isActive()) return false;
         const pages = cloneDeep([...snapshot.pages]);
         pages.push({pageId: IdGenerate.generateId(), pageName: '新建页面', bpNodeLayoutMap: {}, bpNodeConfigMap: {}, bpLines: {}, bpAPMap: {}, bpAPLineMap: {}});
-        return this.replacePages(pages, snapshot, true);
+        return this.replacePages(pages, snapshot, blueprintHistoryOperations.addPage);
     }
 
     renamePage(pageId: string, name: string): boolean {
-        return this.updatePage(pageId, page => { page.pageName = name; }, false);
+        return this.updatePage(pageId, page => { page.pageName = name; });
     }
 
     deletePage(pageId: string): boolean {
         const snapshot = this.snapshotBox.get();
         if (!snapshot || !this.isActive() || snapshot.pages.length <= 1) return false;
         const pages = snapshot.pages.filter(page => page.pageId !== pageId);
-        if (pages.length === snapshot.pages.length || !this.replacePages(pages, snapshot, true)) return false;
+        if (pages.length === snapshot.pages.length || !this.replacePages(pages, snapshot, blueprintHistoryOperations.removePage)) return false;
         if (this.currentPageId === pageId) this.loadBpPageContent(pages[0]!.pageId ?? '');
         return true;
     }

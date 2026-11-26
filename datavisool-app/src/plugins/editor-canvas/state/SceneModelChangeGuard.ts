@@ -14,7 +14,7 @@ export function isSceneModelChangeForScene(
         && scene.isActive());
 }
 
-export function rollbackUnrecordedSceneModelChange(change: SceneModelChange, cause?: unknown): void {
+export function rollbackUnrecordedSceneModelChange(change: Pick<SceneModelChange, 'rollback'>, cause?: unknown): void {
     let rolledBack = false;
     try { rolledBack = change.rollback(); }
     catch (rollbackError) {
@@ -30,9 +30,9 @@ export function rollbackUnrecordedSceneModelChange(change: SceneModelChange, cau
 }
 
 /** Roll back a newly applied change whenever the history owner rejects or throws. */
-export function recordSceneModelChange(
-    change: SceneModelChange,
-    register: (change: SceneModelChange) => boolean,
+export function recordSceneModelChange<Change extends Pick<SceneModelChange, 'rollback'>>(
+    change: Change,
+    register: (change: Change) => boolean,
 ): boolean {
     try {
         if (register(change)) return true;

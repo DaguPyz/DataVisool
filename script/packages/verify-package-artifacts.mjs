@@ -83,6 +83,7 @@ import type {DynamicScriptsService} from '@datavisool/sdk/plugin/contracts/dynam
 import type {NotFoundPageService} from '@datavisool/sdk/plugin/contracts/notFoundPage';
 import {editorSelectionChangedKey, type EditorCanvasService} from '@datavisool/sdk/plugin/contracts/editorCanvas';
 import type {EditorProjectService} from '@datavisool/sdk/plugin/contracts/editorProject';
+import type {EditorHistoryService} from '@datavisool/sdk/plugin/contracts/editorHistory';
 import type {EditorShellService} from '@datavisool/sdk/plugin/contracts/editorShell';
 import type {ContextMenuService} from '@datavisool/sdk/plugin/contracts/contextMenu';
 import type {EditorCommandService} from '@datavisool/sdk/plugin/contracts/editorCommands';
@@ -109,6 +110,7 @@ export const getDesignerCatalog = (context: PluginContext): DesignerCatalogAcces
 export const getDynamicScripts = (context: PluginContext): DynamicScriptsService => context.dynamicScripts;
 export const getNotFoundPage = (context: PluginContext): NotFoundPageService => context.notFoundPage;
 export const getEditorCanvas = (context: PluginContext): EditorCanvasService => context.editorCanvas;
+export const getEditorHistory = (context: PluginContext): EditorHistoryService => context.editorHistory;
 export const getEditorProject = (context: PluginContext): EditorProjectService => context.editorProject;
 export const getEditorShell = (context: PluginContext): EditorShellService => context.editorShell;
 export const getContextMenu = (context: PluginContext): ContextMenuService => context.contextMenu;

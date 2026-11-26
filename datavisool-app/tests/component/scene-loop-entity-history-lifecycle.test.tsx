@@ -13,7 +13,8 @@ import CanvasRender from '@/plugins/designer-runtime/internal/designer/left/laye
 import LoopContainerDefinition from '@/plugins/designer-runtime/internal/builtin/loop-container/LoopContainerDefinition.ts';
 import LoopContainerController from '@/plugins/designer-runtime/internal/builtin/loop-container/LoopContainerController.ts';
 import {createEditingScene, disposeEditingScene} from '@/plugins/designer-runtime/editingScene.ts';
-import HistoryOperator from '@/plugins/editor-canvas/history/HistoryOperator.ts';
+import {createSceneHistoryFixture} from './support/editorHistoryFixture.ts';
+import {canvasHistoryOperations} from '@/plugins/editor-canvas/history/sceneHistory.ts';
 
 const originalEnv = Object.getOwnPropertyDescriptor(window, 'DATAVISOOL_ENV');
 useMemoryLocalStorage();
@@ -37,7 +38,7 @@ function createFixture() {
     runtime.registry.definitions.LoopContainer = new LoopContainerDefinition();
     runtime.managerStore.resetManagerStack(manager, true, DesignerScene.DEFAULT);
     scene = createEditingScene(manager, runtime.managerStore.sceneVersion, () => manager!.isRuntimeActive());
-    const history = new HistoryOperator(() => []);
+    const history = createSceneHistoryFixture(() => scene);
     return {manager, runtime, scene, history};
 }
 
@@ -81,7 +82,7 @@ describe('scene LoopContainer entity history', () => {
         let immediateSnapshot: ReturnType<typeof fixture.scene.layers.read>;
         act(() => {
             const change = fixture.scene.layers.replace(before, after as any);
-            registered = Boolean(change && fixture.history.recordChange(change));
+            registered = Boolean(change && fixture.history.recordChange(canvasHistoryOperations.edit, change.steps));
             immediateSnapshot = fixture.scene.layers.read();
         });
         expect(registered).toBe(true);
@@ -102,7 +103,7 @@ describe('scene LoopContainer entity history', () => {
 
         const firstController = fixture.manager.layerManager.controllers[layer.id];
         let undone = false;
-        act(() => { undone = fixture.history.undo(() => { throw new Error('Expected scene-model history'); }); });
+        act(() => { undone = fixture.history.undo(); });
         expect(undone).toBe(true);
         expect(fixture.manager.layerManager.layerConfigs[layer.id]).toBeUndefined();
         expect(fixture.manager.layerManager.elemConfigs?.[layer.id]).toBeUndefined();
@@ -111,7 +112,7 @@ describe('scene LoopContainer entity history', () => {
         expect(destroy).toHaveBeenCalledTimes(1);
 
         let redone = false;
-        act(() => { redone = fixture.history.redo(() => { throw new Error('Expected scene-model history'); }); });
+        act(() => { redone = fixture.history.redo(); });
         expect(redone).toBe(true);
         await waitFor(() => {
             expect(fixture.manager.layerManager.controllers[layer.id]).toBeTruthy();

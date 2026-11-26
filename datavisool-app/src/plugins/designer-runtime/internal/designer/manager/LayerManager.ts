@@ -21,11 +21,15 @@ import canvasContentUpdater from "@/plugins/designer-runtime/internal/designer/m
 
 interface ComponentControllerBinding {
     readonly layerId: string;
-    readonly renderKey: string;
     readonly entityToken: object;
     readonly definition: object;
     readonly bpExecutor: object | null;
     readonly index?: number;
+}
+
+export interface LayerControllerIdentity {
+    destroyed: boolean;
+    binding?: ComponentControllerBinding;
 }
 
 interface LayerEntityToken {
@@ -39,9 +43,9 @@ interface LayerEntityToken {
 class LayerManager extends AbstractManager<ILayerManager> {
     private nextRenderGeneration = 0;
     private readonly renderGenerations = new Map<string, number>();
-    private readonly destroyedControllers = new WeakSet<object>();
     private readonly nestedEditingControllers = new WeakSet<object>();
-    private readonly componentControllerBindings = new WeakMap<object, ComponentControllerBinding>();
+    private readonly controllerIdentities = new WeakMap<object, LayerControllerIdentity>();
+    private readonly bindingTokens = new WeakMap<object, object>();
     private readonly layerEntityTokens = new Map<string, LayerEntityToken>();
 
     constructor() {
@@ -154,8 +158,9 @@ class LayerManager extends AbstractManager<ILayerManager> {
     destroyController = (controller: AbstractDesignerController | undefined | null) => {
         if (!controller) return;
         this.nestedEditingControllers.delete(controller);
-        if (this.destroyedControllers.has(controller)) return;
-        this.destroyedControllers.add(controller);
+        const identity = this.getControllerIdentity(controller);
+        if (identity.destroyed) return;
+        identity.destroyed = true;
         controller.destroy();
     };
 
@@ -187,7 +192,25 @@ class LayerManager extends AbstractManager<ILayerManager> {
         return true;
     }
 
-    /** Record the framework-owned binding for a rendered component controller. */
+    getControllerIdentity(controller: object): LayerControllerIdentity {
+        let identity = this.controllerIdentities.get(controller);
+        if (!identity) {
+            identity = {destroyed: false};
+            this.controllerIdentities.set(controller, identity);
+        }
+        return identity;
+    }
+
+    private getBindingToken(value: object): object {
+        let token = this.bindingTokens.get(value);
+        if (!token) {
+            token = {};
+            this.bindingTokens.set(value, token);
+        }
+        return token;
+    }
+
+    /** Record the framework-owned binding using tokens that do not retain live objects. */
     registerComponentControllerBinding(
         controller: AbstractDesignerController,
         layerId: string,
@@ -199,7 +222,10 @@ class LayerManager extends AbstractManager<ILayerManager> {
         if (renderKey !== this.getRenderKey(layerId)) return;
         const entityToken = this.getRuntimeEntityToken(layerId);
         if (!entityToken) return;
-        this.componentControllerBindings.set(controller, {layerId, renderKey, entityToken, definition, bpExecutor, index});
+        this.getControllerIdentity(controller).binding = {
+            layerId, entityToken, definition: this.getBindingToken(definition),
+            bpExecutor: bpExecutor && this.getBindingToken(bpExecutor), index,
+        };
     }
 
     /**
@@ -208,13 +234,12 @@ class LayerManager extends AbstractManager<ILayerManager> {
      */
     isControllerContinuation(
         layerId: string,
-        previous: object | undefined,
-        current: object | undefined,
+        previous: LayerControllerIdentity,
+        current: LayerControllerIdentity,
     ): boolean {
-        if (!previous || !current || previous === current) return false;
-        if (!this.destroyedControllers.has(previous) || this.destroyedControllers.has(current)) return false;
-        const before = this.componentControllerBindings.get(previous);
-        const after = this.componentControllerBindings.get(current);
+        if (previous === current || !previous.destroyed || current.destroyed) return false;
+        const before = previous.binding;
+        const after = current.binding;
         const currentEntityToken = this.getRuntimeEntityToken(layerId);
         return Boolean(before && after
             && before.layerId === layerId && after.layerId === layerId

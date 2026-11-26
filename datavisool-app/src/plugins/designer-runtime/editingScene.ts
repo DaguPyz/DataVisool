@@ -6,6 +6,8 @@ import type {
     DesignerSceneBlueprints,
     DesignerBlueprintSnapshot,
     DesignerBlueprintPage,
+    DesignerSceneChangeStep,
+    DesignerSceneChangeTarget,
     SceneModelChange,
 } from '@datavisool/sdk/plugin/contracts/designerBlueprint';
 import type {DesignerEditingCanvasOptions, DesignerEditingScene, DesignerLayerModelChangedEvent} from '@datavisool/sdk/plugin/contracts/designerRuntime';
@@ -15,6 +17,7 @@ import {cloneDeep as cloneValue} from 'lodash';
 import type DesignerManager from '@/plugins/designer-runtime/internal/designer/manager/DesignerManager.ts';
 import {AnchorPointType} from '@datavisool/sdk/types';
 import {createSceneLayers, disposeSceneLayers} from './editingSceneLayers.ts';
+import {applySceneChangeSteps, oppositeChangeTarget, type ApplySceneChangeStep} from './applySceneChangeSteps.ts';
 
 function rebuildAnchorIndexes(page: IBluePrintManager): void {
     const anchorMap: Record<string, string[]> = {};
@@ -124,6 +127,17 @@ function replayBlueprintPages(
     return current;
 }
 
+const blueprintChangeData = Symbol('blueprint change data');
+
+interface BlueprintChangeStep extends DesignerSceneChangeStep {
+    readonly [blueprintChangeData]: {
+        readonly before: readonly DesignerBlueprintPage[];
+        readonly after: readonly DesignerBlueprintPage[];
+        readonly pageIds: readonly string[];
+        current: DesignerSceneChangeTarget;
+    };
+}
+
 function createSceneBlueprints(
     manager: DesignerManager,
     identity: object,
@@ -131,7 +145,7 @@ function createSceneBlueprints(
     isActive: () => boolean,
     canWrite: () => boolean,
     emitChanged: (event: DesignerBlueprintChangeEvent) => void,
-): DesignerSceneBlueprints {
+) {
     const managerStore = manager.runtimeContext?.managerStore;
     let revision = 0;
     const active = () => isActive()
@@ -160,6 +174,17 @@ function createSceneBlueprints(
             !isEqual(beforeById.get(id), afterById.get(id))
             || before.findIndex(page => (page.pageId ?? '') === id) !== after.findIndex(page => (page.pageId ?? '') === id));
     };
+    const applyChange: ApplySceneChangeStep = (step, target, allowPaused) => {
+        if (!active() || (!allowPaused && !canWrite()) || step.sceneIdentity !== identity
+            || step.sceneVersion !== version || !(blueprintChangeData in step)) return false;
+        const data = (step as BlueprintChangeStep)[blueprintChangeData];
+        const source = oppositeChangeTarget(target);
+        if (data.current !== source) return false;
+        const next = replayBlueprintPages(readPages(), data[source], data[target]);
+        if (!next || !apply(next, target === 'before' ? 'undo' : 'redo', data.pageIds)) return false;
+        data.current = target;
+        return true;
+    };
 
     const blueprints: DesignerSceneBlueprints = {
         read: snapshot,
@@ -174,33 +199,25 @@ function createSceneBlueprints(
             if (pageIds.length === 0) return;
             if (!apply(after, 'write', pageIds)) return;
 
-            const change: SceneModelChange = Object.freeze({
+            const step: BlueprintChangeStep = Object.freeze({
+                kind: 'blueprints',
+                sceneIdentity: identity,
+                sceneVersion: version,
+                [blueprintChangeData]: {before, after, pageIds, current: 'after' as const},
+            });
+            return Object.freeze({
                 sceneIdentity: identity,
                 sceneVersion: version,
                 pageIds: Object.freeze([...pageIds]),
-                rollback: () => {
-                    if (!active()) return false;
-                    const current = replayBlueprintPages(readPages(), after, before);
-                    return Boolean(current && apply(current, 'undo', pageIds));
-                },
-                undo: () => {
-                    if (!active()) return false;
-                    const current = replayBlueprintPages(readPages(), after, before);
-                    return Boolean(current && apply(current, 'undo', pageIds));
-                },
-                redo: () => {
-                    if (!active()) return false;
-                    const current = replayBlueprintPages(readPages(), before, after);
-                    return Boolean(current && apply(current, 'redo', pageIds));
-                },
+                steps: Object.freeze([step]),
+                rollback: () => applyChange(step, 'before', true),
             });
-            return change;
         },
         removeNodes(ids, options) {
             return removeBlueprintNodesFromPages({identity, version, blueprints}, ids, !options?.pageId, options?.pageId);
         },
     };
-    return blueprints;
+    return {model: blueprints, applyChange};
 }
 
 /** Delete node data and incident lines from detached pages, then commit one scene-bound model change. */
@@ -254,13 +271,11 @@ function collectVariableOwnerManagers(owner: DesignerManager): DesignerManager[]
 
 /** Remove a variable's BP nodes from its owner and all live loop managers sharing that owner. */
 function removeVariableBlueprintRefs(
-    sceneIdentity: object,
     owner: DesignerManager,
     activeManager: DesignerManager,
-    version: number,
     isSceneActive: () => boolean,
     variableId: string,
-): SceneModelChange | undefined {
+): (() => boolean) | undefined {
     const entries: Array<{manager: DesignerManager; generation: number; before: DesignerBlueprintPage[]; after: DesignerBlueprintPage[]; pageIds: string[]}> = [];
     collectVariableOwnerManagers(owner).filter(manager => manager !== activeManager).forEach(manager => {
         const before = manager.bluePrintManager.getData();
@@ -320,26 +335,11 @@ function removeVariableBlueprintRefs(
 
     if (!replay('before', 'after')) return;
     let currentlyRemoved = true;
-    return Object.freeze({
-        sceneIdentity,
-        sceneVersion: version,
-        pageIds: Object.freeze([...new Set(entries.flatMap(entry => entry.pageIds))]),
-        rollback: () => {
-            if (!currentlyRemoved || !replay('after', 'before')) return false;
-            currentlyRemoved = false;
-            return true;
-        },
-        undo: () => {
-            if (!currentlyRemoved || !replay('after', 'before')) return false;
-            currentlyRemoved = false;
-            return true;
-        },
-        redo: () => {
-            if (currentlyRemoved || !replay('before', 'after')) return false;
-            currentlyRemoved = true;
-            return true;
-        },
-    });
+    return () => {
+        if (!currentlyRemoved || !replay('after', 'before')) return false;
+        currentlyRemoved = false;
+        return true;
+    };
 }
 
 export function createEditingScene(
@@ -355,8 +355,11 @@ export function createEditingScene(
     const identity = Object.freeze({});
     const sceneIsActive = () => isActive() && managerStore?.currentManager === manager && managerStore.sceneVersion === version;
     const sceneCanWrite = () => sceneIsActive() && canWrite();
-    const blueprints = createSceneBlueprints(manager, identity, version, sceneIsActive, sceneCanWrite, emitBlueprintChanged);
-    const layers = createSceneLayers({manager, sceneIdentity: identity, sceneVersion: version, isActive: sceneIsActive, canWrite: sceneCanWrite, blueprints, emitChanged: emitLayerChanged});
+    const {model: blueprints, applyChange: applyBlueprintChange} = createSceneBlueprints(manager, identity, version, sceneIsActive, sceneCanWrite, emitBlueprintChanged);
+    const {model: layers, applyChange: applyLayerChange} = createSceneLayers({
+        manager, sceneIdentity: identity, sceneVersion: version, isActive: sceneIsActive, canWrite: sceneCanWrite,
+        blueprints, applyBlueprintChange, emitChanged: emitLayerChanged,
+    });
     const variableOwner = manager.variableOwner ?? manager;
     const readVariableManager = () => variableOwner.globalVariableManager;
     const blueprintNodeMetadata: DesignerBlueprintNodeMetadataContext = Object.freeze({
@@ -401,6 +404,13 @@ export function createEditingScene(
         isActive: sceneIsActive,
         blueprints,
         layers,
+        applyChanges(steps, target) {
+            if (!sceneCanWrite() || steps.some(step => step?.sceneIdentity !== identity || step.sceneVersion !== version)) return false;
+            return applySceneChangeSteps(steps, target, (step, state, allowPaused) => {
+                const apply = step.kind === 'layers' ? applyLayerChange : applyBlueprintChange;
+                return apply(step, state, allowPaused);
+            });
+        },
         blueprintNodeMetadata,
         readLayerCount() { return sceneIsActive() ? Object.keys(layerManager.layerConfigs).length : 0; },
         readLayerConfigs() {
@@ -470,16 +480,16 @@ export function createEditingScene(
                 const variableManager = readVariableManager();
                 if (!sceneCanWrite() || !variableManager.globalVariableInstance[id]) return false;
                 const currentBlueprintChange = scene.blueprints.removeNodes([id]);
-                let ownerBlueprintChange: SceneModelChange | undefined;
+                let restoreOwnerBlueprints: (() => boolean) | undefined;
                 try {
-                    ownerBlueprintChange = removeVariableBlueprintRefs(scene.identity, variableOwner, manager, version, sceneIsActive, id);
+                    restoreOwnerBlueprints = removeVariableBlueprintRefs(variableOwner, manager, sceneIsActive, id);
                     if (variableManager.deleteGlobalVariable(id)) return true;
                 } catch (error) {
-                    ownerBlueprintChange?.rollback();
+                    restoreOwnerBlueprints?.();
                     currentBlueprintChange?.rollback();
                     throw error;
                 }
-                ownerBlueprintChange?.rollback();
+                restoreOwnerBlueprints?.();
                 currentBlueprintChange?.rollback();
                 return false;
             },

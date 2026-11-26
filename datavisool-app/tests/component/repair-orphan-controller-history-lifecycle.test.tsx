@@ -10,7 +10,7 @@ import DesignerRuntimeContext from '@/plugins/designer-runtime/internal/Designer
 import DesignerManager from '@/plugins/designer-runtime/internal/designer/manager/DesignerManager.ts';
 import CanvasRender from '@/plugins/designer-runtime/internal/designer/left/layer-list/CanvasRender.ts';
 import {createEditingScene, disposeEditingScene} from '@/plugins/designer-runtime/editingScene.ts';
-import HistoryOperator from '@/plugins/editor-canvas/history/HistoryOperator.ts';
+import {createSceneHistoryFixture} from './support/editorHistoryFixture.ts';
 import {HistoryRecordOperateProxy} from '@/plugins/editor-canvas/history/HistoryRecordOperateProxy.ts';
 import {createCanvasRepairService} from '@/plugins/editor-canvas/canvas-repair.ts';
 
@@ -21,7 +21,7 @@ let runtime: DesignerRuntimeContext | undefined;
 let manager: DesignerManager | undefined;
 let scene: ReturnType<typeof createEditingScene> | undefined;
 let historyProxy: HistoryRecordOperateProxy | undefined;
-let history: HistoryOperator | undefined;
+let history: ReturnType<typeof createSceneHistoryFixture> | undefined;
 
 const CanvasHost = observer(({value}: {value: DesignerManager}) => <>{CanvasRender.buildCanvasComponents(value)}</>);
 
@@ -69,7 +69,7 @@ function createFixture() {
     } as never;
     runtime.managerStore.resetManagerStack(manager, true, DesignerScene.DEFAULT);
     scene = createEditingScene(manager, runtime.managerStore.sceneVersion, () => manager!.isRuntimeActive());
-    history = new HistoryOperator(() => []);
+    history = createSceneHistoryFixture(() => scene);
     const eventOperateStore = {
         setAddRecordCompId: vi.fn(),
         setTargetIds: vi.fn(),
@@ -127,7 +127,7 @@ describe('orphan repair history controller lifecycle', () => {
         expect(fixture.scene.layers.read()?.layerHeader).toBe('orphan');
 
         let undone = false;
-        act(() => { undone = fixture.history.undo(() => { throw new Error('Expected scene-model history'); }); });
+        act(() => { undone = fixture.history.undo(); });
         expect(undone).toBe(true);
         await waitFor(() => expect(document.getElementById('orphan')).not.toBeInTheDocument());
         await waitFor(() => expect(fixture.manager.layerManager.controllers.orphan).toBeUndefined());
@@ -135,7 +135,7 @@ describe('orphan repair history controller lifecycle', () => {
         expect(orphanController.destroy).toHaveBeenCalledOnce();
 
         let redone = false;
-        act(() => { redone = fixture.history.redo(() => { throw new Error('Expected scene-model history'); }); });
+        act(() => { redone = fixture.history.redo(); });
         expect(redone).toBe(true);
         expect(fixture.scene.layers.read()?.layerHeader).toBe('orphan');
         await waitFor(() => expect(fixture.manager.layerManager.controllers.orphan).toBeTruthy());

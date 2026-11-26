@@ -1,5 +1,6 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 import {startCanvasContextMenuFixture} from './support/contextMenuFixture.ts';
+import {createEditorHistoryFixture} from './support/editorHistoryFixture.ts';
 import {createGlobalModalFixture} from './support/globalModalFixture.ts';
 import React, {Suspense, type ComponentType} from 'react';
 import {act, cleanup, fireEvent, render, screen, waitFor} from '@testing-library/react';
@@ -85,6 +86,7 @@ const createHarness = (initialScene?: DesignerEditingScene) => {
         } as any,
     } as DesignerProjectSession;
     const context: any = {
+        editorHistory: createEditorHistoryFixture(),
         globalModal: createGlobalModalFixture(),
         editorShell,
         editorCommands: {register: () => () => undefined},

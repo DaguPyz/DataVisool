@@ -27,9 +27,8 @@ import {
 } from '@datavisool/sdk/plugin/contracts/designerRuntime';
 import type {ILayerItem} from '@datavisool/sdk/types';
 import {getContext} from '@/visloom/index.ts';
-import HistoryOperator from '@/plugins/editor-canvas/history/HistoryOperator.ts';
 import {HistoryRecordOperateProxy} from '@/plugins/editor-canvas/history/HistoryRecordOperateProxy.ts';
-import {createUndoRedoMap} from '@/plugins/editor-canvas/history/core/index.ts';
+import {canvasHistoryOperations, registerSceneHistory} from './history/sceneHistory.ts';
 import {createLegacyCanvasModelAdapter} from '@/plugins/editor-canvas/history/LegacyCanvasModelAdapter.ts';
 import {CanvasInputState} from '@/plugins/editor-canvas/state/CanvasInputState.ts';
 import {useCanvasContextMenu} from './context-menu/useCanvasContextMenu.tsx';
@@ -184,15 +183,8 @@ function createEditorCanvasRuntimeImpl(
 
     const viewportStore = new ViewportStore(canEdit);
     const inputState = new CanvasInputState(canEdit);
-    const history = new HistoryOperator(
-        () => readSelection().ids,
-        () => {
-            sceneStore.refresh();
-            const scene = readScene();
-            if (scene) emitLayerUi({kind: 'refresh', sceneVersion: scene.version});
-        },
-        canEdit,
-    );
+    const history = context.editorHistory;
+    own(registerSceneHistory(history, () => canEdit() ? readScene() : undefined));
     const eventOperateStore = new EventOperateStore({
         history,
         setPointerTarget: inputState.setPointerTarget,
@@ -217,7 +209,6 @@ function createEditorCanvasRuntimeImpl(
         publishInspector: emitInspector,
     });
     const historyProxy = new HistoryRecordOperateProxy({eventOperateStore, history, readScene, isActive: canEdit});
-    const undoRedoMap = createUndoRedoMap(eventOperateStore);
     const selectionCommands = createSelectionCommands({globalMessage: context.globalMessage, eventOperateStore, historyProxy, readScene, isActive: canEdit, trackTask});
     const createLoopContainer = () => {
         const scene = readScene();
@@ -274,15 +265,10 @@ function createEditorCanvasRuntimeImpl(
             return historyProxy.doUseTemplateAtomically(template, requiredSourceIds);
         },
         renameLayer(id, name, sceneVersion) { return canvas.renameLayer(id, name, sceneVersion); },
-        applyHistory(record, direction) {
-            if (!canEdit()) return;
-            for (const operation of record.actions)
-                undoRedoMap.get(operation.type)?.[direction](operation);
-        },
     };
 
     const activation: EditorCanvasActivation = {
-        eventOperateStore, inputState, viewportStore, history, historyProxy,
+        eventOperateStore, inputState, viewportStore, historyProxy,
         legacyCommands, selectionCommands, actions, sceneStore,
         isActive, canEdit, readWorkspace, readScene,
         readAuxiliaryBorder: () => auxiliaryBorder.get(),
@@ -326,11 +312,8 @@ function createEditorCanvasRuntimeImpl(
                 canWrite: domainCanWrite,
                 recordChange(change) {
                     if (!domainCanWrite() || !isSceneModelChangeForScene(scene, change)
-                        || change.sceneVersion !== sceneVersion) {
-                        rollbackUnrecordedSceneModelChange(change);
-                        return false;
-                    }
-                    return recordSceneModelChange(change, item => history.recordChange(item));
+                        || change.sceneVersion !== sceneVersion) return false;
+                    return history.recordChange(canvasHistoryOperations.edit, change.steps);
                 },
                 emit(change) {
                     if (domainCanWrite() && change.sceneIdentity === scene.identity)
@@ -587,7 +570,7 @@ function createEditorCanvasRuntimeImpl(
                 rollbackUnrecordedSceneModelChange(change);
                 return false;
             }
-            return recordSceneModelChange(change, item => history.recordChange(item));
+            return recordSceneModelChange(change, item => history.recordChange(canvasHistoryOperations.rename, item.steps));
         },
         updateBaseTextContent(id, value, sceneVersion) {
             const scene = readScene();
@@ -601,20 +584,18 @@ function createEditorCanvasRuntimeImpl(
                 rollbackUnrecordedSceneModelChange(change);
                 return false;
             }
-            return recordSceneModelChange(change, item => history.recordChange(item));
+            return recordSceneModelChange(change, item => history.recordChange(canvasHistoryOperations.updateText, item.steps));
         },
         undo() {
-            history.undo(record => legacyCommands.applyHistory(record, 'undo'));
+            history.undo();
         },
         redo() {
-            history.redo(record => legacyCommands.applyHistory(record, 'redo'));
+            history.redo();
         },
         recordChange(change) {
             const scene = readScene();
             if (!canEdit() || !isSceneModelChangeForScene(scene, change)) return false;
-            const recorded = history.recordChange(change);
-            if (recorded) sceneStore.refresh();
-            return recorded;
+            return history.recordChange(canvasHistoryOperations.edit, change.steps);
         },
         prepareRepair() {
             const scene = readScene();
@@ -675,7 +656,6 @@ function createEditorCanvasRuntimeImpl(
         eventOperateStore.reset(false, true);
         runInAction(() => selection.set({ids: Object.freeze([]), source: 'system'}));
         inputState.reset();
-        history.reset();
         sceneStore.refresh();
         viewportStore.reset();
     }));
@@ -723,7 +703,7 @@ function createEditorCanvasRuntimeImpl(
         groupClassName: 'workspace-toolbar-history', dividerClassName: 'workspace-toolbar-history-divider',
         View: lazy(async () => {
             const {CanvasHistoryButtons} = await import('./CanvasToolbar.tsx');
-            return {default: () => <EditorCanvasActivationProvider value={activation}><CanvasHistoryButtons canvas={canvas}/></EditorCanvasActivationProvider>};
+            return {default: CanvasHistoryButtons};
         }),
     }));
     const contribution: EditorCanvasContribution = {
@@ -749,7 +729,10 @@ function createEditorCanvasRuntimeImpl(
                     setReadyProject(props.project);
                     return () => {
                         unregister();
-                        if (activeProject === props.project) bindProject(undefined);
+                        if (activeProject === props.project) {
+                            bindProject(undefined);
+                            history.reset();
+                        }
                     };
                 }, [props.project]);
                 if (readyProject !== props.project) return null;

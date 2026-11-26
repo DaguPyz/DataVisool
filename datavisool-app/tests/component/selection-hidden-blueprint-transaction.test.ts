@@ -6,7 +6,7 @@ import type {EventOperateStore} from '@/plugins/editor-canvas/state/EventOperate
 import DesignerRuntimeContext from '@/plugins/designer-runtime/internal/DesignerRuntimeContext.ts';
 import DesignerManager from '@/plugins/designer-runtime/internal/designer/manager/DesignerManager.ts';
 import {createEditingScene, disposeEditingScene} from '@/plugins/designer-runtime/editingScene.ts';
-import HistoryOperator from '@/plugins/editor-canvas/history/HistoryOperator.ts';
+import {createSceneHistoryFixture} from './support/editorHistoryFixture.ts';
 import {HistoryRecordOperateProxy} from '@/plugins/editor-canvas/history/HistoryRecordOperateProxy.ts';
 import {createSelectionCommands} from '@/plugins/editor-canvas/selection/SelectionCommands.ts';
 import {EditorCanvasActivationState} from '@/plugins/editor-canvas/state/EditorCanvasActivationState.ts';
@@ -102,7 +102,9 @@ function createFixture(options: {
         emitInspectorChange: vi.fn(() => options.onDeleteStart?.()),
         focusDesignerCanvas: vi.fn(),
     };
-    const history = new HistoryOperator(() => [], () => undefined, () => canRecord() && canWrite() && scene.isActive());
+    const history = createSceneHistoryFixture(() => canWrite() ? scene : undefined);
+    const recordChange = history.recordChange;
+    history.recordChange = (operationId, data) => canRecord() && recordChange(operationId, data);
     const historyProxy = new HistoryRecordOperateProxy({
         eventOperateStore: eventOperateStore as unknown as EventOperateStore,
         history,
@@ -137,13 +139,13 @@ describe('hidden layer deletion and blueprint history', () => {
         expect(scene.blueprints.read()!.pages[0].bpNodeLayoutMap).toEqual({visible: expect.any(Object)});
         expect(scene.blueprints.read()!.pages[0].bpLines).toEqual({});
 
-        expect(history.undo(() => undefined)).toBe(true);
+        expect(history.undo()).toBe(true);
         expect(manager.layerManager.layerConfigs['hidden-group']).toBeDefined();
         expect(manager.layerManager.layerConfigs['hidden-child']).toBeDefined();
         expect(scene.blueprints.read()!.pages[0].bpNodeLayoutMap['hidden-group']).toBeDefined();
         expect(scene.blueprints.read()!.pages[0].bpNodeLayoutMap['hidden-child']).toBeDefined();
         expect(scene.blueprints.read()!.pages[0].bpLines.edge).toBeDefined();
-        expect(history.redo(() => undefined)).toBe(true);
+        expect(history.redo()).toBe(true);
         expect(manager.layerManager.layerConfigs['hidden-child']).toBeUndefined();
         expect(scene.blueprints.read()!.pages[0].bpNodeLayoutMap['hidden-child']).toBeUndefined();
     });
@@ -160,7 +162,7 @@ describe('hidden layer deletion and blueprint history', () => {
         expect(scene.blueprints.read()!.pages[0].bpNodeLayoutMap['hidden-group']).toBeUndefined();
         expect(scene.blueprints.read()!.pages[0].bpNodeLayoutMap['hidden-child']).toBeUndefined();
         expect(scene.blueprints.read()!.pages[0].bpNodeLayoutMap.visible).toBeUndefined();
-        expect(history.undo(() => undefined)).toBe(true);
+        expect(history.undo()).toBe(true);
         expect(manager.layerManager.layerConfigs['hidden-group']).toBeDefined();
         expect(manager.layerManager.layerConfigs['hidden-child']).toBeDefined();
         expect(manager.layerManager.layerConfigs.visible).toBeDefined();
@@ -181,7 +183,7 @@ describe('hidden layer deletion and blueprint history', () => {
         expect(scene.blueprints.read()!.pages[0].bpNodeLayoutMap['hidden-group']).toBeDefined();
         expect(scene.blueprints.read()!.pages[0].bpNodeLayoutMap['hidden-child']).toBeUndefined();
         expect(scene.blueprints.read()!.pages[0].bpLines.edge).toBeUndefined();
-        expect(history.undo(() => undefined)).toBe(true);
+        expect(history.undo()).toBe(true);
         expect(manager.layerManager.layerConfigs['hidden-child']).toBeDefined();
         expect(scene.blueprints.read()!.pages[0].bpNodeLayoutMap['hidden-child']).toBeDefined();
         expect(scene.blueprints.read()!.pages[0].bpLines.edge).toBeDefined();
@@ -225,6 +227,28 @@ describe('hidden layer deletion and blueprint history', () => {
 
         expect(manager.layerManager.getData()).toEqual(beforeLayers);
         expect(scene.blueprints.read()!.pages).toEqual(beforeBlueprints);
+    });
+
+    it('restores the layer state if undoing the linked blueprint change fails, then allows retry', () => {
+        const {manager, scene, history, select, commands} = createFixture();
+        const before = scene.blueprints.read()!;
+        select(['hidden-group']);
+        commands.doDelete();
+
+        const deletedLayers = manager.layerManager.getData();
+        const after = scene.blueprints.read()!;
+        const conflictingPages = after.pages.map((page, index) => index === 0 ? ({...page, bpNodeLayoutMap: {
+            ...page.bpNodeLayoutMap, 'hidden-child': before.pages[0].bpNodeLayoutMap['hidden-child'],
+        }}) : page);
+        const conflict = scene.blueprints.write(conflictingPages, after)!;
+
+        expect(history.undo()).toBe(false);
+        expect(manager.layerManager.getData()).toEqual(deletedLayers);
+        expect(scene.blueprints.read()!.pages).toEqual(conflictingPages);
+        expect(conflict.rollback()).toBe(true);
+        expect(history.undo()).toBe(true);
+        expect(manager.layerManager.layerConfigs['hidden-child']).toBeDefined();
+        expect(scene.blueprints.read()!.pages).toEqual(before.pages);
     });
 
     it('restores blueprint pages if delete throws after removing their nodes', () => {

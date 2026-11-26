@@ -3,11 +3,13 @@
 import {cloneDeep, isEqual, merge} from 'lodash';
 import {runInAction} from 'mobx';
 import type {DesignerSceneLayerPatch, DesignerSceneLayerSnapshot, DesignerSceneLayers, DesignerLayerModelChangedEvent} from '@datavisool/sdk/plugin/contracts/designerRuntime';
-import type {DesignerSceneBlueprints, SceneModelChange} from '@datavisool/sdk/plugin/contracts/designerBlueprint';
+import type {DesignerSceneBlueprints, DesignerSceneChangeStep, DesignerSceneChangeTarget, SceneModelChange} from '@datavisool/sdk/plugin/contracts/designerBlueprint';
 import type {ILayerItem, IThemeItem} from '@datavisool/sdk/types';
 import {buildLayerTree} from '@/shared/designer/buildLayerTree.ts';
 import type DesignerManager from '@/plugins/designer-runtime/internal/designer/manager/DesignerManager.ts';
 import componentDataGvParser from '@/plugins/designer-runtime/internal/designer/left/global-variable/parse/ComponentDataGvParser.ts';
+import type {LayerControllerIdentity} from './internal/designer/manager/LayerManager.ts';
+import {applySceneChangeSteps, oppositeChangeTarget, type ApplySceneChangeStep} from './applySceneChangeSteps.ts';
 
 type RecordValue = Record<string, unknown>;
 type PatchResult = {readonly ok: true; readonly value: unknown} | {readonly ok: false};
@@ -211,10 +213,26 @@ interface LayerIdentity {
     readonly exists: boolean;
     readonly renderKey: string;
     readonly entityToken?: object;
-    readonly controller?: Controller;
+    readonly controller?: LayerControllerIdentity;
 }
 
-/** Runtime-owned bridge over the legacy layer manager. Public callers only see detached DTOs and guarded history. */
+const layerChangeData = Symbol('layer change data');
+
+interface LayerChangeState {
+    snapshot: DesignerSceneLayerSnapshot;
+    identities: ReadonlyMap<string, LayerIdentity>;
+}
+
+interface LayerChangeStep extends DesignerSceneChangeStep {
+    readonly [layerChangeData]: {
+        readonly ids: readonly string[];
+        readonly before: LayerChangeState;
+        readonly after: LayerChangeState;
+        current: DesignerSceneChangeTarget;
+    };
+}
+
+/** Runtime-owned bridge over the legacy layer manager. */
 export function createSceneLayers(options: {
     manager: DesignerManager;
     sceneIdentity: object;
@@ -222,9 +240,10 @@ export function createSceneLayers(options: {
     isActive(): boolean;
     canWrite(): boolean;
     blueprints: DesignerSceneBlueprints;
+    applyBlueprintChange: ApplySceneChangeStep;
     emitChanged(event: DesignerLayerModelChangedEvent): void;
-}): DesignerSceneLayers {
-    const {manager, sceneIdentity, sceneVersion, blueprints, emitChanged} = options;
+}) {
+    const {manager, sceneIdentity, sceneVersion, blueprints, applyBlueprintChange, emitChanged} = options;
     const managerStore = manager.runtimeContext?.managerStore;
     const layerManager = manager.layerManager;
     const variableOwner = manager.variableOwner ?? manager;
@@ -258,21 +277,24 @@ export function createSceneLayers(options: {
         snapshot: DesignerSceneLayerSnapshot,
     ): Map<string, LayerIdentity> => {
         const rendered = renderedIds(snapshot);
-        return new Map(ids.map(id => [id, {
-            exists: Object.prototype.hasOwnProperty.call(layerManager.layerConfigs, id),
-            renderKey: layerManager.getRenderKey(id),
-            entityToken: layerManager.getRuntimeEntityToken(id),
-            // A disconnected view is unmounted after model replay; its outgoing
-            // controller cannot identify the target state of this history entry.
-            controller: rendered.has(id) ? layerManager.controllers[id] as Controller | undefined : undefined,
-        }]));
+        return new Map(ids.map(id => {
+            // A disconnected view is unmounted after replay, so its controller is irrelevant.
+            const controller = rendered.has(id) ? layerManager.controllers[id] : undefined;
+            return [id, {
+                exists: Object.hasOwn(layerManager.layerConfigs, id),
+                renderKey: layerManager.getRenderKey(id),
+                entityToken: layerManager.getRuntimeEntityToken(id),
+                controller: controller && layerManager.getControllerIdentity(controller),
+            }];
+        }));
     };
     const entityTokens = (identities: ReadonlyMap<string, LayerIdentity>) =>
         new Map([...identities].map(([id, identity]) => [id, identity.entityToken]));
     const identitiesMatch = (expected: ReadonlyMap<string, LayerIdentity>) => [...expected].every(([id, identity]) => {
         if (identity.exists !== Object.prototype.hasOwnProperty.call(layerManager.layerConfigs, id)) return false;
         if (identity.entityToken !== layerManager.getRuntimeEntityToken(id)) return false;
-        const controller = layerManager.controllers[id];
+        const activeController = layerManager.controllers[id];
+        const controller = activeController && layerManager.getControllerIdentity(activeController);
         const continuation = Boolean(identity.controller && controller
             && layerManager.isControllerContinuation(id, identity.controller, controller));
         if (identity.renderKey !== layerManager.getRenderKey(id) && identity.controller && !continuation) return false;
@@ -425,6 +447,28 @@ export function createSceneLayers(options: {
         }
     };
 
+    const applyChange: ApplySceneChangeStep = (step, target, allowPaused) => {
+        if (!isActive() || (!allowPaused && !options.canWrite()) || step.sceneIdentity !== sceneIdentity
+            || step.sceneVersion !== sceneVersion || !(layerChangeData in step)) return false;
+        const data = (step as LayerChangeStep)[layerChangeData];
+        const source = oppositeChangeTarget(target);
+        if (data.current !== source) return false;
+        const from = data[source];
+        const to = data[target];
+        if (!identitiesMatch(from.identities)) return false;
+
+        const current = readCurrent();
+        const next = applySnapshotDelta(current, from.snapshot, to.snapshot);
+        if (!next || !applySnapshot(current, next, {}, allowPaused, entityTokens(to.identities))) return false;
+        // Capture defaults assigned by mounted controllers so recreating an entity keeps its data.
+        from.snapshot = current;
+        to.snapshot = next;
+        to.identities = captureIdentities(data.ids, next);
+        data.current = target;
+        notify(data.ids, current, next);
+        return true;
+    };
+
     const createChange = (
         before: DesignerSceneLayerSnapshot,
         after: DesignerSceneLayerSnapshot,
@@ -434,74 +478,45 @@ export function createSceneLayers(options: {
     ): SceneModelChange | undefined => {
         if (!isActive() || !options.canWrite() || isEqual(before, after)) return;
         const ids = Object.freeze([...new Set(affectedIds)]);
-        const historyBeforeIdentity = captureIdentities(ids, before);
+        const beforeIdentities = captureIdentities(ids, before);
         if (!applySnapshot(before, after, applyOptions)) return;
-        const historyAfterIdentity = captureIdentities(ids, after);
-        let blueprintChange: SceneModelChange | undefined;
+        const step: LayerChangeStep = Object.freeze({
+            kind: 'layers',
+            sceneIdentity,
+            sceneVersion,
+            [layerChangeData]: {
+                ids,
+                before: {snapshot: before, identities: beforeIdentities},
+                after: {snapshot: after, identities: captureIdentities(ids, after)},
+                current: 'after' as const,
+            },
+        });
+        const steps: DesignerSceneChangeStep[] = [step];
+        const rollback = () => applySceneChangeSteps(steps, 'before', (item, target, allowPaused) => {
+            const apply = item.kind === 'layers' ? applyChange : applyBlueprintChange;
+            return apply(item, target, allowPaused);
+        }, true);
         try {
-            if (removeBlueprintNodes.length) blueprintChange = blueprints.removeNodes(removeBlueprintNodes);
+            const blueprintChange = removeBlueprintNodes.length ? blueprints.removeNodes(removeBlueprintNodes) : undefined;
+            if (blueprintChange) steps.push(...blueprintChange.steps);
             if (!isActive() || !options.canWrite()) throw Object.assign(new Error('图层场景已失效。'), {name: 'AbortError'});
         } catch (error) {
-            const applied = readCurrent();
-            if (applied) applySnapshot(applied, before, {}, false, entityTokens(historyBeforeIdentity));
+            if (isActive()) {
+                try {
+                    if (!rollback()) throw new Error('图层变更拒绝恢复。');
+                } catch (rollbackError) {
+                    throw new AggregateError([error, rollbackError], '图层修改失败，且未能完整回滚。');
+                }
+            }
             throw error;
         }
-        let historyBefore = before;
-        let historyAfter = after;
-        let undoIdentity = historyAfterIdentity;
-        let redoIdentity: Map<string, LayerIdentity> | undefined;
-        const applyReplay = (
-            expected: DesignerSceneLayerSnapshot,
-            target: DesignerSceneLayerSnapshot,
-            identities: ReadonlyMap<string, LayerIdentity>,
-            targetIdentities: ReadonlyMap<string, LayerIdentity>,
-            allowPaused = false,
-        ) => {
-            if (!isActive() || (!allowPaused && !options.canWrite()) || !identitiesMatch(identities)) return;
-            const current = readCurrent();
-            const next = applySnapshotDelta(current, expected, target);
-            if (!next || !applySnapshot(current, next, {}, allowPaused, entityTokens(targetIdentities))) return;
-            return {before: current, after: next};
-        };
-        const undoChange = (allowPaused: boolean) => {
-            if (!isActive() || (!allowPaused && !options.canWrite()) || !identitiesMatch(undoIdentity)) return false;
-            if (blueprintChange && !(allowPaused ? blueprintChange.rollback() : blueprintChange.undo())) return false;
-            const replay = applyReplay(historyAfter, historyBefore, undoIdentity, historyBeforeIdentity, allowPaused);
-            if (!replay) {
-                blueprintChange?.redo();
-                return false;
-            }
-            // Keep initialized/default data for a later restoration of the same entity.
-            historyAfter = replay.before;
-            historyBefore = replay.after;
-            redoIdentity = captureIdentities(ids, replay.after);
-            notify(ids, replay.before, replay.after);
-            return true;
-        };
         notify(ids, before, after);
         return Object.freeze({
             sceneIdentity,
             sceneVersion,
             pageIds: Object.freeze([]),
-            rollback: () => undoChange(true),
-            undo: () => undoChange(false),
-            redo: () => {
-                if (!isActive() || !options.canWrite() || !redoIdentity || !identitiesMatch(redoIdentity)) return false;
-                const replay = applyReplay(historyBefore, historyAfter, redoIdentity, historyAfterIdentity);
-                if (!replay) return false;
-                if (blueprintChange && !blueprintChange.redo()) {
-                    const current = readCurrent();
-                    const rolledBack = current && applySnapshotDelta(current, replay.after, replay.before);
-                    if (current && rolledBack)
-                        applySnapshot(current, rolledBack, {}, false, entityTokens(redoIdentity));
-                    return false;
-                }
-                historyBefore = replay.before;
-                historyAfter = replay.after;
-                undoIdentity = captureIdentities(ids, replay.after);
-                notify(ids, replay.before, replay.after);
-                return true;
-            },
+            steps: Object.freeze(steps),
+            rollback,
         });
     };
 
@@ -612,7 +627,7 @@ export function createSceneLayers(options: {
         },
     };
     sceneLayerDisposers.set(layers, dispose);
-    return layers;
+    return {model: layers, applyChange};
 }
 
 const sceneLayerDisposers = new WeakMap<DesignerSceneLayers, () => void>();

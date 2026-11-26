@@ -73,10 +73,10 @@ describe('runtime-owned scene layers', () => {
         expect(change).toBeTruthy();
         expect(scene.layers.read()!.layers.text.x).toBe(40);
         expect(manager.layerManager.controllers.text.getConfig().style).toEqual({color: '#ff0000', added: true});
-        expect(change.undo()).toBe(true);
+        expect(scene.applyChanges(change.steps, 'before')).toBe(true);
         expect(scene.layers.read()!.layers.text.x).toBe(0);
         expect(manager.layerManager.controllers.text.getConfig().style).toEqual({color: '#123456'});
-        expect(change.redo()).toBe(true);
+        expect(scene.applyChanges(change.steps, 'after')).toBe(true);
         expect(manager.layerManager.controllers.text.getConfig().style).toEqual({color: '#ff0000', added: true});
         expect(events.map(event => event.ids)).toEqual([['text'], ['text'], ['text']]);
     });
@@ -94,10 +94,10 @@ describe('runtime-owned scene layers', () => {
         expect(change.sceneIdentity).toBe(scene.identity);
         expect(scene.layers.read()!.configs.text.style).toMatchObject({color: '#00aaff'});
         expect(controller.getConfig()!.style).toMatchObject({color: '#00aaff'});
-        expect(change.undo()).toBe(true);
+        expect(scene.applyChanges(change.steps, 'before')).toBe(true);
         expect(scene.layers.read()!.configs.text.style).toEqual(originalStyle);
         expect(controller.getConfig()!.style).toEqual(originalStyle);
-        expect(change.redo()).toBe(true);
+        expect(scene.applyChanges(change.steps, 'after')).toBe(true);
         expect(controller.getConfig()!.style).toMatchObject({color: '#00aaff'});
 
         context.pauseEffects();
@@ -117,13 +117,13 @@ describe('runtime-owned scene layers', () => {
         Reflect.deleteProperty(text.getConfig(), 'unrelated');
         Reflect.set(text.getConfig(), 'laterField', 'keep');
 
-        expect(change.undo()).toBe(true);
+        expect(scene.applyChanges(change.steps, 'before')).toBe(true);
         expect(text.getConfig().style.color).toBe('#123456');
         expect(text.getConfig().data.value).toBe(23);
         expect(text.getConfig().laterField).toBe('keep');
         expect(Object.hasOwn(text.getConfig(), 'unrelated')).toBe(false);
         expect(other.getConfig().data.value).toBe(42);
-        expect(change.redo()).toBe(true);
+        expect(scene.applyChanges(change.steps, 'after')).toBe(true);
         expect(text.getConfig().data.value).toBe(23);
     });
 
@@ -143,23 +143,23 @@ describe('runtime-owned scene layers', () => {
         });
         const initialized = scene.layers.read()!;
 
-        expect(change.undo()).toBe(true);
+        expect(scene.applyChanges(change.steps, 'before')).toBe(true);
         expect(scene.layers.read()!.layers).toEqual({});
         expect(scene.layers.read()!.configs).toEqual({});
         expect(manager.layerManager.elemConfigs).toEqual({});
         expect(manager.layerManager.controllers.text).toBeUndefined();
-        expect(change.redo()).toBe(true);
+        expect(scene.applyChanges(change.steps, 'after')).toBe(true);
         expect(scene.layers.read()!.layers.text.order).toBe(1);
         expect(scene.layers.read()!.configs.text).toEqual(initialized.configs.text);
-        expect(change.undo()).toBe(true);
-        expect(change.redo()).toBe(true);
+        expect(scene.applyChanges(change.steps, 'before')).toBe(true);
+        expect(scene.applyChanges(change.steps, 'after')).toBe(true);
         expect(scene.layers.read()!.configs.text).toEqual(initialized.configs.text);
     });
 
     it('preserves initialized configuration across delete undo and redo without touching another layer', () => {
         const {manager, scene} = fixture();
         const change = scene.layers.remove(scene.layers.read()!, ['text'])!;
-        expect(change.undo()).toBe(true);
+        expect(scene.applyChanges(change.steps, 'before')).toBe(true);
         const restored = new BaseTextController();
         restored.config = {...config('text'), initialized: true};
         runInAction(() => {
@@ -167,10 +167,10 @@ describe('runtime-owned scene layers', () => {
             manager.layerManager.controllers.text = restored;
         });
         manager.layerManager.controllers.other.changeData(42);
-        expect(change.redo()).toBe(true);
+        expect(scene.applyChanges(change.steps, 'after')).toBe(true);
         expect(scene.layers.read()!.configs.text).toBeUndefined();
         expect(scene.layers.read()!.configs.other.data.value).toBe(42);
-        expect(change.undo()).toBe(true);
+        expect(scene.applyChanges(change.steps, 'before')).toBe(true);
         expect(scene.layers.read()!.configs.text.initialized).toBe(true);
         expect(scene.layers.read()!.configs.other.data.value).toBe(42);
     });
@@ -183,14 +183,14 @@ describe('runtime-owned scene layers', () => {
         replacement.config = cloneDeep(original.getConfig());
         runInAction(() => { manager.layerManager.controllers.text = replacement; });
         original.destroy();
-        expect(change.undo()).toBe(false);
+        expect(scene.applyChanges(change.steps, 'before')).toBe(false);
         expect(scene.layers.read()!.layers.text.name).toBe('changed');
         const nextManager = new DesignerManager(DesignerScene.DEFAULT, manager.runtimeContext);
         release.push(() => nextManager.destroy());
         manager.runtimeContext!.managerStore.setCurrentManager(nextManager);
         expect(scene.layers.read()).toBeUndefined();
         expect(scene.layers.rename('text', 'late')).toBeUndefined();
-        expect(change.undo()).toBe(false);
+        expect(scene.applyChanges(change.steps, 'before')).toBe(false);
     });
 
     it('rejects deletion when its target changed after the caller read the snapshot', () => {
@@ -219,7 +219,7 @@ describe('runtime-owned scene layers', () => {
         expect(after.group.childTail).toBe('c');
         expect(after.a.next).toBe('c');
         expect(after.c.prev).toBe('a');
-        expect(change.undo()).toBe(true);
+        expect(scene.applyChanges(change.steps, 'before')).toBe(true);
         expect(scene.layers.read()!.layers.a.next).toBe('b');
         expect(scene.layers.read()!.layers.b.next).toBe('c');
     });

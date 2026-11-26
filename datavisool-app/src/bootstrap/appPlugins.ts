@@ -7,6 +7,7 @@ import {createConsolePlugin} from '@/plugins/console/consolePlugin.tsx';
 import {createDatabasePlugin} from '@/plugins/database/databasePlugin.tsx';
 import {createDesignerRuntimePlugin} from '@/plugins/designer-runtime/designerRuntimePlugin.ts';
 import {createEditorCanvasPlugin} from '@/plugins/editor-canvas/editorCanvasPlugin.tsx';
+import {createEditorHistoryPlugin} from '@/plugins/editor-history/editorHistoryPlugin.ts';
 import {createEditorProjectIdentityPlugin} from '@/plugins/editor-project-identity/editorProjectIdentityPlugin.ts';
 import {createEditorToolbarPlugin} from '@/plugins/editor-toolbar/editorToolbarPlugin.ts';
 import {createEditorProjectActionsPlugin} from '@/plugins/editor-project-actions/editorProjectActionsPlugin.ts';
@@ -153,6 +154,7 @@ export function createAppPlugins(layouts: LayoutPreferences = {}): readonly Plug
         createEditorEditControlsPlugin(),
         createEditorZoomControlsPlugin(),
         createEditorProjectStatusPlugin(),
+        createEditorHistoryPlugin(),
         createEditorCanvasPlugin(),
         createEditorComponentLibraryPlugin(),
         createEditorResourceLibraryPlugin(),

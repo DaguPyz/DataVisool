@@ -9,7 +9,8 @@ import DesignerManager from '@/plugins/designer-runtime/internal/designer/manage
 import CanvasRender from '@/plugins/designer-runtime/internal/designer/left/layer-list/CanvasRender.ts';
 import GroupLayerDefinition from '@/plugins/designer-runtime/internal/builtin/group-layer/GroupLayerDefinition.ts';
 import {createEditingScene, disposeEditingScene} from '@/plugins/designer-runtime/editingScene.ts';
-import HistoryOperator from '@/plugins/editor-canvas/history/HistoryOperator.ts';
+import {createSceneHistoryFixture} from './support/editorHistoryFixture.ts';
+import {canvasHistoryOperations} from '@/plugins/editor-canvas/history/sceneHistory.ts';
 import {HistoryRecordOperateProxy} from '@/plugins/editor-canvas/history/HistoryRecordOperateProxy.ts';
 import {useMemoryLocalStorage} from './support/localStorageFixture.ts';
 
@@ -62,7 +63,7 @@ function createFixture() {
     runtime.registry.definitions.group = new GroupLayerDefinition();
     runtime.managerStore.resetManagerStack(manager, true, DesignerScene.DEFAULT);
     scene = createEditingScene(manager, runtime.managerStore.sceneVersion, () => manager!.isRuntimeActive());
-    const history = new HistoryOperator(() => []);
+    const history = createSceneHistoryFixture(() => scene);
     let selectedIds = ['first', 'second'];
     const eventOperateStore = {
         get directSelectedIds() { return [...selectedIds]; },
@@ -110,7 +111,7 @@ describe('CanvasRender grouping controller identity history', () => {
         act(() => {
             renameChange = fixture.scene.layers.rename('first', 'Renamed first');
             expect(renameChange).toBeTruthy();
-            expect(fixture.history.recordChange(renameChange!)).toBe(true);
+            expect(fixture.history.recordChange(canvasHistoryOperations.rename, renameChange!.steps)).toBe(true);
         });
         expect(fixture.scene.layers.read()?.layers.first.name).toBe('Renamed first');
         expect(fixture.manager.layerManager.controllers.first).toBe(originalFirst);
@@ -123,7 +124,7 @@ describe('CanvasRender grouping controller identity history', () => {
         expect(originalSecond.destroy).toHaveBeenCalledOnce();
 
         let undone = false;
-        act(() => { undone = fixture.history.undo(() => { throw new Error('Expected scene-model history'); }); });
+        act(() => { undone = fixture.history.undo(); });
         expect(undone).toBe(true);
         await waitFor(() => expect(Object.values(fixture.manager.layerManager.layerConfigs).some(layer => layer.type === 'group')).toBe(false));
         await waitFor(() => expect(fixture.manager.layerManager.controllers.first).toBeTruthy());
@@ -131,17 +132,17 @@ describe('CanvasRender grouping controller identity history', () => {
         expect(fixture.scene.layers.read()?.layers.first.name).toBe('Renamed first');
 
         let renameUndone = false;
-        act(() => { renameUndone = fixture.history.undo(() => { throw new Error('Expected scene-model history'); }); });
+        act(() => { renameUndone = fixture.history.undo(); });
         expect(renameUndone).toBe(true);
         expect(fixture.scene.layers.read()?.layers.first.name).toBe('First');
 
         let renameRedone = false;
-        act(() => { renameRedone = fixture.history.redo(() => { throw new Error('Expected scene-model history'); }); });
+        act(() => { renameRedone = fixture.history.redo(); });
         expect(renameRedone).toBe(true);
         expect(fixture.scene.layers.read()?.layers.first.name).toBe('Renamed first');
 
         let redone = false;
-        act(() => { redone = fixture.history.redo(() => { throw new Error('Expected scene-model history'); }); });
+        act(() => { redone = fixture.history.redo(); });
         expect(redone).toBe(true);
         await waitFor(() => expect(Object.values(fixture.manager.layerManager.layerConfigs).some(layer => layer.type === 'group')).toBe(true));
         await waitFor(() => expect(fixture.manager.layerManager.controllers.first).toBeTruthy());

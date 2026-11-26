@@ -2,7 +2,7 @@
 import {EditorCanvasActivationState} from '@/plugins/editor-canvas/state/EditorCanvasActivationState.ts';
 import {EventOperateStore} from '@/plugins/editor-canvas/state/EventOperateStore.ts';
 import {CanvasInputState} from '@/plugins/editor-canvas/state/CanvasInputState.ts';
-import HistoryOperator from '@/plugins/editor-canvas/history/HistoryOperator.ts';
+import HistoryOperator from '@/plugins/editor-history/HistoryOperator.ts';
 import {ViewportStore} from '@/plugins/editor-canvas/viewport/ViewportStore.ts';
 import {createContextMenuFixture} from './contextMenuFixture.ts';
 
@@ -11,7 +11,7 @@ export function createEditorCanvasStateFixture() {
     const canEdit = () => lifecycle.canEdit(() => true);
     let scene = {identity: {}, version: 1, isActive: () => true};
     const inputState = new CanvasInputState(canEdit, createContextMenuFixture().createScope());
-    const history = new HistoryOperator(() => [], () => undefined, canEdit);
+    const history = new HistoryOperator(canEdit);
     const eventOperateStore = new EventOperateStore({
         history,
         setPointerTarget: inputState.setPointerTarget,

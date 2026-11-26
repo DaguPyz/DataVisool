@@ -1,11 +1,11 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 import {afterEach, describe, expect, it} from 'vitest';
 import {cloneDeep} from 'lodash';
-import type {DesignerBlueprintPage} from '@datavisool/sdk/plugin/contracts/designerBlueprint';
+import type {DesignerBlueprintPage, DesignerSceneChangeStep} from '@datavisool/sdk/plugin/contracts/designerBlueprint';
 import {DesignerScene} from '@datavisool/sdk/types';
 import {createEditingScene} from '@/plugins/designer-runtime/editingScene.ts';
 import ManagerStore from '@/plugins/designer-runtime/internal/designer/manager/ManagerStore.ts';
-import HistoryOperator from '@/plugins/editor-canvas/history/HistoryOperator.ts';
+import HistoryOperator from '@/plugins/editor-history/HistoryOperator.ts';
 
 const managerStore = new ManagerStore();
 
@@ -110,9 +110,9 @@ describe('scene-bound blueprint model history', () => {
         const change = scene.blueprints.write(before.pages.filter(item => item.pageId !== id), before)!;
         const afterIds = ['a', 'b', 'c'].filter(item => item !== id);
         expect(scene.blueprints.read()!.pages.map(item => item.pageId)).toEqual(afterIds);
-        expect(change.undo()).toBe(true);
+        expect(scene.applyChanges(change.steps, 'before')).toBe(true);
         expect(scene.blueprints.read()!.pages.map(item => item.pageId)).toEqual(['a', 'b', 'c']);
-        expect(change.redo()).toBe(true);
+        expect(scene.applyChanges(change.steps, 'after')).toBe(true);
         expect(scene.blueprints.read()!.pages.map(item => item.pageId)).toEqual(afterIds);
     });
 
@@ -120,9 +120,9 @@ describe('scene-bound blueprint model history', () => {
         const {scene} = createScene();
         const before = scene.blueprints.read()!;
         const change = scene.blueprints.write([...before.pages].reverse(), before)!;
-        expect(change.undo()).toBe(true);
+        expect(scene.applyChanges(change.steps, 'before')).toBe(true);
         expect(scene.blueprints.read()!.pages.map(item => item.pageId)).toEqual(['a', 'b', 'c']);
-        expect(change.redo()).toBe(true);
+        expect(scene.applyChanges(change.steps, 'after')).toBe(true);
         expect(scene.blueprints.read()!.pages.map(item => item.pageId)).toEqual(['c', 'b', 'a']);
     });
 
@@ -145,19 +145,23 @@ describe('scene-bound blueprint model history', () => {
 
     it('keeps the history cursor when a conflicting graph edit rejects undo', () => {
         const {scene} = createScene();
-        const history = new HistoryOperator(() => []);
+        const history = new HistoryOperator();
         const before = scene.blueprints.read()!;
         const first = before.pages.map((item, index) => index === 0 ? {...item, pageName: 'first'} : {...item});
         const change = scene.blueprints.write(first, before)!;
-        history.recordChange(change);
+        history.register<readonly DesignerSceneChangeStep[]>('fixture.blueprint.edit', {
+            undo: steps => scene.applyChanges(steps, 'before'),
+            redo: steps => scene.applyChanges(steps, 'after'),
+        });
+        expect(history.recordChange('fixture.blueprint.edit', change.steps)).toBe(true);
         const latest = scene.blueprints.read()!;
         const conflict = latest.pages.map((item, index) => index === 0 ? {...item, pageName: 'external'} : {...item});
         scene.blueprints.write(conflict, latest);
-        expect(history.undo(() => undefined)).toBe(false);
+        expect(history.undo()).toBe(false);
         expect(scene.blueprints.read()!.pages[0].pageName).toBe('external');
         const retry = scene.blueprints.read()!;
         scene.blueprints.write(first, retry);
-        expect(history.undo(() => undefined)).toBe(true);
+        expect(history.undo()).toBe(true);
         expect(scene.blueprints.read()!.pages[0].pageName).toBe('a');
     });
 
@@ -167,8 +171,8 @@ describe('scene-bound blueprint model history', () => {
         const change = scene.blueprints.write(before.pages.slice(1), before)!;
         manager.closed = true;
         managerStore.clear();
-        expect(change.undo()).toBe(false);
-        expect(change.redo()).toBe(false);
+        expect(scene.applyChanges(change.steps, 'before')).toBe(false);
+        expect(scene.applyChanges(change.steps, 'after')).toBe(false);
     });
 
     it('does not replay a model change after the manager context switches', () => {
@@ -181,7 +185,7 @@ describe('scene-bound blueprint model history', () => {
         managerStore.setCurrentManager(nextManager as never);
 
         expect(change.rollback()).toBe(false);
-        expect(change.undo()).toBe(false);
+        expect(scene.applyChanges(change.steps, 'before')).toBe(false);
         expect(manager.pages).toEqual(changedPages);
     });
 

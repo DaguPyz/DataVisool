@@ -9,7 +9,8 @@ import DataUtil from '@/util/DataUtil.ts';
 import DesignerRuntimeContext from '@/plugins/designer-runtime/internal/DesignerRuntimeContext.ts';
 import DesignerManager from '@/plugins/designer-runtime/internal/designer/manager/DesignerManager.ts';
 import {BaseTextController} from '@/comps/builtin/base-text/BaseTextController.ts';
-import HistoryOperator from '@/plugins/editor-canvas/history/HistoryOperator.ts';
+import {createSceneHistoryFixture} from './support/editorHistoryFixture.ts';
+import {canvasHistoryOperations} from '@/plugins/editor-canvas/history/sceneHistory.ts';
 import {createEditingScene, disposeEditingScene} from '@/plugins/designer-runtime/editingScene.ts';
 import {createAiEditingSession} from '@/plugins/editor-canvas/aiEditing.ts';
 
@@ -49,7 +50,7 @@ function fixture(options: {record?: boolean; insertTemplateAtomically?: AtomicIn
     let acceptance: DesignerAiDraftAcceptance | undefined;
     const sceneVersion = context.managerStore.sceneVersion;
     const scene = createEditingScene(manager, sceneVersion, () => sceneAvailable && manager.isRuntimeActive(), undefined, undefined, () => sceneAvailable);
-    const history = new HistoryOperator(() => []);
+    const history = createSceneHistoryFixture(() => scene);
     const draftRenderer = {
         isActive: () => draftActive,
         read: () => draft,
@@ -64,7 +65,7 @@ function fixture(options: {record?: boolean; insertTemplateAtomically?: AtomicIn
         isActive: () => sessionAvailable,
         isSceneActive: () => scene.isActive(),
         readSelection: () => ({ids: [], source: 'system'}),
-        recordChange: change => options.record === false ? false : history.recordChange(change),
+        recordChange: change => options.record === false ? false : history.recordChange(canvasHistoryOperations.edit, change.steps),
         draftRenderer,
         insertTemplateAtomically: options.insertTemplateAtomically ?? (() => undefined),
     });
@@ -104,10 +105,10 @@ describe('AI edits through the public editing scene and canvas history', () => {
         expect(scene.layers.read()?.configs.text).toMatchObject({data: {value: [{value: 2}]}});
         session.dispose();
 
-        expect(history.undo(() => { throw new Error('expected model history'); })).toBe(true);
+        expect(history.undo()).toBe(true);
         expect(scene.layers.read()).toEqual(before);
         expect(controller.getConfig()?.data?.value).toEqual([{value: 1}]);
-        expect(history.redo(() => { throw new Error('expected model history'); })).toBe(true);
+        expect(history.redo()).toBe(true);
         expect(controller.getConfig()?.data?.value).toEqual([{value: 2}]);
     });
 
@@ -119,7 +120,7 @@ describe('AI edits through the public editing scene and canvas history', () => {
         }])).rejects.toMatchObject({code: 'history_record_failed'});
         expect(scene.layers.read()).toEqual(before);
         expect(controller.getConfig()?.style).toEqual({color: '#123456'});
-        expect(history.undo(() => {})).toBe(false);
+        expect(history.undo()).toBe(false);
     });
 
     it('does not apply a data patch when its asynchronous normalization finishes after the AI session stops', async () => {
@@ -147,7 +148,7 @@ describe('AI edits through the public editing scene and canvas history', () => {
             componentId: 'text', componentType: 'BaseText', stylePatch: {style: {color: '#ff0000'}},
         }]).failed).toEqual([]);
         setActive(false);
-        expect(history.undo(() => {})).toBe(false);
+        expect(history.undo()).toBe(false);
         expect(controller.getConfig()?.style?.color).toBe('#ff0000');
     });
 
@@ -158,10 +159,10 @@ describe('AI edits through the public editing scene and canvas history', () => {
         expect(result.failed).toEqual([]);
         expect(scene.layers.read()?.layers.text).toBeUndefined();
 
-        expect(history.undo(() => {})).toBe(true);
+        expect(history.undo()).toBe(true);
         expect(scene.layers.read()?.layers.text?.name).toBe('Text');
         expect(scene.layers.read()?.configs.text).toMatchObject({style: {color: '#123456'}});
-        expect(history.redo(() => {})).toBe(true);
+        expect(history.redo()).toBe(true);
         expect(scene.layers.read()?.layers.text).toBeUndefined();
     });
 
@@ -201,6 +202,6 @@ describe('AI edits through the public editing scene and canvas history', () => {
             ['source-text', 'source-icon'],
         );
         expect(draftRenderer.discardUiBatch).not.toHaveBeenCalled();
-        expect(history.undo(() => {})).toBe(false);
+        expect(history.undo()).toBe(false);
     });
 });

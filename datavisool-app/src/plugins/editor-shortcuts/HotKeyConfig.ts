@@ -1,6 +1,7 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 import type {EditorCanvasService} from '@datavisool/sdk/plugin/contracts/editorCanvas';
 import type {EditorCommandService} from '@datavisool/sdk/plugin/contracts/editorCommands';
+import {getContext} from '@/visloom/index.ts';
 import {getShortcutDefinition} from '@/plugins/editor-shortcuts/core/ShortcutRegistry.ts';
 import {
     SHORTCUT_ACTION_IDS,
@@ -23,6 +24,7 @@ export const createHotkeyConfigs = (
     commands: EditorCommandService,
     runOperation: (operation: () => unknown) => unknown,
 ): ShortcutHandlerMap => {
+    const history = getContext().get('editor-shortcuts', 'editorHistory');
     const entry = (actionId: ShortcutActionId, handler: ShortcutHandlerRegistration['handler']) => {
         const handlers = Array.isArray(handler) ? handler : [handler];
         return handlerEntry(actionId, handlers.map(fn => (event: KeyboardEvent) => runOperation(() => fn(event))));
@@ -50,8 +52,8 @@ export const createHotkeyConfigs = (
     [SHORTCUT_ACTION_IDS.LAYER_MOVE_UP]: entry(SHORTCUT_ACTION_IDS.LAYER_MOVE_UP, run('layerMoveUp')),
     [SHORTCUT_ACTION_IDS.LAYER_MOVE_DOWN]: entry(SHORTCUT_ACTION_IDS.LAYER_MOVE_DOWN, run('layerMoveDown')),
     [SHORTCUT_ACTION_IDS.SAVE]: entry(SHORTCUT_ACTION_IDS.SAVE, saveThrottled),
-    [SHORTCUT_ACTION_IDS.UNDO]: entry(SHORTCUT_ACTION_IDS.UNDO, () => canvas.undo()),
-    [SHORTCUT_ACTION_IDS.REDO]: entry(SHORTCUT_ACTION_IDS.REDO, () => canvas.redo()),
+    [SHORTCUT_ACTION_IDS.UNDO]: entry(SHORTCUT_ACTION_IDS.UNDO, () => history.undo()),
+    [SHORTCUT_ACTION_IDS.REDO]: entry(SHORTCUT_ACTION_IDS.REDO, () => history.redo()),
     [SHORTCUT_ACTION_IDS.TOGGLE_AUXILIARY_BORDER]: entry(SHORTCUT_ACTION_IDS.TOGGLE_AUXILIARY_BORDER, run('toggleSecondaryBorder')),
     [SHORTCUT_ACTION_IDS.TOGGLE_PROJECT_PANEL]: entry(SHORTCUT_ACTION_IDS.TOGGLE_PROJECT_PANEL, command('project.dialog', 'project', {toggle: true})),
     [SHORTCUT_ACTION_IDS.TOGGLE_CANVAS_PANEL]: entry(SHORTCUT_ACTION_IDS.TOGGLE_CANVAS_PANEL, command('project.dialog', 'canvas', {toggle: true})),

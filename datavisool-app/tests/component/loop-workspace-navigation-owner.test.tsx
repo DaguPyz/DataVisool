@@ -183,11 +183,12 @@ describe('LoopContainer workspace navigation owner', () => {
         layerManager.registerComponentControllerBinding(previous, layerId, renderKey, definition, executor, undefined);
         layerManager.registerComponentControllerBinding(current, layerId, renderKey, definition, executor, undefined);
         layerManager.registerComponentControllerBinding(changedRender, layerId, `${renderKey}:stale`, definition, executor, undefined);
-        expect(layerManager.isControllerContinuation(layerId, previous, current)).toBe(false);
+        const identity = (controller: object) => layerManager.getControllerIdentity(controller);
+        expect(layerManager.isControllerContinuation(layerId, identity(previous), identity(current))).toBe(false);
         layerManager.destroyController(previous);
-        expect(layerManager.isControllerContinuation(layerId, previous, current)).toBe(true);
-        expect(layerManager.isControllerContinuation(layerId, previous, changedRender)).toBe(false);
-        expect(layerManager.isControllerContinuation(layerId, previous, unregistered)).toBe(false);
+        expect(layerManager.isControllerContinuation(layerId, identity(previous), identity(current))).toBe(true);
+        expect(layerManager.isControllerContinuation(layerId, identity(previous), identity(changedRender))).toBe(false);
+        expect(layerManager.isControllerContinuation(layerId, identity(previous), identity(unregistered))).toBe(false);
 
         layerManager.destroyController(current);
         layerManager.destroyController(changedRender);

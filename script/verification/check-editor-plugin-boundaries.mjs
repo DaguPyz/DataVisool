@@ -23,6 +23,7 @@ const entries = new Map([
     ['editor-edit-controls', 'editorEditControlsPlugin.tsx'],
     ['editor-zoom-controls', 'editorZoomControlsPlugin.tsx'],
     ['editor-project-status', 'editorProjectStatusPlugin.ts'],
+    ['editor-history', 'editorHistoryPlugin.ts'],
     ['editor-canvas', 'editorCanvasPlugin.tsx'],
     ['editor-project', 'editorProjectPlugin.ts'],
     ['editor-inspector', 'editorInspectorPlugin.tsx'],

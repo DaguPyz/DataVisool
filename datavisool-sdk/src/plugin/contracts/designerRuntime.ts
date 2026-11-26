@@ -4,7 +4,7 @@ import type {CSSProperties, ReactNode} from 'react';
 import type {AdaptationType, DesignerMode, ICanvasManager, IDesignerManager, IFilterConfigType, IGlobalVariable, ILayerItem, IThemeItem} from '../../types.js';
 import type {HostConfigPanels} from '../../host.js';
 import {createEventKey} from '../../plugin.js';
-import type {DesignerSceneBlueprints, SceneModelChange} from './designerBlueprint.js';
+import type {DesignerSceneBlueprints, DesignerSceneChangeStep, DesignerSceneChangeTarget, SceneModelChange} from './designerBlueprint.js';
 import type {DesignerBlueprintNodeRegistry, DesignerBlueprintNodeMetadataContext} from './editorBlueprint.js';
 import type {EditorInspectorChange, EditorInspectorDomain} from './editorInspector.js';
 export type {EditorBlueprintNodeController, EditorBlueprintNodeConfigFacade, DesignerBlueprintNodeDefinition, DesignerBlueprintNodeRegistry, DesignerBlueprintNodeMetadataContext} from './editorBlueprint.js';
@@ -103,6 +103,8 @@ export interface DesignerEditingScene {
     readonly variables: DesignerSceneVariables;
     readonly layers: DesignerSceneLayers;
     readonly blueprints: DesignerSceneBlueprints;
+    /** Apply a group of scene changes together, restoring any applied steps if a later step fails. */
+    applyChanges(steps: readonly DesignerSceneChangeStep[], target: DesignerSceneChangeTarget): boolean;
     /** Detached layer snapshot for editor-owned node configuration views. */
     readLayerCount?(): number;
     readLayerConfigs(): Readonly<Record<string, ILayerItem>> | undefined;

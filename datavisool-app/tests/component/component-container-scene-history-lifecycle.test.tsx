@@ -11,7 +11,7 @@ import ComponentContainer from '@/plugins/designer-runtime/internal/framework/co
 import DesignerRuntimeContext from '@/plugins/designer-runtime/internal/DesignerRuntimeContext';
 import DesignerManager from '@/plugins/designer-runtime/internal/designer/manager/DesignerManager';
 import {createEditingScene, disposeEditingScene} from '@/plugins/designer-runtime/editingScene';
-import HistoryOperator from '@/plugins/editor-canvas/history/HistoryOperator';
+import {createSceneHistoryFixture} from './support/editorHistoryFixture.ts';
 import {HistoryRecordOperateProxy} from '@/plugins/editor-canvas/history/HistoryRecordOperateProxy';
 
 const originalEnv = Object.getOwnPropertyDescriptor(window, 'DATAVISOOL_ENV');
@@ -73,7 +73,7 @@ function createFixture(options: {delayFirstCreate?: boolean} = {}) {
 
     runtime.managerStore.resetManagerStack(manager, true, DesignerScene.DEFAULT);
     scene = createEditingScene(manager, runtime.managerStore.sceneVersion, () => manager!.isRuntimeActive());
-    const history = new HistoryOperator(() => []);
+    const history = createSceneHistoryFixture(() => scene);
     const eventOperateStore = {
         addRecordCompId: 'second',
         setAddRecordCompId: vi.fn(),
@@ -124,7 +124,7 @@ describe('ComponentContainer controller identity and scene history', () => {
 
         const sameController = fixture.manager.layerManager.controllers.first === firstController;
         let undone = false;
-        act(() => { undone = fixture.history.undo(() => { throw new Error('Expected scene-model history'); }); });
+        act(() => { undone = fixture.history.undo(); });
         const afterUndo = Object.keys(fixture.manager.layerManager.layerConfigs).length;
         expect({sameController, undone, afterUndo}).toEqual({sameController: true, undone: true, afterUndo: 1});
 
@@ -135,7 +135,7 @@ describe('ComponentContainer controller identity and scene history', () => {
         });
         await waitFor(() => expect(firstController.setVisible).toHaveBeenCalled());
         let redone = false;
-        act(() => { redone = fixture.history.redo(() => { throw new Error('Expected scene-model history'); }); });
+        act(() => { redone = fixture.history.redo(); });
         expect(redone).toBe(true);
         expect(Object.keys(fixture.manager.layerManager.layerConfigs)).toHaveLength(2);
         expect(fixture.manager.layerManager.controllers.first).toBe(firstController);
@@ -159,10 +159,10 @@ describe('ComponentContainer controller identity and scene history', () => {
         expect(controller.destroy).not.toHaveBeenCalled();
         expect(document.getElementById('first')?.style.transform).toBe('translate(42px, 13px) rotate(0deg)');
 
-        act(() => expect(change!.undo()).toBe(true));
+        act(() => expect(fixture.scene.applyChanges(change!.steps, 'before')).toBe(true));
         expect(fixture.manager.layerManager.controllers.first).toBe(controller);
         expect(document.getElementById('first')?.style.transform).toBe('translate(0px, 0px) rotate(0deg)');
-        act(() => expect(change!.redo()).toBe(true));
+        act(() => expect(fixture.scene.applyChanges(change!.steps, 'after')).toBe(true));
         expect(fixture.manager.layerManager.controllers.first).toBe(controller);
         expect(document.getElementById('first')?.style.transform).toBe('translate(42px, 13px) rotate(0deg)');
         view.unmount();

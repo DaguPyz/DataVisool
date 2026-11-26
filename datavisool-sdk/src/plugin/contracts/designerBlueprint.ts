@@ -22,16 +22,24 @@ export interface DesignerBlueprintSnapshot {
     readonly pages: readonly DesignerBlueprintPage[];
 }
 
-/** Model-only history entry. Implementations must not capture editor UI resources. */
+/** Scene-owned data for one committed change, passed back to the scene to apply either state. */
+export interface DesignerSceneChangeStep {
+    readonly kind: 'blueprints' | 'layers';
+    readonly sceneIdentity: object;
+    readonly sceneVersion: number;
+}
+
+export type DesignerSceneChangeTarget = 'before' | 'after';
+
+/** Result of a scene write. History records receive only the change data. */
 export interface SceneModelChange {
     /** Opaque identity shared with the editing scene that created this history entry. */
     readonly sceneIdentity: object;
     readonly sceneVersion: number;
     readonly pageIds: readonly string[];
+    readonly steps: readonly DesignerSceneChangeStep[];
     /** Reverts a just-applied change when the owner rejects history registration. */
     rollback(): boolean;
-    undo(): boolean;
-    redo(): boolean;
 }
 
 export interface DesignerBlueprintChangeEvent {

@@ -14,7 +14,8 @@ import DesignerRuntimeContext from '@/plugins/designer-runtime/internal/Designer
 import DesignerManager from '@/plugins/designer-runtime/internal/designer/manager/DesignerManager.ts';
 import CanvasRender from '@/plugins/designer-runtime/internal/designer/left/layer-list/CanvasRender.ts';
 import {createEditingScene, disposeEditingScene} from '@/plugins/designer-runtime/editingScene.ts';
-import HistoryOperator from '@/plugins/editor-canvas/history/HistoryOperator.ts';
+import {createSceneHistoryFixture} from './support/editorHistoryFixture.ts';
+import {canvasHistoryOperations} from '@/plugins/editor-canvas/history/sceneHistory.ts';
 
 const originalEnv = Object.getOwnPropertyDescriptor(window, 'DATAVISOOL_ENV');
 useMemoryLocalStorage();
@@ -50,7 +51,7 @@ function createFixture() {
     } as any, DesignerMode.EDIT);
     runtime.managerStore.resetManagerStack(manager, true, DesignerScene.DEFAULT);
     scene = createEditingScene(manager, runtime.managerStore.sceneVersion, () => manager!.isRuntimeActive());
-    const history = new HistoryOperator(() => []);
+    const history = createSceneHistoryFixture(() => scene);
     return {id, manager, runtime, scene, history, layer};
 }
 
@@ -62,7 +63,7 @@ function recordChange(
     let recorded = false;
     act(() => {
         change = createChange();
-        recorded = Boolean(change && fixture.history.recordChange(change));
+        recorded = Boolean(change && fixture.history.recordChange(canvasHistoryOperations.edit, change.steps));
     });
     expect(recorded).toBe(true);
     return change!;
@@ -80,7 +81,7 @@ function insertTrackedText(fixture: ReturnType<typeof createFixture>) {
             layers: {[fixture.id]: cloneDeep(fixture.layer)},
             configs: {},
         });
-        recorded = Boolean(inserted && fixture.history.recordChange(inserted));
+        recorded = Boolean(inserted && fixture.history.recordChange(canvasHistoryOperations.edit, inserted.steps));
     });
     expect(recorded).toBe(true);
     return inserted!;
@@ -121,14 +122,14 @@ describe('scene layer entity identity across delete history', () => {
             const snapshot = fixture.scene.layers.read()!;
             remove = fixture.scene.layers.remove(snapshot, [fixture.id]);
             expect(remove).toBeTruthy();
-            expect(fixture.history.recordChange(remove!)).toBe(true);
+            expect(fixture.history.recordChange(canvasHistoryOperations.edit, remove!.steps)).toBe(true);
         });
         expect(fixture.scene.layers.read()?.layers[fixture.id]).toBeUndefined();
         expect(fixture.manager.layerManager.controllers[fixture.id]).toBeUndefined();
         expect(destroy).toHaveBeenCalledTimes(1);
 
         let removeUndone = false;
-        act(() => { removeUndone = fixture.history.undo(() => { throw new Error('Expected scene-model history'); }); });
+        act(() => { removeUndone = fixture.history.undo(); });
         expect(removeUndone).toBe(true);
         await screen.findByText('基础文本');
         await waitFor(() => {
@@ -139,29 +140,29 @@ describe('scene layer entity identity across delete history', () => {
         const restoredController = fixture.manager.layerManager.controllers[fixture.id];
 
         let renameUndone = false;
-        act(() => { renameUndone = fixture.history.undo(() => { throw new Error('Expected scene-model history'); }); });
+        act(() => { renameUndone = fixture.history.undo(); });
         expect(renameUndone).toBe(true);
         expect(fixture.scene.layers.read()?.layers[fixture.id]?.name).toBe('Original text');
         expect(fixture.manager.layerManager.controllers[fixture.id]).toBe(restoredController);
 
         let insertionUndone = false;
-        act(() => { insertionUndone = fixture.history.undo(() => { throw new Error('Expected scene-model history'); }); });
+        act(() => { insertionUndone = fixture.history.undo(); });
         expect(insertionUndone).toBe(true);
         expect(fixture.scene.layers.read()?.layers[fixture.id]).toBeUndefined();
         expect(fixture.manager.layerManager.controllers[fixture.id]).toBeUndefined();
 
         let renameRedone = false;
         let insertionRedone = false;
-        act(() => { insertionRedone = fixture.history.redo(() => { throw new Error('Expected scene-model history'); }); });
+        act(() => { insertionRedone = fixture.history.redo(); });
         expect(insertionRedone).toBe(true);
         await screen.findByText('基础文本');
         await waitFor(() => expect(fixture.manager.layerManager.controllers[fixture.id]).toBeTruthy());
-        act(() => { renameRedone = fixture.history.redo(() => { throw new Error('Expected scene-model history'); }); });
+        act(() => { renameRedone = fixture.history.redo(); });
         expect(renameRedone).toBe(true);
         expect(fixture.scene.layers.read()?.layers[fixture.id]?.name).toBe('Renamed text');
 
         let removeRedone = false;
-        act(() => { removeRedone = fixture.history.redo(() => { throw new Error('Expected scene-model history'); }); });
+        act(() => { removeRedone = fixture.history.redo(); });
         expect(removeRedone).toBe(true);
         expect(fixture.scene.layers.read()?.layers[fixture.id]).toBeUndefined();
         expect(fixture.manager.layerManager.controllers[fixture.id]).toBeUndefined();
@@ -189,7 +190,7 @@ describe('scene layer entity identity across delete history', () => {
         });
 
         let undone = true;
-        act(() => { undone = fixture.history.undo(() => { throw new Error('Expected scene-model history'); }); });
+        act(() => { undone = fixture.history.undo(); });
         expect(undone).toBe(false);
         expect(fixture.scene.layers.read()?.layers[fixture.id]?.name).toBe('Renamed text');
         act(() => view.unmount());
@@ -223,7 +224,7 @@ describe('scene layer entity identity across delete history', () => {
         });
 
         let undone = false;
-        act(() => { undone = fixture.history.undo(() => { throw new Error('Expected scene-model history'); }); });
+        act(() => { undone = fixture.history.undo(); });
         expect(undone).toBe(true);
         expect(fixture.scene.layers.read()?.layers[fixture.id]?.name).toBe('Original text');
         act(() => view.unmount());

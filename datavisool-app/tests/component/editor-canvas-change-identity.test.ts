@@ -14,9 +14,8 @@ const makeChange = (sceneIdentity: object) => ({
     sceneIdentity,
     sceneVersion: 3,
     pageIds: [],
+    steps: [],
     rollback: () => true,
-    undo: () => true,
-    redo: () => true,
 }) as SceneModelChange;
 
 describe('scene model change identity guard', () => {

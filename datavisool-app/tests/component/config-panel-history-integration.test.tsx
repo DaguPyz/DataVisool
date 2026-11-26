@@ -11,11 +11,13 @@ vi.mock('@/plugins/editor-inspector/status-list/ComponentStatusList', () => ({de
 
 import ConfigContent from '@/plugins/editor-inspector/ConfigContent';
 import {createInspectorStore} from '@/plugins/editor-inspector/InspectorStore.ts';
-import HistoryOperator from '@/plugins/editor-canvas/history/HistoryOperator';
+import {createSceneHistoryFixture} from './support/editorHistoryFixture.ts';
+import {canvasHistoryOperations} from '@/plugins/editor-canvas/history/sceneHistory.ts';
 import DesignerRuntimeContext from '@/plugins/designer-runtime/internal/DesignerRuntimeContext.ts';
 import DesignerManager from '@/plugins/designer-runtime/internal/designer/manager/DesignerManager.ts';
 import {createEditingScene} from '@/plugins/designer-runtime/editingScene.ts';
 import {createInspectorTarget} from './support/inspectorDomainFixture.ts';
+import {GlobalMessageFixture} from './support/globalMessageFixture.tsx';
 
 const inspectorStore = createInspectorStore();
 const contexts: DesignerRuntimeContext[] = [];
@@ -49,7 +51,7 @@ describe('configuration panel history with an SDK consumer', () => {
         manager.layerManager.controllers.sample = controller as never;
         context.managerStore.resetManagerStack(manager, true, DesignerScene.DEFAULT);
         const scene = createEditingScene(manager, context.managerStore.sceneVersion, () => manager.isRuntimeActive());
-        const history = new HistoryOperator(() => []);
+        const history = createSceneHistoryFixture(() => scene);
         const Editor = ({controller: target}: {controller: Controller}) => <button onClick={() => target.update({style: {text: 'after'}})}>Edit {target.getConfig()?.style.text}</button>;
         const target = {
             ...createInspectorTarget('sample', 'sample', 'Test component'),
@@ -61,7 +63,7 @@ describe('configuration panel history with an SDK consumer', () => {
             update: (patch: object) => {
                 const change = scene.layers.patch(scene.layers.read()!, [{id: 'sample', config: patch as Record<string, unknown>}]);
                 if (!change) throw new Error('Expected the active scene to accept the panel edit');
-                if (!history.recordChange(change)) {
+                if (!history.recordChange(canvasHistoryOperations.edit, change.steps)) {
                     change.rollback();
                     throw new Error('Expected the canvas history to accept the scene change');
                 }
@@ -87,14 +89,15 @@ describe('configuration panel history with an SDK consumer', () => {
         };
 
         act(() => inspectorStore.activateTarget(target));
-        render(<ConfigContent domain={domain} store={inspectorStore} trackTask={task => task}/>);
+        render(<GlobalMessageFixture>
+            <ConfigContent domain={domain} store={inspectorStore} trackTask={task => task}/>
+        </GlobalMessageFixture>);
         fireEvent.click(screen.getByRole('button', {name: 'Edit before'}));
         expect(controller.getConfig().style.text).toBe('after');
 
-        const unexpectedLegacy = () => { throw new Error('The panel edit must use scene model history'); };
-        act(() => { expect(history.undo(unexpectedLegacy)).toBe(true); });
+        act(() => { expect(history.undo()).toBe(true); });
         expect(controller.getConfig().style.text).toBe('before');
-        act(() => { expect(history.redo(unexpectedLegacy)).toBe(true); });
+        act(() => { expect(history.redo()).toBe(true); });
         expect(controller.getConfig().style.text).toBe('after');
     });
 });

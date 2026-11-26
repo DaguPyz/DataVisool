@@ -4,6 +4,17 @@ import type {ComponentType} from 'react';
 import type {AnchorPointType, ILayerItem, IMQTTConfig, IPoint, IWebSocketConfig, NodeInfoType, UpdateOptions} from '../../types.js';
 import type {EditorBlueprintHeaderLayoutProps, EditorBlueprintLibraryLayoutProps} from './editorBlueprintLayout.js';
 
+/** Shared with the editable scene so closing the blueprint UI keeps these operations replayable. */
+export const blueprintHistoryOperations = {
+    addPage: 'blueprint.page.add',
+    removePage: 'blueprint.page.remove',
+    addNode: 'blueprint.node.add',
+    moveNode: 'blueprint.node.move',
+    removeNode: 'blueprint.node.remove',
+    addLine: 'blueprint.line.add',
+    removeLine: 'blueprint.line.remove',
+} as const;
+
 export interface EditorBlueprintPageTitleProps {
     readonly pageName?: string;
 }

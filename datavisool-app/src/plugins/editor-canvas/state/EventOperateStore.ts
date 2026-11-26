@@ -16,7 +16,7 @@ import {
 import {calculateLayerIdsBounds} from "@/plugins/editor-canvas/selection/SelectionGeometry.ts";
 import type {EditorLayerUiEvent, EditorSelectionInteraction, EditorSelectionSource} from '@datavisool/sdk/plugin/contracts/editorCanvas';
 import type {EditorInspectorChangeDetail} from '@datavisool/sdk/plugin/contracts/editorInspector';
-import type HistoryOperator from '../history/HistoryOperator.ts';
+import type {EditorHistoryService} from '@datavisool/sdk/plugin/contracts/editorHistory';
 import type {EditorSelection, EditorSelectionChange} from '@datavisool/sdk/plugin/contracts/editorCanvas';
 import type {LegacyCanvasManagerFacade} from '../history/LegacyCanvasModelAdapter.ts';
 import type {DesignerEditingScene} from '@datavisool/sdk/plugin/contracts/designerRuntime';
@@ -46,7 +46,7 @@ export interface DesignerInteractionRef {
  * Designer canvas and element operation control store, used to coordinate data transmission between zoom, drag, selection, right-click operation menu operation
  */
 interface EventOperateStoreOptions {
-    readonly history: HistoryOperator;
+    readonly history: Pick<EditorHistoryService, 'reset'>;
     setPointerTarget(target: EventTarget | null): void;
     isActive(): boolean;
     readScene(): DesignerEditingScene | undefined;

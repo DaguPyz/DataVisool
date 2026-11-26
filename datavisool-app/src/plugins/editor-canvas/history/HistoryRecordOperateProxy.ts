@@ -6,7 +6,7 @@
 
 import {IAddOperateData, IDelOperateData, IGraphicalTransform, IHideOperateData, IHistoryRecord, IHistoryRecords, ILockOperateData, IUpdLayerOperateData, IUpdStyleOperateData, IUpdStyleStatusOperateData, OperateType} from "./OperateType";
 import type {EventOperateStore} from "../state/EventOperateStore.ts";
-import type HistoryOperator from "./HistoryOperator.ts";
+import type {EditorHistoryService} from '@datavisool/sdk/plugin/contracts/editorHistory';
 import type {DesignerEditingScene} from "@datavisool/sdk/plugin/contracts/designerRuntime";
 import type {DesignerSceneLayerSnapshot} from '@datavisool/sdk/plugin/contracts/designerRuntime';
 import type {SceneModelChange} from '@datavisool/sdk/plugin/contracts/designerBlueprint';
@@ -21,6 +21,7 @@ import CoordinateUtil from "@/plugins/editor-canvas/layers/CoordinateUtil.ts";
 import {normalizeLayerTransform} from "@/util/LayerTransformUtil.ts";
 import {createLegacyCanvasModelAdapter, type LegacyCanvasManagerFacade} from './LegacyCanvasModelAdapter.ts';
 import {recordSceneModelChange, rollbackUnrecordedSceneModelChange} from '../state/SceneModelChangeGuard.ts';
+import {canvasOperationIds} from './sceneHistory.ts';
 
 type LayerDragPosition = 'before' | 'after';
 
@@ -32,7 +33,7 @@ export interface UseTemplateOperateResult {
 
 export interface HistoryRecordOperateProxyOptions {
     readonly eventOperateStore: EventOperateStore;
-    readonly history: HistoryOperator;
+    readonly history: Pick<EditorHistoryService, 'recordChange'>;
     readScene(): DesignerEditingScene | undefined;
     isActive(): boolean;
 }
@@ -78,11 +79,7 @@ export class HistoryRecordOperateProxy {
     }
 
     private captureHistory(record: IHistoryRecords, change?: SceneModelChange): void {
-        if (!this.transaction) {
-            this.options.history.put(record, change);
-            return;
-        }
-        this.transaction.records.push(record);
+        this.transaction!.records.push(record);
         this.trackSceneChange(change);
     }
 
@@ -92,55 +89,6 @@ export class HistoryRecordOperateProxy {
         this.transaction.changes.push(change);
     }
 
-    private combineChanges(changes: readonly SceneModelChange[]): SceneModelChange | undefined {
-        if (changes.length === 0) return undefined;
-        if (changes.length === 1) return changes[0];
-        const sceneVersion = changes[0].sceneVersion;
-        const sceneIdentity = changes[0].sceneIdentity;
-        if (!sceneIdentity || changes.some(change => change.sceneVersion !== sceneVersion || change.sceneIdentity !== sceneIdentity)) return undefined;
-        const pageIds = Object.freeze([...new Set(changes.flatMap(change => change.pageIds))]);
-        return Object.freeze({
-            sceneIdentity,
-            sceneVersion,
-            pageIds,
-            rollback() {
-                const rolledBack: SceneModelChange[] = [];
-                for (let index = changes.length - 1; index >= 0; index--) {
-                    const change = changes[index];
-                    if (!change.rollback()) {
-                        rolledBack.reverse().forEach(item => item.redo());
-                        return false;
-                    }
-                    rolledBack.push(change);
-                }
-                return true;
-            },
-            undo() {
-                const undone: SceneModelChange[] = [];
-                for (let index = changes.length - 1; index >= 0; index--) {
-                    const change = changes[index];
-                    if (!change.undo()) {
-                        undone.reverse().forEach(item => item.redo());
-                        return false;
-                    }
-                    undone.push(change);
-                }
-                return true;
-            },
-            redo() {
-                const redone: SceneModelChange[] = [];
-                for (const change of changes) {
-                    if (!change.redo()) {
-                        redone.reverse().forEach(item => item.undo());
-                        return false;
-                    }
-                    redone.push(change);
-                }
-                return true;
-            },
-        });
-    }
-
     private runTransaction<T>(run: () => T, method: PropertyKey): T {
         const scene = this.options.readScene();
         const before = scene?.layers.read();
@@ -148,22 +96,6 @@ export class HistoryRecordOperateProxy {
             || before.sceneVersion !== scene.version || !scene.isActive()) return this.inactiveResult(method) as T;
         const adapter = createLegacyCanvasModelAdapter(before);
         const transaction: LegacyCanvasTransaction = {scene, before, adapter, records: [], changes: []};
-        this.transaction = transaction;
-        let result: T;
-        try {
-            result = run();
-        } catch (error) {
-            this.transaction = undefined;
-            const rollbackErrors: unknown[] = [];
-            for (let index = transaction.changes.length - 1; index >= 0; index--) {
-                try { rollbackUnrecordedSceneModelChange(transaction.changes[index]); }
-                catch (rollbackError) { rollbackErrors.push(rollbackError); }
-            }
-            if (rollbackErrors.length)
-                throw new AggregateError([error, ...rollbackErrors], '画布事务失败且场景变更未能完整回滚。');
-            throw error;
-        }
-        this.transaction = undefined;
         const rollbackChanges = (changes: readonly SceneModelChange[]) => {
             const errors: unknown[] = [];
             for (let index = changes.length - 1; index >= 0; index--) {
@@ -172,7 +104,21 @@ export class HistoryRecordOperateProxy {
             }
             if (errors.length) throw new AggregateError(errors, '画布事务变更回滚失败。');
         };
-        if (transaction.records.length === 0) {
+        const rollbackFailedTransaction = (error: unknown): never => {
+            try { rollbackChanges(transaction.changes); }
+            catch (rollbackError) { throw new AggregateError([error, rollbackError], '画布事务失败且场景变更未能完整回滚。'); }
+            throw error;
+        };
+        this.transaction = transaction;
+        let result: T;
+        try { result = run(); }
+        catch (error) {
+            this.transaction = undefined;
+            return rollbackFailedTransaction(error);
+        }
+        this.transaction = undefined;
+        const operation = transaction.records.find(record => record.actions.length > 0)?.actions[0];
+        if (!operation) {
             rollbackChanges(transaction.changes);
             return result;
         }
@@ -183,7 +129,9 @@ export class HistoryRecordOperateProxy {
 
         const next = transaction.adapter.readSnapshot();
         const {sceneVersion: _sceneVersion, ...nextModel} = next;
-        const layerChange = scene.layers.replace(before, nextModel);
+        let layerChange: SceneModelChange | undefined;
+        try { layerChange = scene.layers.replace(before, nextModel); }
+        catch (error) { return rollbackFailedTransaction(error); }
         const {sceneVersion: _beforeSceneVersion, ...beforeModel} = before;
         if (!layerChange && !isEqual(beforeModel, nextModel)) {
             rollbackChanges(transaction.changes);
@@ -193,16 +141,15 @@ export class HistoryRecordOperateProxy {
             ...transaction.changes,
             ...(layerChange ? [layerChange] : []),
         ];
-        const change = this.combineChanges(changes);
-        if (!change) {
+        const steps = changes.flatMap(change => change.steps);
+        if (!steps.length || this.options.readScene() !== scene || !this.options.isActive()
+            || changes.some(change => change.sceneIdentity !== scene.identity || change.sceneVersion !== scene.version)) {
             rollbackChanges(changes);
             return this.inactiveResult(method) as T;
         }
-        if (!scene.identity || !change.sceneIdentity || change.sceneIdentity !== scene.identity || change.sceneVersion !== scene.version) {
-            rollbackUnrecordedSceneModelChange(change);
-            return this.inactiveResult(method) as T;
-        }
-        if (!recordSceneModelChange(change, item => this.options.history.recordChange(item)))
+        const operationId = canvasOperationIds[operation.type];
+        const change = {rollback: () => { rollbackChanges(changes); return true; }};
+        if (!recordSceneModelChange(change, () => this.options.history.recordChange(operationId, steps)))
             return this.inactiveResult(method) as T;
         return result;
     }

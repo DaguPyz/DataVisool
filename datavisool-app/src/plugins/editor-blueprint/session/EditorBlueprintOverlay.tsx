@@ -2,7 +2,7 @@
 
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import {lazy, useEffect, useState} from 'react';
-import type {EditorCanvasService} from '@datavisool/sdk/plugin/contracts/editorCanvas';
+import type {EditorHistoryService} from '@datavisool/sdk/plugin/contracts/editorHistory';
 import type {DesignerBlueprintNodeRegistry} from '@datavisool/sdk/plugin/contracts/editorBlueprint';
 import type {EditorBlueprintLayoutService} from '@datavisool/sdk/plugin/contracts/editorBlueprintLayout';
 import type {EditorOverlayProps, EditorShellService} from '@datavisool/sdk/plugin/contracts/editorShell';
@@ -15,7 +15,7 @@ const BPCanvas = lazy(() => import('../BPCanvas.tsx'));
 const BPRight = lazy(() => import('../right/BPRight.tsx'));
 
 interface Props extends EditorOverlayProps {
-    readonly canvas: EditorCanvasService;
+    readonly history: Pick<EditorHistoryService, 'recordChange'>;
     readonly shell: Pick<EditorShellService, 'readView'>;
     readonly registry: DesignerBlueprintNodeRegistry;
     readonly contextMenus: ContextMenuService;
@@ -23,21 +23,21 @@ interface Props extends EditorOverlayProps {
     readonly onSession: (next: EditorBlueprintSession | undefined, previous?: EditorBlueprintSession) => void;
 }
 
-export function EditorBlueprintOverlay({onClose, project, canvas, registry, contextMenus, onSession, shell, Layout}: Props) {
+export function EditorBlueprintOverlay({onClose, project, history, registry, contextMenus, onSession, shell, Layout}: Props) {
     const uiTranslate = useDataVisoolUITranslate();
     const scene = project.editing?.readScene();
     const [session, setSession] = useState<EditorBlueprintSession>();
 
     useEffect(() => {
         if (!scene?.isActive()) { setSession(undefined); return; }
-        const owned = new EditorBlueprintSession({scene, project, canvas, registry, contextMenus});
+        const owned = new EditorBlueprintSession({scene, project, history, registry, contextMenus});
         setSession(owned);
         onSession(owned);
         return () => {
             onSession(undefined, owned);
             owned.dispose();
         };
-    }, [scene, project, canvas, registry, contextMenus, onSession]);
+    }, [scene, project, history, registry, contextMenus, onSession]);
 
     if (!scene) return <div role="alert">{uiTranslate("蓝图编辑器需要一个有效的编辑场景。")}</div>;
     if (!session || session.scene !== scene || !session.isActive()) return null;

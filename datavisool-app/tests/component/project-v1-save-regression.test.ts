@@ -1,5 +1,6 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 import {createGlobalModalFixture} from './support/globalModalFixture.ts';
+import {fixtureGlobalMessage} from './support/globalMessageFixture.tsx';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import {createElement} from 'react';
 import {LocalizedText} from '@/i18n/LocalizedText.tsx';
@@ -14,13 +15,11 @@ vi.mock('@/api/engineering/BaseApi.ts', () => ({
 }));
 
 vi.mock('@datavisool/ui', () => ({
-    globalMessage: {messageApi: {error: saveMocks.showSaveError}},
     CheckBox: () => null,
     Input: () => null,
     TextArea: () => null,
 }));
 vi.mock('@/plugins/editor-canvas/state/EventOperateStore', () => ({default: {}}));
-vi.mock('@/plugins/editor-canvas/history/HistoryOperator', () => ({historyOperator: {}}));
 vi.mock('@/plugins/editor-canvas/history/HistoryRecordOperateProxy', () => ({default: {}}));
 vi.mock('@/plugins/editor-canvas/history/core', () => ({default: {}}));
 vi.mock('@/plugins/designer-runtime/internal/designer/store/RuntimeStore.ts', () => ({default: {}}));
@@ -63,6 +62,7 @@ const createProjectData = (): IDesignerManager => ({
 });
 
 const globalModal = createGlobalModalFixture();
+const globalMessage = {...fixtureGlobalMessage, error: saveMocks.showSaveError};
 const createActions = (hasSnapshot = true, saveStatus = createProjectSaveStatusStore()) => createProjectActions('project-1', {
     loaded: true,
     load: async () => {},
@@ -71,7 +71,7 @@ const createActions = (hasSnapshot = true, saveStatus = createProjectSaveStatusS
     readRemoteComponentPaths: () => ({}),
     renderCanvas: () => ({filterStyle: {}, content: null}),
     close() {},
-}, write => write(), saveStatus, {isActive: () => true, open: () => true, close: () => {}}, globalModal);
+}, write => write(), saveStatus, {isActive: () => true, open: () => true, close: () => {}}, globalModal, globalMessage);
 
 describe('single-artboard V1 persistence regression', () => {
     beforeEach(() => {

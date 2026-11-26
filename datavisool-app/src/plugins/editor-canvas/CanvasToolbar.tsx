@@ -8,6 +8,7 @@ import {IdGenerate} from '@datavisool/sdk';
 import {SHORTCUT_ACTION_IDS} from '@datavisool/sdk/plugin/contracts/editorShortcuts';
 import type {EditorCanvasService} from '@datavisool/sdk/plugin/contracts/editorCanvas';
 import type {DesignerCatalog} from '@datavisool/sdk/plugin/contracts/designerCatalog';
+import {getContext} from '@/visloom/index.ts';
 import {useEditorCommands} from '@/shared/designer/EditorCommandContext.ts';
 import {useEditorScene} from '@/shared/designer/EditorWorkspaceContext.ts';
 import {useEditorShell} from '@/shared/designer/EditorShellContext.ts';
@@ -60,12 +61,13 @@ export function CanvasLoopButton() {
     </button>;
 }
 
-export function CanvasHistoryButtons({canvas}: {canvas: EditorCanvasService}) {
+export function CanvasHistoryButtons() {
     const uiTranslate = useDataVisoolUITranslate();
+    const history = getContext().get('editor-canvas', 'editorHistory');
     return <>
         <button type="button" className="workspace-icon-button" aria-label={uiTranslate("撤销")} title={uiTranslate("撤销 (Ctrl/⌘ Z)")}
-                onClick={() => canvas.undo()}><Undo theme="outline" size={18}/></button>
+                onClick={() => history.undo()}><Undo theme="outline" size={18}/></button>
         <button type="button" className="workspace-icon-button" aria-label={uiTranslate("重做")} title={uiTranslate("重做 (Ctrl/⌘ Shift Z)")}
-                onClick={() => canvas.redo()}><Redo theme="outline" size={18}/></button>
+                onClick={() => history.redo()}><Redo theme="outline" size={18}/></button>
     </>;
 }

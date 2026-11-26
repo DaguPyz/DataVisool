@@ -19,7 +19,7 @@ describe('blueprint editing session ownership', () => {
         fixture = createBlueprintSessionFixture();
         const created: EditorBlueprintSession[] = [];
         const view = render(<StrictMode><EditorBlueprintOverlay
-            project={fixture.project as never} canvas={fixture.canvas as never} registry={fixture.registry}
+            project={fixture.project as never} history={fixture.history} registry={fixture.registry}
             contextMenus={fixture.contextMenus}
             shell={{readView: () => undefined}} Layout={LayoutProbe} onClose={() => undefined}
             onSession={next => { if (next) created.push(next); }}/></StrictMode>);
@@ -33,12 +33,12 @@ describe('blueprint editing session ownership', () => {
 
     it('reverts a graph commit when its shared history registration is rejected', () => {
         fixture = createBlueprintSessionFixture();
-        fixture.canvas.recordChange = () => false;
+        fixture.history.recordChange = () => false;
         const before = fixture.scene.blueprints.read()!.pages;
         expect(fixture.session.addNewPage()).toBe(false);
         expect(fixture.scene.blueprints.read()!.pages).toEqual(before);
         expect(fixture.session.bpPageMangers).toEqual(before);
-        expect(fixture.history.undo(() => undefined)).toBe(false);
+        expect(fixture.history.undo()).toBe(false);
     });
 
     it('blocks edits while paused and accepts them after cancellation', () => {

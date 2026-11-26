@@ -15,7 +15,7 @@ export function createEditorShortcutsPlugin(): Plugin {
     return {
         id: 'editor-shortcuts',
         version: '0.1.0',
-        requires: ['editorProject', 'editorCanvas', 'editorShell', 'editorCommands'],
+        requires: ['editorProject', 'editorCanvas', 'editorShell', 'editorCommands', 'editorHistory'],
         provides: [],
         activate(context) {
             const {editorCanvas, editorShell, editorCommands} = context;

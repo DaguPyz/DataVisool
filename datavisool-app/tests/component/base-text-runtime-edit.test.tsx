@@ -1,5 +1,6 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 import {startCanvasContextMenuFixture} from './support/contextMenuFixture.ts';
+import {createEditorHistoryFixture} from './support/editorHistoryFixture.ts';
 import React from 'react';
 import {act, cleanup, fireEvent, render, screen, waitFor} from '@testing-library/react';
 import {afterEach, beforeEach, expect, it, vi} from 'vitest';
@@ -90,6 +91,7 @@ function createHarness() {
     const disposers: Array<() => void> = [];
     const noopRegistration = () => () => undefined;
     createEditorCanvasPlugin().activate({
+        editorHistory: createEditorHistoryFixture(),
         designerRuntime: runtime,
         designerCatalog: {prepare: vi.fn()},
         editorCommands: {register: noopRegistration},

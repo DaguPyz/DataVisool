@@ -1,5 +1,6 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 import {startCanvasContextMenuFixture} from './support/contextMenuFixture.ts';
+import {createEditorHistoryFixture} from './support/editorHistoryFixture.ts';
 
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import type {PluginContext} from '@datavisool/sdk/plugin';
@@ -28,6 +29,7 @@ describe('editor canvas runtime initialization cleanup', () => {
             return vi.fn(() => { activeToolbars.delete(id); });
         });
         const context = {
+            editorHistory: createEditorHistoryFixture(),
             editorShell: {registerToolbarItem},
             designerRuntime: {},
             designerCatalog: {},

@@ -163,12 +163,12 @@ describe('runtime-owned inspector domain', () => {
         expect(domain.readStatuses('component-a')?.items).toEqual([{id: 'focus', name: 'Focused'}]);
         expect(changes).toHaveLength(2);
 
-        expect(changes[1].undo()).toBe(true);
+        expect(scene.applyChanges(changes[1].steps, 'before')).toBe(true);
         expect((runtime.manager.layerManager.controllers['component-a'] as TestController).config.status.focus.name).toBe('Focus');
-        expect(changes[0].undo()).toBe(true);
+        expect(scene.applyChanges(changes[0].steps, 'before')).toBe(true);
         expect((runtime.manager.layerManager.controllers['component-a'] as TestController).config.style)
             .toEqual({color: '#111111'});
-        expect(changes[0].redo()).toBe(true);
+        expect(scene.applyChanges(changes[0].steps, 'after')).toBe(true);
         expect((runtime.manager.layerManager.controllers['component-a'] as TestController).config.style.fontSize).toBe(18);
     });
 
@@ -200,15 +200,15 @@ describe('runtime-owned inspector domain', () => {
     it('replaces array data values exactly and keeps the replacement undoable', () => {
         const runtime = createRuntime();
         contexts.push(runtime.context);
-        const {domain, changes} = createDomain(runtime.manager);
+        const {domain, scene, changes} = createDomain(runtime.manager);
         const facade = domain.createControllerFacade('component-a')!;
         const controller = runtime.manager.layerManager.controllers['component-a'] as TestController;
         facade.update({data: {value: [{id: 1}, {id: 2}]}});
         expect(controller.config.data.value).toEqual([{id: 1}, {id: 2}]);
         expect(changes).toHaveLength(1);
-        expect(changes[0].undo()).toBe(true);
+        expect(scene.applyChanges(changes[0].steps, 'before')).toBe(true);
         expect(controller.config.data.value).toBe('hello');
-        expect(changes[0].redo()).toBe(true);
+        expect(scene.applyChanges(changes[0].steps, 'after')).toBe(true);
         expect(controller.config.data.value).toEqual([{id: 1}, {id: 2}]);
     });
 
@@ -293,14 +293,14 @@ describe('runtime-owned inspector domain', () => {
         expect(changes).toHaveLength(1);
 
         updateSpy.mockClear();
-        expect(changes[0].undo()).toBe(true);
+        expect(scene.applyChanges(changes[0].steps, 'before')).toBe(true);
         expect((scene.layers.read()?.configs['component-a'] as any).data.value).toBe('hello');
         expect(updateSpy).toHaveBeenCalled();
         expect(updateSpy.mock.calls.at(-1)?.[1]).toEqual({reRender: true});
         expect(renderConfig).toHaveBeenCalled();
 
         updateSpy.mockClear();
-        expect(changes[0].redo()).toBe(true);
+        expect(scene.applyChanges(changes[0].steps, 'after')).toBe(true);
         expect((scene.layers.read()?.configs['component-a'] as any).data.value).toBe('saved');
         expect(updateSpy).toHaveBeenCalled();
         expect(updateSpy.mock.calls.at(-1)?.[1]).toEqual({reRender: true});
@@ -313,7 +313,7 @@ describe('runtime-owned inspector domain', () => {
             status: {focus: {name: 'Focus', config: {style: {color: '#222222'}}}},
         }}});
         contexts.push(runtime.context);
-        const {domain, changes} = createDomain(runtime.manager);
+        const {domain, scene, changes} = createDomain(runtime.manager);
         const controller = runtime.manager.layerManager.controllers['component-a'] as TestController;
         expect(domain.applyTheme('component-a', {id: 'theme-a', name: 'Night', colors: {main: '#abcdef'}} as never)).toBe(true);
         expect(domain.applyFilter('component-a', {enable: true, blur: 5})).toBe(true);
@@ -322,12 +322,12 @@ describe('runtime-owned inspector domain', () => {
         expect(controller.config.status.focus.config.style.color).toBe('#222222');
         expect(changes).toHaveLength(2);
 
-        expect(changes[1].undo()).toBe(true);
+        expect(scene.applyChanges(changes[1].steps, 'before')).toBe(true);
         expect(Object.prototype.hasOwnProperty.call(controller.config, 'filter')).toBe(false);
-        expect(changes[0].undo()).toBe(true);
+        expect(scene.applyChanges(changes[0].steps, 'before')).toBe(true);
         expect(controller.config.style).toEqual({color: '#111111'});
-        expect(changes[0].redo()).toBe(true);
-        expect(changes[1].redo()).toBe(true);
+        expect(scene.applyChanges(changes[0].steps, 'after')).toBe(true);
+        expect(scene.applyChanges(changes[1].steps, 'after')).toBe(true);
         expect(controller.config.style.themeMetadata).toEqual({selectedColor: '#abcdef'});
         expect(controller.config.filter).toEqual({enable: true, blur: 5});
     });
@@ -335,7 +335,7 @@ describe('runtime-owned inspector domain', () => {
     it('resets root and selected status config through the same scene history', () => {
         const runtime = createRuntime();
         contexts.push(runtime.context);
-        const {domain, changes} = createDomain(runtime.manager);
+        const {domain, scene, changes} = createDomain(runtime.manager);
         const rootFacade = domain.createControllerFacade('component-a')!;
         const statusFacade = domain.createControllerFacade('component-a', 'focus')!;
         rootFacade.update({style: {color: '#999999'}, data: {value: 'changed'}});
@@ -349,7 +349,7 @@ describe('runtime-owned inspector domain', () => {
         expect(controller.config.status.focus.config.style.color).toBe('#111111');
         expect(changes).toHaveLength(3);
 
-        expect(changes[2].undo()).toBe(true);
+        expect(scene.applyChanges(changes[2].steps, 'before')).toBe(true);
         expect(controller.config.style.color).toBe('#333333');
         expect(controller.config.data.value).toBe('changed');
         expect(controller.config.status.focus.config.style.color).toBe('#333333');
@@ -364,16 +364,16 @@ describe('runtime-owned inspector domain', () => {
         const configs = Object.fromEntries(Object.keys(layers).map(id => [id, cloneDeep(initialConfig)]));
         const runtime = createRuntime({layers, configs});
         contexts.push(runtime.context);
-        const {domain, changes, selections} = createDomain(runtime.manager);
+        const {domain, scene, changes, selections} = createDomain(runtime.manager);
 
         expect(domain.applyLayerEdit('group', {kind: 'move', x: 40, y: 60})).toBe(true);
         expect(selections).toEqual([['first', 'second']]);
         expect(runtime.manager.layerManager.layerConfigs.first).toMatchObject({x: 40, y: 60});
         expect(runtime.manager.layerManager.layerConfigs.second).toMatchObject({x: 80, y: 80});
         expect(changes).toHaveLength(1);
-        expect(changes[0].undo()).toBe(true);
+        expect(scene.applyChanges(changes[0].steps, 'before')).toBe(true);
         expect(runtime.manager.layerManager.layerConfigs.first).toMatchObject({x: 10, y: 20});
-        expect(changes[0].redo()).toBe(true);
+        expect(scene.applyChanges(changes[0].steps, 'after')).toBe(true);
         expect(runtime.manager.layerManager.layerConfigs.second).toMatchObject({x: 80, y: 80});
     });
 
@@ -419,7 +419,7 @@ describe('runtime-owned inspector domain', () => {
         expect(changes[0].sceneIdentity).toBe(boundIdentity);
         expect(scene.layers.read()?.configs['component-a']).toMatchObject({style: {color: '#111111'}});
         expect(controller.config.style).toEqual({color: '#111111'});
-        expect(changes[0].undo()).toBe(false);
+        expect(scene.applyChanges(changes[0].steps, 'before')).toBe(false);
         expect(scene.layers.read()?.configs['component-a']).toMatchObject({style: {color: '#111111'}});
     });
 
