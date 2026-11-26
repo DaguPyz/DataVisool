@@ -1,6 +1,6 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
-import {action, makeObservable, observable, runInAction} from 'mobx';
+import {action, computed, makeObservable, observable, runInAction} from 'mobx';
 import {cloneDeep, isEqual} from 'lodash';
 import {IdGenerate} from '@datavisool/sdk';
 import type {EditorCanvasService} from '@datavisool/sdk/plugin/contracts/editorCanvas';
@@ -17,11 +17,11 @@ import type {
     EditorBlueprintNodeController,
 } from '@datavisool/sdk/plugin/contracts/editorBlueprint';
 import type {Application, Graphics} from 'pixi.js';
-import {BPLeftStore} from '@/plugins/editor-blueprint/state/BPLeftStore.ts';
 import {BPRightStore} from '@/plugins/editor-blueprint/state/BPRightStore.ts';
 import {BlueprintContextMenuStore} from '@/plugins/editor-blueprint/state/BlueprintContextMenuStore.ts';
 import {normalizeBlueprintNodeConfig} from '@/plugins/editor-blueprint/util/BlueprintNodeUIUtil.ts';
 import BpCanvasUtil from '@/plugins/editor-blueprint/util/BpCanvasUtil.ts';
+import {isBPCanvasPointAvailable} from '../workspace/BPCanvasHitTest.ts';
 import type BPViewportController from '../workspace/BPViewportController.ts';
 
 function rebuildAnchorIndexes(page: IBluePrintManager): void {
@@ -63,7 +63,6 @@ export class EditorBlueprintSession {
     readonly project: DesignerProjectSession;
     readonly canvas: EditorCanvasService;
     readonly registry: DesignerBlueprintNodeRegistry;
-    readonly leftStore = new BPLeftStore();
     readonly rightStore = new BPRightStore();
     readonly contextMenu = new BlueprintContextMenuStore();
 
@@ -76,6 +75,7 @@ export class EditorBlueprintSession {
     private paused = false;
     private readonly viewCleanups = new Set<() => void>();
     private lineFrame: number | undefined;
+    private canvasViewport: HTMLDivElement | null = null;
 
     currentPageId: string | null = null;
     selectedNodes: HTMLElement[] = [];
@@ -100,8 +100,8 @@ export class EditorBlueprintSession {
         if (!initial || initial.sceneVersion !== scene.version) throw new Error('蓝图编辑场景尚未就绪。');
         this.snapshotBox.set(initial);
         this.currentPageId = initial.pages[0]?.pageId ?? null;
-        this.refreshUsedNodes(initial.pages);
         makeObservable(this, {
+            usedNodeIds: computed,
             currentPageId: observable,
             selectedNodes: observable.ref,
             selectedNodeIds: observable.ref,
@@ -168,6 +168,10 @@ export class EditorBlueprintSession {
     }
     get currPageNodeControllers(): Record<string, EditorBlueprintNodeController> { return this.controllersBox.get(); }
 
+    get usedNodeIds(): ReadonlySet<string> {
+        return new Set(this.bpPageMangers.flatMap(page => Object.keys(page.bpNodeLayoutMap ?? {})));
+    }
+
     readLayerConfigs() {
         return this.scene.readLayerConfigs() ?? {};
     }
@@ -192,14 +196,8 @@ export class EditorBlueprintSession {
             if (!next.pages.some(page => page.pageId === this.currentPageId))
                 this.currentPageId = next.pages[0]?.pageId ?? null;
         });
-        this.refreshUsedNodes(next.pages);
         this.syncControllersFromModel([]);
         this.scheduleLineRender();
-    }
-
-    private refreshUsedNodes(pages: readonly IBluePrintManager[]): void {
-        this.leftStore.resetUsedNodes();
-        pages.forEach(page => Object.keys(page.bpNodeLayoutMap ?? {}).forEach(id => this.leftStore.setUsedNodes(id, true)));
     }
 
     private replacePages(pages: readonly DesignerBlueprintPage[], expected: DesignerBlueprintSnapshot, recordHistory: boolean): boolean {
@@ -331,6 +329,23 @@ export class EditorBlueprintSession {
             page.bpNodeConfigMap[layout.id!] = cloneDeep(defaultConfig!);
         });
     }
+
+    canDropNodeAt = ({x, y}: IPoint): boolean =>
+        this.isActive() && isBPCanvasPointAvailable(x, y, this.canvasViewport);
+
+    dropNodeAt = (type: string, sourceId: string | undefined, point: IPoint): boolean => {
+        const viewport = this.canvasViewport;
+        if (!viewport || !this.canDropNodeAt(point)) return false;
+        const isReference = type === 'BPLayerNode' || type === 'BPGlobalVariableNode';
+        if (isReference && (!sourceId || this.usedNodeIds.has(sourceId))) return false;
+        const origin = (this.bpDragContentRef ?? viewport).getBoundingClientRect();
+        const scale = this.canvasScale || 1;
+        return this.addBPNodeLayout({
+            id: isReference ? sourceId : IdGenerate.generateId(),
+            type,
+            position: {x: (point.x - origin.left) / scale, y: (point.y - origin.top) / scale},
+        });
+    };
 
     updBpNodeLayout(layout: BPNodeLayoutType, recordHistory = true): boolean {
         if (!layout.id) return false;
@@ -489,6 +504,7 @@ export class EditorBlueprintSession {
         this.selectedNodes.forEach(node => { node.style.border = '2px solid #4FB8FF'; });
     }
     setNodeContainerRef = (ref: HTMLDivElement | null): void => { this.nodeContainerRef = ref; };
+    setCanvasViewport = (ref: HTMLDivElement | null): void => { this.canvasViewport = ref; };
     setBpDragContentRef = (ref: HTMLDivElement | null): void => { this.bpDragContentRef = ref; };
     setCanvasOffset = (offset: IPoint): void => { this.canvasOffset = {...offset}; };
     setCanvasScale = (scale: number): void => { this.canvasScale = scale; };
@@ -536,8 +552,7 @@ export class EditorBlueprintSession {
             ...[...this.viewCleanups].reverse(),
             () => this.setViewportController(null),
             () => this.resetCanvas(),
-            () => { this.pixiApp = null; this.nodeContainerRef = null; this.bpDragContentRef = null; },
-            () => this.leftStore.resetUsedNodes(),
+            () => { this.pixiApp = null; this.nodeContainerRef = null; this.bpDragContentRef = null; this.canvasViewport = null; },
             () => this.rightStore.setActiveNode(null),
             () => this.contextMenu.reset(),
         ], '清理蓝图编辑会话失败。');

@@ -6,12 +6,19 @@
 
 @import './BPWorkspaceTokens.less';
 
+// Workspace popups sit above the canvas and below global modals (9002).
+@bp-workspace-z-index: 9000;
+
 .bp-workspace-overlay {
   position: fixed;
   inset: 0;
-  z-index: 9998;
+  z-index: @bp-workspace-z-index;
   background-color: #151515;
   overflow: hidden;
+}
+
+.bp-workspace-popup {
+  z-index: (@bp-workspace-z-index + 1);
 }
 
 .bp-workspace-shell {
@@ -59,6 +66,29 @@
 .bp-workspace-footer {
   bottom: 16px;
   z-index: 35;
+}
+
+.bp-header,
+.bp-footer {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  gap: 12px;
+  pointer-events: none;
+}
+
+.bp-header {
+  align-items: flex-start;
+}
+
+.bp-footer {
+  align-items: center;
+  height: 52px;
+}
+
+.bp-header > .bp-header-menu,
+.bp-footer > .bp-zoom-controls {
+  margin-left: auto;
 }
 
 .bp-workspace-left,
@@ -149,6 +179,9 @@
 }
 
 @media (max-width: 699px) {
+  .bp-header { gap: 6px; }
+  .bp-footer { gap: 8px; }
+
   .bp-workspace-header,
   .bp-workspace-footer {
     left: 10px;
@@ -174,6 +207,16 @@
 }
 
 @media (max-width: 519px) {
+  .bp-footer {
+    height: auto;
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .bp-footer > .bp-zoom-controls {
+    align-self: flex-end;
+  }
+
   .bp-workspace-left,
   .bp-workspace-right {
     bottom: 132px;

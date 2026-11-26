@@ -15,7 +15,11 @@ import './BPCanvas.less';
 
 const BPCanvas: React.FC<{onOpenConfig(): void}> = ({onOpenConfig}) => {
     const session = useEditorBlueprintSession();
-    const containerRef = useRef<HTMLDivElement>(null);
+    const containerRef = useRef<HTMLDivElement | null>(null);
+    const setViewportRef = useCallback((element: HTMLDivElement | null) => {
+        containerRef.current = element;
+        session.setCanvasViewport(element);
+    }, [session]);
     const clearSelectedLinesOnBlankPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
         if (event.button !== 0 || (event.target !== event.currentTarget && !(event.target instanceof HTMLCanvasElement))) return;
         session.selectedLines.forEach(lineId => {
@@ -92,7 +96,7 @@ const BPCanvas: React.FC<{onOpenConfig(): void}> = ({onOpenConfig}) => {
 
     return <>
         <div className="blue-print-canvas" style={{overflow: 'hidden', width: '100%', height: '100%'}}
-             ref={containerRef} onPointerDown={clearSelectedLinesOnBlankPointerDown}>
+             ref={setViewportRef} onPointerDown={clearSelectedLinesOnBlankPointerDown}>
             <Suspense fallback={<Loading/>}>
                 <LineLayer metrics={metrics}/>
                 <NodeLayer onOpenConfig={onOpenConfig}/>

@@ -3,8 +3,10 @@ import React, {useEffect} from 'react';
 import {act, cleanup, fireEvent, render, screen} from '@testing-library/react';
 import {observable, runInAction} from 'mobx';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
+import type {EditorViews} from '@datavisool/sdk/plugin/contracts/editorShell';
 import {BPRightStore} from '@/plugins/editor-blueprint/state/BPRightStore.ts';
 import {BlueprintNodeRegistryProvider} from '@/plugins/editor-blueprint/node/BlueprintNodeRegistryContext.tsx';
+import {BlueprintHeaderControls} from '@/plugins/editor-blueprint/session/BlueprintWorkspaceControls.tsx';
 import {EditorBlueprintSessionProvider} from '@/plugins/editor-blueprint/session/EditorBlueprintSessionContext.tsx';
 
 vi.mock('@datavisool/ui', () => ({
@@ -21,7 +23,7 @@ vi.mock('@/framework/blueprint/BlueprintNodeEnabledConfig.tsx', () => ({default:
 
 import BPWorkspaceLayout from '@/plugins/editor-blueprint-layout/BPWorkspaceLayout.tsx';
 import BPRight from '@/plugins/editor-blueprint/right/BPRight';
-import BPHeader from '@/plugins/editor-blueprint/header/BPHeader';
+import BPPageTitle from '@/plugins/editor-blueprint-page-title/BPPageTitle.tsx';
 
 const registry = {get: () => undefined, list: () => []};
 
@@ -32,7 +34,6 @@ describe('blueprint floating workspace UI', () => {
     let viewportWidth = 1440;
 
     const createSession = (page: any = null, controllers: Record<string, any> = {}) => observable.object({
-        leftStore: {setActiveMenu: vi.fn(), setSearchValue: vi.fn()},
         rightStore: new BPRightStore(),
         currentPageManager: page,
         currPageNodeControllers: controllers,
@@ -160,7 +161,9 @@ describe('blueprint floating workspace UI', () => {
         const page = observable.object({pageId: 'page-1', pageName: 'Before rename', bpNodeLayoutMap: {}});
         session = createSession(page);
 
-        render(withSession(<BPHeader onClose={vi.fn()} configVisible={false} onToggleConfig={vi.fn()}/>));
+        const views: Partial<EditorViews> = {blueprintPageTitle: BPPageTitle};
+        const shell = {readView: <K extends keyof EditorViews>(slot: K) => views[slot]};
+        render(withSession(<BlueprintHeaderControls shell={shell} onClose={vi.fn()} configVisible={false} onToggleConfig={vi.fn()}/>));
         expect(screen.getByTitle('Before rename')).toBeInTheDocument();
 
         act(() => runInAction(() => { page.pageName = 'After rename'; }));

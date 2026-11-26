@@ -10,6 +10,7 @@
   align-items: center;
   height: 44px;
   gap: 4px;
+  font-size: 13px;
   padding: 4px;
   color: var(--text-secondary, #aab7d1);
   background: var(--bg-surface-1, #111a2e);
@@ -18,6 +19,16 @@
   box-shadow: var(--datavisool-shadow-panel, 0 12px 32px rgba(0, 0, 0, 0.32));
   box-sizing: border-box;
   pointer-events: auto;
+
+  .i-icon {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    line-height: 0;
+
+    svg { display: block; }
+  }
 }
 
 .bp-zoom-controls button {

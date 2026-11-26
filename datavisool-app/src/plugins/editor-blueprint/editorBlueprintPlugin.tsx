@@ -18,10 +18,10 @@ export function createEditorBlueprintPlugin(): Plugin {
     return {
         id: 'editor-blueprint',
         version: '0.1.0',
-        requires: ['globalModal', 'designerRuntime', 'editorCanvas', 'editorShell', 'editorCommands', 'editorBlueprintLayout'],
+        requires: ['designerRuntime', 'editorCanvas', 'editorShell', 'editorCommands', 'editorBlueprintLayout'],
         provides: [],
         activate(context) {
-            const {designerRuntime, editorCanvas, editorShell, globalModal} = context;
+            const {designerRuntime, editorCanvas, editorShell} = context;
             const {View: Layout} = context.editorBlueprintLayout;
             let active = true;
             let accepting = true;
@@ -59,7 +59,7 @@ export function createEditorBlueprintPlugin(): Plugin {
                     return {
                         default: (props: EditorOverlayProps) => active ? (
                             <BlueprintNodeRegistryProvider registry={registry}>
-                                <EditorBlueprintOverlay {...props} canvas={editorCanvas} globalModal={globalModal}
+                                <EditorBlueprintOverlay {...props} canvas={editorCanvas} shell={editorShell}
                                                         registry={registry} Layout={Layout} onSession={setActiveSession}/>
                             </BlueprintNodeRegistryProvider>
                         ) : null,

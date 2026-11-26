@@ -1,7 +1,55 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
 import type {ComponentType} from 'react';
-import type {AnchorPointType, ILayerItem, IMQTTConfig, IWebSocketConfig, NodeInfoType, UpdateOptions} from '../../types.js';
+import type {AnchorPointType, ILayerItem, IMQTTConfig, IPoint, IWebSocketConfig, NodeInfoType, UpdateOptions} from '../../types.js';
+import type {EditorBlueprintHeaderLayoutProps, EditorBlueprintLibraryLayoutProps} from './editorBlueprintLayout.js';
+
+export interface EditorBlueprintPageTitleProps {
+    readonly pageName?: string;
+}
+
+export interface EditorBlueprintActionsProps extends EditorBlueprintHeaderLayoutProps {
+    readonly canOpenConfig: boolean;
+    onReturn(): void;
+}
+
+export interface EditorBlueprintReferenceNode {
+    readonly id: string;
+    readonly name?: string;
+    readonly used: boolean;
+}
+
+export interface EditorBlueprintFunctionNode extends Pick<BlueprintNodeEditorPresentation, 'name' | 'icon' | 'libraryIcon'> {
+    readonly type: string;
+}
+
+/** The library owns the drag gesture. The editor owns the canvas hit test and graph change. */
+export interface EditorBlueprintLibraryProps extends EditorBlueprintLibraryLayoutProps {
+    readonly functionNodes: readonly EditorBlueprintFunctionNode[];
+    readLayerNodes(): readonly EditorBlueprintReferenceNode[];
+    readVariableNodes(): readonly EditorBlueprintReferenceNode[];
+    canDropAt(point: IPoint): boolean;
+    dropNode(type: string, sourceId: string | undefined, point: IPoint): boolean;
+}
+
+export interface EditorBlueprintPageTabsProps {
+    readonly pages: readonly {readonly pageId: string; readonly pageName: string}[];
+    readonly activePageId: string | null;
+    selectPage(pageId: string): void;
+    /** Returns the new page ID after the graph change is committed. */
+    addPage(): string | undefined;
+    renamePage(pageId: string, name: string): void;
+    deletePage(pageId: string): void;
+}
+
+export interface EditorBlueprintZoomProps {
+    readonly scale: number;
+    readonly viewport: {
+        zoomBy(factor: number): void;
+        setScale(scale: number): void;
+        fitAll(): void;
+    } | null;
+}
 
 export interface BPConditionNodeConfig extends NodeInfoType {
     handler?: string;

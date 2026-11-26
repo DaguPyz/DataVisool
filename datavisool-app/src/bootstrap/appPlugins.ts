@@ -60,6 +60,11 @@ import {createEditorVariablesPlugin} from '@/plugins/editor-variables/editorVari
 import {createEditorSubprojectsPlugin} from '@/plugins/editor-subprojects/editorSubprojectsPlugin.tsx';
 import {createEditorBlueprintLayoutPlugin} from '@/plugins/editor-blueprint-layout/editorBlueprintLayoutPlugin.ts';
 import {createEditorBlueprintPlugin} from '@/plugins/editor-blueprint/editorBlueprintPlugin.tsx';
+import {createEditorBlueprintPageTitlePlugin} from '@/plugins/editor-blueprint-page-title/blueprintPageTitlePlugin.ts';
+import {createEditorBlueprintNodeLibraryPlugin} from '@/plugins/editor-blueprint-node-library/blueprintNodeLibraryPlugin.ts';
+import {createEditorBlueprintActionsPlugin} from '@/plugins/editor-blueprint-actions/blueprintActionsPlugin.ts';
+import {createEditorBlueprintPageTabsPlugin} from '@/plugins/editor-blueprint-page-tabs/blueprintPageTabsPlugin.tsx';
+import {createEditorBlueprintZoomControlsPlugin} from '@/plugins/editor-blueprint-zoom-controls/blueprintZoomControlsPlugin.ts';
 import {createBlueprintGlobalNodePlugin} from '@/plugins/blueprint-node-global/blueprintGlobalNodePlugin.ts';
 import {createBlueprintConditionNodePlugin} from '@/plugins/blueprint-node-condition/blueprintConditionNodePlugin.ts';
 import {createBlueprintLogicalProcessNodePlugin} from '@/plugins/blueprint-node-logical-process/blueprintLogicalProcessNodePlugin.ts';
@@ -155,6 +160,11 @@ export function createAppPlugins(layouts: LayoutPreferences = {}): readonly Plug
         createEditorSubprojectsPlugin(),
         createEditorBlueprintLayoutPlugin(),
         createEditorBlueprintPlugin(),
+        createEditorBlueprintPageTitlePlugin(),
+        createEditorBlueprintNodeLibraryPlugin(),
+        createEditorBlueprintActionsPlugin(),
+        createEditorBlueprintPageTabsPlugin(),
+        createEditorBlueprintZoomControlsPlugin(),
         createBlueprintGlobalNodePlugin(),
         createBlueprintConditionNodePlugin(),
         createBlueprintLogicalProcessNodePlugin(),

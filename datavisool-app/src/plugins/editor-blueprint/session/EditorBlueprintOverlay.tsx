@@ -5,26 +5,23 @@ import {lazy, useEffect, useState} from 'react';
 import type {EditorCanvasService} from '@datavisool/sdk/plugin/contracts/editorCanvas';
 import type {DesignerBlueprintNodeRegistry} from '@datavisool/sdk/plugin/contracts/editorBlueprint';
 import type {EditorBlueprintLayoutService} from '@datavisool/sdk/plugin/contracts/editorBlueprintLayout';
-import type {GlobalModalService} from '@datavisool/sdk/plugin/contracts/globalModal';
-import type {EditorOverlayProps} from '@datavisool/sdk/plugin/contracts/editorShell';
+import type {EditorOverlayProps, EditorShellService} from '@datavisool/sdk/plugin/contracts/editorShell';
+import {BlueprintFooterControls, BlueprintHeaderControls, BlueprintLibrary} from './BlueprintWorkspaceControls.tsx';
 import {EditorBlueprintSession} from './EditorBlueprintSession.ts';
 import {EditorBlueprintSessionProvider} from './EditorBlueprintSessionContext.tsx';
 
 const BPCanvas = lazy(() => import('../BPCanvas.tsx'));
-const BPHeader = lazy(() => import('../header/BPHeader.tsx'));
-const BPLeft = lazy(() => import('../left/BPLeft.tsx'));
 const BPRight = lazy(() => import('../right/BPRight.tsx'));
-const BPFooter = lazy(() => import('../footer/BPFooter.tsx'));
 
 interface Props extends EditorOverlayProps {
     readonly canvas: EditorCanvasService;
-    readonly globalModal: GlobalModalService;
+    readonly shell: Pick<EditorShellService, 'readView'>;
     readonly registry: DesignerBlueprintNodeRegistry;
     readonly Layout: EditorBlueprintLayoutService['View'];
     readonly onSession: (next: EditorBlueprintSession | undefined, previous?: EditorBlueprintSession) => void;
 }
 
-export function EditorBlueprintOverlay({onClose, project, canvas, registry, onSession, globalModal, Layout}: Props) {
+export function EditorBlueprintOverlay({onClose, project, canvas, registry, onSession, shell, Layout}: Props) {
     const uiTranslate = useDataVisoolUITranslate();
     const scene = project.editing?.readScene();
     const [session, setSession] = useState<EditorBlueprintSession>();
@@ -75,10 +72,10 @@ export function EditorBlueprintOverlay({onClose, project, canvas, registry, onSe
     if (!session || session.scene !== scene || !session.isActive()) return null;
     return <EditorBlueprintSessionProvider value={session}>
         <Layout renderCanvas={onOpenConfig => <BPCanvas onOpenConfig={onOpenConfig}/>}
-                renderHeader={props => <BPHeader {...props} onClose={onClose}/>}
-                renderNodeLibrary={props => <BPLeft {...props}/>}
+                renderHeader={props => <BlueprintHeaderControls {...props} shell={shell} onClose={onClose}/>}
+                renderNodeLibrary={props => <BlueprintLibrary {...props} shell={shell}/>}
                 renderNodeConfig={props => <BPRight {...props}/>}
-                footer={<BPFooter globalModal={globalModal}/>}
+                footer={<BlueprintFooterControls shell={shell}/>}
                 onModalOpen={session.contextMenu.hideMenus}/>
     </EditorBlueprintSessionProvider>;
 }

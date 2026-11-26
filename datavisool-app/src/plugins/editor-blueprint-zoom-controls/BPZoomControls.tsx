@@ -6,10 +6,9 @@
 
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import {useEffect, useRef, useState, type KeyboardEvent} from 'react';
-import {observer} from 'mobx-react';
+import type {EditorBlueprintZoomProps} from '@datavisool/sdk/plugin/contracts/editorBlueprint';
 import {FullScreen, ZoomIn, ZoomOut} from '@icon-park/react';
 import './BPZoomControls.less';
-import {useEditorBlueprintSession} from '@/plugins/editor-blueprint/session/EditorBlueprintSessionContext.tsx';
 
 const MIN_PERCENT = 5;
 const MAX_PERCENT = 500;
@@ -17,11 +16,8 @@ const ZOOM_STEP = 1.2;
 
 const clampPercent = (percent: number) => Math.min(MAX_PERCENT, Math.max(MIN_PERCENT, percent));
 
-const BPZoomControls = observer(() => {
+export default function BPZoomControls({scale, viewport: controller}: EditorBlueprintZoomProps) {
     const uiTranslate = useDataVisoolUITranslate();
-    const manager = useEditorBlueprintSession();
-    const controller = manager.viewportController;
-    const scale = manager.canvasScale;
     const percent = Number.isFinite(scale) ? clampPercent(Math.round(scale * 100)) : 100;
     const ready = Boolean(controller);
     const canZoomOut = ready && Number.isFinite(scale) && scale > MIN_PERCENT / 100;
@@ -114,6 +110,4 @@ const BPZoomControls = observer(() => {
             </button>
         </div>
     );
-});
-
-export default BPZoomControls;
+}

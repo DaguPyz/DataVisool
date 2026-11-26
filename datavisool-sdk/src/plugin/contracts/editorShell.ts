@@ -2,6 +2,13 @@
 
 import type {ComponentType, ReactNode} from 'react';
 import type {DesignerProjectSession} from './designerRuntime.js';
+import type {
+    EditorBlueprintActionsProps,
+    EditorBlueprintLibraryProps,
+    EditorBlueprintPageTabsProps,
+    EditorBlueprintPageTitleProps,
+    EditorBlueprintZoomProps,
+} from './editorBlueprint.js';
 import type {EditorCanvasService} from './editorCanvas.js';
 import type {EditorLayoutApi, EditorRegionCandidate, EditorRegionName} from './editorLayout.js';
 import type {EditorProjectFeature} from './editorProject.js';
@@ -79,6 +86,11 @@ export interface EditorViews extends Record<EditorRegionName, ComponentType<Edit
     readonly shortcuts: ComponentType;
     readonly layerSearch: ComponentType;
     readonly canvasDraft: ComponentType;
+    readonly blueprintPageTitle: ComponentType<EditorBlueprintPageTitleProps>;
+    readonly blueprintNodeLibrary: ComponentType<EditorBlueprintLibraryProps>;
+    readonly blueprintActions: ComponentType<EditorBlueprintActionsProps>;
+    readonly blueprintPageTabs: ComponentType<EditorBlueprintPageTabsProps>;
+    readonly blueprintZoomControls: ComponentType<EditorBlueprintZoomProps>;
 }
 
 export interface EditorShellService {

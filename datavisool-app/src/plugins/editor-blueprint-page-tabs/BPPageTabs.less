@@ -4,16 +4,23 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
-.bp-footer {
+.bp-footer-tabs {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  width: 100%;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 860px;
   height: 52px;
-  gap: 12px;
+  gap: 8px;
+  padding: 6px;
+  background: var(--bg-surface-1, #111a2e);
+  border: 1px solid var(--border-strong, rgba(255, 255, 255, 0.12));
+  border-radius: 14px;
+  box-shadow: var(--datavisool-shadow-panel, 0 12px 32px rgba(0, 0, 0, 0.32));
+  box-sizing: border-box;
   color: var(--text-secondary, #aab7d1);
   font-size: 13px;
-  pointer-events: none;
+  pointer-events: auto;
 
   .i-icon {
     display: inline-flex;
@@ -34,23 +41,6 @@
       outline-offset: -2px;
     }
   }
-}
-
-.bp-footer-tabs {
-  display: flex;
-  align-items: center;
-  flex: 0 1 auto;
-  min-width: 0;
-  max-width: 860px;
-  height: 52px;
-  gap: 8px;
-  padding: 6px;
-  background: var(--bg-surface-1, #111a2e);
-  border: 1px solid var(--border-strong, rgba(255, 255, 255, 0.12));
-  border-radius: 14px;
-  box-shadow: var(--datavisool-shadow-panel, 0 12px 32px rgba(0, 0, 0, 0.32));
-  box-sizing: border-box;
-  pointer-events: auto;
 
   > .datavisool-dropdown-trigger { flex: 0 0 auto; }
 }
@@ -253,28 +243,15 @@
 }
 
 @media (max-width: 699px) {
-  .bp-footer { gap: 8px; }
   .bp-footer-tabs { gap: 6px; }
   .bp-footer-tab { max-width: 164px; }
   .bp-footer-overview { gap: 6px; padding: 0 4px; }
-
 }
 
 @media (max-width: 519px) {
-  .bp-footer {
-    height: auto;
-    align-items: stretch;
-    flex-direction: column;
-    gap: 8px;
-  }
-
   .bp-footer-tabs {
     width: 100%;
     max-width: none;
-  }
-
-  .bp-zoom-controls {
-    align-self: flex-end;
   }
 }
 

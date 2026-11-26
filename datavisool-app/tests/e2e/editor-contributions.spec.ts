@@ -326,6 +326,127 @@ test('停用蓝图插件撤销其入口并释放布局依赖，画布仍能添�
     await expect(text).toHaveCount(0);
 });
 
+test('蓝图的五个控件按需加载并可各自停用，保留画布和当前页面', async ({page}) => {
+    const controlModules = new Set<string>();
+    page.on('request', request => {
+        const path = new URL(request.url()).pathname;
+        const match = path.match(/\/(BPPageTitle|BPLeft|BPActions|BPPageTabs|BPZoomControls)\.tsx$/);
+        if (match) controlModules.add(match[1]);
+    });
+    await page.setViewportSize({width: 1440, height: 900});
+    await page.goto('/designer?id=blueprint-controls');
+    await expect(page.locator('#designer-ds-content')).toBeVisible({timeout: projectViewTimeout});
+    expect(controlModules.size).toBe(0);
+    await page.getByRole('button', {name: '打开蓝图编辑器', exact: true}).click();
+
+    const workspace = page.locator('.bp-workspace-shell');
+    const title = workspace.locator('.bp-header-title');
+    const pageName = workspace.locator('.bp-header-page-name');
+    const canvas = workspace.locator('.blue-print-canvas');
+    const nodes = canvas.locator('.bp-node-container');
+    const library = workspace.locator('.bp-left');
+    const tabs = workspace.getByRole('tablist', {name: '蓝图页面'});
+    const zoom = workspace.getByRole('group', {name: '画布缩放'});
+    const config = workspace.locator('.bp-workspace-header').getByRole('button', {name: '节点配置', exact: true});
+    const returnButton = workspace.getByRole('button', {name: '返回编辑器'});
+    await expect(title).toHaveText('蓝图编辑器');
+    await expect(library).toBeVisible();
+    await expect(returnButton).toBeVisible();
+    await expect(tabs).toBeVisible();
+    await expect(zoom).toBeVisible();
+    expect(controlModules.size).toBe(5);
+
+    const scale = zoom.getByRole('textbox', {name: '缩放百分比'});
+    await zoom.getByRole('button', {name: '放大画布'}).click();
+    await expect(scale).toHaveValue('120%');
+    await zoom.getByRole('button', {name: '适配全部节点'}).click();
+    await expect(scale).toHaveValue('100%');
+
+    await workspace.getByRole('button', {name: '新增页面'}).click();
+    await tabs.getByRole('tab', {name: '新建页面'}).dblclick();
+    const nameInput = tabs.getByRole('textbox', {name: '页面名称'});
+    await nameInput.fill('控件测试页');
+    await nameInput.press('Enter');
+    await expect(pageName).toHaveText('控件测试页');
+
+    await library.getByRole('button', {name: '功能节点'}).click();
+    const condition = library.locator('[data-type="BPConditionNode"]');
+    const timer = library.locator('[data-type="BPTimerNode"]');
+    const startDrag = async (item: typeof condition) => {
+        await item.hover();
+        await page.mouse.down();
+        await page.mouse.move(620, 300, {steps: 4});
+    };
+    await startDrag(condition);
+    await page.mouse.up();
+    await expect(nodes).toHaveCount(1);
+    await nodes.dblclick();
+    await expect(workspace.locator('.bp-node-config-name')).toHaveText('条件判断');
+    await config.click();
+    await expect(config).toHaveAttribute('aria-expanded', 'false');
+
+    const stop = async (id: string) => {
+        const version = await page.evaluate(async pluginId => {
+            const entry = '/src/bootstrap/startApplication.ts';
+            const {startApplication} = await import(/* @vite-ignore */ entry);
+            const application = await startApplication();
+            await application.stopPlugin(pluginId);
+            return application.getPluginVersion(pluginId);
+        }, id);
+        expect(version).toBeUndefined();
+    };
+
+    await stop('editor-blueprint-zoom-controls');
+    await expect(zoom).toHaveCount(0);
+    await expect(tabs).toBeVisible();
+
+    const bodyStyle = () => page.evaluate(() => ({
+        cursor: document.body.style.cursor,
+        userSelect: document.body.style.userSelect,
+    }));
+    const beforeDrag = await bodyStyle();
+    await startDrag(timer);
+    const dragPreview = page.locator('.bp-node-library-drag-preview');
+    await expect(dragPreview).toHaveText('定时器');
+    await stop('editor-blueprint-node-library');
+    await expect(dragPreview).toHaveCount(0);
+    expect(await bodyStyle()).toEqual(beforeDrag);
+    await page.mouse.up();
+    await expect(library).toHaveCount(0);
+    await expect(nodes).toHaveCount(1);
+
+    const deleteDialog = page.getByRole('dialog', {name: '删除页面'});
+    const openDeleteDialog = async () => {
+        await workspace.getByRole('button', {name: '页面操作 控件测试页'}).click();
+        await page.getByRole('menuitem', {name: '删除页面', exact: true}).click();
+        await expect(deleteDialog).toBeVisible();
+    };
+    await openDeleteDialog();
+    await deleteDialog.getByRole('button', {name: '取消'}).click();
+    await expect(deleteDialog).toHaveCount(0);
+    await openDeleteDialog();
+    await stop('editor-blueprint-page-tabs');
+    await expect(tabs).toHaveCount(0);
+    await expect(deleteDialog).toHaveCount(0);
+    await expect(pageName).toHaveText('控件测试页');
+    await expect(nodes).toHaveCount(1);
+
+    const actionsBox = await returnButton.boundingBox();
+    await stop('editor-blueprint-page-title');
+    await expect(title).toHaveCount(0);
+    expect(await returnButton.boundingBox()).toEqual(actionsBox);
+    await stop('editor-blueprint-actions');
+    await expect(returnButton).toHaveCount(0);
+    await expect(nodes).toHaveCount(1);
+
+    await page.evaluate(async () => {
+        const entry = '/src/bootstrap/startApplication.ts';
+        const {startApplication} = await import(/* @vite-ignore */ entry);
+        await (await startApplication()).get('editorCommands').execute('blueprint.close');
+    });
+    await expect(workspace).toHaveCount(0);
+});
+
 test('快捷键帮助重复开关只保留一个 dialog，停用插件撤销入口和命令', async ({page}) => {
     await page.goto('/designer?id=stop-shortcuts');
     await expect(page.locator('#designer-ds-content')).toBeVisible({timeout: projectViewTimeout});

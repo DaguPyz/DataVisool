@@ -1,0 +1,51 @@
+/*
+ * Copyright © 2023-2026 xiaopujun
+ * All rights reserved.
+ * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
+ */
+
+.bp-header-identity {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  height: 44px;
+  gap: 10px;
+  padding: 0 12px;
+  color: var(--text-primary, #f3f7ff);
+  background: var(--bg-surface-1, #111a2e);
+  border: 1px solid var(--border-default, rgba(255, 255, 255, 0.08));
+  border-radius: var(--radius-lg, 12px);
+  box-shadow: var(--datavisool-shadow-panel, 0 12px 32px rgba(0, 0, 0, 0.32));
+  pointer-events: auto;
+  max-width: ~"min(320px, 50vw)";
+}
+
+.bp-header-title {
+  flex: 0 0 auto;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.bp-header-page-name {
+  min-width: 0;
+  padding-left: 10px;
+  border-left: 1px solid var(--border-default, rgba(255, 255, 255, 0.08));
+  color: var(--text-secondary, #aab7d1);
+  font-size: 13px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 699px) {
+  .bp-header-identity {
+    gap: 6px;
+    max-width: 38vw;
+    padding: 0 7px;
+  }
+
+  .bp-header-page-name {
+    display: none;
+  }
+}

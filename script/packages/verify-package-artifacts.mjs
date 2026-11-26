@@ -114,6 +114,10 @@ export const registerToolbar = (shell: EditorShellService, pluginId: string) =>
     shell.registerView('toolbar', () => null, {pluginId, priority: 10, variant: 'compact'});
 // @ts-expect-error Shortcuts are a singleton outside the layout regions.
 export const registerNamedShortcuts = (shell: EditorShellService) => shell.registerView('shortcuts', () => null, 'shortcuts');
+export const registerBlueprintPageTitle = (shell: EditorShellService) =>
+    shell.registerView('blueprintPageTitle', ({pageName}) => pageName ?? null);
+export const registerBlueprintZoom = (shell: EditorShellService) =>
+    shell.registerView('blueprintZoomControls', ({scale}) => String(scale));
 export const getEditorCommands = (context: PluginContext): EditorCommandService => context.editorCommands;
 export const canvasToolShortcut: ShortcutActionId = SHORTCUT_ACTION_IDS.CANVAS_TOOL_HAND;
 export const attachShortcutInput = (canvas: EditorCanvasService, query: EditorShortcutInputQuery): (() => void) => canvas.registerShortcutInput(query);

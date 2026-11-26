@@ -28,6 +28,11 @@ const entries = new Map([
     ['editor-shortcuts', 'editorShortcutsPlugin.tsx'],
     ['editor-blueprint-layout', 'editorBlueprintLayoutPlugin.ts'],
     ['editor-blueprint', 'editorBlueprintPlugin.tsx'],
+    ['editor-blueprint-page-title', 'blueprintPageTitlePlugin.ts'],
+    ['editor-blueprint-node-library', 'blueprintNodeLibraryPlugin.ts'],
+    ['editor-blueprint-actions', 'blueprintActionsPlugin.ts'],
+    ['editor-blueprint-page-tabs', 'blueprintPageTabsPlugin.tsx'],
+    ['editor-blueprint-zoom-controls', 'blueprintZoomControlsPlugin.ts'],
     ['blueprint-node-global', 'blueprintGlobalNodePlugin.ts'],
     ['blueprint-node-condition', 'blueprintConditionNodePlugin.ts'],
     ['blueprint-node-logical-process', 'blueprintLogicalProcessNodePlugin.ts'],
@@ -96,8 +101,9 @@ const inspectStartup = filename => {
 inspectStartup(bootstrap);
 for (const filename of startupSources) {
     const plugin = owner(filename);
-    if (plugin?.startsWith('blueprint-node-') && path.basename(filename) !== entries.get(plugin))
-        failures.push(`Blueprint node implementation must load on demand: ${relative(filename)}`);
+    const blueprintFeature = plugin?.startsWith('blueprint-node-') || plugin?.startsWith('editor-blueprint-');
+    if (blueprintFeature && path.basename(filename) !== entries.get(plugin))
+        failures.push(`Blueprint plugin implementation must load on demand: ${relative(filename)}`);
     const canvasPath = path.relative(path.join(sourceRoot, 'plugins/editor-canvas'), filename).split(path.sep).join('/');
     if (/^(editorCanvasRuntime\.tsx|history\/|state\/|viewport\/ViewportStore\.ts)/.test(canvasPath))
         failures.push(`Canvas runtime must load on demand instead of at startup: ${relative(filename)}`);
