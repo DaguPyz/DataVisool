@@ -2,29 +2,45 @@
 
 import {describe, expect, it, vi} from 'vitest';
 import {DesignerMode, DesignerScene} from '@datavisool/sdk/types';
-import type DesignerManager from '@/plugins/designer-runtime/internal/designer/manager/DesignerManager.ts';
 import RuntimeDesignerManager from '@/plugins/designer-runtime/internal/designer/manager/DesignerManager.ts';
 import BPTask from '@/plugins/designer-runtime/internal/designer/blueprint/core/BPTask.ts';
-import {createDesignerBlueprintNodeRegistry} from '@/plugins/designer-runtime/internal/designer/blueprint/node/BlueprintNodeRegistry.ts';
-import {
-    disposeBlueprintRuntimeResources,
-    registerBlueprintRuntimeCleanup,
-} from '@/plugins/designer-runtime/internal/designer/blueprint/core/BlueprintRuntimeResources.ts';
+import {BlueprintNodeRegistry} from '@/plugins/designer-runtime/internal/designer/blueprint/node/BlueprintNodeRegistry.ts';
 
 describe('blueprint runtime resource cleanup', () => {
-    it('releases every manager-owned resource and reports failures after cleanup', () => {
-        const manager = {} as DesignerManager;
+    it('releases a stopped node plugin’s controllers even if one cleanup throws', async () => {
+        const registry = new BlueprintNodeRegistry();
         const released: string[] = [];
-        registerBlueprintRuntimeCleanup(manager, () => released.push('first'));
-        registerBlueprintRuntimeCleanup(manager, () => {
-            released.push('failed');
-            throw new Error('cleanup failed');
+        const unregister = registry.register({
+            type: 'FixtureNode',
+            editor: {name: 'Fixture', order: 1, color: '', icon: () => null, BasicConfigView: () => null},
+            async loadController() {
+                return config => ({
+                    execute: vi.fn(),
+                    getConfig: () => config ?? null,
+                    getNodeInfo: () => null,
+                    update: vi.fn(),
+                    subscribe: () => () => {},
+                    destroy() {
+                        const id = config!.id!;
+                        released.push(id);
+                        if (id === 'failed') throw new Error('cleanup failed');
+                    },
+                });
+            },
         });
-        registerBlueprintRuntimeCleanup(manager, () => released.push('last'));
+        await registry.prepare();
+        const definition = registry.get('FixtureNode')!;
+        definition.createController({id: 'first'});
+        definition.createController({id: 'failed'});
+        const runtimeNode = registry.createRuntimeController('FixtureNode', {id: 'last'})!;
 
-        expect(() => disposeBlueprintRuntimeResources(manager)).toThrow(AggregateError);
+        expect(unregister).toThrow(AggregateError);
         expect(released).toEqual(['last', 'failed', 'first']);
-        expect(() => disposeBlueprintRuntimeResources(manager)).not.toThrow();
+        expect(registry.get('FixtureNode')).toBeUndefined();
+        expect(runtimeNode.isEnabled()).toBe(false);
+        expect(() => definition.createController()).toThrow(expect.objectContaining({name: 'AbortError'}));
+        expect(unregister).not.toThrow();
+        runtimeNode.destroy();
         expect(released).toEqual(['last', 'failed', 'first']);
     });
 
@@ -89,7 +105,7 @@ describe('blueprint runtime resource cleanup', () => {
 
     it('creates node defaults from an explicitly bound metadata context', () => {
         let active = true;
-        const registry = createDesignerBlueprintNodeRegistry();
+        const registry = new BlueprintNodeRegistry();
         const definition = registry.get('BPLayerNode');
         if (!definition) throw new Error('BPLayerNode factory was not registered.');
         const context = {

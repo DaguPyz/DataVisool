@@ -12,8 +12,19 @@ vi.hoisted(() => {
 });
 import DesignerManager from '@/plugins/designer-runtime/internal/designer/manager/DesignerManager';
 import EventUtil from '@/plugins/designer-runtime/internal/designer/blueprint/util/EventUtil';
+import BPTimerNodeController from '@/plugins/blueprint-node-timer/BPTimerNodeController.ts';
 
 afterEach(() => vi.useRealTimers());
+
+function installTimer(manager: DesignerManager, loop = true) {
+    const config = {interval: 1, loop};
+    manager.bluePrintManager.bpPageMangers = [{
+        bpNodeLayoutMap: {timer: {id: 'timer', type: 'BPTimerNode'}},
+        bpNodeConfigMap: {timer: config},
+        bpNodeControllers: {timer: new BPTimerNodeController(config)},
+        destroy() {},
+    } as any];
+}
 
 it('cancels the component-readiness wait when its manager is destroyed', () => {
     vi.useFakeTimers();
@@ -37,11 +48,7 @@ it('stops repeating blueprint timer nodes when their manager is destroyed', () =
     const manager = new DesignerManager(DesignerScene.DEFAULT);
     const triggerComponentEvent = vi.fn();
     manager.bpExecutor.triggerComponentEvent = triggerComponentEvent;
-    manager.bluePrintManager.bpPageMangers = [{
-        bpNodeLayoutMap: {timer: {id: 'timer', type: 'BPTimerNode'}},
-        bpNodeConfigMap: {timer: {interval: 1, loop: true}},
-        destroy() {},
-    } as any];
+    installTimer(manager);
 
     EventUtil.triggerGlobalEvent(manager);
     vi.advanceTimersByTime(50);
@@ -60,11 +67,7 @@ it('restarting global events replaces the previous manager timer session', () =>
     const manager = new DesignerManager(DesignerScene.DEFAULT);
     const triggerComponentEvent = vi.fn();
     manager.bpExecutor.triggerComponentEvent = triggerComponentEvent;
-    manager.bluePrintManager.bpPageMangers = [{
-        bpNodeLayoutMap: {timer: {id: 'timer', type: 'BPTimerNode'}},
-        bpNodeConfigMap: {timer: {interval: 1, loop: true}},
-        destroy() {},
-    } as any];
+    installTimer(manager);
 
     EventUtil.triggerGlobalEvent(manager);
     vi.advanceTimersByTime(50);
@@ -84,11 +87,7 @@ it('does not schedule a timer when a node destroys its manager during the immedi
         if (event === 'scheduledExecute') manager.destroy();
     });
     manager.bpExecutor.triggerComponentEvent = triggerComponentEvent;
-    manager.bluePrintManager.bpPageMangers = [{
-        bpNodeLayoutMap: {timer: {id: 'timer', type: 'BPTimerNode'}},
-        bpNodeConfigMap: {timer: {interval: 1, loop: true}},
-        destroy() {},
-    } as any];
+    installTimer(manager);
 
     EventUtil.triggerGlobalEvent(manager);
     vi.advanceTimersByTime(50);
@@ -97,4 +96,22 @@ it('does not schedule a timer when a node destroys its manager during the immedi
     expect(vi.getTimerCount()).toBe(0);
     vi.advanceTimersByTime(10_000);
     expect(triggerComponentEvent).toHaveBeenCalledOnce();
+});
+
+it('preserves the startup and first interval events for a saved non-looping timer', () => {
+    vi.useFakeTimers();
+    const manager = new DesignerManager(DesignerScene.DEFAULT);
+    const trigger = vi.fn();
+    manager.bpExecutor.triggerComponentEvent = trigger;
+    installTimer(manager, false);
+
+    EventUtil.triggerGlobalEvent(manager);
+    vi.advanceTimersByTime(50);
+    expect(trigger).toHaveBeenCalledOnce();
+    vi.advanceTimersByTime(10_000);
+    expect(trigger.mock.calls).toEqual([
+        ['timer', 'scheduledExecute', null], ['timer', 'scheduledExecute', null],
+    ]);
+    expect(vi.getTimerCount()).toBe(0);
+    manager.destroy();
 });

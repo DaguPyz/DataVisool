@@ -29,11 +29,16 @@ import EditDesignerLoader from '@/plugins/designer-runtime/internal/designer/loa
 import ViewDesignerLoader from '@/plugins/designer-runtime/internal/designer/loader/ViewDesignerLoader.ts';
 import ReleaseDesignerLoader from '@/plugins/designer-runtime/internal/designer/loader/ReleaseDesignerLoader.ts';
 import {BaseTextController} from '@/comps/builtin/base-text/BaseTextController.ts';
+import {Visloom} from '@/visloom/index.ts';
+import {createBlueprintGlobalNodePlugin} from '@/plugins/blueprint-node-global/blueprintGlobalNodePlugin.ts';
+import {createBlueprintTimerNodePlugin} from '@/plugins/blueprint-node-timer/blueprintTimerNodePlugin.ts';
 
 const initialEnvironment = Object.getOwnPropertyDescriptor(window, 'DATAVISOOL_ENV');
 const activeLoaders: DesignerLoader[] = [];
+const activePluginRuntimes: Visloom[] = [];
 
-afterEach(() => {
+afterEach(async () => {
+    for (const runtime of activePluginRuntimes.splice(0)) await runtime.stop();
     activeLoaders.splice(0).reverse().forEach(loader => {
         try { loader.cancelLoad(); } catch { /* Keep cleanup independent between loader fixtures. */ }
         try { loader.runtimeContext.dispose(); } catch { /* Keep cleanup independent between loader fixtures. */ }
@@ -80,21 +85,20 @@ const projectData = (id: string) => ({
     }},
 });
 
-function installReadyRuntimeFixtures(loader: DesignerLoader) {
+async function installReadyRuntimeFixtures(loader: DesignerLoader) {
     const triggerComponentEvent = vi.fn();
     const startAutomaticVariable = vi.fn();
     const initializeRuntimeEnv = loader.initializeRuntimeEnv.bind(loader);
-    class BlueprintFixtureController {
-        constructor(_config: unknown) {}
-        destroy() {}
-    }
-    loader.runtimeContext.registry.blueprintControllers.BPGlobalNode = BlueprintFixtureController as never;
-    loader.runtimeContext.registry.blueprintControllers.BPTimerNode = BlueprintFixtureController as never;
+    const runtime = new Visloom();
+    await runtime.start([{
+        id: 'fixture-blueprint-nodes', version: '0.1.0', requires: [], provides: ['blueprintNodes'],
+        activate(context) { context.provide('blueprintNodes', loader.runtimeContext.blueprintNodes); },
+    }, createBlueprintGlobalNodePlugin(), createBlueprintTimerNodePlugin()]);
+    activePluginRuntimes.push(runtime);
     vi.spyOn(loader, 'loadFonts').mockImplementation(() => undefined);
     vi.spyOn(loader, 'loadDynamicScript').mockResolvedValue();
     vi.spyOn(loader, 'loadRemoteComponents').mockResolvedValue();
     vi.spyOn(loader, 'scanComponents').mockImplementation(() => undefined);
-    vi.spyOn(loader, 'scanBPController').mockResolvedValue();
     vi.spyOn(loader, 'initializeRuntimeEnv').mockImplementation((projectId, manager) => {
         initializeRuntimeEnv(projectId, manager);
         const controller = new BaseTextController();
@@ -129,7 +133,7 @@ describe('runtime mode effects through project loaders', () => {
         window.DATAVISOOL_ENV = {} as never;
         const loader = new EditDesignerLoader(DesignerMode.EDIT);
         activeLoaders.push(loader);
-        const {triggerComponentEvent, startAutomaticVariable} = installReadyRuntimeFixtures(loader);
+        const {triggerComponentEvent, startAutomaticVariable} = await installReadyRuntimeFixtures(loader);
         configureProjectSource(loader);
 
         await loader.load('project-id');
@@ -148,7 +152,7 @@ describe('runtime mode effects through project loaders', () => {
         window.DATAVISOOL_ENV = {} as never;
         const loader = new ViewDesignerLoader(DesignerMode.PREVIEW);
         activeLoaders.push(loader);
-        const {triggerComponentEvent, startAutomaticVariable} = installReadyRuntimeFixtures(loader);
+        const {triggerComponentEvent, startAutomaticVariable} = await installReadyRuntimeFixtures(loader);
         configureProjectSource(loader);
 
         await loader.load('project-id');
@@ -169,7 +173,7 @@ describe('runtime mode effects through project loaders', () => {
         window.DATAVISOOL_ENV = {} as never;
         const loader = new ReleaseDesignerLoader(DesignerMode.RELEASE);
         activeLoaders.push(loader);
-        const {triggerComponentEvent, startAutomaticVariable} = installReadyRuntimeFixtures(loader);
+        const {triggerComponentEvent, startAutomaticVariable} = await installReadyRuntimeFixtures(loader);
         configureProjectSource(loader);
 
         await loader.load('release-id');

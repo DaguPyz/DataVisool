@@ -18,7 +18,7 @@ export function createEditorBlueprintPlugin(): Plugin {
     return {
         id: 'editor-blueprint',
         version: '0.1.0',
-        requires: ['globalMessage', 'globalModal', 'designerRuntime', 'editorCanvas', 'editorShell', 'editorCommands', 'editorBlueprintLayout'],
+        requires: ['globalModal', 'designerRuntime', 'editorCanvas', 'editorShell', 'editorCommands', 'editorBlueprintLayout'],
         provides: [],
         activate(context) {
             const {designerRuntime, editorCanvas, editorShell, globalModal} = context;

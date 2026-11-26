@@ -26,7 +26,7 @@ import ScreenReferenceComponent from '@/plugins/designer-runtime/internal/builti
 import ReleaseDesignerLoader from '@/plugins/designer-runtime/internal/designer/loader/ReleaseDesignerLoader';
 import DesignerManager from '@/plugins/designer-runtime/internal/designer/manager/DesignerManager';
 import DesignerRuntimeContext from '@/plugins/designer-runtime/internal/DesignerRuntimeContext';
-import BPGlobalVariableNodeController from '@/plugins/designer-runtime/internal/designer/blueprint/node/core/impl/global-variable/BPGlobalVariableNodeController';
+import {fixtureGlobalMessage, GlobalMessageFixture} from './support/globalMessageFixture.tsx';
 
 const originalEnv = Object.getOwnPropertyDescriptor(window, 'DATAVISOOL_ENV');
 let runtimeContext: DesignerRuntimeContext | null = null;
@@ -48,9 +48,8 @@ afterEach(async () => {
 
 it('runs a published referenced page with its own global variables and blueprint executor', async () => {
     const {default: BaseTextDefinition} = await import('@/comps/builtin/base-text/BaseTextDefinition');
-    runtimeContext = new DesignerRuntimeContext();
+    runtimeContext = new DesignerRuntimeContext(fixtureGlobalMessage);
     runtimeContext.registry.definitions.BaseText = new BaseTextDefinition();
-    runtimeContext.registry.blueprintControllers.BPGlobalVariableNode = BPGlobalVariableNodeController as never;
 
     const pageB = {
         id: 'page-b',
@@ -100,7 +99,9 @@ it('runs a published referenced page with its own global variables and blueprint
 
     expect(window.DATAVISOOL_ENV.currentManager).toBe(pageAManager);
     const managerInit = vi.spyOn(DesignerManager.prototype, 'init');
-    render(<ScreenReferenceComponent runtimeContext={runtimeContext} base={{id: 'reference-b'} as any} style={{screenId: 'page-b'}}/>);
+    render(<ScreenReferenceComponent runtimeContext={runtimeContext} base={{id: 'reference-b'} as any} style={{screenId: 'page-b'}}/>, {
+        wrapper: GlobalMessageFixture,
+    });
 
     await waitFor(() => expect(screen.getByText('from published page B')).toBeInTheDocument());
     const pageBManager = managerInit.mock.instances.find(manager => manager !== pageAManager) as DesignerManager;

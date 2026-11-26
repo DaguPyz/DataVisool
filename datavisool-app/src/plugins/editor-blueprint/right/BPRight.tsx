@@ -5,28 +5,32 @@
  */
 
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
-import {useLayoutEffect, useRef, useEffect, useReducer} from 'react';
+import {Suspense, useLayoutEffect, useRef, useEffect, useReducer} from 'react';
 import type {EditorBlueprintConfigLayoutProps} from '@datavisool/sdk/plugin/contracts/editorBlueprintLayout';
 import './BPRight.less';
 import {observer} from 'mobx-react';
 import {useEditorBlueprintSession} from '../session/EditorBlueprintSessionContext.tsx';
-import {Accordion} from '@datavisool/ui';
+import {Accordion, Loading} from '@datavisool/ui';
 import {Close} from '@icon-park/react';
-import BPNodeCommonConfig from './BPNodeCommonConfig.tsx';
-import {blueprintNodePresentations} from '../node/BlueprintNodeDefinitions.ts';
+import BlueprintNodeEnabledConfig from '@/framework/blueprint/BlueprintNodeEnabledConfig.tsx';
+import {useBlueprintNodeRegistry} from '../node/BlueprintNodeRegistryContext.tsx';
 
 const BPRight = observer(({visible, onClose}: EditorBlueprintConfigLayoutProps) => {
     const uiTranslate = useDataVisoolUITranslate();
     const panelRef = useRef<HTMLElement>(null);
     const [, refreshConfig] = useReducer((value: number) => value + 1, 0);
     const session = useEditorBlueprintSession();
+    const registry = useBlueprintNodeRegistry();
     const manager = session;
     const {activeNode} = session.rightStore;
     const activeNodeController = activeNode ? manager.currPageNodeControllers[activeNode] : undefined;
     const activeNodeLayout = activeNode ? manager.currentPageManager?.bpNodeLayoutMap?.[activeNode] : undefined;
     const nodeConfig = activeNodeLayout ? activeNodeController?.getConfig() : undefined;
     const apList = nodeConfig ? [...(nodeConfig.input ?? []), ...(nodeConfig.output ?? [])] : [];
-    const ConfigComponent = activeNodeLayout?.type ? blueprintNodePresentations[activeNodeLayout.type]?.ConfigView : undefined;
+    const presentation = activeNodeLayout?.type ? registry.get(activeNodeLayout.type)?.editor : undefined;
+    const BasicConfig = presentation?.BasicConfigView ?? BlueprintNodeEnabledConfig;
+    const ConfigView = presentation?.ConfigView;
+    const readLayers = () => session.readLayerConfigs();
 
     useEffect(() => {
         if (!activeNodeController)
@@ -78,13 +82,17 @@ const BPRight = observer(({visible, onClose}: EditorBlueprintConfigLayoutProps) 
                         </div>
                         <div className="bp-node-config-detail">
                             <Accordion label={uiTranslate("基础配置")} defaultActive={true}>
-                                <BPNodeCommonConfig controller={activeNodeController}/>
+                                <Suspense fallback={<Loading/>}>
+                                    <BasicConfig controller={activeNodeController} readLayers={readLayers}/>
+                                </Suspense>
                             </Accordion>
                         </div>
-                        {ConfigComponent && (
+                        {ConfigView && (
                             <div className="bp-node-config-detail">
                                 <Accordion label={uiTranslate("节点配置")} defaultActive={true}>
-                                    <ConfigComponent controller={activeNodeController}/>
+                                    <Suspense fallback={<Loading/>}>
+                                        <ConfigView controller={activeNodeController} readLayers={readLayers}/>
+                                    </Suspense>
                                 </Accordion>
                             </div>
                         )}

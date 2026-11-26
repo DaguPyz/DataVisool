@@ -10,10 +10,11 @@ import type {EditorBlueprintLibraryLayoutProps} from '@datavisool/sdk/plugin/con
 import './BPLeft.less';
 import {observer} from "mobx-react";
 import {IdGenerate} from "@datavisool/sdk";
-import {AddSubset, ApplicationOne, BytedanceMiniApp, CardTwo, Close, CodeBrackets, ConnectionPointTwo, Globe, LinkTwo, MessageOne, PreviewOpen, Search, Stopwatch, Toolkit} from "@icon-park/react";
+import {ApplicationOne, CardTwo, Close, CodeBrackets, Search, Toolkit} from "@icon-park/react";
 import {Input} from "@datavisool/ui";
 import {isBPCanvasPointAvailable} from '@/plugins/editor-blueprint/workspace/BPCanvasHitTest';
 import {useEditorBlueprintSession} from '../session/EditorBlueprintSessionContext.tsx';
+import {useBlueprintFunctionNodes} from '../node/BlueprintNodeRegistryContext.tsx';
 
 const BPLeft = observer(({open, visible, dragging, onOpen, onClose, onDragChange}: EditorBlueprintLibraryLayoutProps) => {
     const session = useEditorBlueprintSession();
@@ -304,25 +305,17 @@ export const BPLogicalNodeList = observer((props: { startDragging: (nodeType: st
     const {startDragging} = props;
     const bpLeftStore = useEditorBlueprintSession().leftStore;
 
-    const logicalNodeList = [
-        {name: '全局节点', icon: Globe, type: 'BPGlobalNode'},
-        {name: '条件判断', icon: AddSubset, type: 'BPConditionNode'},
-        {name: '逻辑处理', icon: BytedanceMiniApp, type: 'BPLogicalProcessNode'},
-        {name: '显示隐藏', icon: PreviewOpen, type: 'BPVisibleNode'},
-        {name: 'WebSocket', icon: LinkTwo, type: 'BPWebSocketNode'},
-        {name: 'MQTT', icon: ConnectionPointTwo, type: 'BPMqttNode'},
-        {name: '定时器', icon: Stopwatch, type: 'BPTimerNode'},
-        {name: '弹框', icon: MessageOne, type: 'BPPopupBoxNode'},
-    ].filter((item) => item.name.indexOf(bpLeftStore.searchValue) !== -1)
+    const logicalNodeList = useBlueprintFunctionNodes().filter(item => item.name.includes(bpLeftStore.searchValue));
 
     return (
         <>
             {
-                logicalNodeList.map((item, index) => {
+                logicalNodeList.map(item => {
+                    const Icon = item.libraryIcon ?? item.icon;
                     return (
                         <div className={`bp-node-list-item bp-drag-node`}
                              data-type={item.type}
-                             key={index}
+                             key={item.type}
                              onMouseDown={(e) => {
                                  if (e.button !== 0) return;
                                  e.preventDefault();
@@ -330,7 +323,7 @@ export const BPLogicalNodeList = observer((props: { startDragging: (nodeType: st
                                  startDragging(item.type, item.name, undefined, e.nativeEvent);
                              }}>
                             <div className={'bpn-li-icon'}>
-                                <item.icon/>
+                                <Icon/>
                             </div>
                             <div className={'bpn-li-label'}>{item.name}</div>
                         </div>

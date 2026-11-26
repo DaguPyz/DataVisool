@@ -5,7 +5,7 @@ import './BPNodeContainer.less';
 import type {BPNodeLayoutType, NodeInfoType} from '@datavisool/sdk/types';
 import type {EditorBlueprintNodeController} from '@datavisool/sdk/plugin/contracts/editorBlueprint';
 import {useBlueprintNodeRegistry} from './BlueprintNodeRegistryContext.tsx';
-import {blueprintNodePresentations} from './BlueprintNodeDefinitions.ts';
+import {builtInNodePresentations} from './BlueprintNodeDefinitions.ts';
 import BPNode from './BPNode.tsx';
 import {normalizeBlueprintNodeConfig} from '@/plugins/editor-blueprint/util/BlueprintNodeUIUtil.ts';
 import {useEditorBlueprintSession} from '../session/EditorBlueprintSessionContext.tsx';
@@ -21,18 +21,13 @@ export const BPNodeContainer: React.FC<BPNodeContainerProps> = React.memo(({layo
     const session = useEditorBlueprintSession();
     const manager = session;
     const pageManager = session.currentPageManager;
+    const {position, id, type} = layout;
+    const definition = type ? registry.get(type) : undefined;
+    const presentation = definition?.editor ?? (type ? builtInNodePresentations[type] : undefined);
 
     useEffect(() => {
-        const type = layout.type;
-        const id = layout.id;
-        if (!type || !id || !pageManager || !manager || !manager.isActive())
+        if (!id || !pageManager || !manager.isActive() || !definition)
             return;
-
-        const definition = registry.get(type);
-        if (!definition) {
-            console.warn(`[BPNodeContainer] missing blueprint controller for type="${type}"`);
-            return;
-        }
 
         const nodeController = definition.createController(undefined, session.scene.blueprintNodeMetadata);
         const config = normalizeBlueprintNodeConfig(
@@ -65,10 +60,7 @@ export const BPNodeContainer: React.FC<BPNodeContainerProps> = React.memo(({layo
             else
                 manager.destroyController(nodeController);
         };
-    }, [layout.id, layout.type, manager, pageManager?.pageId, registry]);
-
-    const {position, id, type} = layout;
-    const presentation = type ? blueprintNodePresentations[type] : undefined;
+    }, [definition, id, manager, pageManager?.pageId]);
 
     return (
         <div className="bp-node-container" data-nid={id}

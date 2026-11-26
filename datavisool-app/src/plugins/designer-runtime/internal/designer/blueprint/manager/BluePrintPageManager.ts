@@ -6,7 +6,7 @@
 
 import type {BPNodeLayoutType, IBluePrintManager, IBPLine} from "@datavisool/sdk/types";
 import {IdGenerate as idGenerate} from "@datavisool/sdk";
-import type {AbstractBPNodeController} from "../node/core/AbstractBPNodeController.ts";
+import type {RuntimeBlueprintNodeController} from '../IBPTyps.ts';
 import type {DesignerBlueprintPage} from '@datavisool/sdk/plugin/contracts/designerBlueprint';
 
 /**
@@ -39,7 +39,7 @@ class BluePrintPageManger {
     /**
      * 只在非编辑模式下赋值，实际蓝图事件执行的过程中使用该属性执行各个节点的逻辑
      */
-    bpNodeControllers: Record<string, AbstractBPNodeController> = {};
+    bpNodeControllers: Record<string, RuntimeBlueprintNodeController> = {};
 
     setPageName = (name: string) => {
         this.pageName = name;

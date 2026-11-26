@@ -4,13 +4,13 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
-import {AbstractBPNodeController} from "@/plugins/designer-runtime/internal/designer/blueprint/node/core/AbstractBPNodeController";
+import {AbstractBPNodeController} from "@/framework/blueprint/AbstractBPNodeController.ts";
 import {AnchorPointType, NodeInfoType} from "@datavisool/sdk/types";
 import {IBPTaskInfo} from "@/plugins/designer-runtime/internal/designer/blueprint/IBPTyps.ts";
 import type {ActionInfo} from "@/framework/core/AbstractDesignerDefinition.ts";
 
 
-export default class BPLayerNodeController extends AbstractBPNodeController<NodeInfoType> {
+export default class BPLayerNodeController extends AbstractBPNodeController<NodeInfoType, IBPTaskInfo> {
 
 
     execute(taskInfo: IBPTaskInfo, params: any): void {

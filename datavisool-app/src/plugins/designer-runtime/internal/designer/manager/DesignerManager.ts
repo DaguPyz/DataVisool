@@ -7,7 +7,7 @@
 import AbstractManager from "./core/AbstractManager.ts";
 import CanvasManager from "../header/items/canvas/CanvasManager.ts";
 import ThemeManager from "../header/items/theme/ThemeManager.ts";
-import BluePrintManager, {type RuntimeBlueprintControllerRegistry} from "../blueprint/manager/BluePrintManager.ts";
+import BluePrintManager from "../blueprint/manager/BluePrintManager.ts";
 import LayerManager from "./LayerManager.ts";
 import BPExecutor from "../blueprint/core/BPExecutor.ts";
 import GlobalVariableManager from "./GlobalVariableManager.ts";
@@ -16,7 +16,6 @@ import {DesignerMode, DesignerScene, IDesignerManager} from "@datavisool/sdk/typ
 import {ISelectOption} from "@datavisool/ui";
 import {cloneDeep} from "lodash";
 import EventUtil from "@/plugins/designer-runtime/internal/designer/blueprint/util/EventUtil.ts";
-import {disposeBlueprintRuntimeResources} from '@/plugins/designer-runtime/internal/designer/blueprint/core/BlueprintRuntimeResources.ts';
 import {makeObservable, observable} from 'mobx';
 import type DesignerRuntimeContext from '@/plugins/designer-runtime/internal/DesignerRuntimeContext.ts';
 
@@ -48,6 +47,7 @@ export default class DesignerManager extends AbstractManager<IDesignerManager> {
     public name: string | null = null;
     //场景
     public scene: DesignerScene | null = null;
+    public mode = DesignerMode.EDIT;
     //画布管理器
     public canvasManager = new CanvasManager();
     //图层管理器
@@ -84,11 +84,10 @@ export default class DesignerManager extends AbstractManager<IDesignerManager> {
         const errors: unknown[] = [];
         [
             () => EventUtil.cancelGlobalEvent(this),
-            () => disposeBlueprintRuntimeResources(this),
+            () => this.bluePrintManager.destroy(),
             () => this.canvasManager.destroy(),
             () => this.layerManager.destroy(),
             () => this.themeManager.destroy(),
-            () => this.bluePrintManager.destroy(),
             () => this.globalFilterManger.destroy(),
             () => this.globalVariableManager.destroy(),
         ].forEach(cleanup => {
@@ -110,9 +109,11 @@ export default class DesignerManager extends AbstractManager<IDesignerManager> {
         return cloneDeep(data);
     }
 
-    public init(data: IDesignerManager, mode: DesignerMode, blueprintControllers?: RuntimeBlueprintControllerRegistry): void {
+    public init(data: IDesignerManager, mode: DesignerMode): void {
+        EventUtil.cancelGlobalEvent(this);
         this.runtimeActive = true;
         this.runtimeGeneration++;
+        this.mode = mode;
         const clonedData = cloneDeep(data ?? {}) as IDesignerManager;
         clonedData.id && (this.id = clonedData.id);
         clonedData.name && (this.name = clonedData.name);
@@ -124,6 +125,6 @@ export default class DesignerManager extends AbstractManager<IDesignerManager> {
         const blueprints = Array.isArray(clonedData?.bluePrintManager)
             ? clonedData.bluePrintManager
             : (clonedData.bluePrintManager ? [clonedData.bluePrintManager] : []);
-        this.bluePrintManager.init(blueprints, mode, blueprintControllers ?? this.runtimeContext?.registry.blueprintControllers);
+        this.bluePrintManager.init(blueprints, mode, this.runtimeContext?.blueprintNodes.createRuntimeController);
     }
 }

@@ -174,8 +174,10 @@ test('旧版序列化蓝图仅在预览和发布执行，运行视图不加载�
         if ((pathname.includes('/src/plugins/editor-blueprint/') && !pathname.endsWith('/editorBlueprintPlugin.tsx'))
             || (pathname.includes('/src/plugins/editor-blueprint-layout/') && !pathname.endsWith('/editorBlueprintLayoutPlugin.ts')))
             editorBlueprintUiRequests.push(pathname);
-        if (/\/popup-box\/(showModal|ModalRenderUtil)\.(ts|tsx)$/.test(pathname))
+        if (/\/blueprint-node-popup-box\/(showModal|ModalRenderUtil)\.(ts|tsx)$/.test(pathname))
             popupUiRequests.push(pathname);
+        if (/\/blueprint-node-[^/]+\/[^/]+NodeConfig\.tsx$/.test(pathname))
+            editorBlueprintUiRequests.push(pathname);
         if (/pixi/i.test(pathname)) pixiRequests.push(pathname);
     });
     await page.route('**/api/project/getProjectData/blueprint-graph', route => route.fulfill({json: {
@@ -225,6 +227,15 @@ test('旧版序列化蓝图仅在预览和发布执行，运行视图不加载�
     await expect(target).toHaveCSS('visibility', 'hidden', {timeout: projectViewTimeout});
     await expect.poll(async () => (await timerRuns()) ?? 0).toBeGreaterThan(beforeRelease ?? 0);
     await expect.poll(() => page.evaluate(() => window.DATAVISOOL_ENV.mode)).toBe('2');
+    const stoppedAt = await page.evaluate(async () => {
+        const entry = '/src/bootstrap/startApplication.ts';
+        const {startApplication} = await import(/* @vite-ignore */ entry);
+        await (await startApplication()).stopPlugin('blueprint-node-timer');
+        return (window as any).__bpGraphTimerRuns as number;
+    });
+    await page.waitForTimeout(350);
+    expect(await timerRuns()).toBe(stoppedAt);
+    await expect(target).toHaveCSS('visibility', 'hidden');
     await expectTimerStoppedAfterLeaving();
 
     expect(editorBlueprintUiRequests).toEqual([]);
@@ -244,7 +255,7 @@ test('运行弹框由原管理器销毁，延迟导入完成时不会为旧任�
     let reportPopupImportStarted!: () => void;
     const popupImportGate = new Promise<void>(resolve => { releasePopupImport = resolve; });
     const popupImportStarted = new Promise<void>(resolve => { reportPopupImportStarted = resolve; });
-    await page.route('**/src/plugins/designer-runtime/internal/designer/blueprint/node/core/impl/popup-box/showModal.ts*', async route => {
+    await page.route('**/src/plugins/blueprint-node-popup-box/showModal.ts*', async route => {
         reportPopupImportStarted();
         await popupImportGate;
         await route.continue();

@@ -4,6 +4,7 @@ import {act, cleanup, fireEvent, render, screen} from '@testing-library/react';
 import {observable, runInAction} from 'mobx';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import {BPRightStore} from '@/plugins/editor-blueprint/state/BPRightStore.ts';
+import {BlueprintNodeRegistryProvider} from '@/plugins/editor-blueprint/node/BlueprintNodeRegistryContext.tsx';
 import {EditorBlueprintSessionProvider} from '@/plugins/editor-blueprint/session/EditorBlueprintSessionContext.tsx';
 
 vi.mock('@datavisool/ui', () => ({
@@ -16,11 +17,13 @@ vi.mock('@icon-park/react', async importOriginal => ({
     Setting: () => <span aria-hidden="true"/>,
     Return: () => <span aria-hidden="true"/>,
 }));
-vi.mock('@/plugins/editor-blueprint/right/BPNodeCommonConfig.tsx', () => ({default: () => <div/>}));
+vi.mock('@/framework/blueprint/BlueprintNodeEnabledConfig.tsx', () => ({default: () => <div/>}));
 
 import BPWorkspaceLayout from '@/plugins/editor-blueprint-layout/BPWorkspaceLayout.tsx';
 import BPRight from '@/plugins/editor-blueprint/right/BPRight';
 import BPHeader from '@/plugins/editor-blueprint/header/BPHeader';
+
+const registry = {get: () => undefined, list: () => []};
 
 describe('blueprint floating workspace UI', () => {
     let session: any;
@@ -63,7 +66,9 @@ describe('blueprint floating workspace UI', () => {
     });
 
     const withSession = (children: React.ReactNode, value = session) => (
-        <EditorBlueprintSessionProvider value={value}>{children}</EditorBlueprintSessionProvider>
+        <BlueprintNodeRegistryProvider registry={registry}>
+            <EditorBlueprintSessionProvider value={value}>{children}</EditorBlueprintSessionProvider>
+        </BlueprintNodeRegistryProvider>
     );
 
     const Canvas = () => {

@@ -4,7 +4,7 @@ import type {Plugin} from '@datavisool/sdk/plugin';
 import {designerLayerModelChangedKey, designerWorkspaceChangedKey, type DesignerInspectorDomainHost, type DesignerLayerModelChangedEvent, type DesignerRuntimeMode, type DesignerSessionFactory, type DesignerWorkspaceIdentity} from '@datavisool/sdk/plugin/contracts/designerRuntime';
 import {designerBlueprintChangedKey, type DesignerBlueprintChangeEvent} from '@datavisool/sdk/plugin/contracts/designerBlueprint';
 import type {DesignerCatalog} from '@datavisool/sdk/plugin/contracts/designerCatalog';
-import type {DesignerBlueprintNodeRegistry} from '@datavisool/sdk/plugin/contracts/editorBlueprint';
+import type {} from '@datavisool/sdk/plugin/contracts/editorBlueprint';
 import type {HostConfigPanels} from '@datavisool/sdk/host';
 import {registerHostConfigPanels as registerSdkHostConfigPanels} from '@datavisool/sdk/host';
 import {DesignerMode} from '@datavisool/sdk/types';
@@ -63,7 +63,7 @@ export function createDesignerRuntimePlugin(): Plugin {
         id: 'designer-runtime',
         version: '0.1.0',
         requires: ['globalMessage'],
-        provides: ['designerRuntime', 'designerCatalog'],
+        provides: ['designerRuntime', 'designerCatalog', 'blueprintNodes'],
         async activate(context) {
             const {default: DesignerRuntimeContext} = await import('./internal/DesignerRuntimeContext.ts');
             const runtimeContext = new DesignerRuntimeContext(context.globalMessage);
@@ -71,7 +71,6 @@ export function createDesignerRuntimePlugin(): Plugin {
             const sessions = new Set<RuntimeManagedProjectSession>();
             const aiRendererDisposers = new Set<() => void>();
             let catalog: Promise<DesignerCatalog> | undefined;
-            let blueprintNodes: Promise<DesignerBlueprintNodeRegistry> | undefined;
             const hostPanelDisposers = new Set<() => void>();
             let generation = 0;
             let active = true;
@@ -117,6 +116,13 @@ export function createDesignerRuntimePlugin(): Plugin {
                 if (!active) return;
                 void context.emit(designerLayerModelChangedKey, event).catch(error => console.error('通知图层模型变化失败', error));
             };
+            context.provide('blueprintNodes', {
+                register(node) {
+                    ensureActive();
+                    if (paused) throw createAbortError();
+                    return runtimeContext.blueprintNodes.register(node);
+                },
+            });
             context.provide('designerRuntime', {
                 readEditingScene() {
                     if (!active) return;
@@ -213,22 +219,13 @@ export function createDesignerRuntimePlugin(): Plugin {
                     factories.set(mode, preparation);
                     return preparation;
                 },
-                prepareBlueprintNodes() {
-                    if (!active || paused)
-                        return Promise.reject(createAbortError());
+                async prepareBlueprintNodes() {
+                    ensureActive();
+                    if (paused) throw createAbortError();
                     const requestGeneration = generation;
-                    blueprintNodes ??= import('@/plugins/designer-runtime/internal/designer/blueprint/node/BlueprintNodeRegistry.ts')
-                        .then(({createDesignerBlueprintNodeRegistry}) => {
-                            if (!active || paused || generation !== requestGeneration)
-                                throw createAbortError();
-                            return createDesignerBlueprintNodeRegistry(() => active);
-                        })
-                        .catch(error => {
-                            if (generation === requestGeneration)
-                                blueprintNodes = undefined;
-                            throw error;
-                        });
-                    return blueprintNodes;
+                    const registry = await runtimeContext.blueprintNodes.prepare();
+                    if (!active || paused || generation !== requestGeneration) throw createAbortError();
+                    return registry;
                 },
                 async prepareAiDraftRenderer(scope, sceneVersion, signal, onDraftChanged) {
                     ensureActive();
@@ -345,7 +342,6 @@ export function createDesignerRuntimePlugin(): Plugin {
                 generation += 1;
                 factories.clear();
                 catalog = undefined;
-                blueprintNodes = undefined;
                 disposeOwnedResources();
             });
         },

@@ -43,6 +43,7 @@ describe('blueprint node rendering lifecycle', () => {
         };
         const controllerDefinition = {
             type: 'BPGlobalNode',
+            editor: {name: 'Test node', order: 1, color: '#123456', icon: () => null, BasicConfigView: () => null},
             createController: () => {
                 const controller = new TestController();
                 instances.push(controller);

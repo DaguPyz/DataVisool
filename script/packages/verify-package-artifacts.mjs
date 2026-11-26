@@ -86,7 +86,7 @@ import type {EditorProjectService} from '@datavisool/sdk/plugin/contracts/editor
 import type {EditorShellService} from '@datavisool/sdk/plugin/contracts/editorShell';
 import type {EditorCommandService} from '@datavisool/sdk/plugin/contracts/editorCommands';
 import type {EditorInspectorDomain} from '@datavisool/sdk/plugin/contracts/editorInspector';
-import type {DesignerBlueprintNodeRegistry} from '@datavisool/sdk/plugin/contracts/editorBlueprint';
+import type {BlueprintNodeContribution, DesignerBlueprintNodeRegistry} from '@datavisool/sdk/plugin/contracts/editorBlueprint';
 import type {EditorBlueprintLayoutService} from '@datavisool/sdk/plugin/contracts/editorBlueprintLayout';
 import {SHORTCUT_ACTION_IDS, type ShortcutActionId, type EditorShortcutInputQuery} from '@datavisool/sdk/plugin/contracts/editorShortcuts';
 import {editorTemplateCreatedKey} from '@datavisool/sdk/plugin/contracts/editorTemplates';
@@ -119,6 +119,7 @@ export const canvasToolShortcut: ShortcutActionId = SHORTCUT_ACTION_IDS.CANVAS_T
 export const attachShortcutInput = (canvas: EditorCanvasService, query: EditorShortcutInputQuery): (() => void) => canvas.registerShortcutInput(query);
 export const prepareInspectorDomain = (canvas: EditorCanvasService): Promise<EditorInspectorDomain> => canvas.prepareInspectorDomain();
 export const prepareBlueprintNodes = (runtime: DesignerRuntimeService): Promise<DesignerBlueprintNodeRegistry> => runtime.prepareBlueprintNodes();
+export const registerBlueprintNode = (context: PluginContext, node: BlueprintNodeContribution) => context.blueprintNodes.register(node);
 export const getEditorBlueprintLayout = (context: PluginContext): EditorBlueprintLayoutService => context.editorBlueprintLayout;
 export {editorSelectionChangedKey, editorTemplateCreatedKey, localeChangedKey};
 `);

@@ -398,13 +398,11 @@ export default class DesignerLoader {
     }
 
     /**
-     * 扫描蓝图节点控制器模板
+     * 准备已登记的蓝图节点控制器。
      */
     public async scanBPController(loadToken = this.loadToken): Promise<void> {
-        const {blueprintControllerConstructors} = await import('@/plugins/designer-runtime/internal/designer/blueprint/node/BlueprintNodeRegistry.ts');
-        if (!this.isLoadSessionActive(loadToken))
-            return;
-        Object.assign(this.runtimeContext.registry.blueprintControllers, blueprintControllerConstructors);
+        if (this.mode !== DesignerMode.EDIT && this.isLoadSessionActive(loadToken))
+            await this.runtimeContext.blueprintNodes.prepare();
     }
 
     /**
@@ -436,7 +434,7 @@ export default class DesignerLoader {
     public async initDesignerManager(designerManager?: IDesignerManager) {
         if (!designerManager)
             throw new Error('未加载到项目数据...', designerManager);
-        this.designerManager.init(designerManager, this.mode, this.runtimeContext.registry.blueprintControllers);
+        this.designerManager.init(designerManager, this.mode);
     }
 
     /**
@@ -484,7 +482,7 @@ export default class DesignerLoader {
     /**
      * 精简加载，适用于大屏应用场景下的加载过程，只加载必要字段，
      * 1. 不需要重复扫描标准组件
-     * 2. 不需要重复扫描蓝图
+     * 2. 复用已经准备好的蓝图节点控制器
      * 2. 不做环境变量的初始化操作
      * @param id 项目id
      */
@@ -505,6 +503,9 @@ export default class DesignerLoader {
             return;
         //扫描标准组件
         this.scanComponents();
+        if (!this.isLoadSessionActive(loadToken))
+            return;
+        await this.scanBPController(loadToken);
         if (!this.isLoadSessionActive(loadToken))
             return;
         //加载数据

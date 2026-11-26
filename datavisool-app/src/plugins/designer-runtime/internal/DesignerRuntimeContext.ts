@@ -3,6 +3,7 @@
 import type {GlobalMessageService} from '@datavisool/sdk/plugin/contracts/globalMessage';
 import ManagerStore from './designer/manager/ManagerStore.ts';
 import DesignerDefinitionRegistry from './designer/loader/DesignerDefinitionRegistry.ts';
+import {BlueprintNodeRegistry} from './designer/blueprint/node/BlueprintNodeRegistry.ts';
 import {registerLegacyRemoteBaseUrl} from './legacy-global/RemoteComponentRegistrationBridge.ts';
 
 export interface RuntimeManagedManager {
@@ -16,6 +17,7 @@ export default class DesignerRuntimeContext {
     readonly globalMessage?: GlobalMessageService;
     readonly managerStore = new ManagerStore();
     readonly registry = new DesignerDefinitionRegistry();
+    readonly blueprintNodes = new BlueprintNodeRegistry();
     private readonly managers = new Set<RuntimeManagedManager>();
     private readonly remoteBaseUrls = new Map<object, Map<string, () => void>>();
     effectsPaused = false;
@@ -99,6 +101,7 @@ export default class DesignerRuntimeContext {
         this.managers.clear();
         this.managerStore.clear();
         try { this.clearRemoteBaseUrls(); } catch (error) { errors.push(error); }
+        try { this.blueprintNodes.dispose(); } catch (error) { errors.push(error); }
         this.registry.clear();
         if (errors.length) throw new AggregateError(errors, 'Failed to dispose designer runtime activation.');
     }

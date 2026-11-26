@@ -16,7 +16,8 @@ vi.mock('@datavisool/ui', () => ({
         onClick={() => onChange(!value)}>Toggle</button>,
 }));
 
-import {ModalWrapper} from '@/plugins/designer-runtime/internal/designer/blueprint/node/core/impl/popup-box/ModalRenderUtil';
+import {ModalWrapper} from '@/plugins/blueprint-node-popup-box/ModalRenderUtil';
+import {createBlueprintNodeScene} from '@/plugins/designer-runtime/internal/designer/blueprint/createBlueprintNodeScene.ts';
 
 const runtimeContexts: DesignerRuntimeContext[] = [];
 
@@ -24,6 +25,7 @@ function withRuntimeContext(manager: any, definitions: Record<string, unknown> =
     const runtimeContext = new DesignerRuntimeContext();
     Object.assign(runtimeContext.registry.definitions, definitions);
     manager.runtimeContext = runtimeContext;
+    manager.mode ??= DesignerMode.PREVIEW;
     manager.getRuntimeGeneration ??= () => 0;
     manager.isRuntimeEffectActive ??= () => true;
     runtimeContexts.push(runtimeContext);
@@ -85,7 +87,7 @@ it('loads popup group children and source configs from the owning project manage
 
     render(<ModalWrapper
         options={{nodeId: 'group'}}
-        designerManager={ownerManager}
+        scene={createBlueprintNodeScene(ownerManager, () => true)}
         size={{width: 100, height: 100, x: 5, y: 6}}
         onDestroy={vi.fn()}
     />);
@@ -121,9 +123,10 @@ it('loads popup component data in edit mode without registering runtime events',
         },
         bpExecutor: {triggerComponentEvent},
     });
+    manager.mode = DesignerMode.EDIT;
     (window as any).DATAVISOOL_ENV = {currentManager: manager, mode: DesignerMode.EDIT};
 
-    render(<ModalWrapper options={{nodeId: 'widget'}} designerManager={manager}
+    render(<ModalWrapper options={{nodeId: 'widget'}} scene={createBlueprintNodeScene(manager, () => true)}
         size={{width: 20, height: 20, x: 0, y: 0}} onDestroy={vi.fn()}/>);
 
     const controller = state.instances.at(-1) as EditModeController;
@@ -180,7 +183,7 @@ it('routes a real popup button click to the owning project blueprint executor an
 
     const view = render(<ModalWrapper
         options={{nodeId: 'group'}}
-        designerManager={ownerManager}
+        scene={createBlueprintNodeScene(ownerManager, () => true)}
         size={{width: 100, height: 100, x: 5, y: 6}}
         onDestroy={vi.fn()}
     />);
@@ -235,7 +238,7 @@ it('routes one popup changeData event through the owning blueprint executor with
     }, {});
     (window as any).DATAVISOOL_ENV = {currentManager: ambientManager, mode: 'preview'};
 
-    render(<ModalWrapper options={{nodeId: 'group'}} designerManager={ownerManager}
+    render(<ModalWrapper options={{nodeId: 'group'}} scene={createBlueprintNodeScene(ownerManager, () => true)}
         size={{width: 100, height: 100, x: 5, y: 6}} onDestroy={vi.fn()}/>);
 
     const toggle = await screen.findByRole('switch');
@@ -274,7 +277,7 @@ it('skips controller creation when the popup unmounts before its creation task s
     });
     (window as any).DATAVISOOL_ENV = {currentManager: manager, mode: 'preview'};
 
-    const view = render(<ModalWrapper options={{nodeId: 'widget'}} designerManager={manager}
+    const view = render(<ModalWrapper options={{nodeId: 'widget'}} scene={createBlueprintNodeScene(manager, () => true)}
         size={{width: 20, height: 20, x: 0, y: 0}} onDestroy={vi.fn()}/>);
     const controller = state.instances.at(-1) as DeferredController;
     view.unmount();
@@ -306,7 +309,7 @@ it('destroys a controller after pending creation resolves following popup unmoun
     });
     (window as any).DATAVISOOL_ENV = {currentManager: manager, mode: 'preview'};
 
-    const view = render(<ModalWrapper options={{nodeId: 'widget'}} designerManager={manager}
+    const view = render(<ModalWrapper options={{nodeId: 'widget'}} scene={createBlueprintNodeScene(manager, () => true)}
         size={{width: 20, height: 20, x: 0, y: 0}} onDestroy={vi.fn()}/>);
     const controller = state.instances.at(-1) as DeferredController;
     await waitFor(() => expect(controller.create).toHaveBeenCalledOnce());
@@ -339,7 +342,7 @@ it('contains controller destroy errors during popup cleanup', async () => {
     (window as any).DATAVISOOL_ENV = {currentManager: manager, mode: 'preview'};
     const logError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
 
-    const view = render(<ModalWrapper options={{nodeId: 'widget'}} designerManager={manager}
+    const view = render(<ModalWrapper options={{nodeId: 'widget'}} scene={createBlueprintNodeScene(manager, () => true)}
         size={{width: 20, height: 20, x: 0, y: 0}} onDestroy={vi.fn()}/>);
     const controller = state.instances.at(-1) as ThrowingDestroyController;
     await waitFor(() => expect(controller.loadComponentData).toHaveBeenCalledOnce());

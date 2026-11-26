@@ -1,6 +1,6 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 import React from 'react';
-import {act, fireEvent, render, screen, waitFor} from '@testing-library/react';
+import {act, fireEvent, render as renderView, screen, waitFor} from '@testing-library/react';
 import {afterAll, afterEach, beforeAll, describe, expect, it, vi} from 'vitest';
 
 vi.mock('@/util/AuthFetchUtil.ts', () => ({default: {get: vi.fn(async () => [{id: 'item-1', name: '测试数据源'}])}}));
@@ -11,12 +11,14 @@ import CommonApiConfig from '@/comps/common-component/data-source-config/CommonA
 import {GlobalVariableConfig} from '@/comps/common-component/data-source-config/GlobalVariableConfig';
 import {StaticDataConfig} from '@/comps/common-component/data-source-config/StaticDataConfig';
 import DataSourceConfig from '@/comps/common-component/data-source-config/DataSourceConfig';
-import {VisibleNodeConfig} from '@/plugins/editor-blueprint/node/configs/VisibleNodeConfig';
-import {EditorBlueprintSessionProvider} from '@/plugins/editor-blueprint/session/EditorBlueprintSessionContext.tsx';
+import {VisibleNodeConfig} from '@/plugins/blueprint-node-visible/VisibleNodeConfig';
 import EChartsCustomDataUpdateConfig from '@/comps/echarts/EChartsCustomDataUpdateConfig';
 import {AxisConfig} from '@/comps/antd-common/config/axis/AxisConfig';
 import {AntdLegend} from '@/comps/antd-common/config/legend/AntdLegend';
 import AuthFetchUtil from '@/util/AuthFetchUtil';
+import {GlobalMessageFixture} from './support/globalMessageFixture.tsx';
+
+const render = (element: React.ReactElement) => renderView(element, {wrapper: GlobalMessageFixture});
 
 describe('shared GUI data source and blueprint panels', () => {
     const previousEnvironment = window.DATAVISOOL_ENV;
@@ -99,10 +101,8 @@ describe('shared GUI data source and blueprint panels', () => {
 
     it('updates the visibility node target', async () => {
         const controller = {getConfig: () => ({}), update: vi.fn()};
-        const session = {readLayerConfigs: () => ({'item-1': {id: 'item-1', name: '测试图层'}})};
-        render(<EditorBlueprintSessionProvider value={session as never}>
-            <VisibleNodeConfig controller={controller as never}/>
-        </EditorBlueprintSessionProvider>);
+        const readLayers = () => ({'item-1': {id: 'item-1', name: '测试图层'}});
+        render(<VisibleNodeConfig controller={controller as never} readLayers={readLayers}/>);
         fireEvent.click(screen.getByRole('combobox'));
         fireEvent.click(await screen.findByText('测试图层'));
         expect(controller.update).toHaveBeenCalledWith({nodeConfig: {nodeIds: ['item-1']}});

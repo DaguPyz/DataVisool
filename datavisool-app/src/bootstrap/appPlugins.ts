@@ -60,6 +60,14 @@ import {createEditorVariablesPlugin} from '@/plugins/editor-variables/editorVari
 import {createEditorSubprojectsPlugin} from '@/plugins/editor-subprojects/editorSubprojectsPlugin.tsx';
 import {createEditorBlueprintLayoutPlugin} from '@/plugins/editor-blueprint-layout/editorBlueprintLayoutPlugin.ts';
 import {createEditorBlueprintPlugin} from '@/plugins/editor-blueprint/editorBlueprintPlugin.tsx';
+import {createBlueprintGlobalNodePlugin} from '@/plugins/blueprint-node-global/blueprintGlobalNodePlugin.ts';
+import {createBlueprintConditionNodePlugin} from '@/plugins/blueprint-node-condition/blueprintConditionNodePlugin.ts';
+import {createBlueprintLogicalProcessNodePlugin} from '@/plugins/blueprint-node-logical-process/blueprintLogicalProcessNodePlugin.ts';
+import {createBlueprintVisibleNodePlugin} from '@/plugins/blueprint-node-visible/blueprintVisibleNodePlugin.ts';
+import {createBlueprintWebSocketNodePlugin} from '@/plugins/blueprint-node-websocket/blueprintWebSocketNodePlugin.ts';
+import {createBlueprintMqttNodePlugin} from '@/plugins/blueprint-node-mqtt/blueprintMqttNodePlugin.ts';
+import {createBlueprintTimerNodePlugin} from '@/plugins/blueprint-node-timer/blueprintTimerNodePlugin.ts';
+import {createBlueprintPopupBoxNodePlugin} from '@/plugins/blueprint-node-popup-box/blueprintPopupBoxNodePlugin.ts';
 import {createEditorInspectorPlugin} from '@/plugins/editor-inspector/editorInspectorPlugin.tsx';
 import {createEditorShortcutsPlugin} from '@/plugins/editor-shortcuts/editorShortcutsPlugin.tsx';
 import {createEditorAiPlugin} from '@/plugins/editor-ai/editorAiPlugin.tsx';
@@ -147,6 +155,14 @@ export function createAppPlugins(layouts: LayoutPreferences = {}): readonly Plug
         createEditorSubprojectsPlugin(),
         createEditorBlueprintLayoutPlugin(),
         createEditorBlueprintPlugin(),
+        createBlueprintGlobalNodePlugin(),
+        createBlueprintConditionNodePlugin(),
+        createBlueprintLogicalProcessNodePlugin(),
+        createBlueprintVisibleNodePlugin(),
+        createBlueprintWebSocketNodePlugin(),
+        createBlueprintMqttNodePlugin(),
+        createBlueprintTimerNodePlugin(),
+        createBlueprintPopupBoxNodePlugin(),
         createEditorInspectorPlugin(),
         createEditorShortcutsPlugin(),
         createEditorAiPlugin(),

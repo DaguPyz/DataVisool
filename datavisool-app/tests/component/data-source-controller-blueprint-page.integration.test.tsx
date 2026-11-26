@@ -76,7 +76,7 @@ it('loads page-local data into a real component, runs its dataChange blueprint, 
         },
         globalVariableManager: {globalVariables: {}},
         bluePrintManager: [page],
-    }, DesignerMode.PREVIEW, pageRuntime.registry.blueprintControllers);
+    }, DesignerMode.PREVIEW);
     Object.assign(pageManager.globalVariableManager.globalVariableInstance, {'shared-source': pageVariable, result: resultVariable});
     Object.assign(pageManager.bluePrintManager.bpPageMangers[0]!.bpNodeControllers, {result: globalVariableNode, observer});
     const outerManager = new DesignerManager(DesignerScene.DEFAULT, outerRuntime);

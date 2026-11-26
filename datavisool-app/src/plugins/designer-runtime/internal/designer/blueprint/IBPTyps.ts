@@ -7,6 +7,7 @@
 import BPTask from "@/plugins/designer-runtime/internal/designer/blueprint/core/BPTask.ts";
 import {AnchorPointType} from "@datavisool/sdk/types";
 import DesignerManager from "@/plugins/designer-runtime/internal/designer/manager/DesignerManager.ts";
+import type {BlueprintNodeStartContext} from '@datavisool/sdk/plugin/contracts/editorBlueprint';
 
 export interface IBPTaskInfo {
     //蓝图锚点id
@@ -19,4 +20,12 @@ export interface IBPTaskInfo {
     task: BPTask;
     //当前执行环境的manager
     designerManager: DesignerManager;
+}
+
+export interface RuntimeBlueprintNodeController {
+    execute(taskInfo: IBPTaskInfo, value: unknown): void;
+    isEnabled(): boolean;
+    start?(context: BlueprintNodeStartContext): void;
+    stop?(): void;
+    destroy(): void;
 }

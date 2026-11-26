@@ -55,7 +55,7 @@ test('运行时和蓝图节点 capability 在应用停用后拒绝迟到调用',
         controller.destroy();
         const controllerDestroyed = controller.getConfig() === null;
 
-        const persistedTypes = registry.list().map(item => item.type);
+        const persistedTypes = registry.list().map(item => item.type).sort();
         const factory = await runtime.prepare(editMode);
         await application.stop();
 
@@ -91,7 +91,7 @@ test('运行时和蓝图节点 capability 在应用停用后拒绝迟到调用',
         'BPTimerNode',
         'BPVisibleNode',
         'BPWebSocketNode',
-    ]);
+    ].sort());
     expect(result.controllerState).toEqual({
         layoutType: 'BPGlobalNode',
         infoType: 'BPGlobal',

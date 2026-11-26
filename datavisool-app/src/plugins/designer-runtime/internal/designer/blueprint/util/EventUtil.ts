@@ -8,12 +8,12 @@ import type DesignerManager from "@/plugins/designer-runtime/internal/designer/m
 import {isBlueprintNodeEnabled} from "@/plugins/designer-runtime/internal/designer/blueprint/util/BPNodeEnableUtil.ts";
 import {beginComponentLoadEvents, dispatchGlobalComponentLoads, isComponentReady} from "./ComponentLoadTracker";
 
-type RuntimeTimers = {
+type StartupEffects = {
     waitTimer: ReturnType<typeof setInterval> | null;
-    nodeTimers: Set<ReturnType<typeof setInterval>>;
+    stopNodes: Set<() => void>;
 };
 
-const runtimeTimers = new WeakMap<DesignerManager, RuntimeTimers>();
+const startupEffects = new WeakMap<DesignerManager, StartupEffects>();
 
 /**
  * 事件工具类
@@ -22,13 +22,16 @@ export default class EventUtil {
 
     /** Stop delayed global startup and blueprint timer events owned by a manager. */
     public static cancelGlobalEvent = (manager: DesignerManager): void => {
-        const timers = runtimeTimers.get(manager);
-        if (!timers)
+        const effects = startupEffects.get(manager);
+        if (!effects)
             return;
-        if (timers.waitTimer !== null)
-            clearInterval(timers.waitTimer);
-        timers.nodeTimers.forEach(timer => clearInterval(timer));
-        runtimeTimers.delete(manager);
+        startupEffects.delete(manager);
+        if (effects.waitTimer !== null) clearInterval(effects.waitTimer);
+        const errors: unknown[] = [];
+        for (const stop of effects.stopNodes) {
+            try { stop(); } catch (error) { errors.push(error); }
+        }
+        if (errors.length) throw new AggregateError(errors, 'Failed to stop blueprint startup effects.');
     }
 
     /**
@@ -40,10 +43,11 @@ export default class EventUtil {
         // A manager may be initialized again after a project reload. Only its
         // latest runtime session may emit startup or timer events.
         EventUtil.cancelGlobalEvent(manager);
-        const timers: RuntimeTimers = {waitTimer: null, nodeTimers: new Set()};
-        runtimeTimers.set(manager, timers);
-        const isRegistered = () => runtimeTimers.get(manager) === timers && manager.isRuntimeActive();
-        const isRuntimeActive = () => isRegistered() && manager.isRuntimeEffectActive();
+        const effects: StartupEffects = {waitTimer: null, stopNodes: new Set()};
+        startupEffects.set(manager, effects);
+        const generation = manager.getRuntimeGeneration();
+        const isRegistered = () => startupEffects.get(manager) === effects && manager.isRuntimeActive(generation);
+        const isRuntimeActive = () => isRegistered() && manager.isRuntimeEffectActive(generation);
         let count = 0;
         beginComponentLoadEvents(manager);
         const disabledNodeIds = new Set<string>();
@@ -73,33 +77,19 @@ export default class EventUtil {
                     Object.values(pageManager?.bpNodeLayoutMap ?? {}).forEach((nodeLayout) => {
                         if (!isRegistered()) return;
                         if (!manager.isRuntimeEffectActive()) return;
-                        const {type, id = ''} = nodeLayout;
+                        const {id = ''} = nodeLayout;
                         if (disabledNodeIds.has(id))
                             return;
-                        if (type === 'BPGlobalNode') { //全局节点事件
-                            manager.bpExecutor?.triggerComponentEvent(id, 'allLoaded', null);
-                        }
-                        if (type === 'BPTimerNode') { //定时器节点事件
-                            const {interval = 5, loop = true} = pageManager.bpNodeConfigMap[id] ?? {};
-                            manager.bpExecutor?.triggerComponentEvent(id, 'scheduledExecute', null);
-                            // Executing a blueprint can synchronously destroy or
-                            // restart this manager, so do not create an old timer.
-                            if (!isRuntimeActive()) return;
-                            const timer = setInterval(() => {
-                            if (!isRegistered()) {
-                                    clearInterval(timer);
-                                    timers.nodeTimers.delete(timer);
-                                    return;
-                                }
-                            if (!manager.isRuntimeEffectActive()) return;
-                                manager.bpExecutor?.triggerComponentEvent(id, 'scheduledExecute', null);
-                                if (!loop) {
-                                    clearInterval(timer);
-                                    timers.nodeTimers.delete(timer);
-                                }
-                            }, interval * 1000);
-                            timers.nodeTimers.add(timer);
-                        }
+                        const controller = pageManager.bpNodeControllers[id];
+                        if (!controller?.start || !controller.isEnabled()) return;
+                        if (controller.stop) effects.stopNodes.add(() => controller.stop?.());
+                        controller.start({
+                            isCurrent: isRegistered,
+                            isActive: isRuntimeActive,
+                            emit(output, value) {
+                                if (isRuntimeActive()) manager.bpExecutor?.triggerComponentEvent(id, output, value);
+                            },
+                        });
                     })
                 })
                 if (!isRegistered() || !manager.isRuntimeEffectActive()) return;
@@ -115,10 +105,10 @@ export default class EventUtil {
                 })
                 if (!isRegistered() || !manager.isRuntimeEffectActive()) return;
                 clearInterval(triggerTimer);
-                timers.waitTimer = null;
+                effects.waitTimer = null;
             }
             count++;
         }, 50);
-        timers.waitTimer = triggerTimer;
+        effects.waitTimer = triggerTimer;
     }
 }
