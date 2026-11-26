@@ -6,6 +6,7 @@ import type {EditorCanvasService} from '@datavisool/sdk/plugin/contracts/editorC
 import type {DesignerBlueprintNodeRegistry} from '@datavisool/sdk/plugin/contracts/editorBlueprint';
 import type {EditorBlueprintLayoutService} from '@datavisool/sdk/plugin/contracts/editorBlueprintLayout';
 import type {EditorOverlayProps, EditorShellService} from '@datavisool/sdk/plugin/contracts/editorShell';
+import type {ContextMenuService} from '@datavisool/sdk/plugin/contracts/contextMenu';
 import {BlueprintFooterControls, BlueprintHeaderControls, BlueprintLibrary} from './BlueprintWorkspaceControls.tsx';
 import {EditorBlueprintSession} from './EditorBlueprintSession.ts';
 import {EditorBlueprintSessionProvider} from './EditorBlueprintSessionContext.tsx';
@@ -17,56 +18,26 @@ interface Props extends EditorOverlayProps {
     readonly canvas: EditorCanvasService;
     readonly shell: Pick<EditorShellService, 'readView'>;
     readonly registry: DesignerBlueprintNodeRegistry;
+    readonly contextMenus: ContextMenuService;
     readonly Layout: EditorBlueprintLayoutService['View'];
     readonly onSession: (next: EditorBlueprintSession | undefined, previous?: EditorBlueprintSession) => void;
 }
 
-export function EditorBlueprintOverlay({onClose, project, canvas, registry, onSession, shell, Layout}: Props) {
+export function EditorBlueprintOverlay({onClose, project, canvas, registry, contextMenus, onSession, shell, Layout}: Props) {
     const uiTranslate = useDataVisoolUITranslate();
     const scene = project.editing?.readScene();
     const [session, setSession] = useState<EditorBlueprintSession>();
 
     useEffect(() => {
         if (!scene?.isActive()) { setSession(undefined); return; }
-        const owned = new EditorBlueprintSession({scene, project, canvas, registry});
+        const owned = new EditorBlueprintSession({scene, project, canvas, registry, contextMenus});
         setSession(owned);
         onSession(owned);
         return () => {
             onSession(undefined, owned);
             owned.dispose();
         };
-    }, [scene, project, canvas, registry, onSession]);
-
-    useEffect(() => {
-        if (!session) return;
-        const dismissContextMenu = () => {
-            if (session.contextMenu.bpMenuVisible)
-                session.contextMenu.updateBpMenuVisible(false);
-        };
-        document.addEventListener('click', dismissContextMenu);
-        return () => document.removeEventListener('click', dismissContextMenu);
-    }, [session]);
-
-    useEffect(() => {
-        if (!session) return;
-        const handleContextMenu = (event: MouseEvent) => {
-            if (!session.isActive()) return;
-            const canvasElement = document.querySelector('.blue-print-canvas');
-            if (!canvasElement?.contains(event.target as Node)) return;
-            event.preventDefault();
-            event.stopImmediatePropagation();
-            const menu = session.contextMenu;
-            if (menu.rightDragActive || menu.consumeSuppressedContextMenu()) {
-                menu.hideMenus();
-                return;
-            }
-            menu.requestBpMenu([event.clientX, event.clientY]);
-        };
-        // Capture before editor-shell's generic context-menu handler so this
-        // workspace can keep menu state and DOM ownership inside the plugin.
-        document.addEventListener('contextmenu', handleContextMenu, true);
-        return () => document.removeEventListener('contextmenu', handleContextMenu, true);
-    }, [session]);
+    }, [scene, project, canvas, registry, contextMenus, onSession]);
 
     if (!scene) return <div role="alert">{uiTranslate("蓝图编辑器需要一个有效的编辑场景。")}</div>;
     if (!session || session.scene !== scene || !session.isActive()) return null;
@@ -76,6 +47,6 @@ export function EditorBlueprintOverlay({onClose, project, canvas, registry, onSe
                 renderNodeLibrary={props => <BlueprintLibrary {...props} shell={shell}/>}
                 renderNodeConfig={props => <BPRight {...props}/>}
                 footer={<BlueprintFooterControls shell={shell}/>}
-                onModalOpen={session.contextMenu.hideMenus}/>
+                onModalOpen={session.contextMenu.close}/>
     </EditorBlueprintSessionProvider>;
 }

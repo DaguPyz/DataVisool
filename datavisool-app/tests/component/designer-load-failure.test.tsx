@@ -45,7 +45,6 @@ const projectFeature = {
     Dialogs: () => null,
 };
 
-vi.mock('@/plugins/editor-canvas/context-menu/CanvasContextMenuStore.ts', () => ({default: {reset: vi.fn()}}));
 vi.mock('@/plugins/editor-canvas/state/EventOperateStore', () => ({default: {reset: vi.fn()}}));
 vi.mock('@/plugins/editor-canvas/commands/CanvasActions.ts', () => ({doPaste: vi.fn()}));
 vi.mock('@/util/AuthTools.ts', () => ({default: {getUserId: () => 'test-user'}}));

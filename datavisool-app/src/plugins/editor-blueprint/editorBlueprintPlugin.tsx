@@ -18,10 +18,10 @@ export function createEditorBlueprintPlugin(): Plugin {
     return {
         id: 'editor-blueprint',
         version: '0.1.0',
-        requires: ['designerRuntime', 'editorCanvas', 'editorShell', 'editorCommands', 'editorBlueprintLayout'],
+        requires: ['designerRuntime', 'editorCanvas', 'editorShell', 'editorCommands', 'editorBlueprintLayout', 'contextMenu'],
         provides: [],
         activate(context) {
-            const {designerRuntime, editorCanvas, editorShell} = context;
+            const {designerRuntime, editorCanvas, editorShell, contextMenu} = context;
             const {View: Layout} = context.editorBlueprintLayout;
             let active = true;
             let accepting = true;
@@ -59,7 +59,7 @@ export function createEditorBlueprintPlugin(): Plugin {
                     return {
                         default: (props: EditorOverlayProps) => active ? (
                             <BlueprintNodeRegistryProvider registry={registry}>
-                                <EditorBlueprintOverlay {...props} canvas={editorCanvas} shell={editorShell}
+                                <EditorBlueprintOverlay {...props} canvas={editorCanvas} shell={editorShell} contextMenus={contextMenu}
                                                         registry={registry} Layout={Layout} onSession={setActiveSession}/>
                             </BlueprintNodeRegistryProvider>
                         ) : null,
@@ -85,6 +85,7 @@ export function createEditorBlueprintPlugin(): Plugin {
             }));
             context.onDispose(context.editorCommands.register('blueprint.open', signal => {
                 if (!active || !accepting || signal.aborted || !editorShell.openOverlay('blueprint')) return;
+                contextMenu.closeAll();
                 editorCanvas.select([], 'system');
             }));
             context.onDispose(context.editorCommands.register('blueprint.close', signal => {

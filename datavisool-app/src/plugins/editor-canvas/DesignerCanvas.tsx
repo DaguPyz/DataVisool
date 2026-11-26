@@ -4,20 +4,21 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
-import React, {lazy, memo, Suspense} from 'react';
+import React, {lazy, memo, Suspense, useEffect} from 'react';
 import {observer} from "mobx-react";
 import LayerUtil from "@/plugins/editor-canvas/layers/LayerUtil";
 import {Loading} from "@datavisool/ui";
 import type {EditorCanvasProps} from '@datavisool/sdk/plugin/contracts/editorShell';
 import type {EditorCanvasService} from '@datavisool/sdk/plugin/contracts/editorCanvas';
 import type {EditorShortcutInputQuery} from '@datavisool/sdk/plugin/contracts/editorShortcuts';
+import {getContext} from '@/visloom/index.ts';
 import {useEditorCanvasActivation} from '@/plugins/editor-canvas/EditorCanvasActivationContext.tsx';
 import DesignerInteractionEngine from "@/plugins/editor-canvas/interaction/DesignerInteractionEngine.tsx";
 import ArtboardOverlay from './ArtboardOverlay.tsx';
+import {useCanvasContextMenu} from './context-menu/useCanvasContextMenu.tsx';
 import './DesignerCanvas.less';
 
 const DesignerRuler = lazy(() => import('./DesignerRuler.tsx'));
-const ContextMenu = lazy(() => import('./context-menu/CanvasContextMenu.tsx'));
 const DesignerDragScaleContainer = lazy(() => import('./DesignerDragScaleContainer.tsx'));
 
 
@@ -29,6 +30,16 @@ interface CanvasProps extends EditorCanvasProps {
 
 const DesignerCanvas = memo(observer(({project, overlay, getCanvasInsets, canvas, input, onLayerDoubleClick}: CanvasProps) => {
     const activation = useEditorCanvasActivation();
+    const {Region: CanvasContextMenu} = getContext().get('editor-canvas', 'contextMenu');
+    const menuProps = useCanvasContextMenu({activation});
+    const {inputState} = activation;
+    const canEdit = activation.canEdit();
+    useEffect(() => {
+        if (!canEdit) return;
+        const updatePointerTarget = (event: PointerEvent) => inputState.setPointerTarget(event.target);
+        document.addEventListener('pointerup', updatePointerTarget);
+        return () => document.removeEventListener('pointerup', updatePointerTarget);
+    }, [canEdit, inputState]);
     activation.sceneStore.revision;
     const layerConfigs = {...activation.sceneStore.readLayerConfigs()};
     const workspace = activation.readWorkspace();
@@ -53,24 +64,25 @@ const DesignerCanvas = memo(observer(({project, overlay, getCanvasInsets, canvas
 
     return (
         <Suspense fallback={<Loading/>}>
-            <div style={{outline: 'none', pointerEvents: activation.canEdit() ? undefined : 'none'}} className={'datavisool-event-container'}>
-                <DesignerRuler canvasSize={{width: projectCanvas.width, height: projectCanvas.height}}>
-                    <DesignerDragScaleContainer
-                        onDoubleClick={updateActive}
-                        input={input}
-                        getCanvasInsets={getCanvasInsets}
-                        canvasSize={{width: projectCanvas.width, height: projectCanvas.height}}
-                        filterStyle={projectCanvas.filterStyle}
-                        loopScene={Boolean(workspace?.loopPath?.length)}>
-                        <DesignerInteractionEngine input={input}>
-                            {projectCanvas.content}
-                            {overlay}
-                        </DesignerInteractionEngine>
-                    </DesignerDragScaleContainer>
-                </DesignerRuler>
-                <ArtboardOverlay canvasSize={{width: projectCanvas.width, height: projectCanvas.height}} nested={Boolean(workspace?.nested)}/>
-            </div>
-            <ContextMenu/>
+            <CanvasContextMenu {...menuProps}>
+                <div style={{outline: 'none', pointerEvents: canEdit ? undefined : 'none'}} className="datavisool-event-container" tabIndex={-1}>
+                    <DesignerRuler canvasSize={{width: projectCanvas.width, height: projectCanvas.height}}>
+                        <DesignerDragScaleContainer
+                            onDoubleClick={updateActive}
+                            input={input}
+                            getCanvasInsets={getCanvasInsets}
+                            canvasSize={{width: projectCanvas.width, height: projectCanvas.height}}
+                            filterStyle={projectCanvas.filterStyle}
+                            loopScene={Boolean(workspace?.loopPath?.length)}>
+                            <DesignerInteractionEngine input={input}>
+                                {projectCanvas.content}
+                                {overlay}
+                            </DesignerInteractionEngine>
+                        </DesignerDragScaleContainer>
+                    </DesignerRuler>
+                    <ArtboardOverlay canvasSize={{width: projectCanvas.width, height: projectCanvas.height}} nested={Boolean(workspace?.nested)}/>
+                </div>
+            </CanvasContextMenu>
         </Suspense>
     );
 }))

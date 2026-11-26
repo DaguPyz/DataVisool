@@ -11,7 +11,7 @@ describe('wheel input during canvas pointer gestures', () => {
     let controller: ViewportController;
     let canvasState: ReturnType<typeof createEditorCanvasStateFixture>;
     let viewportStore: ReturnType<typeof createEditorCanvasStateFixture>['viewportStore'];
-    let contextMenuStore: ReturnType<typeof createEditorCanvasStateFixture>['contextMenuStore'];
+    let inputState: ReturnType<typeof createEditorCanvasStateFixture>['inputState'];
     let viewport: HTMLDivElement;
     let artboard: HTMLDivElement;
     let engine: InteractionEngine | undefined;
@@ -27,16 +27,23 @@ describe('wheel input during canvas pointer gestures', () => {
         return event;
     };
 
+    const expectPressReleased = (suppressesContextMenu: boolean) => {
+        const open = vi.fn();
+        if (suppressesContextMenu) expect(inputState.menu.deferPointerOpen(open)).toBe(true);
+        expect(inputState.menu.deferPointerOpen(open)).toBe(false);
+        expect(open).not.toHaveBeenCalled();
+    };
+
     beforeEach(() => {
         canvasState = createEditorCanvasStateFixture();
         viewportStore = canvasState.viewportStore;
-        contextMenuStore = canvasState.contextMenuStore;
+        inputState = canvasState.inputState;
         vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} });
         vi.stubGlobal('requestAnimationFrame', vi.fn(() => 1));
         vi.stubGlobal('cancelAnimationFrame', vi.fn());
         viewportStore.setCamera(camera);
         viewportStore.setToolMode('select');
-        contextMenuStore.reset();
+        inputState.reset();
         const ruler = document.createElement('div');
         ruler.className = 'datavisool-ruler-content';
         viewport = document.createElement('div');
@@ -60,7 +67,7 @@ describe('wheel input during canvas pointer gestures', () => {
         );
         controller = new ViewportController({
             eventOperateStore: canvasState.eventOperateStore,
-            contextMenuStore,
+            inputState,
             viewportStore,
             input: {isActive: () => false, isActiveWithExactModifiers: () => false, subscribePressedState: () => () => {}},
             viewport, artboard, getArtboardBounds: () => ({x: 0, y: 0, width: 1920, height: 1080}),
@@ -71,7 +78,7 @@ describe('wheel input during canvas pointer gestures', () => {
         engine?.destroy();
         engine = undefined;
         controller.destroy();
-        contextMenuStore.reset();
+        inputState.reset();
         document.body.replaceChildren();
         vi.unstubAllGlobals();
     });
@@ -119,7 +126,7 @@ describe('wheel input during canvas pointer gestures', () => {
         pointer(artboard, 'pointerdown', {button: 2, buttons: 2, clientX: 100, clientY: 100});
         pointer(viewport, 'pointermove', {buttons: 2, clientX: 120, clientY: 130});
         const stoppedCamera = viewportStore.camera;
-        expect(contextMenuStore.rightDragActive).toBe(true);
+        expect(inputState.menu.deferPointerOpen(vi.fn())).toBe(true);
 
         if (eventType === 'blur') window.dispatchEvent(new Event('blur'));
         else if (eventType === 'lostpointercapture') viewport.releasePointerCapture(1);
@@ -128,8 +135,7 @@ describe('wheel input during canvas pointer gestures', () => {
         expect(viewportStore.camera).toEqual(stoppedCamera);
         expect(viewport.hasPointerCapture(1)).toBe(false);
         expect(viewport.classList.contains('datavisool-workspace-panning')).toBe(false);
-        expect(contextMenuStore.rightPointerDown).toBe(false);
-        expect(contextMenuStore.rightDragActive).toBe(false);
+        expectPressReleased(true);
         pointer(window, 'pointerup', {button: 2});
         pointer(viewport, 'pointermove', {clientX: 180, clientY: 180});
         expect(viewportStore.camera).toEqual(stoppedCamera);
@@ -152,7 +158,7 @@ describe('wheel input during canvas pointer gestures', () => {
         expect(viewportStore.camera).toEqual({...camera, translationX: 40, translationY: 50});
         expect(viewport.hasPointerCapture(1)).toBe(false);
         expect(viewport.classList.contains('datavisool-workspace-panning')).toBe(false);
-        expect(contextMenuStore.rightPointerDown).toBe(false);
+        expectPressReleased(button === 2);
         pointer(viewport, 'pointermove', {clientX: 200, clientY: 200});
         expect(viewportStore.camera).toEqual({...camera, translationX: 40, translationY: 50});
     });
@@ -167,30 +173,31 @@ describe('wheel input during canvas pointer gestures', () => {
         expect(viewportStore.camera).toEqual({...camera, translationX: 20, translationY: 30});
         expect(viewport.hasPointerCapture(1)).toBe(false);
         expect(viewport.classList.contains('datavisool-workspace-panning')).toBe(false);
-        expect(contextMenuStore.rightPointerDown).toBe(false);
+        expectPressReleased(button === 2);
         wheel();
         expect(viewportStore.translationY).toBe(-70);
     });
 
     test('preserves a pending context menu on an ordinary right click', () => {
         pointer(artboard, 'pointerdown', {button: 2, buttons: 2, clientX: 100, clientY: 100});
-        contextMenuStore.requestCanvasMenu([100, 100]);
-        expect(contextMenuStore.canvasMenuVisible).toBe(false);
+        const showMenu = vi.fn();
+        expect(inputState.menu.deferPointerOpen(showMenu)).toBe(true);
+        expect(showMenu).not.toHaveBeenCalled();
         pointer(viewport, 'pointerup', {button: 2, clientX: 100, clientY: 100});
 
-        expect(contextMenuStore.canvasMenuVisible).toBe(true);
-        expect(contextMenuStore.rightPointerDown).toBe(false);
+        expect(showMenu).toHaveBeenCalledOnce();
+        expectPressReleased(false);
         expect(viewportStore.camera).toEqual(camera);
     });
 
     test('discards a pending right-click menu when the gesture is interrupted before moving', () => {
         pointer(artboard, 'pointerdown', {button: 2, buttons: 2, clientX: 100, clientY: 100});
-        contextMenuStore.requestCanvasMenu([100, 100]);
+        const showMenu = vi.fn();
+        expect(inputState.menu.deferPointerOpen(showMenu)).toBe(true);
         window.dispatchEvent(new Event('blur'));
 
-        expect(contextMenuStore.pendingMenu).toBeNull();
-        expect(contextMenuStore.canvasMenuVisible).toBe(false);
-        expect(contextMenuStore.rightPointerDown).toBe(false);
+        expect(showMenu).not.toHaveBeenCalled();
+        expectPressReleased(true);
         expect(viewportStore.camera).toEqual(camera);
     });
 
@@ -200,7 +207,7 @@ describe('wheel input during canvas pointer gestures', () => {
         pointer(viewport, 'pointermove', {buttons: 2, clientX: 130, clientY: 140});
 
         expect(viewportStore.camera).toEqual({...camera, translationX: 30, translationY: 40});
-        expect(contextMenuStore.rightPointerDown).toBe(true);
+        expect(inputState.menu.deferPointerOpen(vi.fn())).toBe(true);
     });
 
     test('cleans up an active pan when the viewport controller is destroyed', () => {
@@ -211,8 +218,7 @@ describe('wheel input during canvas pointer gestures', () => {
 
         expect(viewport.hasPointerCapture(1)).toBe(false);
         expect(viewport.classList.contains('datavisool-workspace-panning')).toBe(false);
-        expect(contextMenuStore.rightPointerDown).toBe(false);
-        expect(contextMenuStore.rightDragActive).toBe(false);
+        expectPressReleased(true);
         pointer(viewport, 'pointermove', {buttons: 2, clientX: 180, clientY: 180});
         expect(viewportStore.camera).toEqual(stoppedCamera);
     });

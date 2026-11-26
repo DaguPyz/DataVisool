@@ -10,6 +10,7 @@ const sourceRoot = path.join(root, 'datavisool-app/src');
 const require = createRequire(path.join(root, 'datavisool-app/package.json'));
 const ts = require('typescript');
 const entries = new Map([
+    ['context-menu', 'contextMenuPlugin.tsx'],
     ['designer-runtime', 'designerRuntimePlugin.ts'],
     ['project-preview', 'projectPreviewPlugin.tsx'],
     ['release-access', 'releaseAccessPlugin.tsx'],

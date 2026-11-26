@@ -18,7 +18,7 @@ import type {
 } from '@datavisool/sdk/plugin/contracts/editorBlueprint';
 import type {Application, Graphics} from 'pixi.js';
 import {BPRightStore} from '@/plugins/editor-blueprint/state/BPRightStore.ts';
-import {BlueprintContextMenuStore} from '@/plugins/editor-blueprint/state/BlueprintContextMenuStore.ts';
+import type {ContextMenuScope, ContextMenuService} from '@datavisool/sdk/plugin/contracts/contextMenu';
 import {normalizeBlueprintNodeConfig} from '@/plugins/editor-blueprint/util/BlueprintNodeUIUtil.ts';
 import BpCanvasUtil from '@/plugins/editor-blueprint/util/BpCanvasUtil.ts';
 import {isBPCanvasPointAvailable} from '../workspace/BPCanvasHitTest.ts';
@@ -55,6 +55,7 @@ export interface EditorBlueprintSessionOptions {
     readonly project: DesignerProjectSession;
     readonly canvas: EditorCanvasService;
     readonly registry: DesignerBlueprintNodeRegistry;
+    readonly contextMenus: ContextMenuService;
 }
 
 /** Per-overlay editor state. Runtime scene data is read and written only through the scene contract. */
@@ -64,7 +65,8 @@ export class EditorBlueprintSession {
     readonly canvas: EditorCanvasService;
     readonly registry: DesignerBlueprintNodeRegistry;
     readonly rightStore = new BPRightStore();
-    readonly contextMenu = new BlueprintContextMenuStore();
+    readonly contextMenu: ContextMenuScope;
+    readonly contextMenus: ContextMenuService;
 
     private snapshotBox = observable.box<DesignerBlueprintSnapshot | undefined>(undefined, {deep: false});
     private controllersBox = observable.box<Record<string, EditorBlueprintNodeController>>({}, {deep: false});
@@ -90,12 +92,14 @@ export class EditorBlueprintSession {
     lineInstances: Record<string, Graphics> = {};
     pixiApp: Application | null = null;
 
-    constructor({scene, project, canvas, registry}: EditorBlueprintSessionOptions) {
+    constructor({scene, project, canvas, registry, contextMenus}: EditorBlueprintSessionOptions) {
         if (!scene.isActive()) throw new Error('蓝图编辑场景已失效。');
         this.scene = scene;
         this.project = project;
         this.canvas = canvas;
         this.registry = registry;
+        this.contextMenus = contextMenus;
+        this.contextMenu = contextMenus.createScope(this.isActive);
         const initial = scene.blueprints.read();
         if (!initial || initial.sceneVersion !== scene.version) throw new Error('蓝图编辑场景尚未就绪。');
         this.snapshotBox.set(initial);
@@ -131,6 +135,7 @@ export class EditorBlueprintSession {
 
     pause() {
         this.paused = true;
+        this.contextMenu.reset();
         this.cancelLineRender();
     }
     resume() {
@@ -512,6 +517,7 @@ export class EditorBlueprintSession {
     setViewportController = (controller: EditorBlueprintSession['viewportController']): void => { this.viewportController = controller; };
 
     resetCanvas(): void {
+        this.contextMenu.reset();
         this.cancelLineRender();
         const controllers = Object.entries(this.currPageNodeControllers);
         const graphics = Object.values(this.lineInstances);
@@ -554,7 +560,6 @@ export class EditorBlueprintSession {
             () => this.resetCanvas(),
             () => { this.pixiApp = null; this.nodeContainerRef = null; this.bpDragContentRef = null; this.canvasViewport = null; },
             () => this.rightStore.setActiveNode(null),
-            () => this.contextMenu.reset(),
         ], '清理蓝图编辑会话失败。');
     }
 }

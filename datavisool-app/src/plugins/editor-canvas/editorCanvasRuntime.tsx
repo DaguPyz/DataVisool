@@ -1,7 +1,8 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
-import {lazy, useLayoutEffect, useState} from 'react';
+import {lazy, useLayoutEffect, useState, type ComponentProps} from 'react';
 import {observable, runInAction} from 'mobx';
+import {observer} from 'mobx-react';
 import {IdGenerate} from '@datavisool/sdk';
 import {cloneDeep} from 'lodash';
 import type {PluginContext} from '@datavisool/sdk/plugin';
@@ -25,11 +26,13 @@ import {
     type DesignerEditingScene, type DesignerProjectSession, type DesignerWorkspaceIdentity,
 } from '@datavisool/sdk/plugin/contracts/designerRuntime';
 import type {ILayerItem} from '@datavisool/sdk/types';
+import {getContext} from '@/visloom/index.ts';
 import HistoryOperator from '@/plugins/editor-canvas/history/HistoryOperator.ts';
 import {HistoryRecordOperateProxy} from '@/plugins/editor-canvas/history/HistoryRecordOperateProxy.ts';
 import {createUndoRedoMap} from '@/plugins/editor-canvas/history/core/index.ts';
 import {createLegacyCanvasModelAdapter} from '@/plugins/editor-canvas/history/LegacyCanvasModelAdapter.ts';
-import {CanvasContextMenuStore} from '@/plugins/editor-canvas/context-menu/CanvasContextMenuStore.ts';
+import {CanvasInputState} from '@/plugins/editor-canvas/state/CanvasInputState.ts';
+import {useCanvasContextMenu} from './context-menu/useCanvasContextMenu.tsx';
 import {EventOperateStore} from '@/plugins/editor-canvas/state/EventOperateStore.ts';
 import {ViewportStore} from '@/plugins/editor-canvas/viewport/ViewportStore.ts';
 import {EditorCanvasActivationState} from '@/plugins/editor-canvas/state/EditorCanvasActivationState.ts';
@@ -180,7 +183,7 @@ function createEditorCanvasRuntimeImpl(
     };
 
     const viewportStore = new ViewportStore(canEdit);
-    const contextMenuStore = new CanvasContextMenuStore(canEdit);
+    const inputState = new CanvasInputState(canEdit);
     const history = new HistoryOperator(
         () => readSelection().ids,
         () => {
@@ -192,7 +195,7 @@ function createEditorCanvasRuntimeImpl(
     );
     const eventOperateStore = new EventOperateStore({
         history,
-        contextMenu: contextMenuStore,
+        setPointerTarget: inputState.setPointerTarget,
         isActive: canEdit,
         readScene,
         readLegacyModel() {
@@ -279,7 +282,7 @@ function createEditorCanvasRuntimeImpl(
     };
 
     const activation: EditorCanvasActivation = {
-        eventOperateStore, contextMenuStore, viewportStore, history, historyProxy,
+        eventOperateStore, inputState, viewportStore, history, historyProxy,
         legacyCommands, selectionCommands, actions, sceneStore,
         isActive, canEdit, readWorkspace, readScene,
         readAuxiliaryBorder: () => auxiliaryBorder.get(),
@@ -301,11 +304,11 @@ function createEditorCanvasRuntimeImpl(
         readControls: () => sceneStore.readVersion() < 0 ? undefined : controls,
         readInputContext() {
             return Object.freeze({
-                pointerTarget: isActive() ? contextMenuStore.pointerTarget : null,
-                contextMenuOpen: isActive() && contextMenuStore.canvasMenuVisible,
+                pointerTarget: isActive() ? inputState.pointerTarget : null,
+                contextMenuOpen: isActive() && inputState.menu.isOpen(),
             });
         },
-        closeContextMenu() { if (isActive()) contextMenuStore.updateCanvasMenuVisible(false); },
+        closeContextMenu() { if (isActive()) inputState.menu.close(); },
         registerShortcutInput: shortcutInput.register,
         prepareInspectorDomain(signal?: AbortSignal) {
             const scene = readScene();
@@ -358,7 +361,18 @@ function createEditorCanvasRuntimeImpl(
                 && readScene() === scene && scene.version === sceneVersion;
             return trackTask(import('./layer-domain.ts').then(({createEditorLayerDomain}) => {
                 if (!domainIsActive()) throw new DOMException('图层场景已切换、暂停或消费者已停止。', 'AbortError');
-                return createEditorLayerDomain({scene, history: historyProxy, isActive: domainIsActive});
+                return {
+                    ...createEditorLayerDomain({scene, history: historyProxy, isActive: domainIsActive}),
+                    ContextMenuRegion: observer(function LayerContextMenu({
+                        children, disabled,
+                    }: ComponentProps<NonNullable<EditorLayerDomain['ContextMenuRegion']>>) {
+                        const {Region} = getContext().get('editor-canvas', 'contextMenu');
+                        const menuProps = useCanvasContextMenu({
+                            activation, surface: 'layers', disabled, isCurrent: domainIsActive,
+                        });
+                        return <Region {...menuProps}>{children}</Region>;
+                    }),
+                };
             }));
         },
         readSelection,
@@ -644,9 +658,9 @@ function createEditorCanvasRuntimeImpl(
         resolveDrop = undefined;
         bindProject(undefined);
         eventOperateStore.reset(false);
-        contextMenuStore.setCanvasMenuPrepare(null);
+        inputState.setCanvasMenuPrepare(null);
         runInAction(() => selection.set({ids: Object.freeze([]), source: 'system'}));
-        contextMenuStore.reset();
+        inputState.reset();
         viewportStore.reset();
         sceneStore.reset();
     };
@@ -660,7 +674,7 @@ function createEditorCanvasRuntimeImpl(
         repairPreparation = undefined;
         eventOperateStore.reset(false, true);
         runInAction(() => selection.set({ids: Object.freeze([]), source: 'system'}));
-        contextMenuStore.reset();
+        inputState.reset();
         history.reset();
         sceneStore.refresh();
         viewportStore.reset();
@@ -729,7 +743,7 @@ function createEditorCanvasRuntimeImpl(
                 useLayoutEffect(() => {
                     bindProject(props.project);
                     eventOperateStore.reset(true, true);
-                    contextMenuStore.reset();
+                    inputState.reset();
                     viewportStore.reset();
                     const unregister = registerCanvasCommands(context.editorCommands, props.project, canvas);
                     setReadyProject(props.project);
@@ -757,7 +771,7 @@ function createEditorCanvasRuntimeImpl(
             shortcutInput.pause();
             viewportStore.pause();
             eventOperateStore.pause();
-            contextMenuStore.pause();
+            inputState.reset();
             historyProxy.pause();
         },
         async prepare() {
@@ -774,7 +788,7 @@ function createEditorCanvasRuntimeImpl(
             shortcutInput.pause();
             viewportStore.pause();
             eventOperateStore.pause();
-            contextMenuStore.pause();
+            inputState.reset();
             historyProxy.pause();
         },
         dispose() {

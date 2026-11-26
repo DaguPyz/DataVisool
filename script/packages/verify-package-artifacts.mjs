@@ -84,6 +84,7 @@ import type {NotFoundPageService} from '@datavisool/sdk/plugin/contracts/notFoun
 import {editorSelectionChangedKey, type EditorCanvasService} from '@datavisool/sdk/plugin/contracts/editorCanvas';
 import type {EditorProjectService} from '@datavisool/sdk/plugin/contracts/editorProject';
 import type {EditorShellService} from '@datavisool/sdk/plugin/contracts/editorShell';
+import type {ContextMenuService} from '@datavisool/sdk/plugin/contracts/contextMenu';
 import type {EditorCommandService} from '@datavisool/sdk/plugin/contracts/editorCommands';
 import type {EditorInspectorDomain} from '@datavisool/sdk/plugin/contracts/editorInspector';
 import type {BlueprintNodeContribution, DesignerBlueprintNodeRegistry} from '@datavisool/sdk/plugin/contracts/editorBlueprint';
@@ -110,6 +111,7 @@ export const getNotFoundPage = (context: PluginContext): NotFoundPageService => 
 export const getEditorCanvas = (context: PluginContext): EditorCanvasService => context.editorCanvas;
 export const getEditorProject = (context: PluginContext): EditorProjectService => context.editorProject;
 export const getEditorShell = (context: PluginContext): EditorShellService => context.editorShell;
+export const getContextMenu = (context: PluginContext): ContextMenuService => context.contextMenu;
 export const registerToolbar = (shell: EditorShellService, pluginId: string) =>
     shell.registerView('toolbar', () => null, {pluginId, priority: 10, variant: 'compact'});
 // @ts-expect-error Shortcuts are a singleton outside the layout regions.

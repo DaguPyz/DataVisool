@@ -22,6 +22,7 @@ import {createDynamicScriptPlugin} from '@/plugins/dynamic-script/dynamicScriptP
 import {createErrorUiPlugin} from '@/plugins/error-ui/errorUiPlugin.ts';
 import {createFontManagementPlugin} from '@/plugins/font-management/fontManagementPlugin.tsx';
 import {createGlobalMessagePlugin} from '@/plugins/global-message/globalMessagePlugin.tsx';
+import {createContextMenuPlugin} from '@/plugins/context-menu/contextMenuPlugin.tsx';
 import {createGlobalModalPlugin} from '@/plugins/global-modal/globalModalPlugin.tsx';
 import {createHelpPlugin} from '@/plugins/help/helpPlugin.tsx';
 import {createHomeLayoutPlugin} from '@/plugins/home-layout/homeLayoutPlugin.ts';
@@ -95,6 +96,7 @@ export function createAppPlugins(layouts: LayoutPreferences = {}): readonly Plug
         createNotFoundPlugin({homePath}),
         createUiPlugin({RootProviders: AppProviders, homePath}),
         createGlobalMessagePlugin(),
+        createContextMenuPlugin(),
         createGlobalModalPlugin(),
         createDocsPlugin({workbenchPath: homePath}),
         createSessionPlugin(),

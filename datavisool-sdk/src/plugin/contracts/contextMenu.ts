@@ -1,0 +1,82 @@
+/* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
+
+import type {ReactElement, ReactNode} from 'react';
+
+type Condition<T> = boolean | ((context: T) => boolean);
+interface EntryBase<T> {
+    readonly id: string;
+    readonly visible?: Condition<T>;
+}
+
+export interface ContextMenuAction<T> extends EntryBase<T> {
+    readonly type?: 'action';
+    readonly label: string;
+    readonly icon?: ReactNode;
+    readonly shortcut?: ReactNode;
+    readonly disabled?: Condition<T>;
+    readonly className?: string;
+    readonly restoreFocus?: boolean;
+    onSelect(context: T): unknown;
+}
+
+export type ContextMenuEntry<T = undefined> = ContextMenuAction<T>
+    | (EntryBase<T> & {readonly type: 'separator'})
+    | (EntryBase<T> & {readonly type: 'group'; readonly label?: string; readonly items: readonly ContextMenuEntry<T>[]})
+    | (EntryBase<T> & {
+        readonly type: 'submenu';
+        readonly label: string;
+        readonly icon?: ReactNode;
+        readonly disabled?: Condition<T>;
+        readonly items: readonly ContextMenuEntry<T>[];
+    });
+
+export type ContextMenuItems<T> = readonly ContextMenuEntry<T>[] | ((context: T) => readonly ContextMenuEntry<T>[]);
+
+export interface ContextMenuTrigger {
+    /** Position in browser client coordinates, also used as the menu anchor. */
+    readonly position: readonly [number, number];
+    readonly target: Element;
+    readonly region: HTMLElement;
+    readonly source: 'pointer' | 'keyboard';
+}
+
+/** Groups regions owned by one editor and distinguishes a right click from a canvas pan. */
+export interface ContextMenuScope {
+    isOpen(): boolean;
+    close(): void;
+    reset(): void;
+    beginRightPress(): void;
+    startRightDrag(): void;
+    endRightPress(dragged: boolean): void;
+    /** Returns true if the pointer request is queued or consumed by a drag. */
+    deferPointerOpen(open: () => void): boolean;
+}
+
+export interface ContextMenuRegionProps<T = undefined> {
+    /** The trigger must forward DOM attributes, events, and its ref. */
+    readonly children: ReactElement;
+    readonly label: string;
+    readonly items: ContextMenuItems<T>;
+    readonly context?: T;
+    /** Captures the operation target once per opening. Return undefined to leave the native menu available. */
+    readonly resolveContext?: (trigger: ContextMenuTrigger) => T | undefined;
+    readonly scope?: ContextMenuScope;
+    readonly deferForRightDrag?: boolean;
+    readonly mode?: 'custom' | 'native';
+    readonly disabled?: boolean;
+    readonly className?: string;
+    readonly width?: number;
+    onActionError?(error: unknown): void;
+}
+
+export interface ContextMenuService {
+    readonly Region: <T = undefined>(props: ContextMenuRegionProps<T>) => ReactElement;
+    createScope(canOpen?: () => boolean): ContextMenuScope;
+    closeAll(): void;
+}
+
+declare module '../../plugin.js' {
+    interface PluginServices {
+        contextMenu: ContextMenuService;
+    }
+}

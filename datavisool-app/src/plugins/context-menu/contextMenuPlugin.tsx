@@ -1,0 +1,34 @@
+/* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
+
+import type {Plugin} from '@datavisool/sdk/plugin';
+import type {ContextMenuRegionProps} from '@datavisool/sdk/plugin/contracts/contextMenu';
+import type {} from '@datavisool/sdk/plugin/contracts/globalMessage';
+import {tx} from '@/i18n/miniI18n.ts';
+import {ContextMenuRegion} from './ContextMenuRegion.tsx';
+import {createContextMenuScope, createMenuCoordinator} from './menuCoordinator.ts';
+
+export function createContextMenuPlugin(): Plugin {
+    return {
+        id: 'context-menu',
+        version: '0.1.0',
+        requires: ['globalMessage'],
+        provides: ['contextMenu'],
+        activate(context) {
+            const {globalMessage} = context;
+            const coordinator = createMenuCoordinator();
+            const reportError = (error: unknown) => {
+                if (error instanceof Error && error.name === 'AbortError') return;
+                console.error('右键菜单操作失败', error);
+                void globalMessage.error(tx('操作失败，请重试。'));
+            };
+            context.provide('contextMenu', {
+                Region: <T,>(props: ContextMenuRegionProps<T>) =>
+                    <ContextMenuRegion {...props} coordinator={coordinator} reportError={reportError}/>,
+                createScope: canOpen => createContextMenuScope(coordinator, canOpen),
+                closeAll: () => coordinator.closeAll(),
+            });
+            context.onStop({pause: coordinator.pause, cancel: coordinator.resume, withdraw: coordinator.pause});
+            context.onDispose(coordinator.pause);
+        },
+    };
+}

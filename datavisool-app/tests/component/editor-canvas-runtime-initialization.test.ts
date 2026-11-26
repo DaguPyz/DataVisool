@@ -1,11 +1,17 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
+import {startCanvasContextMenuFixture} from './support/contextMenuFixture.ts';
 
-import {describe, expect, it, vi} from 'vitest';
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import type {PluginContext} from '@datavisool/sdk/plugin';
+import type {Visloom} from '@/visloom/index.ts';
 import {createEditorCanvasRuntime} from '@/plugins/editor-canvas/editorCanvasRuntime.tsx';
 import {createCanvasShortcutInput} from '@/plugins/editor-canvas/shortcutInput.ts';
 
 describe('editor canvas runtime initialization cleanup', () => {
+    let menuRuntime: Visloom | undefined;
+    beforeEach(async () => { menuRuntime = await startCanvasContextMenuFixture(); });
+    afterEach(() => menuRuntime?.stop());
+
     it('withdraws partial event and toolbar registrations after failure so initialization can retry', () => {
         const activeToolbars = new Set<number>();
         const activeListeners = new Set<number>();

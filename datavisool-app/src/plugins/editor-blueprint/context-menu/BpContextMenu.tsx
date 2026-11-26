@@ -1,75 +1,73 @@
-/*
- * Copyright © 2023-2026 xiaopujun
- * All rights reserved.
- * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
- */
+/* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
-import {observer} from "mobx-react";
-import ContextMenu, {IContextMenuItem} from "@/framework/context-menu/ContextMenu.tsx";
-import {Code, DeleteOne} from "@icon-park/react";
-import {IdGenerate as idGenerate} from "@datavisool/sdk";
-import {openDevTools} from "@/util/DevToolsUtil.ts";
-import './BpContextMenu.less';
-import {useEditorBlueprintSession} from '@/plugins/editor-blueprint/session/EditorBlueprintSessionContext.tsx';
+import type {ReactElement} from 'react';
+import {observer} from 'mobx-react';
+import {Code, DeleteOne} from '@icon-park/react';
+import {IdGenerate} from '@datavisool/sdk';
+import type {IPoint} from '@datavisool/sdk/types';
+import type {ContextMenuEntry, ContextMenuTrigger} from '@datavisool/sdk/plugin/contracts/contextMenu';
+import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
+import {openDevTools} from '@/util/DevToolsUtil.ts';
+import {useEditorBlueprintSession} from '../session/EditorBlueprintSessionContext.tsx';
 import {useBlueprintFunctionNodes} from '../node/BlueprintNodeRegistryContext.tsx';
+import './BpContextMenu.less';
 
-const addNewBPNode = (session: ReturnType<typeof useEditorBlueprintSession>, event: MouseEvent, nodeType: string) => {
-    const contentPos = session.bpDragContentRef?.getBoundingClientRect();
-    //计算节点生成位置
-    const position = {
-        x: (event.clientX - (contentPos?.x || 0)) / session.canvasScale,
-        y: (event.clientY - (contentPos?.y || 0)) / session.canvasScale
-    };
-    session.addBPNodeLayout({
-        id: idGenerate.generateId(),
-        type: nodeType,
-        position
-    });
+interface BlueprintMenuTarget {
+    readonly pageId: string;
+    readonly position: IPoint;
+    readonly nodeIds: readonly string[];
+    readonly lineIds: readonly string[];
 }
 
-const devToolsMenuItem: IContextMenuItem = {
-    name: '打开 DevTools',
-    icon: Code,
-    onClick: openDevTools,
-    separated: true,
-};
+const sameSelection = (current: readonly string[], previous: readonly string[]) =>
+    current.length === previous.length && previous.every(id => current.includes(id));
 
-const buildBpMenu = (
-    session: ReturnType<typeof useEditorBlueprintSession>,
-    nodes: ReturnType<typeof useBlueprintFunctionNodes>,
-): IContextMenuItem[] => {
-    const bpMenuList = nodes.map(({name, icon, type}) => ({
-        name,
-        icon,
-        onClick: (event: MouseEvent) => addNewBPNode(session, event, type),
-    }));
-    const {selectedNodeIds, selectedLines} = session;
-    if (selectedNodeIds.length > 0 || selectedLines.length > 0) {
-        return [{
-            name: '删除',
-            icon: DeleteOne,
-            className: 'context-menu-item-danger',
-            onPointerDown: () => {
-                session.contextMenu.updateBpMenuVisible(false);
-                session.deleteSelection();
-            },
-        }, ...bpMenuList, devToolsMenuItem];
-    }
-    return [...bpMenuList, devToolsMenuItem];
-}
-
-const BpContextMenu = observer(() => {
+const BpContextMenu = observer(({children}: {readonly children: ReactElement}) => {
     const session = useEditorBlueprintSession();
     const nodes = useBlueprintFunctionNodes();
+    const uiTranslate = useDataVisoolUITranslate();
+    const {Region} = session.contextMenus;
 
-    return <ContextMenu
-        menus={buildBpMenu(session, nodes)}
-        visible={session.contextMenu.bpMenuVisible}
-        position={session.contextMenu.position}
-        className="bp-context-menu"
-        width={190}
-        itemHeight={38}
-    />
-})
+    const resolveContext = ({position, region}: ContextMenuTrigger): BlueprintMenuTarget | undefined => {
+        const pageId = session.currentPageId;
+        if (!pageId || !session.isActive()) return;
+        const origin = (session.bpDragContentRef ?? region).getBoundingClientRect();
+        const scale = session.canvasScale || 1;
+        return {
+            pageId,
+            position: {x: (position[0] - origin.left) / scale, y: (position[1] - origin.top) / scale},
+            nodeIds: [...session.selectedNodeIds],
+            lineIds: [...session.selectedLines],
+        };
+    };
+
+    const items = (target: BlueprintMenuTarget): readonly ContextMenuEntry<BlueprintMenuTarget>[] => {
+        if (!session.isActive() || target.pageId !== session.currentPageId) return [];
+        const menu: ContextMenuEntry<BlueprintMenuTarget>[] = nodes.map(({name, icon: Icon, type}) => ({
+            id: type, label: name, icon: <Icon/>,
+            onSelect: ({position}) => session.addBPNodeLayout({id: IdGenerate.generateId(), type, position}),
+        }));
+        if ((target.nodeIds.length || target.lineIds.length)
+            && sameSelection(session.selectedNodeIds, target.nodeIds)
+            && sameSelection(session.selectedLines, target.lineIds)) {
+            menu.unshift({
+                id: 'delete', label: uiTranslate('删除'), icon: <DeleteOne/>,
+                className: 'context-menu-item-danger', onSelect: () => session.deleteSelection(),
+            });
+        }
+        menu.push({
+            id: 'devtools', label: uiTranslate('打开 DevTools'), icon: <Code/>,
+            className: 'context-menu-item-separated', onSelect: openDevTools,
+        });
+        return menu;
+    };
+
+    return <Region<BlueprintMenuTarget>
+        label={uiTranslate('蓝图操作')} className="bp-context-menu" width={190}
+        scope={session.contextMenu} deferForRightDrag disabled={!session.isActive()}
+        items={items} resolveContext={resolveContext}>
+        {children}
+    </Region>;
+});
 
 export default BpContextMenu;

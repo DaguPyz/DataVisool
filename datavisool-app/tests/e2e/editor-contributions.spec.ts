@@ -213,6 +213,91 @@ test('画布设置与蓝图在 workspace overlay 组内互斥', async ({page}) =
     await expect(page.locator('.datavisool-header-canvas-config-dialog')).toBeVisible();
 });
 
+test('主画布、图层列表和蓝图共享右键菜单，键盘和右键平移各自生效', async ({page}) => {
+    await page.setViewportSize({width: 1440, height: 900});
+    await page.goto('/designer?id=shared-context-menu');
+    const canvas = page.locator('#designer-ds-content');
+    await expect(canvas).toBeVisible({timeout: projectViewTimeout});
+    const contextBinding = await page.evaluate(async () => {
+        const {getContext} = await import(/* @vite-ignore */ '/src/visloom/index.ts');
+        const {startApplication} = await import(/* @vite-ignore */ '/src/bootstrap/startApplication.ts');
+        const runtime = await startApplication();
+        const context = getContext();
+        return {
+            sameContext: context === runtime.context,
+            onWindow: Object.values(Object.getOwnPropertyDescriptors(window)).some(({value}) => value === context),
+        };
+    });
+    expect(contextBinding).toEqual({sameContext: true, onWindow: false});
+    await page.getByRole('button', {name: '添加基础文本'}).click();
+    const textLayer = canvas.locator('.datavisool-comp-item[data-type="BaseText"]');
+    await expect(textLayer).toBeVisible();
+
+    const canvasMenu = page.getByRole('menu', {name: '画布操作', exact: true});
+    await textLayer.click({button: 'right', timeout: 10_000});
+    const chooseLayer = canvasMenu.getByRole('menuitem', {name: '选择图层'});
+    await expect(chooseLayer).toBeFocused();
+    await page.keyboard.press('ArrowRight');
+    const layers = page.getByRole('menu', {name: '选择图层', exact: true});
+    await expect(layers.getByRole('menuitem')).toBeFocused();
+    await page.keyboard.press('ArrowLeft');
+    await expect(chooseLayer).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(canvasMenu).toHaveCount(0);
+
+    const beforePan = (await textLayer.boundingBox())!;
+    await page.mouse.move(beforePan.x + 10, beforePan.y + 10);
+    await page.mouse.down({button: 'right'});
+    await page.mouse.move(beforePan.x + 50, beforePan.y + 30, {steps: 5});
+    await page.mouse.up({button: 'right'});
+    await expect.poll(async () => (await textLayer.boundingBox())!.x).toBeCloseTo(beforePan.x + 40, 0);
+    await expect(canvasMenu).toHaveCount(0);
+
+    await page.getByRole('button', {name: '图层', exact: true}).click();
+    const layerList = page.locator('.layer-items');
+    const layerRow = layerList.locator('.layer-item').first();
+    await expect(layerRow).toBeVisible();
+    const layerMenu = page.getByRole('menu', {name: '图层操作', exact: true});
+    await layerList.focus();
+    await page.keyboard.press('Shift+F10');
+    await expect(layerMenu.getByRole('menuitem', {name: '克隆'})).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(layerList).toBeFocused();
+
+    await layerRow.click({button: 'right'});
+    await layerMenu.getByRole('menuitem', {name: '存为模板'}).click();
+    const templateDialog = page.getByRole('dialog', {name: '存为模板'});
+    await expect(templateDialog).toBeVisible();
+    await templateDialog.getByRole('button', {name: '取消'}).click();
+    await expect(templateDialog).toHaveCount(0);
+    await layerRow.click({button: 'right'});
+    await expect(layerMenu).toBeVisible();
+    await page.getByRole('button', {name: '打开蓝图编辑器', exact: true}).click();
+    await expect(layerMenu).toHaveCount(0);
+
+    const blueprint = page.locator('.blue-print-canvas');
+    const blueprintMenu = page.getByRole('menu', {name: '蓝图操作', exact: true});
+    await blueprint.click({button: 'right', position: {x: 620, y: 280}});
+    await blueprintMenu.getByRole('menuitem', {name: '条件判断'}).click();
+    const node = blueprint.locator('.bp-node-container');
+    await expect(node).toHaveCount(1);
+    const original = (await node.boundingBox())!;
+    const region = (await blueprint.boundingBox())!;
+    expect(original.x).toBeCloseTo(region.x + 620, 0);
+    expect(original.y).toBeCloseTo(region.y + 280, 0);
+
+    await page.mouse.move(region.x + 700, region.y + 460);
+    await page.mouse.down({button: 'right'});
+    await page.mouse.move(region.x + 760, region.y + 500, {steps: 6});
+    await page.mouse.up({button: 'right'});
+    await expect.poll(async () => (await node.boundingBox())!.x).toBeCloseTo(original.x + 60, 0);
+    await expect(blueprintMenu).toHaveCount(0);
+    await node.click();
+    await blueprint.click({button: 'right', position: {x: 700, y: 460}});
+    await blueprintMenu.getByRole('menuitem', {name: '删除', exact: true}).click();
+    await expect(node).toHaveCount(0);
+});
+
 test('蓝图加载已保存页面，布局负责区域挂载、面板宽度和窄屏显隐', async ({page}) => {
     const id = 'blueprint-layout';
     const dataJson = JSON.stringify({...projectData, bluePrintManager: [

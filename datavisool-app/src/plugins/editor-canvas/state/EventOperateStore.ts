@@ -17,7 +17,6 @@ import {calculateLayerIdsBounds} from "@/plugins/editor-canvas/selection/Selecti
 import type {EditorLayerUiEvent, EditorSelectionInteraction, EditorSelectionSource} from '@datavisool/sdk/plugin/contracts/editorCanvas';
 import type {EditorInspectorChangeDetail} from '@datavisool/sdk/plugin/contracts/editorInspector';
 import type HistoryOperator from '../history/HistoryOperator.ts';
-import type {CanvasContextMenuStore} from '@/plugins/editor-canvas/context-menu/CanvasContextMenuStore.ts';
 import type {EditorSelection, EditorSelectionChange} from '@datavisool/sdk/plugin/contracts/editorCanvas';
 import type {LegacyCanvasManagerFacade} from '../history/LegacyCanvasModelAdapter.ts';
 import type {DesignerEditingScene} from '@datavisool/sdk/plugin/contracts/designerRuntime';
@@ -48,7 +47,7 @@ export interface DesignerInteractionRef {
  */
 interface EventOperateStoreOptions {
     readonly history: HistoryOperator;
-    readonly contextMenu: CanvasContextMenuStore;
+    setPointerTarget(target: EventTarget | null): void;
     isActive(): boolean;
     readScene(): DesignerEditingScene | undefined;
     readLegacyModel(): LegacyCanvasManagerFacade | undefined;
@@ -255,7 +254,7 @@ export class EventOperateStore {
         if (!this.options.isActive()) return;
         const enforcementCap = document.querySelector('.datavisool-ruler-content');
         //删除组件后，重新聚焦鼠标指针到容器上，避免鼠标失去焦点导致其他快捷键失效。
-        this.options.contextMenu.setPointerTarget(enforcementCap!);
+        this.options.setPointerTarget(enforcementCap);
     }
 
 }

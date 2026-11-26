@@ -2,3 +2,4 @@
 
 export {Visloom, PluginLifecycleError} from './Visloom.ts';
 export {EventDispatchError} from './EventBus.ts';
+export {getContext, type VisloomContext} from './applicationContext.ts';

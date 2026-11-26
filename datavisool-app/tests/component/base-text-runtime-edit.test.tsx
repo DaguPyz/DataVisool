@@ -1,9 +1,11 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
+import {startCanvasContextMenuFixture} from './support/contextMenuFixture.ts';
 import React from 'react';
 import {act, cleanup, fireEvent, render, screen, waitFor} from '@testing-library/react';
-import {afterEach, expect, it, vi} from 'vitest';
+import {afterEach, beforeEach, expect, it, vi} from 'vitest';
 import type {EditorCommandService} from '@datavisool/sdk/plugin/contracts/editorCommands';
 import type {EditorShellService} from '@datavisool/sdk/plugin/contracts/editorShell';
+import type {Visloom} from '@/visloom/index.ts';
 
 vi.hoisted(() => {
     if (!URL.createObjectURL) Object.defineProperty(URL, 'createObjectURL', {value: () => 'blob:test', configurable: true});
@@ -138,7 +140,9 @@ function renderCanvas(harness: ReturnType<typeof createHarness>) {
 
 const activeHarnesses: Array<ReturnType<typeof createHarness>> = [];
 const auxiliaryManagers: DesignerManager[] = [];
-afterEach(() => {
+let menuRuntime: Visloom | undefined;
+beforeEach(async () => { menuRuntime = await startCanvasContextMenuFixture(); });
+afterEach(async () => {
     cleanup();
     for (const harness of activeHarnesses.splice(0).reverse()) {
         harness.disposers.reverse().forEach(dispose => dispose());
@@ -148,6 +152,7 @@ afterEach(() => {
         else delete (window as any).DATAVISOOL_ENV;
     }
     auxiliaryManagers.splice(0).reverse().forEach(manager => manager.destroy());
+    await menuRuntime?.stop();
 });
 
 function setup() {

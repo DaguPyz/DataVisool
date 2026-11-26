@@ -21,7 +21,7 @@ import {
 import LayerUtil from "@/plugins/editor-canvas/layers/LayerUtil";
 import {convergenceToInterval} from "@/util/BoundsValidatorUtil.ts";
 import type {ILayerItem} from "@datavisool/sdk/types";
-import type {CanvasMenuCandidate} from "@/plugins/editor-canvas/context-menu/CanvasContextMenuStore.ts";
+import type {CanvasMenuCandidate} from "@/plugins/editor-canvas/state/CanvasInputState.ts";
 import {useEditorCanvasActivation} from '@/plugins/editor-canvas/EditorCanvasActivationContext.tsx';
 import {SHORTCUT_ACTION_IDS, type ShortcutActionId, type EditorShortcutInputQuery} from '@datavisool/sdk/plugin/contracts/editorShortcuts';
 import {
@@ -50,7 +50,7 @@ export interface DesignerInteractionEngineProps {
 const DesignerInteractionEngine = observer((props: DesignerInteractionEngineProps) => {
     const {children} = props;
     const activation = useEditorCanvasActivation();
-    const {eventOperateStore, historyProxy, contextMenuStore} = activation;
+    const {eventOperateStore, historyProxy, inputState} = activation;
     const canInteract = activation.canEdit();
     const engineRef = useRef<InteractionEngine | null>(null);
     const layerIndexVersionRef = useRef(0);
@@ -469,17 +469,10 @@ const DesignerInteractionEngine = observer((props: DesignerInteractionEngineProp
 
     const prepareCanvasContextMenu = (
         engine: InteractionEngine,
-        position: [number, number],
+        position: readonly [number, number],
     ): CanvasMenuCandidate[] => {
         const currentLayerConfigs = getLayerConfigs();
         const pointedElement = document.elementFromPoint?.(position[0], position[1]);
-        const layerRow = pointedElement?.closest<HTMLElement>(".layer-items [data-id]");
-        const rowId = layerRow?.dataset.id;
-        if (rowId && currentLayerConfigs[rowId]) {
-            if (!eventOperateStore.targetIds.includes(rowId))
-                eventOperateStore.setTargetIds([rowId], "layer-list");
-            return [];
-        }
         if (pointedElement?.closest(".datavisool-interaction-resize-box") && eventOperateStore.targetIds.length > 0)
             return [];
 
@@ -505,7 +498,6 @@ const DesignerInteractionEngine = observer((props: DesignerInteractionEngineProp
             return {
                 id: layer.id,
                 name: config?.name?.trim() || "未命名图层",
-                type: config?.type || "unknown",
                 locked: state.locked,
             };
         });
@@ -645,14 +637,14 @@ const DesignerInteractionEngine = observer((props: DesignerInteractionEngineProp
 
         engineRef.current = engine;
         eventOperateStore.setInteractionRef(facade);
-        contextMenuStore.setCanvasMenuPrepare((position) => prepareCanvasContextMenu(engine, position));
+        inputState.setCanvasMenuPrepare((position) => prepareCanvasContextMenu(engine, position));
         engine.mount();
 
         return () => {
             engine.destroy();
             engineRef.current = null;
             eventOperateStore.setInteractionRef(null);
-            contextMenuStore.setCanvasMenuPrepare(null);
+            inputState.setCanvasMenuPrepare(null);
         };
     }, [facade, canInteract]);
 

@@ -50,7 +50,7 @@ describe('fit artboard around floating panels', () => {
         viewport.getBoundingClientRect = () => new DOMRect(100, 40, 900, 800);
         controller = new ViewportController({
             eventOperateStore: canvasState.eventOperateStore,
-            contextMenuStore: canvasState.contextMenuStore,
+            inputState: canvasState.inputState,
             viewportStore,
             input: {isActive: () => false, isActiveWithExactModifiers: () => false, subscribePressedState: () => () => {}},
             viewport, artboard, getArtboardBounds: () => artboardBounds, getCanvasInsets: getFloatingCanvasInsets,

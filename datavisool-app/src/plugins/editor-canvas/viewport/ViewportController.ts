@@ -4,7 +4,7 @@ import ScaleAction from '@/framework/core/ScaleAction.ts';
 import {SHORTCUT_ACTION_IDS, type EditorShortcutInputQuery} from '@datavisool/sdk/plugin/contracts/editorShortcuts';
 import type {EditorLayoutApi} from '@datavisool/sdk/plugin/contracts/editorLayout';
 import type {EventOperateStore} from '@/plugins/editor-canvas/state/EventOperateStore.ts';
-import type {CanvasContextMenuStore} from '@/plugins/editor-canvas/context-menu/CanvasContextMenuStore.ts';
+import type {CanvasInputState} from '@/plugins/editor-canvas/state/CanvasInputState.ts';
 import type {ViewportStore} from '@/plugins/editor-canvas/viewport/ViewportStore.ts';
 import {isCanvasToolShortcutTarget, shouldFocusWorkspaceCanvas} from '@/shared/designer/CanvasToolContext.ts';
 import {
@@ -17,7 +17,7 @@ import {
 
 interface ViewportControllerOptions {
     readonly eventOperateStore: EventOperateStore;
-    readonly contextMenuStore: CanvasContextMenuStore;
+    readonly inputState: CanvasInputState;
     readonly viewportStore: ViewportStore;
     input: EditorShortcutInputQuery;
     viewport: HTMLDivElement;
@@ -137,7 +137,7 @@ export default class ViewportController {
     private readonly getArtboardBounds: () => ArtboardBounds;
     private readonly getCanvasInsets: EditorLayoutApi['getCanvasInsets'];
     private readonly eventOperateStore: EventOperateStore;
-    private readonly contextMenuStore: CanvasContextMenuStore;
+    private readonly inputState: CanvasInputState;
     private readonly viewportStore: ViewportStore;
     private disposeReaction: IReactionDisposer;
     private disposeCursorReaction: IReactionDisposer;
@@ -157,14 +157,13 @@ export default class ViewportController {
         this.getArtboardBounds = options.getArtboardBounds;
         this.getCanvasInsets = options.getCanvasInsets;
         this.eventOperateStore = options.eventOperateStore;
-        this.contextMenuStore = options.contextMenuStore;
+        this.inputState = options.inputState;
         this.viewportStore = options.viewportStore;
         this.artboard.style.transformOrigin = '0 0';
         this.viewport.addEventListener('pointerdown', this.pointerDown, true);
         this.viewport.addEventListener('pointermove', this.pointerMove);
         this.viewport.addEventListener('lostpointercapture', this.lostPointerCapture);
         this.viewport.addEventListener('wheel', this.wheel, {passive: false});
-        this.viewport.addEventListener('contextmenu', this.contextMenu);
         window.addEventListener('pointerup', this.pointerUp, true);
         window.addEventListener('pointercancel', this.pointerCancel, true);
         window.addEventListener('blur', this.clearPointers);
@@ -180,7 +179,7 @@ export default class ViewportController {
         this.disposeCursorReaction = reaction(
             () => [
                 this.viewportStore.toolMode,
-                this.contextMenuStore.canvasMenuVisible,
+                this.inputState.menu.isOpen(),
             ] as const,
             () => this.updateToolCursor(),
             {fireImmediately: true},
@@ -201,7 +200,6 @@ export default class ViewportController {
         this.viewport.removeEventListener('pointermove', this.pointerMove);
         this.viewport.removeEventListener('lostpointercapture', this.lostPointerCapture);
         this.viewport.removeEventListener('wheel', this.wheel);
-        this.viewport.removeEventListener('contextmenu', this.contextMenu);
         window.removeEventListener('pointerup', this.pointerUp, true);
         window.removeEventListener('pointercancel', this.pointerCancel, true);
         window.removeEventListener('blur', this.clearPointers);
@@ -248,9 +246,9 @@ export default class ViewportController {
             return;
         }
         const activeTarget = document.activeElement === document.body
-            ? this.contextMenuStore.pointerTarget
+            ? this.inputState.pointerTarget
             : document.activeElement;
-        const temporaryHandActive = !this.contextMenuStore.canvasMenuVisible
+        const temporaryHandActive = !this.inputState.menu.isOpen()
             && isCanvasToolShortcutTarget(activeTarget)
             && activeTarget instanceof Node
             && this.viewport.contains(activeTarget)
@@ -324,18 +322,18 @@ export default class ViewportController {
             && event.target instanceof Node
             && this.viewport.contains(event.target);
         if (isCanvasToolTarget && event.target)
-            this.contextMenuStore.setPointerTarget(event.target);
+            this.inputState.setPointerTarget(event.target);
         if (isCanvasToolTarget && shouldFocusWorkspaceCanvas(event.target, this.viewport))
             this.viewport.focus({preventScroll: true});
         this.updateToolCursor();
         if (this.panSession || isEditableTarget(event.target)) return;
         const temporaryHandActive = isCanvasToolTarget
-            && !this.contextMenuStore.canvasMenuVisible
+            && !this.inputState.menu.isOpen()
             && this.input.isActiveWithExactModifiers(SHORTCUT_ACTION_IDS.CANVAS_TOOL_TEMPORARY_HAND, event);
         const shouldPan = event.button === 1 || event.button === 2 ||
             (event.button === 0 && isCanvasToolTarget && (this.viewportStore.toolMode === 'hand' || temporaryHandActive));
         if (!shouldPan) return;
-        if (event.button === 2) this.contextMenuStore.beginRightDrag();
+        if (event.button === 2) this.inputState.menu.beginRightPress();
         event.preventDefault();
         if (event.button !== 2) event.stopPropagation();
         this.panSession = {
@@ -367,7 +365,7 @@ export default class ViewportController {
         const dy = event.clientY - session.startY;
         if (!session.moved && dx * dx + dy * dy >= 16) {
             session.moved = true;
-            if (session.button === 2) this.contextMenuStore.startRightDrag();
+            if (session.button === 2) this.inputState.menu.startRightDrag();
         }
         if (!session.moved) return;
         event.preventDefault();
@@ -387,7 +385,7 @@ export default class ViewportController {
         this.activePointerIds.delete(session.pointerId);
         if (this.viewport.hasPointerCapture(session.pointerId)) this.viewport.releasePointerCapture(session.pointerId);
         this.viewport.classList.remove('datavisool-workspace-panning');
-        if (session.button === 2) this.contextMenuStore.endRightDrag(cancelled || session.moved);
+        if (session.button === 2) this.inputState.menu.endRightPress(cancelled || session.moved);
     }
 
     private pointerUp = (event: PointerEvent) => {
@@ -399,9 +397,6 @@ export default class ViewportController {
         this.finishPan(event, true);
     };
     private lostPointerCapture = (event: PointerEvent) => this.finishPan(event, true);
-    private contextMenu = (event: MouseEvent) => {
-        if (this.viewportStore.canInteract()) event.preventDefault();
-    };
     private clearPointers = () => {
         this.activePointerIds.clear();
         this.finishPan(undefined, true);

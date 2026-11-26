@@ -56,7 +56,7 @@ const BPCanvas: React.FC<{onOpenConfig(): void}> = ({onOpenConfig}) => {
                     dsTarget,
                     position: session.canvasTranslate,
                     scale: session.canvasScale,
-                    dragStartCallback: () => { if (active) session.contextMenu.beginRightDrag(); },
+                    dragStartCallback: () => { if (active) session.contextMenu.beginRightPress(); },
                     dragMoveStartCallback: () => { if (active) session.contextMenu.startRightDrag(); },
                     dragCallback: ({position}) => {
                         if (!active) return;
@@ -64,7 +64,9 @@ const BPCanvas: React.FC<{onOpenConfig(): void}> = ({onOpenConfig}) => {
                         if (containerRef.current) syncBPCanvasGrid(containerRef.current, position, session.canvasScale);
                         BpCanvasUtil.reRenderAllLine(session);
                     },
-                    dragEndCallback: ({dragging}) => { if (active) session.contextMenu.endRightDrag(dragging); },
+                    dragEndCallback: ({dragging}, event) => {
+                        if (active) session.contextMenu.endRightPress(dragging || event.type !== 'pointerup');
+                    },
                     scaleCallback: ({position, scale}) => {
                         if (!active) return;
                         setCanvasScale(scale);
@@ -89,12 +91,12 @@ const BPCanvas: React.FC<{onOpenConfig(): void}> = ({onOpenConfig}) => {
             clearInterval(interval);
             dragScaleProvider?.destroy();
             if (session.viewportController === viewportController) session.setViewportController(null);
-            session.contextMenu.endRightDrag(true);
+            session.contextMenu.reset();
             session.setBpDragContentRef(null);
         });
     }, [refresh, session]);
 
-    return <>
+    return <BpContextMenu>
         <div className="blue-print-canvas" style={{overflow: 'hidden', width: '100%', height: '100%'}}
              ref={setViewportRef} onPointerDown={clearSelectedLinesOnBlankPointerDown}>
             <Suspense fallback={<Loading/>}>
@@ -102,8 +104,7 @@ const BPCanvas: React.FC<{onOpenConfig(): void}> = ({onOpenConfig}) => {
                 <NodeLayer onOpenConfig={onOpenConfig}/>
             </Suspense>
         </div>
-        <BpContextMenu/>
-    </>;
+    </BpContextMenu>;
 };
 
 export default BPCanvas;

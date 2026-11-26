@@ -57,6 +57,7 @@ const LayerList = ({
     const globalUpListenerRef = useRef((event: MouseEvent) => upListenerRef.current(event));
     const sceneEpoch = state.readSceneEpoch();
     const [domain, setDomain] = useState<EditorLayerDomain | null>(null);
+    const MenuRegion = domain?.ContextMenuRegion;
 
     useEffect(() => {
         const consumer = new AbortController();
@@ -80,7 +81,7 @@ const LayerList = ({
         const container = layerItemsContainerRef.current;
         if (!container) return;
         return state.mountLayersView(container);
-    }, [state, sceneEpoch]);
+    }, [state, sceneEpoch, MenuRegion]);
 
     const activeDomain = domain?.isActive() ? domain : null;
     const layers = activeDomain?.readTree() ?? [];
@@ -241,6 +242,16 @@ const LayerList = ({
         onRename: (id, name) => { if (activeDomain.rename(id, name)) state.refresh(); },
     }) : [];
 
+    const items = <div className="layer-items" ref={layerItemsContainerRef}>
+        {layerList.length > 0 ? layerList : (
+            <div className="layer-empty">
+                <img src={layerListStackVisual} alt="" draggable={false}/>
+                <div className="layer-empty-title">{uiTranslate("暂无图层")}</div>
+                <div className="layer-empty-desc">{uiTranslate("从组件库拖入组件后会显示在这里")}</div>
+            </div>
+        )}
+    </div>;
+
     return (
         <div className="layer-list" ref={layerListRef}
              onMouseDownCapture={state.blockInteractionIfPaused} onClickCapture={state.blockInteractionIfPaused}
@@ -249,15 +260,7 @@ const LayerList = ({
                 {key: 'expand-all', label: uiTranslate("全部展开"), onClick: () => state.toggleAllGroups(listGroupIds(layers), true)},
                 {key: 'collapse-all', label: uiTranslate("全部折叠"), onClick: () => state.toggleAllGroups(listGroupIds(layers), false)},
             ]}/>
-            <div className="layer-items" ref={layerItemsContainerRef}>
-                {layerList.length > 0 ? layerList : (
-                    <div className="layer-empty">
-                        <img src={layerListStackVisual} alt="" draggable={false}/>
-                        <div className="layer-empty-title">{uiTranslate("暂无图层")}</div>
-                        <div className="layer-empty-desc">{uiTranslate("从组件库拖入组件后会显示在这里")}</div>
-                    </div>
-                )}
-            </div>
+            {MenuRegion ? <MenuRegion disabled={!activeDomain || !state.isAccepting()}>{items}</MenuRegion> : items}
         </div>
     );
 };

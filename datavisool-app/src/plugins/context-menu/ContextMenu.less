@@ -57,9 +57,31 @@
     color: #4FB8FF;
   }
 
+  .context-menu-item:focus-visible {
+    outline: 2px solid var(--primary, #4fb8ff);
+    outline-offset: -2px;
+  }
+
+  .context-menu-item[aria-disabled="true"] {
+    opacity: 0.45;
+    cursor: default;
+  }
+
   .context-menu-item:active {
     background-color: rgba(79, 184, 255, 0.25);
   }
+}
+
+.context-menu-separator {
+  height: 1px;
+  margin: 4px 8px;
+  background: var(--border-default, rgba(160, 170, 210, 0.25));
+}
+
+.context-menu-group-label {
+  padding: 4px 12px;
+  color: var(--text-secondary, #aab7d1);
+  font-size: 12px;
 }
 
 .context-menu-container.context-menu-submenu {

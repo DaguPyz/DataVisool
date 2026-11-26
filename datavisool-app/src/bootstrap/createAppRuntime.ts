@@ -2,6 +2,7 @@
 
 import type {Plugin} from '@datavisool/sdk/plugin';
 import {Visloom} from '../visloom/index.ts';
+import {clearContext, initContext} from '../visloom/applicationContext.ts';
 
 export async function createAppRuntime(plugins: readonly Plugin[]): Promise<Visloom> {
     const runtime = new Visloom();
@@ -11,6 +12,7 @@ export async function createAppRuntime(plugins: readonly Plugin[]): Promise<Visl
 
 /** Prepare the activated application and roll back startup if preparation or mounting fails. */
 export async function mountAppRuntime(runtime: Visloom, container: HTMLElement): Promise<void> {
+    initContext(runtime.context);
     try {
         await runtime.get('layout').prepareStartup();
         runtime.get('ui').mount(container);
@@ -19,6 +21,8 @@ export async function mountAppRuntime(runtime: Visloom, container: HTMLElement):
             await runtime.stop();
         } catch (cleanupError) {
             throw new AggregateError([error, cleanupError], 'DataVisool startup and rollback failed.');
+        } finally {
+            clearContext(runtime.context);
         }
         throw error;
     }

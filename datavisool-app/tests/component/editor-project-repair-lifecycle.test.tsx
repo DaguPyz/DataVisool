@@ -1,8 +1,10 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
+import {startCanvasContextMenuFixture} from './support/contextMenuFixture.ts';
 import {createGlobalModalFixture} from './support/globalModalFixture.ts';
 import React, {Suspense, type ComponentType} from 'react';
 import {act, cleanup, fireEvent, render, screen, waitFor} from '@testing-library/react';
-import {afterEach, describe, expect, it, vi} from 'vitest';
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
+import type {Visloom} from '@/visloom/index.ts';
 
 vi.mock('@/plugins/editor-project/canvas-repair/CanvasRepairModal.tsx', () => ({
     default: ({canvasRepair, sceneVersion, onClose}: any) => {
@@ -18,7 +20,7 @@ vi.mock('@/plugins/editor-canvas/DesignerCanvas.tsx', () => ({
 }));
 
 import type {EditorCanvasRepairService, EditorCanvasService} from '@datavisool/sdk/plugin/contracts/editorCanvas';
-import type {DesignerEditingScene, DesignerProjectSession} from '@datavisool/sdk/plugin/contracts/designerRuntime';
+import {designerWorkspaceChangedKey, type DesignerEditingScene, type DesignerProjectSession, type DesignerWorkspaceIdentity} from '@datavisool/sdk/plugin/contracts/designerRuntime';
 import type {EditorCanvasContribution, EditorOverlayProps} from '@datavisool/sdk/plugin/contracts/editorShell';
 import {EditorWorkspaceContext} from '@/shared/designer/EditorWorkspaceContext.ts';
 import {createEditorCanvasPlugin} from '@/plugins/editor-canvas/editorCanvasPlugin.tsx';
@@ -57,6 +59,7 @@ const createHarness = (initialScene?: DesignerEditingScene) => {
     const stopParticipants: Array<{pause(...args: any[]): void; cancel(...args: any[]): void}> = [];
     const disposers: Array<() => void> = [];
     const overlays = new Map<string, ComponentType<EditorOverlayProps>>();
+    const workspaceListeners = new Set<(workspace: DesignerWorkspaceIdentity) => void>();
     const editorShell = {
         registerView: () => () => undefined,
         registerToolbarItem: () => () => undefined,
@@ -89,7 +92,10 @@ const createHarness = (initialScene?: DesignerEditingScene) => {
         designerCatalog: {prepare: vi.fn(async () => ({getComponent: () => undefined}))},
         onStop: (participant: any) => stopParticipants.push(participant),
         onDispose: (dispose: () => void) => { disposers.push(dispose); },
-        on: () => () => undefined,
+        on: (key: unknown, listener: (workspace: DesignerWorkspaceIdentity) => void) => {
+            if (key === designerWorkspaceChangedKey) workspaceListeners.add(listener);
+            return () => { workspaceListeners.delete(listener); };
+        },
         emit: async () => undefined,
         provide: (id: string, service: unknown) => { context[id] = service; },
     };
@@ -121,7 +127,11 @@ const createHarness = (initialScene?: DesignerEditingScene) => {
         getCanvasContribution: () => canvasContribution!,
         getProjectContribution: () => context.editorProject as NonNullable<typeof projectContribution>,
         getStopParticipants: () => stopParticipants,
-        setScene(scene: DesignerEditingScene | undefined) { activeScene = scene; },
+        setScene(scene: DesignerEditingScene | undefined) {
+            activeScene = scene;
+            const workspace = project.editing?.read();
+            if (workspace) for (const listener of workspaceListeners) listener(workspace);
+        },
         dispose() { for (const dispose of disposers.splice(0).reverse()) dispose(); },
     };
 };
@@ -133,9 +143,12 @@ const createTrackedHarness = (scene?: DesignerEditingScene) => {
     return harness;
 };
 
-afterEach(() => {
+let menuRuntime: Visloom | undefined;
+beforeEach(async () => { menuRuntime = await startCanvasContextMenuFixture(); });
+afterEach(async () => {
     cleanup();
     for (const harness of activeHarnesses.splice(0)) harness.dispose();
+    await menuRuntime?.stop();
 });
 
 describe('editor project canvas repair overlay lifecycle', () => {

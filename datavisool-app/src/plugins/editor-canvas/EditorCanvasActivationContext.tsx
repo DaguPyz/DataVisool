@@ -2,7 +2,7 @@
 
 import {createContext, useContext, type ReactNode} from 'react';
 import type {EventOperateStore} from './state/EventOperateStore.ts';
-import type {CanvasContextMenuStore} from './context-menu/CanvasContextMenuStore.ts';
+import type {CanvasInputState} from './state/CanvasInputState.ts';
 import type {ViewportStore} from './viewport/ViewportStore.ts';
 import type HistoryOperator from './history/HistoryOperator.ts';
 import type {HistoryRecordOperateProxy} from './history/HistoryRecordOperateProxy.ts';
@@ -15,7 +15,7 @@ import type {DesignerEditingScene} from '@datavisool/sdk/plugin/contracts/design
 
 export interface EditorCanvasActivation {
     readonly eventOperateStore: EventOperateStore;
-    readonly contextMenuStore: CanvasContextMenuStore;
+    readonly inputState: CanvasInputState;
     readonly viewportStore: ViewportStore;
     readonly history: HistoryOperator;
     readonly historyProxy: HistoryRecordOperateProxy;

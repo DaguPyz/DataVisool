@@ -70,9 +70,6 @@ vi.mock('@/util/DomUtil.ts', () => ({default: {
     calculatesDistanceFromContainer: vi.fn(() => 0),
     updateDomStyle: (element: HTMLElement, style: Record<string, string>) => Object.assign(element.style, style),
 }}));
-vi.mock('@/plugins/editor-canvas/context-menu/CanvasContextMenuStore.ts', () => ({default: {
-    setCanvasMenuPrepare: (value: ((position: [number, number]) => any[]) | null) => hostState.setCanvasMenuPrepare(value),
-}}));
 
 import DesignerInteractionEngine from '@/plugins/editor-canvas/interaction/DesignerInteractionEngine';
 import {DragRollbackImpl} from '@/plugins/editor-canvas/history/core/DragRollbackImpl';
@@ -98,7 +95,7 @@ function createActivation(enableAdsorption: boolean) {
     });
     return {
         eventOperateStore: hostState.eventOperateStore,
-        contextMenuStore: {setCanvasMenuPrepare: (value: ((position: [number, number]) => any[]) | null) => hostState.setCanvasMenuPrepare(value)},
+        inputState: {setCanvasMenuPrepare: (value: ((position: [number, number]) => any[]) | null) => hostState.setCanvasMenuPrepare(value)},
         historyProxy: hostState.historyRecordOperateProxy,
         sceneStore,
         selectionCommands,

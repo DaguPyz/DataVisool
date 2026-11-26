@@ -20,6 +20,7 @@ describe('blueprint editing session ownership', () => {
         const created: EditorBlueprintSession[] = [];
         const view = render(<StrictMode><EditorBlueprintOverlay
             project={fixture.project as never} canvas={fixture.canvas as never} registry={fixture.registry}
+            contextMenus={fixture.contextMenus}
             shell={{readView: () => undefined}} Layout={LayoutProbe} onClose={() => undefined}
             onSession={next => { if (next) created.push(next); }}/></StrictMode>);
         await screen.findByText('active-session');

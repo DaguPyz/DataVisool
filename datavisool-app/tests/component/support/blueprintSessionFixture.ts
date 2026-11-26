@@ -9,6 +9,7 @@ import DesignerRuntimeContext from '@/plugins/designer-runtime/internal/Designer
 import {createEditingScene} from '@/plugins/designer-runtime/editingScene.ts';
 import {EditorBlueprintSession} from '@/plugins/editor-blueprint/session/EditorBlueprintSession.ts';
 import HistoryOperator from '@/plugins/editor-canvas/history/HistoryOperator.ts';
+import {createContextMenuFixture} from './contextMenuFixture.ts';
 
 export function createBlueprintSessionFixture(pages?: IBluePrintManager[], registry: DesignerBlueprintNodeRegistry = {get: () => undefined, list: () => []}) {
     const runtimeContext = new DesignerRuntimeContext();
@@ -29,9 +30,10 @@ export function createBlueprintSessionFixture(pages?: IBluePrintManager[], regis
     const history = new HistoryOperator(() => []);
     const project = {editing: {readScene: () => scene}, getSnapshot: () => ({data: cloneDeep({layerManager: manager.layerManager, globalVariableManager: {globalVariables: {}}})})};
     const canvas = {recordChange: (change: SceneModelChange) => history.recordChange(change)};
-    session = new EditorBlueprintSession({scene, project: project as never, registry, canvas: canvas as never});
+    const contextMenus = createContextMenuFixture();
+    session = new EditorBlueprintSession({scene, project: project as never, registry, canvas: canvas as never, contextMenus});
     return {
-        session, scene, model, history, project, canvas, registry,
+        session, scene, model, history, project, canvas, registry, contextMenus,
         dispose() {
             try { session.dispose(); } finally {
                 model.destroy();

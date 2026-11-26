@@ -1,7 +1,7 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
 import {createEventKey} from '../../plugin.js';
-import type {ReactNode} from 'react';
+import type {ComponentType, ReactElement, ReactNode} from 'react';
 import type {ILayerItem} from '../../types.js';
 import type {EditorShortcutInputQuery} from './editorShortcuts.js';
 import type {EditorInspectorDomain} from './editorInspector.js';
@@ -80,6 +80,7 @@ export interface EditorTemplateInsertResult {
 /** Scene-bound layer model operations owned by the canvas and its history stack. */
 export interface EditorLayerDomain {
     readonly sceneVersion: number;
+    readonly ContextMenuRegion?: ComponentType<{readonly children: ReactElement; readonly disabled?: boolean}>;
     isActive(): boolean;
     readTree(): readonly EditorLayerNode[];
     readLayer(id: string): EditorLayerNode | undefined;

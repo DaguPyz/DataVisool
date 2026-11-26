@@ -154,6 +154,10 @@
     "./plugin/contracts/editorBlueprintLayout": {
       "types": "./dist/plugin/contracts/editorBlueprintLayout.d.ts",
       "import": "./dist/plugin/contracts/editorBlueprintLayout.js"
+    },
+    "./plugin/contracts/contextMenu": {
+      "types": "./dist/plugin/contracts/contextMenu.d.ts",
+      "import": "./dist/plugin/contracts/contextMenu.js"
     }
   },
   "publishConfig": {

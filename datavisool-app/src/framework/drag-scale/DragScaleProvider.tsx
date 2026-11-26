@@ -76,7 +76,6 @@ export default class DragScaleProvider {
             container?.removeEventListener('pointerdown', this.pointerDown);
             container?.removeEventListener('pointerup', this.pointerUp);
             container?.removeEventListener('wheel', this.doWheel);
-            container?.removeEventListener('contextmenu', this.contextMenu);
             container.removeEventListener('pointermove', this.onDragMove);
             container.removeEventListener('pointercancel', this.pointerCancel);
             container.removeEventListener('lostpointercapture', this.pointerCancel);
@@ -131,18 +130,16 @@ export default class DragScaleProvider {
 
     /************************注册拖拽事件************************/
     private registerDrag() {
-        const {eventContainer, dsTarget, position = {x: 0, y: 0}} = this.config;
+        const {dsTarget, position = {x: 0, y: 0}} = this.config;
         //初始化被拖拽对象位置
         dsTarget.style.transform = 'translate3d(' + position.x + 'px, ' + position.y + 'px, 0) scale(' + this.scaleCore.scale + ')';
         //阻止系统右键菜单显示
-        eventContainer.addEventListener("contextmenu", this.contextMenu)
         //监听拖拽开始
         this.onDragStart();
         //监听拖拽结束
         this.onDragEnd();
     }
 
-    private contextMenu = (e: MouseEvent): void => e.preventDefault();
 
     private onDragStart = (): void => this.config.eventContainer.addEventListener('pointerdown', this.pointerDown);
 

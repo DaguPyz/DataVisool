@@ -3,6 +3,7 @@
 import {EventBus} from './EventBus.ts';
 import {createPluginList, type PluginListEntry} from './PluginList.ts';
 import {ProviderRegistry} from './ProviderRegistry.ts';
+import {clearContext, type VisloomContext} from './applicationContext.ts';
 import {
     PluginStopCancelledError,
     type Plugin,
@@ -53,6 +54,15 @@ export class Visloom {
     private running = false;
     private starting = false;
     private stopping?: {pluginId: string | undefined; result: Promise<void>};
+
+    /** Read capabilities for active plugins from application modules. */
+    readonly context: VisloomContext = Object.freeze({
+        get: <Name extends string>(pluginId: string, service: Name): ServiceType<Name> => {
+            const entry = this.active.get(pluginId);
+            if (!entry) throw new Error(`Plugin '${pluginId}' is not active.`);
+            return this.readPluginService(entry, service);
+        },
+    });
 
     /** Start a plugin list after checking all declarations and dependencies. */
     async start(plugins: readonly Plugin[]): Promise<void> {
@@ -120,6 +130,16 @@ export class Visloom {
         return this.requestStop();
     }
 
+    private readPluginService<Name extends string>(entry: ActivePlugin, name: Name): ServiceType<Name> {
+        const {plan} = entry;
+        if (!plan.requires.has(name) && !plan.provides.has(name)) {
+            throw new Error(`Plugin '${plan.id}' cannot read undeclared service '${name}'.`);
+        }
+        return entry.pending.has(name)
+            ? entry.pending.get(name) as ServiceType<Name>
+            : this.providers.get(name);
+    }
+
     private createContext(entry: ActivePlugin): PluginContext {
         const {plan} = entry;
         const assertUsable = () => {
@@ -148,12 +168,7 @@ export class Visloom {
             },
             get: name => {
                 assertUsable();
-                if (!plan.requires.has(name) && !plan.provides.has(name)) {
-                    throw new Error(`Plugin '${plan.id}' cannot read undeclared service '${name}'.`);
-                }
-                return entry.pending.has(name)
-                    ? entry.pending.get(name) as ServiceType<typeof name>
-                    : this.providers.get(name);
+                return this.readPluginService(entry, name);
             },
             on: (key, listener) => {
                 assertCanRegister();
@@ -252,7 +267,10 @@ export class Visloom {
 
         const errors: unknown[] = [];
         for (const entry of entries) await this.dispose(entry, errors);
-        if (scope === 'application') this.running = false;
+        if (scope === 'application') {
+            this.running = false;
+            clearContext(this.context);
+        }
         if (errors.length) throw new AggregateError(errors, 'Visloom encountered plugin cleanup errors.');
     }
 

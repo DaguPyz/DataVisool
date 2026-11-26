@@ -3,6 +3,7 @@ import type {ReactNode, MouseEventHandler} from 'react';
 import {act, cleanup, fireEvent, render, screen} from '@testing-library/react';
 import {afterEach, beforeEach, describe, expect, test, vi} from 'vitest';
 import type {DesignerProjectSession} from '@datavisool/sdk/plugin/contracts/designerRuntime';
+import type {Visloom} from '@/visloom/index.ts';
 
 const selection = vi.hoisted(() => ({targetIds: ['a']}));
 vi.mock('@/plugins/editor-inspector/ConfigContent', () => ({default: () => <div role="region" aria-label="组件属性"/>}));
@@ -13,17 +14,19 @@ vi.mock('@/plugins/editor-canvas/DesignerDragScaleContainer', () => ({default: (
 vi.mock('@/plugins/editor-canvas/interaction/DesignerInteractionEngine.tsx', () => ({default: ({children}: {children: ReactNode}) => <>{children}</>}));
 vi.mock('@/plugins/editor-ai/AiLayerDraftCanvas.tsx', () => ({default: () => null}));
 vi.mock('@/plugins/editor-canvas/ArtboardOverlay.tsx', () => ({default: () => null}));
-vi.mock('@/plugins/editor-canvas/context-menu/CanvasContextMenu.tsx', () => ({default: () => null}));
 vi.mock('@/plugins/editor-shortcuts/HotKey', () => ({default: () => null}));
 vi.mock('@/plugins/editor-layers/search-layer/SearchLayer.tsx', () => ({default: () => null}));
 
 vi.mock('@/shared/designer/EditorProjectContext.ts', () => ({useEditorProject: () => ({saveThrottled() {}})}));
+vi.mock('@/shared/designer/EditorCommandContext.ts', () => ({useEditorCommands: () => ({has: () => false})}));
+vi.mock('@/shared/designer/EditorShellContext.ts', () => ({useEditorShell: () => ({readShortcutHint: () => undefined})}));
 
 import DesignerCanvas from '@/plugins/editor-canvas/DesignerCanvas.tsx';
 import {EditorCanvasActivationProvider} from '@/plugins/editor-canvas/EditorCanvasActivationContext.tsx';
 import {applyCanvasDoubleClick} from '@/plugins/editor-inspector/InspectorSelection.ts';
 import DesignerRight from '@/plugins/editor-inspector/DesignerRight.tsx';
 import {createInspectorStore} from '@/plugins/editor-inspector/InspectorStore.ts';
+import {startCanvasContextMenuFixture} from './support/contextMenuFixture.ts';
 import {createInspectorTarget, createInspectorTestDomain} from './support/inspectorDomainFixture.ts';
 
 const target = createInspectorTarget('a', 'rect', 'A');
@@ -42,6 +45,7 @@ const project = {
 } as unknown as DesignerProjectSession;
 
 const activation = {
+    inputState: {setPointerTarget: vi.fn()},
     sceneStore: {revision: 0, readLayerConfigs: () => ({a: {id: 'a', type: 'rect'}})},
     readWorkspace: () => undefined,
     readAuxiliaryBorder: () => false,
@@ -50,17 +54,20 @@ const activation = {
 } as never;
 
 describe('canvas double-click activation', () => {
-    beforeEach(() => {
+    let menuRuntime: Visloom | undefined;
+    beforeEach(async () => {
+        menuRuntime = await startCanvasContextMenuFixture();
         vi.stubGlobal('innerWidth', 900);
         selection.targetIds = ['a'];
         inspectorStore.clearTarget();
         inspectorStore.setPanelOrderProvider(() => 1);
     });
 
-    afterEach(() => {
+    afterEach(async () => {
         cleanup();
         inspectorStore.clearTarget();
         vi.unstubAllGlobals();
+        await menuRuntime?.stop();
     });
 
     const doubleClickLayer = async () => {

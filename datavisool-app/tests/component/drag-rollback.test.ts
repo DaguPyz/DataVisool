@@ -4,7 +4,6 @@ import type {ILayerItem} from "@datavisool/sdk/types";
 import type {DesignerEditingScene, DesignerSceneLayerSnapshot} from "@datavisool/sdk/plugin/contracts/designerRuntime";
 import {EventOperateStore} from "@/plugins/editor-canvas/state/EventOperateStore.ts";
 import type {SelectionSource} from "@/plugins/editor-canvas/state/EventOperateStore.ts";
-import {CanvasContextMenuStore} from "@/plugins/editor-canvas/context-menu/CanvasContextMenuStore.ts";
 import HistoryOperator from "@/plugins/editor-canvas/history/HistoryOperator.ts";
 import {createLegacyCanvasModelAdapter} from "@/plugins/editor-canvas/history/LegacyCanvasModelAdapter.ts";
 import {OperateType} from "@/plugins/editor-canvas/history/OperateType.ts";
@@ -44,7 +43,7 @@ describe("DragRollbackImpl", () => {
     const history = new HistoryOperator(() => selection.ids);
     const eventOperateStore = new EventOperateStore({
         history,
-        contextMenu: new CanvasContextMenuStore(() => true),
+        setPointerTarget: () => undefined,
         isActive: () => true,
         readScene: () => scene,
         readLegacyModel: () => adapter.manager,

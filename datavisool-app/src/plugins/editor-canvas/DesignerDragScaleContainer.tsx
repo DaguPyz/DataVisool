@@ -26,7 +26,7 @@ export interface DesignerDragScaleContainerProps {
 const DesignerDragScaleContainer = observer((props: DesignerDragScaleContainerProps) => {
     const {children, onDoubleClick, canvasSize, filterStyle, loopScene} = props;
     const activation = useEditorCanvasActivation();
-    const {eventOperateStore, contextMenuStore, viewportStore} = activation;
+    const {eventOperateStore, inputState, viewportStore} = activation;
     activation.sceneStore.revision;
     const canInteract = activation.canEdit();
     const containerRef = useRef<HTMLDivElement>(null);
@@ -44,7 +44,7 @@ const DesignerDragScaleContainer = observer((props: DesignerDragScaleContainerPr
             setDsContentRef(content)
             const controller = new ViewportController({
                 eventOperateStore,
-                contextMenuStore,
+                inputState,
                 viewportStore,
                 input: props.input,
                 getCanvasInsets: props.getCanvasInsets,
@@ -66,7 +66,7 @@ const DesignerDragScaleContainer = observer((props: DesignerDragScaleContainerPr
                 setDsContentRef(null);
             }
         }
-    }, [props.input, props.getCanvasInsets, eventOperateStore, contextMenuStore, viewportStore, canInteract]);
+    }, [props.input, props.getCanvasInsets, eventOperateStore, inputState, viewportStore, canInteract]);
     useEffect(() => controllerRef.current?.refresh(), [canvasSize.width, canvasSize.height]);
     return (
         <div className={'designer-ds-container'} ref={containerRef} tabIndex={-1}>
