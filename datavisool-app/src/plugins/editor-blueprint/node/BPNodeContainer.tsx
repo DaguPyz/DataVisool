@@ -12,9 +12,10 @@ import {useEditorBlueprintSession} from '../session/EditorBlueprintSessionContex
 
 export interface BPNodeContainerProps {
     layout: BPNodeLayoutType;
+    onOpenConfig(): void;
 }
 
-export const BPNodeContainer: React.FC<BPNodeContainerProps> = React.memo(({layout}) => {
+export const BPNodeContainer: React.FC<BPNodeContainerProps> = React.memo(({layout, onOpenConfig}) => {
     const registry = useBlueprintNodeRegistry();
     const [controller, setController] = useState<EditorBlueprintNodeController | null>(null);
     const session = useEditorBlueprintSession();
@@ -73,7 +74,7 @@ export const BPNodeContainer: React.FC<BPNodeContainerProps> = React.memo(({layo
         <div className="bp-node-container" data-nid={id}
              onDoubleClick={() => {
                  session.rightStore.setActiveNode(id ?? null);
-                 session.workspaceUIStore.openRight();
+                 onOpenConfig();
              }}
              style={{transform: `translate(${position?.x ?? 0}px,${position?.y ?? 0}px)`}}>
             {controller && presentation && <BPNode controller={controller} icon={presentation.icon}

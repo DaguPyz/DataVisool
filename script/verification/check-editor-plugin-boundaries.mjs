@@ -26,6 +26,7 @@ const entries = new Map([
     ['editor-project', 'editorProjectPlugin.ts'],
     ['editor-inspector', 'editorInspectorPlugin.tsx'],
     ['editor-shortcuts', 'editorShortcutsPlugin.tsx'],
+    ['editor-blueprint-layout', 'editorBlueprintLayoutPlugin.ts'],
     ['editor-blueprint', 'editorBlueprintPlugin.tsx'],
     ['editor-component-library', 'editorComponentLibraryPlugin.tsx'],
     ['editor-resource-library', 'editorResourceLibraryPlugin.tsx'],

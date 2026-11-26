@@ -58,6 +58,7 @@ import {createEditorLayersPlugin} from '@/plugins/editor-layers/editorLayersPlug
 import {createEditorTemplateLibraryPlugin} from '@/plugins/editor-template-library/editorTemplateLibraryPlugin.tsx';
 import {createEditorVariablesPlugin} from '@/plugins/editor-variables/editorVariablesPlugin.tsx';
 import {createEditorSubprojectsPlugin} from '@/plugins/editor-subprojects/editorSubprojectsPlugin.tsx';
+import {createEditorBlueprintLayoutPlugin} from '@/plugins/editor-blueprint-layout/editorBlueprintLayoutPlugin.ts';
 import {createEditorBlueprintPlugin} from '@/plugins/editor-blueprint/editorBlueprintPlugin.tsx';
 import {createEditorInspectorPlugin} from '@/plugins/editor-inspector/editorInspectorPlugin.tsx';
 import {createEditorShortcutsPlugin} from '@/plugins/editor-shortcuts/editorShortcutsPlugin.tsx';
@@ -144,6 +145,7 @@ export function createAppPlugins(layouts: LayoutPreferences = {}): readonly Plug
         createEditorTemplateLibraryPlugin(),
         createEditorVariablesPlugin(),
         createEditorSubprojectsPlugin(),
+        createEditorBlueprintLayoutPlugin(),
         createEditorBlueprintPlugin(),
         createEditorInspectorPlugin(),
         createEditorShortcutsPlugin(),

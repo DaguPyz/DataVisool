@@ -5,32 +5,24 @@
  */
 
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
-import React, {useEffect, useState} from "react";
+import type {EditorBlueprintHeaderLayoutProps} from '@datavisool/sdk/plugin/contracts/editorBlueprintLayout';
 import './BPHeader.less';
 import {observer} from 'mobx-react';
 import {Return, Setting} from '@icon-park/react';
 import {useEditorBlueprintSession} from '../session/EditorBlueprintSessionContext.tsx';
 
-const BPHeader: React.FC<{onClose(): void}> = observer(({onClose}) => {
+interface BPHeaderProps extends EditorBlueprintHeaderLayoutProps {
+    onClose(): void;
+}
+
+const BPHeader = observer(({onClose, configVisible, onToggleConfig}: BPHeaderProps) => {
     const uiTranslate = useDataVisoolUITranslate();
-    const [isNarrow, setIsNarrow] = useState(() => window.matchMedia('(max-width: 959px)').matches);
     const session = useEditorBlueprintSession();
     const manager = session;
-    const bpWorkspaceUIStore = session.workspaceUIStore;
     const activeNode = session.rightStore.activeNode;
     const canOpenConfig = Boolean(activeNode && manager.currentPageManager?.bpNodeLayoutMap?.[activeNode] &&
         manager.currPageNodeControllers[activeNode]);
     const pageName = manager?.currentPageManager?.pageName;
-    const configVisible = bpWorkspaceUIStore.rightOpen &&
-        (!isNarrow || !bpWorkspaceUIStore.leftOpen || bpWorkspaceUIStore.activeNarrowPanel === 'right');
-
-    useEffect(() => {
-        const media = window.matchMedia('(max-width: 959px)');
-        const handleChange = (event: MediaQueryListEvent) => setIsNarrow(event.matches);
-        setIsNarrow(media.matches);
-        media.addEventListener('change', handleChange);
-        return () => media.removeEventListener('change', handleChange);
-    }, []);
 
     return (
         <div className={'bp-header'} data-bp-ui>
@@ -46,9 +38,7 @@ const BPHeader: React.FC<{onClose(): void}> = observer(({onClose}) => {
                             aria-describedby="bp-header-config-tooltip"
                             aria-expanded={configVisible}
                             disabled={!canOpenConfig}
-                            onClick={() => configVisible
-                                ? bpWorkspaceUIStore.closeRight()
-                                : bpWorkspaceUIStore.openRight()}>
+                            onClick={onToggleConfig}>
                         <Setting size={18} aria-hidden="true"/>
                     </button>
                     <span id="bp-header-config-tooltip" className="bp-header-tooltip" role="tooltip">

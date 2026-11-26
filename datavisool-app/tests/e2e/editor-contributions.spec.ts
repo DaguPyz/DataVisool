@@ -213,29 +213,110 @@ test('画布设置与蓝图在 workspace overlay 组内互斥', async ({page}) =
     await expect(page.locator('.datavisool-header-canvas-config-dialog')).toBeVisible();
 });
 
-test('停用蓝图插件撤销其工具栏、overlay 和命令，画布仍能添加并撤销', async ({page}) => {
+test('蓝图加载已保存页面，布局负责区域挂载、面板宽度和窄屏显隐', async ({page}) => {
+    const id = 'blueprint-layout';
+    const dataJson = JSON.stringify({...projectData, bluePrintManager: [
+        {pageId: 'first-page', pageName: '已有流程'},
+        {pageId: 'second-page', pageName: '备用流程'},
+    ]});
+    await page.route(`**/api/project/getProjectData/${id}`, route => route.fulfill({
+        json: {code: 200, msg: '', data: {id, name: '蓝图布局测试', dataJson}},
+    }));
+    await page.setViewportSize({width: 1440, height: 900});
+    await page.goto(`/designer?id=${id}`);
+    await expect(page.locator('#designer-ds-content')).toBeVisible({timeout: projectViewTimeout});
+    await page.getByRole('button', {name: '打开蓝图编辑器', exact: true}).click();
+
+    const workspace = page.locator('.bp-workspace-shell');
+    const pageLabel = workspace.locator('.bp-workspace-header .bp-header-page-name');
+    const canvas = workspace.locator('.bp-workspace-canvas .blue-print-canvas');
+    const library = workspace.locator('.bp-workspace-left');
+    const config = workspace.locator('.bp-workspace-right');
+    await expect(pageLabel).toHaveText('已有流程');
+    await workspace.locator('.bp-workspace-footer').getByRole('tab', {name: '备用流程'}).click();
+    await expect(pageLabel).toHaveText('备用流程');
+    await expect(library.getByRole('button', {name: '图层节点', exact: true})).toHaveAttribute('aria-expanded', 'true');
+
+    await canvas.click({button: 'right', position: {x: 480, y: 280}});
+    await page.locator('.bp-context-menu .context-menu-item').filter({hasText: /^条件判断$/}).click();
+    await canvas.locator('.bp-node-container').dblclick();
+    await expect(config.locator('.bp-node-config-name')).toHaveText('条件判断');
+    await expect(config).toHaveCSS('width', '304px');
+
+    const resizeHandle = config.locator('.bp-right-resize-handle');
+    await resizeHandle.hover();
+    const {x, y, width, height} = (await resizeHandle.boundingBox())!;
+    const resizeX = x + width / 2;
+    const resizeY = y + height / 2;
+    await page.mouse.move(resizeX, resizeY);
+    await page.mouse.down();
+    await page.mouse.move(resizeX - 90, resizeY);
+    await page.mouse.up();
+    await expect(config).toHaveCSS('width', '394px');
+
+    await page.setViewportSize({width: 800, height: 900});
+    await expect(library).toHaveClass(/bp-workspace-left--narrow-collapsed/);
+    await expect(config).toHaveAttribute('aria-hidden', 'false');
+    await library.getByRole('button', {name: '图层节点', exact: true}).click();
+    await expect(config).toHaveAttribute('aria-hidden', 'true');
+    await expect(library.getByRole('button', {name: '图层节点', exact: true})).toHaveAttribute('aria-expanded', 'true');
+    await expect(canvas.locator('.bp-node-container')).toHaveCount(1);
+});
+
+test('停用蓝图插件撤销其入口并释放布局依赖，画布仍能添加并撤销', async ({page}) => {
     await page.goto('/designer?id=stop-blueprint');
     const canvas = page.locator('#designer-ds-content');
     await expect(canvas).toBeVisible({timeout: projectViewTimeout});
     const blueprintButton = page.getByRole('button', {name: '打开蓝图编辑器', exact: true});
     await blueprintButton.click();
     await expect(page.locator('.bp-header-title')).toBeVisible();
+    const blueprintCanvas = page.locator('.blue-print-canvas');
+    await blueprintCanvas.click({button: 'right', position: {x: 490, y: 280}});
+    await page.locator('.bp-context-menu .context-menu-item').filter({hasText: /^条件判断$/}).click();
+    await blueprintCanvas.locator('.bp-node-container').dblclick();
+    const resizeHandle = page.locator('.bp-right-resize-handle');
+    await resizeHandle.hover();
+    const originalCursor = await page.evaluate(() => document.body.style.cursor);
+    await page.mouse.down();
+    expect(await page.evaluate(() => document.body.style.cursor)).toBe('col-resize');
 
     const registrationState = await page.evaluate(async () => {
         const {startApplication} = await import(/* @vite-ignore */ '/src/bootstrap/startApplication.ts');
         const application = await startApplication();
+        const layoutStopError = await application.stopPlugin('editor-blueprint-layout').then(
+            () => '', (error: Error) => error.message,
+        );
         await application.stopPlugin('editor-blueprint');
+        const layoutMountedAfterStop = document.querySelector('.bp-workspace-overlay') !== null;
+        const cursorAfterStop = document.body.style.cursor;
+        const layoutVersion = application.getPluginVersion('editor-blueprint-layout');
+        await application.stopPlugin('editor-blueprint-layout');
         const commands = application.get('editorCommands');
         const shell = application.get('editorShell');
         return {
+            layoutStopError,
+            layoutMountedAfterStop,
+            cursorAfterStop,
+            layoutVersion,
+            layoutStopped: application.getPluginVersion('editor-blueprint-layout') === undefined,
             commands: ['blueprint.open', 'blueprint.close', 'blueprint.delete-selection'].map(id => commands.has(id)),
             overlayCanOpen: shell.openOverlay('blueprint'),
             overlayOpen: shell.isOverlayOpen('blueprint'),
         };
     });
-    expect(registrationState).toEqual({commands: [false, false, false], overlayCanOpen: false, overlayOpen: false});
+    await page.mouse.up();
+    expect(registrationState).toEqual({
+        layoutStopError: "Plugin 'editor-blueprint-layout' is required by plugins: editor-blueprint.",
+        layoutMountedAfterStop: false,
+        cursorAfterStop: originalCursor,
+        layoutVersion: '0.1.0',
+        layoutStopped: true,
+        commands: [false, false, false],
+        overlayCanOpen: false,
+        overlayOpen: false,
+    });
     await expect(blueprintButton).toHaveCount(0);
-    await expect(page.locator('.bp-header-title')).toHaveCount(0);
+    await expect(page.locator('.bp-workspace-overlay')).toHaveCount(0);
 
     const text = canvas.locator('.base-text-component');
     const toolbar = page.getByRole('toolbar', {name: '画布工具'});

@@ -6,8 +6,6 @@
 
 import {action, makeObservable, observable} from 'mobx';
 
-export type BPWorkspaceNarrowPanel = 'left' | 'right';
-
 const MIN_RIGHT_WIDTH = 260;
 const MAX_RIGHT_WIDTH = 560;
 const DEFAULT_RIGHT_WIDTH = 304;
@@ -20,14 +18,11 @@ export class BPWorkspaceUIStore {
             rightWidth: observable,
             activeNarrowPanel: observable,
             nodeDragActive: observable,
-            toggleLeft: action,
             openLeft: action,
             closeLeft: action,
             openRight: action,
             closeRight: action,
             setRightWidth: action,
-            setActiveNarrowPanel: action,
-            resetPanelState: action,
             setNodeDragActive: action,
         });
     }
@@ -35,14 +30,8 @@ export class BPWorkspaceUIStore {
     leftOpen = true;
     rightOpen = false;
     rightWidth = DEFAULT_RIGHT_WIDTH;
-    activeNarrowPanel: BPWorkspaceNarrowPanel = 'left';
+    activeNarrowPanel: 'left' | 'right' = 'left';
     nodeDragActive = false;
-
-    toggleLeft = (currentlyVisible = this.leftOpen) => {
-        if (this.nodeDragActive)
-            return;
-        currentlyVisible ? this.closeLeft() : this.openLeft();
-    };
 
     openLeft = () => {
         this.leftOpen = true;
@@ -74,24 +63,10 @@ export class BPWorkspaceUIStore {
         this.rightWidth = Math.min(MAX_RIGHT_WIDTH, Math.max(MIN_RIGHT_WIDTH, width));
     };
 
-    setActiveNarrowPanel = (panel: BPWorkspaceNarrowPanel) => {
-        this.activeNarrowPanel = panel;
-    };
-
     isLeftLibraryVisible = (isNarrow: boolean) => this.leftOpen &&
-        (!isNarrow || !this.rightOpen || this.activeNarrowPanel === 'left');
+        (this.nodeDragActive || !isNarrow || !this.rightOpen || this.activeNarrowPanel === 'left');
 
     setNodeDragActive = (active: boolean) => {
         this.nodeDragActive = active;
     };
-
-    /** Keep the documented default panel state when the blueprint is reopened. */
-    resetPanelState = () => {
-        this.leftOpen = true;
-        this.rightOpen = false;
-        this.activeNarrowPanel = 'left';
-        this.nodeDragActive = false;
-    };
 }
-
-export default BPWorkspaceUIStore;

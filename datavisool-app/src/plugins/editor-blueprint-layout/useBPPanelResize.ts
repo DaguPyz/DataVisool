@@ -4,15 +4,11 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
-import {useCallback, useEffect, useRef} from 'react';
-import {useEditorBlueprintSession} from '@/plugins/editor-blueprint/session/EditorBlueprintSessionContext.tsx';
-
-const MIN_RIGHT_WIDTH = 260;
-const MAX_RIGHT_WIDTH = 560;
+import {useCallback, useLayoutEffect, useRef, type PointerEvent as ReactPointerEvent} from 'react';
+import type {BPWorkspaceUIStore} from './BPWorkspaceUIStore.ts';
 
 /** Resizes the floating property panel while restoring global pointer styles. */
-export default function useBPPanelResize() {
-    const bpWorkspaceUIStore = useEditorBlueprintSession().workspaceUIStore;
+export default function useBPPanelResize(panelState: BPWorkspaceUIStore) {
     const resizeRef = useRef<{
         startX: number;
         startWidth: number;
@@ -25,8 +21,8 @@ export default function useBPPanelResize() {
         if (!state)
             return;
         const width = state.startWidth + state.startX - event.clientX;
-        bpWorkspaceUIStore.setRightWidth(Math.min(MAX_RIGHT_WIDTH, Math.max(MIN_RIGHT_WIDTH, width)));
-    }, []);
+        panelState.setRightWidth(width);
+    }, [panelState]);
 
     const stopResize = useCallback(() => {
         if (!resizeRef.current)
@@ -41,16 +37,16 @@ export default function useBPPanelResize() {
         window.removeEventListener('blur', stopResize);
     }, [moveResize]);
 
-    const startResize = useCallback((event: React.PointerEvent<HTMLElement>) => {
+    const startResize = useCallback((event: ReactPointerEvent<HTMLDivElement>) => {
         if (event.button !== 0)
             return;
         event.preventDefault();
         event.stopPropagation();
         stopResize();
-        const panelWidth = event.currentTarget.closest<HTMLElement>('.bp-right')?.getBoundingClientRect().width;
+        const panelWidth = event.currentTarget.parentElement?.getBoundingClientRect().width;
         resizeRef.current = {
             startX: event.clientX,
-            startWidth: panelWidth || bpWorkspaceUIStore.rightWidth,
+            startWidth: panelWidth || panelState.rightWidth,
             cursor: document.body.style.cursor,
             userSelect: document.body.style.userSelect,
         };
@@ -60,9 +56,9 @@ export default function useBPPanelResize() {
         window.addEventListener('pointerup', stopResize);
         window.addEventListener('pointercancel', stopResize);
         window.addEventListener('blur', stopResize);
-    }, [moveResize, stopResize]);
+    }, [moveResize, stopResize, panelState]);
 
-    useEffect(() => stopResize, [stopResize]);
+    useLayoutEffect(() => stopResize, [stopResize]);
 
     return startResize;
 }

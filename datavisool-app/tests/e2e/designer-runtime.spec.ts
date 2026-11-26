@@ -171,7 +171,8 @@ test('旧版序列化蓝图仅在预览和发布执行，运行视图不加载�
     const pixiRequests: string[] = [];
     page.on('request', request => {
         const pathname = new URL(request.url()).pathname;
-        if (pathname.includes('/src/plugins/editor-blueprint/') && !pathname.endsWith('/editorBlueprintPlugin.tsx'))
+        if ((pathname.includes('/src/plugins/editor-blueprint/') && !pathname.endsWith('/editorBlueprintPlugin.tsx'))
+            || (pathname.includes('/src/plugins/editor-blueprint-layout/') && !pathname.endsWith('/editorBlueprintLayoutPlugin.ts')))
             editorBlueprintUiRequests.push(pathname);
         if (/\/popup-box\/(showModal|ModalRenderUtil)\.(ts|tsx)$/.test(pathname))
             popupUiRequests.push(pathname);

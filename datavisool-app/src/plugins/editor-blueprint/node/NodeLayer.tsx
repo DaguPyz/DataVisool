@@ -10,7 +10,7 @@ import {BPNodeContainer} from "./BPNodeContainer.tsx";
 import {useEffect, useRef} from "react";
 import {useEditorBlueprintSession} from '../session/EditorBlueprintSessionContext.tsx';
 
-const NodeLayer = observer(() => {
+const NodeLayer = observer(({onOpenConfig}: {onOpenConfig(): void}) => {
     const manager = useEditorBlueprintSession();
     const currentPageManager = manager?.currentPageManager;
     const _npNodeConRef = useRef<HTMLDivElement | null>(null);
@@ -36,7 +36,7 @@ const NodeLayer = observer(() => {
             <div id="bp-node-content" style={{width: 0, height: 0}}>
                 <BPInteractionEngine>
                     {Object.values(bpNodeLayoutMap).map((layout) => {
-                        return <BPNodeContainer key={layout.id} layout={layout}/>
+                        return <BPNodeContainer key={layout.id} layout={layout} onOpenConfig={onOpenConfig}/>
                     })}
                 </BPInteractionEngine>
             </div>

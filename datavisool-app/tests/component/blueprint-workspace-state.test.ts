@@ -1,6 +1,6 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 import {describe, expect, it} from 'vitest';
-import {BPWorkspaceUIStore} from '@/plugins/editor-blueprint/state/BPWorkspaceUIStore.ts';
+import {BPWorkspaceUIStore} from '@/plugins/editor-blueprint-layout/BPWorkspaceUIStore.ts';
 
 describe('BPWorkspaceUIStore', () => {
     it('starts with the node library open and configuration panel closed', () => {
@@ -19,7 +19,7 @@ describe('BPWorkspaceUIStore', () => {
         expect(store.isLeftLibraryVisible(true)).toBe(false);
         expect(store.isLeftLibraryVisible(false)).toBe(true);
 
-        store.toggleLeft(store.isLeftLibraryVisible(true));
+        store.openLeft();
         expect(store.isLeftLibraryVisible(true)).toBe(true);
         expect(store.activeNarrowPanel).toBe('left');
         expect(store.rightOpen).toBe(true);

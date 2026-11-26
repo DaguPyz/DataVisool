@@ -87,6 +87,7 @@ import type {EditorShellService} from '@datavisool/sdk/plugin/contracts/editorSh
 import type {EditorCommandService} from '@datavisool/sdk/plugin/contracts/editorCommands';
 import type {EditorInspectorDomain} from '@datavisool/sdk/plugin/contracts/editorInspector';
 import type {DesignerBlueprintNodeRegistry} from '@datavisool/sdk/plugin/contracts/editorBlueprint';
+import type {EditorBlueprintLayoutService} from '@datavisool/sdk/plugin/contracts/editorBlueprintLayout';
 import {SHORTCUT_ACTION_IDS, type ShortcutActionId, type EditorShortcutInputQuery} from '@datavisool/sdk/plugin/contracts/editorShortcuts';
 import {editorTemplateCreatedKey} from '@datavisool/sdk/plugin/contracts/editorTemplates';
 import {localeChangedKey, type I18nService} from '@datavisool/sdk/plugin/contracts/i18n';
@@ -118,6 +119,7 @@ export const canvasToolShortcut: ShortcutActionId = SHORTCUT_ACTION_IDS.CANVAS_T
 export const attachShortcutInput = (canvas: EditorCanvasService, query: EditorShortcutInputQuery): (() => void) => canvas.registerShortcutInput(query);
 export const prepareInspectorDomain = (canvas: EditorCanvasService): Promise<EditorInspectorDomain> => canvas.prepareInspectorDomain();
 export const prepareBlueprintNodes = (runtime: DesignerRuntimeService): Promise<DesignerBlueprintNodeRegistry> => runtime.prepareBlueprintNodes();
+export const getEditorBlueprintLayout = (context: PluginContext): EditorBlueprintLayoutService => context.editorBlueprintLayout;
 export {editorSelectionChangedKey, editorTemplateCreatedKey, localeChangedKey};
 `);
     run(process.execPath, [appRequire.resolve('typescript/bin/tsc'), '--noEmit', '-p', 'tsconfig.json']);

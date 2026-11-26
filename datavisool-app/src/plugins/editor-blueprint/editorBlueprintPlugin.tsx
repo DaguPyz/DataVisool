@@ -2,12 +2,14 @@
 
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import {lazy} from 'react';
+import {flushSync} from 'react-dom';
 import {ConnectionPointTwo} from '@icon-park/react';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import type {} from '@datavisool/sdk/plugin/contracts/designerRuntime';
+import type {} from '@datavisool/sdk/plugin/contracts/editorBlueprintLayout';
 import type {} from '@datavisool/sdk/plugin/contracts/editorCanvas';
 import type {} from '@datavisool/sdk/plugin/contracts/editorCommands';
-import type {} from '@datavisool/sdk/plugin/contracts/editorShell';
+import type {EditorOverlayProps} from '@datavisool/sdk/plugin/contracts/editorShell';
 import {designerWorkspaceChangedKey} from '@datavisool/sdk/plugin/contracts/designerRuntime';
 import {designerBlueprintChangedKey} from '@datavisool/sdk/plugin/contracts/designerBlueprint';
 import type {EditorBlueprintSession} from './session/EditorBlueprintSession.ts';
@@ -16,9 +18,11 @@ export function createEditorBlueprintPlugin(): Plugin {
     return {
         id: 'editor-blueprint',
         version: '0.1.0',
-        requires: ['globalMessage', 'globalModal', 'designerRuntime', 'editorCanvas', 'editorShell', 'editorCommands'],
+        requires: ['globalMessage', 'globalModal', 'designerRuntime', 'editorCanvas', 'editorShell', 'editorCommands', 'editorBlueprintLayout'],
         provides: [],
         activate(context) {
+            const {designerRuntime, editorCanvas, editorShell, globalModal} = context;
+            const {View: Layout} = context.editorBlueprintLayout;
             let active = true;
             let accepting = true;
             let activeSession: EditorBlueprintSession | undefined;
@@ -27,17 +31,22 @@ export function createEditorBlueprintPlugin(): Plugin {
                 if (next) { activeSession = next; if (!accepting) next.pause(); }
                 else if (activeSession === previous) activeSession = undefined;
             };
+            const closeOverlay = () => editorShell.closeOverlay('blueprint');
             context.onStop({
                 pause() { accepting = false; activeSession?.pause(); },
                 cancel() { if (active) { accepting = true; activeSession?.resume(); } },
+                withdraw() {
+                    // Finish unmounting the layout before its provider can be stopped.
+                    if (editorShell.isOverlayOpen('blueprint')) flushSync(closeOverlay);
+                },
             });
             const closeBlueprint = () => {
                 const session = activeSession;
                 activeSession = undefined;
+                closeOverlay();
                 session?.dispose();
-                context.editorShell.closeOverlay('blueprint');
             };
-            const overlay = context.editorShell.registerOverlay({
+            const overlay = editorShell.registerOverlay({
                 id: 'blueprint',
                 group: 'workspace',
                 View: lazy(async () => {
@@ -45,13 +54,15 @@ export function createEditorBlueprintPlugin(): Plugin {
                         import('./session/EditorBlueprintOverlay.tsx'),
                         import('./node/BlueprintNodeRegistryContext.tsx'),
                     ]);
-                    const registry = await context.designerRuntime.prepareBlueprintNodes();
+                    if (!active) return {default: () => null};
+                    const registry = await designerRuntime.prepareBlueprintNodes();
                     return {
-                        default: (props: {onClose(): void; project: import('@datavisool/sdk/plugin/contracts/designerRuntime').DesignerProjectSession}) => (
+                        default: (props: EditorOverlayProps) => active ? (
                             <BlueprintNodeRegistryProvider registry={registry}>
-                                <EditorBlueprintOverlay {...props} canvas={context.editorCanvas} globalModal={context.globalModal} registry={registry} onSession={setActiveSession}/>
+                                <EditorBlueprintOverlay {...props} canvas={editorCanvas} globalModal={globalModal}
+                                                        registry={registry} Layout={Layout} onSession={setActiveSession}/>
                             </BlueprintNodeRegistryProvider>
-                        ),
+                        ) : null,
                     };
                 }),
             });
@@ -64,7 +75,7 @@ export function createEditorBlueprintPlugin(): Plugin {
                 <ConnectionPointTwo theme="outline" size={19}/>
             </button>;
             };
-            context.onDispose(context.editorShell.registerToolbarItem({
+            context.onDispose(editorShell.registerToolbarItem({
                 id: 'blueprint',
                 group: 'scene',
                 order: 31,
@@ -73,14 +84,14 @@ export function createEditorBlueprintPlugin(): Plugin {
                 View: BlueprintToolbarButton,
             }));
             context.onDispose(context.editorCommands.register('blueprint.open', signal => {
-                if (!active || !accepting || signal.aborted || !context.editorShell.openOverlay('blueprint')) return;
-                context.editorCanvas.select([], 'system');
+                if (!active || !accepting || signal.aborted || !editorShell.openOverlay('blueprint')) return;
+                editorCanvas.select([], 'system');
             }));
             context.onDispose(context.editorCommands.register('blueprint.close', signal => {
                 if (active && accepting && !signal.aborted) closeBlueprint();
             }));
             context.onDispose(context.editorCommands.register('blueprint.delete-selection', async signal => {
-                if (!active || !accepting || signal.aborted || !context.editorShell.isOverlayOpen('blueprint')) return;
+                if (!active || !accepting || signal.aborted || !editorShell.isOverlayOpen('blueprint')) return;
                 const session = activeSession;
                 if (!session || !session.isActive()) return;
                 session.deleteSelection();

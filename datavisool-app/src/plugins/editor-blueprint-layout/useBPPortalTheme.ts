@@ -1,10 +1,8 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 import {type RefObject, useEffect} from 'react';
-import {useEditorBlueprintSession} from '@/plugins/editor-blueprint/session/EditorBlueprintSessionContext.tsx';
 
 /** Keep body portals associated with this workspace themed and hidden with their owner. */
-export function useBPPortalTheme(rootRef: RefObject<HTMLElement>) {
-    const contextMenu = useEditorBlueprintSession().contextMenu;
+export function useBPPortalTheme(rootRef: RefObject<HTMLElement>, onModalOpen: () => void) {
     useEffect(() => {
         const root = rootRef.current;
         if (!root) return;
@@ -31,10 +29,8 @@ export function useBPPortalTheme(rootRef: RefObject<HTMLElement>) {
                 }
                 popup.hidden = !owner.isConnected || Boolean(owner.closest('[hidden], [aria-hidden="true"]'));
             });
-            // Context menus are body portals above ordinary dialogs; dismiss them
-            // as soon as a modal opens so they cannot cover its input or buttons.
             if (document.querySelector('.datavisool-global-modal-card, .datavisool-code-editor-dialog'))
-                contextMenu.hideMenus();
+                onModalOpen();
         };
         const bodyObserver = new MutationObserver(sync);
         bodyObserver.observe(document.body, {childList: true, subtree: true});
@@ -50,5 +46,5 @@ export function useBPPortalTheme(rootRef: RefObject<HTMLElement>) {
                 popup.hidden = false;
             });
         };
-    }, [rootRef, contextMenu]);
+    }, [rootRef, onModalOpen]);
 }

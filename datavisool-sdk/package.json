@@ -150,6 +150,10 @@
     "./plugin/contracts/editorBlueprint": {
       "types": "./dist/plugin/contracts/editorBlueprint.d.ts",
       "import": "./dist/plugin/contracts/editorBlueprint.js"
+    },
+    "./plugin/contracts/editorBlueprintLayout": {
+      "types": "./dist/plugin/contracts/editorBlueprintLayout.d.ts",
+      "import": "./dist/plugin/contracts/editorBlueprintLayout.js"
     }
   },
   "publishConfig": {

@@ -5,7 +5,8 @@
  */
 
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
-import React, {useLayoutEffect, useRef, useState, useEffect, useReducer} from 'react';
+import {useLayoutEffect, useRef, useEffect, useReducer} from 'react';
+import type {EditorBlueprintConfigLayoutProps} from '@datavisool/sdk/plugin/contracts/editorBlueprintLayout';
 import './BPRight.less';
 import {observer} from 'mobx-react';
 import {useEditorBlueprintSession} from '../session/EditorBlueprintSessionContext.tsx';
@@ -14,20 +15,13 @@ import {Close} from '@icon-park/react';
 import BPNodeCommonConfig from './BPNodeCommonConfig.tsx';
 import {blueprintNodePresentations} from '../node/BlueprintNodeDefinitions.ts';
 
-export interface BPRightProps {
-    onResizeStart?: React.PointerEventHandler<HTMLDivElement>;
-}
-
-const BPRight: React.FC<BPRightProps> = observer(({onResizeStart}) => {
+const BPRight = observer(({visible, onClose}: EditorBlueprintConfigLayoutProps) => {
     const uiTranslate = useDataVisoolUITranslate();
     const panelRef = useRef<HTMLElement>(null);
     const [, refreshConfig] = useReducer((value: number) => value + 1, 0);
-    const [isNarrow, setIsNarrow] = useState(() => window.matchMedia('(max-width: 959px)').matches);
     const session = useEditorBlueprintSession();
     const manager = session;
     const {activeNode} = session.rightStore;
-    const {leftOpen, rightOpen, activeNarrowPanel} = session.workspaceUIStore;
-    const panelVisible = rightOpen && (!isNarrow || !leftOpen || activeNarrowPanel === 'right');
     const activeNodeController = activeNode ? manager.currPageNodeControllers[activeNode] : undefined;
     const activeNodeLayout = activeNode ? manager.currentPageManager?.bpNodeLayoutMap?.[activeNode] : undefined;
     const nodeConfig = activeNodeLayout ? activeNodeController?.getConfig() : undefined;
@@ -42,33 +36,24 @@ const BPRight: React.FC<BPRightProps> = observer(({onResizeStart}) => {
         return unsubscribe;
     }, [activeNodeController]);
 
-    useEffect(() => {
-        const media = window.matchMedia('(max-width: 959px)');
-        const handleChange = (event: MediaQueryListEvent) => setIsNarrow(event.matches);
-        setIsNarrow(media.matches);
-        media.addEventListener('change', handleChange);
-        return () => media.removeEventListener('change', handleChange);
-    }, []);
-
     useLayoutEffect(() => {
         if (panelRef.current)
-            panelRef.current.inert = !panelVisible;
-    }, [panelVisible]);
+            panelRef.current.inert = !visible;
+    }, [visible]);
 
     return (
         <aside ref={panelRef}
                className="bp-right"
                data-bp-ui
-               aria-hidden={!panelVisible}
-               data-open={panelVisible}>
-            <div className="bp-right-resize-handle" onPointerDown={onResizeStart} aria-hidden="true"/>
+               aria-hidden={!visible}
+               data-open={visible}>
             <div className="bp-right-header">
                 <span>{uiTranslate("节点配置")}</span>
                 <button type="button"
                         className="bp-right-close"
                         aria-label={uiTranslate("关闭节点配置面板")}
                         title={uiTranslate("关闭")}
-                        onClick={() => session.workspaceUIStore.closeRight()}>
+                        onClick={onClose}>
                     <Close size={16} aria-hidden="true"/>
                 </button>
             </div>

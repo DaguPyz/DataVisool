@@ -5,13 +5,12 @@ import {act, cleanup, render, screen} from '@testing-library/react';
 import {afterEach, describe, expect, it, vi} from 'vitest';
 import type {EditorBlueprintSession} from '@/plugins/editor-blueprint/session/EditorBlueprintSession.ts';
 import {createBlueprintSessionFixture} from './support/blueprintSessionFixture.ts';
-
-vi.mock('@/plugins/editor-blueprint/BluePrintDialog.tsx', async () => {
-    const {useEditorBlueprintSession} = await import('@/plugins/editor-blueprint/session/EditorBlueprintSessionContext.tsx');
-    return {default: () => <div>{useEditorBlueprintSession().isActive() ? 'active-session' : 'stopped-session'}</div>};
-});
-
 import {EditorBlueprintOverlay} from '@/plugins/editor-blueprint/session/EditorBlueprintOverlay.tsx';
+import {useEditorBlueprintSession} from '@/plugins/editor-blueprint/session/EditorBlueprintSessionContext.tsx';
+
+function LayoutProbe() {
+    return <div>{useEditorBlueprintSession().isActive() ? 'active-session' : 'stopped-session'}</div>;
+}
 
 describe('blueprint editing session ownership', () => {
     let fixture: ReturnType<typeof createBlueprintSessionFixture> | undefined;
@@ -22,7 +21,8 @@ describe('blueprint editing session ownership', () => {
         const created: EditorBlueprintSession[] = [];
         const view = render(<StrictMode><EditorBlueprintOverlay
             project={fixture.project as never} canvas={fixture.canvas as never} registry={fixture.registry}
-            globalModal={createGlobalModalFixture()} onClose={() => undefined} onSession={next => { if (next) created.push(next); }}/></StrictMode>);
+            globalModal={createGlobalModalFixture()} Layout={LayoutProbe} onClose={() => undefined}
+            onSession={next => { if (next) created.push(next); }}/></StrictMode>);
         await screen.findByText('active-session');
         expect(new Set(created).size).toBe(2);
         expect(created[0].isActive()).toBe(false);
@@ -41,14 +41,12 @@ describe('blueprint editing session ownership', () => {
         expect(fixture.history.undo(() => undefined)).toBe(false);
     });
 
-    it('blocks edits while paused and retains its panel state after cancellation', () => {
+    it('blocks edits while paused and accepts them after cancellation', () => {
         fixture = createBlueprintSessionFixture();
-        fixture.session.workspaceUIStore.openRight();
         fixture.session.pause();
         expect(fixture.session.addNewPage()).toBe(false);
         expect(fixture.scene.blueprints.read()!.pages).toHaveLength(1);
         fixture.session.resume();
-        expect(fixture.session.workspaceUIStore.rightOpen).toBe(true);
         expect(fixture.session.addNewPage()).toBe(true);
         expect(fixture.scene.blueprints.read()!.pages).toHaveLength(2);
     });

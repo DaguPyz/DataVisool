@@ -5,7 +5,8 @@
  */
 
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
-import React, {useCallback, useEffect, useLayoutEffect, useRef, useState} from "react";
+import React, {useCallback, useEffect, useLayoutEffect, useRef} from "react";
+import type {EditorBlueprintLibraryLayoutProps} from '@datavisool/sdk/plugin/contracts/editorBlueprintLayout';
 import './BPLeft.less';
 import {observer} from "mobx-react";
 import {IdGenerate} from "@datavisool/sdk";
@@ -14,20 +15,8 @@ import {Input} from "@datavisool/ui";
 import {isBPCanvasPointAvailable} from '@/plugins/editor-blueprint/workspace/BPCanvasHitTest';
 import {useEditorBlueprintSession} from '../session/EditorBlueprintSessionContext.tsx';
 
-const BPLeft: React.FC = observer(() => {
+const BPLeft = observer(({open, visible, dragging, onOpen, onClose, onDragChange}: EditorBlueprintLibraryLayoutProps) => {
     const session = useEditorBlueprintSession();
-    const bpWorkspaceUIStore = session.workspaceUIStore;
-    const [isNarrow, setIsNarrow] = useState(() => window.matchMedia('(max-width: 959px)').matches);
-    const {leftOpen, nodeDragActive} = bpWorkspaceUIStore;
-    const libraryVisible = nodeDragActive ? leftOpen : bpWorkspaceUIStore.isLeftLibraryVisible(isNarrow);
-
-    useEffect(() => {
-        const media = window.matchMedia('(max-width: 959px)');
-        const handleChange = (event: MediaQueryListEvent) => setIsNarrow(event.matches);
-        setIsNarrow(media.matches);
-        media.addEventListener('change', handleChange);
-        return () => media.removeEventListener('change', handleChange);
-    }, []);
 
     useLayoutEffect(() => {
         // Each editor entry starts with the documented layer-node category.
@@ -36,19 +25,20 @@ const BPLeft: React.FC = observer(() => {
     }, []);
 
     return (
-        <div className={`bp-left${leftOpen ? '' : ' bp-left--closed'}`} data-bp-ui>
-            <BPNodeSortList libraryVisible={libraryVisible}/>
-            <BPNodeList visible={libraryVisible}/>
+        <div className={`bp-left${open ? '' : ' bp-left--closed'}`} data-bp-ui>
+            <BPNodeSortList visible={visible} dragging={dragging} onOpen={onOpen} onClose={onClose}/>
+            <BPNodeList visible={visible} dragging={dragging} onClose={onClose} onDragChange={onDragChange}/>
         </div>
     )
 });
 export default BPLeft;
 
-export const BPNodeSortList = observer(({libraryVisible}: {libraryVisible: boolean}) => {
+type BPNodeSortListProps = Pick<EditorBlueprintLibraryLayoutProps, 'visible' | 'dragging' | 'onOpen' | 'onClose'>;
+
+const BPNodeSortList = observer(({visible, dragging, onOpen, onClose}: BPNodeSortListProps) => {
     const uiTranslate = useDataVisoolUITranslate();
     const session = useEditorBlueprintSession();
     const bpLeftStore = session.leftStore;
-    const bpWorkspaceUIStore = session.workspaceUIStore;
     const {activeMenu} = bpLeftStore;
     const nodeSortList = [
         {
@@ -80,18 +70,18 @@ export const BPNodeSortList = observer(({libraryVisible}: {libraryVisible: boole
                     <button type="button"
                                 className={`bp-left-item ${activeMenu === item.key ? "bp-left-item-active" : ""}`}
                                 key={index}
-                                disabled={bpWorkspaceUIStore.nodeDragActive}
+                                disabled={dragging}
                                 aria-label={uiTranslate(item.label)}
                                 aria-pressed={activeMenu === item.key}
-                                aria-expanded={activeMenu === item.key && libraryVisible}
+                                aria-expanded={activeMenu === item.key && visible}
                                 title={uiTranslate(item.label)}
                                 onClick={() => {
-                                    if (activeMenu === item.key) {
-                                        bpWorkspaceUIStore.toggleLeft(libraryVisible);
+                                    if (activeMenu === item.key && visible) {
+                                        onClose();
                                         return;
                                     }
                                     bpLeftStore.setActiveMenu(item.key);
-                                    bpWorkspaceUIStore.openLeft();
+                                    onOpen();
                                 }}>
                             <span className={'bp-item-icon'}>{item.icon}</span>
                             <span className={'bp-item-label'}>{uiTranslate(item.label)}</span>
@@ -103,11 +93,12 @@ export const BPNodeSortList = observer(({libraryVisible}: {libraryVisible: boole
     )
 })
 
-export const BPNodeList = observer(({visible}: {visible: boolean}) => {
+type BPNodeListProps = Pick<EditorBlueprintLibraryLayoutProps, 'visible' | 'dragging' | 'onClose' | 'onDragChange'>;
+
+const BPNodeList = observer(({visible, dragging, onClose, onDragChange}: BPNodeListProps) => {
     const uiTranslate = useDataVisoolUITranslate();
     const session = useEditorBlueprintSession();
     const bpLeftStore = session.leftStore;
-    const bpWorkspaceUIStore = session.workspaceUIStore;
     const {activeMenu, setSearchValue, searchValue} = bpLeftStore;
     const NodeList = nodeListMapping[activeMenu];
     const heading = uiTranslate(activeMenu === 'logical' ? '功能节点' : activeMenu === 'global' ? '全局变量' : '图层节点');
@@ -186,12 +177,12 @@ export const BPNodeList = observer(({visible}: {visible: boolean}) => {
             console.error('[BPLeft] remove drag ghost failed', e);
         }
         dragRef.current = null;
-        bpWorkspaceUIStore.setNodeDragActive(false);
+        onDragChange(false);
         document.body.style.userSelect = '';
         document.body.style.cursor = '';
         window.removeEventListener('mousemove', handleMouseMove, true);
         window.removeEventListener('mouseup', handleMouseUp, true);
-    }, [handleMouseMove, handleMouseUp]);
+    }, [handleMouseMove, handleMouseUp, onDragChange]);
 
     useEffect(() => {
         stopDraggingRef.current = stopDragging;
@@ -221,7 +212,7 @@ export const BPNodeList = observer(({visible}: {visible: boolean}) => {
 
         document.body.appendChild(ghost);
         dragRef.current = {nodeType, nodeName, nodeId, ghost};
-        bpWorkspaceUIStore.setNodeDragActive(true);
+        onDragChange(true);
         document.body.style.userSelect = 'none';
         document.body.style.cursor = 'grabbing';
         window.addEventListener('mousemove', handleMouseMove, true);
@@ -247,8 +238,8 @@ export const BPNodeList = observer(({visible}: {visible: boolean}) => {
                             className="bp-node-list-close"
                             aria-label={uiTranslate("关闭节点库")}
                             title={uiTranslate("关闭节点库")}
-                            disabled={bpWorkspaceUIStore.nodeDragActive}
-                            onClick={() => bpWorkspaceUIStore.closeLeft()}>
+                            disabled={dragging}
+                            onClick={onClose}>
                         <Close size={16} aria-hidden="true"/>
                     </button>
                 </div>

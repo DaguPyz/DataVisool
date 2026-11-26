@@ -3,13 +3,12 @@ import React, {useEffect} from 'react';
 import {act, cleanup, fireEvent, render, screen} from '@testing-library/react';
 import {observable, runInAction} from 'mobx';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
-import {BPWorkspaceUIStore} from '@/plugins/editor-blueprint/state/BPWorkspaceUIStore.ts';
 import {BPRightStore} from '@/plugins/editor-blueprint/state/BPRightStore.ts';
-import {BlueprintContextMenuStore} from '@/plugins/editor-blueprint/state/BlueprintContextMenuStore.ts';
 import {EditorBlueprintSessionProvider} from '@/plugins/editor-blueprint/session/EditorBlueprintSessionContext.tsx';
 
 vi.mock('@datavisool/ui', () => ({
     Accordion: ({children, label}: {children: React.ReactNode; label: string}) => <section aria-label={label}>{children}</section>,
+    Loading: () => null,
 }));
 vi.mock('@icon-park/react', async importOriginal => ({
     ...await importOriginal<typeof import('@icon-park/react')>(),
@@ -19,7 +18,7 @@ vi.mock('@icon-park/react', async importOriginal => ({
 }));
 vi.mock('@/plugins/editor-blueprint/right/BPNodeCommonConfig.tsx', () => ({default: () => <div/>}));
 
-import BPWorkspaceShell from '@/plugins/editor-blueprint/workspace/BPWorkspaceShell';
+import BPWorkspaceLayout from '@/plugins/editor-blueprint-layout/BPWorkspaceLayout.tsx';
 import BPRight from '@/plugins/editor-blueprint/right/BPRight';
 import BPHeader from '@/plugins/editor-blueprint/header/BPHeader';
 
@@ -32,8 +31,6 @@ describe('blueprint floating workspace UI', () => {
     const createSession = (page: any = null, controllers: Record<string, any> = {}) => observable.object({
         leftStore: {setActiveMenu: vi.fn(), setSearchValue: vi.fn()},
         rightStore: new BPRightStore(),
-        workspaceUIStore: new BPWorkspaceUIStore(),
-        contextMenu: new BlueprintContextMenuStore(),
         currentPageManager: page,
         currPageNodeControllers: controllers,
         setCanvasTranslate: vi.fn(),
@@ -77,20 +74,19 @@ describe('blueprint floating workspace UI', () => {
         return <div data-testid="canvas"/>;
     };
 
-    const renderWorkspace = () => {
-        session = createSession();
-        return render(withSession(<BPWorkspaceShell
-            canvas={<Canvas/>}
-            header={<div>
-                <button onClick={() => session.workspaceUIStore.openRight()}>打开配置</button>
-                <button onClick={() => session.workspaceUIStore.closeRight()}>关闭配置</button>
-                <button onClick={() => session.workspaceUIStore.openLeft()}>打开节点库</button>
+    const renderWorkspace = () => render(<BPWorkspaceLayout
+            renderCanvas={() => <Canvas/>}
+            renderHeader={({configVisible, onToggleConfig}) => (
+                <button onClick={onToggleConfig}>{configVisible ? '关闭配置' : '打开配置'}</button>
+            )}
+            renderNodeLibrary={({onOpen}) => <div>
+                <button onClick={onOpen}>打开节点库</button>
+                <input aria-label="节点搜索" defaultValue="未提交搜索词"/>
             </div>}
-            left={<input aria-label="节点搜索" defaultValue="未提交搜索词"/>}
-            right={<input aria-label="配置草稿" defaultValue="未提交配置"/>}
+            renderNodeConfig={() => <input aria-label="配置草稿" defaultValue="未提交配置"/>}
             footer={null}
-        />));
-    };
+            onModalOpen={() => undefined}
+        />);
 
     it('keeps panel inputs and the canvas mounted while opening and closing panels', () => {
         viewportWidth = 1440;
@@ -113,18 +109,18 @@ describe('blueprint floating workspace UI', () => {
 
     it('switches the active floating panel on a narrow viewport without closing either panel', () => {
         viewportWidth = 800;
-        const {container} = renderWorkspace();
+        const {baseElement} = renderWorkspace();
 
         fireEvent.click(screen.getByRole('button', {name: '打开配置'}));
-        expect(container.querySelector('.bp-workspace-left')).toHaveClass('bp-workspace-left--narrow-collapsed');
-        expect(container.querySelector('.bp-workspace-right')).not.toHaveClass('bp-workspace-right--hidden');
-        expect(container.querySelector('.bp-workspace-shell')).toHaveAttribute('data-left-open', 'true');
-        expect(container.querySelector('.bp-workspace-shell')).toHaveAttribute('data-right-open', 'true');
+        expect(baseElement.querySelector('.bp-workspace-left')).toHaveClass('bp-workspace-left--narrow-collapsed');
+        expect(baseElement.querySelector('.bp-workspace-right')).not.toHaveClass('bp-workspace-right--hidden');
+        expect(baseElement.querySelector('.bp-workspace-shell')).toHaveAttribute('data-left-open', 'true');
+        expect(baseElement.querySelector('.bp-workspace-shell')).toHaveAttribute('data-right-open', 'true');
 
         fireEvent.click(screen.getByRole('button', {name: '打开节点库'}));
-        expect(container.querySelector('.bp-workspace-left')).not.toHaveClass('bp-workspace-left--narrow-collapsed');
-        expect(container.querySelector('.bp-workspace-right')).toHaveClass('bp-workspace-right--hidden');
-        expect(container.querySelector('.bp-workspace-shell')).toHaveAttribute('data-right-open', 'true');
+        expect(baseElement.querySelector('.bp-workspace-left')).not.toHaveClass('bp-workspace-left--narrow-collapsed');
+        expect(baseElement.querySelector('.bp-workspace-right')).toHaveClass('bp-workspace-right--hidden');
+        expect(baseElement.querySelector('.bp-workspace-shell')).toHaveAttribute('data-right-open', 'true');
     });
 
     it('shows an empty config state instead of a stale node after page data changes', () => {
@@ -139,10 +135,9 @@ describe('blueprint floating workspace UI', () => {
         };
         const page = observable.object({pageId: 'page-1', pageName: 'Page 1', bpNodeLayoutMap: {'node-1': {}}});
         session = createSession(page, {'node-1': controller});
-        session.workspaceUIStore.openRight();
         act(() => runInAction(() => session.rightStore.setActiveNode('node-1')));
 
-        render(withSession(<BPRight/>));
+        render(withSession(<BPRight visible onClose={vi.fn()}/>));
         expect(screen.getByText('Old page node')).toBeInTheDocument();
 
         act(() => runInAction(() => {
@@ -160,7 +155,7 @@ describe('blueprint floating workspace UI', () => {
         const page = observable.object({pageId: 'page-1', pageName: 'Before rename', bpNodeLayoutMap: {}});
         session = createSession(page);
 
-        render(withSession(<BPHeader onClose={vi.fn()}/>));
+        render(withSession(<BPHeader onClose={vi.fn()} configVisible={false} onToggleConfig={vi.fn()}/>));
         expect(screen.getByTitle('Before rename')).toBeInTheDocument();
 
         act(() => runInAction(() => { page.pageName = 'After rename'; }));

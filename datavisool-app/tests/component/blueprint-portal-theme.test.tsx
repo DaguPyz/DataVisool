@@ -1,18 +1,14 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
-import {createRef, type ReactNode} from 'react';
+import {createRef} from 'react';
 import {act, renderHook} from '@testing-library/react';
 import {afterEach, describe, expect, it} from 'vitest';
 import {BlueprintContextMenuStore} from '@/plugins/editor-blueprint/state/BlueprintContextMenuStore.ts';
-import {EditorBlueprintSessionProvider} from '@/plugins/editor-blueprint/session/EditorBlueprintSessionContext.tsx';
-import {useBPPortalTheme} from '@/plugins/editor-blueprint/workspace/useBPPortalTheme';
+import {useBPPortalTheme} from '@/plugins/editor-blueprint-layout/useBPPortalTheme.ts';
 
 const flushMutations = () => act(async () => { await Promise.resolve(); });
 
 describe('blueprint body portal ownership', () => {
     let contextMenu: BlueprintContextMenuStore;
-    const createWrapper = () => ({children}: {children: ReactNode}) => (
-        <EditorBlueprintSessionProvider value={{contextMenu} as any}>{children}</EditorBlueprintSessionProvider>
-    );
 
     afterEach(() => {
         document.body.replaceChildren();
@@ -30,7 +26,7 @@ describe('blueprint body portal ownership', () => {
         contextMenu = new BlueprintContextMenuStore();
         const rootRef = createRef<HTMLElement>();
         Object.assign(rootRef, {current: root});
-        const {unmount} = renderHook(() => useBPPortalTheme(rootRef), {wrapper: createWrapper()});
+        const {unmount} = renderHook(() => useBPPortalTheme(rootRef, contextMenu.hideMenus));
 
         const ownedPopup = document.createElement('div');
         ownedPopup.className = 'datavisool-select-panel';
@@ -62,7 +58,7 @@ describe('blueprint body portal ownership', () => {
         const root = document.createElement('div');
         document.body.appendChild(root);
         contextMenu = new BlueprintContextMenuStore();
-        const {unmount} = renderHook(() => useBPPortalTheme({current: root}), {wrapper: createWrapper()});
+        const {unmount} = renderHook(() => useBPPortalTheme({current: root}, contextMenu.hideMenus));
         act(() => contextMenu.requestBpMenu([100, 100]));
         expect(contextMenu.bpMenuVisible).toBe(true);
         const modal = document.createElement('div');

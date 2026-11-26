@@ -19,7 +19,6 @@ import type {
 import type {Application, Graphics} from 'pixi.js';
 import {BPLeftStore} from '@/plugins/editor-blueprint/state/BPLeftStore.ts';
 import {BPRightStore} from '@/plugins/editor-blueprint/state/BPRightStore.ts';
-import {BPWorkspaceUIStore} from '@/plugins/editor-blueprint/state/BPWorkspaceUIStore.ts';
 import {BlueprintContextMenuStore} from '@/plugins/editor-blueprint/state/BlueprintContextMenuStore.ts';
 import {normalizeBlueprintNodeConfig} from '@/plugins/editor-blueprint/util/BlueprintNodeUIUtil.ts';
 import BpCanvasUtil from '@/plugins/editor-blueprint/util/BpCanvasUtil.ts';
@@ -66,7 +65,6 @@ export class EditorBlueprintSession {
     readonly registry: DesignerBlueprintNodeRegistry;
     readonly leftStore = new BPLeftStore();
     readonly rightStore = new BPRightStore();
-    readonly workspaceUIStore = new BPWorkspaceUIStore();
     readonly contextMenu = new BlueprintContextMenuStore();
 
     private snapshotBox = observable.box<DesignerBlueprintSnapshot | undefined>(undefined, {deep: false});
@@ -539,7 +537,6 @@ export class EditorBlueprintSession {
             () => this.setViewportController(null),
             () => this.resetCanvas(),
             () => { this.pixiApp = null; this.nodeContainerRef = null; this.bpDragContentRef = null; },
-            () => this.workspaceUIStore.resetPanelState(),
             () => this.leftStore.resetUsedNodes(),
             () => this.rightStore.setActiveNode(null),
             () => this.contextMenu.reset(),

@@ -13,7 +13,7 @@ import NodeLayer from './node/NodeLayer.tsx';
 import {useEditorBlueprintSession} from './session/EditorBlueprintSessionContext.tsx';
 import './BPCanvas.less';
 
-const BPCanvas: React.FC = () => {
+const BPCanvas: React.FC<{onOpenConfig(): void}> = ({onOpenConfig}) => {
     const session = useEditorBlueprintSession();
     const containerRef = useRef<HTMLDivElement>(null);
     const clearSelectedLinesOnBlankPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
@@ -95,7 +95,7 @@ const BPCanvas: React.FC = () => {
              ref={containerRef} onPointerDown={clearSelectedLinesOnBlankPointerDown}>
             <Suspense fallback={<Loading/>}>
                 <LineLayer metrics={metrics}/>
-                <NodeLayer/>
+                <NodeLayer onOpenConfig={onOpenConfig}/>
             </Suspense>
         </div>
         <BpContextMenu/>
