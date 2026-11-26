@@ -1,6 +1,7 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 import {describe, expect, it, vi} from 'vitest';
 import {EditorCanvasActivationState} from '@/plugins/editor-canvas/state/EditorCanvasActivationState.ts';
+import {CanvasInputState} from '@/plugins/editor-canvas/state/CanvasInputState.ts';
 import {createContextMenuScope, createMenuCoordinator} from '@/plugins/context-menu/menuCoordinator.ts';
 import {ViewportStore} from '@/plugins/editor-canvas/viewport/ViewportStore.ts';
 import HistoryOperator from '@/plugins/editor-canvas/history/HistoryOperator.ts';
@@ -25,12 +26,13 @@ describe('editor canvas pause lifecycle', () => {
         const canEdit = () => lifecycle.canEdit(() => true);
         const viewport = new ViewportStore(canEdit);
         const coordinator = createMenuCoordinator();
-        const contextMenu = createContextMenuScope(coordinator, canEdit);
+        const contextMenu = createContextMenuScope(coordinator);
+        const inputState = new CanvasInputState(canEdit, contextMenu);
         const history = new HistoryOperator(() => [], () => undefined, canEdit);
         const applyLegacy = vi.fn();
         const requestMenu = () => {
             const open = () => { coordinator.activate({scope: contextMenu, close: vi.fn()}); };
-            if (!contextMenu.deferPointerOpen(open)) open();
+            if (!inputState.rightButton.deferPointerOpen(open)) open();
         };
 
         viewport.setCamera({translationX: 48, translationY: 24, scale: 1.5});
@@ -39,7 +41,7 @@ describe('editor canvas pause lifecycle', () => {
 
         lifecycle.pause();
         viewport.pause();
-        contextMenu.reset();
+        inputState.reset();
         viewport.setCamera({translationX: 100, translationY: 100, scale: 2});
         requestMenu();
         history.put({actions: []});

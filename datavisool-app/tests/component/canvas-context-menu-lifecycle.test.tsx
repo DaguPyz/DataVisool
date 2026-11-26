@@ -1,6 +1,6 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 import {afterEach, beforeEach, describe, expect, test, vi} from 'vitest';
-import {fireEvent, render, screen, waitFor} from '@testing-library/react';
+import {act, fireEvent, render, screen, waitFor} from '@testing-library/react';
 import type {ReactElement} from 'react';
 import {createContextMenuFixture, startCanvasContextMenuFixture} from './support/contextMenuFixture.ts';
 import {getContext, type Visloom} from '@/visloom/index.ts';
@@ -27,9 +27,9 @@ function createActivation(targetIds: string[] = []) {
 }
 
 function CanvasMenu({activation, children}: {activation: EditorCanvasActivation; children: ReactElement}) {
-    const {Region} = getContext().get('editor-canvas', 'contextMenu');
+    const {ContextMenuWrapper} = getContext().get('editor-canvas', 'contextMenu');
     const menuProps = useCanvasContextMenu({activation});
-    return <Region {...menuProps}>{children}</Region>;
+    return <ContextMenuWrapper {...menuProps}>{children}</ContextMenuWrapper>;
 }
 
 describe('canvas context menu region lifecycle', () => {
@@ -67,17 +67,44 @@ describe('canvas context menu region lifecycle', () => {
         expect(screen.queryByRole('menuitem', {name: '删除'})).toBeNull();
     });
 
+    test('lets the canvas open after release and cancel after a pan or scene reset', async () => {
+        const activation = createActivation();
+        const {inputState} = activation;
+        const {rightButton} = inputState;
+        render(<CanvasMenu activation={activation as never}><div data-testid="canvas"/></CanvasMenu>);
+        const rightClick = () => fireEvent.contextMenu(screen.getByTestId('canvas'), {clientX: 18, clientY: 27});
+
+        rightButton.beginRightPress();
+        expect(rightClick()).toBe(false);
+        expect(screen.queryByRole('menu')).toBeNull();
+        act(() => rightButton.endRightPress(false));
+        expect(await screen.findByRole('menu', {name: '画布操作'})).toBeVisible();
+
+        act(() => rightButton.beginRightPress());
+        expect(rightClick()).toBe(false);
+        rightButton.startRightDrag();
+        rightButton.endRightPress(true);
+        expect(rightClick()).toBe(false);
+        expect(screen.queryByRole('menu')).toBeNull();
+
+        rightButton.beginRightPress();
+        expect(rightClick()).toBe(false);
+        inputState.reset();
+        act(() => rightButton.endRightPress(false));
+        expect(screen.queryByRole('menu')).toBeNull();
+    });
+
     test('retains native menus inside editable and nested native regions', async () => {
-        const {Region} = createContextMenuFixture();
+        const {ContextMenuWrapper} = createContextMenuFixture();
         const actions = [{id: 'custom', label: '自定义操作', onSelect: vi.fn()}];
-        render(<Region label="外层操作" items={actions}>
+        render(<ContextMenuWrapper label="外层操作" items={actions}>
             <div data-testid="outer">
                 <input aria-label="文本输入"/>
-                <Region mode="native" label="内层" items={actions}>
+                <ContextMenuWrapper mode="native" label="内层" items={actions}>
                     <button type="button">原生区域</button>
-                </Region>
+                </ContextMenuWrapper>
             </div>
-        </Region>);
+        </ContextMenuWrapper>);
 
         expect(fireEvent.contextMenu(screen.getByRole('textbox'))).toBe(true);
         expect(fireEvent.contextMenu(screen.getByRole('button', {name: '原生区域'}))).toBe(true);
@@ -87,15 +114,15 @@ describe('canvas context menu region lifecycle', () => {
     });
 
     test('revalidates a disabled action against the captured target before executing it', async () => {
-        const {Region} = createContextMenuFixture();
+        const {ContextMenuWrapper} = createContextMenuFixture();
         const select = vi.fn();
         let locked = false;
         let id = 'first';
-        render(<Region label="操作" resolveContext={() => ({id})} items={[{
+        render(<ContextMenuWrapper label="操作" resolveContext={() => ({id})} items={[{
             id: 'change', label: '改动', disabled: ({id}) => id === 'first' && locked, onSelect: select,
         }]}>
             <button type="button">目标</button>
-        </Region>);
+        </ContextMenuWrapper>);
         const trigger = screen.getByRole('button', {name: '目标'});
         fireEvent.contextMenu(trigger);
         const action = await screen.findByRole('menuitem', {name: '改动'});

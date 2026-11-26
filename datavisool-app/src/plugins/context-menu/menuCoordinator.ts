@@ -39,61 +39,10 @@ export function createMenuCoordinator() {
 
 export type MenuCoordinator = ReturnType<typeof createMenuCoordinator>;
 
-export function createContextMenuScope(coordinator: MenuCoordinator, canOpen: () => boolean = () => true): ContextMenuScope {
-    let pressed = false;
-    let dragging = false;
-    let suppressNext = false;
-    let pending: (() => void) | undefined;
-    const accepting = () => coordinator.isAccepting() && canOpen();
-    const close = () => {
-        pending = undefined;
-        coordinator.closeAll(scope);
-    };
-    const reset = () => {
-        pressed = false;
-        dragging = false;
-        suppressNext = false;
-        close();
-    };
+export function createContextMenuScope(coordinator: MenuCoordinator): ContextMenuScope {
     const scope: ContextMenuScope = {
         isOpen: () => coordinator.isOpen(scope),
-        close,
-        reset,
-        beginRightPress() {
-            if (!accepting()) return;
-            reset();
-            pressed = true;
-        },
-        startRightDrag() {
-            if (!accepting() || !pressed) return;
-            dragging = true;
-            suppressNext = true;
-            close();
-        },
-        endRightPress(dragged) {
-            const wasPressed = pressed;
-            const open = pending;
-            pressed = false;
-            dragging = false;
-            pending = undefined;
-            if (dragged || !accepting()) {
-                if (wasPressed) suppressNext = true;
-                coordinator.closeAll(scope);
-                return;
-            }
-            suppressNext = false;
-            open?.();
-        },
-        deferPointerOpen(open) {
-            if (!accepting() || dragging) return true;
-            if (suppressNext) {
-                suppressNext = false;
-                return true;
-            }
-            if (!pressed) return false;
-            pending = open;
-            return true;
-        },
+        close: () => coordinator.closeAll(scope),
     };
     return scope;
 }

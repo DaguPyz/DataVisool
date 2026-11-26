@@ -1,10 +1,10 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
 import type {Plugin} from '@datavisool/sdk/plugin';
-import type {ContextMenuRegionProps} from '@datavisool/sdk/plugin/contracts/contextMenu';
+import type {ContextMenuWrapperProps} from '@datavisool/sdk/plugin/contracts/contextMenu';
 import type {} from '@datavisool/sdk/plugin/contracts/globalMessage';
 import {tx} from '@/i18n/miniI18n.ts';
-import {ContextMenuRegion} from './ContextMenuRegion.tsx';
+import {ContextMenuWrapper} from './ContextMenuWrapper.tsx';
 import {createContextMenuScope, createMenuCoordinator} from './menuCoordinator.ts';
 
 export function createContextMenuPlugin(): Plugin {
@@ -22,9 +22,9 @@ export function createContextMenuPlugin(): Plugin {
                 void globalMessage.error(tx('操作失败，请重试。'));
             };
             context.provide('contextMenu', {
-                Region: <T,>(props: ContextMenuRegionProps<T>) =>
-                    <ContextMenuRegion {...props} coordinator={coordinator} reportError={reportError}/>,
-                createScope: canOpen => createContextMenuScope(coordinator, canOpen),
+                ContextMenuWrapper: <T,>(props: ContextMenuWrapperProps<T>) =>
+                    <ContextMenuWrapper {...props} coordinator={coordinator} reportError={reportError}/>,
+                createScope: () => createContextMenuScope(coordinator),
                 closeAll: () => coordinator.closeAll(),
             });
             context.onStop({pause: coordinator.pause, cancel: coordinator.resume, withdraw: coordinator.pause});

@@ -19,6 +19,7 @@ import type {
 import type {Application, Graphics} from 'pixi.js';
 import {BPRightStore} from '@/plugins/editor-blueprint/state/BPRightStore.ts';
 import type {ContextMenuScope, ContextMenuService} from '@datavisool/sdk/plugin/contracts/contextMenu';
+import {createRightButtonGesture} from '@/framework/drag-scale/rightButtonGesture.ts';
 import {normalizeBlueprintNodeConfig} from '@/plugins/editor-blueprint/util/BlueprintNodeUIUtil.ts';
 import BpCanvasUtil from '@/plugins/editor-blueprint/util/BpCanvasUtil.ts';
 import {isBPCanvasPointAvailable} from '../workspace/BPCanvasHitTest.ts';
@@ -67,6 +68,7 @@ export class EditorBlueprintSession {
     readonly rightStore = new BPRightStore();
     readonly contextMenu: ContextMenuScope;
     readonly contextMenus: ContextMenuService;
+    readonly rightButton: ReturnType<typeof createRightButtonGesture>;
 
     private snapshotBox = observable.box<DesignerBlueprintSnapshot | undefined>(undefined, {deep: false});
     private controllersBox = observable.box<Record<string, EditorBlueprintNodeController>>({}, {deep: false});
@@ -99,7 +101,8 @@ export class EditorBlueprintSession {
         this.canvas = canvas;
         this.registry = registry;
         this.contextMenus = contextMenus;
-        this.contextMenu = contextMenus.createScope(this.isActive);
+        this.contextMenu = contextMenus.createScope();
+        this.rightButton = createRightButtonGesture(this.isActive, () => this.contextMenu.close());
         const initial = scene.blueprints.read();
         if (!initial || initial.sceneVersion !== scene.version) throw new Error('蓝图编辑场景尚未就绪。');
         this.snapshotBox.set(initial);
@@ -135,7 +138,7 @@ export class EditorBlueprintSession {
 
     pause() {
         this.paused = true;
-        this.contextMenu.reset();
+        this.rightButton.reset();
         this.cancelLineRender();
     }
     resume() {
@@ -517,7 +520,7 @@ export class EditorBlueprintSession {
     setViewportController = (controller: EditorBlueprintSession['viewportController']): void => { this.viewportController = controller; };
 
     resetCanvas(): void {
-        this.contextMenu.reset();
+        this.rightButton.reset();
         this.cancelLineRender();
         const controllers = Object.entries(this.currPageNodeControllers);
         const graphics = Object.values(this.lineInstances);

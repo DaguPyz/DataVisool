@@ -5,7 +5,7 @@ import {
     type HTMLAttributes, type KeyboardEvent, type MouseEvent, type ReactElement, type RefAttributes,
 } from 'react';
 import {observer} from 'mobx-react';
-import type {ContextMenuRegionProps, ContextMenuTrigger} from '@datavisool/sdk/plugin/contracts/contextMenu';
+import type {ContextMenuTrigger, ContextMenuWrapperProps} from '@datavisool/sdk/plugin/contracts/contextMenu';
 import {findMenuAction, resolveMenu} from './menuModel.ts';
 import type {ActiveContextMenu, MenuCoordinator} from './menuCoordinator.ts';
 
@@ -21,7 +21,7 @@ interface MenuSession<T> extends ActiveContextMenu {
     readonly focus: HTMLElement;
 }
 
-type Props<T> = ContextMenuRegionProps<T> & {
+type Props<T> = ContextMenuWrapperProps<T> & {
     readonly coordinator: MenuCoordinator;
     readonly reportError: (error: unknown) => void;
 };
@@ -40,7 +40,7 @@ function canUseRegion(region: HTMLElement): boolean {
     return !modal || modal.contains(region);
 }
 
-export const ContextMenuRegion = observer(function ContextMenuRegion<T>(props: Props<T>) {
+export const ContextMenuWrapper = observer(function ContextMenuWrapper<T>(props: Props<T>) {
     const {children, coordinator, label, className, width} = props;
     const triggerId = useId();
     const triggerRef = useRef<HTMLElement | null>(null);
@@ -154,8 +154,11 @@ export const ContextMenuRegion = observer(function ContextMenuRegion<T>(props: P
             target, region: event.currentTarget, source: 'pointer', position: [event.clientX, event.clientY],
         };
         if (allowed(request)) {
-            const handled = latest.current.deferForRightDrag && latest.current.scope?.deferPointerOpen(() => open(request));
-            if (handled || open(request)) { event.preventDefault(); return; }
+            const showMenu = () => open(request);
+            if (latest.current.deferPointerOpen?.(showMenu) || showMenu()) {
+                event.preventDefault();
+                return;
+            }
         }
         coordinator.closeAll();
     };

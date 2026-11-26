@@ -29,8 +29,8 @@ describe('wheel input during canvas pointer gestures', () => {
 
     const expectPressReleased = (suppressesContextMenu: boolean) => {
         const open = vi.fn();
-        if (suppressesContextMenu) expect(inputState.menu.deferPointerOpen(open)).toBe(true);
-        expect(inputState.menu.deferPointerOpen(open)).toBe(false);
+        if (suppressesContextMenu) expect(inputState.rightButton.deferPointerOpen(open)).toBe(true);
+        expect(inputState.rightButton.deferPointerOpen(open)).toBe(false);
         expect(open).not.toHaveBeenCalled();
     };
 
@@ -126,7 +126,7 @@ describe('wheel input during canvas pointer gestures', () => {
         pointer(artboard, 'pointerdown', {button: 2, buttons: 2, clientX: 100, clientY: 100});
         pointer(viewport, 'pointermove', {buttons: 2, clientX: 120, clientY: 130});
         const stoppedCamera = viewportStore.camera;
-        expect(inputState.menu.deferPointerOpen(vi.fn())).toBe(true);
+        expect(inputState.rightButton.deferPointerOpen(vi.fn())).toBe(true);
 
         if (eventType === 'blur') window.dispatchEvent(new Event('blur'));
         else if (eventType === 'lostpointercapture') viewport.releasePointerCapture(1);
@@ -181,7 +181,7 @@ describe('wheel input during canvas pointer gestures', () => {
     test('preserves a pending context menu on an ordinary right click', () => {
         pointer(artboard, 'pointerdown', {button: 2, buttons: 2, clientX: 100, clientY: 100});
         const showMenu = vi.fn();
-        expect(inputState.menu.deferPointerOpen(showMenu)).toBe(true);
+        expect(inputState.rightButton.deferPointerOpen(showMenu)).toBe(true);
         expect(showMenu).not.toHaveBeenCalled();
         pointer(viewport, 'pointerup', {button: 2, clientX: 100, clientY: 100});
 
@@ -193,7 +193,7 @@ describe('wheel input during canvas pointer gestures', () => {
     test('discards a pending right-click menu when the gesture is interrupted before moving', () => {
         pointer(artboard, 'pointerdown', {button: 2, buttons: 2, clientX: 100, clientY: 100});
         const showMenu = vi.fn();
-        expect(inputState.menu.deferPointerOpen(showMenu)).toBe(true);
+        expect(inputState.rightButton.deferPointerOpen(showMenu)).toBe(true);
         window.dispatchEvent(new Event('blur'));
 
         expect(showMenu).not.toHaveBeenCalled();
@@ -207,7 +207,7 @@ describe('wheel input during canvas pointer gestures', () => {
         pointer(viewport, 'pointermove', {buttons: 2, clientX: 130, clientY: 140});
 
         expect(viewportStore.camera).toEqual({...camera, translationX: 30, translationY: 40});
-        expect(inputState.menu.deferPointerOpen(vi.fn())).toBe(true);
+        expect(inputState.rightButton.deferPointerOpen(vi.fn())).toBe(true);
     });
 
     test('cleans up an active pan when the viewport controller is destroyed', () => {

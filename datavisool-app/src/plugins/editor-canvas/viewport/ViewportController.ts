@@ -333,7 +333,7 @@ export default class ViewportController {
         const shouldPan = event.button === 1 || event.button === 2 ||
             (event.button === 0 && isCanvasToolTarget && (this.viewportStore.toolMode === 'hand' || temporaryHandActive));
         if (!shouldPan) return;
-        if (event.button === 2) this.inputState.menu.beginRightPress();
+        if (event.button === 2) this.inputState.rightButton.beginRightPress();
         event.preventDefault();
         if (event.button !== 2) event.stopPropagation();
         this.panSession = {
@@ -365,7 +365,7 @@ export default class ViewportController {
         const dy = event.clientY - session.startY;
         if (!session.moved && dx * dx + dy * dy >= 16) {
             session.moved = true;
-            if (session.button === 2) this.inputState.menu.startRightDrag();
+            if (session.button === 2) this.inputState.rightButton.startRightDrag();
         }
         if (!session.moved) return;
         event.preventDefault();
@@ -385,7 +385,7 @@ export default class ViewportController {
         this.activePointerIds.delete(session.pointerId);
         if (this.viewport.hasPointerCapture(session.pointerId)) this.viewport.releasePointerCapture(session.pointerId);
         this.viewport.classList.remove('datavisool-workspace-panning');
-        if (session.button === 2) this.inputState.menu.endRightPress(cancelled || session.moved);
+        if (session.button === 2) this.inputState.rightButton.endRightPress(cancelled || session.moved);
     }
 
     private pointerUp = (event: PointerEvent) => {

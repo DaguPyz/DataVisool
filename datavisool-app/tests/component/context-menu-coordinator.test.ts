@@ -22,28 +22,3 @@ test('only the active menu stays open when another region opens or a stale regio
     expect(second.isOpen()).toBe(false);
     expect(coordinator.activate(currentMenu)).toBe(false);
 });
-
-test('resolves a queued right click after release and cancels it on drags or scene reset', () => {
-    const coordinator = createMenuCoordinator();
-    const scope = createContextMenuScope(coordinator);
-    const open = vi.fn();
-    scope.beginRightPress();
-    expect(scope.deferPointerOpen(open)).toBe(true);
-    expect(open).not.toHaveBeenCalled();
-    scope.endRightPress(false);
-    expect(open).toHaveBeenCalledOnce();
-
-    scope.beginRightPress();
-    expect(scope.deferPointerOpen(open)).toBe(true);
-    scope.startRightDrag();
-    scope.endRightPress(true);
-    expect(scope.deferPointerOpen(open)).toBe(true);
-    expect(scope.deferPointerOpen(open)).toBe(false);
-    expect(open).toHaveBeenCalledOnce();
-
-    scope.beginRightPress();
-    expect(scope.deferPointerOpen(open)).toBe(true);
-    scope.reset();
-    scope.endRightPress(false);
-    expect(open).toHaveBeenCalledOnce();
-});

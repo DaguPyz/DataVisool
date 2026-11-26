@@ -9,7 +9,7 @@ import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import {useEditorCommands} from '@/shared/designer/EditorCommandContext.ts';
 import {useEditorShell} from '@/shared/designer/EditorShellContext.ts';
 import type {EditorShellService} from '@datavisool/sdk/plugin/contracts/editorShell';
-import type {ContextMenuAction, ContextMenuEntry, ContextMenuRegionProps, ContextMenuTrigger} from '@datavisool/sdk/plugin/contracts/contextMenu';
+import type {ContextMenuAction, ContextMenuEntry, ContextMenuTrigger, ContextMenuWrapperProps} from '@datavisool/sdk/plugin/contracts/contextMenu';
 import type {DesignerEditingScene} from '@datavisool/sdk/plugin/contracts/designerRuntime';
 import type {CanvasMenuCandidate} from '../state/CanvasInputState.ts';
 import {useEditorWorkspace} from '@/shared/designer/EditorWorkspaceContext.ts';
@@ -107,7 +107,7 @@ interface CanvasContextMenuOptions {
 
 export function useCanvasContextMenu({
     activation, surface = 'canvas', disabled, isCurrent,
-}: CanvasContextMenuOptions): Omit<ContextMenuRegionProps<CanvasMenuTarget>, 'children'> {
+}: CanvasContextMenuOptions): Omit<ContextMenuWrapperProps<CanvasMenuTarget>, 'children'> {
     const uiTranslate = useDataVisoolUITranslate();
     const workspace = useEditorWorkspace();
     const commands = useEditorCommands();
@@ -207,7 +207,7 @@ export function useCanvasContextMenu({
         className: 'canvas-context-menu',
         width: 240,
         scope: inputState.menu,
-        deferForRightDrag: surface === 'canvas',
+        deferPointerOpen: surface === 'canvas' ? inputState.rightButton.deferPointerOpen : undefined,
         disabled: !canUseMenu(),
         resolveContext,
         items,

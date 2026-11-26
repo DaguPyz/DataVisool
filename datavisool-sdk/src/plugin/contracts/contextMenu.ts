@@ -40,19 +40,13 @@ export interface ContextMenuTrigger {
     readonly source: 'pointer' | 'keyboard';
 }
 
-/** Groups regions owned by one editor and distinguishes a right click from a canvas pan. */
+/** Allows an owner to query or close the current menu across its regions. */
 export interface ContextMenuScope {
     isOpen(): boolean;
     close(): void;
-    reset(): void;
-    beginRightPress(): void;
-    startRightDrag(): void;
-    endRightPress(dragged: boolean): void;
-    /** Returns true if the pointer request is queued or consumed by a drag. */
-    deferPointerOpen(open: () => void): boolean;
 }
 
-export interface ContextMenuRegionProps<T = undefined> {
+export interface ContextMenuWrapperProps<T = undefined> {
     /** The trigger must forward DOM attributes, events, and its ref. */
     readonly children: ReactElement;
     readonly label: string;
@@ -61,7 +55,8 @@ export interface ContextMenuRegionProps<T = undefined> {
     /** Captures the operation target once per opening. Return undefined to leave the native menu available. */
     readonly resolveContext?: (trigger: ContextMenuTrigger) => T | undefined;
     readonly scope?: ContextMenuScope;
-    readonly deferForRightDrag?: boolean;
+    /** Return true to defer or consume this pointer request. The owner may call open later. */
+    readonly deferPointerOpen?: (open: () => void) => boolean;
     readonly mode?: 'custom' | 'native';
     readonly disabled?: boolean;
     readonly className?: string;
@@ -70,8 +65,8 @@ export interface ContextMenuRegionProps<T = undefined> {
 }
 
 export interface ContextMenuService {
-    readonly Region: <T = undefined>(props: ContextMenuRegionProps<T>) => ReactElement;
-    createScope(canOpen?: () => boolean): ContextMenuScope;
+    readonly ContextMenuWrapper: <T = undefined>(props: ContextMenuWrapperProps<T>) => ReactElement;
+    createScope(): ContextMenuScope;
     closeAll(): void;
 }
 

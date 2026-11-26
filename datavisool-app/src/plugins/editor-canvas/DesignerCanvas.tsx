@@ -30,7 +30,7 @@ interface CanvasProps extends EditorCanvasProps {
 
 const DesignerCanvas = memo(observer(({project, overlay, getCanvasInsets, canvas, input, onLayerDoubleClick}: CanvasProps) => {
     const activation = useEditorCanvasActivation();
-    const {Region: CanvasContextMenu} = getContext().get('editor-canvas', 'contextMenu');
+    const {ContextMenuWrapper} = getContext().get('editor-canvas', 'contextMenu');
     const menuProps = useCanvasContextMenu({activation});
     const {inputState} = activation;
     const canEdit = activation.canEdit();
@@ -64,7 +64,7 @@ const DesignerCanvas = memo(observer(({project, overlay, getCanvasInsets, canvas
 
     return (
         <Suspense fallback={<Loading/>}>
-            <CanvasContextMenu {...menuProps}>
+            <ContextMenuWrapper {...menuProps}>
                 <div style={{outline: 'none', pointerEvents: canEdit ? undefined : 'none'}} className="datavisool-event-container" tabIndex={-1}>
                     <DesignerRuler canvasSize={{width: projectCanvas.width, height: projectCanvas.height}}>
                         <DesignerDragScaleContainer
@@ -82,7 +82,7 @@ const DesignerCanvas = memo(observer(({project, overlay, getCanvasInsets, canvas
                     </DesignerRuler>
                     <ArtboardOverlay canvasSize={{width: projectCanvas.width, height: projectCanvas.height}} nested={Boolean(workspace?.nested)}/>
                 </div>
-            </CanvasContextMenu>
+            </ContextMenuWrapper>
         </Suspense>
     );
 }))

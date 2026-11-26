@@ -308,7 +308,7 @@ function createEditorCanvasRuntimeImpl(
                 contextMenuOpen: isActive() && inputState.menu.isOpen(),
             });
         },
-        closeContextMenu() { if (isActive()) inputState.menu.close(); },
+        closeContextMenu() { if (isActive()) inputState.rightButton.close(); },
         registerShortcutInput: shortcutInput.register,
         prepareInspectorDomain(signal?: AbortSignal) {
             const scene = readScene();
@@ -366,11 +366,11 @@ function createEditorCanvasRuntimeImpl(
                     ContextMenuRegion: observer(function LayerContextMenu({
                         children, disabled,
                     }: ComponentProps<NonNullable<EditorLayerDomain['ContextMenuRegion']>>) {
-                        const {Region} = getContext().get('editor-canvas', 'contextMenu');
+                        const {ContextMenuWrapper} = getContext().get('editor-canvas', 'contextMenu');
                         const menuProps = useCanvasContextMenu({
                             activation, surface: 'layers', disabled, isCurrent: domainIsActive,
                         });
-                        return <Region {...menuProps}>{children}</Region>;
+                        return <ContextMenuWrapper {...menuProps}>{children}</ContextMenuWrapper>;
                     }),
                 };
             }));

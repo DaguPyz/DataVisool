@@ -10,7 +10,7 @@ export function createEditorCanvasStateFixture() {
     const lifecycle = new EditorCanvasActivationState();
     const canEdit = () => lifecycle.canEdit(() => true);
     let scene = {identity: {}, version: 1, isActive: () => true};
-    const inputState = new CanvasInputState(canEdit, createContextMenuFixture().createScope(canEdit));
+    const inputState = new CanvasInputState(canEdit, createContextMenuFixture().createScope());
     const history = new HistoryOperator(() => [], () => undefined, canEdit);
     const eventOperateStore = new EventOperateStore({
         history,

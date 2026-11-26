@@ -56,8 +56,8 @@ const BPCanvas: React.FC<{onOpenConfig(): void}> = ({onOpenConfig}) => {
                     dsTarget,
                     position: session.canvasTranslate,
                     scale: session.canvasScale,
-                    dragStartCallback: () => { if (active) session.contextMenu.beginRightPress(); },
-                    dragMoveStartCallback: () => { if (active) session.contextMenu.startRightDrag(); },
+                    dragStartCallback: () => { if (active) session.rightButton.beginRightPress(); },
+                    dragMoveStartCallback: () => { if (active) session.rightButton.startRightDrag(); },
                     dragCallback: ({position}) => {
                         if (!active) return;
                         setCanvasTranslate(position);
@@ -65,7 +65,7 @@ const BPCanvas: React.FC<{onOpenConfig(): void}> = ({onOpenConfig}) => {
                         BpCanvasUtil.reRenderAllLine(session);
                     },
                     dragEndCallback: ({dragging}, event) => {
-                        if (active) session.contextMenu.endRightPress(dragging || event.type !== 'pointerup');
+                        if (active) session.rightButton.endRightPress(dragging || event.type !== 'pointerup');
                     },
                     scaleCallback: ({position, scale}) => {
                         if (!active) return;
@@ -91,7 +91,7 @@ const BPCanvas: React.FC<{onOpenConfig(): void}> = ({onOpenConfig}) => {
             clearInterval(interval);
             dragScaleProvider?.destroy();
             if (session.viewportController === viewportController) session.setViewportController(null);
-            session.contextMenu.reset();
+            session.rightButton.reset();
             session.setBpDragContentRef(null);
         });
     }, [refresh, session]);

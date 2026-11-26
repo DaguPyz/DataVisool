@@ -26,7 +26,7 @@ const BpContextMenu = observer(({children}: {readonly children: ReactElement}) =
     const session = useEditorBlueprintSession();
     const nodes = useBlueprintFunctionNodes();
     const uiTranslate = useDataVisoolUITranslate();
-    const {Region} = session.contextMenus;
+    const {ContextMenuWrapper} = session.contextMenus;
 
     const resolveContext = ({position, region}: ContextMenuTrigger): BlueprintMenuTarget | undefined => {
         const pageId = session.currentPageId;
@@ -62,12 +62,12 @@ const BpContextMenu = observer(({children}: {readonly children: ReactElement}) =
         return menu;
     };
 
-    return <Region<BlueprintMenuTarget>
+    return <ContextMenuWrapper<BlueprintMenuTarget>
         label={uiTranslate('蓝图操作')} className="bp-context-menu" width={190}
-        scope={session.contextMenu} deferForRightDrag disabled={!session.isActive()}
+        scope={session.contextMenu} deferPointerOpen={session.rightButton.deferPointerOpen} disabled={!session.isActive()}
         items={items} resolveContext={resolveContext}>
         {children}
-    </Region>;
+    </ContextMenuWrapper>;
 });
 
 export default BpContextMenu;

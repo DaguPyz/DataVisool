@@ -47,6 +47,6 @@ export function EditorBlueprintOverlay({onClose, project, canvas, registry, cont
                 renderNodeLibrary={props => <BlueprintLibrary {...props} shell={shell}/>}
                 renderNodeConfig={props => <BPRight {...props}/>}
                 footer={<BlueprintFooterControls shell={shell}/>}
-                onModalOpen={session.contextMenu.close}/>
+                onModalOpen={session.rightButton.close}/>
     </EditorBlueprintSessionProvider>;
 }
