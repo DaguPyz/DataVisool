@@ -7,7 +7,6 @@ import type {ComponentDocumentInfo} from "@/shared/components/ComponentDocumenta
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
-import {URLUtil} from "@datavisool/sdk";
 import {IImageData} from "../../comps/builtin/base-image/BaseImageComponent.tsx";
 import type {BackendRequestOptions, BackendRequestService} from '@datavisool/sdk/plugin/contracts/backendRequest';
 import {getContext} from '@/visloom/index.ts';
@@ -103,14 +102,6 @@ export class BaseApi extends AbstractApi {
 
     public async delVideoSource(videoId: string): Promise<boolean | null> {
         return await this.request.get<boolean>(`/api/video/delete/${videoId}`);
-    }
-
-    public async uploadCover(file: File): Promise<boolean | null> {
-        const {id} = URLUtil.parseUrlParams();
-        const formData = new FormData();
-        formData.append('file', file);
-        formData.append('id', id);
-        return await this.request.upload<boolean>('/api/project/cover', formData);
     }
 
     /**

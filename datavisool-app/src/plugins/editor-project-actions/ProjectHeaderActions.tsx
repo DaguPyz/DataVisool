@@ -5,7 +5,7 @@ import '@/shared/components/toolbar/WorkspaceControls.less';
 import './ProjectHeaderActions.less';
 import {useSyncExternalStore} from 'react';
 import {Observer, observer} from 'mobx-react';
-import {AfferentFour, EfferentFour, HardDiskOne, Keyboard, MoreOne, Pic, PreviewOpen, Return, Send} from '@icon-park/react';
+import {AfferentFour, EfferentFour, HardDiskOne, Keyboard, MoreOne, PreviewOpen, Return, Send} from '@icon-park/react';
 import {useEditorCommands} from '@/shared/designer/EditorCommandContext.ts';
 import {useEditorProject} from '@/shared/designer/EditorProjectContext.ts';
 import {useEditorShell} from '@/shared/designer/EditorShellContext.ts';
@@ -33,8 +33,8 @@ const ProjectHeaderActions = observer(() => {
                 console.error(`执行编辑器命令失败：${id}`, error);
         });
     };
-    const openDialog = (dialog: 'release' | 'cover') => {
-        if (canEdit()) execute('project.dialog', commands.execute('project.dialog', dialog));
+    const openRelease = () => {
+        if (canEdit()) execute('project.dialog', commands.execute('project.dialog', 'release'));
     };
 
     return <div className="workspace-project-actions" data-viewport-ui="">
@@ -50,7 +50,7 @@ const ProjectHeaderActions = observer(() => {
             <PreviewOpen theme="outline" size={18}/><span>{uiTranslate("预览")}</span>
         </button>
         <button type="button" className="workspace-publish-button" aria-label={uiTranslate("发布项目")} title={uiTranslate("发布")}
-                onClick={() => openDialog('release')}>
+                onClick={openRelease}>
             <Send theme="outline" size={17}/><span>{uiTranslate("发布")}</span>
         </button>
         <WorkspacePopover label={uiTranslate("更多项目操作")} icon={<MoreOne theme="outline" size={18}/>} align="right" className="workspace-more-menu">
@@ -78,9 +78,6 @@ const ProjectHeaderActions = observer(() => {
                     onClick={() => { close(); if (canEdit()) item.onSelect(); }}>
                     {item.icon}<span>{uiTranslate(item.label)}</span>
                 </button>)}
-                <button type="button" role="menuitem" className="workspace-menu-item" onClick={() => { close(); openDialog('cover'); }}>
-                    <Pic theme="outline" size={17}/><span>{uiTranslate("设置封面快照")}</span>
-                </button>
                 {commands.has('shortcuts.help') && <button type="button" role="menuitem" className="workspace-menu-item"
                     onClick={() => { close(); if (canEdit()) execute('shortcuts.help', commands.execute('shortcuts.help')); }}>
                     <Keyboard theme="outline" size={17}/><span>{uiTranslate("快捷键说明")}</span>

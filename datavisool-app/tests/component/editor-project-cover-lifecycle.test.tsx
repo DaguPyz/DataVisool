@@ -1,12 +1,10 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
-import {createGlobalModalFixture} from './support/globalModalFixture.ts';
-import {fixtureGlobalMessage, GlobalMessageFixture} from './support/globalMessageFixture.tsx';
+import {fixtureGlobalMessage} from './support/globalMessageFixture.tsx';
 import React, {Suspense} from 'react';
 import {act, cleanup, fireEvent, render, screen, waitFor} from '@testing-library/react';
 import {afterEach, expect, it, vi} from 'vitest';
 
-const coverApi = vi.hoisted(() => ({uploadCover: vi.fn()}));
-vi.mock('@/api/engineering/BaseApi.ts', () => ({getBaseApi: () => coverApi}));
+const upload = vi.fn();
 vi.mock('@datavisool/ui', () => {
     const Dragger = ({beforeUpload, children}: any) => {
         const file = new File(['cover'], 'cover.png', {type: 'image/png'});
@@ -20,34 +18,27 @@ vi.mock('@datavisool/ui', () => {
     };
 });
 
-import {createEditorProjectPlugin} from '@/plugins/editor-project/editorProjectPlugin.ts';
+import {createEditorProjectCoverPlugin} from '@/plugins/editor-project-cover/editorProjectCoverPlugin.ts';
 
-const createProjectContext = () => {
+const createCoverContext = () => {
     let stop: any;
     const overlays = new Map<string, React.ComponentType<any>>();
     const editorShell = {
-        registerView: () => () => undefined,
-        registerToolbarItem: () => () => undefined,
-        registerDockPanel: () => () => undefined,
         registerOverlay: (overlay: {id: string; View: React.ComponentType<any>}) => {
             overlays.set(overlay.id, overlay.View);
             return () => overlays.delete(overlay.id);
         },
-        registerProject: () => () => undefined,
+        registerProjectMenuItem: () => () => undefined,
         openOverlay: () => true,
-        closeOverlay: () => undefined,
-        isOverlayOpen: () => false,
     };
     const context = {
-        globalModal: createGlobalModalFixture(),
+        backendRequest: {upload},
         globalMessage: fixtureGlobalMessage,
         editorShell,
-        editorCommands: {register: () => () => undefined},
         onStop: (participant: any) => { stop = participant; },
         onDispose: () => () => undefined,
-        provide: () => undefined,
     };
-    createEditorProjectPlugin().activate(context as any);
+    createEditorProjectCoverPlugin().activate(context as any);
     return {stop, overlays};
 };
 
@@ -55,27 +46,32 @@ const originalCreateObjectUrl = Object.getOwnPropertyDescriptor(URL, 'createObje
 const originalRevokeObjectUrl = Object.getOwnPropertyDescriptor(URL, 'revokeObjectURL');
 afterEach(() => {
     cleanup();
-    coverApi.uploadCover.mockReset();
+    upload.mockReset();
     if (originalCreateObjectUrl) Object.defineProperty(URL, 'createObjectURL', originalCreateObjectUrl);
     else delete (URL as any).createObjectURL;
     if (originalRevokeObjectUrl) Object.defineProperty(URL, 'revokeObjectURL', originalRevokeObjectUrl);
     else delete (URL as any).revokeObjectURL;
 });
 
-it('waits for a cover upload already in flight before the project plugin stops', async () => {
+it('uploads to the root project and waits for the upload before the cover plugin stops', async () => {
     Object.defineProperty(URL, 'createObjectURL', {configurable: true, value: vi.fn(() => 'blob:cover-fixture')});
     Object.defineProperty(URL, 'revokeObjectURL', {configurable: true, value: vi.fn()});
-    let finishUpload!: (result: boolean) => void;
-    coverApi.uploadCover.mockReturnValue(new Promise(resolve => { finishUpload = resolve; }));
-    const {stop, overlays} = createProjectContext();
+    let finishUpload!: (result: string) => void;
+    upload.mockReturnValue(new Promise(resolve => { finishUpload = resolve; }));
+    const {stop, overlays} = createCoverContext();
     const CoverOverlay = overlays.get('project.cover')!;
     const onClose = vi.fn();
-    render(<Suspense fallback={null}><CoverOverlay onClose={onClose} project={{}}/></Suspense>, {wrapper: GlobalMessageFixture});
+    const project = {editing: {read: () => ({rootId: 'root-project', activeId: 'subproject', nested: false})}};
+    render(<Suspense fallback={null}><CoverOverlay onClose={onClose} project={project}/></Suspense>);
 
     await screen.findByRole('button', {name: '选择测试封面'});
     fireEvent.click(screen.getByRole('button', {name: '选择测试封面'}));
     fireEvent.click(screen.getByRole('button', {name: '保存封面'}));
-    await waitFor(() => expect(coverApi.uploadCover).toHaveBeenCalledOnce());
+    await waitFor(() => expect(upload).toHaveBeenCalledOnce());
+    const [[url, form]] = upload.mock.calls;
+    expect(url).toBe('/api/project/cover');
+    expect(form.get('id')).toBe('root-project');
+    expect(form.get('file')).toMatchObject({name: 'cover.png', type: 'image/png'});
 
     stop.pause('plugin');
     let prepared = false;
@@ -83,7 +79,7 @@ it('waits for a cover upload already in flight before the project plugin stops',
     await act(async () => { await Promise.resolve(); });
     expect(prepared).toBe(false);
 
-    await act(async () => { finishUpload(true); });
+    await act(async () => { finishUpload('/cover/cover.png'); });
     await preparation;
     expect(prepared).toBe(true);
     expect(onClose).toHaveBeenCalledOnce();

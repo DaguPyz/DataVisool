@@ -30,6 +30,7 @@ const entries = new Map([
     ['editor-project', 'editorProjectPlugin.ts'],
     ['editor-project-save', 'editorProjectSavePlugin.ts'],
     ['editor-project-auto-save', 'editorProjectAutoSavePlugin.ts'],
+    ['editor-project-cover', 'editorProjectCoverPlugin.ts'],
     ['editor-project-import', 'editorProjectImportPlugin.ts'],
     ['editor-project-export', 'editorProjectExportPlugin.ts'],
     ['editor-inspector', 'editorInspectorPlugin.tsx'],
@@ -114,6 +115,8 @@ for (const filename of startupSources) {
         failures.push(`Blueprint plugin implementation must load on demand: ${relative(filename)}`);
     if (plugin === 'editor-canvas-repair' && path.basename(filename) !== entries.get(plugin))
         failures.push(`Canvas repair implementation must load on demand: ${relative(filename)}`);
+    if (plugin === 'editor-project-cover' && path.basename(filename) !== entries.get(plugin))
+        failures.push(`Project cover dialog must load on demand: ${relative(filename)}`);
     const canvasPath = path.relative(path.join(sourceRoot, 'plugins/editor-canvas'), filename).split(path.sep).join('/');
     if (/^(editorCanvasRuntime\.tsx|history\/|state\/|viewport\/ViewportStore\.ts)/.test(canvasPath))
         failures.push(`Canvas runtime must load on demand instead of at startup: ${relative(filename)}`);

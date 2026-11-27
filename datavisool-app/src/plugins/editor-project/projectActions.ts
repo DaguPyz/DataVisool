@@ -265,7 +265,7 @@ export function createProjectActions(
             stopAutoSave?.();
             saveSession?.close();
             unregisterPauseCleanup();
-            ['project.project', 'project.canvas', 'project.theme', 'project.global-filter', 'project.release', 'project.cover'].forEach(overlays.close);
+            ['project.project', 'project.canvas', 'project.theme', 'project.global-filter', 'project.release'].forEach(overlays.close);
         },
     };
 }

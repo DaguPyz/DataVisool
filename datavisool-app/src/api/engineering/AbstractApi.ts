@@ -75,10 +75,4 @@ export abstract class AbstractApi {
      * @param imageId 图片id
      */
     public abstract delImageSource(imageId: string): Promise<boolean | null>;
-
-    /**
-     * 上传封面快照
-     * @param file 图片文件
-     */
-    public abstract uploadCover(file: File): Promise<boolean | null>;
 }

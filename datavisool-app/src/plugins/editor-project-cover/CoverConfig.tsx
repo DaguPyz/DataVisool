@@ -4,14 +4,13 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
-import {useGlobalMessage} from '@/shared/feedback/GlobalMessageContext.ts';
+import type {GlobalMessageService} from '@datavisool/sdk/plugin/contracts/globalMessage';
 import {LocalizedText} from '@/i18n/LocalizedText.tsx';
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import './CoverConfig.less';
 import {useEffect, useRef, useState} from "react";
 import {Button, Dialog, Upload as DatavisoolUpload, type UploadFile} from "@datavisool/ui";
 import {DeleteOne, UploadLaptop} from "@icon-park/react";
-import {getBaseApi} from "@/api/engineering/BaseApi.ts";
 
 const {Dragger} = DatavisoolUpload;
 
@@ -19,17 +18,16 @@ type CoverUploadFile = UploadFile & {
     url?: string;
 };
 
-export interface CoverConfigProps {
+interface CoverConfigProps {
     onClose: () => void;
     canEdit(): boolean;
-    isActive(): boolean;
-    trackTask<T>(task: Promise<T>): Promise<T>;
+    globalMessage: GlobalMessageService;
+    uploadCover(file: File): Promise<string | null>;
+    trackUpload(task: Promise<void>): void;
 }
 
-export const CoverConfig = (prop: CoverConfigProps) => {
-    const globalMessage = useGlobalMessage();
+export const CoverConfig = ({onClose, canEdit, globalMessage, uploadCover, trackUpload}: CoverConfigProps) => {
     const uiTranslate = useDataVisoolUITranslate();
-    const {onClose, canEdit, isActive, trackTask} = prop;
     const urlRef = useRef<string | null>(null);
     const imageFileRef = useRef<File | null>(null);
     const mounted = useRef(false);
@@ -56,17 +54,17 @@ export const CoverConfig = (prop: CoverConfigProps) => {
         if (saving) return;
         const file = imageFileRef.current;
         setSaving(true);
-        void trackTask((async () => {
+        trackUpload((async () => {
             try {
-                const data = await getBaseApi().uploadCover(file);
-                if (!mounted.current || !isActive()) return;
+                const data = await uploadCover(file);
+                if (!mounted.current) return;
                 setSaving(false);
                 if (data) {
                     globalMessage.info(<LocalizedText source={"封面生成成功！"}/>);
                     _onClose(true);
                 } else globalMessage.error(<LocalizedText source={"封面生成失败！"}/>);
             } catch {
-                if (!mounted.current || !isActive()) return;
+                if (!mounted.current) return;
                 setSaving(false);
                 globalMessage.error(<LocalizedText source={"封面生成失败！"}/>);
             }

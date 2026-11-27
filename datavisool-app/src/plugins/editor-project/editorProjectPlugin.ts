@@ -15,7 +15,6 @@ import {createProjectTransferSlot} from './projectTransferSlot.ts';
 
 const overlayIds = [
     'project.project', 'project.canvas', 'project.theme', 'project.global-filter', 'project.release',
-    'project.cover',
 ] as const;
 
 const withSuspense = (View:ComponentType<EditorOverlayProps>):ComponentType<EditorOverlayProps> => props =>
@@ -113,19 +112,12 @@ export function createEditorProjectPlugin(): Plugin {
                 const {default: View} = await import('./release/ReleaseHdConfigImpl.tsx');
                 return {default: (props: EditorOverlayProps) => createElement(View, {...props, canEdit})};
             });
-            const CoverOverlay = lazy(async () => {
-                const {CoverConfig} = await import('./cover/CoverConfig.tsx');
-                return {default: (props: EditorOverlayProps) => createElement(CoverConfig, {
-                    ...props, canEdit, isActive: () => active, trackTask,
-                })};
-            });
             const overlays: EditorOverlayContribution[] = [
                 {id:'project.project', group:'workspace', View:ProjectSettingsOverlay},
                 {id:'project.canvas', group:'workspace', View:CanvasSettingsOverlay},
                 {id:'project.theme', group:'workspace', View:ThemeSettingsOverlay},
                 {id:'project.global-filter', group:'workspace', View:GlobalFilterOverlay},
                 {id:'project.release', group:'workspace', View:ReleaseOverlay},
-                {id:'project.cover', View:CoverOverlay},
             ];
             overlays.forEach(({id, group, View}) => context.onDispose(editorShell.registerOverlay({
                 id,

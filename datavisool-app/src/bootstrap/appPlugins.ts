@@ -21,6 +21,7 @@ import {createEditorFloatingLayoutPlugin} from '@/plugins/editor-floating-layout
 import {createEditorProjectPlugin} from '@/plugins/editor-project/editorProjectPlugin.ts';
 import {createEditorProjectSavePlugin} from '@/plugins/editor-project-save/editorProjectSavePlugin.ts';
 import {createEditorProjectAutoSavePlugin} from '@/plugins/editor-project-auto-save/editorProjectAutoSavePlugin.ts';
+import {createEditorProjectCoverPlugin} from '@/plugins/editor-project-cover/editorProjectCoverPlugin.ts';
 import {createEditorProjectImportPlugin} from '@/plugins/editor-project-import/editorProjectImportPlugin.ts';
 import {createEditorProjectExportPlugin} from '@/plugins/editor-project-export/editorProjectExportPlugin.ts';
 import {createEditorShellPlugin} from '@/plugins/editor-shell/editorShellPlugin.tsx';
@@ -155,6 +156,7 @@ export function createAppPlugins(layouts: LayoutPreferences = {}): readonly Plug
         createEditorProjectPlugin(),
         createEditorProjectSavePlugin(),
         createEditorProjectAutoSavePlugin(),
+        createEditorProjectCoverPlugin(),
         createEditorProjectImportPlugin(),
         createEditorProjectExportPlugin(),
         createEditorShellPlugin(),

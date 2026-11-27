@@ -811,6 +811,47 @@ test('本地自动存储按时备份并可独立停用', async ({page}) => {
     expect(await readSnapshotNames()).toEqual(['项目 local-auto-save', '紧急错误备份']);
 });
 
+test('封面插件注册入口、上传预览图片并可独立停用', async ({page}) => {
+    await page.route('**/api/project/cover', route => route.fulfill({
+        json: {code: 200, msg: '', data: '/cover/fixture.png'},
+    }));
+    await page.route('**/api/project/update', route => route.fulfill({json: {code: 200, msg: '', data: true}}));
+    await page.goto('/designer?id=cover-plugin');
+    await expect(page.locator('#designer-ds-content')).toBeVisible({timeout: projectViewTimeout});
+
+    const more = page.getByRole('button', {name: '更多项目操作'});
+    const cover = page.getByRole('menuitem', {name: '设置封面快照', exact: true});
+    const dialog = page.locator('.cover-config-modal');
+    await more.click();
+    await cover.click();
+    await expect(dialog.getByText('封面设置', {exact: true})).toBeVisible();
+    await dialog.locator('input[type=file]').setInputFiles({
+        name: 'fixture.png',
+        mimeType: 'image/png',
+        buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jf68AAAAASUVORK5CYII=', 'base64'),
+    });
+    await expect(dialog.getByRole('img', {name: '封面预览'})).toBeVisible();
+    const uploading = page.waitForRequest('**/api/project/cover');
+    await dialog.getByRole('button', {name: '保存封面'}).click();
+    const form = (await uploading).postData();
+    expect(form).toContain('name="file"; filename="fixture.png"');
+    expect(form).toContain('name="id"\r\n\r\ncover-plugin');
+    await expect(dialog).toHaveCount(0);
+
+    await page.evaluate(async () => {
+        const {startApplication} = await import(/* @vite-ignore */ '/src/bootstrap/startApplication.ts');
+        await (await startApplication()).get('editorCommands').execute('project.dialog', 'cover');
+    });
+    await expect(dialog).toBeVisible();
+    await stopPlugin(page, 'editor-project-cover');
+    await expect(dialog).toHaveCount(0);
+    await more.click();
+    await expect(cover).toHaveCount(0);
+    await expect(page.getByRole('menuitem', {name: '本地自动存储恢复'})).toBeVisible();
+    await page.getByRole('menuitem', {name: '保存项目', exact: true}).click();
+    await expect(page.getByRole('button', {name: /^已保存 /})).toBeVisible();
+});
+
 test('重新打开同一个弹窗后旧实例的关闭回调失效', async ({page}) => {
     await page.goto('/designer?id=stale-overlay-close');
     await expect(page.locator('#designer-ds-content')).toBeVisible({timeout: projectViewTimeout});
