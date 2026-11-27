@@ -18,12 +18,10 @@ vi.hoisted(() => {
 });
 
 vi.mock('@/api/engineering/BaseApi.ts', () => ({
-    default: {getProjectData: api.getProjectData},
-}));
-vi.mock('@/util/FetchUtil.ts', () => ({
-    default: {post: api.releasePost},
+    BaseApi: class {getProjectData = api.getProjectData;},
 }));
 
+import DesignerRuntimeContext from '@/plugins/designer-runtime/internal/DesignerRuntimeContext.ts';
 import DesignerLoader from '@/plugins/designer-runtime/internal/designer/loader/DesignerLoader.ts';
 import EditDesignerLoader from '@/plugins/designer-runtime/internal/designer/loader/EditDesignerLoader.ts';
 import ViewDesignerLoader from '@/plugins/designer-runtime/internal/designer/loader/ViewDesignerLoader.ts';
@@ -131,7 +129,7 @@ describe('runtime mode effects through project loaders', () => {
     it('loads EDIT data from the editor API without starting automatic runtime events', async () => {
         vi.useFakeTimers();
         window.DATAVISOOL_ENV = {} as never;
-        const loader = new EditDesignerLoader(DesignerMode.EDIT);
+        const loader = new EditDesignerLoader(DesignerMode.EDIT, new DesignerRuntimeContext(undefined, {post: api.releasePost} as never));
         activeLoaders.push(loader);
         const {triggerComponentEvent, startAutomaticVariable} = await installReadyRuntimeFixtures(loader);
         configureProjectSource(loader);
@@ -150,7 +148,7 @@ describe('runtime mode effects through project loaders', () => {
     it('loads PREVIEW data from the project API and starts loaded, global, and timer effects', async () => {
         vi.useFakeTimers();
         window.DATAVISOOL_ENV = {} as never;
-        const loader = new ViewDesignerLoader(DesignerMode.PREVIEW);
+        const loader = new ViewDesignerLoader(DesignerMode.PREVIEW, new DesignerRuntimeContext(undefined, {post: api.releasePost} as never));
         activeLoaders.push(loader);
         const {triggerComponentEvent, startAutomaticVariable} = await installReadyRuntimeFixtures(loader);
         configureProjectSource(loader);
@@ -171,7 +169,7 @@ describe('runtime mode effects through project loaders', () => {
     it('loads RELEASE data from its bundle and starts the same runtime effects', async () => {
         vi.useFakeTimers();
         window.DATAVISOOL_ENV = {} as never;
-        const loader = new ReleaseDesignerLoader(DesignerMode.RELEASE);
+        const loader = new ReleaseDesignerLoader(DesignerMode.RELEASE, new DesignerRuntimeContext(undefined, {post: api.releasePost} as never));
         activeLoaders.push(loader);
         const {triggerComponentEvent, startAutomaticVariable} = await installReadyRuntimeFixtures(loader);
         configureProjectSource(loader);

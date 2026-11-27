@@ -13,7 +13,7 @@ import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import './SubProject.less';
 import {Delete, Plus, Search} from "@icon-park/react";
 import NewProjectDialog, {type INewProjectInfo} from "@/shared/project/NewProjectDialog.tsx";
-import baseApi from "@/api/engineering/BaseApi.ts";
+import {getBaseApi} from "@/api/engineering/BaseApi.ts";
 import type {GlobalModalService} from '@datavisool/sdk/plugin/contracts/globalModal';
 import {useEditorProject} from '@/shared/designer/EditorProjectContext.ts';
 import DesignerPanelHeader from '@/shared/components/panel-header/DesignerPanelHeader';
@@ -66,7 +66,7 @@ const SubProject = observer(({onClose, lifecycle, globalModal}: {onClose(): void
         savingRenameRef.current = id;
         const task = (async () => {
           try {
-            const saved = await baseApi.updateProject({id, name});
+            const saved = await getBaseApi().updateProject({id, name});
             if (!mounted.current || projectScope.current !== rootProjectId) return;
             if (!saved) { globalMessage.error(<LocalizedText source={"重命名失败"}/>); return; }
             renameWorkspace(id, name);
@@ -103,7 +103,7 @@ const SubProject = observer(({onClose, lifecycle, globalModal}: {onClose(): void
         const request = new AbortController();
         listRequest.current = request;
         try {
-            const projects = await baseApi.getSubProjectList(rootProjectId, {signal: request.signal});
+            const projects = await getBaseApi().getSubProjectList(rootProjectId, {signal: request.signal});
             if (!request.signal.aborted && projectScope.current === rootProjectId) setProjects(projects);
         } catch (error) {
             if (!request.signal.aborted) console.error('加载子项目列表失败', error);
@@ -130,7 +130,7 @@ const SubProject = observer(({onClose, lifecycle, globalModal}: {onClose(): void
         if (!lifecycle.canEdit()) return;
         const dataJson = JSON.stringify({canvasManager: {width, height}});
         await lifecycle.trackTask((async () => {
-            const subId = await baseApi.createSubProject({name, pid: rootProjectId, des, dataJson});
+            const subId = await getBaseApi().createSubProject({name, pid: rootProjectId, des, dataJson});
             if (subId && mounted.current && projectScope.current === rootProjectId && lifecycle.isActive()) {
                 setAddVisible(false);
                 void loadSubProjectList();
@@ -148,7 +148,7 @@ const SubProject = observer(({onClose, lifecycle, globalModal}: {onClose(): void
             onOk: async () => {
                 if (!lifecycle.canEdit()) return false;
                 return lifecycle.trackTask((async () => {
-                    if (!(await baseApi.deleteSubProject(rootProjectId, subId))) return;
+                    if (!(await getBaseApi().deleteSubProject(rootProjectId, subId))) return;
                     if (!mounted.current || projectScope.current !== rootProjectId) return;
                     await onWorkspaceDeleted(subId);
                     if (lifecycle.isActive()) globalMessage.success(<LocalizedText source={"删除成功"}/>);

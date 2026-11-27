@@ -1,6 +1,8 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
 import type {GlobalMessageService} from '@datavisool/sdk/plugin/contracts/globalMessage';
+import type {BackendRequestService} from '@datavisool/sdk/plugin/contracts/backendRequest';
+import {getContext} from '@/visloom/index.ts';
 import ManagerStore from './designer/manager/ManagerStore.ts';
 import DesignerDefinitionRegistry from './designer/loader/DesignerDefinitionRegistry.ts';
 import {BlueprintNodeRegistry} from './designer/blueprint/node/BlueprintNodeRegistry.ts';
@@ -22,8 +24,12 @@ export default class DesignerRuntimeContext {
     private readonly remoteBaseUrls = new Map<object, Map<string, () => void>>();
     effectsPaused = false;
 
-    constructor(globalMessage?: GlobalMessageService) {
+    constructor(globalMessage?: GlobalMessageService, private readonly requestService?: BackendRequestService) {
         this.globalMessage = globalMessage;
+    }
+
+    get backendRequest(): BackendRequestService {
+        return this.requestService ?? getContext().get('backendRequest');
     }
 
     registerManager(manager: RuntimeManagedManager): void {

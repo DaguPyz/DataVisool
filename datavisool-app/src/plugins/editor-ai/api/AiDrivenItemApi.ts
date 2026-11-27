@@ -4,7 +4,8 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
-import AuthFetchUtil, {type AuthRequestInit} from "@/util/AuthFetchUtil.ts";
+import type {BackendRequestOptions} from '@datavisool/sdk/plugin/contracts/backendRequest';
+import {getEditorAiRequest} from './backendRequest.ts';
 import type {
     IAiDrivenItem,
     IAiDrivenItemListPayload,
@@ -56,9 +57,9 @@ const toItem = (value: WebItemResponse): IAiDrivenItem => ({
 
 export const listAiDrivenItems = async (
     payload: IAiDrivenItemListPayload,
-    options?: AuthRequestInit,
+    options?: BackendRequestOptions,
 ): Promise<IAiDrivenItemListResult | null> => {
-    const values = await AuthFetchUtil.post<WebItemResponse[]>(
+    const values = await getEditorAiRequest().post<WebItemResponse[]>(
         "/api/aiDriven/item/list",
         {projectId: payload.projectId, turnId: payload.turnId, limit: payload.limit},
         options,
@@ -70,9 +71,9 @@ export const listAiDrivenItems = async (
 
 export const readAiDrivenItem = async (
     payload: IAiDrivenItemReadPayload,
-    options?: AuthRequestInit,
+    options?: BackendRequestOptions,
 ): Promise<IAiDrivenItem | null> => {
-    const value = await AuthFetchUtil.post<WebItemResponse>(
+    const value = await getEditorAiRequest().post<WebItemResponse>(
         "/api/aiDriven/item/read",
         {projectId: payload.projectId, itemId: payload.itemId},
         options,

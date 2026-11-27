@@ -9,7 +9,6 @@ vi.hoisted(() => {
         addEventListener() {} removeEventListener() {} postMessage() {} terminate() {}
     }, configurable: true});
 });
-vi.mock('@/util/FetchUtil.ts', () => ({default: {post}}));
 vi.mock('@/util/HybridCryptoUtil.ts', () => ({HybridCryptoUtil: {encryptRequest: vi.fn()}}));
 vi.mock('@/plugins/designer-runtime/internal/designer/manager/DesignerManager.ts', () => ({default: class DesignerManager {}}));
 vi.mock('@/plugins/designer-runtime/internal/designer/loader/ComponentCategorize.ts', () => ({
@@ -18,10 +17,9 @@ vi.mock('@/plugins/designer-runtime/internal/designer/loader/ComponentCategorize
 }));
 vi.mock('@/framework/core/AbstractDesignerDefinition.ts', () => ({default: class AbstractDesignerDefinition {}}));
 vi.mock('@/plugins/designer-runtime/internal/designer/blueprint/util/EventUtil.ts', () => ({default: {}}));
-vi.mock('@/api/engineering/BaseApi.ts', () => ({default: {}}));
-vi.mock('@/util/AuthFetchUtil.ts', () => ({default: {}}));
 
 import DesignerLoader from '@/plugins/designer-runtime/internal/designer/loader/DesignerLoader';
+import DesignerRuntimeContext from '@/plugins/designer-runtime/internal/DesignerRuntimeContext.ts';
 import ReleaseDesignerLoader from '@/plugins/designer-runtime/internal/designer/loader/ReleaseDesignerLoader';
 
 const bundle = (name: string) => ({name, dataJson: JSON.stringify({projectJson: JSON.stringify({name})})});
@@ -39,7 +37,7 @@ describe('released project loading', () => {
     });
 
     it('accepts absent or null optional script lists and rejects invalid ones', async () => {
-        const loader = new ReleaseDesignerLoader(DesignerMode.RELEASE);
+        const loader = new ReleaseDesignerLoader(DesignerMode.RELEASE, new DesignerRuntimeContext(undefined, {post} as never));
         for (const projectBundle of [null, {}, {dynamicScripts: null}, {dynamicScripts: []}]) {
             loader.projectBundle = projectBundle;
             await expect(loader.loadDynamicScript()).resolves.toBeUndefined();
@@ -49,7 +47,7 @@ describe('released project loading', () => {
     });
 
     it('waits for a listed script before continuing', async () => {
-        const loader = new ReleaseDesignerLoader(DesignerMode.RELEASE);
+        const loader = new ReleaseDesignerLoader(DesignerMode.RELEASE, new DesignerRuntimeContext(undefined, {post} as never));
         loader.projectBundle = {dynamicScripts: [{value: '/static/scripts/synthetic-release-script.js'}]};
         let finished = false;
         const loading = loader.loadDynamicScript().then(() => { finished = true; });
@@ -63,7 +61,7 @@ describe('released project loading', () => {
 
     it('rejects a missing referenced release and retains the identity of a successful one', async () => {
         const parent = vi.spyOn(DesignerLoader.prototype, 'simpleLoad').mockResolvedValue();
-        const loader = new ReleaseDesignerLoader(DesignerMode.RELEASE);
+        const loader = new ReleaseDesignerLoader(DesignerMode.RELEASE, new DesignerRuntimeContext(undefined, {post} as never));
         post.mockResolvedValueOnce(null).mockResolvedValueOnce(bundle('Child'));
         await expect(loader.simpleLoad('missing')).rejects.toThrow('未获取到引用的发布项目数据');
         expect(parent).not.toHaveBeenCalled();
@@ -76,7 +74,7 @@ describe('released project loading', () => {
         const first = deferred<any>(), second = deferred<any>();
         post.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
         const parent = vi.spyOn(DesignerLoader.prototype, 'load').mockResolvedValue();
-        const loader = new ReleaseDesignerLoader(DesignerMode.RELEASE);
+        const loader = new ReleaseDesignerLoader(DesignerMode.RELEASE, new DesignerRuntimeContext(undefined, {post} as never));
         const oldLoad = loader.load('old');
         const newLoad = loader.load('new');
         second.resolve(bundle('New'));

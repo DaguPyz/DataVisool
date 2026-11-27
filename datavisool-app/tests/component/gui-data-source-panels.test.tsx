@@ -3,7 +3,8 @@ import React from 'react';
 import {act, fireEvent, render as renderView, screen, waitFor} from '@testing-library/react';
 import {afterAll, afterEach, beforeAll, describe, expect, it, vi} from 'vitest';
 
-vi.mock('@/util/AuthFetchUtil.ts', () => ({default: {get: vi.fn(async () => [{id: 'item-1', name: '测试数据源'}])}}));
+const backendRequest = vi.hoisted(() => ({get: vi.fn(async () => [{id: 'item-1', name: '测试数据源'}])}));
+vi.mock('@/visloom/index.ts', () => ({getContext: () => ({get: () => backendRequest})}));
 
 import {MQTTConfig} from '@/comps/common-component/data-source-config/MQTTConfig';
 import {DatabaseDataConfig} from '@/comps/common-component/data-source-config/DatabaseConfig';
@@ -15,7 +16,6 @@ import {VisibleNodeConfig} from '@/plugins/blueprint-node-visible/VisibleNodeCon
 import EChartsCustomDataUpdateConfig from '@/comps/echarts/EChartsCustomDataUpdateConfig';
 import {AxisConfig} from '@/comps/antd-common/config/axis/AxisConfig';
 import {AntdLegend} from '@/comps/antd-common/config/legend/AntdLegend';
-import AuthFetchUtil from '@/util/AuthFetchUtil';
 import {GlobalMessageFixture} from './support/globalMessageFixture.tsx';
 
 const render = (element: React.ReactElement) => renderView(element, {wrapper: GlobalMessageFixture});
@@ -65,7 +65,7 @@ describe('shared GUI data source and blueprint panels', () => {
         fireEvent.click(screen.getByRole('combobox'));
         fireEvent.change(screen.getByPlaceholderText('请选择'), {target: {value: 'a&b=中文'}});
         await waitFor(() => {
-            const calls = vi.mocked(AuthFetchUtil.get).mock.calls;
+            const calls = vi.mocked(backendRequest.get).mock.calls;
             const url = calls.map(([path]) => new URL(String(path), 'http://localhost'))
                 .find(value => value.pathname === '/api/commonApi/quickSearch' && value.searchParams.get('search') === 'a&b=中文');
             expect(url?.searchParams.has('b')).toBe(false);

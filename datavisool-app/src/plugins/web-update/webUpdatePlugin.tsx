@@ -6,10 +6,6 @@ import {RoleType, sessionChangedKey, type IUserInfo} from '@datavisool/sdk/plugi
 import type {Plugin} from '@datavisool/sdk/plugin';
 import {useScopedRequests} from '@/util/useScopedRequests.ts';
 
-interface WebUpdateOptions {
-    readonly loginPath: string;
-}
-
 interface UpdateScope {
     readonly revision: number;
     readonly userId: string;
@@ -21,12 +17,12 @@ interface UpdateScope {
  * 在应用根层向进入工作台的系统管理员提示 Web 更新，离开工作台或切换会话时取消请求。
  * @pluginDocs
  */
-export function createWebUpdatePlugin({loginPath}: WebUpdateOptions): Plugin {
+export function createWebUpdatePlugin(): Plugin {
     const WebUpdateNotice = lazy(() => import('./WebUpdateNotice.tsx'));
     return {
         id: 'web-update',
         version: '0.1.0',
-        requires: ['router', 'session', 'ui', 'workbenchPages'],
+        requires: ['backendRequest', 'router', 'session', 'ui', 'workbenchPages'],
         provides: [],
         activate(context) {
             const {router, session, ui, workbenchPages} = context;
@@ -71,12 +67,7 @@ export function createWebUpdatePlugin({loginPath}: WebUpdateOptions): Plugin {
             function ActiveNotice({current}: {readonly current: UpdateScope}) {
                 const isCurrent = useCallback(() => canOperate(current), [current]);
                 const beginRequest = useScopedRequests(current.requests.signal, isCurrent);
-                const onSessionExpiry = useCallback((token: string) => {
-                    if (token !== current.token || !canOperate(current)) return;
-                    session.removeUser();
-                    void router.navigate(loginPath);
-                }, [current]);
-                return <WebUpdateNotice token={current.token} beginRequest={beginRequest} onSessionExpiry={onSessionExpiry}/>;
+                return <WebUpdateNotice backendRequest={context.backendRequest} beginRequest={beginRequest}/>;
             }
 
             function Overlay() {

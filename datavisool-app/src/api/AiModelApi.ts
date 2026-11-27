@@ -5,7 +5,7 @@
  */
 
 import type {IPage, IPageParam} from "@datavisool/sdk/types";
-import AuthFetchUtil, {type AuthRequestInit} from "@/util/AuthFetchUtil.ts";
+import type {BackendRequestOptions, BackendRequestService} from '@datavisool/sdk/plugin/contracts/backendRequest';
 
 export interface IAiModel {
     id?: string;
@@ -80,10 +80,11 @@ export interface IAiModelPageParam extends Omit<IPageParam, "searchValue"> {
 
 // 统一封装 AI 模型配置分页查询，避免界面层直接拼接接口地址和分页参数结构。
 export const getAiModelPageList = async (
+    request: Pick<BackendRequestService, 'post'>,
     pageParam: IAiModelPageParam,
-    options?: AuthRequestInit,
+    options?: BackendRequestOptions,
 ): Promise<IPage<IAiModel>> => {
-    const data = await AuthFetchUtil.post<IPage<IAiModel>>("/api/aiModel/pageList", pageParam, options);
+    const data = await request.post<IPage<IAiModel>>("/api/aiModel/pageList", pageParam, options);
     return data || {
         records: [],
         total: 0,
@@ -93,23 +94,23 @@ export const getAiModelPageList = async (
 };
 
 // 统一封装 AI 型号目录查询，供界面按配置项所属厂商加载对应的型号列表。
-export const getAiModelCatalog = async (options?: AuthRequestInit): Promise<IAiModelCatalogProvider[]> => {
-    const data = await AuthFetchUtil.get<IAiModelCatalogProvider[]>("/api/aiModel/catalog", options);
+export const getAiModelCatalog = async (request: Pick<BackendRequestService, 'get'>, options?: BackendRequestOptions): Promise<IAiModelCatalogProvider[]> => {
+    const data = await request.get<IAiModelCatalogProvider[]>("/api/aiModel/catalog", options);
     return data || [];
 };
 
 /**
  * 轻量查询已配置 AI 模型列表，仅返回配置 id、自定义名称和厂商。
  */
-export const getAiModelConfiguredList = async (options?: AuthRequestInit): Promise<IAiModelConfiguredListItem[]> => {
-    const data = await AuthFetchUtil.get<IAiModelConfiguredListItem[]>("/api/aiModel/configuredList", options);
+export const getAiModelConfiguredList = async (request: Pick<BackendRequestService, 'get'>, options?: BackendRequestOptions): Promise<IAiModelConfiguredListItem[]> => {
+    const data = await request.get<IAiModelConfiguredListItem[]>("/api/aiModel/configuredList", options);
     return data || [];
 };
 
 /**
  * 轻量查询 AI驱动可用模型厂商与型号配置。
  */
-export const getAiDrivenProviderModelProviders = async (options?: AuthRequestInit): Promise<IAiDrivenProviderModelsProvider[]> => {
-    const data = await AuthFetchUtil.get<IAiDrivenProviderModelsProvider[]>("/api/aiDriven/model/providers", options);
+export const getAiDrivenProviderModelProviders = async (request: Pick<BackendRequestService, 'get'>, options?: BackendRequestOptions): Promise<IAiDrivenProviderModelsProvider[]> => {
+    const data = await request.get<IAiDrivenProviderModelsProvider[]>("/api/aiDriven/model/providers", options);
     return data || [];
 };

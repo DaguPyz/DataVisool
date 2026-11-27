@@ -6,7 +6,6 @@
 
 import {IDesignerManager, IProject, IProjectMeta} from "@datavisool/sdk/types";
 import {DataConfigType} from "@datavisool/sdk/types";
-import baseApi from "@/api/engineering/BaseApi.ts";
 import {CONFIG_FUNC_PREFIX} from "@/constant/GlobalConstant.ts";
 import {cloneDeep} from "lodash";
 import {collectFontFamilies} from "@/util/FontFamilyUtil";
@@ -31,7 +30,7 @@ export interface ProjectGraphBuildResult {
 }
 
 export interface ProjectGraphBuildOptions {
-    loadProjectMeta?: (id: string) => Promise<IProjectMeta | null>;
+    loadProjectMeta: (id: string) => Promise<IProjectMeta | null>;
 }
 
 export interface ProjectDependencyPayload {
@@ -233,9 +232,9 @@ export default class ProjectUtil {
      */
     public static async collectProjectAncestorChain(
         projectId: string,
-        options: ProjectGraphBuildOptions = {}
+        options: ProjectGraphBuildOptions
     ) {
-        const loadProjectMeta = options.loadProjectMeta ?? ((id: string) => baseApi.getProjectMeta(id));
+        const loadProjectMeta = options.loadProjectMeta;
         const chain: IProjectMeta[] = [];
         let currentId = ProjectUtil.normalizeProjectId(projectId);
         const visited = new Set<string>();
@@ -274,14 +273,14 @@ export default class ProjectUtil {
      */
     public static async buildProjectGraph(
         entryProjectId: string,
-        options: ProjectGraphBuildOptions = {}
+        options: ProjectGraphBuildOptions
     ): Promise<ProjectGraphBuildResult> {
         const normalizedEntryId = ProjectUtil.normalizeProjectId(entryProjectId);
         if (!normalizedEntryId) {
             throw new Error('项目 id 不能为空');
         }
 
-        const loadProjectMeta = options.loadProjectMeta ?? ((id: string) => baseApi.getProjectMeta(id));
+        const loadProjectMeta = options.loadProjectMeta;
         const metaCache = new Map<string, Promise<IProjectMeta>>();
         const nodeMap = new Map<string, ProjectGraphNode>();
         const scannedProjects = new Set<string>();
@@ -817,14 +816,14 @@ export default class ProjectUtil {
     public static async calculateProjectGraphDependency(
         entryProjectId: string,
         entryProjectData: IDesignerManager,
-        options: ProjectGraphBuildOptions & {entryProjectName?: string; remoteComponentPaths?: Readonly<Record<string, string>>} = {},
+        options: ProjectGraphBuildOptions & {entryProjectName?: string; remoteComponentPaths?: Readonly<Record<string, string>>},
     ): Promise<ProjectGraphDependencyPayload> {
         const normalizedEntryId = ProjectUtil.normalizeProjectId(entryProjectId);
         if (!normalizedEntryId) {
             throw new Error('项目 id 不能为空');
         }
 
-        const baseEntryMeta = await (options.loadProjectMeta ?? ((id: string) => baseApi.getProjectMeta(id)))(normalizedEntryId);
+        const baseEntryMeta = await (options.loadProjectMeta)(normalizedEntryId);
         if (!baseEntryMeta) {
             throw new Error(`项目不存在：${normalizedEntryId}`);
         }
@@ -842,7 +841,7 @@ export default class ProjectUtil {
                 if (normalizedId === normalizedEntryId) {
                     return entryProjectMeta;
                 }
-                return (options.loadProjectMeta ?? ((projectId: string) => baseApi.getProjectMeta(projectId)))(normalizedId);
+                return options.loadProjectMeta(normalizedId);
             }
         });
 
@@ -892,7 +891,11 @@ export default class ProjectUtil {
     public static async cyclicBuildReleaseDependencies(
         project: IProject,
         dependencies: ProjectDependencyPayload[],
-        {signal, remoteComponentPaths}: {signal?: AbortSignal; remoteComponentPaths?: Readonly<Record<string, string>>} = {},
+        {signal, remoteComponentPaths, loadProjectData}: {
+            signal?: AbortSignal;
+            remoteComponentPaths?: Readonly<Record<string, string>>;
+            loadProjectData?: (id: string) => Promise<IProject | null>;
+        } = {},
     ) {
         const completed = new Set(dependencies.map(item => ProjectUtil.normalizeProjectId(item?.id)).filter(Boolean));
         const visiting = new Set<string>();
@@ -908,7 +911,7 @@ export default class ProjectUtil {
             for (const screenId of screenIds) {
                 if (visiting.has(screenId)) throw new Error(`大屏引用存在循环：${screenId}`);
                 if (completed.has(screenId)) continue;
-                const child = await baseApi.getProjectData(screenId, {signal});
+                const child = await loadProjectData?.(screenId);
                 if (signal?.aborted) throw new DOMException('Release dependency loading was aborted.', 'AbortError');
                 if (!child || ProjectUtil.normalizeProjectId(child.id) !== screenId || !child.data)
                     throw new Error(`引用的大屏不存在或无法读取：${screenId}`);

@@ -15,7 +15,7 @@ export function createSettingsAccountPlugin(): Plugin {
     return {
         id: 'settings-account',
         version: '0.1.0',
-        requires: ['globalMessage', 'session', 'settings', 'workbenchSidebar'],
+        requires: ['backendRequest', 'globalMessage', 'session', 'settings', 'workbenchSidebar'],
         provides: [],
         activate(context) {
             const session = context.session;

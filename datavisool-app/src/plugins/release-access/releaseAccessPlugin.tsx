@@ -8,7 +8,7 @@ export function createReleaseAccessPlugin(): Plugin {
     return {
         id: 'release-access',
         version: '0.1.0',
-        requires: ['designerRuntime', 'globalMessage', 'globalModal', 'router'],
+        requires: ['backendRequest', 'designerRuntime', 'globalMessage', 'globalModal', 'router'],
         provides: [],
         activate(context) {
             const {designerRuntime, globalModal, router} = context;

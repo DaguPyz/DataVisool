@@ -24,7 +24,7 @@ export const createHotkeyConfigs = (
     commands: EditorCommandService,
     runOperation: (operation: () => unknown) => unknown,
 ): ShortcutHandlerMap => {
-    const history = getContext().get('editor-shortcuts', 'editorHistory');
+    const history = getContext().get('editorHistory');
     const entry = (actionId: ShortcutActionId, handler: ShortcutHandlerRegistration['handler']) => {
         const handlers = Array.isArray(handler) ? handler : [handler];
         return handlerEntry(actionId, handlers.map(fn => (event: KeyboardEvent) => runOperation(() => fn(event))));

@@ -55,23 +55,23 @@ export class Visloom {
     private starting = false;
     private stopping?: {pluginId: string | undefined; result: Promise<void>};
 
-    /** Read capabilities for active plugins from application modules. */
+    /** Read activated capabilities from application modules. */
     readonly context: VisloomContext = Object.freeze({
-        get: <Name extends string>(pluginId: string, service: Name): ServiceType<Name> => {
-            const entry = this.active.get(pluginId);
-            if (!entry) throw new Error(`Plugin '${pluginId}' is not active.`);
-            return this.readPluginService(entry, service);
-        },
+        get: <Name extends string>(name: Name): ServiceType<Name> => this.get(name),
     });
 
     /** Start a plugin list after checking all declarations and dependencies. */
-    async start(plugins: readonly Plugin[]): Promise<void> {
+    async start(
+        plugins: readonly Plugin[],
+        knownPlugins: readonly Pick<Plugin, 'id' | 'provides'>[] = [],
+    ): Promise<void> {
         if (this.starting || this.stopping) throw new Error('Visloom is already changing plugin state.');
         if (this.running) throw new Error('Visloom is already running.');
 
         this.starting = true;
         try {
             const ordered = createPluginList(plugins);
+            this.providers.setDeclarations([...knownPlugins, ...ordered]);
             for (const plan of ordered) {
                 const entry: ActivePlugin = {
                     plan,
@@ -102,6 +102,7 @@ export class Visloom {
             }
             this.running = true;
         } finally {
+            if (!this.running) this.providers.setDeclarations([]);
             this.starting = false;
         }
     }
@@ -269,6 +270,7 @@ export class Visloom {
         for (const entry of entries) await this.dispose(entry, errors);
         if (scope === 'application') {
             this.running = false;
+            this.providers.setDeclarations([]);
             clearContext(this.context);
         }
         if (errors.length) throw new AggregateError(errors, 'Visloom encountered plugin cleanup errors.');

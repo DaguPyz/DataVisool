@@ -4,7 +4,7 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
-import AuthFetchUtil, {type AuthRequestInit} from "../util/AuthFetchUtil.ts";
+import type {BackendRequestOptions, BackendRequestService} from '@datavisool/sdk/plugin/contracts/backendRequest';
 
 export interface IRole {
     id: string;
@@ -12,12 +12,12 @@ export interface IRole {
     description: string;
 }
 
-export const quickSearchRole = async (keywords: string = '', options?: AuthRequestInit) => {
-    return await AuthFetchUtil.get<IRole[]>(`/api/role/quickSearch?keywords=${keywords}`, options);
+export const quickSearchRole = async (request: Pick<BackendRequestService, 'get'>, keywords: string = '', options?: BackendRequestOptions) => {
+    return await request.get<IRole[]>(`/api/role/quickSearch?${new URLSearchParams({keywords})}`, options);
 }
 
 
-export const getRoles = async (ids: string[], options?: AuthRequestInit) => {
-    return await AuthFetchUtil.post<IRole[]>(`/api/role/listByIds`, ids, options);
+export const getRoles = async (request: Pick<BackendRequestService, 'post'>, ids: string[], options?: BackendRequestOptions) => {
+    return await request.post<IRole[]>(`/api/role/listByIds`, ids, options);
 }
 

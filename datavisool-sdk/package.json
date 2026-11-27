@@ -35,6 +35,10 @@
       "types": "./dist/plugin.d.ts",
       "import": "./dist/plugin.js"
     },
+    "./plugin/contracts/backendRequest": {
+      "types": "./dist/plugin/contracts/backendRequest.d.ts",
+      "import": "./dist/plugin/contracts/backendRequest.js"
+    },
     "./plugin/contracts/brand": {
       "types": "./dist/plugin/contracts/brand.d.ts",
       "import": "./dist/plugin/contracts/brand.js"

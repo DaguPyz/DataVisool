@@ -29,7 +29,7 @@ import type {I18nBinding} from "@/i18n/i18nBinding.ts";
 import styles from "./ConsoleDashboard.module.less";
 
 interface ConsoleDashboardProps extends I18nBinding {
-    readonly post: <T>(path: string, data: unknown, signal: AbortSignal) => Promise<T>;
+    readonly post: <T>(path: string, data: unknown, signal: AbortSignal) => Promise<T | null>;
     readonly openProjectCreation: ProjectCreationService['open'];
     readonly canOperate: () => boolean;
     readonly navigate: (path: string) => Promise<void>;

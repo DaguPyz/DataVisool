@@ -5,14 +5,11 @@
  */
 
 import {BaseResourceStore, IBaseResource} from "@/shared/resources/BaseResourceStore.ts";
-import {createElement, Fragment} from "react";
+import {createElement} from "react";
 import {LocalizedText} from "@/i18n/LocalizedText.tsx";
-import axios, {AxiosError, AxiosProgressEvent, AxiosResponse} from "axios";
 import AssetUrlUtil from "@/util/AssetUrlUtil.ts";
 
 const liveText = (source: string) => createElement(LocalizedText, {source});
-const liveUploadError = (statusText: string) => createElement(Fragment, null,
-    createElement(LocalizedText, {source: "上传失败:"}), ` ${statusText}`);
 
 export interface IFont extends IBaseResource {
     key?: string;
@@ -103,7 +100,9 @@ export class FontManagementStore extends BaseResourceStore<IFont> {
                 )
                     .then((fonts) => {
                         onProgress?.(90);
-                        return this.services.post<any>('/api/font/upload', {fonts});
+                        return this.services.upload<boolean>('/api/font/upload', {fonts}, {
+                            onProgress: percent => onProgress?.(90 + percent * 0.1),
+                        });
                     })
                     .then((res) => {
                         this.services.globalMessage.destroy('uploadFont');
@@ -111,7 +110,7 @@ export class FontManagementStore extends BaseResourceStore<IFont> {
                             onProgress?.(100);
                             resolve(true);
                         } else {
-                            this.services.globalMessage.error(liveText('上传失败'));
+                            if (res !== null) this.services.globalMessage.error(liveText('上传失败'));
                             resolve(false);
                         }
                     })
@@ -130,43 +129,13 @@ export class FontManagementStore extends BaseResourceStore<IFont> {
             });
             id && formData.append('id', id);
 
-            const token = (this.services.session.getUserInfo()?.token ?? null);
-
-            this.services.globalMessage.open({
-                key: 'uploadFont',
-                type: 'loading',
-                content: liveText('正在上传字体...'),
-                duration: 0
-            });
-
-            this.services.trackWrite(axios.post('/api/font/upload', formData, {
-                headers: {
-                    'Content-Type': 'multipart/form-data',
-                    'Authorization': token ? `Bearer ${token}` : ''
-                },
-                onUploadProgress: (progressEvent: AxiosProgressEvent) => {
-                    if (progressEvent.total && onProgress) {
-                        const percent = (progressEvent.loaded / progressEvent.total) * 100;
-                        onProgress(percent);
-                    }
-                }
-            })).then((response: AxiosResponse<any>) => {
-                this.services.globalMessage.destroy('uploadFont');
-                if (response.status === 200) {
-                    const res = response.data;
-                    if (res.code === 200 && res.data === true) {
-                        resolve(true);
-                    } else {
-                        this.services.globalMessage.error(liveText(res.code === 200 ? '上传失败' : (res.msg || '上传失败')));
-                        resolve(false);
-                    }
-                } else {
-                    this.services.globalMessage.error(liveUploadError(response.statusText));
-                    resolve(false);
-                }
-            }).catch((error: AxiosError) => {
-                this.services.globalMessage.destroy('uploadFont');
-                this.services.globalMessage.error(liveText('网络错误，上传失败'));
+            this.services.upload<boolean>('/api/font/upload', formData, {
+                onProgress, loadingText: '正在上传字体...',
+            }).then(data => {
+                if (data !== true && data !== null) this.services.globalMessage.error(liveText('上传失败'));
+                resolve(data === true);
+            }).catch(error => {
+                this.services.globalMessage.error(liveText('上传失败'));
                 console.error(error);
                 resolve(false);
             });

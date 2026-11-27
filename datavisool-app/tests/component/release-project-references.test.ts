@@ -2,7 +2,6 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 
 const {getProjectData} = vi.hoisted(() => ({getProjectData: vi.fn()}));
-vi.mock('@/api/engineering/BaseApi.ts', () => ({default: {getProjectData}}));
 
 import ProjectUtil from '@/util/ProjectUtil.ts';
 
@@ -26,7 +25,7 @@ describe('release project references', () => {
         });
         getProjectData.mockResolvedValue(child);
         const dependencies: any[] = [];
-        await ProjectUtil.cyclicBuildReleaseDependencies(main as any, dependencies);
+        await ProjectUtil.cyclicBuildReleaseDependencies(main as any, dependencies as any, {loadProjectData: getProjectData});
         expect(dependencies.map(item => item.id)).toEqual(['2', '1']);
         expect(getProjectData).toHaveBeenCalledTimes(1);
         expect(dependencies[0].images).toEqual(['example.png']);
@@ -40,7 +39,7 @@ describe('release project references', () => {
         const main = project('1', {child: reference('2')});
         getProjectData.mockResolvedValue(project('2', {back: reference('1')}));
         const dependencies = [{id: 'existing'}];
-        await expect(ProjectUtil.cyclicBuildReleaseDependencies(main as any, dependencies)).rejects.toThrow('大屏引用存在循环：1');
+        await expect(ProjectUtil.cyclicBuildReleaseDependencies(main as any, dependencies as any, {loadProjectData: getProjectData})).rejects.toThrow('大屏引用存在循环：1');
         expect(dependencies).toEqual([{id: 'existing'}]);
     });
 
@@ -49,7 +48,7 @@ describe('release project references', () => {
         for (const response of [null, project('3')]) {
             getProjectData.mockResolvedValueOnce(response);
             const dependencies: any[] = [];
-            await expect(ProjectUtil.cyclicBuildReleaseDependencies(main as any, dependencies)).rejects.toThrow('引用的大屏不存在或无法读取：2');
+            await expect(ProjectUtil.cyclicBuildReleaseDependencies(main as any, dependencies as any, {loadProjectData: getProjectData})).rejects.toThrow('引用的大屏不存在或无法读取：2');
             expect(dependencies).toEqual([]);
         }
     });

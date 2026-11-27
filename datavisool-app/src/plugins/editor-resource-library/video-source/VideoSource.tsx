@@ -8,7 +8,7 @@ import './VideoSource.less';
 import {IdGenerate} from "@datavisool/sdk";
 import {Input} from "@datavisool/ui";
 import { Close, PlayOne, Search } from "@icon-park/react";
-import baseApi from "@/api/engineering/BaseApi.ts";
+import {getBaseApi} from "@/api/engineering/BaseApi.ts";
 import { ILayerItem } from "@datavisool/sdk/types";
 import type {GlobalModalService} from '@datavisool/sdk/plugin/contracts/globalModal';
 import {LocalizedText} from '@/i18n/LocalizedText.tsx';
@@ -150,7 +150,7 @@ export default function VideoSource({canvas, catalog, lifecycle, globalModal}: {
         if (!lifecycle.isAccepting() && !allowPaused) return;
         const requestVersion = ++requestVersionRef.current;
         try {
-            const data = await baseApi.getVideoSourceList(name);
+            const data = await getBaseApi().getVideoSourceList(name);
             if (mountedRef.current && lifecycle.isActive() && requestVersion === requestVersionRef.current) setVideoList(data);
             return data;
         } catch (error) {
@@ -170,12 +170,12 @@ export default function VideoSource({canvas, catalog, lifecycle, globalModal}: {
             onOk: async () => {
                 if (!lifecycle.isAccepting()) return false;
                 const deletion = lifecycle.trackTask((async () => {
-                    const res = await baseApi.delVideoSource(id);
+                    const res = await getBaseApi().delVideoSource(id);
                     if (res) {
                         await getVideoList(activeSearchRef.current, true);
                         if (lifecycle.isActive()) globalMessage.success(<LocalizedText source="删除成功"/>);
                     }
-                    return res;
+                    return res === true;
                 })());
                 try { return await deletion; }
                 catch (error) {

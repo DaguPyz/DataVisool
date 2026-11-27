@@ -24,7 +24,7 @@ export function createEditorProjectPlugin(): Plugin {
     return {
         id: 'editor-project',
         version: '0.1.0',
-        requires: ['globalMessage', 'globalModal', 'designerRuntime', 'editorCanvas', 'editorShell', 'editorCommands'],
+        requires: ['backendRequest', 'globalMessage', 'globalModal', 'designerRuntime', 'editorCanvas', 'editorShell', 'editorCommands'],
         provides: ['editorProject'],
         activate(context) {
             const {editorShell, editorCanvas, editorCommands, globalModal, globalMessage} = context;

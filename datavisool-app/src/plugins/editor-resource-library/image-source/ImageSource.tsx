@@ -15,8 +15,7 @@ import {IdGenerate} from "@datavisool/sdk";
 import { IImageData } from "@/comps/builtin/base-image/BaseImageComponent";
 import {Input} from "@datavisool/ui";
 import { Close, Search } from "@icon-park/react";
-import baseApi from "@/api/engineering/BaseApi.ts";
-import ServerOperator from "@/api/engineering/BaseApi.ts";
+import {getBaseApi} from "@/api/engineering/BaseApi.ts";
 import type {GlobalModalService} from '@datavisool/sdk/plugin/contracts/globalModal';
 import {LocalizedText} from '@/i18n/LocalizedText.tsx';
 import AssetUrlUtil from "@/util/AssetUrlUtil.ts";
@@ -155,7 +154,7 @@ export default function ImageSource({canvas, catalog, lifecycle, globalModal}: {
     const getImageList = useCallback(async () => {
         const version = ++requestVersionRef.current;
         try {
-            const data = await baseApi.getImageSourceList();
+            const data = await getBaseApi().getImageSourceList();
             if (mountedRef.current && lifecycle.isActive() && version === requestVersionRef.current)
                 setImageList(data);
             return data;
@@ -189,12 +188,12 @@ export default function ImageSource({canvas, catalog, lifecycle, globalModal}: {
             onOk: async () => {
                 if (!lifecycle.isAccepting()) return false;
                 const deletion = lifecycle.trackTask((async () => {
-                    const data = await ServerOperator.delImageSource(imageId);
+                    const data = await getBaseApi().delImageSource(imageId);
                     if (data) {
                         await getImageList();
                         if (lifecycle.isActive()) globalMessage.success(<LocalizedText source="已删除"/>);
                     }
-                    return data;
+                    return data === true;
                 })());
                 try { return await deletion; }
                 catch (error) {

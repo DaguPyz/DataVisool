@@ -3,7 +3,7 @@ import {afterEach, beforeEach, describe, expect, test, vi} from "vitest";
 import {getAiDrivenRuntimeSettings, saveAiDrivenRuntimeSettings} from "@/plugins/editor-ai/api/AiDrivenSettingsApi.ts";
 
 const fetch = vi.hoisted(() => ({getOrThrow: vi.fn(), post: vi.fn()}));
-vi.mock("@/util/AuthFetchUtil.ts", () => ({default: fetch}));
+vi.mock("@/plugins/editor-ai/api/backendRequest.ts", () => ({getEditorAiRequest: () => fetch}));
 
 describe("AI personal settings", () => {
     beforeEach(() => {

@@ -12,7 +12,7 @@ import {Delete, Search} from "@icon-park/react";
 import {observer} from "mobx-react";
 import './TemplateLib.less';
 import {useCallback, useEffect, useRef, useState} from "react";
-import baseApi from "@/api/engineering/BaseApi.ts";
+import {getBaseApi} from "@/api/engineering/BaseApi.ts";
 import {useEditorScene} from '@/shared/designer/EditorWorkspaceContext.ts';
 import {Input} from "@datavisool/ui";
 import type {GlobalModalService} from '@datavisool/sdk/plugin/contracts/globalModal';
@@ -51,7 +51,7 @@ const TemplateLib = observer(({canvas, onClose, store, lifecycle, globalModal}: 
         const sceneVersion = expectedSceneVersion ?? scene?.version;
         if (!lifecycle.isAccepting() || sceneVersion === undefined || !canvas.isSceneActive(sceneVersion)) return;
         const insert = async () => {
-            const response = await baseApi.getTemplate(templateId);
+            const response = await getBaseApi().getTemplate(templateId);
             if (!lifecycle.isActive() || !canvas.isSceneActive(sceneVersion)) return;
             const templateInfo = JSON.parse(response.templateJson);
             if (templateInfo && templateInfo.layers) {
@@ -175,7 +175,7 @@ const TemplateLib = observer(({canvas, onClose, store, lifecycle, globalModal}: 
                 if (!lifecycle.isAccepting()) return false;
                 try {
                     const deleted = await lifecycle.trackTask((async () => {
-                        const res = await baseApi.deleteTemplate([templateId]);
+                        const res = await getBaseApi().deleteTemplate([templateId]);
                         if (res) await loadTemplateList();
                         return res;
                     })());
@@ -183,7 +183,7 @@ const TemplateLib = observer(({canvas, onClose, store, lifecycle, globalModal}: 
                         if (deleted) globalMessage.success(<LocalizedText source="删除成功"/>);
                         else globalMessage.error(<LocalizedText source="删除失败"/>);
                     }
-                    return deleted;
+                    return deleted === true;
                 } catch {
                     if (lifecycle.isActive()) globalMessage.error(<LocalizedText source="删除失败"/>);
                     return false;
@@ -196,7 +196,7 @@ const TemplateLib = observer(({canvas, onClose, store, lifecycle, globalModal}: 
     const loadTemplateList = useCallback(async () => {
         const version = ++requestVersionRef.current;
         try {
-            const templates = await baseApi.getTemplateList(activeSearchRef.current);
+            const templates = await getBaseApi().getTemplateList(activeSearchRef.current);
             if (lifecycle.isActive() && version === requestVersionRef.current) setData(templates);
             return templates;
         } catch (error) {

@@ -4,7 +4,8 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
-import AuthFetchUtil, {type AuthRequestInit} from "@/util/AuthFetchUtil.ts";
+import type {BackendRequestOptions} from '@datavisool/sdk/plugin/contracts/backendRequest';
+import {getEditorAiRequest} from './backendRequest.ts';
 
 export interface IAiDrivenRuntimeSettings {
     schemaVersion: 2;
@@ -91,9 +92,9 @@ const normalizeSettings = (value: IAiDrivenRuntimeSettings): IAiDrivenRuntimeSet
 };
 
 export const getAiDrivenRuntimeSettings = async (
-    options?: AuthRequestInit,
+    options?: BackendRequestOptions,
 ): Promise<IAiDrivenRuntimeSettingsResponse> => {
-    const data = await AuthFetchUtil.getOrThrow<IAiDrivenRuntimeSettingsResponse>(
+    const data = await getEditorAiRequest().getOrThrow<IAiDrivenRuntimeSettingsResponse>(
         "/api/aiDriven/settings/get",
         options,
     );
@@ -104,9 +105,9 @@ export const getAiDrivenRuntimeSettings = async (
 
 export const saveAiDrivenRuntimeSettings = async (
     settings: IAiDrivenRuntimeSettings,
-    options?: AuthRequestInit,
+    options?: BackendRequestOptions,
 ): Promise<IAiDrivenRuntimeSettings> => {
-    const data = await AuthFetchUtil.post<IAiDrivenRuntimeSettings>(
+    const data = await getEditorAiRequest().post<IAiDrivenRuntimeSettings>(
         "/api/aiDriven/settings/save",
         settings,
         options,

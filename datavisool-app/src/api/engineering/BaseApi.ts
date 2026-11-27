@@ -9,7 +9,8 @@ import type {ComponentDocumentInfo} from "@/shared/components/ComponentDocumenta
 
 import {URLUtil} from "@datavisool/sdk";
 import {IImageData} from "../../comps/builtin/base-image/BaseImageComponent.tsx";
-import AuthFetchUtil, {type AuthRequestInit} from "../../util/AuthFetchUtil.ts";
+import type {BackendRequestOptions, BackendRequestService} from '@datavisool/sdk/plugin/contracts/backendRequest';
+import {getContext} from '@/visloom/index.ts';
 import {IPage, IPageParam, IProject, IProjectInfoManager, IProjectMeta} from "@datavisool/sdk/types";
 import {AbstractApi} from "./AbstractApi.ts";
 import {createProject} from "./createProject.ts";
@@ -17,31 +18,32 @@ import ProjectUtil from "../../util/ProjectUtil.ts";
 import ProjectDataCodecUtil from "../../util/ProjectDataCodecUtil.ts";
 
 export class BaseApi extends AbstractApi {
+    constructor(private readonly request: Pick<BackendRequestService, 'get' | 'post' | 'upload'>) { super(); }
 
-    async createProject(project: IProjectInfoManager, options?: AuthRequestInit): Promise<string | null> {
-        return createProject(project, options);
+    async createProject(project: IProjectInfoManager, options?: BackendRequestOptions): Promise<string | null> {
+        return createProject(this.request, project, options);
     }
 
-    async copyProject(id: string, options?: AuthRequestInit): Promise<string> {
-        return await AuthFetchUtil.get<string>(`/api/project/copy/${id}`, options);
+    async copyProject(id: string, options?: BackendRequestOptions): Promise<string | null> {
+        return await this.request.get<string>(`/api/project/copy/${id}`, options);
     }
 
     async getProjectAiMemory(projectId: string): Promise<IProjectAiMemory | null> {
-        const data = await AuthFetchUtil.get<IProjectAiMemory | null>(`/api/projectAiMemory/get/${projectId}`);
+        const data = await this.request.get<IProjectAiMemory | null>(`/api/projectAiMemory/get/${projectId}`);
         return data || null;
     }
 
     async saveProjectAiMemory(memory: IProjectAiMemory): Promise<IProjectAiMemory | null> {
-        const data = await AuthFetchUtil.post<IProjectAiMemory | null>('/api/projectAiMemory/save', memory);
+        const data = await this.request.post<IProjectAiMemory | null>('/api/projectAiMemory/save', memory);
         return data || null;
     }
 
-    async deleteProject(id: string, options?: AuthRequestInit): Promise<boolean> {
-        return await AuthFetchUtil.get<boolean>(`/api/project/del/${id}`, options);
+    async deleteProject(id: string, options?: BackendRequestOptions): Promise<boolean | null> {
+        return await this.request.get<boolean>(`/api/project/del/${id}`, options);
     }
 
-    async getProjectData(id: string, options?: AuthRequestInit): Promise<IProject | null> {
-        const data = await AuthFetchUtil.get<{ id: string, name: string, dataJson: string } | null>(`/api/project/getProjectData/${id}`, options);
+    async getProjectData(id: string, options?: BackendRequestOptions): Promise<IProject | null> {
+        const data = await this.request.get<{ id: string, name: string, dataJson: string } | null>(`/api/project/getProjectData/${id}`, options);
         if (data !== null) {
             const {id, name, dataJson} = data;
             const decoded = ProjectDataCodecUtil.decompressIfNeeded(dataJson);
@@ -51,8 +53,8 @@ export class BaseApi extends AbstractApi {
         return null;
     }
 
-    async getProjectMeta(id: string, options?: AuthRequestInit): Promise<IProjectMeta | null> {
-        const data = await AuthFetchUtil.get<{ id: string, name: string, pid: string | null, dataJson: string } | null>(`/api/project/getProjectInfo/${id}`, options);
+    async getProjectMeta(id: string, options?: BackendRequestOptions): Promise<IProjectMeta | null> {
+        const data = await this.request.get<{ id: string, name: string, pid: string | null, dataJson: string } | null>(`/api/project/getProjectInfo/${id}`, options);
         if (data !== null) {
             const {id, name, pid, dataJson} = data;
             const decoded = ProjectDataCodecUtil.decompressIfNeeded(dataJson);
@@ -65,22 +67,22 @@ export class BaseApi extends AbstractApi {
     /**
      * 获取项目分页列表
      */
-    public async getProjectInfoPageList(pageParam: IPageParam, options?: AuthRequestInit): Promise<IPage<IProjectInfoManager>> {
-        const data = await AuthFetchUtil.post<IPage<IProjectInfoManager>>('/api/project/pageList', pageParam, options);
+    public async getProjectInfoPageList(pageParam: IPageParam, options?: BackendRequestOptions): Promise<IPage<IProjectInfoManager>> {
+        const data = await this.request.post<IPage<IProjectInfoManager>>('/api/project/pageList', pageParam, options);
         return data || {records: [], total: 0, current: 1, size: 10};
     }
 
-    public async updateProject(data: IProjectInfoManager, options?: AuthRequestInit): Promise<boolean> {
-        return await AuthFetchUtil.post<boolean>('/api/project/update', data, options);
+    public async updateProject(data: IProjectInfoManager, options?: BackendRequestOptions): Promise<boolean | null> {
+        return await this.request.post<boolean>('/api/project/update', data, options);
     }
 
     async getImageSourceList(): Promise<IImageData[]> {
-        const data = await AuthFetchUtil.get<IImageData[]>(`/api/image/getUserUploadedImageList`);
+        const data = await this.request.get<IImageData[]>(`/api/image/getUserUploadedImageList`);
         return data || [];
     }
 
-    public async delImageSource(imageId: string): Promise<boolean> {
-        return await AuthFetchUtil.get<boolean>(`/api/image/del/${imageId}`);
+    public async delImageSource(imageId: string): Promise<boolean | null> {
+        return await this.request.get<boolean>(`/api/image/del/${imageId}`);
     }
 
     public async getVideoSourceList(name?: string): Promise<any[]> {
@@ -88,7 +90,7 @@ export class BaseApi extends AbstractApi {
         let current = 1;
         const size = 100;
         while (true) {
-            const data = await AuthFetchUtil.post<IPage<any>>(`/api/video/page`, {
+            const data = await this.request.post<IPage<any>>(`/api/video/page`, {
                 current, size, searchValue: name?.trim()
             });
             const page = data?.records || [];
@@ -99,67 +101,67 @@ export class BaseApi extends AbstractApi {
         return records;
     }
 
-    public async delVideoSource(videoId: string): Promise<boolean> {
-        return await AuthFetchUtil.get<boolean>(`/api/video/delete/${videoId}`);
+    public async delVideoSource(videoId: string): Promise<boolean | null> {
+        return await this.request.get<boolean>(`/api/video/delete/${videoId}`);
     }
 
-    public async uploadCover(file: File): Promise<boolean> {
+    public async uploadCover(file: File): Promise<boolean | null> {
         const {id} = URLUtil.parseUrlParams();
         const formData = new FormData();
         formData.append('file', file);
         formData.append('id', id);
-        return await AuthFetchUtil.post<boolean>('/api/project/cover', formData, {headers: {'Content-Type': 'multipart/form-data'}});
+        return await this.request.upload<boolean>('/api/project/cover', formData);
     }
 
     /**
      * 获取远程组件列表
      */
-    public async getAllRemoteComponents(options?: AuthRequestInit): Promise<{ id: string, url: string, documentInfo?: ComponentDocumentInfo }[]> {
-        const data = await AuthFetchUtil.get<{ id: string, url: string, documentInfo?: ComponentDocumentInfo }[]>('/api/remote/component/list', options);
+    public async getAllRemoteComponents(options?: BackendRequestOptions): Promise<{ id: string, url: string, documentInfo?: ComponentDocumentInfo }[]> {
+        const data = await this.request.get<{ id: string, url: string, documentInfo?: ComponentDocumentInfo }[]>('/api/remote/component/list', options);
         return data || [];
     }
 
-    public async uploadRemoteComponent(file: File, id?: string, options?: AuthRequestInit): Promise<boolean> {
+    public async uploadRemoteComponent(file: File, id?: string, options?: BackendRequestOptions): Promise<boolean | null> {
         const formData = new FormData();
         formData.append('componentFile', file);
         id && formData.append('id', id);
-        return await AuthFetchUtil.post<boolean>('/api/remote/component/upload', formData, {
+        return await this.request.upload<boolean>('/api/remote/component/upload', formData, {
             ...options,
-            headers: {'Content-Type': 'multipart/form-data'},
             loadingText: '正在上传服务器组件...'
         });
     }
 
-    public async createTemplate(template: FormData): Promise<boolean> {
-        return await AuthFetchUtil.post<boolean>('/api/template/create', template, {headers: {'Content-Type': 'multipart/form-data'}});
+    public async createTemplate(template: FormData): Promise<boolean | null> {
+        return await this.request.upload<boolean>('/api/template/create', template);
     }
 
     public async getTemplateList(name?: string): Promise<{ id: string, name: string }[]> {
-        return await AuthFetchUtil.post<{ id: string, name: string }[]>('/api/template/getAllTemplate', {name: name});
+        return (await this.request.post<{ id: string, name: string }[]>('/api/template/getAllTemplate', {name})) ?? [];
     }
 
     public async getTemplate(id: string): Promise<any> {
-        return await AuthFetchUtil.get<any>(`/api/template/getTemplate/${id}`);
+        return await this.request.get<any>(`/api/template/getTemplate/${id}`);
     }
 
-    public async deleteTemplate(ids: string[]): Promise<boolean> {
-        return await AuthFetchUtil.post<boolean>(`/api/template/batchDel`, ids);
+    public async deleteTemplate(ids: string[]): Promise<boolean | null> {
+        return await this.request.post<boolean>(`/api/template/batchDel`, ids);
     }
 
-    public async createSubProject(subProject: any): Promise<string> {
-        return await AuthFetchUtil.post<string>('/api/project/createSubProject', subProject);
+    public async createSubProject(subProject: any): Promise<string | null> {
+        return await this.request.post<string>('/api/project/createSubProject', subProject);
     }
 
-    public async getSubProjectList(id: string, options?: AuthRequestInit): Promise<{ id: string, name: string }[]> {
-        const data = await AuthFetchUtil.get<{ id: string, name: string }[]>(`/api/project/getSubProjectList/${id}`, options);
+    public async getSubProjectList(id: string, options?: BackendRequestOptions): Promise<{ id: string, name: string }[]> {
+        const data = await this.request.get<{ id: string, name: string }[]>(`/api/project/getSubProjectList/${id}`, options);
         return data || [];
     }
 
-    public async deleteSubProject(pid: string, subId: string): Promise<boolean> {
-        return await AuthFetchUtil.post<boolean>(`/api/project/deleteSubProject/${pid}/${subId}`, {});
+    public async deleteSubProject(pid: string, subId: string): Promise<boolean | null> {
+        return await this.request.post<boolean>(`/api/project/deleteSubProject/${pid}/${subId}`, {});
     }
 
 }
 
-const baseApi = new BaseApi();
-export default baseApi;
+export function getBaseApi(): BaseApi {
+    return new BaseApi(getContext().get('backendRequest'));
+}

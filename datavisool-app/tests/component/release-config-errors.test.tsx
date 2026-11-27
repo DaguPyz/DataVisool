@@ -4,10 +4,13 @@ import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import type {EditorReleaseOptions} from '@datavisool/sdk/plugin/contracts/editorProject';
 import {LocalizedText} from '@/i18n/LocalizedText.tsx';
 import {translateText} from '@/plugins/i18n/translate.ts';
+import type {ReactNode} from 'react';
+import {GlobalMessageContext} from '@/shared/feedback/GlobalMessageContext.ts';
+import {fixtureGlobalMessage} from './support/globalMessageFixture.tsx';
 
 const mocks = vi.hoisted(() => ({build: vi.fn(), post: vi.fn(), error: vi.fn(), success: vi.fn(), encrypt: vi.fn()}));
+vi.mock('@/visloom/index.ts', () => ({getContext: () => ({get: () => ({post: mocks.post})})}));
 vi.mock('@/util/ProjectUtil.ts', () => ({default: {cyclicBuildReleaseDependencies: mocks.build}}));
-vi.mock('@/util/AuthFetchUtil.ts', () => ({default: {post: mocks.post}}));
 vi.mock('@/util/HybridCryptoUtil.ts', () => ({HybridCryptoUtil: {encryptRequest: mocks.encrypt}}));
 vi.mock('@/util/ProjectDataCodecUtil.ts', () => ({default: {compressIfBeneficial: (value: string) => value}}));
 vi.mock('@/shared/designer/EditorProjectContext.ts', async () => {
@@ -31,6 +34,11 @@ vi.mock('@datavisool/ui', () => ({
 
 import ReleaseHdConfigImpl from '@/plugins/editor-project/release/ReleaseHdConfigImpl.tsx';
 
+function Feedback({children}: {children: ReactNode}) {
+    const service = {...fixtureGlobalMessage, error: mocks.error, success: mocks.success};
+    return <GlobalMessageContext.Provider value={service}>{children}</GlobalMessageContext.Provider>;
+}
+
 describe('release dialog', () => {
     beforeEach(() => {
         vi.clearAllMocks();
@@ -40,7 +48,7 @@ describe('release dialog', () => {
     it('shows a reference error and does not send a release request', async () => {
         const source = '引用的大屏不存在或无法读取：2';
         mocks.build.mockRejectedValue(new Error(source));
-        render(<ReleaseHdConfigImpl onClose={vi.fn()} canEdit={() => true}/>);
+        render(<ReleaseHdConfigImpl onClose={vi.fn()} canEdit={() => true}/>, {wrapper: Feedback});
         fireEvent.click(screen.getByText('发布项目'));
         await waitFor(() => expect(mocks.error).toHaveBeenCalledWith(<LocalizedText source={source}/>));
         expect(translateText('en-US', source)).toBe('The referenced screen does not exist or could not be read: 2');
@@ -51,15 +59,15 @@ describe('release dialog', () => {
         mocks.build.mockResolvedValue(undefined);
         mocks.encrypt.mockResolvedValue({ciphertext: 'test'});
         mocks.post.mockResolvedValueOnce(null).mockResolvedValueOnce('42');
-        render(<ReleaseHdConfigImpl onClose={vi.fn()} canEdit={() => true}/>);
+        render(<ReleaseHdConfigImpl onClose={vi.fn()} canEdit={() => true}/>, {wrapper: Feedback});
         fireEvent.click(screen.getByText('切换加密'));
         fireEvent.change(screen.getByPlaceholderText('请输入访问密码'), {target: {value: 'secret'}});
         fireEvent.click(screen.getByText('发布项目'));
         await waitFor(() => expect(mocks.post).toHaveBeenCalledTimes(1));
         fireEvent.click(screen.getByText('发布项目'));
         await waitFor(() => expect(mocks.post).toHaveBeenCalledTimes(2));
-        expect(mocks.encrypt).toHaveBeenNthCalledWith(1, 'secret', {signal: expect.any(AbortSignal)});
-        expect(mocks.encrypt).toHaveBeenNthCalledWith(2, 'secret', {signal: expect.any(AbortSignal)});
+        expect(mocks.encrypt).toHaveBeenNthCalledWith(1, 'secret', expect.objectContaining({post: mocks.post}), expect.any(AbortSignal));
+        expect(mocks.encrypt).toHaveBeenNthCalledWith(2, 'secret', expect.objectContaining({post: mocks.post}), expect.any(AbortSignal));
         expect(await screen.findByText('查看发布')).toBeInTheDocument();
     });
 });

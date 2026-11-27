@@ -1,5 +1,6 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 import {createGlobalModalFixture} from './support/globalModalFixture.ts';
+import {GlobalMessageFixture} from './support/globalMessageFixture.tsx';
 import React from 'react';
 import {act, cleanup, fireEvent, render, screen, waitFor} from '@testing-library/react';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
@@ -7,7 +8,7 @@ import {EditorWorkspaceContext} from '@/shared/designer/EditorWorkspaceContext.t
 import TemplateLibraryStore from '@/plugins/editor-template-library/TemplateLibraryStore.ts';
 
 const api = vi.hoisted(() => ({getTemplateList: vi.fn(), getTemplate: vi.fn()}));
-vi.mock('@/api/engineering/BaseApi.ts', () => ({default: api}));
+vi.mock('@/api/engineering/BaseApi.ts', () => ({getBaseApi: () => api}));
 vi.mock('@datavisool/ui', () => ({
     Input: ({placeholder, value, onChange}: any) => <input placeholder={placeholder} value={value} onChange={event => onChange?.(event.target.value)}/>,
     globalMessage: {messageApi: {error: vi.fn(), success: vi.fn()}},
@@ -30,7 +31,7 @@ function renderTemplateLibrary(version: number, canvas: any, lifecycle: any, sto
         store,
         view: render(<EditorWorkspaceContext.Provider value={workspace(scene)}>
             <TemplateLib globalModal={globalModal} canvas={canvas} store={store} lifecycle={lifecycle} onClose={vi.fn()}/>
-        </EditorWorkspaceContext.Provider>),
+        </EditorWorkspaceContext.Provider>, {wrapper: GlobalMessageFixture}),
     };
 }
 

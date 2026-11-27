@@ -10,7 +10,7 @@ import type {GlobalMessageService} from '@datavisool/sdk/plugin/contracts/global
 import {createElement} from 'react';
 import {LocalizedText} from '@/i18n/LocalizedText.tsx';
 import NProgress from 'nprogress';
-import baseApi from '@/api/engineering/BaseApi.ts';
+import {getBaseApi} from '@/api/engineering/BaseApi.ts';
 import {singleSave} from './auto-save/AutoSaveManager.ts';
 import ProjectDataCodecUtil from '@/util/ProjectDataCodecUtil.ts';
 import ProjectUtil from '@/util/ProjectUtil.ts';
@@ -124,7 +124,7 @@ export function createProjectActions(
                     replacedByImport = true;
                     return false;
                 }
-                return baseApi.updateProject(data);
+                return getBaseApi().updateProject(data);
             }) : false;
             if (closed) return false;
             if (replacedByImport && switchingWorkspace) {

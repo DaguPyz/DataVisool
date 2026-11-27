@@ -14,7 +14,6 @@ import type {IUserInfo, SessionService} from '@datavisool/sdk/plugin/contracts/s
 import {LocalizedText} from '@/i18n/LocalizedText.tsx';
 import {useGlobalMessage} from '@/shared/feedback/GlobalMessageContext.ts';
 import type {WorkbenchRequests} from '@/shared/workbench/pageServices.ts';
-import AuthFetchUtil from '@/util/AuthFetchUtil.ts';
 import {HybridCryptoUtil} from '@/util/HybridCryptoUtil.ts';
 import accountWaveBg from './assets/account-wave-bg.webp';
 import styles from './AccountSettings.module.less';
@@ -58,9 +57,9 @@ export default observer(function AccountSettings({state, session, requests}: Acc
 
     async function saveField(account: IUserInfo, fieldKey: AccountFieldKey, value: string) {
         try {
-            const encoded = await HybridCryptoUtil.encryptRequest(JSON.stringify({id: account.id, [fieldKey]: value}));
+            const encoded = await HybridCryptoUtil.encryptRequest(JSON.stringify({id: account.id, [fieldKey]: value}), requests);
             if (!requests.canOperate() || session.getUserInfo()?.token !== account.token) return false;
-            const saved = await AuthFetchUtil.post<boolean>('/api/user/update', encoded, requests.requestOptions());
+            const saved = await requests.post<boolean>('/api/user/update', encoded);
             const current = session.getUserInfo();
             if (!current || current.token !== account.token) return false;
             if (saved !== true) {

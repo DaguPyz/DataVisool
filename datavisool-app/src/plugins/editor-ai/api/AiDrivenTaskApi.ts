@@ -4,7 +4,8 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
-import AuthFetchUtil, {type AuthRequestInit} from "@/util/AuthFetchUtil.ts";
+import type {BackendRequestOptions} from '@datavisool/sdk/plugin/contracts/backendRequest';
+import {getEditorAiRequest} from './backendRequest.ts';
 import type {
     IAiDrivenTaskCancelPayload,
     IAiDrivenTaskCancelResult,
@@ -307,9 +308,9 @@ const asRecord = (value: unknown): Record<string, unknown> | null =>
 
 export const submitAiDrivenTask = async (
     payload: IAiDrivenTaskSubmitPayload,
-    options?: AuthRequestInit,
+    options?: BackendRequestOptions,
 ): Promise<IAiDrivenTaskSubmitResult | null> => {
-    const view = await AuthFetchUtil.post<WebTaskResponse>(
+    const view = await getEditorAiRequest().post<WebTaskResponse>(
         "/api/aiDriven/task/submit",
         {
             schemaVersion: payload.schemaVersion,
@@ -348,17 +349,17 @@ export const submitAiDrivenTask = async (
 
 export const resumeAiDrivenTask = async (
     payload: IAiDrivenTaskResumePayload,
-    options?: AuthRequestInit,
+    options?: BackendRequestOptions,
 ): Promise<IAiDrivenTaskSubmitResult | null> => {
-    const view = await AuthFetchUtil.postOrThrow<WebTaskResponse>("/api/aiDriven/task/resume", payload, options);
+    const view = await getEditorAiRequest().postOrThrow<WebTaskResponse>("/api/aiDriven/task/resume", payload, options);
     return view ? toTaskResult(view, {projectId: payload.projectId, sessionId: payload.sessionId}) : null;
 };
 
 export const cancelAiDrivenTask = async (
     payload: IAiDrivenTaskCancelPayload,
-    options?: AuthRequestInit,
+    options?: BackendRequestOptions,
 ): Promise<IAiDrivenTaskCancelResult | null> => {
-    const view = await AuthFetchUtil.post<WebTaskResponse>(
+    const view = await getEditorAiRequest().post<WebTaskResponse>(
         "/api/aiDriven/task/cancel",
         {
             projectId: payload.projectId,
@@ -373,9 +374,9 @@ export const cancelAiDrivenTask = async (
 
 export const getAiDrivenTaskStatus = async (
     payload: IAiDrivenTaskStatusPayload,
-    options?: AuthRequestInit,
+    options?: BackendRequestOptions,
 ): Promise<IAiDrivenTaskSubmitResult | null> => {
-    const view = await AuthFetchUtil.post<WebTaskResponse>(
+    const view = await getEditorAiRequest().post<WebTaskResponse>(
         "/api/aiDriven/task/status",
         {
             projectId: payload.projectId,
@@ -390,9 +391,9 @@ export const getAiDrivenTaskStatus = async (
 
 export const steerAiDrivenTask = async (
     payload: IAiDrivenTaskSteerPayload,
-    options?: AuthRequestInit,
+    options?: BackendRequestOptions,
 ): Promise<IAiDrivenTaskSteerResult | null> => {
-    const view = await AuthFetchUtil.post<WebTaskResponse>(
+    const view = await getEditorAiRequest().post<WebTaskResponse>(
         "/api/aiDriven/task/steer",
         {
             projectId: payload.projectId,
@@ -413,9 +414,9 @@ export const steerAiDrivenTask = async (
 
 export const getAiDrivenTaskEvents = async (
     payload: IAiDrivenTaskEventsPayload,
-    options?: AuthRequestInit,
+    options?: BackendRequestOptions,
 ): Promise<IAiDrivenTaskEventsResult | null> => {
-    const events = await AuthFetchUtil.post<WebEventResponse[]>(
+    const events = await getEditorAiRequest().post<WebEventResponse[]>(
         "/api/aiDriven/task/events",
         {
             projectId: payload.projectId,
@@ -447,8 +448,8 @@ export const completeAiDrivenFrontendOperation = async (
         turnId?: string;
         runId?: string;
     },
-    options?: AuthRequestInit,
-) => await AuthFetchUtil.post<unknown>(
+    options?: BackendRequestOptions,
+) => await getEditorAiRequest().post<unknown>(
     "/api/aiDriven/task/operation/complete",
     payload,
     options,

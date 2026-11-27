@@ -12,7 +12,7 @@ import {Api, Cube, Down, Help, Light, LinkOne, Play, Plus, Text} from "@icon-par
 import {Button, CodeEditor, Dialog, Input, Select} from "@datavisool/ui";
 import type {ApiManagementStore} from "./ApiManagementStore.ts";
 import type {LocaleCode} from "@datavisool/sdk/plugin/contracts/i18n";
-import FetchUtil from "@/util/FetchUtil.ts";
+import {requestExternalData} from '@/util/requestExternalData.ts';
 import DataUtil from "@/util/DataUtil.ts";
 import styles from "./ApiManagement.module.less";
 
@@ -69,7 +69,7 @@ const ApiEditPanel = observer(({store: apiManagementStore, translate: tx}: {
         }
         const paramsObj = await DataUtil.resolveParams(params);
         const headersObj = await DataUtil.resolveHeaders(headers);
-        const response = await FetchUtil.doRequestNativeResult(url, method, headersObj, paramsObj);
+        const response = await requestExternalData(url, method, headersObj, paramsObj);
         if (response !== null) {
             testResultRef.current = JSON.stringify(response, null, 2);
             setCount(count + 1);

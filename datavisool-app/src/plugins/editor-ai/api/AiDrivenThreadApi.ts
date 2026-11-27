@@ -4,7 +4,8 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
-import AuthFetchUtil, {type AuthRequestInit} from "@/util/AuthFetchUtil.ts";
+import type {BackendRequestOptions} from '@datavisool/sdk/plugin/contracts/backendRequest';
+import {getEditorAiRequest} from './backendRequest.ts';
 import type {
     IAiDrivenThread,
     IAiDrivenThreadArchivePayload,
@@ -278,9 +279,9 @@ const isNonPersistentCanvasOperation = (
 
 export const createAiDrivenThread = async (
     payload: IAiDrivenThreadCreatePayload,
-    options?: AuthRequestInit,
+    options?: BackendRequestOptions,
 ): Promise<IAiDrivenThread | null> => {
-    const value = await AuthFetchUtil.post<WebThreadResponse>(
+    const value = await getEditorAiRequest().post<WebThreadResponse>(
         "/api/aiDriven/thread/create",
         {
             threadId: payload.clientRequestId,
@@ -294,9 +295,9 @@ export const createAiDrivenThread = async (
 
 export const listAiDrivenThreads = async (
     payload: IAiDrivenThreadListPayload,
-    options?: AuthRequestInit,
+    options?: BackendRequestOptions,
 ): Promise<IAiDrivenThreadListResult | null> => {
-    const values = await AuthFetchUtil.post<WebThreadResponse[]>(
+    const values = await getEditorAiRequest().post<WebThreadResponse[]>(
         "/api/aiDriven/thread/list",
         {projectId: payload.projectId},
         options,
@@ -312,9 +313,9 @@ export const listAiDrivenThreads = async (
 
 export const readAiDrivenThread = async (
     payload: IAiDrivenThreadReadPayload,
-    options?: AuthRequestInit,
+    options?: BackendRequestOptions,
 ): Promise<IAiDrivenThreadSummary | null> => {
-    const value = await AuthFetchUtil.post<WebThreadResponse>(
+    const value = await getEditorAiRequest().post<WebThreadResponse>(
         "/api/aiDriven/thread/read",
         {projectId: payload.projectId, threadId: payload.threadId},
         options,
@@ -324,9 +325,9 @@ export const readAiDrivenThread = async (
 
 export const updateAiDrivenThread = async (
     payload: IAiDrivenThreadUpdatePayload,
-    options?: AuthRequestInit,
+    options?: BackendRequestOptions,
 ): Promise<IAiDrivenThread | null> => {
-    const value = await AuthFetchUtil.post<WebThreadResponse>(
+    const value = await getEditorAiRequest().post<WebThreadResponse>(
         "/api/aiDriven/thread/update",
         {projectId: payload.projectId, threadId: payload.threadId, title: payload.title},
         options,
@@ -336,9 +337,9 @@ export const updateAiDrivenThread = async (
 
 export const archiveAiDrivenThread = async (
     payload: IAiDrivenThreadArchivePayload,
-    options?: AuthRequestInit,
+    options?: BackendRequestOptions,
 ): Promise<IAiDrivenThread | null> => {
-    const value = await AuthFetchUtil.post<WebThreadResponse>(
+    const value = await getEditorAiRequest().post<WebThreadResponse>(
         payload.archived ? "/api/aiDriven/thread/archive" : "/api/aiDriven/thread/update",
         payload.archived
             ? {projectId: payload.projectId, threadId: payload.threadId}
@@ -350,9 +351,9 @@ export const archiveAiDrivenThread = async (
 
 export const getAiDrivenThreadEvents = async (
     payload: IAiDrivenThreadEventsPayload,
-    options?: AuthRequestInit,
+    options?: BackendRequestOptions,
 ): Promise<IAiDrivenThreadEventsResult | null> => {
-    const values = await AuthFetchUtil.post<WebEventResponse[]>(
+    const values = await getEditorAiRequest().post<WebEventResponse[]>(
         "/api/aiDriven/thread/events",
         {
             projectId: payload.projectId,

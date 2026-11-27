@@ -3,8 +3,8 @@ import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import ComponentDataUpdater from '@/plugins/designer-runtime/internal/framework/core/tools/ComponentDataUpdater';
 
 const mocks = vi.hoisted(() => ({get: vi.fn(), post: vi.fn(), request: vi.fn()}));
-vi.mock('@/util/AuthFetchUtil.ts', () => ({default: {get: mocks.get, post: mocks.post}}));
-vi.mock('@/util/FetchUtil.ts', () => ({default: {doRequestNativeResult: mocks.request}}));
+vi.mock('@/visloom/index.ts', () => ({getContext: () => ({get: () => ({get: mocks.get, post: mocks.post})})}));
+vi.mock('@/util/requestExternalData.ts', () => ({requestExternalData: mocks.request}));
 vi.mock('@/plugins/designer-runtime/internal/designer/left/global-variable/parse/ComponentDataGvParser.ts', () => ({
     default: {parseCommonApi: (config: unknown) => config, parseDatabase: (config: unknown) => config},
 }));

@@ -11,7 +11,7 @@ import {Control, FieldChangeData, DatavisoolGUI} from "@datavisool/ui";
 import {ObjectUtil} from "@datavisool/sdk";
 import {APIConfig} from "@datavisool/sdk/types";
 import {SafeEvalUtil} from "@/util/SafeEvalUtil.ts";
-import FetchUtil from "@/util/FetchUtil.ts";
+import {requestExternalData} from '@/util/requestExternalData.ts';
 import DataUtil from "@/util/DataUtil.ts";
 
 export interface ApiDataConfigProps {
@@ -245,7 +245,7 @@ export function ApiDataConfig(props: ApiDataConfigProps) {
             DataUtil.resolveHeaders(headers),
             DataUtil.resolveParams(params)
         ]).then(([resolvedHeaders, resolvedParams]) => {
-            FetchUtil.doRequestNativeResult(url!, method!, resolvedHeaders, resolvedParams).then(async res => {
+            requestExternalData(url!, method!, resolvedHeaders, resolvedParams).then(async res => {
                 if (res) {
                     res = await DataUtil.applyFilterAsync(res, filter);
                     if (res != null) {

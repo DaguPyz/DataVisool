@@ -6,6 +6,7 @@ import {Down, Logout, User} from '@icon-park/react';
 import {Avatar, Dropdown, type DropdownMenuItem} from '@datavisool/ui';
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import type {RouterService} from '@datavisool/sdk/plugin/contracts/router';
+import {BackendRequestError, type BackendRequestService} from '@datavisool/sdk/plugin/contracts/backendRequest';
 import {RoleType, type SessionService} from '@datavisool/sdk/plugin/contracts/session';
 import type {WorkbenchAccountEntry} from '@datavisool/sdk/plugin/contracts/workbenchSidebar';
 import type {WorkbenchPagesService} from '@datavisool/sdk/plugin/contracts/workbenchPages';
@@ -16,6 +17,7 @@ interface WorkbenchAccountProps {
     readonly compact: boolean;
     readonly accountEntries: readonly WorkbenchAccountEntry[];
     readonly router: RouterService;
+    readonly backendRequest: BackendRequestService;
     readonly pathForPage: WorkbenchPagesService['pathFor'];
     readonly session: SessionService;
     readonly loginPath: string;
@@ -24,7 +26,7 @@ interface WorkbenchAccountProps {
 }
 
 export default function WorkbenchAccount({
-    compact, accountEntries, router, pathForPage, session, loginPath, signal, canOperate,
+    compact, accountEntries, router, backendRequest, pathForPage, session, loginPath, signal, canOperate,
 }: WorkbenchAccountProps) {
     const globalMessage = useGlobalMessage();
     const tx = useDataVisoolUITranslate();
@@ -41,9 +43,23 @@ export default function WorkbenchAccount({
         if (!request) return;
         logoutRequest.current = request;
         try {
-            if (await session.logout(request.signal) && !request.signal.aborted) await router.navigate(loginPath);
-        } catch {
-            if (!request.signal.aborted) globalMessage.error(tx('退出失败，请重试'));
+            const owner = session.getUserInfo();
+            if (owner?.token) {
+                try {
+                    await backendRequest.postOrThrow('/api/authenticate/logout', {}, {
+                        signal: request.signal, suppressErrorMessage: true, handleSessionExpiry: false,
+                    });
+                } catch (error) {
+                    if (!(error instanceof BackendRequestError) || error.code !== 10002) throw error;
+                }
+                const current = session.getUserInfo();
+                if (request.signal.aborted || current?.id !== owner.id || current.token !== owner.token) return;
+                session.removeUser();
+            }
+            if (!request.signal.aborted) await router.navigate(loginPath);
+        } catch (error) {
+            if (!request.signal.aborted && !(error instanceof Error && error.name === 'AbortError'))
+                globalMessage.error(tx('退出失败，请重试'));
         } finally {
             request.finish();
             if (logoutRequest.current === request) logoutRequest.current = undefined;

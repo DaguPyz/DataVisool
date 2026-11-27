@@ -14,7 +14,7 @@ export function createEditorTemplateLibraryPlugin(): Plugin {
     return {
         id: 'editor-template-library',
         version: '0.1.0',
-        requires: ['globalMessage', 'globalModal', 'designerRuntime', 'editorCanvas', 'editorShell', 'editorCommands'],
+        requires: ['backendRequest', 'globalMessage', 'globalModal', 'designerRuntime', 'editorCanvas', 'editorShell', 'editorCommands'],
         provides: [],
         activate(context) {
             const {editorCanvas, editorShell, editorCommands, globalModal, globalMessage} = context;

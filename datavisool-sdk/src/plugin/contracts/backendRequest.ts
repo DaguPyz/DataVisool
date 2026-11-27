@@ -1,0 +1,44 @@
+/* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
+
+export interface BackendResponse<T = unknown> {
+    readonly code: number;
+    readonly msg: string;
+    readonly data?: T;
+}
+
+export interface BackendRequestOptions {
+    readonly auth?: 'session' | 'anonymous';
+    readonly headers?: HeadersInit;
+    readonly signal?: AbortSignal | null;
+    readonly loadingText?: string;
+    readonly suppressErrorMessage?: boolean | ((response: BackendResponse) => boolean);
+    readonly onSuccess?: (response: BackendResponse) => void;
+    /** For requests such as an explicit logout that handle the expiry code themselves. */
+    readonly handleSessionExpiry?: boolean;
+}
+
+export interface BackendUploadOptions extends BackendRequestOptions {
+    readonly onProgress?: (percent: number) => void;
+}
+
+export class BackendRequestError extends Error {
+    constructor(public readonly code: number, message: string) {
+        super(message);
+        this.name = 'BackendRequestError';
+    }
+}
+
+/** Requests to the application's same-origin /api/ endpoints. */
+export interface BackendRequestService {
+    get<T>(path: string, options?: BackendRequestOptions): Promise<T | null>;
+    post<T>(path: string, data: unknown, options?: BackendRequestOptions): Promise<T | null>;
+    getOrThrow<T>(path: string, options?: BackendRequestOptions): Promise<T>;
+    postOrThrow<T>(path: string, data: unknown, options?: BackendRequestOptions): Promise<T>;
+    upload<T>(path: string, data: FormData | Readonly<Record<string, unknown>>, options?: BackendUploadOptions): Promise<T | null>;
+}
+
+declare module '../../plugin.js' {
+    interface PluginServices {
+        backendRequest: BackendRequestService;
+    }
+}

@@ -10,7 +10,6 @@ import {Button, Dialog, Dropdown, Empty, Input, Pagination, Progress, Upload as 
 import type {DropdownMenuItem, UploadFile} from "@datavisool/ui";
 import {Copy, Cube, Delete, Edit, More, Refresh, Search, Upload} from "@icon-park/react";
 import {ThreeDModelResourceStore} from "./ThreeDModelResourceStore";
-import axios from "axios";
 import AssetUrlUtil from "@/util/AssetUrlUtil.ts";
 import styles from "./ThreeDModelResourceManagement.module.less";
 import thumbGreen from "./assets/model-thumb-green.webp";
@@ -218,7 +217,9 @@ const ThreeDModelResourceManagement = observer(({services}: {services: Workbench
                     };
                 })).then(async (payloadFiles) => {
                     onProgress?.(85);
-                    const res = await services.post("/api/model/upload", {files: payloadFiles, id});
+                    const res = await services.upload("/api/model/upload", {files: payloadFiles, id}, {
+                        onProgress: percent => onProgress?.(85 + percent * 0.15),
+                    });
                     if (res === true || (Array.isArray(res) && res.length === files.length)) {
                         onProgress?.(100);
                         resolve(true);
@@ -240,32 +241,12 @@ const ThreeDModelResourceManagement = observer(({services}: {services: Workbench
             });
             if (id) formData.append("id", id);
 
-            const token = (services.session.getUserInfo()?.token ?? null);
-            services.trackWrite(axios.post("/api/model/upload", formData, {
-                headers: {
-                    "Content-Type": "multipart/form-data",
-                    "Authorization": token ? `Bearer ${token}` : ""
-                },
-                onUploadProgress: (progressEvent) => {
-                    if (progressEvent.total && onProgress) {
-                        onProgress((progressEvent.loaded / progressEvent.total) * 100);
-                    }
-                }
-            })).then((response) => {
-                if (response.status === 200) {
-                    const res = response.data;
-                    if (res.code === 200 && Array.isArray(res.data) && res.data.length === files.length) {
-                        resolve(true);
-                    } else {
-                        globalMessage.error(<LocalizedText source={res.code === 200 ? "上传失败" : (res.msg || "上传失败")}/>);
-                        resolve(false);
-                    }
-                } else {
-                    globalMessage.error(<><LocalizedText source="上传失败:"/> {response.statusText}</>);
-                    resolve(false);
-                }
-            }).catch((error) => {
-                globalMessage.error(<LocalizedText source="网络错误，上传失败"/>);
+            services.upload<unknown>("/api/model/upload", formData, {onProgress}).then(data => {
+                const uploaded = Array.isArray(data) && data.length === files.length;
+                if (!uploaded && data !== null) globalMessage.error(<LocalizedText source="上传失败"/>);
+                resolve(uploaded);
+            }).catch(error => {
+                globalMessage.error(<LocalizedText source="上传失败"/>);
                 console.error(error);
                 resolve(false);
             });

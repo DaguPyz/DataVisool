@@ -13,14 +13,14 @@ import {
   IWebSocketConfig,
 } from "@datavisool/sdk/types";
 import type {WebDatabaseConfig} from "@/types/WebDataSourceTypes.ts";
-import AuthFetchUtil from "@/util/AuthFetchUtil.ts";
+import {getContext} from '@/visloom/index.ts';
 import {Base64Util} from "@datavisool/sdk";
 import componentDataGvParser from "@/plugins/designer-runtime/internal/designer/left/global-variable/parse/ComponentDataGvParser.ts";
 import type DesignerManager from "@/plugins/designer-runtime/internal/designer/manager/DesignerManager.ts";
 import mqtt, { IClientOptions, MqttClient } from "mqtt";
 import {ObjectUtil} from "@datavisool/sdk";
 import DataUtil from "@/util/DataUtil.ts";
-import FetchUtil from "@/util/FetchUtil.ts";
+import {requestExternalData} from '@/util/requestExternalData.ts';
 import {parseMqttTopics} from "@/util/MqttTopics.ts";
 import { DesignerMode } from "@datavisool/sdk/types";
 import {cloneDeep} from 'lodash';
@@ -44,6 +44,10 @@ export default class ComponentDataUpdater {
     this.designerManager = designerManager ?? window.DATAVISOOL_ENV?.currentManager;
     this.successCallback = successCallback;
     this.failCallback = failCallback;
+  }
+
+  private get backendRequest() {
+    return this.designerManager?.runtimeContext?.backendRequest ?? getContext().get('backendRequest');
   }
 
   private isRequestStale(requestVersion: number): boolean {
@@ -81,7 +85,7 @@ export default class ComponentDataUpdater {
       DataUtil.resolveParams(params),
     ]).then(([resolvedHeaders, resolvedParams]) => {
       if (this.isRequestStale(requestVersion)) return;
-      FetchUtil.doRequestNativeResult(
+      requestExternalData(
         url!,
         method!,
         resolvedHeaders,
@@ -182,16 +186,16 @@ export default class ComponentDataUpdater {
     commonApiId?: string
   ): Promise<APIConfig | null> => {
     if (window.DATAVISOOL_ENV?.mode !== DesignerMode.RELEASE) {
-      return AuthFetchUtil.get<APIConfig>(
+      return this.backendRequest.get<APIConfig>(
         `/api/commonApi/getCommonApi/${commonApiId}`
       );
     }
 
-    return FetchUtil.post<APIConfig>("/api/release/getCommonApi", {
+    return this.backendRequest.post<APIConfig>("/api/release/getCommonApi", {
       releaseId: window.DATAVISOOL_ENV?.projectId,
       commonApiId,
       password: window.DATAVISOOL_ENV?.releasePassword,
-    });
+    }, {auth: 'anonymous'});
   };
 
   public doDatabase = (
@@ -240,18 +244,18 @@ export default class ComponentDataUpdater {
     variables?: Record<string, any>
   ): Promise<any> => {
     if (window.DATAVISOOL_ENV?.mode !== DesignerMode.RELEASE) {
-      return AuthFetchUtil.post(`/api/db/executor/execute`, {
+      return this.backendRequest.post(`/api/db/executor/execute`, {
         id: targetDb,
         statement,
       });
     }
 
-    return FetchUtil.post("/api/release/executeDatabase", {
+    return this.backendRequest.post("/api/release/executeDatabase", {
       releaseId: window.DATAVISOOL_ENV?.projectId,
       runtimeDataSourceId,
       variables,
       password: window.DATAVISOOL_ENV?.releasePassword,
-    });
+    }, {auth: 'anonymous'});
   };
 
   private collectReleaseSqlVariables = (sql?: string): Record<string, any> => {

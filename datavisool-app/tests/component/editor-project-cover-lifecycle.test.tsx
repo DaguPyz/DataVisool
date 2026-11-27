@@ -1,11 +1,12 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 import {createGlobalModalFixture} from './support/globalModalFixture.ts';
+import {fixtureGlobalMessage, GlobalMessageFixture} from './support/globalMessageFixture.tsx';
 import React, {Suspense} from 'react';
 import {act, cleanup, fireEvent, render, screen, waitFor} from '@testing-library/react';
 import {afterEach, expect, it, vi} from 'vitest';
 
 const coverApi = vi.hoisted(() => ({uploadCover: vi.fn()}));
-vi.mock('@/api/engineering/BaseApi.ts', () => ({default: coverApi}));
+vi.mock('@/api/engineering/BaseApi.ts', () => ({getBaseApi: () => coverApi}));
 vi.mock('@datavisool/ui', () => {
     const Dragger = ({beforeUpload, children}: any) => {
         const file = new File(['cover'], 'cover.png', {type: 'image/png'});
@@ -39,6 +40,7 @@ const createProjectContext = () => {
     };
     const context = {
         globalModal: createGlobalModalFixture(),
+        globalMessage: fixtureGlobalMessage,
         editorShell,
         editorCanvas: {prepareRepair: vi.fn()},
         editorCommands: {register: () => () => undefined},
@@ -69,7 +71,7 @@ it('waits for a cover upload already in flight before the project plugin stops',
     const {stop, overlays} = createProjectContext();
     const CoverOverlay = overlays.get('project.cover')!;
     const onClose = vi.fn();
-    render(<Suspense fallback={null}><CoverOverlay onClose={onClose} project={{}}/></Suspense>);
+    render(<Suspense fallback={null}><CoverOverlay onClose={onClose} project={{}}/></Suspense>, {wrapper: GlobalMessageFixture});
 
     await screen.findByRole('button', {name: '选择测试封面'});
     fireEvent.click(screen.getByRole('button', {name: '选择测试封面'}));

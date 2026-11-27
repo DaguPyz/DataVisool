@@ -4,30 +4,44 @@ import {beforeEach, describe, expect, it, vi} from "vitest";
 import {createElement} from "react";
 import {LocalizedText} from "@/i18n/LocalizedText.tsx";
 import {translateText} from "@/plugins/i18n/translate.ts";
+import type {BackendRequestService} from '@datavisool/sdk/plugin/contracts/backendRequest';
+import {createBackendRequestPlugin} from '@/plugins/backend-request/backendRequestPlugin.ts';
+import {fixtureGlobalMessage} from './support/globalMessageFixture.tsx';
 
 const {warning, success, error, request} = vi.hoisted(() => ({warning: vi.fn(() => "import-warning"), success: vi.fn(), error: vi.fn(), request: vi.fn()}));
-vi.mock("@datavisool/ui", () => ({
-    globalMessage: {messageApi: {success, error}},
-}));
-vi.mock("@/util/AuthTools.ts", () => ({default: {removeUser: vi.fn(), getToken: () => "test-token"}}));
 vi.mock("axios", () => ({default: Object.assign(request, {isCancel: () => false})}));
 
-import responseHandler from "@/api/ReponseHandler.ts";
-import AuthFetchUtil from "@/util/AuthFetchUtil.ts";
 import {showProjectImportSuccess} from '@/plugins/editor-project/ProjectImportResult.ts';
 
 const globalModal = createGlobalModalFixture({warning});
+const globalMessage = {...fixtureGlobalMessage, success, error};
+let backendRequest: BackendRequestService;
+
+function respond(code: number, msg: string, data: boolean | null) {
+    request.mockResolvedValueOnce({status: 200, headers: {'content-type': 'application/json'},
+        data: {text: async () => JSON.stringify({code, msg, data})}});
+}
 
 describe("project import notices", () => {
-    beforeEach(() => vi.clearAllMocks());
+    beforeEach(() => {
+        vi.clearAllMocks();
+        request.mockReset();
+        createBackendRequestPlugin({loginPath: '/login'}).activate({
+            globalMessage,
+            session: {getUserInfo: () => ({id: 'fixture', token: 'test-token'})},
+            provide: (_: string, service: BackendRequestService) => { backendRequest = service; },
+            onDispose: () => {},
+        } as never);
+    });
 
-    it("shows the successful import's missing datasource notice before reload", () => {
+    it("shows the successful import's missing datasource notice before reload", async () => {
         const notice = "项目已导入，但项目包缺少 1 处公共 API 的配置，请重新选择数据源。";
         let importNotice = "";
-        const result = responseHandler({code: 200, msg: notice, data: true}, {
+        respond(200, notice, true);
+        const result = await backendRequest.upload<boolean>('/api/import/importProject', new FormData(), {
             onSuccess: response => { if (response.msg !== "操作成功") importNotice = response.msg || ""; },
         });
-        if (result === true) showProjectImportSuccess(globalModal, importNotice);
+        if (result === true) void showProjectImportSuccess(globalModal, globalMessage, importNotice);
         expect(warning).toHaveBeenCalledWith(expect.objectContaining({
             content: createElement(LocalizedText, {source: notice}), closable: false, maskClosable: false, keyboard: false,
         }));
@@ -36,39 +50,38 @@ describe("project import notices", () => {
 
     it("shows missing asset locations in the import notice", () => {
         const notice = "项目已导入，但有 1 处本地资源未能关联到项目包，原地址已保留，请检查：项目 42：BaseImage（Logo）.style.localUrl。";
-        showProjectImportSuccess(globalModal, notice);
+        void showProjectImportSuccess(globalModal, globalMessage, notice);
         expect(warning).toHaveBeenCalledWith(expect.objectContaining({content: createElement(LocalizedText, {source: notice})}));
         expect(success).not.toHaveBeenCalled();
     });
 
-    it("does not report a failed import as success", () => {
+    it("does not report a failed import as success", async () => {
         const onSuccess = vi.fn();
-        expect(responseHandler({code: 500, msg: "导入失败", data: null}, {onSuccess})).toBeNull();
+        respond(500, '导入失败', null);
+        expect(await backendRequest.upload('/api/import/importProject', new FormData(), {onSuccess})).toBeNull();
         expect(onSuccess).not.toHaveBeenCalled();
         expect(error).toHaveBeenCalledWith(createElement(LocalizedText, {source: "导入失败"}));
     });
 
     it("passes the import notice through the authenticated multipart request", async () => {
         const notice = "请重新选择数据源";
-        request.mockResolvedValue({headers: {"content-type": "application/json"},
-            data: {text: async () => JSON.stringify({code: 200, msg: notice, data: true})}});
+        respond(200, notice, true);
         const onSuccess = vi.fn();
-        const result = await AuthFetchUtil.post<boolean>("/api/import/importProject", new FormData(), {
+        const result = await backendRequest.upload<boolean>("/api/import/importProject", new FormData(), {
             headers: {"Content-Type": "multipart/form-data"}, onSuccess,
         });
         expect(result).toBe(true);
         expect(onSuccess).toHaveBeenCalledWith(expect.objectContaining({msg: notice}));
         expect(request).toHaveBeenCalledWith(expect.objectContaining({
-            url: "/api/import/importProject", headers: expect.objectContaining({Authorization: "Bearer test-token"}),
+            url: "/api/import/importProject", headers: expect.objectContaining({authorization: "Bearer test-token"}),
         }));
     });
 
     it("shows the component name and conversion reason returned by the import endpoint", async () => {
         const message = "导入失败：组件「销售图表」无法转换：组件 chart.js 无法转换: 旧组件使用了 FetchUtil";
-        request.mockResolvedValue({headers: {"content-type": "application/json"},
-            data: {text: async () => JSON.stringify({code: 10001, msg: message, data: null})}});
+        respond(10001, message, null);
         const onSuccess = vi.fn();
-        const result = await AuthFetchUtil.post<boolean>("/api/import/importProject", new FormData(), {
+        const result = await backendRequest.upload<boolean>("/api/import/importProject", new FormData(), {
             headers: {"Content-Type": "multipart/form-data"}, onSuccess,
         });
         expect(result).toBeNull();

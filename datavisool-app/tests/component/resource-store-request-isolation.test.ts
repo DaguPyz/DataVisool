@@ -3,6 +3,7 @@ import {afterEach, beforeEach, describe, expect, test, vi} from "vitest";
 import {createElement} from "react";
 import {LocalizedText} from "@/i18n/LocalizedText.tsx";
 import {AiModelManagementStore} from "@/plugins/ai-model-management/AiModelManagementStore.ts";
+import {fixtureGlobalMessage} from './support/globalMessageFixture.tsx';
 
 const mocks = vi.hoisted(() => ({
     userId: "user-a" as string | null,
@@ -11,20 +12,19 @@ const mocks = vi.hoisted(() => ({
     success: vi.fn(),
 }));
 
-vi.mock("@datavisool/ui", () => ({globalMessage: {messageApi: {success: mocks.success}}}));
-
 const aiModelStore = new AiModelManagementStore({
+    globalMessage: {...fixtureGlobalMessage, success: mocks.success},
     session: {
         getUserInfo: () => mocks.userId ? {id: mocks.userId, name: '', username: '', token: '', roles: []} : null,
-        setUserInfo() {}, removeUser() {}, logout: async () => true,
+        setUserInfo() {}, removeUser() {},
     },
     i18n: {availableLocales: ['zh-CN'], getLocale: () => 'zh-CN', setLocale: locale => locale, translate: value => value},
     subscribeLocale: () => () => {},
     canOperate: () => true,
-    requestOptions: () => ({}),
     trackWrite: promise => promise,
     get: mocks.get,
     post: mocks.post,
+    upload: async () => null,
 });
 
 function deferred<T>() {

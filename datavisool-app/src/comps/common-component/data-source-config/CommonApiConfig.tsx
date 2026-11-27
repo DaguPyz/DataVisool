@@ -10,9 +10,9 @@ import {FieldChangeData, DatavisoolGUI, type Control} from "@datavisool/ui";
 import {useRef, useState} from "react";
 import {ICommonApi} from "@datavisool/sdk/types";
 import {ObjectUtil} from "@datavisool/sdk";
-import AuthFetchUtil from "@/util/AuthFetchUtil.ts";
+import {getContext} from '@/visloom/index.ts';
 import {SafeEvalUtil} from "@/util/SafeEvalUtil.ts";
-import FetchUtil from "@/util/FetchUtil.ts";
+import {requestExternalData} from '@/util/requestExternalData.ts';
 import DataUtil from "@/util/DataUtil.ts";
 
 export interface CommonApiConfigProps {
@@ -45,7 +45,7 @@ export default function CommonApiConfig(props: CommonApiConfigProps) {
                     showSearch: true,
                     handleSearch: async (search: string) => {
                         const params = new URLSearchParams({search});
-                        const response = await AuthFetchUtil.get<any>(`/api/commonApi/quickSearch?${params}`);
+                        const response = await getContext().get('backendRequest').get<any>(`/api/commonApi/quickSearch?${params}`);
                         if (response !== 200)
                             return response.map((item: any) => ({label: item.name, value: item.id}));
                         else
@@ -156,14 +156,14 @@ export default function CommonApiConfig(props: CommonApiConfigProps) {
             globalMessage.error(<LocalizedText source={"请先选择一个公共API"}/>);
             return;
         }
-        AuthFetchUtil.get<ICommonApi>(`/api/commonApi/getCommonApi/${configRef.current?.commonApiId}`).then((response) => {
+        getContext().get('backendRequest').get<ICommonApi>(`/api/commonApi/getCommonApi/${configRef.current?.commonApiId}`).then((response) => {
             if (response !== null) {
                 const {url = '', method = 'GET', headers, params} = response;
                 Promise.all([
                     DataUtil.resolveHeaders(headers),
                     DataUtil.resolveParams(params)
                 ]).then(([resolvedHeaders, resolvedParams]) => {
-                    FetchUtil.doRequestNativeResult(url, method as any, resolvedHeaders, resolvedParams).then(async result => {
+                    requestExternalData(url, method as any, resolvedHeaders, resolvedParams).then(async result => {
                         let testConfig = configRef.current;
                         if (doTestBefore)
                             testConfig = doTestBefore(configRef.current);

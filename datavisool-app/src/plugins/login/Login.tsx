@@ -6,7 +6,7 @@
 
 import './Login.less';
 import {memo, useRef, useState} from "react";
-import FetchUtil from "../../util/FetchUtil.ts";
+import type {BackendRequestService} from '@datavisool/sdk/plugin/contracts/backendRequest';
 import type {IUserInfo, SessionService} from "@datavisool/sdk/plugin/contracts/session";
 import {Button, Input} from '@datavisool/ui';
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
@@ -23,12 +23,13 @@ const loginHighlights = [
 ];
 
 interface LoginProps {
+    readonly backendRequest: BackendRequestService;
     readonly session: SessionService;
     readonly getRequestSignal: () => AbortSignal | null;
     readonly onLoginSuccess: () => Promise<void>;
 }
 
-const Login = memo(({session, getRequestSignal, onLoginSuccess}: LoginProps) => {
+const Login = memo(({backendRequest, session, getRequestSignal, onLoginSuccess}: LoginProps) => {
     const t = useDataVisoolUITranslate();
     const usernameRef = useRef("");
     const passwordRef = useRef("");
@@ -40,15 +41,14 @@ const Login = memo(({session, getRequestSignal, onLoginSuccess}: LoginProps) => 
         const signal = getRequestSignal();
         if (!signal) return;
 
-        const options = {signal, handleSessionExpiry: false};
         try {
-            const password = await HybridCryptoUtil.encryptRequest(passwordRef.current, options);
+            const password = await HybridCryptoUtil.encryptRequest(passwordRef.current, backendRequest, signal);
             if (signal.aborted) return;
 
-            const userInfo = await FetchUtil.post<IUserInfo | null>('/api/authenticate/login', {
+            const userInfo = await backendRequest.post<IUserInfo>('/api/authenticate/login', {
                 username: usernameRef.current,
                 password,
-            }, options);
+            }, {auth: 'anonymous', signal});
             if (signal.aborted || userInfo === null) return;
 
             session.setUserInfo(userInfo);

@@ -53,6 +53,7 @@ describe('Inspector draft across runtime pause', () => {
         const stopParticipants: PluginStopParticipant[] = [];
         const services = new Map<string, unknown>();
         const runtimePluginContext = {
+            backendRequest: {get: async () => null},
             provide(name: string, service: unknown) { services.set(name, service); },
             onStop(participant: PluginStopParticipant) { stopParticipants.push(participant); },
             onDispose(cleanupCallback: () => void | Promise<void>) {

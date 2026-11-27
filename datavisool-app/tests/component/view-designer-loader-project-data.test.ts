@@ -3,9 +3,10 @@ import {DesignerMode} from '@datavisool/sdk/types';
 
 const getProjectData = vi.hoisted(() => vi.fn());
 
-vi.mock('@/api/engineering/BaseApi.ts', () => ({default: {getProjectData}}));
+vi.mock('@/api/engineering/BaseApi.ts', () => ({BaseApi: class {getProjectData = getProjectData;}}));
 vi.mock('@/plugins/designer-runtime/internal/designer/loader/DesignerLoader.ts', () => ({
     default: class {
+        readonly runtimeContext = {backendRequest: {}};
         mode: unknown;
         projectInfo: {id?: string; name?: string} = {};
         constructor(mode: unknown) { this.mode = mode; }

@@ -5,7 +5,7 @@ import {lazy} from 'react';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import type {} from '@datavisool/sdk/plugin/contracts/projectCreation';
 import type {RouterService} from '@datavisool/sdk/plugin/contracts/router';
-import {createSessionRequestOptions} from '@/api/sessionRequestOptions.ts';
+import {BaseApi} from '@/api/engineering/BaseApi.ts';
 import {registerWorkbenchPage} from '@/shared/workbench/registerWorkbenchPage.ts';
 import {createI18nBinding} from '@/i18n/i18nBinding.ts';
 
@@ -19,12 +19,12 @@ export function createProjectListPlugin(): Plugin {
     return {
         id: 'project-list',
         version: '0.1.0',
-        requires: ['globalMessage', 'i18n', 'projectCreation', 'router', 'session', 'workbenchPages'],
+        requires: ['backendRequest', 'globalMessage', 'i18n', 'projectCreation', 'router', 'workbenchPages'],
         provides: [],
         activate(context) {
             const {projectCreation, router} = context;
             const i18n = createI18nBinding(context);
-            const requestOptions = createSessionRequestOptions(context);
+            const baseApi = new BaseApi(context.backendRequest);
             const pendingWrites = new Set<Promise<unknown>>();
             let acceptingOperations = true;
             const canOperate = () => acceptingOperations;
@@ -49,7 +49,7 @@ export function createProjectListPlugin(): Plugin {
 
             registerWorkbenchPage(context, {
                 key: 'server',
-                render: () => <ProjectList {...i18n} requestOptions={requestOptions} trackWrite={trackWrite}
+                render: () => <ProjectList {...i18n} baseApi={baseApi} trackWrite={trackWrite}
                                             openProjectCreation={projectCreation.open} canOperate={canOperate} navigate={navigate}/>,
                 menu: {label: '项目列表', order: 20, icon: <FolderClose theme="outline" size={18} fill="currentColor"/>},
             });

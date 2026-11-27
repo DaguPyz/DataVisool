@@ -25,13 +25,13 @@ export abstract class AbstractApi {
      * 更新项目数据
      * @param projectData 项目数据
      */
-    public abstract updateProject(projectData: IProjectInfoManager): Promise<boolean> ;
+    public abstract updateProject(projectData: IProjectInfoManager): Promise<boolean | null> ;
 
     /**
      * 删除项目（在线项目为逻辑删除，本地项目为物理删除）
      * @param id 项目id
      */
-    public abstract deleteProject(id: string): Promise<boolean>;
+    public abstract deleteProject(id: string): Promise<boolean | null>;
 
     /**
      * 获取项目分页列表
@@ -49,7 +49,7 @@ export abstract class AbstractApi {
      * 复制项目
      * @param id 项目id
      */
-    public abstract copyProject(id: string): Promise<string>;
+    public abstract copyProject(id: string): Promise<string | null>;
 
     /**
      * 获取项目 AI 摘要
@@ -74,11 +74,11 @@ export abstract class AbstractApi {
      * 删除图片资源
      * @param imageId 图片id
      */
-    public abstract delImageSource(imageId: string): Promise<boolean>;
+    public abstract delImageSource(imageId: string): Promise<boolean | null>;
 
     /**
      * 上传封面快照
      * @param file 图片文件
      */
-    public abstract uploadCover(file: File): Promise<boolean>;
+    public abstract uploadCover(file: File): Promise<boolean | null>;
 }

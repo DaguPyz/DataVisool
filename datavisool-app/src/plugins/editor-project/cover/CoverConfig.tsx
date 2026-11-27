@@ -11,7 +11,7 @@ import './CoverConfig.less';
 import {useEffect, useRef, useState} from "react";
 import {Button, Dialog, Upload as DatavisoolUpload, type UploadFile} from "@datavisool/ui";
 import {DeleteOne, UploadLaptop} from "@icon-park/react";
-import baseApi from "@/api/engineering/BaseApi.ts";
+import {getBaseApi} from "@/api/engineering/BaseApi.ts";
 
 const {Dragger} = DatavisoolUpload;
 
@@ -58,7 +58,7 @@ export const CoverConfig = (prop: CoverConfigProps) => {
         setSaving(true);
         void trackTask((async () => {
             try {
-                const data = await baseApi.uploadCover(file);
+                const data = await getBaseApi().uploadCover(file);
                 if (!mounted.current || !isActive()) return;
                 setSaving(false);
                 if (data) {

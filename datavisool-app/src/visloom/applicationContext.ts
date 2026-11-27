@@ -3,7 +3,7 @@
 import type {ServiceType} from '@datavisool/sdk/plugin';
 
 export interface VisloomContext {
-    get<Name extends string>(pluginId: string, service: Name): ServiceType<Name>;
+    get<Name extends string>(name: Name): ServiceType<Name>;
 }
 
 let context: VisloomContext | undefined;

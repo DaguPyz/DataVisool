@@ -10,9 +10,7 @@ const saveMocks = vi.hoisted(() => ({
     showSaveError: vi.fn(),
 }));
 
-vi.mock('@/api/engineering/BaseApi.ts', () => ({
-    default: {updateProject: saveMocks.updateProject},
-}));
+vi.mock('@/api/engineering/BaseApi.ts', () => ({getBaseApi: () => ({updateProject: saveMocks.updateProject})}));
 
 vi.mock('@datavisool/ui', () => ({
     CheckBox: () => null,
@@ -23,7 +21,6 @@ vi.mock('@/plugins/editor-canvas/state/EventOperateStore', () => ({default: {}})
 vi.mock('@/plugins/editor-canvas/history/HistoryRecordOperateProxy', () => ({default: {}}));
 vi.mock('@/plugins/editor-canvas/history/core', () => ({default: {}}));
 vi.mock('@/plugins/designer-runtime/internal/designer/store/RuntimeStore.ts', () => ({default: {}}));
-vi.mock('@/util/AuthFetchUtil.ts', () => ({default: {}}));
 vi.mock('@/util/CoordinateUtil.ts', () => ({default: {}}));
 vi.mock('@/util/ExportRiskUtil.ts', () => ({default: {}}));
 vi.mock('@/util/ExportSecretUtil.ts', () => ({default: {}, ExportSecretMode: {}}));
@@ -256,7 +253,7 @@ describe('single-artboard V1 persistence regression', () => {
             isActive: () => accepting,
             open: () => true,
             close: () => {},
-        }, globalModal);
+        }, globalModal, fixtureGlobalMessage);
 
         const saving = actions.save();
         expect(saveStatus.read()).toMatchObject({saveState:'saving', saving:true});

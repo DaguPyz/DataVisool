@@ -1,5 +1,6 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 import {createGlobalModalFixture} from './support/globalModalFixture.ts';
+import {GlobalMessageFixture} from './support/globalMessageFixture.tsx';
 import React, {Suspense} from 'react';
 import {act, cleanup, fireEvent, render, screen, waitFor, within} from '@testing-library/react';
 import {afterEach, expect, it, vi} from 'vitest';
@@ -12,7 +13,7 @@ const project = vi.hoisted(() => ({
     onWorkspaceDeleted: vi.fn(async () => undefined),
     renameWorkspace: vi.fn(),
 }));
-vi.mock('@/api/engineering/BaseApi.ts', () => ({default: api}));
+vi.mock('@/api/engineering/BaseApi.ts', () => ({getBaseApi: () => api}));
 vi.mock('@/shared/designer/EditorProjectContext.ts', () => ({useEditorProject: () => project}));
 vi.mock('@/shared/project/NewProjectDialog.tsx', () => ({
     default: ({visible, onOk}: any) => visible ? <div role="dialog" className="new-project-dialog">
@@ -51,7 +52,7 @@ it('waits for an already submitted subproject creation before stopping', async (
     };
     createEditorSubprojectsPlugin().activate(context as any);
     const Panel = dockPanel.Panel;
-    render(<Suspense fallback={null}><Panel open onClose={vi.fn()}/></Suspense>);
+    render(<Suspense fallback={null}><Panel open onClose={vi.fn()}/></Suspense>, {wrapper: GlobalMessageFixture});
 
     await screen.findByPlaceholderText('搜索项目');
     fireEvent.click(within(screen.getByRole('banner')).getByRole('button', {name: '新建子项目'}));

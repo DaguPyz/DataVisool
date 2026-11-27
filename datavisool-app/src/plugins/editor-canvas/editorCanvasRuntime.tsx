@@ -349,7 +349,7 @@ function createEditorCanvasRuntimeImpl(
                     ContextMenuRegion: observer(function LayerContextMenu({
                         children, disabled,
                     }: ComponentProps<NonNullable<EditorLayerDomain['ContextMenuRegion']>>) {
-                        const {ContextMenuWrapper} = getContext().get('editor-canvas', 'contextMenu');
+                        const {ContextMenuWrapper} = getContext().get('contextMenu');
                         const menuProps = useCanvasContextMenu({
                             activation, surface: 'layers', disabled, isCurrent: domainIsActive,
                         });

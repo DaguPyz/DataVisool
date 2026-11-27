@@ -13,7 +13,7 @@ import {Button, Dialog, Empty, Input, Pagination, Progress, Upload as Datavisool
 import type {UploadFile} from "@datavisool/ui";
 import {observer} from "mobx-react";
 import {DataServer, Delete, Edit, Search, Switch, Upload as UploadIcon} from "@icon-park/react";
-import baseApi from "@/api/engineering/BaseApi.ts";
+import {BaseApi} from "@/api/engineering/BaseApi.ts";
 import {RemoteComponentStore, type IRemoteComponent} from "./RemoteComponentStore.ts";
 import styles from "./RemoteComponentManagement.module.less";
 import serverIcon from "./assets/remote-component-server.webp";
@@ -185,7 +185,7 @@ const RemoteComponentManagement = observer(({services}: {services: WorkbenchPage
         setUploadProgress(24);
         const file = fileList[0].originFileObj as File;
 
-        services.trackWrite(baseApi.uploadRemoteComponent(file, currentItem.id, services.requestOptions())).then((res) => {
+        services.trackWrite(new BaseApi(services).uploadRemoteComponent(file, currentItem.id)).then((res) => {
             if (res !== true) {
                 if (res === false) globalMessage.error(<LocalizedText source="上传失败"/>);
                 return;

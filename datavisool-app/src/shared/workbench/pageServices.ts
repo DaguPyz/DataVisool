@@ -4,12 +4,11 @@ import {useSyncExternalStore} from 'react';
 import type {PluginContext} from '@datavisool/sdk/plugin';
 import type {} from '@datavisool/sdk/plugin/contracts/globalModal';
 import type {} from '@datavisool/sdk/plugin/contracts/globalMessage';
-import {createSessionRequestOptions} from '@/api/sessionRequestOptions.ts';
+import type {BackendRequestOptions, BackendUploadOptions} from '@datavisool/sdk/plugin/contracts/backendRequest';
 import {createI18nBinding} from '@/i18n/i18nBinding.ts';
-import AuthFetchUtil, {type AuthRequestInit} from '@/util/AuthFetchUtil.ts';
 
-export function createWorkbenchRequests(context: Pick<PluginContext, 'session' | 'onStop' | 'onDispose'>) {
-    const sessionOptions = createSessionRequestOptions(context);
+export function createWorkbenchRequests(context: Pick<PluginContext, 'backendRequest' | 'onStop' | 'onDispose'>) {
+    const {backendRequest} = context;
     const pending = new Set<Promise<unknown>>();
     let accepting = true;
     const canOperate = () => accepting;
@@ -18,8 +17,6 @@ export function createWorkbenchRequests(context: Pick<PluginContext, 'session' |
         pending.add(request);
         return request.finally(() => { pending.delete(request); });
     }
-
-    const requestOptions = (options?: AuthRequestInit): AuthRequestInit => ({...options, ...sessionOptions(options?.signal ?? undefined)});
 
     context.onStop({
         pause() { accepting = false; },
@@ -30,24 +27,27 @@ export function createWorkbenchRequests(context: Pick<PluginContext, 'session' |
 
     return {
         canOperate,
-        requestOptions,
         trackWrite,
-        get<T>(url: string, options?: AuthRequestInit): Promise<T | null> {
+        get<T>(url: string, options?: BackendRequestOptions): Promise<T | null> {
             if (!canOperate()) return Promise.resolve(null);
-            const request = AuthFetchUtil.get<T>(url, requestOptions(options));
+            const request = backendRequest.get<T>(url, options);
             return options?.signal ? request : trackWrite(request);
         },
-        post<T>(url: string, data: unknown, options?: AuthRequestInit): Promise<T | null> {
+        post<T>(url: string, data: unknown, options?: BackendRequestOptions): Promise<T | null> {
             if (!canOperate()) return Promise.resolve(null);
-            const request = AuthFetchUtil.post<T>(url, data, requestOptions(options));
+            const request = backendRequest.post<T>(url, data, options);
             return options?.signal ? request : trackWrite(request);
+        },
+        upload<T>(url: string, data: FormData | Readonly<Record<string, unknown>>, options?: BackendUploadOptions): Promise<T | null> {
+            if (!canOperate()) return Promise.resolve(null);
+            return trackWrite(backendRequest.upload<T>(url, data, options));
         },
     };
 }
 
 export type WorkbenchRequests = ReturnType<typeof createWorkbenchRequests>;
 
-export function createWorkbenchPageServices(context: Pick<PluginContext, 'globalModal' | 'globalMessage' | 'i18n' | 'on' | 'session' | 'onStop' | 'onDispose'>) {
+export function createWorkbenchPageServices(context: Pick<PluginContext, 'backendRequest' | 'globalModal' | 'globalMessage' | 'i18n' | 'on' | 'session' | 'onStop' | 'onDispose'>) {
     return {
         ...createWorkbenchRequests(context),
         ...createI18nBinding(context),

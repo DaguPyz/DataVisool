@@ -4,7 +4,8 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
-import AuthFetchUtil, {type AuthRequestInit} from "@/util/AuthFetchUtil.ts";
+import type {BackendRequestOptions} from '@datavisool/sdk/plugin/contracts/backendRequest';
+import {getEditorAiRequest} from './backendRequest.ts';
 import type {IAiDrivenExecutionLimitsSnapshot} from "@/plugins/editor-ai/types/AiDrivenTaskSubmitTypes.ts";
 import type {
     IAiDrivenTurn,
@@ -91,9 +92,9 @@ const toTurn = (value: WebTurnResponse, projectId: string): IAiDrivenTurn => {
 
 export const listAiDrivenTurns = async (
     payload: IAiDrivenTurnListPayload,
-    options?: AuthRequestInit,
+    options?: BackendRequestOptions,
 ): Promise<IAiDrivenTurnListResult | null> => {
-    const values = await AuthFetchUtil.post<WebTurnResponse[]>(
+    const values = await getEditorAiRequest().post<WebTurnResponse[]>(
         "/api/aiDriven/turn/list",
         {projectId: payload.projectId, threadId: payload.threadId},
         options,
@@ -108,9 +109,9 @@ export const listAiDrivenTurns = async (
 
 export const readAiDrivenTurn = async (
     payload: IAiDrivenTurnReadPayload,
-    options?: AuthRequestInit,
+    options?: BackendRequestOptions,
 ): Promise<IAiDrivenTurn | null> => {
-    const value = await AuthFetchUtil.post<WebTurnResponse>(
+    const value = await getEditorAiRequest().post<WebTurnResponse>(
         "/api/aiDriven/turn/read",
         {projectId: payload.projectId, turnId: payload.turnId},
         options,

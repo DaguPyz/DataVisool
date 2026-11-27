@@ -6,8 +6,7 @@ import ComponentDataUpdater from '@/plugins/designer-runtime/internal/framework/
 import type {WebDatabaseConfig} from '@/types/WebDataSourceTypes';
 
 const mocks = vi.hoisted(() => ({post: vi.fn(), parseDatabase: vi.fn()}));
-vi.mock('@/util/FetchUtil.ts', () => ({default: {post: mocks.post}}));
-vi.mock('@/util/AuthFetchUtil.ts', () => ({default: {post: vi.fn()}}));
+vi.mock('@/visloom/index.ts', () => ({getContext: () => ({get: () => ({post: mocks.post})})}));
 vi.mock('@/plugins/designer-runtime/internal/designer/left/global-variable/parse/ComponentDataGvParser.ts', () => ({
     default: {parseDatabase: mocks.parseDatabase}
 }));
@@ -39,7 +38,7 @@ describe('Web database fields alongside shared SDK types', () => {
         expect(mocks.post).toHaveBeenCalledWith('/api/release/executeDatabase', {
             releaseId: 'release-1', runtimeDataSourceId: 'release-source-1',
             variables: {region: 'north'}, password: 'test-password'
-        });
+        }, {auth: 'anonymous'});
         updater.destroy();
     });
 });

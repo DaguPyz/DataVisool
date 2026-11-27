@@ -72,10 +72,10 @@ export default function UserPanel(props: UserPanelProps) {
         });
 
         const request = new AbortController();
-        const options = services.requestOptions({signal: request.signal});
+        const options = {signal: request.signal};
         Promise.all([
-            quickSearchRole("", options),
-            nextRoles.length > 0 ? getRoles(nextRoles, options) : Promise.resolve([]),
+            quickSearchRole(services, "", options),
+            nextRoles.length > 0 ? getRoles(services, nextRoles, options) : Promise.resolve([]),
         ]).then(([quickRoles, selectedRoles]) => {
             if (request.signal.aborted) return;
             const map = new Map<string, IRole>();

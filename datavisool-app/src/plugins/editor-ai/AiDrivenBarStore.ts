@@ -4,6 +4,7 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
+import {getEditorAiRequest} from './api/backendRequest.ts';
 import {action, computed, makeObservable, observable} from "mobx";
 import type {ISelectOption} from "@datavisool/ui";
 import type {GlobalMessageService} from "@datavisool/sdk/plugin/contracts/globalMessage";
@@ -343,7 +344,7 @@ class AiDrivenBarStore {
         this.setModelConfigLoading(true);
 
         try {
-            const list = await getAiModelConfiguredList();
+            const list = await getAiModelConfiguredList(getEditorAiRequest());
             if (!this.isLatestModelConfigRequest(requestVersion))
                 return;
             this.applyModelConfigs(list);
@@ -385,7 +386,7 @@ class AiDrivenBarStore {
         this.setRuntimeModelLoading(true);
 
         try {
-            const list = await getAiDrivenProviderModelProviders();
+            const list = await getAiDrivenProviderModelProviders(getEditorAiRequest());
             if (!this.isLatestProviderModelRequest(requestVersion))
                 return;
             this.applyProviderModelProviders(list);

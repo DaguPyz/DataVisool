@@ -18,6 +18,7 @@ import EditDesignerLoader from '@/plugins/designer-runtime/internal/designer/loa
 import DesignerLoader from '@/plugins/designer-runtime/internal/designer/loader/DesignerLoader.ts';
 import {createDesignerRuntimePlugin} from '@/plugins/designer-runtime/designerRuntimePlugin.ts';
 import {PluginLifecycleError, Visloom} from '@/visloom/index.ts';
+import {fixtureGlobalMessage} from './support/globalMessageFixture.tsx';
 
 describe('designer runtime stop rollback', () => {
     const originalEnvironmentDescriptor = Object.getOwnPropertyDescriptor(window, 'DATAVISOOL_ENV');
@@ -48,8 +49,10 @@ describe('designer runtime stop rollback', () => {
             id: 'late-withdraw-blocker',
             version: '0.1.0',
             requires: [],
-            provides: [],
+            provides: ['backendRequest', 'globalMessage'],
             activate(context) {
+                context.provide('backendRequest', {get: async () => null} as never);
+                context.provide('globalMessage', fixtureGlobalMessage);
                 context.onStop({
                     withdraw() {
                         if (failWithdraw) {

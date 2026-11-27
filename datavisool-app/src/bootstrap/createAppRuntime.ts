@@ -4,9 +4,12 @@ import type {Plugin} from '@datavisool/sdk/plugin';
 import {Visloom} from '../visloom/index.ts';
 import {clearContext, initContext} from '../visloom/applicationContext.ts';
 
-export async function createAppRuntime(plugins: readonly Plugin[]): Promise<Visloom> {
+export async function createAppRuntime(
+    plugins: readonly Plugin[],
+    knownPlugins?: readonly Pick<Plugin, 'id' | 'provides'>[],
+): Promise<Visloom> {
     const runtime = new Visloom();
-    await runtime.start(plugins);
+    await runtime.start(plugins, knownPlugins);
     return runtime;
 }
 

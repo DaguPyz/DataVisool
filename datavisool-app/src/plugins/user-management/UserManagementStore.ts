@@ -67,7 +67,7 @@ export class UserManagementStore extends BaseResourceStore<IUser> {
         const updating = Boolean(user.id);
         runInAction(() => { this.saving = true; });
         try {
-            const encoded = await HybridCryptoUtil.encryptRequest(JSON.stringify(user));
+            const encoded = await HybridCryptoUtil.encryptRequest(JSON.stringify(user), this.services);
             const result = await this.services.post<unknown>(updating ? '/api/user/update' : '/api/user/createEncrypted', encoded);
             if (!this.isRequestContextCurrent(context)) return false;
             const created = typeof result === 'string' ? /^[1-9]\d*$/.test(result)

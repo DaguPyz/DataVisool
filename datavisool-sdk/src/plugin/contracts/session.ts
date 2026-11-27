@@ -23,8 +23,6 @@ export interface SessionService {
     getUserInfo(): IUserInfo | null;
     setUserInfo(userInfo: IUserInfo): void;
     removeUser(): void;
-    /** End the current server session. Returns false if cancelled or the session was replaced. */
-    logout(signal: AbortSignal): Promise<boolean>;
 }
 
 declare module '../../plugin.js' {

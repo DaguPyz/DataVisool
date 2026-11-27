@@ -31,7 +31,7 @@ export function createEditorAiPlugin(): Plugin {
     return {
         id: 'editor-ai',
         version: '0.1.0',
-        requires: ['globalMessage', 'globalModal', 'designerRuntime', 'editorCanvas', 'designerCatalog', 'editorShell', 'editorCommands'],
+        requires: ['backendRequest', 'globalMessage', 'globalModal', 'designerRuntime', 'editorCanvas', 'designerCatalog', 'editorShell', 'editorCommands'],
         provides: [],
         activate(context) {
             let active = true;

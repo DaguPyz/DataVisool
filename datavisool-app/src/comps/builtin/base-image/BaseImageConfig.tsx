@@ -11,7 +11,7 @@ import {FieldChangeData, DatavisoolGUI} from "@datavisool/ui";
 import {Control} from "@datavisool/ui";
 import {URLUtil} from "@datavisool/sdk";
 import {IImageData} from "@datavisool/ui";
-import AuthFetchUtil from "../../../util/AuthFetchUtil.ts";
+import {getContext} from '@/visloom/index.ts';
 
 export const BaseImageStyleConfig: React.FC<ConfigType<BaseImageController>> = ({controller}) => {
     const {style} = controller.getConfig()!;
@@ -70,7 +70,7 @@ export const BaseImageStyleConfig: React.FC<ConfigType<BaseImageController>> = (
                         formData.append('file', file);
                         formData.append('projectId', id);
                         formData.append('type', "1");
-                        const res = await AuthFetchUtil.post<string>('/api/image/upload', formData, {headers: {'Content-Type': 'multipart/form-data'}});
+                        const res = await getContext().get('backendRequest').upload<string>('/api/image/upload', formData);
                         return res !== null ? {url: res} : false;
                     }
                 }

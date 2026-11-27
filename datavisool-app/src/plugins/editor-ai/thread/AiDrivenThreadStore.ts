@@ -12,7 +12,7 @@ import {
     readAiDrivenThread,
     updateAiDrivenThread,
 } from "@/plugins/editor-ai/api/AiDrivenThreadApi.ts";
-import type {AuthRequestInit} from "@/util/AuthFetchUtil.ts";
+import type {BackendRequestOptions} from '@datavisool/sdk/plugin/contracts/backendRequest';
 import type {
     IAiDrivenThread,
     IAiDrivenThreadArchivePayload,
@@ -29,11 +29,11 @@ const THREAD_PAGE_SIZE = 30;
 const SELECTED_THREAD_STORAGE_PREFIX = "AI_DRIVEN_SELECTED_THREAD_V1";
 
 export interface AiDrivenThreadStoreApi {
-    create: (payload: IAiDrivenThreadCreatePayload, options?: AuthRequestInit) => Promise<IAiDrivenThread | null>;
-    list: (payload: IAiDrivenThreadListPayload, options?: AuthRequestInit) => Promise<IAiDrivenThreadListResult | null>;
-    read: (payload: IAiDrivenThreadReadPayload, options?: AuthRequestInit) => Promise<IAiDrivenThreadSummary | null>;
-    update: (payload: IAiDrivenThreadUpdatePayload, options?: AuthRequestInit) => Promise<IAiDrivenThread | null>;
-    archive: (payload: IAiDrivenThreadArchivePayload, options?: AuthRequestInit) => Promise<IAiDrivenThread | null>;
+    create: (payload: IAiDrivenThreadCreatePayload, options?: BackendRequestOptions) => Promise<IAiDrivenThread | null>;
+    list: (payload: IAiDrivenThreadListPayload, options?: BackendRequestOptions) => Promise<IAiDrivenThreadListResult | null>;
+    read: (payload: IAiDrivenThreadReadPayload, options?: BackendRequestOptions) => Promise<IAiDrivenThreadSummary | null>;
+    update: (payload: IAiDrivenThreadUpdatePayload, options?: BackendRequestOptions) => Promise<IAiDrivenThread | null>;
+    archive: (payload: IAiDrivenThreadArchivePayload, options?: BackendRequestOptions) => Promise<IAiDrivenThread | null>;
 }
 
 const defaultApi: AiDrivenThreadStoreApi = {

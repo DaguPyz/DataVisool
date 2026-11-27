@@ -77,6 +77,7 @@ import {AbstractController, AbstractDesignerController, BPExecutor, ObjectUtil} 
 import type {MenuInfo, MenuToConfigMappingType} from '@datavisool/sdk/core';
 import type {ConfigureObjectFragments} from '@datavisool/sdk/utils';
 import type {PluginContext} from '@datavisool/sdk/plugin';
+import type {BackendRequestService} from '@datavisool/sdk/plugin/contracts/backendRequest';
 import type {DesignerRuntimeService} from '@datavisool/sdk/plugin/contracts/designerRuntime';
 import type {DesignerCatalogAccess} from '@datavisool/sdk/plugin/contracts/designerCatalog';
 import type {DynamicScriptsService} from '@datavisool/sdk/plugin/contracts/dynamicScripts';
@@ -105,6 +106,7 @@ export {AbstractController, AbstractDesignerController, BPExecutor, ObjectUtil, 
 export type {MenuInfo, MenuToConfigMappingType, ConfigureObjectFragments, IDesignerManager, ComponentAiFeatureInfo, StructuredSourceConfig, DatavisoolGUIProps};
 export {InteractionEngine, DATAVISOOL_INTERACTION_ENGINE_PACKAGE};
 export const getI18n = (context: PluginContext): I18nService => context.i18n;
+export const getBackendRequest = (context: PluginContext): BackendRequestService => context.backendRequest;
 export const getDesignerRuntime = (context: PluginContext): DesignerRuntimeService => context.designerRuntime;
 export const getDesignerCatalog = (context: PluginContext): DesignerCatalogAccess => context.designerCatalog;
 export const getDynamicScripts = (context: PluginContext): DynamicScriptsService => context.dynamicScripts;

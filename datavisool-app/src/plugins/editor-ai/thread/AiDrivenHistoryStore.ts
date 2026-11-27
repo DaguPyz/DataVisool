@@ -7,7 +7,7 @@
 import {action, computed, makeObservable, observable, runInAction} from "mobx";
 import {listAiDrivenItems} from "@/plugins/editor-ai/api/AiDrivenItemApi.ts";
 import {listAiDrivenTurns, readAiDrivenTurn} from "@/plugins/editor-ai/api/AiDrivenTurnApi.ts";
-import type {AuthRequestInit} from "@/util/AuthFetchUtil.ts";
+import type {BackendRequestOptions} from '@datavisool/sdk/plugin/contracts/backendRequest';
 import {mergeAiDrivenItems, reduceAiDrivenItemEvent} from "./AiDrivenItemEventReducer.ts";
 import {aiDrivenDevWarn} from "../AiDrivenDevLogger.ts";
 import type {
@@ -25,9 +25,9 @@ const TURN_PAGE_SIZE = 30;
 const ITEM_PAGE_SIZE = 50;
 
 export interface AiDrivenHistoryStoreApi {
-    listTurns: (payload: IAiDrivenTurnListPayload, options?: AuthRequestInit) => Promise<IAiDrivenTurnListResult | null>;
-    readTurn: (payload: {projectId: string; threadId: string; turnId: string}, options?: AuthRequestInit) => Promise<IAiDrivenTurn | null>;
-    listItems: (payload: IAiDrivenItemListPayload, options?: AuthRequestInit) => Promise<IAiDrivenItemListResult | null>;
+    listTurns: (payload: IAiDrivenTurnListPayload, options?: BackendRequestOptions) => Promise<IAiDrivenTurnListResult | null>;
+    readTurn: (payload: {projectId: string; threadId: string; turnId: string}, options?: BackendRequestOptions) => Promise<IAiDrivenTurn | null>;
+    listItems: (payload: IAiDrivenItemListPayload, options?: BackendRequestOptions) => Promise<IAiDrivenItemListResult | null>;
 }
 
 const defaultApi: AiDrivenHistoryStoreApi = {

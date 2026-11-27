@@ -1,7 +1,7 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
 import type {GlobalMessageService} from '@datavisool/sdk/plugin/contracts/globalMessage';
-import AuthFetchUtil from "@/util/AuthFetchUtil.ts";
+import {getContext} from '@/visloom/index.ts';
 import type {GlobalModalOptions, GlobalModalService} from '@datavisool/sdk/plugin/contracts/globalModal';
 import {createElement, useState} from "react";
 import {CheckBox, Input} from "@datavisool/ui";
@@ -17,7 +17,7 @@ import type {ExportRiskWarning} from '@/util/ExportRiskUtil.ts';
 
 import type {DesignerProjectSnapshot} from '@datavisool/sdk/plugin/contracts/designerRuntime';
 import type {QueueProjectWrite} from './projectActions.ts';
-import baseApi from '@/api/engineering/BaseApi.ts';
+import {getBaseApi} from '@/api/engineering/BaseApi.ts';
 
 const liveText = (source: string, values?: Record<string, string | number>) =>
     createElement(LocalizedText, {source, values});
@@ -63,7 +63,7 @@ export async function exportProject(
         const dependency = await ProjectUtil.calculateProjectGraphDependency(snapshot.id, snapshot.data, {
             entryProjectName: snapshot.name,
             remoteComponentPaths,
-            loadProjectMeta: id => baseApi.getProjectMeta(id, {signal}),
+            loadProjectMeta: id => getBaseApi().getProjectMeta(id, {signal}),
         });
         if (signal.aborted) return;
         const projects = dependency.projects.map(item => ({
@@ -81,7 +81,7 @@ export async function exportProject(
         if (signal.aborted || !(await confirmExportRiskWarnings(globalModal, riskWarnings, exportOptions.secretMode, signal))) return;
         if (signal.aborted) return;
 
-        const blob = await AuthFetchUtil.post<Blob | null>('/api/export/exportProject', {
+        const blob = await getContext().get('backendRequest').post<Blob | null>('/api/export/exportProject', {
             ...dependency,
             projects,
             projectJson: projects.find(item => item.isEntry)?.projectJson,
@@ -202,7 +202,7 @@ const collectCommonApiExportRiskWarnings = async (commonApiIds: string[], signal
 
     const definitions = await Promise.all(commonApiIds.map(async (id) => {
         try {
-            const response = await AuthFetchUtil.get<any>(`/api/commonApi/getCommonApi/${id}`, {signal});
+            const response = await getContext().get('backendRequest').get<any>(`/api/commonApi/getCommonApi/${id}`, {signal});
             if (!response)
                 return null;
             return {
@@ -225,7 +225,7 @@ const collectDatabaseExportRiskWarnings = async (databaseIds: string[], signal: 
     const clientKey = HybridCryptoUtil.getClientPublicKey();
     const definitions = await Promise.all(databaseIds.map(async (id) => {
         try {
-            const response = await AuthFetchUtil.post<EncryptResult>('/api/commonDatabase/get', {id, key: clientKey}, {signal});
+            const response = await getContext().get('backendRequest').post<EncryptResult>('/api/commonDatabase/get', {id, key: clientKey}, {signal});
             if (!response)
                 return null;
             const decrypted = HybridCryptoUtil.decryptResponse(response);
@@ -357,8 +357,7 @@ export async function importProject(globalModal: GlobalModalService, globalMessa
     let importNotice = '';
     const imported = await enqueue(async () => {
         if (signal.aborted) return;
-        const applied = await AuthFetchUtil.post<boolean>('/api/import/importProject', formData, {
-            headers: {'Content-Type': 'multipart/form-data'},
+        const applied = await getContext().get('backendRequest').upload<boolean>('/api/import/importProject', formData, {
             loadingText: '正在导入项目数据...',
             onSuccess: response => {
                 if (response.msg !== '操作成功') importNotice = response.msg || '';

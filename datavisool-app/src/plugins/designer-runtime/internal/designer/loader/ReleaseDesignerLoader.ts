@@ -7,7 +7,6 @@ import DesignerLoader from "./DesignerLoader.ts";
 import {DesignerMode, IDesignerManager} from "@datavisool/sdk/types";
 import DesignerManager from "@/plugins/designer-runtime/internal/designer/manager/DesignerManager.ts";
 import {EncryptResult, HybridCryptoUtil} from "@/util/HybridCryptoUtil.ts";
-import FetchUtil from "@/util/FetchUtil.ts";
 import ProjectDataCodecUtil from "@/util/ProjectDataCodecUtil.ts";
 import AssetUrlUtil from "@/util/AssetUrlUtil.ts";
 
@@ -95,10 +94,10 @@ export default class ReleaseDesignerLoader extends DesignerLoader {
         this.releasePassword = null;
         let password: EncryptResult | null = null;
         if (this.pwd)
-            password = await HybridCryptoUtil.encryptRequest(this.pwd!)
+            password = await HybridCryptoUtil.encryptRequest(this.pwd!, this.runtimeContext.backendRequest, this.loadSignal)
         if (!this.isLoadSessionActive(loadToken)) return;
         this.releasePassword = password;
-        const res = await FetchUtil.post<any>("/api/release/getReleaseData", {id, password}, {signal: this.loadSignal});
+        const res = await this.runtimeContext.backendRequest.post<any>("/api/release/getReleaseData", {id, password}, {auth: 'anonymous', signal: this.loadSignal});
         if (!this.isLoadSessionActive(loadToken)) return;
         if (res !== null) {
             this.projectBundle = JSON.parse(res.dataJson);
@@ -112,7 +111,7 @@ export default class ReleaseDesignerLoader extends DesignerLoader {
         this.setLoaded(false);
         this.projectBundle = null;
         this.projectInfo = {};
-        const res = await FetchUtil.post<any>("/api/release/getReleaseData", {id}, {signal: this.loadSignal});
+        const res = await this.runtimeContext.backendRequest.post<any>("/api/release/getReleaseData", {id}, {auth: 'anonymous', signal: this.loadSignal});
         if (!this.isLoadSessionActive(loadToken)) return;
         if (res == null) throw new Error('未获取到引用的发布项目数据');
         this.projectBundle = JSON.parse(res.dataJson);

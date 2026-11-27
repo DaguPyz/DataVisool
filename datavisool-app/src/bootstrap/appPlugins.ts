@@ -3,6 +3,7 @@
 import {createAccessDeniedPlugin} from '@/plugins/access-denied/accessDeniedPlugin.tsx';
 import {createAiModelManagementPlugin} from '@/plugins/ai-model-management/aiModelManagementPlugin.tsx';
 import {createApiManagementPlugin} from '@/plugins/api-management/apiManagementPlugin.tsx';
+import {createBackendRequestPlugin} from '@/plugins/backend-request/backendRequestPlugin.ts';
 import {createConsolePlugin} from '@/plugins/console/consolePlugin.tsx';
 import {createDatabasePlugin} from '@/plugins/database/databasePlugin.tsx';
 import {createDesignerRuntimePlugin} from '@/plugins/designer-runtime/designerRuntimePlugin.ts';
@@ -101,6 +102,7 @@ export function createAppPlugins(layouts: LayoutPreferences = {}): readonly Plug
         createGlobalModalPlugin(),
         createDocsPlugin({workbenchPath: homePath}),
         createSessionPlugin(),
+        createBackendRequestPlugin({loginPath}),
         createLoginPlugin({successPath: homePath}),
         createLayoutDispatcherPlugin({
             layouts,
@@ -121,7 +123,7 @@ export function createAppPlugins(layouts: LayoutPreferences = {}): readonly Plug
         createWorkbenchRoutePlugin({homePage, loginPath}),
         createWorkbenchLogoPlugin(),
         createWorkbenchAccountPlugin({loginPath}),
-        createWebUpdatePlugin({loginPath}),
+        createWebUpdatePlugin(),
         createProjectCreationPlugin(),
         createConsolePlugin(),
         createProjectListPlugin(),

@@ -4,7 +4,7 @@ import {LocalizedText} from '@/i18n/LocalizedText.tsx';
 import {createElement, useState} from 'react';
 import type {ChangeEvent} from 'react';
 import type {EditorSelectionTemplateSnapshot} from '@datavisool/sdk/plugin/contracts/editorCanvas';
-import baseApi from '@/api/engineering/BaseApi.ts';
+import {getBaseApi} from '@/api/engineering/BaseApi.ts';
 import {Input, TextArea} from '@datavisool/ui';
 import type {GlobalMessageService} from '@datavisool/sdk/plugin/contracts/globalMessage';
 import type {GlobalModalService} from '@datavisool/sdk/plugin/contracts/globalModal';
@@ -161,7 +161,7 @@ export async function saveSelectionTemplate({
                     if (formValues.coverFile) formData.append('coverFile', formValues.coverFile);
                     formData.append('templateJson', JSON.stringify(template));
                     await trackTask((async () => {
-                        await baseApi.createTemplate(formData);
+                        await getBaseApi().createTemplate(formData);
                         if (isActive()) await emitCreated().catch(error => console.error('通知模板库刷新失败', error));
                     })());
                     if (isActive()) globalMessage.success(createElement(LocalizedText, {source: '操作成功'}));

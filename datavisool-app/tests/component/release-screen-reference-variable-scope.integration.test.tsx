@@ -5,7 +5,6 @@ import {afterEach, expect, it, vi} from 'vitest';
 import {AnchorPointType, DesignerMode, DesignerScene} from '@datavisool/sdk/types';
 
 const state = vi.hoisted(() => ({releaseData: null as any}));
-vi.mock('@/util/FetchUtil.ts', () => ({default: {post: vi.fn(async () => state.releaseData)}}));
 vi.mock('@/util/EnvUtil.ts', () => ({default: {getModeByUrl: () => DesignerMode.RELEASE}}));
 vi.mock('@datavisool/ui', () => ({
     Loading: () => <div>loading release page</div>,
@@ -48,7 +47,7 @@ afterEach(async () => {
 
 it('runs a published referenced page with its own global variables and blueprint executor', async () => {
     const {default: BaseTextDefinition} = await import('@/comps/builtin/base-text/BaseTextDefinition');
-    runtimeContext = new DesignerRuntimeContext(fixtureGlobalMessage);
+    runtimeContext = new DesignerRuntimeContext(fixtureGlobalMessage, {post: async () => state.releaseData} as never);
     runtimeContext.registry.definitions.BaseText = new BaseTextDefinition();
 
     const pageB = {

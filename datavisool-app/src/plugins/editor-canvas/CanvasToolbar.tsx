@@ -63,7 +63,7 @@ export function CanvasLoopButton() {
 
 export function CanvasHistoryButtons() {
     const uiTranslate = useDataVisoolUITranslate();
-    const history = getContext().get('editor-canvas', 'editorHistory');
+    const history = getContext().get('editorHistory');
     return <>
         <button type="button" className="workspace-icon-button" aria-label={uiTranslate("撤销")} title={uiTranslate("撤销 (Ctrl/⌘ Z)")}
                 onClick={() => history.undo()}><Undo theme="outline" size={18}/></button>

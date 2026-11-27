@@ -30,7 +30,7 @@ interface CanvasProps extends EditorCanvasProps {
 
 const DesignerCanvas = memo(observer(({project, overlay, getCanvasInsets, canvas, input, onLayerDoubleClick}: CanvasProps) => {
     const activation = useEditorCanvasActivation();
-    const {ContextMenuWrapper} = getContext().get('editor-canvas', 'contextMenu');
+    const {ContextMenuWrapper} = getContext().get('contextMenu');
     const menuProps = useCanvasContextMenu({activation});
     const {inputState} = activation;
     const canEdit = activation.canEdit();

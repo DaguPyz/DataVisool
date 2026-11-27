@@ -6,7 +6,7 @@
 
 import JSEncrypt from "jsencrypt";
 import CryptoJS from "crypto-js";
-import FetchUtil, {type FetchRequestInit} from "./FetchUtil.ts";
+import type {BackendRequestService} from '@datavisool/sdk/plugin/contracts/backendRequest';
 
 export interface EncryptResult {
     encryptedData: string;   // AES 加密后的数据 (Base64)
@@ -38,13 +38,13 @@ export class HybridCryptoUtil {
     }
 
     /** 获取服务器公钥 (请求加密使用) */
-    private static async getServerPublicKey(options?: FetchRequestInit): Promise<string> {
+    private static async getServerPublicKey(request: Pick<BackendRequestService, 'get'>, signal?: AbortSignal): Promise<string> {
         if (this.SERVER_PUBLIC_KEY) {
             return this.SERVER_PUBLIC_KEY;
         } else {
-            const response = await FetchUtil.get<{key: string} | null>("/api/security/getEncryptKey", options);
+            const response = await request.get<{key: string}>("/api/security/getEncryptKey", {auth: 'anonymous', signal});
             if (response === null) {
-                if (!options?.signal?.aborted) console.error('安全策略初始化失败');
+                if (!signal?.aborted) console.error('安全策略初始化失败');
                 return '';
             }
             const newKey = response.key;
@@ -109,11 +109,11 @@ export class HybridCryptoUtil {
     }
 
     /** 加密请求数据 */
-    public static async encryptRequest(plainText: string, options?: FetchRequestInit): Promise<EncryptResult> {
+    public static async encryptRequest(plainText: string, request: Pick<BackendRequestService, 'get'>, signal?: AbortSignal): Promise<EncryptResult> {
         const aesKey = this.generateAesKey();
         const iv = this.generateIv();
-        const serverPublicKey = await this.getServerPublicKey(options);
-        if (options?.signal?.aborted) throw new DOMException('Encryption request was aborted.', 'AbortError');
+        const serverPublicKey = await this.getServerPublicKey(request, signal);
+        if (signal?.aborted) throw new DOMException('Encryption request was aborted.', 'AbortError');
 
         const encryptedData = this.aesEncrypt(plainText, aesKey, iv);
         const encryptedAesKey = this.rsaEncrypt(aesKey, serverPublicKey);

@@ -10,7 +10,7 @@ import React from 'react';
 import {ScreenReferenceController} from "./ScreenReferenceController.ts";
 import type {ConfigType} from '@/shared/designer/ComponentConfigProps.ts';
 import {URLUtil} from "@datavisool/sdk";
-import AuthFetchUtil from "@/util/AuthFetchUtil.ts";
+import {getContext} from '@/visloom/index.ts';
 import {FieldChangeData, DatavisoolGUI} from "@datavisool/ui";
 import {Control} from "@datavisool/ui";
 
@@ -46,7 +46,7 @@ export const ScreenReferenceConfig: React.FC<ConfigType<ScreenReferenceControlle
                             exclude: projectId ?? "",
                             search,
                         });
-                        const response = await AuthFetchUtil.get<any>(`/api/project/quickSearch?${params}`)
+                        const response = await getContext().get('backendRequest').get<any>(`/api/project/quickSearch?${params}`)
                         if (response !== null)
                             return response?.map((item: any) => ({label: item.name, value: item.id}));
                         else

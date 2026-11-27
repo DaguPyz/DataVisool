@@ -21,7 +21,7 @@ export class CanvasInputState {
 
     constructor(
         private readonly canEdit: () => boolean,
-        readonly menu: ContextMenuScope = getContext().get('editor-canvas', 'contextMenu').createScope(),
+        readonly menu: ContextMenuScope = getContext().get('contextMenu').createScope(),
     ) {
         this.rightButton = createRightButtonGesture(canEdit, () => menu.close());
         makeObservable(this, {pointerTarget: observable.ref, setPointerTarget: action, reset: action});

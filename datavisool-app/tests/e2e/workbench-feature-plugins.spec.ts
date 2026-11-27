@@ -175,6 +175,60 @@ test('停用品牌设置会等待上传并通知工作台刷新图片', async ({
     await expect(page.locator('.sidebar-brand-main')).toHaveAttribute('src', /\?\d+$/);
 });
 
+test('登录和取公钥均使用匿名请求，成功后由会话保存新账号', async ({page}) => {
+    const {publicKey} = generateKeyPairSync('rsa', {modulusLength: 2048});
+    await page.route('**/api/security/getEncryptKey', route => {
+        expect(route.request().headers().authorization).toBeUndefined();
+        return route.fulfill({json: {code: 200, msg: '', data: {key: publicKey.export({format: 'pem', type: 'spki'})}}});
+    });
+    await page.route('**/api/authenticate/login', route => {
+        expect(route.request().headers().authorization).toBeUndefined();
+        expect(route.request().postDataJSON()).toMatchObject({username: 'new-user', password: {encryptedData: expect.any(String)}});
+        return route.fulfill({json: {code: 200, msg: '', data: {
+            id: '2', name: '新用户', username: 'new-user', token: 'new-fixture-token', roles: ['ROLE_USER'],
+        }}});
+    });
+    await page.goto('/login');
+    await page.getByLabel('用户名').fill('new-user');
+    await page.getByLabel('密码').fill('test-password');
+    await page.getByRole('button', {name: '登录', exact: true}).click();
+    await expect(page).toHaveURL('/home/console');
+    const user = await page.evaluate(() => JSON.parse(localStorage.getItem('DATAVISOOL_USER_INFO')!));
+    expect(user).toMatchObject({id: '2', token: 'new-fixture-token'});
+});
+
+test('视频上传由请求服务发送表单并将上传进度传给页面', async ({page}) => {
+    // A Playwright route pauses the upload before network progress can reach the browser.
+    await page.addInitScript(() => {
+        const send = XMLHttpRequest.prototype.send;
+        XMLHttpRequest.prototype.send = function(body) {
+            send.call(this, body);
+            if (body instanceof FormData && body.has('files')) {
+                this.upload.dispatchEvent(new ProgressEvent('progress', {lengthComputable: true, loaded: 25, total: 100}));
+            }
+        };
+    });
+    let receive!: (route: Route) => void;
+    const upload = new Promise<Route>(resolve => { receive = resolve; });
+    await page.route('**/api/video/upload', receive);
+    await page.goto('/home/videoResource');
+    await page.getByRole('main').getByRole('button', {name: '上传', exact: true}).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.locator('input[type=file]').setInputFiles({
+        name: 'fixture.mp4', mimeType: 'video/mp4', buffer: Buffer.alloc(256 * 1024),
+    });
+    await dialog.getByRole('button', {name: '上传', exact: true}).click();
+    const pending = await upload;
+    const request = pending.request();
+    expect(request.headers().authorization).toBe('Bearer feature-token');
+    expect(request.headers()['content-type']).toMatch(/^multipart\/form-data;\s*boundary=/);
+    expect(request.postData()).toContain('filename="fixture.mp4"');
+    await expect(dialog.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '25');
+    await pending.fulfill({json: {code: 200, msg: '', data: [{id: 'video-fixture'}]}});
+    await expect(dialog).toHaveCount(0);
+    await expect(page.getByText('上传成功', {exact: true})).toBeVisible();
+});
+
 test('项目脚本和全局脚本的查询范围相互独立', async ({page}) => {
     const endpoint = '/api/dynamicScript/pageList';
     await page.goto('/home/dynamicScript');

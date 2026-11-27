@@ -8,7 +8,7 @@ import {dirname, join} from 'node:path';
 import test from 'node:test';
 import {fileURLToPath, pathToFileURL} from 'node:url';
 import {PluginStopCancelledError} from '@datavisool/sdk/plugin';
-import {mountAppRuntime} from '../src/bootstrap/createAppRuntime.ts';
+import {createAppRuntime, mountAppRuntime} from '../src/bootstrap/createAppRuntime.ts';
 import {getContext, Visloom} from '../src/visloom/index.ts';
 import {createPluginDocArticles} from './plugin-docs.mjs';
 
@@ -143,43 +143,53 @@ test('the Web runtime recognizes stop cancellation from the SDK', async () => {
     await runtime.stop();
 });
 
-test('the mounted application shares one context with the same service checks as activate', async t => {
-    const runtime = new Visloom();
+test('the mounted application shares one context and reads registered services by name', async t => {
     const cancelled = new PluginStopCancelledError();
     let cancelStop = true;
+
+    assert.throws(getContext, /not initialized/);
+    const reports = {formatTitle: value => value.trim()};
+    const runtime = await createAppRuntime([{
+        id: 'fixture-host', version: '1.0.0', requires: [], provides: ['layout', 'ui'],
+        activate(context) {
+            context.provide('layout', {prepareStartup() { assert.equal(getContext(), runtime.context); }});
+            context.provide('ui', {mount() { assert.equal(getContext(), runtime.context); }});
+            context.onStop({prepare() { if (cancelStop) throw cancelled; }});
+        },
+    }, {
+        id: 'fixture-reports', version: '1.0.0', requires: ['reports'], provides: [],
+        activate(context) {
+            assert.equal(context.reports, reports);
+            assert.throws(() => context.get('ui'), /undeclared service 'ui'/);
+        },
+    }, {
+        id: 'fixture-report-provider', version: '1.0.0', requires: [], provides: ['reports'],
+        activate(context) { context.provide('reports', reports); },
+    }], [{id: 'fixture-export-provider', provides: ['exports']}]);
     t.after(async () => {
         cancelStop = false;
         await runtime.stop();
     });
 
-    assert.throws(getContext, /not initialized/);
-    const reports = {formatTitle: value => value.trim()};
-    await runtime.start([{
-        id: 'fixture-host', version: '1.0.0', requires: [], provides: ['layout', 'ui', 'reports'],
-        activate(context) {
-            context.provide('layout', {prepareStartup() { assert.equal(getContext(), runtime.context); }});
-            context.provide('ui', {mount() { assert.equal(getContext(), runtime.context); }});
-            context.provide('reports', reports);
-            context.onStop({prepare() { if (cancelStop) throw cancelled; }});
-        },
-    }, {
-        id: 'fixture-reports', version: '1.0.0', requires: ['reports'], provides: [],
-        activate(context) { assert.equal(context.reports, reports); },
-    }]);
     await mountAppRuntime(runtime, {});
     const context = getContext();
     assert.equal(context, getContext());
-    assert.equal(context.get('fixture-reports', 'reports'), reports);
-    assert.throws(() => context.get('fixture-reports', 'ui'), /undeclared service 'ui'/);
+    assert.equal(context.get('reports'), reports);
+    assert.equal(context.get('ui'), runtime.get('ui'));
+    assert.throws(() => context.get('exports'), /Service 'exports' has no active provider.*'fixture-export-provider'.*installed and loaded/);
+    assert.throws(() => context.get('unknownService'), /Service 'unknownService' is not registered.*enable a plugin/);
     await assert.rejects(mountAppRuntime(runtime, {}), /already initialized/);
     await assert.rejects(runtime.stop(), error => error === cancelled);
     assert.equal(getContext(), context);
 
     await runtime.stopPlugin('fixture-reports');
-    assert.throws(() => context.get('fixture-reports', 'reports'), /is not active/);
+    assert.equal(context.get('reports'), reports);
+    await runtime.stopPlugin('fixture-report-provider');
+    assert.throws(() => context.get('reports'), /Service 'reports' has no active provider.*'fixture-report-provider'.*installed and loaded/);
     cancelStop = false;
     await runtime.stop();
     assert.throws(getContext, /not initialized/);
+    assert.throws(() => context.get('reports'), /Visloom is not running/);
 });
 
 test('the application context is cleared when mounting fails', async () => {

@@ -4,10 +4,9 @@ import {DashboardOne} from '@icon-park/react';
 import {lazy} from 'react';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import type {} from '@datavisool/sdk/plugin/contracts/projectCreation';
-import {createSessionRequestOptions} from '@/api/sessionRequestOptions.ts';
+import type {} from '@datavisool/sdk/plugin/contracts/backendRequest';
 import {registerWorkbenchPage} from '@/shared/workbench/registerWorkbenchPage.ts';
 import {createI18nBinding} from '@/i18n/i18nBinding.ts';
-import AuthFetchUtil from '@/util/AuthFetchUtil.ts';
 
 const ConsoleDashboard = lazy(() => import('./ConsoleDashboard.tsx'));
 
@@ -19,15 +18,14 @@ export function createConsolePlugin(): Plugin {
     return {
         id: 'console',
         version: '0.1.0',
-        requires: ['i18n', 'projectCreation', 'router', 'session', 'workbenchPages'],
+        requires: ['backendRequest', 'i18n', 'projectCreation', 'router', 'workbenchPages'],
         provides: [],
         activate(context) {
             const i18n = createI18nBinding(context);
-            const {projectCreation, router} = context;
-            const requestOptions = createSessionRequestOptions(context);
+            const {backendRequest, projectCreation, router} = context;
             let acceptingOperations = true;
-            const post = <T,>(path: string, data: unknown, signal: AbortSignal): Promise<T> =>
-                AuthFetchUtil.post<T>(path, data, requestOptions(signal));
+            const post = <T,>(path: string, data: unknown, signal: AbortSignal): Promise<T | null> =>
+                backendRequest.post<T>(path, data, {signal});
             const canOperate = () => acceptingOperations;
             const navigate = async (path: string) => {
                 if (canOperate()) await router.navigate(path);

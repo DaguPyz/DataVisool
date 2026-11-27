@@ -5,7 +5,7 @@ import type {DesignerBlueprintChangeEvent} from '@datavisool/sdk/plugin/contract
 import type {DesignerLayerModelChangedEvent} from '@datavisool/sdk/plugin/contracts/designerRuntime';
 import {DesignerMode, DesignerScene, type IDesignerManager} from '@datavisool/sdk/types';
 import {runInAction} from 'mobx';
-import baseApi from '@/api/engineering/BaseApi.ts';
+import {BaseApi} from '@/api/engineering/BaseApi.ts';
 import type DesignerLoader from '@/plugins/designer-runtime/internal/designer/loader/DesignerLoader.ts';
 import DesignerManager from '@/plugins/designer-runtime/internal/designer/manager/DesignerManager.ts';
 import {createEditingScene, disposeEditingScene} from './editingScene.ts';
@@ -191,6 +191,7 @@ export function createEditingWorkspace(
                         return true;
                     }
                 }
+                const baseApi = new BaseApi(loader.runtimeContext.backendRequest);
                 const target = await baseApi.getProjectData(id, {signal});
                 if (signal.aborted || !read() || target?.id !== id || !target.data) return false;
                 return install(id, target.name, target.data, workspace);
@@ -200,6 +201,7 @@ export function createEditingWorkspace(
             return load(async (workspace, signal) => {
                 if (id === workspace.rootId)
                     return install(id, loader.designerManager.name ?? undefined, data, workspace);
+                const baseApi = new BaseApi(loader.runtimeContext.backendRequest);
                 const children = await baseApi.getSubProjectList(workspace.rootId, {signal});
                 const target = children.find(project => project.id === id);
                 if (signal.aborted || !read() || !target) return false;

@@ -1,7 +1,7 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 import {getLoadedComponentCatalogEntries, runGetComponentCatalogTool} from "./GetComponentCatalogTool.ts";
 import {FrontendEffectClientError} from "../FrontendEffectClientError.ts";
-import AuthFetchUtil from "@/util/AuthFetchUtil.ts";
+import {getEditorAiRequest} from '../../api/backendRequest.ts';
 import type {DesignerCatalog} from "@datavisool/sdk/plugin/contracts/designerCatalog";
 
 const requestDocument = async (operation: string, payload: unknown, designerCatalog: DesignerCatalog) => {
@@ -12,7 +12,7 @@ const requestDocument = async (operation: string, payload: unknown, designerCata
         sha256: item.documentInfo?.sha256,
         corpusVersion: item.documentInfo?.corpusVersion,
     }));
-    const result = await AuthFetchUtil.postOrThrow<Record<string, any>>(`/api/component-documents/${operation}`, {...request, catalog});
+    const result = await getEditorAiRequest().postOrThrow<Record<string, any>>(`/api/component-documents/${operation}`, {...request, catalog});
     if (result.status === "error") {
         const {code, message, ...details} = result;
         throw new FrontendEffectClientError(code, message, details);

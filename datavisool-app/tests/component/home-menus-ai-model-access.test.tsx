@@ -1,5 +1,6 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 import {createGlobalModalFixture} from './support/globalModalFixture.ts';
+import {fixtureGlobalMessage, GlobalMessageFixture} from './support/globalMessageFixture.tsx';
 import {cleanup, fireEvent, render, screen} from "@testing-library/react";
 import {Suspense} from "react";
 import {afterEach, beforeEach, describe, expect, test, vi} from "vitest";
@@ -41,8 +42,10 @@ async function renderMenus(role: RoleType) {
         id: "fixture-services",
         version: "0.1.0",
         requires: [],
-        provides: ['globalModal', 'router', 'session'],
+        provides: ['backendRequest', 'globalMessage', 'globalModal', 'router', 'session'],
         activate(context) {
+            context.provide('backendRequest', {get: async () => null, post: async () => null} as never);
+            context.provide('globalMessage', fixtureGlobalMessage);
             context.provide('globalModal', createGlobalModalFixture());
             context.provide('router', {
                 Link: () => null,
@@ -53,7 +56,7 @@ async function renderMenus(role: RoleType) {
                 navigate: mocks.navigate,
             });
             context.provide('session', {
-                getUserInfo: () => userInfo, setUserInfo() {}, removeUser() {}, logout: async () => true,
+                getUserInfo: () => userInfo, setUserInfo() {}, removeUser() {},
             });
             context.onStop({withdraw() { location = undefined; }});
         },
@@ -73,7 +76,7 @@ async function renderMenus(role: RoleType) {
     runtime.get('i18n').setLocale('zh-CN');
     location = {key: "fixture", pathname: "/home/console", hash: "", search: "", matchedRouteIds: ["app:home-page"], params: {page: "console"}};
     const {Navigation} = runtime.get('navigation');
-    render(<Suspense fallback={null}><Navigation/></Suspense>);
+    render(<Suspense fallback={null}><Navigation/></Suspense>, {wrapper: GlobalMessageFixture});
 }
 
 describe("AI model menu access", () => {

@@ -14,7 +14,7 @@ import {Button, Input, Loading} from "@datavisool/ui";
 import type {GlobalModalService} from '@datavisool/sdk/plugin/contracts/globalModal';
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import {LocalizedText} from '@/i18n/LocalizedText.tsx';
-import FetchUtil from "@/util/FetchUtil.ts";
+import {getContext} from '@/visloom/index.ts';
 
 const ScreenFit = lazy(() => import('@/framework/screen-fit/ScreenFit.tsx'));
 
@@ -49,7 +49,8 @@ const DesignerRelease = observer(({id, createSession, globalModal}: {id: string;
             }
         };
 
-        void FetchUtil.get<{encrypt: boolean} | null>(`/api/release/getReleaseInfo/${id}`, {signal: controller.signal}).then(info => {
+        const backendRequest = getContext().get('backendRequest');
+        void backendRequest.get<{encrypt: boolean}>(`/api/release/getReleaseInfo/${id}`, {auth: 'anonymous', signal: controller.signal}).then(info => {
             if (controller.signal.aborted || !info) return;
             if (!info.encrypt) {
                 void load();

@@ -46,7 +46,7 @@ export class ReleaseStore extends BaseResourceStore<IReleaseProjectItem> {
         const context = this.captureRequestContext();
         const item = {...this.currentItem};
         if (typeof item.password === 'string' && item.password) {
-            item.password = await HybridCryptoUtil.encryptRequest(item.password);
+            item.password = await HybridCryptoUtil.encryptRequest(item.password, this.services);
         }
         if (!this.isRequestContextCurrent(context)) return;
         const res = await this.services.post('/api/release/update', item);

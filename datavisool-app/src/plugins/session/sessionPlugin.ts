@@ -1,7 +1,6 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
 import {sessionChangedKey, type IUserInfo} from '@datavisool/sdk/plugin/contracts/session';
-import FetchUtil from '@/util/FetchUtil.ts';
 import {bindLegacySession} from '@/util/AuthTools.ts';
 import type {Plugin} from '@datavisool/sdk/plugin';
 
@@ -34,21 +33,6 @@ export function createSessionPlugin(): Plugin {
                     notifyChanged();
                 },
                 removeUser,
-                async logout(signal) {
-                    if (signal.aborted) return false;
-                    const token = getUserInfo()?.token;
-                    if (!token) return true;
-
-                    const response = await FetchUtil.doRequest('/api/authenticate/logout', 'POST', {
-                        Authorization: `Bearer ${token}`,
-                    }, {}, {signal});
-                    if (signal.aborted || getUserInfo()?.token !== token) return false;
-                    if (response.code !== 200 && response.code !== 10002) {
-                        throw new Error(response.msg || 'Could not log out.');
-                    }
-                    removeUser();
-                    return true;
-                },
             });
             context.onDispose(bindLegacySession(() => context.session));
         },

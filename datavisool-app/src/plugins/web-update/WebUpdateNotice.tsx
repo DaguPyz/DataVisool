@@ -1,11 +1,11 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
-import {useCallback, useEffect, useRef, useState} from "react";
+import {useEffect, useRef, useState} from "react";
 import {Button, Dialog} from "@datavisool/ui";
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import packageJson from "@/../package.json";
 import ContactAuthorModal from "@/comps/common-component/contact-author/ContactAuthorModal.tsx";
 import defaultSupportQrCode from "@/images/support-qr-code.webp";
-import FetchUtil from "@/util/FetchUtil.ts";
+import type {BackendRequestService} from '@datavisool/sdk/plugin/contracts/backendRequest';
 import type {BeginScopedRequest, ScopedRequest} from "@/util/useScopedRequests.ts";
 import styles from "./WebUpdateNotice.module.less";
 
@@ -19,12 +19,11 @@ interface WebUpdateCheckResult {
 const CURRENT_VERSION = packageJson.version;
 
 interface WebUpdateNoticeProps {
-    readonly token?: string;
+    readonly backendRequest: BackendRequestService;
     readonly beginRequest: BeginScopedRequest;
-    readonly onSessionExpiry: (token: string) => void;
 }
 
-export default function WebUpdateNotice({token, beginRequest, onSessionExpiry}: WebUpdateNoticeProps) {
+export default function WebUpdateNotice({backendRequest, beginRequest}: WebUpdateNoticeProps) {
     const t = useDataVisoolUITranslate();
     const [update, setUpdate] = useState<WebUpdateCheckResult | null>(null);
     const [contactOpen, setContactOpen] = useState(false);
@@ -32,25 +31,16 @@ export default function WebUpdateNotice({token, beginRequest, onSessionExpiry}: 
     const skipRequest = useRef<ScopedRequest>();
     const latestVersion = update?.latestVersion?.trim() || "—";
 
-    const requestOptions = useCallback((request: ScopedRequest, currentToken: string) => ({
-        headers: {Authorization: `Bearer ${currentToken}`},
-        signal: request.signal,
-        onSessionExpiry: () => {
-            if (!request.signal.aborted) onSessionExpiry(currentToken);
-        },
-    }), [onSessionExpiry]);
-
     useEffect(() => {
         setUpdate(null);
         setContactOpen(false);
         setSkipping(false);
-        if (!token) return;
         const request = beginRequest();
         if (!request) return;
 
         const query = new URLSearchParams({currentVersion: CURRENT_VERSION});
-        void FetchUtil.get<WebUpdateCheckResult | null>(`/api/webUpdate/check?${query}`, {
-            ...requestOptions(request, token), suppressErrorMessage: true,
+        void backendRequest.get<WebUpdateCheckResult>(`/api/webUpdate/check?${query}`, {
+            signal: request.signal, suppressErrorMessage: true,
         }).then(result => {
             if (!request.signal.aborted && result?.needUpgrade === true && result.latestVersion && result.available !== false) {
                 setUpdate(result);
@@ -63,18 +53,18 @@ export default function WebUpdateNotice({token, beginRequest, onSessionExpiry}: 
             skipRequest.current = undefined;
             skippingRequest?.abort();
         };
-    }, [token, beginRequest, requestOptions]);
+    }, [backendRequest, beginRequest]);
 
     const skipVersion = async () => {
-        if (!token || !update?.latestVersion || skipRequest.current) return;
+        if (!update?.latestVersion || skipRequest.current) return;
         const request = beginRequest();
         if (!request) return;
         skipRequest.current = request;
         setSkipping(true);
         try {
-            const saved = await FetchUtil.post<boolean>("/api/webUpdate/skip", {
+            const saved = await backendRequest.post<boolean>("/api/webUpdate/skip", {
                 latestVersion: update.latestVersion,
-            }, requestOptions(request, token));
+            }, {signal: request.signal});
             if (!request.signal.aborted && saved) {
                 setUpdate(null);
             }

@@ -9,7 +9,7 @@ import {LocalizedText} from '@/i18n/LocalizedText.tsx';
 import type {WebDatabaseConfig as IDatabase} from "@/types/WebDataSourceTypes.ts";
 import {type Control, FieldChangeData, ISelectOption, DatavisoolGUI} from "@datavisool/ui";
 import {useEffect, useRef, useState} from "react";
-import AuthFetchUtil from "@/util/AuthFetchUtil.ts";
+import {getContext} from '@/visloom/index.ts';
 import type {IDataSource} from "@/api/DatabaseTypes.ts";
 import {Base64Util} from "@datavisool/sdk";
 import {ObjectUtil} from "@datavisool/sdk";
@@ -41,7 +41,7 @@ export function DatabaseDataConfig(props: DatabaseDataConfigProps) {
     const [count, setCount] = useState(0);
 
     useEffect(() => {
-        AuthFetchUtil.get(`/api/commonDatabase/list`).then(res => {
+        getContext().get('backendRequest').get(`/api/commonDatabase/list`).then(res => {
             if (res !== null) {
                 const allowSqlScriptMap: Record<string, boolean> = {};
                 const options = (res as Array<IDataSource>).map(item => {
@@ -84,7 +84,7 @@ export function DatabaseDataConfig(props: DatabaseDataConfigProps) {
         if (doTestBefore)
             testConfig = doTestBefore(dataRef.current);
         const {targetDb, sql, filter} = testConfig;
-        AuthFetchUtil.post(`/api/db/executor/execute`, {
+        getContext().get('backendRequest').post(`/api/db/executor/execute`, {
             id: targetDb,
             statement: Base64Util.toBase64(sql!)
         }).then(async res => {

@@ -27,7 +27,7 @@ function createActivation(targetIds: string[] = []) {
 }
 
 function CanvasMenu({activation, children}: {activation: EditorCanvasActivation; children: ReactElement}) {
-    const {ContextMenuWrapper} = getContext().get('editor-canvas', 'contextMenu');
+    const {ContextMenuWrapper} = getContext().get('contextMenu');
     const menuProps = useCanvasContextMenu({activation});
     return <ContextMenuWrapper {...menuProps}>{children}</ContextMenuWrapper>;
 }

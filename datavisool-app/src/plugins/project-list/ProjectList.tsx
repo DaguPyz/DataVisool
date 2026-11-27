@@ -11,9 +11,8 @@ import {Button, Input, Pagination} from "@datavisool/ui";
 import type {ProjectCreationService} from "@datavisool/sdk/plugin/contracts/projectCreation";
 import type {RouterService} from "@datavisool/sdk/plugin/contracts/router";
 import type {I18nBinding} from "@/i18n/i18nBinding.ts";
-import type {AuthRequestInit} from "@/util/AuthFetchUtil.ts";
 import {Plus, Search} from "@icon-park/react";
-import baseApi from "@/api/engineering/BaseApi.ts";
+import type {BaseApi} from "@/api/engineering/BaseApi.ts";
 import type {IPage, IProjectInfoManager} from "@datavisool/sdk/types";
 import {withDesktopWebviewUserAgent} from "@/util/WebviewUserAgentUtil.ts";
 import {openDesktopWebview} from "@/util/TauriCompatUtil.ts";
@@ -27,7 +26,7 @@ interface ProjectListProps extends I18nBinding {
     readonly canOperate: () => boolean;
     readonly openProjectCreation: ProjectCreationService['open'];
     readonly navigate: RouterService['navigate'];
-    readonly requestOptions: (signal?: AbortSignal) => AuthRequestInit;
+    readonly baseApi: BaseApi;
     readonly trackWrite: <T>(request: Promise<T>) => Promise<T>;
 }
 
@@ -54,7 +53,7 @@ const formatProjectDate = (value?: unknown) => {
     return `${year}/${month}/${day}`;
 }
 
-const ProjectList = memo(({i18n, subscribeLocale, canOperate, openProjectCreation, navigate, requestOptions, trackWrite}: ProjectListProps) => {
+const ProjectList = memo(({i18n, subscribeLocale, canOperate, openProjectCreation, navigate, baseApi, trackWrite}: ProjectListProps) => {
     const globalMessage = useGlobalMessage();
     useSyncExternalStore(subscribeLocale, i18n.getLocale);
     const tx = i18n.translate;
@@ -82,7 +81,7 @@ const ProjectList = memo(({i18n, subscribeLocale, canOperate, openProjectCreatio
         latestQuery.current = query;
         try {
             while (!request.signal.aborted) {
-                const data = await baseApi.getProjectInfoPageList(query, requestOptions(request.signal));
+                const data = await baseApi.getProjectInfoPageList(query, {signal: request.signal});
                 if (request.signal.aborted) return;
                 const lastPage = Math.max(1, Math.ceil(data.total / query.size));
                 if (query.current <= lastPage) {
@@ -95,7 +94,7 @@ const ProjectList = memo(({i18n, subscribeLocale, canOperate, openProjectCreatio
         } finally {
             if (pendingRead.current === request) pendingRead.current = undefined;
         }
-    }, [canOperate, requestOptions]);
+    }, [baseApi, canOperate]);
 
 
     const handleCreateProject = async () => {
@@ -136,7 +135,7 @@ const ProjectList = memo(({i18n, subscribeLocale, canOperate, openProjectCreatio
     const confirmClone = async () => {
         if (!canOperate()) return;
         try {
-            const id = await trackWrite(baseApi.copyProject(cloneIdRef.current, requestOptions()));
+            const id = await trackWrite(baseApi.copyProject(cloneIdRef.current));
             if (!pageLifetime.current) return;
             if (!id) {
                 globalMessage.error(<LocalizedText source='克隆失败'/>);
@@ -155,7 +154,7 @@ const ProjectList = memo(({i18n, subscribeLocale, canOperate, openProjectCreatio
     const confirmDel = async () => {
         if (!canOperate()) return;
         try {
-            const deleted = await trackWrite(baseApi.deleteProject(delIdRef.current, requestOptions()));
+            const deleted = await trackWrite(baseApi.deleteProject(delIdRef.current));
             if (!pageLifetime.current) return;
             if (!deleted) {
                 globalMessage.error(<LocalizedText source='删除失败'/>);
@@ -187,8 +186,8 @@ const ProjectList = memo(({i18n, subscribeLocale, canOperate, openProjectCreatio
         };
     }, [getProjectPageList]);
 
-    const renameProject = (id: string, name: string) =>
-        trackWrite(baseApi.updateProject({id, name}, requestOptions()));
+    const renameProject = async (id: string, name: string) =>
+        await trackWrite(baseApi.updateProject({id, name})) === true;
 
     return (
         <div className='project-list-container'>

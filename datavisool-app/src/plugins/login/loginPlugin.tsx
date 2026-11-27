@@ -25,7 +25,7 @@ export function createLoginPlugin({successPath}: LoginPluginOptions): Plugin {
     return {
         id: 'login',
         version: '0.1.0',
-        requires: ['router', 'session'],
+        requires: ['backendRequest', 'router', 'session'],
         provides: [],
         activate(context) {
             let acceptingLogins = true;
@@ -33,7 +33,7 @@ export function createLoginPlugin({successPath}: LoginPluginOptions): Plugin {
             const getRequestSignal = () => acceptingLogins ? requests.signal : null;
             const router = context.router;
             const session = context.session;
-            const renderLogin = () => <Login session={session} getRequestSignal={getRequestSignal}
+            const renderLogin = () => <Login backendRequest={context.backendRequest} session={session} getRequestSignal={getRequestSignal}
                                              onLoginSuccess={() => router.navigate(successPath)}/>;
             const registration = router.registerRoutes(
                 loginRoutes.map(route => ({...route, render: renderLogin})),

@@ -4,7 +4,8 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
-import AuthFetchUtil, {type AuthRequestInit} from "@/util/AuthFetchUtil.ts";
+import type {BackendRequestOptions} from '@datavisool/sdk/plugin/contracts/backendRequest';
+import {getEditorAiRequest} from './backendRequest.ts';
 
 export interface IAiDrivenAttachmentUploadPayload {
     /** 附件归属的项目 id。 */
@@ -65,9 +66,9 @@ export interface IAiDrivenAttachmentReference {
  */
 export const uploadAiDrivenImageAttachment = async (
     payload: IAiDrivenAttachmentUploadPayload,
-    options?: AuthRequestInit,
+    options?: BackendRequestOptions,
 ): Promise<IAiDrivenAttachmentReference | null> => {
-    return await AuthFetchUtil.post<IAiDrivenAttachmentReference>(
+    return await getEditorAiRequest().post<IAiDrivenAttachmentReference>(
         "/api/aiDriven/attachment/upload",
         payload,
         options,

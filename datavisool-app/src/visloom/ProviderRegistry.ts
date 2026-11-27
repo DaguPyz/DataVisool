@@ -4,6 +4,19 @@ import type {ServiceType} from '@datavisool/sdk/plugin';
 
 export class ProviderRegistry {
     private readonly providers = new Map<string, {pluginId: string; service: unknown}>();
+    private readonly declaredProviders = new Map<string, Set<string>>();
+
+    /** Keep provider names for diagnostics after a plugin is disabled or stopped. */
+    setDeclarations(plugins: readonly {id: string; provides: Iterable<string>}[]): void {
+        this.declaredProviders.clear();
+        for (const {id, provides} of plugins) {
+            for (const name of provides) {
+                const ids = this.declaredProviders.get(name) ?? new Set<string>();
+                ids.add(id);
+                this.declaredProviders.set(name, ids);
+            }
+        }
+    }
 
     commit(pluginId: string, pending: ReadonlyMap<string, unknown>): void {
         for (const name of pending.keys()) {
@@ -16,8 +29,14 @@ export class ProviderRegistry {
 
     get<Name extends string>(name: Name): ServiceType<Name> {
         const provider = this.providers.get(name);
-        if (!provider) throw new Error(`Service '${name}' is not registered.`);
-        return provider.service as ServiceType<Name>;
+        if (provider) return provider.service as ServiceType<Name>;
+
+        const declared = this.declaredProviders.get(name);
+        if (declared) {
+            const ids = [...declared].map(id => `'${id}'`).join(', ');
+            throw new Error(`Service '${name}' has no active provider. Check that a provider plugin (${ids}) is installed and loaded.`);
+        }
+        throw new Error(`Service '${name}' is not registered. Check the service name and enable a plugin that provides it.`);
     }
 
     removePlugin(pluginId: string): void {

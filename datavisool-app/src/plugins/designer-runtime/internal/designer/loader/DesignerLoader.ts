@@ -9,12 +9,11 @@ import type {ComponentDocumentInfo} from "@/shared/components/ComponentDocumenta
 import AbstractDesignerDefinition from "@/framework/core/AbstractDesignerDefinition.ts";
 import {ClazzTemplate} from "@datavisool/sdk/types";
 import {DesignerMode, DesignerScene, IDesignerManager} from "@datavisool/sdk/types";
-import baseApi from "@/api/engineering/BaseApi.ts";
+import {BaseApi} from "@/api/engineering/BaseApi.ts";
 import {ISelectOption} from "@datavisool/ui";
 import DesignerManager from "@/plugins/designer-runtime/internal/designer/manager/DesignerManager.ts";
 import {action, makeObservable, observable} from "mobx";
 import EventUtil from "@/plugins/designer-runtime/internal/designer/blueprint/util/EventUtil.ts";
-import AuthFetchUtil from "@/util/AuthFetchUtil.ts";
 import AssetUrlUtil from "@/util/AssetUrlUtil.ts";
 import GroupLayerDefinition from '@/plugins/designer-runtime/internal/builtin/group-layer/GroupLayerDefinition.ts';
 import LoopContainerDefinition from '@/plugins/designer-runtime/internal/builtin/loop-container/LoopContainerDefinition.ts';
@@ -109,7 +108,7 @@ export default class DesignerLoader {
      */
     public loadRemoteComponents = async () => {
         const signal = this.loadSignal;
-        const remoteComponentList = await baseApi.getAllRemoteComponents({signal});
+        const remoteComponentList = await new BaseApi(this.runtimeContext.backendRequest).getAllRemoteComponents({signal});
         if (signal?.aborted || remoteComponentList.length === 0) return;
 
         const results = await Promise.allSettled(
@@ -272,7 +271,7 @@ export default class DesignerLoader {
      */
     public loadFonts() {
         const signal = this.loadSignal;
-        void AuthFetchUtil.get<any>("/api/font/list", {signal}).then(response => {
+        void this.runtimeContext.backendRequest.get<any>("/api/font/list", {signal}).then(response => {
             if (signal?.aborted) return;
             if (response !== null) {
                 const options: ISelectOption[] = [{label: "默认字体", value: ""}];
@@ -308,7 +307,7 @@ export default class DesignerLoader {
     public async loadDynamicScript(projectId?: string): Promise<void> {
         const signal = this.loadSignal;
         try {
-            const response = await AuthFetchUtil.get<{url: string}[] | null>(
+            const response = await this.runtimeContext.backendRequest.get<{url: string}[] | null>(
                 `/api/dynamicScript/list?projectId=${projectId}`, {signal},
             );
             if (signal?.aborted) return;

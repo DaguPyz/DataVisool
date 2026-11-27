@@ -5,7 +5,7 @@
  */
 import DesignerLoader from "./DesignerLoader.ts";
 import {DesignerMode, DesignerScene, IDesignerManager} from "@datavisool/sdk/types";
-import baseApi from "@/api/engineering/BaseApi.ts";
+import {BaseApi} from "@/api/engineering/BaseApi.ts";
 import DesignerManager from "@/plugins/designer-runtime/internal/designer/manager/DesignerManager.ts";
 import {createElement} from 'react';
 import {LocalizedText} from '@/i18n/LocalizedText.tsx';
@@ -18,7 +18,7 @@ export default class EditDesignerLoader extends DesignerLoader {
      */
     async getProjectData(id: string): Promise<IDesignerManager | null> {
         const signal = this.loadSignal;
-        const res = await baseApi.getProjectData(id, {signal});
+        const res = await new BaseApi(this.runtimeContext.backendRequest).getProjectData(id, {signal});
         if (signal?.aborted || !res)
             return null;
         const {id: projectId, name, data} = res!;

@@ -62,7 +62,7 @@ export class DataBaseStore extends BaseResourceStore<IDataSource> {
 
     doCreateOrUpdateDataSource = async (data: IDataSource) => {
         const context = this.captureRequestContext();
-        const encoded = await HybridCryptoUtil.encryptRequest(JSON.stringify(data));
+        const encoded = await HybridCryptoUtil.encryptRequest(JSON.stringify(data), this.services);
         if (!this.isRequestContextCurrent(context)) return;
         const path = data.id ? '/api/commonDatabase/update' : '/api/commonDatabase/add';
         const res = await this.services.post(path, encoded);

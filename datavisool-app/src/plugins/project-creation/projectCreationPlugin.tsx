@@ -6,7 +6,6 @@ import type {} from '@datavisool/sdk/plugin/contracts/projectCreation';
 import type {} from '@datavisool/sdk/plugin/contracts/globalMessage';
 import type {} from '@datavisool/sdk/plugin/contracts/ui';
 import {createProject} from '@/api/engineering/createProject.ts';
-import {createSessionRequestOptions} from '@/api/sessionRequestOptions.ts';
 import {LocalizedText} from '@/i18n/LocalizedText.tsx';
 import type {INewProjectInfo} from '@/shared/project/NewProjectDialog.tsx';
 
@@ -31,11 +30,10 @@ export function createProjectCreationPlugin(): Plugin {
     return {
         id: 'project-creation',
         version: '0.1.0',
-        requires: ['globalMessage', 'session', 'ui'],
+        requires: ['backendRequest', 'globalMessage', 'ui'],
         provides: ['projectCreation'],
         activate(context) {
-            const {globalMessage, ui} = context;
-            const requestOptions = createSessionRequestOptions(context);
+            const {backendRequest, globalMessage, ui} = context;
             const pending = new Set<Promise<string | null>>();
             const listeners = new Set<() => void>();
             let accepting = true;
@@ -54,7 +52,7 @@ export function createProjectCreationPlugin(): Plugin {
 
             async function submit(current: CreationDialog, {name, des, width, height}: INewProjectInfo) {
                 if (!accepting || dialog !== current) return;
-                const request = createProject({name, des, dataJson: JSON.stringify({canvasManager: {width, height}})}, requestOptions());
+                const request = createProject(backendRequest, {name, des, dataJson: JSON.stringify({canvasManager: {width, height}})});
                 pending.add(request);
                 try {
                     const id = await request;

@@ -21,7 +21,7 @@ export function createWorkbenchAccountPlugin({loginPath}: WorkbenchAccountOption
     return {
         id: 'workbench-account',
         version: '0.1.0',
-        requires: ['globalMessage', 'layout', 'router', 'session', 'workbenchPages'],
+        requires: ['backendRequest', 'globalMessage', 'layout', 'router', 'session', 'workbenchPages'],
         provides: ['workbenchSidebar'],
         activate(context) {
             const {router, session, layout, workbenchPages} = context;
@@ -46,7 +46,7 @@ export function createWorkbenchAccountPlugin({loginPath}: WorkbenchAccountOption
             function AccountRegion({compact}: WorkbenchRegionProps['account']) {
                 useSyncExternalStore(subscribe, getRevision);
                 return <Account compact={compact} accountEntries={[...accountGroups].flat()} router={router}
-                                pathForPage={workbenchPages.pathFor} session={session} loginPath={loginPath}
+                                pathForPage={workbenchPages.pathFor} session={session} loginPath={loginPath} backendRequest={context.backendRequest}
                                 signal={requests.signal} canOperate={canOperate}/>;
             }
 

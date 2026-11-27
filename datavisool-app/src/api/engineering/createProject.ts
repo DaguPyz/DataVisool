@@ -1,8 +1,8 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
 import type {IProjectInfoManager} from '@datavisool/sdk/types';
-import AuthFetchUtil, {type AuthRequestInit} from '@/util/AuthFetchUtil.ts';
+import type {BackendRequestOptions, BackendRequestService} from '@datavisool/sdk/plugin/contracts/backendRequest';
 
-export function createProject(project: IProjectInfoManager, options?: AuthRequestInit): Promise<string | null> {
-    return AuthFetchUtil.post<string | null>('/api/project/create', project, options);
+export function createProject(request: Pick<BackendRequestService, 'post'>, project: IProjectInfoManager, options?: BackendRequestOptions): Promise<string | null> {
+    return request.post<string>('/api/project/create', project, options);
 }

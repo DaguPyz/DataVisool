@@ -6,7 +6,6 @@ import type {Plugin} from '@datavisool/sdk/plugin';
 import type {GlobalMessageService} from '@datavisool/sdk/plugin/contracts/globalMessage';
 import type {} from '@datavisool/sdk/plugin/contracts/ui';
 import {GlobalMessageContext} from '@/shared/feedback/GlobalMessageContext.ts';
-import {bindRequestMessages} from '@/api/requestMessages.ts';
 
 /**
  * 挂载全局消息，提供短提示和可主动关闭的进度提示，停用时清理消息。
@@ -45,7 +44,6 @@ export function createGlobalMessagePlugin(): Plugin {
                 active = false;
                 globalMessage.destroy();
             });
-            context.onDispose(bindRequestMessages(service));
             context.provide('globalMessage', service);
         },
     };

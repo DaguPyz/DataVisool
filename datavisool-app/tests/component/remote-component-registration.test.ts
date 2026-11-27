@@ -14,7 +14,7 @@ const {getAllRemoteComponents} = vi.hoisted(() => {
 });
 
 const loaders = new Set<DesignerLoader>();
-const createLoader = (runtimeContext?: DesignerRuntimeContext) => {
+const createLoader = (runtimeContext = new DesignerRuntimeContext(undefined, {} as never)) => {
     const loader = new DesignerLoader(DesignerMode.EDIT, runtimeContext);
     loaders.add(loader);
     return loader;
@@ -23,8 +23,7 @@ const createLoader = (runtimeContext?: DesignerRuntimeContext) => {
 vi.mock('@/plugins/designer-runtime/internal/designer/manager/DesignerManager.ts', () => ({default: class DesignerManager {}}));
 vi.mock('@/framework/core/AbstractDesignerDefinition.ts', () => ({default: class AbstractDesignerDefinition {}}));
 vi.mock('@/plugins/designer-runtime/internal/designer/blueprint/util/EventUtil.ts', () => ({default: {}}));
-vi.mock('@/api/engineering/BaseApi.ts', () => ({default: {getAllRemoteComponents}}));
-vi.mock('@/util/AuthFetchUtil.ts', () => ({default: {}}));
+vi.mock('@/api/engineering/BaseApi.ts', () => ({BaseApi: class {getAllRemoteComponents = getAllRemoteComponents;}}));
 
 describe('remote component registration', () => {
     afterEach(() => {
@@ -148,7 +147,7 @@ describe('remote component registration', () => {
     });
 
     it('serializes simultaneous loads across loaders so identical entry names keep their own resource bases', async () => {
-        const runtimeContext = new DesignerRuntimeContext();
+        const runtimeContext = new DesignerRuntimeContext(undefined, {} as never);
         const first = createLoader(runtimeContext);
         const second = createLoader(runtimeContext);
         for (const loader of [first, second]) {

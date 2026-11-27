@@ -8,7 +8,6 @@ import {brandLogoChangedKey, type BrandLogo} from '@datavisool/sdk/plugin/contra
 import type {} from '@datavisool/sdk/plugin/contracts/settings';
 import {LocalizedText} from '@/i18n/LocalizedText.tsx';
 import {createWorkbenchRequests} from '@/shared/workbench/pageServices.ts';
-import AuthFetchUtil from '@/util/AuthFetchUtil.ts';
 
 const BrandSettings = lazy(() => import('./BrandSettings.tsx'));
 const logos = {
@@ -20,7 +19,7 @@ export function createSettingsBrandPlugin(): Plugin {
     return {
         id: 'settings-brand',
         version: '0.1.0',
-        requires: ['globalMessage', 'session', 'settings'],
+        requires: ['backendRequest', 'globalMessage', 'settings'],
         provides: [],
         activate(context) {
             const {globalMessage} = context;
@@ -31,8 +30,7 @@ export function createSettingsBrandPlugin(): Plugin {
                 if (!requests.canOperate()) return Promise.resolve();
                 const form = new FormData();
                 form.append('file', file);
-                const options = requests.requestOptions({headers: {'Content-Type': 'multipart/form-data'}});
-                const update = AuthFetchUtil.post<boolean>(logos[logo].uploadUrl, form, options).then(async saved => {
+                const update = requests.upload<boolean>(logos[logo].uploadUrl, form).then(async saved => {
                     if (saved === true) {
                         runInAction(() => { images[logo] = logos[logo].url + '?' + Date.now(); });
                         await context.emit(brandLogoChangedKey, logo).catch(error => console.error('Brand update notification failed.', error));

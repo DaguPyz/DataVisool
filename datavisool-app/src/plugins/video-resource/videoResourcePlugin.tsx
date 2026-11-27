@@ -13,7 +13,7 @@ export function createVideoResourcePlugin(): Plugin {
     return {
         id: 'video-resource',
         version: '0.1.0',
-        requires: ['globalMessage', 'globalModal', 'i18n', 'session', 'workbenchPages'],
+        requires: ['backendRequest', 'globalMessage', 'globalModal', 'i18n', 'session', 'workbenchPages'],
         provides: [],
         activate(context) {
             const services = createWorkbenchPageServices(context);

@@ -25,7 +25,6 @@ export async function startCanvasContextMenuFixture(): Promise<Visloom> {
             id: 'fixture-context-menu', version: '0.1.0', requires: [], provides: ['contextMenu'],
             activate(context) { context.provide('contextMenu', createContextMenuFixture()); },
         },
-        {id: 'editor-canvas', version: '0.1.0', requires: ['contextMenu'], provides: [], activate() {}},
     ]);
     initContext(runtime.context);
     return runtime;

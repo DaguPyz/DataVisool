@@ -9,7 +9,7 @@ import type {IAiDrivenItem} from "@/plugins/editor-ai/thread/AiDrivenThreadTypes
 
 const mocks = vi.hoisted(() => ({post: vi.fn(), postOrThrow: vi.fn()}));
 const terminalStore = new AiDrivenProgressTerminalStore();
-vi.mock("@/util/AuthFetchUtil.ts", () => ({default: mocks}));
+vi.mock("@/plugins/editor-ai/api/backendRequest.ts", () => ({getEditorAiRequest: () => mocks}));
 
 describe("Web AI recovery protocol", () => {
     beforeEach(() => vi.resetAllMocks());
