@@ -7,7 +7,7 @@ import {observer} from 'mobx-react';
 import {Loading} from '@datavisool/ui';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import {isEditorRegionName, type EditorLayoutApi, type EditorRegionCandidate, type EditorRegionRule} from '@datavisool/sdk/plugin/contracts/editorLayout';
-import type {EditorCanvasContribution, EditorDockPanel, EditorOverlayContribution, EditorProjectContribution, EditorProjectMenuItem, EditorRegionProps, EditorShellService, EditorToolbarItem, EditorViews, EditorSidePanel} from '@datavisool/sdk/plugin/contracts/editorShell';
+import type {EditorCanvasContribution, EditorDockPanel, EditorOverlayContribution, EditorProjectContribution, EditorRegionProps, EditorShellService, EditorToolbarItem, EditorViews, EditorSidePanel} from '@datavisool/sdk/plugin/contracts/editorShell';
 import type {ShortcutActionId} from '@datavisool/sdk/plugin/contracts/editorShortcuts';
 import {layoutResolvedKey} from '@datavisool/sdk/plugin/contracts/layout';
 import {DesignerMode} from '@datavisool/sdk/types';
@@ -124,7 +124,6 @@ export function createEditorShellPlugin(): Plugin {
             const openOverlays = observable.map<string, OpenEditorOverlay>(undefined, {deep: false});
             let nextOverlayInstance = 0;
             const toolbar = observable.map<string, EditorToolbarItem>(undefined, {deep: false});
-            const projectMenu = observable.map<string, EditorProjectMenuItem>(undefined, {deep: false});
             const shortcutHints = observable.box<((id: ShortcutActionId) => readonly string[] | undefined) | undefined>(undefined, {deep: false});
             const commands = createCommandRegistry();
             context.provide('editorCommands', commands.service);
@@ -142,7 +141,6 @@ export function createEditorShellPlugin(): Plugin {
                     overlays.clear();
                     openOverlays.clear();
                     toolbar.clear();
-                    projectMenu.clear();
                     shortcutHints.set(undefined);
                 });
             });
@@ -155,7 +153,6 @@ export function createEditorShellPlugin(): Plugin {
                 consumeDockFocusRestore: designerLeftStore.consumeDockFocusRestore,
                 readDockPanels: () => [...panels.values()].sort((a, b) => a.order - b.order),
                 readToolbarItems: () => [...toolbar.values()].sort((a, b) => a.order - b.order),
-                readProjectMenuItems: () => [...projectMenu.values()].sort((a, b) => a.order - b.order),
                 readView<K extends keyof EditorViews>(slot: K): EditorViews[K] | undefined {
                     const providers = views.get()[slot];
                     if (!providers?.size) return undefined;
@@ -268,14 +265,6 @@ export function createEditorShellPlugin(): Plugin {
                     return once(() => {
                         if (toolbar.get(item.id) === item) toolbar.delete(item.id);
                     });
-                },
-                registerProjectMenuItem(item) {
-                    assertAccepting();
-                    if (projectMenu.has(item.id)) throw new Error(`Editor project menu item '${item.id}' is already registered.`);
-                    runInAction(() => projectMenu.set(item.id, item));
-                    return once(() => runInAction(() => {
-                        if (projectMenu.get(item.id) === item) projectMenu.delete(item.id);
-                    }));
                 },
                 openDockPanel(id, {toggle = false} = {}) {
                     if (!active || !accepting || !shell.hasDockPanel(id)) return false;

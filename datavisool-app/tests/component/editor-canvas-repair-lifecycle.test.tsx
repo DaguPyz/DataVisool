@@ -23,7 +23,8 @@ vi.mock('@/plugins/editor-canvas/DesignerCanvas.tsx', () => ({
 import type {EditorCanvasRepairFeature, EditorCanvasRepairService} from '@datavisool/sdk/plugin/contracts/editorCanvasRepair';
 import type {EditorProjectService} from '@datavisool/sdk/plugin/contracts/editorProject';
 import {designerWorkspaceChangedKey, type DesignerEditingScene, type DesignerProjectSession, type DesignerWorkspaceIdentity} from '@datavisool/sdk/plugin/contracts/designerRuntime';
-import type {EditorCanvasContribution, EditorOverlayProps, EditorProjectMenuItem} from '@datavisool/sdk/plugin/contracts/editorShell';
+import type {EditorCanvasContribution, EditorOverlayProps} from '@datavisool/sdk/plugin/contracts/editorShell';
+import type {EditorProjectMenuItem} from '@datavisool/sdk/plugin/contracts/editorProjectActions';
 import {EditorWorkspaceContext} from '@/shared/designer/EditorWorkspaceContext.ts';
 import {createEditorCanvasPlugin} from '@/plugins/editor-canvas/editorCanvasPlugin.tsx';
 import {createEditorCanvasRepairPlugin} from '@/plugins/editor-canvas-repair/editorCanvasRepairPlugin.ts';
@@ -74,10 +75,6 @@ const createHarness = (initialScene?: DesignerEditingScene) => {
                 overlays.delete(id);
             };
         },
-        registerProjectMenuItem: (item: EditorProjectMenuItem) => {
-            menuItems.set(item.id, item);
-            return () => menuItems.delete(item.id);
-        },
         registerProject: () => () => undefined,
         registerCanvas: (contribution: EditorCanvasContribution) => {
             canvasContribution = contribution;
@@ -98,6 +95,12 @@ const createHarness = (initialScene?: DesignerEditingScene) => {
         editorHistory: createEditorHistoryFixture(),
         globalModal: createGlobalModalFixture(),
         editorShell,
+        editorProjectActions: {
+            registerProjectMenuItem(item: EditorProjectMenuItem) {
+                menuItems.set(item.id, item);
+                return () => menuItems.delete(item.id);
+            },
+        },
         editorCommands: {register: () => () => undefined},
         designerRuntime: {readEditingScene: () => activeScene, prepareInspectorDomain: vi.fn()},
         designerCatalog: {prepare: vi.fn(async () => ({getComponent: () => undefined}))},

@@ -83,6 +83,10 @@
       "types": "./dist/plugin/contracts/editorProject.d.ts",
       "import": "./dist/plugin/contracts/editorProject.js"
     },
+    "./plugin/contracts/editorProjectActions": {
+      "types": "./dist/plugin/contracts/editorProjectActions.d.ts",
+      "import": "./dist/plugin/contracts/editorProjectActions.js"
+    },
     "./plugin/contracts/errorUi": {
       "types": "./dist/plugin/contracts/errorUi.d.ts",
       "import": "./dist/plugin/contracts/errorUi.js"

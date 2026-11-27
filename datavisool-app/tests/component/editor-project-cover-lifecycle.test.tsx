@@ -28,13 +28,13 @@ const createCoverContext = () => {
             overlays.set(overlay.id, overlay.View);
             return () => overlays.delete(overlay.id);
         },
-        registerProjectMenuItem: () => () => undefined,
         openOverlay: () => true,
     };
     const context = {
         backendRequest: {upload},
         globalMessage: fixtureGlobalMessage,
         editorShell,
+        editorProjectActions: {registerProjectMenuItem: () => () => undefined},
         onStop: (participant: any) => { stop = participant; },
         onDispose: () => () => undefined,
     };

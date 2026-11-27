@@ -5,6 +5,7 @@ import {MemoryOne} from '@icon-park/react';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import type {DesignerProjectSession} from '@datavisool/sdk/plugin/contracts/designerRuntime';
 import type {} from '@datavisool/sdk/plugin/contracts/editorProject';
+import type {} from '@datavisool/sdk/plugin/contracts/editorProjectActions';
 import type {} from '@datavisool/sdk/plugin/contracts/editorShell';
 import {startProjectAutoSave} from './projectAutoSaveSession.ts';
 
@@ -14,10 +15,10 @@ export function createEditorProjectAutoSavePlugin(): Plugin {
     return {
         id: 'editor-project-auto-save',
         version: '0.1.0',
-        requires: ['editorProject', 'editorShell'],
+        requires: ['editorProject', 'editorShell', 'editorProjectActions'],
         provides: [],
         activate(context) {
-            const {editorProject, editorShell} = context;
+            const {editorProject, editorShell, editorProjectActions} = context;
             const sessions = new Map<DesignerProjectSession, ReturnType<typeof startProjectAutoSave>>();
             let pendingWrites = Promise.resolve();
             let accepting = true;
@@ -55,7 +56,7 @@ export function createEditorProjectAutoSavePlugin(): Plugin {
                     return session ? createElement(RestoreOverlay, {session, onClose}) : null;
                 },
             }));
-            context.onDispose(editorShell.registerProjectMenuItem({
+            context.onDispose(editorProjectActions.registerProjectMenuItem({
                 id: 'local-auto-save',
                 label: '本地自动存储恢复',
                 order: 20,

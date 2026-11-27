@@ -5,6 +5,7 @@ import {Repair} from '@icon-park/react';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import type {} from '@datavisool/sdk/plugin/contracts/editorCanvas';
 import type {EditorCanvasRepairFeature} from '@datavisool/sdk/plugin/contracts/editorCanvasRepair';
+import type {} from '@datavisool/sdk/plugin/contracts/editorProjectActions';
 import type {} from '@datavisool/sdk/plugin/contracts/editorShell';
 
 const overlayId = 'project.repair';
@@ -15,10 +16,10 @@ export function createEditorCanvasRepairPlugin(): Plugin {
     return {
         id: 'editor-canvas-repair',
         version: '0.1.0',
-        requires: ['editorCanvas', 'editorShell'],
+        requires: ['editorCanvas', 'editorShell', 'editorProjectActions'],
         provides: ['editorCanvasRepair'],
         activate(context) {
-            const {editorCanvas, editorShell} = context;
+            const {editorCanvas, editorShell, editorProjectActions} = context;
             let active = true;
             let accepting = true;
             let generation = 0;
@@ -41,7 +42,7 @@ export function createEditorCanvasRepairPlugin(): Plugin {
                 return {default: createCanvasRepairOverlay(feature, canEdit)};
             });
             context.onDispose(editorShell.registerOverlay({id: overlayId, group: 'workspace', View}));
-            context.onDispose(editorShell.registerProjectMenuItem({
+            context.onDispose(editorProjectActions.registerProjectMenuItem({
                 id: 'canvas-repair',
                 label: '画布修复',
                 order: 10,

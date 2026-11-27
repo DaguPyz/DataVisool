@@ -85,6 +85,7 @@ import type {NotFoundPageService} from '@datavisool/sdk/plugin/contracts/notFoun
 import {editorSelectionChangedKey, type EditorCanvasService} from '@datavisool/sdk/plugin/contracts/editorCanvas';
 import type {EditorCanvasRepairFeature} from '@datavisool/sdk/plugin/contracts/editorCanvasRepair';
 import type {EditorProjectService} from '@datavisool/sdk/plugin/contracts/editorProject';
+import type {EditorProjectActionsService} from '@datavisool/sdk/plugin/contracts/editorProjectActions';
 import type {EditorHistoryService} from '@datavisool/sdk/plugin/contracts/editorHistory';
 import type {EditorShellService} from '@datavisool/sdk/plugin/contracts/editorShell';
 import type {ContextMenuService} from '@datavisool/sdk/plugin/contracts/contextMenu';
@@ -120,8 +121,10 @@ export const getEditorShell = (context: PluginContext): EditorShellService => co
 export const getContextMenu = (context: PluginContext): ContextMenuService => context.contextMenu;
 export const registerToolbar = (shell: EditorShellService, pluginId: string) =>
     shell.registerView('toolbar', () => null, {pluginId, priority: 10, variant: 'compact'});
-export const registerProjectMenuItem = (shell: EditorShellService) =>
-    shell.registerProjectMenuItem({id: 'sample-action', label: 'Sample action', order: 10, onSelect() {}});
+export const registerProjectMenuItem = (context: PluginContext) => {
+    const actions: EditorProjectActionsService = context.editorProjectActions;
+    return actions.registerProjectMenuItem({id: 'sample-action', label: 'Sample action', order: 10, onSelect() {}});
+};
 // @ts-expect-error Shortcuts are a singleton outside the layout regions.
 export const registerNamedShortcuts = (shell: EditorShellService) => shell.registerView('shortcuts', () => null, 'shortcuts');
 export const registerBlueprintPageTitle = (shell: EditorShellService) =>

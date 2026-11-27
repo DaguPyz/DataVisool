@@ -13,7 +13,6 @@ export interface EditorCommandDefinitions {
     'blueprint.open': EditorCommandDefinition<[], void>;
     'blueprint.close': EditorCommandDefinition<[], void>;
     'blueprint.delete-selection': EditorCommandDefinition<[], void>;
-    'shortcuts.help': EditorCommandDefinition<[options?: {toggle?: boolean}], void>;
     'project.dialog': EditorCommandDefinition<[dialog: EditorProjectDialog, options?: {toggle?: boolean}], void>;
     'canvas.create-loop': EditorCommandDefinition<[], void>;
     'assistant.open': EditorCommandDefinition<[], void>;

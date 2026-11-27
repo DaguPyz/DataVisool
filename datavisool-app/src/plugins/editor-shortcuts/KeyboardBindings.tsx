@@ -11,14 +11,14 @@ import {useShortcuts, useShortcutEffect} from './ShortcutContext.ts';
 import {useEditorProject} from '@/shared/designer/EditorProjectContext.ts';
 import HotKey from './HotKey.tsx';
 
-export default function KeyboardBindings({canvas}: {canvas: EditorCanvasService}) {
+export default function KeyboardBindings({canvas, toggleHelp}: {canvas: EditorCanvasService; toggleHelp(): void}) {
     const {store: shortcutStore, effects} = useShortcuts();
     const commands = useEditorCommands();
     const shell = useEditorShell();
     const {saveThrottled} = useEditorProject();
-    const bindings = useMemo(() => createHotkeyConfigs(saveThrottled, canvas, commands,
+    const bindings = useMemo(() => createHotkeyConfigs(saveThrottled, canvas, commands, toggleHelp,
         operation => effects.run(operation).catch(error => console.error('执行快捷键操作失败', error))),
-    [saveThrottled, canvas, commands, effects]);
+    [saveThrottled, canvas, commands, toggleHelp, effects]);
 
     useShortcutEffect(() => shell.registerShortcutHints(id => {
         const binding = shortcutStore.getBinding(id);

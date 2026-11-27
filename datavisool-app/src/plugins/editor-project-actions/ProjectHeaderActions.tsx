@@ -5,17 +5,16 @@ import '@/shared/components/toolbar/WorkspaceControls.less';
 import './ProjectHeaderActions.less';
 import {useSyncExternalStore} from 'react';
 import {Observer, observer} from 'mobx-react';
-import {AfferentFour, EfferentFour, HardDiskOne, Keyboard, MoreOne, PreviewOpen, Return, Send} from '@icon-park/react';
+import {AfferentFour, EfferentFour, HardDiskOne, MoreOne, PreviewOpen, Return, Send} from '@icon-park/react';
+import type {EditorProjectMenuItem} from '@datavisool/sdk/plugin/contracts/editorProjectActions';
 import {useEditorCommands} from '@/shared/designer/EditorCommandContext.ts';
 import {useEditorProject} from '@/shared/designer/EditorProjectContext.ts';
-import {useEditorShell} from '@/shared/designer/EditorShellContext.ts';
 import {useEditorWorkspace} from '@/shared/designer/EditorWorkspaceContext.ts';
 import WorkspacePopover from '@/shared/components/toolbar/WorkspacePopover.tsx';
 
-const ProjectHeaderActions = observer(() => {
+const ProjectHeaderActions = observer(({readMenuItems}: {readMenuItems(): readonly EditorProjectMenuItem[]}) => {
     const uiTranslate = useDataVisoolUITranslate();
     const commands = useEditorCommands();
-    const shell = useEditorShell();
     const project = useEditorProject();
     const canEdit = () => project.canEdit?.() ?? true;
     const canSave = project.hasOperation('save');
@@ -74,14 +73,10 @@ const ProjectHeaderActions = observer(() => {
                     <EfferentFour theme="outline" size={17}/><span>{uiTranslate("导出项目")}</span>
                 </button>}
                 {(canImport || canExport) && <div className="workspace-menu-separator"/>}
-                {shell.readProjectMenuItems().map(item => <button key={item.id} type="button" role="menuitem" className="workspace-menu-item"
+                {readMenuItems().map(item => <button key={item.id} type="button" role="menuitem" className="workspace-menu-item"
                     onClick={() => { close(); if (canEdit()) item.onSelect(); }}>
                     {item.icon}<span>{uiTranslate(item.label)}</span>
                 </button>)}
-                {commands.has('shortcuts.help') && <button type="button" role="menuitem" className="workspace-menu-item"
-                    onClick={() => { close(); if (canEdit()) execute('shortcuts.help', commands.execute('shortcuts.help')); }}>
-                    <Keyboard theme="outline" size={17}/><span>{uiTranslate("快捷键说明")}</span>
-                </button>}
                 {commands.has('canvas.create-loop') && <>
                     <div className="workspace-menu-separator"/>
                     <button type="button" role="menuitem" className="workspace-menu-item"

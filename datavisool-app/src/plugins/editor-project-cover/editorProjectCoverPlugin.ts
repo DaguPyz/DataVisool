@@ -4,6 +4,7 @@ import {createElement, lazy} from 'react';
 import {Pic} from '@icon-park/react';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import type {} from '@datavisool/sdk/plugin/contracts/backendRequest';
+import type {} from '@datavisool/sdk/plugin/contracts/editorProjectActions';
 import type {EditorOverlayProps} from '@datavisool/sdk/plugin/contracts/editorShell';
 import type {} from '@datavisool/sdk/plugin/contracts/globalMessage';
 
@@ -13,10 +14,10 @@ export function createEditorProjectCoverPlugin(): Plugin {
     return {
         id: 'editor-project-cover',
         version: '0.1.0',
-        requires: ['editorShell', 'backendRequest', 'globalMessage'],
+        requires: ['editorShell', 'backendRequest', 'globalMessage', 'editorProjectActions'],
         provides: [],
         activate(context) {
-            const {editorShell, backendRequest, globalMessage} = context;
+            const {editorShell, backendRequest, globalMessage, editorProjectActions} = context;
             const uploads = new Set<Promise<void>>();
             let accepting = true;
             const canEdit = () => accepting;
@@ -52,7 +53,7 @@ export function createEditorProjectCoverPlugin(): Plugin {
                 };
             });
             context.onDispose(editorShell.registerOverlay({id: overlayId, View}));
-            context.onDispose(editorShell.registerProjectMenuItem({
+            context.onDispose(editorProjectActions.registerProjectMenuItem({
                 id: 'project-cover',
                 label: '设置封面快照',
                 order: 30,

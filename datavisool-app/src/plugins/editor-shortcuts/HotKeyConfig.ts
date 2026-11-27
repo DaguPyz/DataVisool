@@ -22,6 +22,7 @@ export const createHotkeyConfigs = (
     saveThrottled: () => void,
     canvas: EditorCanvasService,
     commands: EditorCommandService,
+    toggleHelp: () => void,
     runOperation: (operation: () => unknown) => unknown,
 ): ShortcutHandlerMap => {
     const history = getContext().get('editorHistory');
@@ -58,7 +59,7 @@ export const createHotkeyConfigs = (
     [SHORTCUT_ACTION_IDS.TOGGLE_PROJECT_PANEL]: entry(SHORTCUT_ACTION_IDS.TOGGLE_PROJECT_PANEL, command('project.dialog', 'project', {toggle: true})),
     [SHORTCUT_ACTION_IDS.TOGGLE_CANVAS_PANEL]: entry(SHORTCUT_ACTION_IDS.TOGGLE_CANVAS_PANEL, command('project.dialog', 'canvas', {toggle: true})),
     [SHORTCUT_ACTION_IDS.TOGGLE_THEME_PANEL]: entry(SHORTCUT_ACTION_IDS.TOGGLE_THEME_PANEL, command('project.dialog', 'theme', {toggle: true})),
-    [SHORTCUT_ACTION_IDS.TOGGLE_SHORTCUT_PANEL]: entry(SHORTCUT_ACTION_IDS.TOGGLE_SHORTCUT_PANEL, command('shortcuts.help', {toggle: true})),
+    [SHORTCUT_ACTION_IDS.TOGGLE_SHORTCUT_PANEL]: entry(SHORTCUT_ACTION_IDS.TOGGLE_SHORTCUT_PANEL, toggleHelp),
     [SHORTCUT_ACTION_IDS.OPEN_AI_CONSOLE]: entry(SHORTCUT_ACTION_IDS.OPEN_AI_CONSOLE, command('assistant.open')),
     [SHORTCUT_ACTION_IDS.MOVE_UP]: entry(SHORTCUT_ACTION_IDS.MOVE_UP, run('doMoveUp')),
     [SHORTCUT_ACTION_IDS.MOVE_DOWN]: entry(SHORTCUT_ACTION_IDS.MOVE_DOWN, run('doMoveDown')),

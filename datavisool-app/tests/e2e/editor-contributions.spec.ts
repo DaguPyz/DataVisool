@@ -137,7 +137,7 @@ test('两个布局按各自的规则选出唯一工具栏，停用胜出插件�
     await expect(page.getByRole('group', {name: '画布缩放'})).toBeVisible();
 });
 
-test('七个编辑器区域可分别停用，其他区域和当前项目继续工作', async ({page}) => {
+test('停用编辑器区域后，其他区域和当前项目继续工作', async ({page}) => {
     await page.setViewportSize({width: 1600, height: 900});
     await page.goto('/designer?id=independent-regions');
     const artboard = page.locator('#designer-ds-content');
@@ -175,6 +175,12 @@ test('七个编辑器区域可分别停用，其他区域和当前项目继续�
     await expect(page.locator('.workspace-footer-status')).toContainText('图层 1');
 
     for (const [index, [plugin, selector]] of regions.entries()) {
+        if (plugin === 'editor-project-actions') {
+            await expect(stopPlugin(page, plugin)).rejects.toThrow('is required by plugins');
+            for (const dependent of ['editor-shortcuts', 'editor-project-cover', 'editor-project-auto-save', 'editor-canvas-repair']) {
+                await stopPlugin(page, dependent);
+            }
+        }
         await stopPlugin(page, plugin);
         await expect(page.locator(selector)).toHaveCount(0);
         if (plugin === 'editor-dock') await expect(page.getByRole('button', {name: '打开组件库'})).toHaveCount(0);
@@ -532,52 +538,41 @@ test('蓝图的五个控件按需加载并可各自停用，保留画布和当�
     await expect(workspace).toHaveCount(0);
 });
 
-test('快捷键帮助重复开关只保留一个 dialog，停用插件撤销入口和命令', async ({page}) => {
+test('快捷键说明通过项目菜单回调打开，停用插件撤销入口和弹窗', async ({page}) => {
     await page.goto('/designer?id=stop-shortcuts');
     await expect(page.locator('#designer-ds-content')).toBeVisible({timeout: projectViewTimeout});
+    const more = page.getByRole('button', {name: '更多项目操作'});
+    const helpMenuItem = page.getByRole('menuitem', {name: '快捷键说明', exact: true});
     const helpButton = page.getByRole('button', {name: '快捷键帮助', exact: true});
-    await helpButton.click();
     const helpDialog = page.locator('.hotkey-modal');
-    await expect(helpDialog).toBeVisible();
-
-    await page.evaluate(async () => {
-        const {startApplication} = await import(/* @vite-ignore */ '/src/bootstrap/startApplication.ts');
-        const commands = (await startApplication()).get('editorCommands');
-        await commands.execute('shortcuts.help');
-        await commands.execute('shortcuts.help');
-    });
-    await expect(helpDialog).toHaveCount(1);
-
-    await page.evaluate(async () => {
-        const {startApplication} = await import(/* @vite-ignore */ '/src/bootstrap/startApplication.ts');
-        const commands = (await startApplication()).get('editorCommands');
-        await commands.execute('shortcuts.help', {toggle: true});
-    });
-    await expect(helpDialog).toHaveCount(0);
-    await expect.poll(() => isOverlayOpen(page, 'shortcut-help')).toBe(false);
-
-    await page.evaluate(async () => {
-        const {startApplication} = await import(/* @vite-ignore */ '/src/bootstrap/startApplication.ts');
-        const commands = (await startApplication()).get('editorCommands');
-        await commands.execute('shortcuts.help', {toggle: true});
-        await commands.execute('shortcuts.help');
-    });
-    await expect(helpDialog).toHaveCount(1);
     const registrationState = await page.evaluate(async () => {
         const {startApplication} = await import(/* @vite-ignore */ '/src/bootstrap/startApplication.ts');
         const application = await startApplication();
-        await application.stopPlugin('editor-shortcuts');
-        const commands = application.get('editorCommands');
-        const shell = application.get('editorShell');
         return {
-            command: commands.has('shortcuts.help'),
-            overlayCanOpen: shell.openOverlay('shortcut-help'),
-            overlayOpen: shell.isOverlayOpen('shortcut-help'),
+            command: application.get('editorCommands').has('shortcuts.help'),
+            shellOverlay: application.get('editorShell').openOverlay('shortcut-help'),
         };
     });
-    expect(registrationState).toEqual({command: false, overlayCanOpen: false, overlayOpen: false});
+    expect(registrationState).toEqual({command: false, shellOverlay: false});
+
+    await more.click();
+    await helpMenuItem.click();
+    await expect(helpDialog).toBeVisible();
+    await page.keyboard.press('ControlOrMeta+Digit4');
+    await expect(helpDialog).toHaveCount(0);
+    await page.keyboard.press('ControlOrMeta+Digit4');
+    await expect(helpDialog).toBeVisible();
+    await helpDialog.getByRole('button', {name: '关闭', exact: true}).click();
+    await expect(helpDialog).toHaveCount(0);
+    await helpButton.click();
+    await expect(helpDialog).toBeVisible();
+
+    await stopPlugin(page, 'editor-shortcuts');
     await expect(helpButton).toHaveCount(0);
     await expect(helpDialog).toHaveCount(0);
+    await more.click();
+    await expect(helpMenuItem).toHaveCount(0);
+    await expect(page.getByRole('menuitem', {name: '保存项目', exact: true})).toBeVisible();
 });
 
 test('命令重复注册报错，注销会撤销入口并中止迟到结果', async ({page}) => {
