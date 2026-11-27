@@ -11,7 +11,7 @@ import {fixtureGlobalMessage} from './support/globalMessageFixture.tsx';
 const {warning, success, error, request} = vi.hoisted(() => ({warning: vi.fn(() => "import-warning"), success: vi.fn(), error: vi.fn(), request: vi.fn()}));
 vi.mock("axios", () => ({default: Object.assign(request, {isCancel: () => false})}));
 
-import {showProjectImportSuccess} from '@/plugins/editor-project/ProjectImportResult.ts';
+import {showProjectImportSuccess} from '@/plugins/editor-project-import/ProjectImportResult.ts';
 
 const globalModal = createGlobalModalFixture({warning});
 const globalMessage = {...fixtureGlobalMessage, success, error};

@@ -1,7 +1,8 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 import {describe, expect, it, vi} from 'vitest';
 import type {DesignerEditingScene} from '@datavisool/sdk/plugin/contracts/designerRuntime';
-import {createCanvasRepairService} from '@/plugins/editor-canvas/canvas-repair.ts';
+import {createCanvasLayerEditing} from '@/plugins/editor-canvas/layer-editing.ts';
+import {createCanvasRepairService} from '@/plugins/editor-canvas-repair/canvasRepair.ts';
 
 const makeScene = (id: string, identity: object = {}) => ({
     identity,
@@ -27,20 +28,19 @@ describe('canvas repair service scene lifecycle', () => {
         const nextScene = makeScene('new-layer');
         let activeScene: DesignerEditingScene | undefined = originalScene;
         let canEdit = true;
-        const history = {
-            doRepairOrphansPrepend: vi.fn(),
-            doRepairTailPointer: vi.fn(),
-        };
+        const recordStructureChange = vi.fn(() => true);
         const select = vi.fn();
         const deleteLayersByIds = vi.fn(() => true);
-        const service = createCanvasRepairService({
-            history: history as never,
+        const editing = createCanvasLayerEditing({
             scene: originalScene,
             readScene: () => activeScene,
             canEdit: () => canEdit,
             select,
-            deleteLayersByIds,
+            deleteLayers: deleteLayersByIds,
+            recordStructureChange,
+            focus: vi.fn(),
         });
+        const service = createCanvasRepairService(editing, () => true, () => true);
 
         expect(service.readRepairLayer(7, 'old-layer')).toMatchObject({id: 'old-layer'});
         activeScene = nextScene;
@@ -56,8 +56,7 @@ describe('canvas repair service scene lifecycle', () => {
         expect(service.prependRepairOrphans(7, ['old-layer'])).toBe(false);
         expect(service.repairTailPointer(7)).toBe(false);
         expect(deleteLayersByIds).not.toHaveBeenCalled();
-        expect(history.doRepairOrphansPrepend).not.toHaveBeenCalled();
-        expect(history.doRepairTailPointer).not.toHaveBeenCalled();
+        expect(recordStructureChange).not.toHaveBeenCalled();
     });
 
     it('rejects snapshots without an explicit scene identity token', () => {
@@ -66,14 +65,16 @@ describe('canvas repair service scene lifecycle', () => {
             ...scene,
             layers: {read: () => ({sceneVersion: 7, layers: {['layer-a']: {id: 'layer-a'}}})},
         } as unknown as DesignerEditingScene;
-        const service = createCanvasRepairService({
-            history: {doRepairOrphansPrepend: vi.fn(), doRepairTailPointer: vi.fn()} as never,
+        const editing = createCanvasLayerEditing({
             scene: snapshotWithoutIdentity,
             readScene: () => snapshotWithoutIdentity,
             canEdit: () => true,
             select: vi.fn(),
-            deleteLayersByIds: vi.fn(() => true),
+            deleteLayers: vi.fn(() => true),
+            recordStructureChange: vi.fn(() => true),
+            focus: vi.fn(),
         });
+        const service = createCanvasRepairService(editing, () => true, () => true);
 
         expect(service.readRepairLayer(7, 'layer-a')).toBeUndefined();
     });

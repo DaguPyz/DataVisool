@@ -15,7 +15,6 @@ import {cloneDeep, isEqual} from "lodash";
 import {ConfigureObjectFragments} from "@datavisool/sdk";
 import {IdGenerate} from "@datavisool/sdk";
 import LayerUtil from "@/plugins/editor-canvas/layers/LayerUtil";
-import LayerRepairUtil from '@/plugins/editor-canvas/layers/LayerRepairUtil.ts';
 import {ILayerItem} from "@datavisool/sdk/types";
 import CoordinateUtil from "@/plugins/editor-canvas/layers/CoordinateUtil.ts";
 import {normalizeLayerTransform} from "@/util/LayerTransformUtil.ts";
@@ -194,28 +193,6 @@ export class HistoryRecordOperateProxy {
         return {
             headerId: currentHeaderId && layerConfigs[currentHeaderId] ? currentHeaderId : fallbackHeaderId,
             tailId: currentTailId && layerConfigs[currentTailId] ? currentTailId : fallbackTailId,
-        };
-    }
-
-    private snapshotLayerForRepair(layer: ILayerItem): IUpdLayerOperateData {
-        return {
-            id: layer.id,
-            name: layer.name,
-            type: layer.type,
-            width: layer.width,
-            height: layer.height,
-            x: layer.x,
-            y: layer.y,
-            rotate: layer.rotate,
-            transform: cloneDeep(layer.transform),
-            hide: layer.hide,
-            lock: layer.lock,
-            order: layer.order,
-            pid: layer.pid,
-            childHeader: layer.childHeader,
-            childTail: layer.childTail,
-            prev: layer.prev,
-            next: layer.next,
         };
     }
 
@@ -758,96 +735,6 @@ export class HistoryRecordOperateProxy {
 
         setTargetIds([]);
         //删除组件后，重新聚焦鼠标指针到容器上，避免鼠标失去焦点导致其他快捷键失效。
-        this.options.eventOperateStore.focusDesignerCanvas();
-    }
-
-    public doRepairOrphansPrepend(orphanIds: string[]): void {
-        const {layerManager} = this.readLegacyModel()!;
-        const {layerConfigs, updateLayer} = layerManager;
-        const {setTargetIds} = this.options.eventOperateStore;
-        if (!orphanIds || orphanIds.length === 0)
-            return;
-
-        const analysis = LayerRepairUtil.scanCanvasRepairAnalysis(layerManager);
-        const orphanIdSet = new Set(analysis.orphanIds);
-        const normalizedTargetIds = LayerRepairUtil.sortLayerIdsForRepair(
-            Array.from(new Set(orphanIds.filter(id => orphanIdSet.has(id) && !!layerConfigs[id]))),
-            layerConfigs
-        );
-        if (normalizedTargetIds.length === 0)
-            return;
-
-        const oldHeaderId = typeof layerManager.layerHeader === "string" && layerConfigs[layerManager.layerHeader]
-            ? layerManager.layerHeader
-            : undefined;
-        const visibleTailId = analysis.renderTailId;
-
-        const prev: IUpdLayerOperateData[] = [
-            {layerHeader: layerManager.layerHeader, layerTail: layerManager.layerTail}
-        ];
-        const next: IUpdLayerOperateData[] = [];
-
-        const repairLayerMap: Record<string, ILayerItem> = {};
-        normalizedTargetIds.forEach((id) => {
-            const layer = layerConfigs[id];
-            if (!layer)
-                return;
-            prev.push(this.snapshotLayerForRepair(layer));
-            repairLayerMap[id] = cloneDeep(layer);
-        });
-
-        const {head: orphanHeadId, tail: orphanTailId} = LayerRepairUtil.rebuildLinkedListByOrder(repairLayerMap);
-        if (oldHeaderId && orphanTailId && repairLayerMap[orphanTailId]) {
-            repairLayerMap[orphanTailId].next = oldHeaderId;
-        }
-        const repairLayers = Object.values(repairLayerMap);
-        let headerLayer: ILayerItem | undefined;
-        if (oldHeaderId && orphanTailId) {
-            headerLayer = cloneDeep(layerConfigs[oldHeaderId]);
-            headerLayer.prev = orphanTailId;
-            repairLayers.push(headerLayer);
-        }
-
-        runInAction(() => {
-            updateLayer(repairLayers);
-            layerManager.layerHeader = orphanHeadId;
-            layerManager.layerTail = visibleTailId ?? orphanTailId;
-        });
-
-        next.push({layerHeader: layerManager.layerHeader, layerTail: layerManager.layerTail});
-        repairLayers.forEach((layer) => {
-            if (layer.id)
-                next.push(this.snapshotLayerForRepair(layer));
-        });
-
-        this.captureHistory({
-            actions: [{type: OperateType.UPDATE_LAYER, prev, next}]
-        });
-
-        setTargetIds(normalizedTargetIds);
-        this.options.eventOperateStore.focusDesignerCanvas();
-    }
-
-    public doRepairTailPointer(nextTailId: string): void {
-        const {layerManager} = this.readLegacyModel()!;
-        if (!nextTailId || layerManager.layerTail === nextTailId)
-            return;
-
-        const prev: IUpdLayerOperateData[] = [
-            {layerHeader: layerManager.layerHeader, layerTail: layerManager.layerTail}
-        ];
-        const next: IUpdLayerOperateData[] = [
-            {layerHeader: layerManager.layerHeader, layerTail: nextTailId}
-        ];
-
-        runInAction(() => {
-            layerManager.layerTail = nextTailId;
-        });
-
-        this.captureHistory({
-            actions: [{type: OperateType.UPDATE_LAYER, prev, next}]
-        });
-
         this.options.eventOperateStore.focusDesignerCanvas();
     }
 

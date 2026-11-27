@@ -433,6 +433,41 @@ test('项目保存失败后保留编辑界面，重试沿用原存储格式', as
     expect(decoded[1]).toMatchObject({canvasManager: {width: 840, height: 480}});
 });
 
+test('导入落地后拦截此前用旧画布排队的保存', async ({page}) => {
+    let saveRequests = 0;
+    await page.route('**/api/project/update', route => {
+        saveRequests++;
+        return route.fulfill({json: {code: 200, msg: '', data: true}});
+    });
+    let releaseImport!: () => void;
+    const importResult = new Promise<void>(resolve => { releaseImport = resolve; });
+    await page.route('**/api/import/importProject', async route => {
+        await importResult;
+        await route.fulfill({json: {code: 200, msg: '项目已导入，请重新加载', data: true}});
+    });
+    await page.goto('/designer?id=queued-project-save');
+    await expect(page.locator('#designer-ds-content')).toBeVisible({timeout: projectViewTimeout});
+    const more = page.getByRole('button', {name: '更多项目操作'});
+    try {
+        const chooser = page.waitForEvent('filechooser');
+        await more.click();
+        await page.getByRole('menuitem', {name: '导入项目'}).click();
+        await (await chooser).setFiles({name: 'fixture.zip', mimeType: 'application/zip', buffer: Buffer.from('fixture')});
+        const uploading = page.waitForRequest('**/api/import/importProject');
+        await page.getByRole('button', {name: '开始导入'}).click();
+        expect((await uploading).postData()).toContain('queued-project-save');
+        await expect(page.getByRole('dialog', {name: '导入项目'})).toHaveCount(0);
+        await more.click();
+        await page.getByRole('menuitem', {name: '保存项目'}).click();
+        await expect(page.locator('.workspace-save-status')).toHaveText('保存中');
+    } finally {
+        releaseImport();
+    }
+    await expect(page.getByRole('dialog', {name: '项目导入完成'})).toBeVisible();
+    await expect(page.locator('.workspace-save-status')).toHaveText('保存失败 · 点击重试');
+    expect(saveRequests).toBe(0);
+});
+
 test('编辑器按注册顺序呈现各面板，并装配蓝图和快捷键入口', async ({page}) => {
     await page.goto('/designer?id=panels');
     await expect(page.locator('#designer-ds-content')).toBeVisible({timeout: projectViewTimeout});
@@ -620,7 +655,7 @@ test('画布修复能力绑定实际画布，切换项目和关闭后拒绝旧�
         const {startApplication} = await import(/* @vite-ignore */ '/src/bootstrap/startApplication.ts');
         const application = await startApplication();
         const scene = application.get('designerRuntime').readEditingScene()!;
-        const repair = await application.get('editorCanvas').prepareRepair();
+        const repair = await application.get('editorCanvasRepair').prepare();
         (window as any).__runtimeRepairProbe = {scene, repair};
         return Boolean(repair.readRepairAnalysis(scene.version));
     });
@@ -634,7 +669,7 @@ test('画布修复能力绑定实际画布，切换项目和关闭后拒绝旧�
         const application = await startApplication();
         const {scene: previous, repair} = (window as any).__runtimeRepairProbe;
         const current = application.get('designerRuntime').readEditingScene()!;
-        const nextRepair = await application.get('editorCanvas').prepareRepair();
+        const nextRepair = await application.get('editorCanvasRepair').prepare();
         return {
             changedIdentity: current.identity !== previous.identity,
             oldRead: repair.readRepairAnalysis(previous.version),
@@ -654,7 +689,7 @@ test('画布修复能力绑定实际画布，切换项目和关闭后拒绝旧�
         return {
             oldRead: repair.readRepairAnalysis(scene.version),
             oldWrite: repair.repairTailPointer(scene.version),
-            prepareRefused: await application.get('editorCanvas').prepareRepair()
+            prepareRefused: await application.get('editorCanvasRepair').prepare()
                 .then(() => false, error => error?.name === 'AbortError'),
         };
     });
@@ -670,6 +705,10 @@ test('撤销项目插件的编辑器登记后卸载画布并释放会话', async
         const application = await startApplication();
         await application.stopPlugin('editor-subprojects');
         await application.stopPlugin('editor-shortcuts');
+        await application.stopPlugin('editor-project-save');
+        await application.stopPlugin('editor-project-auto-save');
+        await application.stopPlugin('editor-project-import');
+        await application.stopPlugin('editor-project-export');
         await application.stopPlugin('editor-project');
     });
     await expect(page.locator('.datavisool-designer-main-editor')).toHaveCount(0);

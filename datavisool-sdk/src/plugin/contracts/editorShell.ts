@@ -81,6 +81,14 @@ export interface EditorToolbarItem {
     readonly View: ComponentType;
 }
 
+export interface EditorProjectMenuItem {
+    readonly id: string;
+    readonly label: string;
+    readonly order: number;
+    readonly icon?: ReactNode;
+    onSelect(): void;
+}
+
 export interface EditorViews extends Record<EditorRegionName, ComponentType<EditorRegionProps>> {
     readonly inspectorAction: ComponentType;
     readonly shortcuts: ComponentType;
@@ -102,6 +110,7 @@ export interface EditorShellService {
     consumeDockFocusRestore(): boolean;
     readDockPanels(): readonly EditorDockPanel[];
     readToolbarItems(): readonly EditorToolbarItem[];
+    readProjectMenuItems(): readonly EditorProjectMenuItem[];
     readView<K extends keyof EditorViews>(slot: K): EditorViews[K] | undefined;
     registerProject(contribution: EditorProjectContribution): () => void;
     registerCanvas(contribution: EditorCanvasContribution, candidate?: string | EditorRegionCandidate): () => void;
@@ -114,6 +123,7 @@ export interface EditorShellService {
     closeOverlay(id: string): void;
     isOverlayOpen(id: string): boolean;
     registerToolbarItem(item: EditorToolbarItem): () => void;
+    registerProjectMenuItem(item: EditorProjectMenuItem): () => void;
     openDockPanel(id: string, options?: {toggle?: boolean}): boolean;
     hasDockPanel(id: string): boolean;
     isDockPanelOpen(id: string): boolean;

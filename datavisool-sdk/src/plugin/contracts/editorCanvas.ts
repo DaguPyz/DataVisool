@@ -5,46 +5,12 @@ import type {ComponentType, ReactElement, ReactNode} from 'react';
 import type {ILayerItem} from '../../types.js';
 import type {EditorShortcutInputQuery} from './editorShortcuts.js';
 import type {EditorInspectorDomain} from './editorInspector.js';
-import type {DesignerWorkspaceIdentity, DesignerAiDraftChange} from './designerRuntime.js';
+import type {DesignerWorkspaceIdentity, DesignerAiDraftChange, DesignerSceneLayerSnapshot} from './designerRuntime.js';
 import type {SceneModelChange} from './designerBlueprint.js';
 import type {DesignerAiDraftComponent, DesignerAiDraftRegion, DesignerAiDraftSnapshot, DesignerAiDraftAcceptance} from './designerRuntime.js';
+import type {EditorCanvasRepairService} from './editorCanvasRepair.js';
 
-export type CanvasRepairIssueType =
-    | 'missing-header'
-    | 'missing-tail'
-    | 'missing-layer'
-    | 'cycle'
-    | 'duplicate-layer'
-    | 'tail-mismatch';
-
-export interface CanvasRepairIssue {
-    readonly type: CanvasRepairIssueType;
-    readonly message: string;
-    readonly layerId?: string;
-    readonly relatedId?: string;
-}
-
-export interface CanvasRepairAnalysis {
-    readonly layerCount: number;
-    readonly layerHeader?: string;
-    readonly layerTail?: string;
-    readonly reachableCount: number;
-    readonly reachableIds: readonly string[];
-    readonly renderTailId?: string;
-    readonly orphanCount: number;
-    readonly orphanIds: readonly string[];
-    readonly orphanLayers: readonly ILayerItem[];
-    readonly issues: readonly CanvasRepairIssue[];
-}
-
-export interface EditorCanvasRepairService {
-    readRepairAnalysis(sceneVersion: number): CanvasRepairAnalysis | undefined;
-    readRepairLayer(sceneVersion: number, layerId: string): ILayerItem | undefined;
-    locateRepairLayer(sceneVersion: number, layerId: string): boolean;
-    deleteRepairOrphans(sceneVersion: number, layerIds: readonly string[]): boolean;
-    prependRepairOrphans(sceneVersion: number, layerIds: readonly string[]): boolean;
-    repairTailPointer(sceneVersion: number): boolean;
-}
+export type {CanvasRepairAnalysis, CanvasRepairIssue, CanvasRepairIssueType, EditorCanvasRepairService} from './editorCanvasRepair.js';
 
 export type EditorSelectionSource = 'canvas' | 'layer-list' | 'search' | 'context-menu' | 'system';
 
@@ -257,6 +223,23 @@ export interface EditorCanvasControls {
     updateOptions(patch: {enableEvent?: boolean; enableAdsorption?: boolean}): void;
 }
 
+export interface EditorLayerLinkUpdate {
+    readonly layerHeader: string | undefined;
+    readonly layerTail: string | undefined;
+    readonly links?: readonly {readonly id: string; readonly prev: string | undefined; readonly next: string | undefined}[];
+}
+
+/** Model writes and selection are scoped to one bound canvas scene. */
+export interface EditorCanvasLayerEditing {
+    readonly sceneVersion: number;
+    readSnapshot(): DesignerSceneLayerSnapshot | undefined;
+    canEdit(): boolean;
+    select(ids: readonly string[], source?: EditorSelectionSource, interaction?: EditorSelectionInteraction): boolean;
+    deleteLayers(ids: readonly string[]): boolean;
+    updateLayerLinks(expected: DesignerSceneLayerSnapshot, update: EditorLayerLinkUpdate): boolean;
+    focus(): void;
+}
+
 export interface EditorCanvasService {
     /** Reactive controls become available when the canvas binds its active editing scene. */
     readControls?(): EditorCanvasControls | undefined;
@@ -291,6 +274,8 @@ export interface EditorCanvasService {
     redo(): void;
     /** Adds a runtime-owned scene model change to the existing mixed editor history queue. */
     recordChange(change: SceneModelChange): boolean;
+    prepareLayerEditing(): Promise<EditorCanvasLayerEditing>;
+    /** @deprecated Use the optional editorCanvasRepair service. */
     prepareRepair(): Promise<EditorCanvasRepairService>;
 }
 

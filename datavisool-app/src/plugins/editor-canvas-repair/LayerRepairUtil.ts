@@ -4,47 +4,22 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
-import {ILayerItem, ILayerManager} from "@datavisool/sdk/types";
+import type {ILayerItem} from '@datavisool/sdk/types';
+import type {CanvasRepairAnalysis, CanvasRepairIssue} from '@datavisool/sdk/plugin/contracts/editorCanvasRepair';
 
-export type CanvasRepairIssueType =
-    | "missing-header"
-    | "missing-tail"
-    | "missing-layer"
-    | "cycle"
-    | "duplicate-layer"
-    | "tail-mismatch";
+type LayerMap = Readonly<Record<string, Readonly<ILayerItem>>>;
 
-export interface ICanvasRepairIssue {
-    type: CanvasRepairIssueType;
-    message: string;
-    layerId?: string;
-    relatedId?: string;
-}
-
-export interface ICanvasRepairAnalysis {
-    layerCount: number;
-    layerHeader?: string;
-    layerTail?: string;
-    reachableCount: number;
-    reachableIds: string[];
-    renderTailId?: string;
-    orphanCount: number;
-    orphanIds: string[];
-    orphanLayers: ILayerItem[];
-    issues: ICanvasRepairIssue[];
-}
-
-export interface ICanvasRepairLinkedListResult {
-    head?: string;
-    tail?: string;
-    orderedLayerIds: string[];
+interface CanvasLinks {
+    readonly layerConfigs: LayerMap;
+    readonly layerHeader?: string;
+    readonly layerTail?: string;
 }
 
 class LayerRepairUtil {
     private static addIssue(
-        issues: ICanvasRepairIssue[],
+        issues: CanvasRepairIssue[],
         issueKeys: Set<string>,
-        issue: ICanvasRepairIssue
+        issue: CanvasRepairIssue
     ) {
         const key = `${issue.type}|${issue.layerId ?? ""}|${issue.relatedId ?? ""}|${issue.message}`;
         if (issueKeys.has(key))
@@ -54,11 +29,11 @@ class LayerRepairUtil {
     }
 
     private static walkRenderableLayers(
-        layerMap: Record<string, ILayerItem>,
+        layerMap: LayerMap,
         currentLayerId: string | undefined,
         reachableIds: string[],
         reachableSet: Set<string>,
-        issues: ICanvasRepairIssue[],
+        issues: CanvasRepairIssue[],
         issueKeys: Set<string>,
         renderPath: Set<string> = new Set()
     ): void {
@@ -128,7 +103,7 @@ class LayerRepairUtil {
         }
     }
 
-    public static sortLayerIdsForRepair(layerIds: string[], layerMap: Record<string, ILayerItem>): string[] {
+    public static sortLayerIdsForRepair(layerIds: readonly string[], layerMap: LayerMap): string[] {
         const orderIndexMap = new Map<string, number>(layerIds.map((id, index) => [id, index]));
         return [...layerIds].filter(id => !!layerMap[id]).sort((leftId, rightId) => {
             const leftLayer = layerMap[leftId];
@@ -141,7 +116,7 @@ class LayerRepairUtil {
         });
     }
 
-    public static rebuildLinkedListByOrder(layers: Record<string, ILayerItem>): ICanvasRepairLinkedListResult {
+    public static rebuildLinkedListByOrder(layers: Record<string, ILayerItem>) {
         const orderedLayerIds = LayerRepairUtil.sortLayerIdsForRepair(Object.keys(layers), layers);
         orderedLayerIds.forEach((id) => {
             const layer = layers[id];
@@ -175,19 +150,19 @@ class LayerRepairUtil {
         if (tail && layers[tail])
             layers[tail].next = undefined;
 
-        return {head, tail, orderedLayerIds};
+        return {head, tail};
     }
 
     public static scanCanvasRepairAnalysis(
-        layerManager?: Pick<ILayerManager, "layerConfigs" | "layerHeader" | "layerTail"> | null
-    ): ICanvasRepairAnalysis {
-        const layerMap = layerManager?.layerConfigs ?? {};
+        layerManager: CanvasLinks
+    ): CanvasRepairAnalysis {
+        const layerMap = layerManager.layerConfigs;
         const layerIds = Object.keys(layerMap);
         if (layerIds.length === 0) {
             return {
                 layerCount: 0,
-                layerHeader: layerManager?.layerHeader,
-                layerTail: layerManager?.layerTail,
+                layerHeader: layerManager.layerHeader,
+                layerTail: layerManager.layerTail,
                 reachableCount: 0,
                 reachableIds: [],
                 orphanCount: 0,
@@ -197,11 +172,11 @@ class LayerRepairUtil {
             };
         }
 
-        const issues: ICanvasRepairIssue[] = [];
+        const issues: CanvasRepairIssue[] = [];
         const issueKeys = new Set<string>();
         const reachableIds: string[] = [];
         const reachableSet = new Set<string>();
-        const {layerHeader, layerTail} = layerManager ?? {};
+        const {layerHeader, layerTail} = layerManager;
 
         if (!layerHeader) {
             LayerRepairUtil.addIssue(issues, issueKeys, {

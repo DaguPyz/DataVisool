@@ -650,6 +650,167 @@ test('更多操作菜单打开期间停用功能会立即撤回菜单项', async
     await expect(page.getByRole('menuitem', {name: '保存项目', exact: true})).toBeVisible();
 });
 
+test('画布修复自行注册菜单，停用后已执行的修复仍可撤销重做', async ({page}) => {
+    const first = 'repair-first';
+    const orphan = 'repair-orphan';
+    const layer = (id: string, y: number, order: number) => ({
+        id, name: id, type: 'BaseText', x: 40, y, width: 180, height: 60, order,
+    });
+    const config = (id: string) => ({
+        base: {id, name: id, type: 'BaseText'},
+        style: {fontSize: 16, lineHeight: 1, color: '#ffffff', fontFamily: 'sans-serif'},
+        data: {sourceType: 'static', value: id},
+    });
+    const dataJson = JSON.stringify({...projectData, layerManager: {
+        layerHeader: first, layerTail: orphan,
+        layerConfigs: {[first]: layer(first, 40, 1), [orphan]: layer(orphan, 120, 2)},
+        elemConfigs: {[first]: config(first), [orphan]: config(orphan)},
+    }});
+    await page.route('**/api/project/getProjectData/repair-menu', route => route.fulfill({
+        json: {code: 200, msg: '', data: {id: 'repair-menu', name: '修复测试', dataJson}},
+    }));
+    await page.goto('/designer?id=repair-menu');
+    const canvas = page.locator('#designer-ds-content');
+    await expect(canvas).toBeVisible({timeout: projectViewTimeout});
+    const textLayers = canvas.locator('.datavisool-comp-item[data-type="BaseText"]');
+    await expect(textLayers).toHaveCount(1);
+    const more = page.getByRole('button', {name: '更多项目操作'});
+    const repair = page.getByRole('menuitem', {name: '画布修复', exact: true});
+    const dialog = page.locator('.canvas-repair-modal-dialog');
+
+    await more.click();
+    await repair.click();
+    await expect(dialog.locator('.canvas-repair-state-tag')).toContainText('1 个孤儿 · 1 个问题');
+    await dialog.getByRole('button', {name: '追加到画布前端', exact: true}).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(textLayers).toHaveCount(2);
+
+    await more.click();
+    await repair.click();
+    await expect(dialog.locator('.canvas-repair-state-tag')).toHaveText('链路状态正常');
+    await stopPlugin(page, 'editor-canvas-repair');
+    await expect(dialog).toHaveCount(0);
+    await more.click();
+    await expect(repair).toHaveCount(0);
+    await expect(page.getByRole('menuitem', {name: '保存项目', exact: true})).toBeVisible();
+    await more.click();
+
+    const toolbar = page.getByRole('toolbar', {name: '画布工具'});
+    await toolbar.getByRole('button', {name: '撤销', exact: true}).click();
+    await expect(textLayers).toHaveCount(1);
+    await toolbar.getByRole('button', {name: '重做', exact: true}).click();
+    await expect(textLayers).toHaveCount(2);
+});
+
+test('保存、导入和导出可以分别停用', async ({page}) => {
+    const projectId = 'independent-project-operations';
+    const projectName = '拆分测试项目';
+    await page.route('**/api/project/update', route => route.fulfill({json: {code: 200, msg: '', data: true}}));
+    await page.route(url => [`/api/project/getProjectData/${projectId}`, `/api/project/getProjectInfo/${projectId}`].includes(url.pathname), route => route.fulfill({
+        json: {code: 200, msg: '', data: {id: projectId, name: projectName, pid: null, dataJson: JSON.stringify(projectData)}},
+    }));
+    await page.route('**/api/export/exportProject', route => route.fulfill({
+        contentType: 'application/zip', body: Buffer.from('504b0506000000000000000000000000000000000000', 'hex'),
+    }));
+    await page.goto(`/designer?id=${projectId}`);
+    const canvas = page.locator('#designer-ds-content');
+    await expect(canvas).toBeVisible({timeout: projectViewTimeout});
+    const more = page.getByRole('button', {name: '更多项目操作'});
+    const save = page.getByRole('menuitem', {name: '保存项目', exact: true});
+    const importProject = page.getByRole('menuitem', {name: '导入项目', exact: true});
+    const exportProject = page.getByRole('menuitem', {name: '导出项目', exact: true});
+
+    await more.click();
+    const chooser = page.waitForEvent('filechooser');
+    await importProject.click();
+    await (await chooser).setFiles({name: 'fixture.zip', mimeType: 'application/zip', buffer: Buffer.from('fixture')});
+    const importDialog = page.getByRole('dialog', {name: '导入项目'});
+    await expect(importDialog).toBeVisible();
+    await stopPlugin(page, 'editor-project-import');
+    await expect(importDialog).toHaveCount(0);
+
+    await more.click();
+    await expect(importProject).toHaveCount(0);
+    await exportProject.click();
+    const exportDialog = page.getByRole('dialog', {name: '导出选项'});
+    await exportDialog.getByRole('checkbox', {name: '整包加密'}).press('Space');
+    const exportRequest = page.waitForRequest('**/api/export/exportProject');
+    const download = page.waitForEvent('download');
+    await exportDialog.getByRole('button', {name: '下一步'}).click();
+    expect((await exportRequest).postDataJSON()).toMatchObject({id: projectId, name: projectName});
+    const archive = await download;
+    expect(archive.suggestedFilename()).toBe(`${projectName}.zip`);
+    expect(await archive.failure()).toBeNull();
+
+    await more.click();
+    await stopPlugin(page, 'editor-project-export');
+    await expect(exportProject).toHaveCount(0);
+    await save.click();
+    await expect(page.getByRole('button', {name: /^已保存 /})).toBeVisible();
+
+    await page.evaluate(async id => {
+        const entry = '/src/plugins/editor-project-auto-save/AutoSaveManager.ts';
+        const {singleSave} = await import(/* @vite-ignore */ entry);
+        const content = JSON.stringify({dataJson: JSON.stringify({canvasManager: {width: 912, height: 480}})});
+        await singleSave(`DATAVISOOL_${id}`, () => content, () => ({id, name: '旧版快照'}));
+    }, projectId);
+    await more.click();
+    const restore = page.getByRole('menuitem', {name: '本地自动存储恢复'});
+    await restore.click();
+    const restoreDialog = page.locator('.restore-local-storage-modal');
+    await expect(restoreDialog).toBeVisible();
+    await stopPlugin(page, 'editor-project-save');
+    await restoreDialog.getByRole('button', {name: /旧版快照/}).click();
+    await restoreDialog.getByRole('button', {name: '恢复', exact: true}).click();
+    await expect(restoreDialog).toHaveCount(0);
+    await expect.poll(() => page.evaluate(() =>
+        window.DATAVISOOL_ENV.currentManager.canvasManager.canvasConfig.width,
+    )).toBe(912);
+    await more.click();
+    await expect(save).toHaveCount(0);
+    await expect(restore).toBeVisible();
+    await expect(page.getByRole('button', {name: '预览项目'})).toBeDisabled();
+    await expect(page.getByRole('button', {name: '发布项目'})).toBeEnabled();
+    await expect(canvas).toBeVisible();
+});
+
+test('本地自动存储按时备份并可独立停用', async ({page}) => {
+    await page.clock.install();
+    await page.route('**/api/project/update', route => route.fulfill({json: {code: 200, msg: '', data: true}}));
+    await page.route('**/snapshot-network-failure', route => route.abort('failed'));
+    await page.goto('/designer?id=local-auto-save');
+    await expect(page.locator('#designer-ds-content')).toBeVisible({timeout: projectViewTimeout});
+    const readSnapshotNames = () => page.evaluate(async () => {
+        const entry = '/src/plugins/editor-project-auto-save/AutoSaveManager.ts';
+        const {restoreAutoSave} = await import(/* @vite-ignore */ entry);
+        return (await restoreAutoSave('DATAVISOOL_local-auto-save')).map((snapshot: {meta: {name: string}}) => snapshot.meta.name);
+    });
+    const triggerNetworkFailure = () => page.evaluate(() => fetch('/snapshot-network-failure').catch(() => {}));
+
+    await page.clock.fastForward(5 * 60 * 1000);
+    await expect.poll(readSnapshotNames).toEqual(['项目 local-auto-save']);
+    await triggerNetworkFailure();
+    await expect.poll(readSnapshotNames).toEqual(['项目 local-auto-save', '紧急错误备份']);
+    await expect.poll(() => page.evaluate(() => localStorage.getItem('PROJECT_ERROR_local-auto-save'))).toBe('1');
+
+    const more = page.getByRole('button', {name: '更多项目操作'});
+    const restore = page.getByRole('menuitem', {name: '本地自动存储恢复'});
+    const dialog = page.locator('.restore-local-storage-modal');
+    await page.reload();
+    await expect(page.locator('#designer-ds-content')).toBeVisible({timeout: projectViewTimeout});
+    await page.clock.fastForward(2000);
+    await expect(dialog.getByText('错误快照恢复')).toBeVisible();
+    await stopPlugin(page, 'editor-project-auto-save');
+    await expect(dialog).toHaveCount(0);
+    await more.click();
+    await expect(restore).toHaveCount(0);
+    await page.getByRole('menuitem', {name: '保存项目', exact: true}).click();
+    await expect(page.getByRole('button', {name: /^已保存 /})).toBeVisible();
+    await page.clock.fastForward(5 * 60 * 1000);
+    await triggerNetworkFailure();
+    expect(await readSnapshotNames()).toEqual(['项目 local-auto-save', '紧急错误备份']);
+});
+
 test('重新打开同一个弹窗后旧实例的关闭回调失效', async ({page}) => {
     await page.goto('/designer?id=stale-overlay-close');
     await expect(page.locator('#designer-ds-content')).toBeVisible({timeout: projectViewTimeout});

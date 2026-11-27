@@ -11,8 +11,10 @@ import DesignerManager from '@/plugins/designer-runtime/internal/designer/manage
 import CanvasRender from '@/plugins/designer-runtime/internal/designer/left/layer-list/CanvasRender.ts';
 import {createEditingScene, disposeEditingScene} from '@/plugins/designer-runtime/editingScene.ts';
 import {createSceneHistoryFixture} from './support/editorHistoryFixture.ts';
-import {HistoryRecordOperateProxy} from '@/plugins/editor-canvas/history/HistoryRecordOperateProxy.ts';
-import {createCanvasRepairService} from '@/plugins/editor-canvas/canvas-repair.ts';
+import {canvasOperationIds} from '@/plugins/editor-canvas/history/sceneHistory.ts';
+import {OperateType} from '@/plugins/editor-canvas/history/OperateType.ts';
+import {createCanvasLayerEditing} from '@/plugins/editor-canvas/layer-editing.ts';
+import {createCanvasRepairService} from '@/plugins/editor-canvas-repair/canvasRepair.ts';
 
 useMemoryLocalStorage();
 
@@ -20,8 +22,6 @@ const originalEnv = Object.getOwnPropertyDescriptor(window, 'DATAVISOOL_ENV');
 let runtime: DesignerRuntimeContext | undefined;
 let manager: DesignerManager | undefined;
 let scene: ReturnType<typeof createEditingScene> | undefined;
-let historyProxy: HistoryRecordOperateProxy | undefined;
-let history: ReturnType<typeof createSceneHistoryFixture> | undefined;
 
 const CanvasHost = observer(({value}: {value: DesignerManager}) => <>{CanvasRender.buildCanvasComponents(value)}</>);
 
@@ -69,27 +69,18 @@ function createFixture() {
     } as never;
     runtime.managerStore.resetManagerStack(manager, true, DesignerScene.DEFAULT);
     scene = createEditingScene(manager, runtime.managerStore.sceneVersion, () => manager!.isRuntimeActive());
-    history = createSceneHistoryFixture(() => scene);
-    const eventOperateStore = {
-        setAddRecordCompId: vi.fn(),
-        setTargetIds: vi.fn(),
-        focusDesignerCanvas: vi.fn(),
-    } as never;
-    historyProxy = new HistoryRecordOperateProxy({
-        eventOperateStore,
-        history,
-        readScene: () => scene,
-        isActive: () => Boolean(manager?.isRuntimeActive()),
-    });
-    const repair = createCanvasRepairService({
-        history: historyProxy,
+    const history = createSceneHistoryFixture(() => scene);
+    const editing = createCanvasLayerEditing({
         scene,
         readScene: () => scene,
         canEdit: () => Boolean(manager?.isRuntimeActive()),
+        recordStructureChange: change => history.recordChange(canvasOperationIds[OperateType.UPDATE_LAYER], change.steps),
         select: () => undefined,
-        deleteLayersByIds: () => false,
+        deleteLayers: () => false,
+        focus: () => undefined,
     });
-    return {manager, scene, history, historyProxy, repair};
+    const repair = createCanvasRepairService(editing, () => true, () => true);
+    return {manager, scene, history, repair};
 }
 
 afterEach(async () => {
@@ -97,15 +88,12 @@ afterEach(async () => {
         cleanup();
         await Promise.resolve();
     });
-    historyProxy?.dispose();
-    historyProxy = undefined;
     if (scene) disposeEditingScene(scene);
     scene = undefined;
     manager?.destroy();
     manager = undefined;
     runtime?.dispose();
     runtime = undefined;
-    history = undefined;
     vi.restoreAllMocks();
     if (originalEnv) Object.defineProperty(window, 'DATAVISOOL_ENV', originalEnv);
     else delete (window as any).DATAVISOOL_ENV;

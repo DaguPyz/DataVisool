@@ -1,0 +1,33 @@
+/* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
+
+#nprogress {
+  pointer-events: none;
+}
+
+#nprogress .bar {
+  background: var(--primary, #3b82f6);
+  position: fixed;
+  z-index: 9999;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 2px;
+  border-radius: 4px;
+  box-shadow: none;
+  transition: all 0.3s ease;
+}
+
+#nprogress .peg {
+  display: block;
+  position: absolute;
+  right: 0;
+  width: 30px;
+  height: 100%;
+  box-shadow: none;
+  opacity: 1.0;
+  transform: rotate(0deg) translate(0px, 0px);
+}
+
+#nprogress .spinner {
+  display: none;
+}

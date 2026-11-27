@@ -1,6 +1,6 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 import {describe, expect, test} from "vitest";
-import ExportSecretUtil from "@/util/ExportSecretUtil.ts";
+import ExportSecretUtil from "@/plugins/editor-project-export/ExportSecretUtil.ts";
 
 describe("ExportSecretUtil", () => {
     test("builds only plain or whole-package encryption payloads", () => {

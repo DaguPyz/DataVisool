@@ -30,7 +30,7 @@ export const CanvasToolButtons = observer(() => {
     </>;
 });
 
-export const CanvasQuickAddButtons = observer(({canvas, catalog}: {canvas: EditorCanvasService; catalog: DesignerCatalog}) => {
+export const CanvasQuickAddButtons = observer(({canvas, catalog}: {canvas: Pick<EditorCanvasService, 'insertLayer'>; catalog: DesignerCatalog}) => {
     const uiTranslate = useDataVisoolUITranslate();
     const scene = useEditorScene();
     const add = (type: 'BaseText' | 'BaseColorBlock') => {

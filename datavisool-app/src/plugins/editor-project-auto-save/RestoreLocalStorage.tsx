@@ -12,19 +12,20 @@ import {Attention, CheckSmall, DatabaseTime, History, SaveOne, Time} from "@icon
 import {useEffect, useRef, useState} from 'react';
 import './RestoreLocalStorage.less';
 import {restoreAutoSave} from "./AutoSaveManager.ts";
-import {useEditorProject} from '@/shared/designer/EditorProjectContext.ts';
+import type {startProjectAutoSave} from './projectAutoSaveSession.ts';
 
 type Snapshot = Awaited<ReturnType<typeof restoreAutoSave>>[number];
 
-const RestoreLocalStorage = ({onClose, canEdit}: {onClose(): void; canEdit(): boolean}) => {
+type Recovery = Pick<ReturnType<typeof startProjectAutoSave>, 'snapshotKey' | 'errorKey' | 'canEdit' | 'restoreSnapshot' | 'cancelRestore'>;
+
+const RestoreLocalStorage = ({onClose, session}: {onClose(): void; session: Recovery}) => {
     const globalMessage = useGlobalMessage();
     const uiTranslate = useDataVisoolUITranslate();
-    const {rootProjectId, restoreSnapshot, cancelSnapshotRestore} = useEditorProject();
+    const {snapshotKey, errorKey, canEdit, restoreSnapshot, cancelRestore} = session;
     const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
     const [data, setData] = useState<Snapshot[]>([]);
     const [restoring, setRestoring] = useState(false);
     const live = useRef(false);
-    const errorKey = `PROJECT_ERROR_${rootProjectId}`;
     const hasErr = localStorage.getItem(errorKey) === '1';
     const selectedSnapshot = selectedIndex !== null ? data[selectedIndex] : null;
     const latestSaveTime = data[0]?.saveTime;
@@ -41,24 +42,27 @@ const RestoreLocalStorage = ({onClose, canEdit}: {onClose(): void; canEdit(): bo
 
     useEffect(() => {
         live.current = true;
-        return () => { live.current = false; };
-    }, []);
+        return () => {
+            live.current = false;
+            cancelRestore();
+        };
+    }, [cancelRestore]);
 
     useEffect(() => {
         setSelectedIndex(null);
         let active = true;
         setData([]);
-        void restoreAutoSave(`DATAVISOOL_${rootProjectId}`).then(list => {
+        void restoreAutoSave(snapshotKey).then(list => {
             if (active) setData(list.sort((a, b) => b.saveTime - a.saveTime));
         }).catch(error => {
             if (active) console.error('读取本地快照失败', error);
         });
         return () => { active = false; };
-    }, [rootProjectId]);
+    }, [snapshotKey]);
 
     const closeModal = () => {
         if (!canEdit()) return;
-        cancelSnapshotRestore();
+        cancelRestore();
         onClose();
         localStorage.removeItem(errorKey);
     };
@@ -68,7 +72,7 @@ const RestoreLocalStorage = ({onClose, canEdit}: {onClose(): void; canEdit(): bo
         setRestoring(true);
         try {
             const restored = await restoreSnapshot(selectedSnapshot.content);
-            if (!live.current) return;
+            if (!live.current || !canEdit()) return;
             if (restored) {
                 closeModal();
                 globalMessage.success(<LocalizedText source={"项目已恢复"}/>);
@@ -76,7 +80,7 @@ const RestoreLocalStorage = ({onClose, canEdit}: {onClose(): void; canEdit(): bo
                 globalMessage.error(<LocalizedText source={"备份数据错误，无法恢复"}/>);
             }
         } catch (error) {
-            if (live.current) {
+            if (live.current && canEdit()) {
                 console.error('恢复本地快照失败', error);
                 globalMessage.error(<LocalizedText source={"备份数据错误，无法恢复"}/>);
             }

@@ -72,7 +72,7 @@ describe('editor canvas plugin lazy activation', () => {
         const inspectorPrepare = vi.fn().mockResolvedValue({kind: 'inspector-domain'});
         const layerPrepare = vi.fn().mockResolvedValue({kind: 'layer-domain'});
         const aiPrepare = vi.fn().mockResolvedValue({kind: 'ai-session'});
-        const repairPrepare = vi.fn().mockResolvedValue({kind: 'repair-service'});
+        const layerEditingPrepare = vi.fn().mockResolvedValue({kind: 'layer-editing'});
         const performAction = vi.fn().mockResolvedValue(undefined);
         const paste = vi.fn().mockResolvedValue(undefined);
         const runtime = {
@@ -80,7 +80,7 @@ describe('editor canvas plugin lazy activation', () => {
                 prepareInspectorDomain: inspectorPrepare,
                 prepareLayerDomain: layerPrepare,
                 prepareAiEditing: aiPrepare,
-                prepareRepair: repairPrepare,
+                prepareLayerEditing: layerEditingPrepare,
                 performAction,
                 paste,
             },
@@ -111,7 +111,7 @@ describe('editor canvas plugin lazy activation', () => {
             providedService.prepareInspectorDomain(controller.signal),
             providedService.prepareLayerDomain(controller.signal),
             providedService.prepareAiEditing({} as never, controller.signal),
-            providedService.prepareRepair(),
+            providedService.prepareLayerEditing(),
         ] as Promise<unknown>[];
         const writes = [
             providedService.performAction('doClone' as never),
@@ -129,7 +129,7 @@ describe('editor canvas plugin lazy activation', () => {
         expect(inspectorPrepare).not.toHaveBeenCalled();
         expect(layerPrepare).not.toHaveBeenCalled();
         expect(aiPrepare).not.toHaveBeenCalled();
-        expect(repairPrepare).not.toHaveBeenCalled();
+        expect(layerEditingPrepare).not.toHaveBeenCalled();
         expect(performAction).not.toHaveBeenCalled();
         expect(paste).not.toHaveBeenCalled();
         await disposeCallbacks[0]?.();

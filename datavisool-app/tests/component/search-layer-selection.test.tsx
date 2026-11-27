@@ -5,6 +5,7 @@ import type {DesignerCatalog} from '@datavisool/sdk/plugin/contracts/designerCat
 import type {EditorCanvasService, EditorLayerDomain, EditorLayerNode, EditorSelectionSource} from '@datavisool/sdk/plugin/contracts/editorCanvas';
 import {EditorLayersState} from '@/plugins/editor-layers/EditorLayersState.ts';
 import {SearchLayer} from '@/plugins/editor-layers/search-layer/SearchLayer.tsx';
+import {GlobalMessageFixture} from './support/globalMessageFixture.tsx';
 
 const stateMocks = vi.hoisted(() => ({
     targetIds: [] as string[],
@@ -53,6 +54,7 @@ const canvas: EditorCanvasService = {
     registerShortcutInput: () => () => undefined,
     prepareInspectorDomain: async () => { throw new Error('not used'); },
     prepareLayerDomain: async () => domain,
+    prepareLayerEditing: vi.fn(),
     readSelection: () => ({ids: stateMocks.targetIds, source: stateMocks.selectionSource}),
     readInputContext: () => ({pointerTarget: null, contextMenuOpen: false}),
     closeContextMenu: vi.fn(),
@@ -94,7 +96,7 @@ describe('search layers with public canvas and catalog data', () => {
     });
 
     test('shows effective ancestor state and locates a hidden locked layer through the search source', async () => {
-        render(<SearchLayer canvas={canvas} state={state} catalog={catalog} prepareLayerDomain={async () => domain}/>);
+        render(<SearchLayer canvas={canvas} state={state} catalog={catalog} prepareLayerDomain={async () => domain}/>, {wrapper: GlobalMessageFixture});
         fireEvent.change(screen.getByPlaceholderText('请输入图层名、组件名或组件 Key'), {target: {value: '目标'}});
         expect(await screen.findByText('目标图层')).toBeInTheDocument();
         expect(screen.getByText('已隐藏')).toBeInTheDocument();
@@ -105,7 +107,7 @@ describe('search layers with public canvas and catalog data', () => {
     });
 
     test('adds a catalog component centered using the active canvas size', async () => {
-        render(<SearchLayer canvas={canvas} state={state} catalog={catalog} prepareLayerDomain={async () => domain}/>);
+        render(<SearchLayer canvas={canvas} state={state} catalog={catalog} prepareLayerDomain={async () => domain}/>, {wrapper: GlobalMessageFixture});
         fireEvent.change(screen.getByPlaceholderText('请输入图层名、组件名或组件 Key'), {target: {value: '文本'}});
         fireEvent.click(await screen.findByRole('button', {name: /文本/}));
 
@@ -127,7 +129,7 @@ describe('search layers with public canvas and catalog data', () => {
             act(() => callbacks.forEach(([, callback]) => callback(timestamp)));
         };
 
-        render(<SearchLayer canvas={canvas} state={state} catalog={catalog} prepareLayerDomain={async () => domain}/>);
+        render(<SearchLayer canvas={canvas} state={state} catalog={catalog} prepareLayerDomain={async () => domain}/>, {wrapper: GlobalMessageFixture});
         const input = await screen.findByPlaceholderText('请输入图层名、组件名或组件 Key');
         const focusSpy = vi.spyOn(input, 'focus');
         await waitFor(() => expect(requestFrameSpy).toHaveBeenCalled());

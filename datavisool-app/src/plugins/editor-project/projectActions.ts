@@ -1,66 +1,59 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
-import type {DesignerProjectSession} from '@datavisool/sdk/plugin/contracts/designerRuntime';
-import type {GlobalModalService} from '@datavisool/sdk/plugin/contracts/globalModal';
-import type {EditorProjectActions} from '@datavisool/sdk/plugin/contracts/editorProject';
-import type {EditorProjectSaveStatusStore} from './projectSaveStatus.ts';
-import type {IProjectInfoManager} from '@datavisool/sdk/types';
-import {throttle} from 'lodash';
-import type {GlobalMessageService} from '@datavisool/sdk/plugin/contracts/globalMessage';
 import {createElement} from 'react';
+import type {IDesignerManager} from '@datavisool/sdk/types';
+import type {DesignerProjectSession} from '@datavisool/sdk/plugin/contracts/designerRuntime';
+import type {
+    EditorProjectActions, EditorProjectAutoSaveScope, EditorProjectExportRequest, EditorProjectImportRequest,
+    EditorProjectSaveFactory, EditorProjectSaveStatus, EditorProjectWriteQueue,
+} from '@datavisool/sdk/plugin/contracts/editorProject';
+import type {GlobalMessageService} from '@datavisool/sdk/plugin/contracts/globalMessage';
 import {LocalizedText} from '@/i18n/LocalizedText.tsx';
-import NProgress from 'nprogress';
-import {getBaseApi} from '@/api/engineering/BaseApi.ts';
-import {singleSave} from './auto-save/AutoSaveManager.ts';
-import ProjectDataCodecUtil from '@/util/ProjectDataCodecUtil.ts';
-import ProjectUtil from '@/util/ProjectUtil.ts';
 import {isTauriRuntime, openDesktopWebview} from '@/util/TauriCompatUtil.ts';
 import {withDesktopWebviewUserAgent} from '@/util/WebviewUserAgentUtil.ts';
-import {exportProject, importProject} from './projectTransfer.ts';
 import {publishProject} from './release/publishProject.ts';
 
 const liveText = (source: string) => createElement(LocalizedText, {source});
+const idleSaveState = Object.freeze({saving: false, saveState: 'idle', latestSaveTime: ''} as const);
+const unavailableSaveStatus: EditorProjectSaveStatus = {
+    read: () => idleSaveState,
+    subscribe: () => () => {},
+};
 
-export type QueueProjectWrite = <T>(write: () => Promise<T>) => Promise<T | undefined>;
-export interface ProjectOverlayControl {
+type ReadTransfer<Request> = () => ((input: Request, controller: AbortController) => Promise<void>) | undefined;
+interface ProjectOperations {
+    readonly createSave?: EditorProjectSaveFactory;
+    hasSave(): boolean;
+    startAutoSave(scope: EditorProjectAutoSaveScope): (() => void) | undefined;
+    readonly readImport: ReadTransfer<EditorProjectImportRequest>;
+    readonly readExport: ReadTransfer<EditorProjectExportRequest>;
+}
+
+interface ProjectOverlayControl {
     isActive(): boolean;
-    open(id: string): boolean;
     close(id: string): void;
-    registerPauseCleanup?(cleanup: () => void): () => void;
+    registerPauseCleanup(cleanup: () => void): () => void;
 }
-type TrackProjectTask = <T>(task: Promise<T>) => Promise<T>;
 
-export function getSaveData(project: Pick<DesignerProjectSession, 'getSnapshot'>): IProjectInfoManager | null {
-    const snapshot = project.getSnapshot();
-    if (!snapshot) return null;
-    return {
-        id: snapshot.id,
-        dataJson: ProjectDataCodecUtil.compressIfBeneficial(ProjectUtil.serializeProjectData(snapshot.data)),
-    };
-}
+type TrackProjectTask = <T>(task: Promise<T>) => Promise<T>;
 
 export function createProjectActions(
     id: string,
     project: DesignerProjectSession,
-    enqueue: QueueProjectWrite,
-    saveStatus: EditorProjectSaveStatusStore,
+    enqueue: EditorProjectWriteQueue,
+    operations: ProjectOperations,
     overlays: ProjectOverlayControl,
-    globalModal: GlobalModalService,
     globalMessage: GlobalMessageService,
-    trackProjectTask: TrackProjectTask = <T,>(task: Promise<T>) => task,
+    trackProjectTask: TrackProjectTask,
 ): EditorProjectActions {
-    const snapshotKey = `DATAVISOOL_${id}`;
-    const errorKey = `PROJECT_ERROR_${id}`;
     let closed = false;
-    let pending = 0;
-    let snapshotTimer: number | undefined;
-    let recoveryTimer: number | undefined;
-    let restoreFetch: (() => void) | undefined;
     let workspaceChange: {id: string; kind: 'switch' | 'restore'} | undefined;
     let transfer: AbortController | undefined;
     let releaseRequest: AbortController | undefined;
-    let statusGeneration = 0;
+    let stopAutoSave: (() => void) | undefined;
     const importedWorkspaces = new Set<string>();
+    const isReplaced = (workspaceId: string) => importedWorkspaces.has(workspaceId);
+    const canEdit = () => !closed && overlays.isActive();
     const editing = project.editing;
     const workspaceNotice = 'switchWorkspace';
 
@@ -69,7 +62,7 @@ export function createProjectActions(
         workspaceChange = undefined;
         editing?.cancelLoad();
     };
-    const unregisterPauseCleanup = overlays.registerPauseCleanup?.(cancelWorkspaceChange);
+    const unregisterPauseCleanup = overlays.registerPauseCleanup(cancelWorkspaceChange);
 
     const beginWorkspaceChange = (target: string, kind: 'switch' | 'restore') => {
         cancelWorkspaceChange();
@@ -77,12 +70,12 @@ export function createProjectActions(
         return workspaceChange = {id: target, kind};
     };
 
-    const startTransfer = (operation: (signal: AbortSignal) => Promise<void>, failureMessage: string) => {
+    const startTransfer = (operation: (controller: AbortController) => Promise<void>, failureMessage: string) => {
         if (closed || !overlays.isActive()) return;
         transfer?.abort();
         const request = new AbortController();
         transfer = request;
-        const task = trackProjectTask(Promise.resolve().then(() => operation(request.signal)));
+        const task = trackProjectTask(Promise.resolve().then(() => operation(request)));
         void task.catch(error => {
             if (!request.signal.aborted) {
                 console.error(failureMessage, error);
@@ -99,92 +92,43 @@ export function createProjectActions(
         return opened;
     };
 
-    saveStatus.reset();
-
-    const activeWorkspaceId = () => project.editing?.read()?.activeId ?? project.getProjectId();
-    const canUpdateStatus = (workspaceId: string | undefined, generation: number) =>
-        !closed && generation === statusGeneration && activeWorkspaceId() === workspaceId;
-
-    const saveProject = async (switchingWorkspace: boolean) => {
-        if (closed || !overlays.isActive()) return false;
-        const statusWorkspaceId = activeWorkspaceId();
-        const currentStatusGeneration = statusGeneration;
-        NProgress.configure({minimum: 0.5});
-        NProgress.start();
-        pending++;
-        if (canUpdateStatus(statusWorkspaceId, currentStatusGeneration)) {
-            saveStatus.setSaving(true);
-            saveStatus.setSaveState('saving');
-        }
+    const restoreWorkspace = (targetId: string | undefined, data: IDesignerManager, signal: AbortSignal) => trackProjectTask((async () => {
+        const current = editing?.read();
+        if (!canEdit() || !editing || !current || signal.aborted) return false;
+        const target = targetId ?? current.rootId;
+        const change = beginWorkspaceChange(target, 'restore');
+        const cancelRestore = () => {
+            if (workspaceChange === change) cancelWorkspaceChange();
+        };
+        signal.addEventListener('abort', cancelRestore, {once: true});
         try {
-            const data = getSaveData(project);
-            let replacedByImport = false;
-            const result = data ? await enqueue(async () => {
-                if (importedWorkspaces.has(data.id!)) {
-                    replacedByImport = true;
-                    return false;
-                }
-                return getBaseApi().updateProject(data);
-            }) : false;
-            if (closed) return false;
-            if (replacedByImport && switchingWorkspace) {
-                if (canUpdateStatus(statusWorkspaceId, currentStatusGeneration)) saveStatus.reset();
-                return true;
-            }
-            if (result) {
-                if (canUpdateStatus(statusWorkspaceId, currentStatusGeneration)) {
-                    saveStatus.setLatestSaveTime(new Date().toLocaleTimeString());
-                    saveStatus.setSaveState('saved');
-                }
-                return true;
-            }
-            if (canUpdateStatus(statusWorkspaceId, currentStatusGeneration)) {
-                saveStatus.setSaveState('failed');
-                globalMessage.error(liveText(replacedByImport ? '项目已导入，请重新加载后再保存' : '保存失败'));
-            }
-            return false;
-        } catch (error) {
-            if (canUpdateStatus(statusWorkspaceId, currentStatusGeneration)) {
-                saveStatus.setSaveState('failed');
-                console.error('保存项目失败', error);
-                globalMessage.error(liveText('保存失败'));
-            }
-            return false;
+            const restored = await editing.restore(target, data);
+            if (!restored || !canEdit() || workspaceChange !== change) return false;
+            importedWorkspaces.delete(target);
+            saveSession?.resetStatus();
+            return true;
         } finally {
-            pending--;
-            if (!closed && pending === 0) {
-                if (canUpdateStatus(statusWorkspaceId, currentStatusGeneration)) saveStatus.setSaving(false);
-                NProgress.done();
-            }
+            signal.removeEventListener('abort', cancelRestore);
+            cancelRestore();
         }
-    };
-    const save = () => saveProject(false);
-    const throttledSave = throttle(save, 5000, {trailing: false});
+    })());
 
-    const snapshot = async (name?: string) => {
-        if (closed || !overlays.isActive()) return;
-        try {
-            const data = getSaveData(project);
-            if (!data || closed || !overlays.isActive()) return;
-            const saved = await enqueue(async () => {
-                if (closed || !overlays.isActive()) return false;
-                await singleSave(snapshotKey, () => JSON.stringify(data), () => ({id, name: name ?? project.name}));
-                return true;
-            });
-            if (saved && name && !closed && overlays.isActive()) localStorage.setItem(errorKey, '1');
-        } catch (error) {
-            if (!closed && overlays.isActive()) console.error('写入项目快照失败', error);
-        }
-    };
+    const saveSession = operations.createSave?.({project, enqueue, canEdit, isReplaced});
+    const hasSave = () => saveSession !== undefined && operations.hasSave();
+    const save = () => saveSession?.save() ?? Promise.resolve(false);
 
     return {
         rootProjectId: id,
-        canEdit: () => !closed && overlays.isActive(),
+        canEdit,
+        hasOperation(operation) {
+            if (operation === 'save') return hasSave();
+            return (operation === 'import' ? operations.readImport() : operations.readExport()) !== undefined;
+        },
         readWorkspace: () => editing?.read(),
         switchWorkspace(target) {
             return trackProjectTask((async () => {
                 const current = editing?.read();
-                if (closed || !overlays.isActive() || !editing || !current) return;
+                if (!canEdit() || !editing || !current || !hasSave()) return;
                 if (target === current.activeId && !current.nested && !importedWorkspaces.has(target)) {
                     cancelWorkspaceChange();
                     return;
@@ -193,12 +137,11 @@ export function createProjectActions(
                 const change = beginWorkspaceChange(target, 'switch');
                 globalMessage.open({key: workspaceNotice, type: 'loading', content: liveText('正在切换工作空间'), duration: 0});
                 try {
-                    if (!(await saveProject(true)) || workspaceChange !== change || closed || !overlays.isActive()) return;
+                    if (!(await saveSession?.save(true)) || workspaceChange !== change || closed || !overlays.isActive()) return;
                     const activated = await openWorkspace(target);
                     if (workspaceChange !== change || closed || !overlays.isActive()) return;
                     if (activated) {
-                        statusGeneration++;
-                        saveStatus.reset();
+                        saveSession?.resetStatus();
                         globalMessage.success(liveText('切换成功'));
                     }
                     else globalMessage.error(liveText('切换工作空间失败'));
@@ -221,8 +164,7 @@ export function createProjectActions(
                     const change = beginWorkspaceChange(current.rootId, 'switch');
                     try {
                         if (await openWorkspace(current.rootId) && workspaceChange === change && !closed && overlays.isActive()) {
-                            statusGeneration++;
-                            saveStatus.reset();
+                            saveSession?.resetStatus();
                         }
                     } finally {
                         if (workspaceChange === change) cancelWorkspaceChange();
@@ -236,40 +178,11 @@ export function createProjectActions(
         renameWorkspace(target, name) {
             if (!closed && overlays.isActive()) editing?.rename(target, name);
         },
-        restoreSnapshot(content) {
-            return trackProjectTask((async () => {
-                const current = editing?.read();
-                if (closed || !overlays.isActive() || !editing || !current) return false;
-                const currentStatusGeneration = statusGeneration;
-                const snapshot = JSON.parse(content);
-                if (typeof snapshot?.dataJson !== 'string') return false;
-                const decoded = ProjectDataCodecUtil.decompressIfNeeded(snapshot.dataJson);
-                const data = ProjectUtil.deserializeProjectData(decoded);
-                if (!data || typeof data !== 'object' || Array.isArray(data)) return false;
-                const target = typeof snapshot.id === 'string' && snapshot.id ? snapshot.id : current.rootId;
-                const change = beginWorkspaceChange(target, 'restore');
-                try {
-                    const restored = await editing.restore(target, data);
-                    const stillCurrent = !closed && overlays.isActive() && workspaceChange === change && currentStatusGeneration === statusGeneration;
-                    if (restored && stillCurrent) {
-                        importedWorkspaces.delete(target);
-                        statusGeneration++;
-                        saveStatus.reset();
-                    }
-                    return restored && stillCurrent;
-                } finally {
-                    if (workspaceChange === change) cancelWorkspaceChange();
-                }
-            })());
-        },
-        cancelSnapshotRestore() {
-            if (workspaceChange?.kind === 'restore') cancelWorkspaceChange();
-        },
-        saveStatus: Object.freeze({read: saveStatus.read, subscribe: saveStatus.subscribe}),
+        saveStatus: saveSession?.status ?? unavailableSaveStatus,
         save,
         openPreview() {
             return trackProjectTask((async () => {
-                if (closed || !overlays.isActive()) return;
+                if (!canEdit() || !hasSave()) return;
                 const projectId = project.getProjectId();
                 if (!projectId) return;
                 const isTauri = isTauriRuntime();
@@ -319,44 +232,29 @@ export function createProjectActions(
             })());
         },
         importProject() {
-            if (closed) return;
-            const target = project.getProjectId();
-            if (target) startTransfer(signal => importProject(globalModal, globalMessage, target, signal, enqueue, () => importedWorkspaces.add(target)), '项目导入失败');
+            const run = operations.readImport();
+            if (!canEdit() || !run) return;
+            const projectId = project.getProjectId();
+            if (!projectId) return;
+            startTransfer(controller => run({
+                projectId, enqueue, markImported: () => { importedWorkspaces.add(projectId); },
+            }, controller), '项目导入失败');
         },
         exportProject() {
-            if (closed) return;
-            startTransfer(async signal => {
+            const run = operations.readExport();
+            if (!canEdit() || !run) return;
+            startTransfer(async controller => {
                 const snapshot = project.getSnapshot();
                 if (!snapshot) return;
-                if (importedWorkspaces.has(snapshot.id)) throw new Error('项目已导入，请重新加载后再导出');
-                await exportProject(globalModal, globalMessage, snapshot, project.readRemoteComponentPaths(), signal);
+                if (isReplaced(snapshot.id)) throw new Error('项目已导入，请重新加载后再导出');
+                await run({snapshot, remoteComponentPaths: project.readRemoteComponentPaths()}, controller);
             }, '项目导出失败');
         },
-        saveThrottled() { void throttledSave(); },
+        saveThrottled() { saveSession?.saveThrottled(); },
         start() {
-            if (closed || !overlays.isActive() || snapshotTimer !== undefined) return;
-            snapshotTimer = window.setInterval(() => void snapshot(), 5 * 60 * 1000);
-            recoveryTimer = window.setTimeout(() => {
-                if (!closed && overlays.isActive() && project.loaded && localStorage.getItem(errorKey) === '1') {
-                    overlays.open('project.restore');
-                }
-            }, 2000);
-
-            const originalFetch = window.fetch;
-            const wrappedFetch: typeof window.fetch = async (input, init) => {
-                try {
-                    return await originalFetch.call(window, input, init);
-                } catch (error) {
-                    if (!closed && !(error instanceof DOMException && error.name === 'AbortError')) {
-                        void snapshot('紧急错误备份');
-                    }
-                    throw error;
-                }
-            };
-            window.fetch = wrappedFetch;
-            restoreFetch = () => {
-                if (window.fetch === wrappedFetch) window.fetch = originalFetch;
-            };
+            if (canEdit() && !stopAutoSave) {
+                stopAutoSave = operations.startAutoSave({rootProjectId: id, project, canEdit, restoreWorkspace});
+            }
         },
         close() {
             if (closed) return;
@@ -364,15 +262,10 @@ export function createProjectActions(
             cancelWorkspaceChange();
             transfer?.abort();
             releaseRequest?.abort();
-            clearInterval(snapshotTimer);
-            clearTimeout(recoveryTimer);
-            restoreFetch?.();
-            throttledSave.cancel();
-            if (pending) NProgress.done();
-            statusGeneration++;
-            saveStatus.reset();
-            unregisterPauseCleanup?.();
-            ['project.project', 'project.canvas', 'project.theme', 'project.global-filter', 'project.release', 'project.cover', 'project.repair', 'project.restore'].forEach(overlays.close);
+            stopAutoSave?.();
+            saveSession?.close();
+            unregisterPauseCleanup();
+            ['project.project', 'project.canvas', 'project.theme', 'project.global-filter', 'project.release', 'project.cover'].forEach(overlays.close);
         },
     };
 }

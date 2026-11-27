@@ -16,7 +16,6 @@ import {EditorWorkspaceContext} from '@/shared/designer/EditorWorkspaceContext.t
 import type {EditorRegionProps, EditorShellService} from '@datavisool/sdk/plugin/contracts/editorShell';
 import type {OpenEditorOverlay} from './OpenEditorOverlay.ts';
 import type {DesignerProjectSession, DesignerSessionFactory} from '@datavisool/sdk/plugin/contracts/designerRuntime';
-import 'nprogress/nprogress.css';
 import './styles/DesignerGlobalStyle.less';
 import {observer} from "mobx-react";
 import {Loading} from "@datavisool/ui";

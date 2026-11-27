@@ -1,19 +1,21 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
 import {createElement, lazy, Suspense, type ComponentType} from 'react';
+import {observable, runInAction} from 'mobx';
 import type {Plugin} from '@datavisool/sdk/plugin';
-import type {EditorProjectFeature} from '@datavisool/sdk/plugin/contracts/editorProject';
-import type {EditorCanvasService} from '@datavisool/sdk/plugin/contracts/editorCanvas';
+import type {
+    EditorProjectAutoSaveStart, EditorProjectExportRequest, EditorProjectFeature, EditorProjectImportRequest,
+    EditorProjectSavePreparation, EditorProjectService,
+} from '@datavisool/sdk/plugin/contracts/editorProject';
 import type {EditorOverlayContribution, EditorOverlayProps} from '@datavisool/sdk/plugin/contracts/editorShell';
-import type {} from '@datavisool/sdk/plugin/contracts/editorCanvas';
 import type {} from '@datavisool/sdk/plugin/contracts/editorCommands';
 import type {} from '@datavisool/sdk/plugin/contracts/editorShell';
-import {createProjectSaveStatusStore} from './projectSaveStatus.ts';
 import {ProjectManager} from './project/ProjectManager.ts';
+import {createProjectTransferSlot} from './projectTransferSlot.ts';
 
 const overlayIds = [
     'project.project', 'project.canvas', 'project.theme', 'project.global-filter', 'project.release',
-    'project.cover', 'project.repair', 'project.restore',
+    'project.cover',
 ] as const;
 
 const withSuspense = (View:ComponentType<EditorOverlayProps>):ComponentType<EditorOverlayProps> => props =>
@@ -24,10 +26,10 @@ export function createEditorProjectPlugin(): Plugin {
     return {
         id: 'editor-project',
         version: '0.1.0',
-        requires: ['backendRequest', 'globalMessage', 'globalModal', 'designerRuntime', 'editorCanvas', 'editorShell', 'editorCommands'],
+        requires: ['backendRequest', 'globalMessage', 'designerRuntime', 'editorShell', 'editorCommands'],
         provides: ['editorProject'],
         activate(context) {
-            const {editorShell, editorCanvas, editorCommands, globalModal, globalMessage} = context;
+            const {editorShell, editorCommands, globalMessage} = context;
             let active = true;
             let acceptingWrites = true;
             let preparation: Promise<EditorProjectFeature> | undefined;
@@ -35,14 +37,20 @@ export function createEditorProjectPlugin(): Plugin {
             const pendingTasks = new Set<Promise<unknown>>();
             const projectManager = new ProjectManager();
             const pauseCleanups = new Set<() => void>();
+            const save = observable.box<EditorProjectSavePreparation | undefined>(undefined, {deep: false});
+            let startAutoSave: EditorProjectAutoSaveStart | undefined;
+            const imports = createProjectTransferSlot<EditorProjectImportRequest>('import');
+            const exports = createProjectTransferSlot<EditorProjectExportRequest>('export');
             const trackTask = <T,>(task: Promise<T>): Promise<T> => {
                 pendingTasks.add(task);
                 const remove = () => pendingTasks.delete(task);
                 void task.then(remove, remove);
                 return task;
             };
-            const saveStatus = createProjectSaveStatusStore();
             const canEdit = () => active && acceptingWrites;
+            const assertAccepting = () => {
+                if (!canEdit()) throw new Error('The editor project plugin is stopping.');
+            };
             const enqueue = <T>(write: () => Promise<T>) => {
                 if (!acceptingWrites) return Promise.resolve(undefined);
                 const result = pendingWrites.then(write);
@@ -111,15 +119,6 @@ export function createEditorProjectPlugin(): Plugin {
                     ...props, canEdit, isActive: () => active, trackTask,
                 })};
             });
-            const RestoreOverlay = lazy(async () => {
-                const {default: View} = await import('./auto-save/RestoreLocalStorage.tsx');
-                return {default: (props: EditorOverlayProps) => createElement(View, {...props, canEdit})};
-            });
-            const RepairOverlay = lazy(async () => {
-                const {createCanvasRepairOverlay} = await import('./canvas-repair/CanvasRepairOverlay.tsx');
-                return {default: createCanvasRepairOverlay(editorCanvas as EditorCanvasService, canEdit)};
-            });
-
             const overlays: EditorOverlayContribution[] = [
                 {id:'project.project', group:'workspace', View:ProjectSettingsOverlay},
                 {id:'project.canvas', group:'workspace', View:CanvasSettingsOverlay},
@@ -127,8 +126,6 @@ export function createEditorProjectPlugin(): Plugin {
                 {id:'project.global-filter', group:'workspace', View:GlobalFilterOverlay},
                 {id:'project.release', group:'workspace', View:ReleaseOverlay},
                 {id:'project.cover', View:CoverOverlay},
-                {id:'project.repair', View:RepairOverlay},
-                {id:'project.restore', View:RestoreOverlay},
             ];
             overlays.forEach(({id, group, View}) => context.onDispose(editorShell.registerOverlay({
                 id,
@@ -147,23 +144,56 @@ export function createEditorProjectPlugin(): Plugin {
             }));
             context.onDispose(() => overlayIds.forEach(id => editorShell.closeOverlay(id)));
 
-            const service = {
-                prepare() {
-                    if (!acceptingWrites) return Promise.reject(new Error('The editor project plugin is stopping.'));
-                    preparation ??= import('./projectActions.ts').then(({createProjectActions}) => {
-                        if (!acceptingWrites) throw new Error('The editor project plugin is stopping.');
+            const service: EditorProjectService = {
+                registerSave(prepareSave) {
+                    assertAccepting();
+                    if (save.get()) throw new Error('Project save is already registered.');
+                    runInAction(() => save.set(prepareSave));
+                    return () => runInAction(() => {
+                        if (save.get() === prepareSave) save.set(undefined);
+                    });
+                },
+                registerAutoSave(start) {
+                    assertAccepting();
+                    if (startAutoSave) throw new Error('Project autosave is already registered.');
+                    startAutoSave = start;
+                    return () => {
+                        if (startAutoSave === start) startAutoSave = undefined;
+                    };
+                },
+                registerImport(transfer) {
+                    assertAccepting();
+                    return imports.register(transfer);
+                },
+                registerExport(transfer) {
+                    assertAccepting();
+                    return exports.register(transfer);
+                },
+                async prepare() {
+                    assertAccepting();
+                    preparation ??= (async () => {
+                        const prepareSave = save.get();
+                        const [{createProjectActions}, createSave] = await Promise.all([
+                            import('./projectActions.ts'), prepareSave?.(),
+                        ]);
+                        assertAccepting();
                         return {
-                            createActions: (id, project) => createProjectActions(id, project, enqueue, saveStatus, {
-                                isActive: () => acceptingWrites,
-                                open: overlayId => editorShell.openOverlay(overlayId),
+                            createActions: (id, project) => createProjectActions(id, project, enqueue, {
+                                createSave: createSave && (scope => save.get() === prepareSave ? createSave(scope) : undefined),
+                                hasSave: () => save.get() !== undefined,
+                                startAutoSave: scope => startAutoSave?.(scope),
+                                readImport: imports.read,
+                                readExport: exports.read,
+                            }, {
+                                isActive: canEdit,
                                 close: overlayId => editorShell.closeOverlay(overlayId),
                                 registerPauseCleanup(cleanup) {
                                     pauseCleanups.add(cleanup);
                                     return () => { pauseCleanups.delete(cleanup); };
                                 },
-                            }, globalModal, globalMessage, trackTask),
+                            }, globalMessage, trackTask),
                         };
-                    });
+                    })();
                     return preparation;
                 },
             };

@@ -3,9 +3,11 @@
 import {createElement, useEffect, useState, useSyncExternalStore, type ComponentType} from 'react';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import type {EditorCanvasService} from '@datavisool/sdk/plugin/contracts/editorCanvas';
+import type {} from '@datavisool/sdk/plugin/contracts/editorCanvasRepair';
 import {designerWorkspaceChangedKey} from '@datavisool/sdk/plugin/contracts/designerRuntime';
 import type {EditorCanvasProps} from '@datavisool/sdk/plugin/contracts/editorShell';
 import {tx} from '@/i18n/miniI18n.ts';
+import {getContext} from '@/visloom/index.ts';
 import {createCanvasShortcutInput} from './shortcutInput.ts';
 import {createLazyCanvasRuntime} from './lazyCanvasRuntime.ts';
 import type {EditorCanvasRuntime} from './editorCanvasRuntime.tsx';
@@ -51,7 +53,7 @@ export function createEditorCanvasPlugin(): Plugin {
             const createSceneAbortError = () => new DOMException('画布场景在等待运行时初始化时已切换。', 'AbortError');
             const loadThen = <T,>(
                 request: ReturnType<typeof captureScene>,
-                action: (service: EditorCanvasService) => T | Promise<T>,
+                action: (service: EditorCanvasRuntime['service']) => T | Promise<T>,
                 signal?: AbortSignal,
             ): Promise<T> => {
                 if (!request || signal?.aborted || !isSceneRequestCurrent(request))
@@ -61,7 +63,7 @@ export function createEditorCanvasPlugin(): Plugin {
                     return action(runtime.service);
                 });
             };
-            const scheduleOnCurrentScene = (action: (service: EditorCanvasService) => void) => {
+            const scheduleOnCurrentScene = (action: (service: EditorCanvasRuntime['service']) => void) => {
                 const request = captureScene();
                 if (!request) return;
                 void loadThen(request, action).catch(reportLoadError);
@@ -145,7 +147,8 @@ export function createEditorCanvasPlugin(): Plugin {
                     if (service) service.redo();
                     else scheduleOnCurrentScene(next => next.redo());
                 },
-                prepareRepair() { return loadThen(captureScene(), service => service.prepareRepair()); },
+                prepareLayerEditing() { return loadThen(captureScene(), service => service.prepareLayerEditing()); },
+                async prepareRepair() { return getContext().get('editorCanvasRepair').prepare(); },
             };
             context.provide('editorCanvas', canvas);
 

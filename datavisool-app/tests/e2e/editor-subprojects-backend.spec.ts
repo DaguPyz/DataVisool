@@ -6,7 +6,7 @@ setup();const panel=(p:Page)=>p.locator('.sub-project');const item=(p:Page,name:
 
 async function addSnapshot(page: Page, rootId: string, name: string, content: string) {
     await page.evaluate(async ({rootId, name, content}) => {
-        const entry = '/src/plugins/editor-project/auto-save/AutoSaveManager.ts';
+        const entry = '/src/plugins/editor-project-auto-save/AutoSaveManager.ts';
         const {singleSave} = await import(/* @vite-ignore */ entry);
         await singleSave(`DATAVISOOL_${rootId}`, () => content, () => ({id: rootId, name}));
     }, {rootId, name, content});

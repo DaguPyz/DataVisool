@@ -3,7 +3,7 @@
 import {useEffect, useRef, useState} from 'react';
 import {observer} from 'mobx-react';
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
-import type {EditorCanvasRepairService, EditorCanvasService} from '@datavisool/sdk/plugin/contracts/editorCanvas';
+import type {EditorCanvasRepairFeature, EditorCanvasRepairService} from '@datavisool/sdk/plugin/contracts/editorCanvasRepair';
 import type {DesignerEditingScene} from '@datavisool/sdk/plugin/contracts/designerRuntime';
 import type {EditorOverlayProps} from '@datavisool/sdk/plugin/contracts/editorShell';
 import {useEditorScene} from '@/shared/designer/EditorWorkspaceContext.ts';
@@ -14,7 +14,7 @@ type RepairPreparation =
     | {readonly scene: DesignerEditingScene; readonly identity: object; readonly version: number; readonly state: 'ready'; readonly service: EditorCanvasRepairService}
     | {readonly scene: DesignerEditingScene; readonly identity: object; readonly version: number; readonly state: 'failed'; readonly error: unknown};
 
-export function createCanvasRepairOverlay(editorCanvas: EditorCanvasService, canEdit: () => boolean) {
+export function createCanvasRepairOverlay(repair: EditorCanvasRepairFeature, canEdit: () => boolean) {
     return observer(({onClose}: EditorOverlayProps) => {
         const uiTranslate = useDataVisoolUITranslate();
         const scene = useEditorScene();
@@ -39,7 +39,7 @@ export function createCanvasRepairOverlay(editorCanvas: EditorCanvasService, can
             let current = true;
             setPreparation({scene: expectedScene, identity, version, state: 'loading'});
 
-            void Promise.resolve().then(() => current ? editorCanvas.prepareRepair() : undefined).then(service => {
+            void Promise.resolve().then(() => current ? repair.prepare() : undefined).then(service => {
                 if (!service) return;
                 if (!current || sceneRef.current !== expectedScene
                     || sceneRef.current?.identity !== identity || sceneRef.current?.version !== version) return;
@@ -55,7 +55,7 @@ export function createCanvasRepairOverlay(editorCanvas: EditorCanvasService, can
             });
 
             return () => { current = false; };
-        }, [attempt, canEdit, editorCanvas, scene]);
+        }, [attempt, canEdit, repair, scene]);
 
         if (!scene) return null;
         const state = preparation?.scene === scene

@@ -38,8 +38,10 @@ const createSession = () => new MockSession();
 const projectFeature = {
     createActions: () => ({
         rootProjectId: 'project-1', canEdit: () => true, readWorkspace: () => undefined,
+        hasOperation: () => true,
+        saveStatus: {read: () => ({saving: false, saveState: 'idle' as const, latestSaveTime: ''}), subscribe: () => () => {}},
         switchWorkspace: async () => {}, onWorkspaceDeleted: async () => {}, renameWorkspace() {},
-        restoreSnapshot: async () => false, cancelSnapshotRestore() {}, openPreview: async () => {}, publish: async () => undefined,
+        openPreview: async () => {}, publish: async () => undefined,
         start() {}, close() {}, save: async () => true, saveThrottled() {}, importProject() {}, exportProject() {},
     }),
     Dialogs: () => null,

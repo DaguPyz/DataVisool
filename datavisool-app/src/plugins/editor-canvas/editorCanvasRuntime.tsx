@@ -9,7 +9,7 @@ import type {PluginContext} from '@datavisool/sdk/plugin';
 import {
     editorAiDraftChangedKey, editorLayerDoubleClickedKey, editorLayerUiEventKey, editorSelectionChangedKey,
     type EditorAiCanvasSnapshot, type EditorAiEditingSession,
-    type EditorCanvasControls, type EditorCanvasRepairService, type EditorCanvasService, type EditorLayerDomain,
+    type EditorCanvasControls, type EditorCanvasService, type EditorLayerDomain,
     type EditorLayerUiEvent, type EditorSelection,
 } from '@datavisool/sdk/plugin/contracts/editorCanvas';
 import {
@@ -28,7 +28,8 @@ import {
 import type {ILayerItem} from '@datavisool/sdk/types';
 import {getContext} from '@/visloom/index.ts';
 import {HistoryRecordOperateProxy} from '@/plugins/editor-canvas/history/HistoryRecordOperateProxy.ts';
-import {canvasHistoryOperations, registerSceneHistory} from './history/sceneHistory.ts';
+import {canvasHistoryOperations, canvasOperationIds, registerSceneHistory} from './history/sceneHistory.ts';
+import {OperateType} from './history/OperateType.ts';
 import {createLegacyCanvasModelAdapter} from '@/plugins/editor-canvas/history/LegacyCanvasModelAdapter.ts';
 import {CanvasInputState} from '@/plugins/editor-canvas/state/CanvasInputState.ts';
 import {useCanvasContextMenu} from './context-menu/useCanvasContextMenu.tsx';
@@ -45,6 +46,7 @@ import {createSelectionCommands} from '@/plugins/editor-canvas/selection/Selecti
 import {createCanvasActions} from '@/plugins/editor-canvas/commands/CanvasActions.ts';
 import type {LegacyCanvasCommands} from '@/plugins/editor-canvas/selection/LegacyCanvasSelection.ts';
 import {registerCanvasCommands} from './canvasCommands.ts';
+import {createCanvasLayerEditing} from './layer-editing.ts';
 import type {EditorCanvasShortcutInput} from './shortcutInput.ts';
 import {EditorCanvasActivationProvider, type EditorCanvasActivation} from './EditorCanvasActivationContext.tsx';
 
@@ -63,7 +65,7 @@ const sameWorkspace = (left: DesignerWorkspaceIdentity | undefined, right: Desig
 const abortError = (message: string) => new DOMException(message, 'AbortError');
 
 export interface EditorCanvasRuntime {
-    readonly service: EditorCanvasService;
+    readonly service: Omit<EditorCanvasService, 'prepareRepair'>;
     readonly contribution: EditorCanvasContribution;
     pause(): void;
     prepare(): Promise<void>;
@@ -104,12 +106,6 @@ function createEditorCanvasRuntimeImpl(
         void task.then(() => pendingTasks.delete(task), () => pendingTasks.delete(task));
         return task;
     };
-    let repairPreparation: {
-        readonly scene: DesignerEditingScene;
-        readonly sceneIdentity: object;
-        readonly sceneVersion: number;
-        readonly promise: Promise<EditorCanvasRepairService>;
-    } | undefined;
     let inspectorPreparation: {readonly scene: DesignerEditingScene; readonly sceneVersion: number; readonly pending: Promise<EditorInspectorDomain>} | undefined;
     let activeProject: DesignerProjectSession | undefined;
     let boundScene: DesignerEditingScene | undefined;
@@ -286,7 +282,7 @@ function createEditorCanvasRuntimeImpl(
         toggleRulers: viewportStore.toggleRulers,
         updateOptions: patch => { sceneStore.updateOptions(patch); },
     };
-    const canvas: EditorCanvasService = {
+    const canvas: EditorCanvasRuntime['service'] = {
         readControls: () => sceneStore.readVersion() < 0 ? undefined : controls,
         readInputContext() {
             return Object.freeze({
@@ -597,35 +593,19 @@ function createEditorCanvasRuntimeImpl(
             if (!canEdit() || !isSceneModelChangeForScene(scene, change)) return false;
             return history.recordChange(canvasHistoryOperations.edit, change.steps);
         },
-        prepareRepair() {
+        async prepareLayerEditing() {
             const scene = readScene();
-            const sceneVersion = scene?.version ?? -1;
             if (!scene || !canEdit())
-                return Promise.reject(new DOMException('画布场景已暂停、切换或插件已停用。', 'AbortError'));
-            if (repairPreparation?.scene === scene
-                && repairPreparation.sceneIdentity === scene.identity
-                && repairPreparation.sceneVersion === sceneVersion)
-                return repairPreparation.promise;
-            const promise = trackTask(import('./canvas-repair.ts')
-                .then(({createCanvasRepairService}) => {
-                    if (!canEdit() || readScene() !== scene || scene.version !== sceneVersion)
-                        throw new DOMException('画布场景已暂停、切换或插件已停用。', 'AbortError');
-                    return createCanvasRepairService({
-                        history: historyProxy,
-                        scene,
-                        readScene,
-                        canEdit,
-                        select(ids, interaction) { if (canEdit()) eventOperateStore.setTargetIds(ids, 'layer-list', interaction); },
-                        deleteLayersByIds(ids) { return canEdit() && selectionCommands.deleteLayersByIds(ids); },
-                    });
-                })
-                .catch(error => {
-                    if (repairPreparation?.promise === promise)
-                        repairPreparation = undefined;
-                    throw error;
-                }));
-            repairPreparation = {scene, sceneIdentity: scene.identity, sceneVersion, promise};
-            return promise;
+                throw abortError('画布场景已暂停、切换或插件已停用。');
+            return createCanvasLayerEditing({
+                scene,
+                readScene,
+                canEdit,
+                select: legacyCommands.select,
+                deleteLayers: selectionCommands.deleteLayersByIds,
+                recordStructureChange: change => history.recordChange(canvasOperationIds[OperateType.UPDATE_LAYER], change.steps),
+                focus: legacyCommands.focus,
+            });
         },
     };
 
@@ -633,7 +613,6 @@ function createEditorCanvasRuntimeImpl(
         pluginActive = false;
         lifecycle.deactivate();
         historyProxy.dispose();
-        repairPreparation = undefined;
         inspectorPreparation = undefined;
         readTemplateSnapshot = undefined;
         resolveDrop = undefined;
@@ -652,7 +631,6 @@ function createEditorCanvasRuntimeImpl(
         const project = activeProject;
         bindProject(project);
         inspectorPreparation = undefined;
-        repairPreparation = undefined;
         eventOperateStore.reset(false, true);
         runInAction(() => selection.set({ids: Object.freeze([]), source: 'system'}));
         inputState.reset();

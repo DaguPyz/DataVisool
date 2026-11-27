@@ -83,6 +83,7 @@ import type {DesignerCatalogAccess} from '@datavisool/sdk/plugin/contracts/desig
 import type {DynamicScriptsService} from '@datavisool/sdk/plugin/contracts/dynamicScripts';
 import type {NotFoundPageService} from '@datavisool/sdk/plugin/contracts/notFoundPage';
 import {editorSelectionChangedKey, type EditorCanvasService} from '@datavisool/sdk/plugin/contracts/editorCanvas';
+import type {EditorCanvasRepairFeature} from '@datavisool/sdk/plugin/contracts/editorCanvasRepair';
 import type {EditorProjectService} from '@datavisool/sdk/plugin/contracts/editorProject';
 import type {EditorHistoryService} from '@datavisool/sdk/plugin/contracts/editorHistory';
 import type {EditorShellService} from '@datavisool/sdk/plugin/contracts/editorShell';
@@ -112,12 +113,15 @@ export const getDesignerCatalog = (context: PluginContext): DesignerCatalogAcces
 export const getDynamicScripts = (context: PluginContext): DynamicScriptsService => context.dynamicScripts;
 export const getNotFoundPage = (context: PluginContext): NotFoundPageService => context.notFoundPage;
 export const getEditorCanvas = (context: PluginContext): EditorCanvasService => context.editorCanvas;
+export const getCanvasRepair = (context: PluginContext): EditorCanvasRepairFeature => context.editorCanvasRepair;
 export const getEditorHistory = (context: PluginContext): EditorHistoryService => context.editorHistory;
 export const getEditorProject = (context: PluginContext): EditorProjectService => context.editorProject;
 export const getEditorShell = (context: PluginContext): EditorShellService => context.editorShell;
 export const getContextMenu = (context: PluginContext): ContextMenuService => context.contextMenu;
 export const registerToolbar = (shell: EditorShellService, pluginId: string) =>
     shell.registerView('toolbar', () => null, {pluginId, priority: 10, variant: 'compact'});
+export const registerProjectMenuItem = (shell: EditorShellService) =>
+    shell.registerProjectMenuItem({id: 'sample-action', label: 'Sample action', order: 10, onSelect() {}});
 // @ts-expect-error Shortcuts are a singleton outside the layout regions.
 export const registerNamedShortcuts = (shell: EditorShellService) => shell.registerView('shortcuts', () => null, 'shortcuts');
 export const registerBlueprintPageTitle = (shell: EditorShellService) =>

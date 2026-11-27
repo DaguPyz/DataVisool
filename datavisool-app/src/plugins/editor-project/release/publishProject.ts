@@ -1,20 +1,19 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
 import type {DesignerProjectSnapshot} from '@datavisool/sdk/plugin/contracts/designerRuntime';
-import type {EditorReleaseOptions} from '@datavisool/sdk/plugin/contracts/editorProject';
+import type {EditorProjectWriteQueue, EditorReleaseOptions} from '@datavisool/sdk/plugin/contracts/editorProject';
 import {getContext} from '@/visloom/index.ts';
 import {BaseApi} from '@/api/engineering/BaseApi.ts';
 import {HybridCryptoUtil} from '@/util/HybridCryptoUtil.ts';
 import ProjectDataCodecUtil from '@/util/ProjectDataCodecUtil.ts';
 import ProjectUtil, {type ProjectDependencyPayload} from '@/util/ProjectUtil.ts';
-import type {QueueProjectWrite} from '../projectActions.ts';
 
 export async function publishProject(
     snapshot: DesignerProjectSnapshot,
     remoteComponentPaths: Readonly<Record<string, string>>,
     options: EditorReleaseOptions,
     signal: AbortSignal,
-    enqueue: QueueProjectWrite,
+    enqueue: EditorProjectWriteQueue,
 ) {
     const {releaseType, encrypt, password, expirationDays} = options;
     if (encrypt && !password) throw new Error('开启加密时必须填写密码');

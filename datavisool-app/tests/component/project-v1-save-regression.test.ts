@@ -1,5 +1,4 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
-import {createGlobalModalFixture} from './support/globalModalFixture.ts';
 import {fixtureGlobalMessage} from './support/globalMessageFixture.tsx';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import {createElement} from 'react';
@@ -9,8 +8,6 @@ const saveMocks = vi.hoisted(() => ({
     updateProject: vi.fn(),
     showSaveError: vi.fn(),
 }));
-
-vi.mock('@/api/engineering/BaseApi.ts', () => ({getBaseApi: () => ({updateProject: saveMocks.updateProject})}));
 
 vi.mock('@datavisool/ui', () => ({
     CheckBox: () => null,
@@ -22,8 +19,6 @@ vi.mock('@/plugins/editor-canvas/history/HistoryRecordOperateProxy', () => ({def
 vi.mock('@/plugins/editor-canvas/history/core', () => ({default: {}}));
 vi.mock('@/plugins/designer-runtime/internal/designer/store/RuntimeStore.ts', () => ({default: {}}));
 vi.mock('@/util/CoordinateUtil.ts', () => ({default: {}}));
-vi.mock('@/util/ExportRiskUtil.ts', () => ({default: {}}));
-vi.mock('@/util/ExportSecretUtil.ts', () => ({default: {}, ExportSecretMode: {}}));
 vi.mock('@/util/HybridCryptoUtil.ts', () => ({HybridCryptoUtil: {}}));
 vi.mock('@/plugins/editor-canvas/layers/LayerUtil.ts', () => ({default: {}}));
 vi.mock('@/plugins/editor-canvas/selection/SelectionCommands.ts', () => ({
@@ -39,8 +34,9 @@ vi.mock('@/plugins/editor-canvas/selection/SelectionCommands.ts', () => ({
 
 import ProjectUtil from '@/util/ProjectUtil.ts';
 import ProjectDataCodecUtil from '@/util/ProjectDataCodecUtil.ts';
-import {createProjectActions, getSaveData} from '@/plugins/editor-project/projectActions.ts';
-import {createProjectSaveStatusStore} from '@/plugins/editor-project/projectSaveStatus.ts';
+import {createProjectSaveSession} from '@/plugins/editor-project-save/saveProject.ts';
+import {serializeProjectSnapshot} from '@/shared/designer/serializeProjectSnapshot.ts';
+import type {BackendRequestService} from '@datavisool/sdk/plugin/contracts/backendRequest';
 import type {IDesignerManager} from '@datavisool/sdk/types';
 
 const createProjectData = (): IDesignerManager => ({
@@ -58,17 +54,25 @@ const createProjectData = (): IDesignerManager => ({
     } as any,
 });
 
-const globalModal = createGlobalModalFixture();
+const backendRequest = {post: saveMocks.updateProject} as unknown as BackendRequestService;
 const globalMessage = {...fixtureGlobalMessage, error: saveMocks.showSaveError};
-const createActions = (hasSnapshot = true, saveStatus = createProjectSaveStatusStore()) => createProjectActions('project-1', {
-    loaded: true,
-    load: async () => {},
-    getProjectId: () => hasSnapshot ? 'project-1' : undefined,
-    getSnapshot: () => hasSnapshot ? {id: 'project-1', data: createProjectData()} : undefined,
-    readRemoteComponentPaths: () => ({}),
-    renderCanvas: () => ({filterStyle: {}, content: null}),
-    close() {},
-}, write => write(), saveStatus, {isActive: () => true, open: () => true, close: () => {}}, globalModal, globalMessage);
+
+const createSaveSession = (hasSnapshot = true, isAccepting = () => true) => createProjectSaveSession({
+    project: {
+        loaded: true,
+        load: async () => {},
+        getProjectId: () => hasSnapshot ? 'project-1' : undefined,
+        getSnapshot: () => hasSnapshot ? {id: 'project-1', data: createProjectData()} : undefined,
+        readRemoteComponentPaths: () => ({}),
+        renderCanvas: () => ({filterStyle: {}, content: null}),
+        close() {},
+    },
+    canEdit: () => true,
+    enqueue: write => write(),
+    isReplaced: () => false,
+}, backendRequest, globalMessage, {
+    isAccepting, trackTask: task => task,
+});
 
 describe('single-artboard V1 persistence regression', () => {
     beforeEach(() => {
@@ -83,10 +87,10 @@ describe('single-artboard V1 persistence regression', () => {
 
     it('serializes the manager document as the original V1 shape when saving', () => {
         const data = createProjectData();
-        const saveData = getSaveData({getSnapshot: () => ({id: 'project-1', data})});
+        const saveData = serializeProjectSnapshot({id: 'project-1', data});
 
         expect(saveData?.id).toBe('project-1');
-        const stored = JSON.parse(ProjectDataCodecUtil.decompressIfNeeded(saveData!.dataJson));
+        const stored = JSON.parse(ProjectDataCodecUtil.decompressIfNeeded(saveData.dataJson));
         expect(stored).toEqual(data);
         expect(stored).not.toHaveProperty('version');
         expect(stored).not.toHaveProperty('artboards');
@@ -213,9 +217,9 @@ describe('single-artboard V1 persistence regression', () => {
     it('returns false and reports an error when the save request rejects', async () => {
         saveMocks.updateProject.mockRejectedValueOnce(new Error('network unavailable'));
         const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
-        const saveStatus = createProjectSaveStatusStore();
+        const {save, status: saveStatus} = createSaveSession();
 
-        await expect(createActions(true, saveStatus).save()).resolves.toBe(false);
+        await expect(save()).resolves.toBe(false);
 
         expect(saveMocks.updateProject).toHaveBeenCalledTimes(1);
         expect(saveMocks.showSaveError).toHaveBeenCalledWith(createElement(LocalizedText, {source: '保存失败'}));
@@ -226,9 +230,9 @@ describe('single-artboard V1 persistence regression', () => {
     it('shows the saved state only after the request succeeds', async () => {
         let finishSave: (result: boolean) => void = () => {};
         saveMocks.updateProject.mockReturnValueOnce(new Promise<boolean>((resolve) => { finishSave = resolve; }));
-        const saveStatus = createProjectSaveStatusStore();
+        const {save, status: saveStatus} = createSaveSession();
 
-        const saving = createActions(true, saveStatus).save();
+        const saving = save();
         expect(saveStatus.read()).toMatchObject({saveState:'saving', saving:true});
         finishSave(true);
         await expect(saving).resolves.toBe(true);
@@ -240,22 +244,9 @@ describe('single-artboard V1 persistence regression', () => {
         let finishSave: (result: boolean) => void = () => {};
         let accepting = true;
         saveMocks.updateProject.mockReturnValueOnce(new Promise<boolean>((resolve) => { finishSave = resolve; }));
-        const saveStatus = createProjectSaveStatusStore();
-        const actions = createProjectActions('project-1', {
-            loaded: true,
-            load: async () => {},
-            getProjectId: () => 'project-1',
-            getSnapshot: () => ({id: 'project-1', data: createProjectData()}),
-            readRemoteComponentPaths: () => ({}),
-            renderCanvas: () => ({filterStyle: {}, content: null}),
-            close() {},
-        } as any, write => write(), saveStatus, {
-            isActive: () => accepting,
-            open: () => true,
-            close: () => {},
-        }, globalModal, fixtureGlobalMessage);
+        const {save, status: saveStatus} = createSaveSession(true, () => accepting);
 
-        const saving = actions.save();
+        const saving = save();
         expect(saveStatus.read()).toMatchObject({saveState:'saving', saving:true});
         accepting = false;
         expect(saveStatus.read()).toMatchObject({saveState:'saving', saving:true});
@@ -267,14 +258,14 @@ describe('single-artboard V1 persistence regression', () => {
 
     it('leaves the save status failed when the server rejects the update', async () => {
         saveMocks.updateProject.mockResolvedValueOnce(false);
-        const saveStatus = createProjectSaveStatusStore();
-        await expect(createActions(true, saveStatus).save()).resolves.toBe(false);
+        const {save, status: saveStatus} = createSaveSession();
+        await expect(save()).resolves.toBe(false);
         expect(saveStatus.read()).toMatchObject({saveState:'failed', latestSaveTime:'', saving:false});
     });
 
     it('finishes saving when no project data is available', async () => {
-        const saveStatus = createProjectSaveStatusStore();
-        await expect(createActions(false, saveStatus).save()).resolves.toBe(false);
+        const {save, status: saveStatus} = createSaveSession(false);
+        await expect(save()).resolves.toBe(false);
         expect(saveMocks.updateProject).not.toHaveBeenCalled();
         expect(saveStatus.read()).toMatchObject({saveState:'failed', saving:false});
     });

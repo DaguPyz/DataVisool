@@ -42,7 +42,6 @@ const createProjectContext = () => {
         globalModal: createGlobalModalFixture(),
         globalMessage: fixtureGlobalMessage,
         editorShell,
-        editorCanvas: {prepareRepair: vi.fn()},
         editorCommands: {register: () => () => undefined},
         onStop: (participant: any) => { stop = participant; },
         onDispose: () => () => undefined,

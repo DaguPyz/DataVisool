@@ -63,6 +63,10 @@
       "types": "./dist/plugin/contracts/editorCanvas.d.ts",
       "import": "./dist/plugin/contracts/editorCanvas.js"
     },
+    "./plugin/contracts/editorCanvasRepair": {
+      "types": "./dist/plugin/contracts/editorCanvasRepair.d.ts",
+      "import": "./dist/plugin/contracts/editorCanvasRepair.js"
+    },
     "./plugin/contracts/editorHistory": {
       "types": "./dist/plugin/contracts/editorHistory.d.ts",
       "import": "./dist/plugin/contracts/editorHistory.js"

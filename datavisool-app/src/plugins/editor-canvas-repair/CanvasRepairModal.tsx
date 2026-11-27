@@ -10,7 +10,7 @@ import {CheckOne, DeleteOne, Layers, LinkBreak, LinkOne, Repair, Target, TreeDia
 import {Button, Dialog, Tag} from "@datavisool/ui";
 import {observer} from "mobx-react";
 import {LocalizedText} from '@/i18n/LocalizedText.tsx';
-import type {CanvasRepairAnalysis, EditorCanvasRepairService} from '@datavisool/sdk/plugin/contracts/editorCanvas';
+import type {CanvasRepairAnalysis, EditorCanvasRepairService} from '@datavisool/sdk/plugin/contracts/editorCanvasRepair';
 import "./CanvasRepairModal.less";
 
 const issueLabelMap: Record<string, string> = {
