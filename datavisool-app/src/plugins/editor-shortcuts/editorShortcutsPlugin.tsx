@@ -6,9 +6,9 @@ import {Help, Keyboard} from '@icon-park/react';
 import {observable, reaction, runInAction} from 'mobx';
 import {observer} from 'mobx-react';
 import type {Plugin} from '@datavisool/sdk/plugin';
-import type {} from '@datavisool/sdk/plugin/contracts/editorCommands';
 import type {} from '@datavisool/sdk/plugin/contracts/editorProjectActions';
-import type {} from '@datavisool/sdk/plugin/contracts/editorShell';
+import type {EditorShortcutViewProps} from '@datavisool/sdk/plugin/contracts/editorShell';
+import type {} from '@datavisool/sdk/plugin/contracts/editorShortcuts';
 import {ShortcutStore} from './core/ShortcutStore.ts';
 import {ShortcutContext} from './ShortcutContext.ts';
 import {createShortcutEffects} from './shortcutEffects.ts';
@@ -17,8 +17,8 @@ export function createEditorShortcutsPlugin(): Plugin {
     return {
         id: 'editor-shortcuts',
         version: '0.1.0',
-        requires: ['editorProject', 'editorCanvas', 'editorShell', 'editorCommands', 'editorHistory', 'editorProjectActions'],
-        provides: [],
+        requires: ['editorCanvas', 'editorShell', 'editorHistory', 'editorProjectActions'],
+        provides: ['editorShortcuts'],
         activate(context) {
             const {editorCanvas, editorShell, editorProjectActions} = context;
             const store = new ShortcutStore();
@@ -30,6 +30,13 @@ export function createEditorShortcutsPlugin(): Plugin {
             const openHelp = () => { if (accepting) setHelpOpen(true); };
             const toggleHelp = () => { if (accepting) setHelpOpen(!helpOpen.get()); };
             const closeHelp = () => setHelpOpen(false);
+            context.provide('editorShortcuts', {
+                registerHandler(actionId, handler) {
+                    if (!accepting) throw new Error('The shortcuts plugin is stopping.');
+                    return store.registerHandler(actionId, event =>
+                        effects.run(() => handler(event)).catch(error => console.error('执行快捷键操作失败', error)));
+                },
+            });
             context.onStop({
                 pause() { accepting = false; store.pause(); effects.pause(); },
                 async prepare() {
@@ -54,10 +61,10 @@ export function createEditorShortcutsPlugin(): Plugin {
             const ShortcutHelp = lazy(() => import('./ShortcutHelp.tsx'));
             context.onDispose(editorShell.registerView('shortcuts', lazy(async () => {
                 const {default: KeyboardBindings} = await import('./KeyboardBindings.tsx');
-                const ShortcutsView = observer(() => {
+                const ShortcutsView = observer(({saveThrottled}: EditorShortcutViewProps) => {
                     useEffect(() => closeHelp, []);
                     return <ShortcutContext.Provider value={value}>
-                        <KeyboardBindings canvas={editorCanvas} toggleHelp={toggleHelp}/>
+                        <KeyboardBindings canvas={editorCanvas} toggleHelp={toggleHelp} saveThrottled={saveThrottled}/>
                         {helpOpen.get() && <Suspense fallback={null}><ShortcutHelp onClose={closeHelp}/></Suspense>}
                     </ShortcutContext.Provider>;
                 });

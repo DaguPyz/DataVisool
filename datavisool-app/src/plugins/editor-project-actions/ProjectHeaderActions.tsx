@@ -5,16 +5,19 @@ import '@/shared/components/toolbar/WorkspaceControls.less';
 import './ProjectHeaderActions.less';
 import {Fragment, useSyncExternalStore} from 'react';
 import {Observer, observer} from 'mobx-react';
-import {MoreOne, PreviewOpen, Send} from '@icon-park/react';
-import type {EditorProjectMenuItem} from '@datavisool/sdk/plugin/contracts/editorProjectActions';
-import {useEditorCommands} from '@/shared/designer/EditorCommandContext.ts';
+import {MoreOne, PreviewOpen} from '@icon-park/react';
+import type {EditorProjectHeaderAction, EditorProjectMenuItem} from '@datavisool/sdk/plugin/contracts/editorProjectActions';
 import {useEditorProject} from '@/shared/designer/EditorProjectContext.ts';
 import {useEditorWorkspace} from '@/shared/designer/EditorWorkspaceContext.ts';
 import WorkspacePopover from '@/shared/components/toolbar/WorkspacePopover.tsx';
 
-const ProjectHeaderActions = observer(({readMenuItems}: {readMenuItems(): readonly EditorProjectMenuItem[]}) => {
+interface ProjectHeaderActionsProps {
+    readMenuItems(): readonly EditorProjectMenuItem[];
+    readHeaderActions(): readonly EditorProjectHeaderAction[];
+}
+
+const ProjectHeaderActions = observer(({readMenuItems, readHeaderActions}: ProjectHeaderActionsProps) => {
     const uiTranslate = useDataVisoolUITranslate();
-    const commands = useEditorCommands();
     const project = useEditorProject();
     const canEdit = () => project.canEdit?.() ?? true;
     const canSave = project.hasOperation('save');
@@ -23,14 +26,6 @@ const ProjectHeaderActions = observer(({readMenuItems}: {readMenuItems(): readon
     const statusText = status.saveState === 'saving' ? uiTranslate('保存中') :
         status.saveState === 'saved' ? uiTranslate('已保存 {time}', {time: status.latestSaveTime}) :
             status.saveState === 'failed' ? uiTranslate('保存失败 · 点击重试') : uiTranslate('项目已载入');
-
-    const openRelease = () => {
-        if (!canEdit()) return;
-        void commands.execute('project.dialog', 'release').catch(error => {
-            if (!(error instanceof DOMException && error.name === 'AbortError'))
-                console.error('打开发布设置失败', error);
-        });
-    };
 
     return <div className="workspace-project-actions" data-viewport-ui="">
         {canSave && <button type="button" className={`workspace-save-status workspace-save-${status.saveState}`} aria-label={statusText}
@@ -44,10 +39,7 @@ const ProjectHeaderActions = observer(({readMenuItems}: {readMenuItems(): readon
                 disabled={!canSave} onClick={() => { if (canEdit()) void project.openPreview(); }}>
             <PreviewOpen theme="outline" size={18}/><span>{uiTranslate("预览")}</span>
         </button>
-        <button type="button" className="workspace-publish-button" aria-label={uiTranslate("发布项目")} title={uiTranslate("发布")}
-                onClick={openRelease}>
-            <Send theme="outline" size={17}/><span>{uiTranslate("发布")}</span>
-        </button>
+        {readHeaderActions().map(({id, View}) => <View key={id} canEdit={canEdit}/>)}
         <WorkspacePopover label={uiTranslate("更多项目操作")} icon={<MoreOne theme="outline" size={18}/>} align="right" className="workspace-more-menu">
             {close => <Observer>{() => {
                 const items = readMenuItems().filter(item => item.isVisible?.(menuContext) ?? true);

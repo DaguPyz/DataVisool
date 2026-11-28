@@ -5,7 +5,6 @@ import type {ReactElement} from 'react';
 import {createContextMenuFixture, startCanvasContextMenuFixture} from './support/contextMenuFixture.ts';
 import {getContext, type Visloom} from '@/visloom/index.ts';
 
-vi.mock('@/shared/designer/EditorCommandContext.ts', () => ({useEditorCommands: () => ({has: () => false})}));
 vi.mock('@/shared/designer/EditorShellContext.ts', () => ({useEditorShell: () => ({readShortcutHint: () => undefined})}));
 vi.mock('@/shared/designer/EditorWorkspaceContext.ts', () => ({useEditorWorkspace: () => undefined}));
 
@@ -22,6 +21,7 @@ function createActivation(targetIds: string[] = []) {
         actions: {},
         sceneStore: {readLayerConfigs: () => ({})},
         readScene: () => scene,
+        readSelectionMenuItems: () => [],
         canEdit: () => true,
     };
 }

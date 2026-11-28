@@ -9,6 +9,9 @@ import {createDatabasePlugin} from '@/plugins/database/databasePlugin.tsx';
 import {createDesignerRuntimePlugin} from '@/plugins/designer-runtime/designerRuntimePlugin.ts';
 import {createEditorCanvasPlugin} from '@/plugins/editor-canvas/editorCanvasPlugin.tsx';
 import {createEditorCanvasRepairPlugin} from '@/plugins/editor-canvas-repair/editorCanvasRepairPlugin.ts';
+import {createEditorCanvasSettingsPlugin} from '@/plugins/editor-canvas-settings/editorCanvasSettingsPlugin.tsx';
+import {createEditorThemeSettingsPlugin} from '@/plugins/editor-theme-settings/editorThemeSettingsPlugin.tsx';
+import {createEditorGlobalFilterPlugin} from '@/plugins/editor-global-filter/editorGlobalFilterPlugin.tsx';
 import {createEditorHistoryPlugin} from '@/plugins/editor-history/editorHistoryPlugin.ts';
 import {createEditorProjectIdentityPlugin} from '@/plugins/editor-project-identity/editorProjectIdentityPlugin.ts';
 import {createEditorToolbarPlugin} from '@/plugins/editor-toolbar/editorToolbarPlugin.ts';
@@ -22,6 +25,7 @@ import {createEditorProjectPlugin} from '@/plugins/editor-project/editorProjectP
 import {createEditorProjectSavePlugin} from '@/plugins/editor-project-save/editorProjectSavePlugin.ts';
 import {createEditorProjectAutoSavePlugin} from '@/plugins/editor-project-auto-save/editorProjectAutoSavePlugin.ts';
 import {createEditorProjectCoverPlugin} from '@/plugins/editor-project-cover/editorProjectCoverPlugin.ts';
+import {createEditorProjectReleasePlugin} from '@/plugins/editor-project-release/editorProjectReleasePlugin.tsx';
 import {createEditorProjectImportPlugin} from '@/plugins/editor-project-import/editorProjectImportPlugin.ts';
 import {createEditorProjectExportPlugin} from '@/plugins/editor-project-export/editorProjectExportPlugin.ts';
 import {createEditorShellPlugin} from '@/plugins/editor-shell/editorShellPlugin.tsx';
@@ -157,6 +161,7 @@ export function createAppPlugins(layouts: LayoutPreferences = {}): readonly Plug
         createEditorProjectSavePlugin(),
         createEditorProjectAutoSavePlugin(),
         createEditorProjectCoverPlugin(),
+        createEditorProjectReleasePlugin(),
         createEditorProjectImportPlugin(),
         createEditorProjectExportPlugin(),
         createEditorShellPlugin(),
@@ -170,6 +175,9 @@ export function createAppPlugins(layouts: LayoutPreferences = {}): readonly Plug
         createEditorHistoryPlugin(),
         createEditorCanvasPlugin(),
         createEditorCanvasRepairPlugin(),
+        createEditorCanvasSettingsPlugin(),
+        createEditorThemeSettingsPlugin(),
+        createEditorGlobalFilterPlugin(),
         createEditorComponentLibraryPlugin(),
         createEditorResourceLibraryPlugin(),
         createEditorLayersPlugin(),

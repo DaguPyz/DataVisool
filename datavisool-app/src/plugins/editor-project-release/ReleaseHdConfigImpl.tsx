@@ -3,7 +3,7 @@
  * All rights reserved.
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
-import {useGlobalMessage} from '@/shared/feedback/GlobalMessageContext.ts';
+import type {GlobalMessageService} from '@datavisool/sdk/plugin/contracts/globalMessage';
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import {observer} from "mobx-react";
 import {useEffect, useRef, useState, type ReactNode} from 'react';
@@ -44,8 +44,11 @@ const ReleaseField = (props: { label: string; children: ReactNode; className?: s
     );
 };
 
-const ReleaseHdConfigImpl = observer(({onClose, canEdit}: {onClose(): void; canEdit(): boolean}) => {
-    const globalMessage = useGlobalMessage();
+const ReleaseHdConfigImpl = observer(({onClose, canEdit, globalMessage}: {
+    onClose(): void;
+    canEdit(): boolean;
+    globalMessage: GlobalMessageService;
+}) => {
     const uiTranslate = useDataVisoolUITranslate();
     const {publish} = useEditorProject();
     const releaseOptions = releaseTypeOptions.map(option => ({

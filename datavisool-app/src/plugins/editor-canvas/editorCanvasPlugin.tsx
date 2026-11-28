@@ -1,8 +1,9 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
 import {createElement, useEffect, useState, useSyncExternalStore, type ComponentType} from 'react';
+import {observable, runInAction} from 'mobx';
 import type {Plugin} from '@datavisool/sdk/plugin';
-import type {EditorCanvasService} from '@datavisool/sdk/plugin/contracts/editorCanvas';
+import type {EditorCanvasSelectionMenuItem, EditorCanvasService} from '@datavisool/sdk/plugin/contracts/editorCanvas';
 import type {} from '@datavisool/sdk/plugin/contracts/editorCanvasRepair';
 import type {} from '@datavisool/sdk/plugin/contracts/editorProjectActions';
 import {designerWorkspaceChangedKey} from '@datavisool/sdk/plugin/contracts/designerRuntime';
@@ -27,14 +28,16 @@ export function createEditorCanvasPlugin(): Plugin {
     return {
         id: 'editor-canvas',
         version: '0.1.0',
-        requires: ['globalMessage', 'designerRuntime', 'designerCatalog', 'editorShell', 'editorCommands', 'contextMenu', 'editorHistory', 'editorProjectActions'],
+        requires: ['globalMessage', 'designerRuntime', 'designerCatalog', 'editorShell', 'contextMenu', 'editorHistory', 'editorProjectActions'],
         provides: ['editorCanvas'],
         activate(context) {
             let pluginActive = true;
+            const selectionMenuItems = observable.map<string, EditorCanvasSelectionMenuItem>(undefined, {deep: false});
+            const readSelectionMenuItems = () => [...selectionMenuItems.values()];
             const shortcutInput = createCanvasShortcutInput();
             const runtimeLoader = createLazyCanvasRuntime(
                 () => import('./editorCanvasRuntime.tsx'),
-                module => module.createEditorCanvasRuntime(context, shortcutInput),
+                module => module.createEditorCanvasRuntime(context, shortcutInput, readSelectionMenuItems),
             );
             const reportLoadError = (error: unknown) => {
                 if (!runtimeLoader.isAbort(error)) console.error('加载画布能力失败', error);
@@ -73,6 +76,14 @@ export function createEditorCanvasPlugin(): Plugin {
             const canvas: EditorCanvasService = {
                 readControls: () => currentService()?.readControls?.(),
                 registerShortcutInput: shortcutInput.register,
+                registerSelectionMenuItem(item) {
+                    if (!pluginActive || runtimeLoader.isPaused) throw new Error('The canvas plugin is stopping.');
+                    if (selectionMenuItems.has(item.id)) throw new Error(`Canvas selection menu item '${item.id}' is already registered.`);
+                    runInAction(() => selectionMenuItems.set(item.id, item));
+                    return () => runInAction(() => {
+                        if (selectionMenuItems.get(item.id) === item) selectionMenuItems.delete(item.id);
+                    });
+                },
                 prepareInspectorDomain(signal) {
                     return loadThen(captureScene(), service => service.prepareInspectorDomain(signal), signal);
                 },
@@ -165,6 +176,7 @@ export function createEditorCanvasPlugin(): Plugin {
             });
             context.onDispose(async () => {
                 pluginActive = false;
+                runInAction(() => selectionMenuItems.clear());
                 const errors: unknown[] = [];
                 try { unregisterWorkspaceListener(); } catch (error) { errors.push(error); }
                 try { unregisterCanvas(); } catch (error) { errors.push(error); }

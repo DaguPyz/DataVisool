@@ -40,7 +40,6 @@ describe('editor canvas runtime initialization cleanup', () => {
             },
             designerRuntime: {},
             designerCatalog: {},
-            editorCommands: {},
             on: vi.fn(() => {
                 listenerCalls += 1;
                 if (listenerCalls === failAtListenerCall) throw new Error('event registration failed');
@@ -51,6 +50,7 @@ describe('editor canvas runtime initialization cleanup', () => {
             emit: vi.fn().mockResolvedValue(undefined),
         } as unknown as PluginContext;
         const shortcutInput = createCanvasShortcutInput();
+        const readSelectionMenuItems = () => [];
         const source = {
             isActive: () => true,
             isActiveWithExactModifiers: () => true,
@@ -58,7 +58,7 @@ describe('editor canvas runtime initialization cleanup', () => {
         };
         const unregisterInput = shortcutInput.register(source);
 
-        expect(() => createEditorCanvasRuntime(context, shortcutInput)).toThrow('event registration failed');
+        expect(() => createEditorCanvasRuntime(context, shortcutInput, readSelectionMenuItems)).toThrow('event registration failed');
         expect(activeToolbars.size).toBe(0);
         expect(activeListeners.size).toBe(0);
         expect(activeMenuItems.size).toBe(0);
@@ -66,14 +66,14 @@ describe('editor canvas runtime initialization cleanup', () => {
 
         failAtListenerCall = -1;
         failAtToolbarCall = 3;
-        expect(() => createEditorCanvasRuntime(context, shortcutInput)).toThrow('toolbar registration failed');
+        expect(() => createEditorCanvasRuntime(context, shortcutInput, readSelectionMenuItems)).toThrow('toolbar registration failed');
         expect(activeToolbars.size).toBe(0);
         expect(activeListeners.size).toBe(0);
         expect(activeMenuItems.size).toBe(0);
         expect(shortcutInput.query.isActive('designer.history.undo', {} as KeyboardEvent)).toBe(true);
 
         failAtToolbarCall = -1;
-        const runtime = createEditorCanvasRuntime(context, shortcutInput);
+        const runtime = createEditorCanvasRuntime(context, shortcutInput, readSelectionMenuItems);
         expect(registerToolbarItem).toHaveBeenCalledTimes(7);
         expect(activeToolbars.size).toBe(4);
         expect(activeListeners.size).toBe(2);

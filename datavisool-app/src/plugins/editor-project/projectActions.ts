@@ -5,13 +5,12 @@ import type {IDesignerManager} from '@datavisool/sdk/types';
 import type {DesignerProjectSession} from '@datavisool/sdk/plugin/contracts/designerRuntime';
 import type {
     EditorProjectActions, EditorProjectAutoSaveScope, EditorProjectExportRequest, EditorProjectImportRequest,
-    EditorProjectSaveFactory, EditorProjectSaveStatus, EditorProjectWriteQueue,
+    EditorProjectPublishRequest, EditorProjectSaveFactory, EditorProjectSaveStatus, EditorProjectWriteQueue,
 } from '@datavisool/sdk/plugin/contracts/editorProject';
 import type {GlobalMessageService} from '@datavisool/sdk/plugin/contracts/globalMessage';
 import {LocalizedText} from '@/i18n/LocalizedText.tsx';
 import {isTauriRuntime, openDesktopWebview} from '@/util/TauriCompatUtil.ts';
 import {withDesktopWebviewUserAgent} from '@/util/WebviewUserAgentUtil.ts';
-import {publishProject} from './release/publishProject.ts';
 
 const liveText = (source: string) => createElement(LocalizedText, {source});
 const idleSaveState = Object.freeze({saving: false, saveState: 'idle', latestSaveTime: ''} as const);
@@ -20,13 +19,15 @@ const unavailableSaveStatus: EditorProjectSaveStatus = {
     subscribe: () => () => {},
 };
 
-type ReadTransfer<Request> = () => ((input: Request, controller: AbortController) => Promise<void>) | undefined;
+type ReadTransfer<Request, Result = void> =
+    () => ((input: Request, controller: AbortController) => Promise<Result | undefined>) | undefined;
 interface ProjectOperations {
     readonly createSave?: EditorProjectSaveFactory;
     hasSave(): boolean;
     startAutoSave(scope: EditorProjectAutoSaveScope): (() => void) | undefined;
     readonly readImport: ReadTransfer<EditorProjectImportRequest>;
     readonly readExport: ReadTransfer<EditorProjectExportRequest>;
+    readonly readPublish: ReadTransfer<EditorProjectPublishRequest, string>;
 }
 
 interface ProjectOverlayControl {
@@ -208,7 +209,8 @@ export function createProjectActions(
         },
         publish(options, signal) {
             return trackProjectTask((async () => {
-                if (closed || !overlays.isActive() || signal.aborted || releaseRequest) return;
+                const run = operations.readPublish();
+                if (!run || !canEdit() || signal.aborted || releaseRequest) return;
                 const root = project.getSnapshot('root');
                 if (!root) return;
                 if (importedWorkspaces.has(root.id)) throw new Error('项目已导入，请重新加载后再发布');
@@ -217,12 +219,15 @@ export function createProjectActions(
                 signal.addEventListener('abort', abort, {once: true});
                 releaseRequest = request;
                 try {
-                    return await publishProject(root, project.readRemoteComponentPaths(), options, request.signal, write => enqueue(async () => {
+                    const enqueuePublish: EditorProjectWriteQueue = write => enqueue(async () => {
                         if (!request.signal.aborted && importedWorkspaces.has(root.id))
                             throw new Error('项目已导入，请重新加载后再发布');
                         if (request.signal.aborted || closed || !overlays.isActive()) return undefined;
                         return write();
-                    }));
+                    });
+                    return await run({
+                        snapshot: root, options, enqueue: enqueuePublish, remoteComponentPaths: project.readRemoteComponentPaths(),
+                    }, request);
                 } catch (error) {
                     if (!request.signal.aborted) throw error;
                 } finally {
@@ -265,7 +270,7 @@ export function createProjectActions(
             stopAutoSave?.();
             saveSession?.close();
             unregisterPauseCleanup();
-            ['project.project', 'project.canvas', 'project.theme', 'project.global-filter', 'project.release'].forEach(overlays.close);
+            overlays.close('project.project');
         },
     };
 }

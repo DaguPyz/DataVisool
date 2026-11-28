@@ -2,7 +2,7 @@
 import React from 'react';
 import {cleanup, fireEvent, render, screen} from '@testing-library/react';
 import {afterEach, describe, expect, it, vi} from 'vitest';
-import CanvasHdConfigImpl from '@/plugins/editor-project/canvas/CanvasHdConfigImpl';
+import CanvasHdConfigImpl from '@/plugins/editor-canvas-settings/CanvasHdConfigImpl';
 import {EditorWorkspaceContext} from '@/shared/designer/EditorWorkspaceContext.ts';
 
 

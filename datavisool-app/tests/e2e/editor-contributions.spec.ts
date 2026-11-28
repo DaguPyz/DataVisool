@@ -191,31 +191,60 @@ test('可停用的编辑器区域退出后，当前项目和其他区域继续�
 test('画布设置与蓝图在 workspace overlay 组内互斥', async ({page}) => {
     await page.goto('/designer?id=overlay-contributions');
     await expect(page.locator('#designer-ds-content')).toBeVisible({timeout: projectViewTimeout});
+    const settings = page.locator('.datavisool-header-canvas-config-dialog');
+    const blueprint = page.locator('.bp-header-title');
 
-    await page.evaluate(async () => {
-        const {startApplication} = await import(/* @vite-ignore */ '/src/bootstrap/startApplication.ts');
-        await (await startApplication()).get('editorCommands').execute('project.dialog', 'canvas');
-    });
-    await expect.poll(() => isOverlayOpen(page, 'project.canvas')).toBe(true);
-    await expect(page.locator('.datavisool-header-canvas-config-dialog')).toBeVisible();
+    await page.getByRole('button', {name: '打开蓝图编辑器', exact: true}).click();
+    await expect(blueprint).toHaveText('蓝图编辑器');
+    await page.keyboard.press('ControlOrMeta+Digit2');
+    await expect(settings).toBeVisible();
+    await expect(blueprint).toHaveCount(0);
+    await page.keyboard.press('ControlOrMeta+Digit2');
+    await expect(settings).toHaveCount(0);
+});
 
-    await page.evaluate(async () => {
-        const {startApplication} = await import(/* @vite-ignore */ '/src/bootstrap/startApplication.ts');
-        await (await startApplication()).get('editorCommands').execute('blueprint.open');
-    });
-    await expect.poll(() => isOverlayOpen(page, 'project.canvas')).toBe(false);
-    await expect.poll(() => isOverlayOpen(page, 'blueprint')).toBe(true);
-    await expect(page.locator('.bp-header-title')).toHaveText('蓝图编辑器');
-    await expect(page.locator('.datavisool-header-canvas-config-dialog')).toHaveCount(0);
+test('设置按钮和快捷键直接切换弹窗，三个设置插件可单独停用', async ({page}) => {
+    await page.goto('/designer?id=independent-workspace-settings');
+    const canvas = page.locator('#designer-ds-content');
+    await expect(canvas).toBeVisible({timeout: projectViewTimeout});
 
-    await page.evaluate(async () => {
-        const {startApplication} = await import(/* @vite-ignore */ '/src/bootstrap/startApplication.ts');
-        await (await startApplication()).get('editorCommands').execute('project.dialog', 'canvas');
-    });
-    await expect.poll(() => isOverlayOpen(page, 'blueprint')).toBe(false);
-    await expect.poll(() => isOverlayOpen(page, 'project.canvas')).toBe(true);
-    await expect(page.locator('.bp-header-title')).toHaveCount(0);
-    await expect(page.locator('.datavisool-header-canvas-config-dialog')).toBeVisible();
+    const toolbar = page.locator('.workspace-toolbar-group.workspace-toolbar-settings');
+    const settings = [
+        ['editor-canvas-settings', '画布设置', '.datavisool-header-canvas-config-dialog', 'ControlOrMeta+Digit2'],
+        ['editor-theme-settings', '主题设置', '.datavisool-theme-config-global-dialog', 'ControlOrMeta+Digit3'],
+        ['editor-global-filter', '全局滤镜', '.datavisool-global-filter-dialog', undefined],
+    ] as const;
+    await expect(toolbar.getByRole('button')).toHaveCount(settings.length);
+    for (const [index, [, label]] of settings.entries()) {
+        await expect(toolbar.getByRole('button').nth(index)).toHaveAccessibleName(label);
+    }
+
+    for (const [index, [plugin, label, selector, shortcut]] of settings.entries()) {
+        const button = page.getByRole('button', {name: label, exact: true});
+        const dialog = page.locator(selector);
+        if (shortcut) {
+            await page.keyboard.press(shortcut);
+            await expect(dialog).toBeVisible();
+            await page.keyboard.press(shortcut);
+            await expect(dialog).toHaveCount(0);
+        }
+        await button.click();
+        await expect(dialog).toBeVisible();
+        if (plugin === 'editor-theme-settings') {
+            await dialog.getByRole('button', {name: '自定义主题'}).click();
+            await expect(page.locator('.datavisool-theme-editor-modal')).toBeVisible();
+        }
+        await stopPlugin(page, plugin);
+        await expect(button).toHaveCount(0);
+        if (shortcut) await page.keyboard.press(shortcut);
+        await expect(dialog).toHaveCount(0);
+        if (plugin === 'editor-theme-settings') await expect(page.locator('.datavisool-theme-editor-modal')).toHaveCount(0);
+        for (const [, remaining] of settings.slice(index + 1)) {
+            await expect(page.getByRole('button', {name: remaining, exact: true})).toBeVisible();
+        }
+    }
+    await expect(toolbar).toHaveCount(0);
+    await expect(canvas).toBeVisible();
 });
 
 test('主画布、图层列表和蓝图共享右键菜单，键盘和右键平移各自生效', async ({page}) => {
@@ -258,6 +287,13 @@ test('主画布、图层列表和蓝图共享右键菜单，键盘和右键平�
     await expect.poll(async () => (await textLayer.boundingBox())!.x).toBeCloseTo(beforePan.x + 40, 0);
     await expect(canvasMenu).toHaveCount(0);
 
+    const templateDialog = page.getByRole('dialog', {name: '存为模板'});
+    await textLayer.click({button: 'right'});
+    await canvasMenu.getByRole('menuitem', {name: '存为模板'}).click();
+    await expect(templateDialog).toBeVisible();
+    await templateDialog.getByRole('button', {name: '取消'}).click();
+    await expect(templateDialog).toHaveCount(0);
+
     await page.getByRole('button', {name: '图层', exact: true}).click();
     const layerList = page.locator('.layer-items');
     const layerRow = layerList.locator('.layer-item').first();
@@ -271,12 +307,14 @@ test('主画布、图层列表和蓝图共享右键菜单，键盘和右键平�
 
     await layerRow.click({button: 'right'});
     await layerMenu.getByRole('menuitem', {name: '存为模板'}).click();
-    const templateDialog = page.getByRole('dialog', {name: '存为模板'});
     await expect(templateDialog).toBeVisible();
     await templateDialog.getByRole('button', {name: '取消'}).click();
     await expect(templateDialog).toHaveCount(0);
     await layerRow.click({button: 'right'});
     await expect(layerMenu).toBeVisible();
+    await stopPlugin(page, 'editor-template-library');
+    await expect(layerMenu.getByRole('menuitem', {name: '存为模板'})).toHaveCount(0);
+    await expect(layerMenu.getByRole('menuitem', {name: '克隆'})).toBeVisible();
     await page.getByRole('button', {name: '打开蓝图编辑器', exact: true}).click();
     await expect(layerMenu).toHaveCount(0);
 
@@ -301,6 +339,56 @@ test('主画布、图层列表和蓝图共享右键菜单，键盘和右键平�
     await blueprint.click({button: 'right', position: {x: 700, y: 460}});
     await blueprintMenu.getByRole('menuitem', {name: '删除', exact: true}).click();
     await expect(node).toHaveCount(0);
+});
+
+test('项目设置、AI 控制台、图层搜索和蓝图删除直接执行快捷键回调', async ({page}) => {
+    await page.setViewportSize({width: 1440, height: 900});
+    await page.route('**/api/project/update', route => route.fulfill({json: {code: 200, msg: '', data: true}}));
+    await page.goto('/designer?id=direct-shortcut-handlers');
+    const canvas = page.locator('#designer-ds-content');
+    await expect(canvas).toBeVisible({timeout: projectViewTimeout});
+
+    const projectSettings = page.locator('.datavisool-header-project-set');
+    await page.keyboard.press('ControlOrMeta+Digit1');
+    await expect(projectSettings).toBeVisible();
+    await page.keyboard.press('ControlOrMeta+Digit1');
+    await expect(projectSettings).toHaveCount(0);
+
+    const assistant = page.locator('.ai-driven-card');
+    await page.keyboard.press('ControlOrMeta+Alt+KeyA');
+    await expect(assistant).toBeVisible();
+    await stopPlugin(page, 'editor-ai');
+    await expect(assistant).toHaveCount(0);
+
+    const search = page.locator('.search-layer-dialog');
+    await page.keyboard.press('ControlOrMeta+KeyF');
+    await expect(search).toBeVisible();
+    await stopPlugin(page, 'editor-layers');
+    await expect(search).toHaveCount(0);
+
+    await page.getByRole('button', {name: '添加基础文本'}).click();
+    const textLayer = canvas.locator('.datavisool-comp-item[data-type="BaseText"]');
+    await expect(textLayer).toHaveCount(1);
+    await page.getByRole('button', {name: '打开蓝图编辑器', exact: true}).click();
+    const blueprint = page.locator('.blue-print-canvas');
+    await blueprint.click({button: 'right', position: {x: 620, y: 280}});
+    await page.getByRole('menu', {name: '蓝图操作'}).getByRole('menuitem', {name: '条件判断'}).click();
+    const node = blueprint.locator('.bp-node-container');
+    await node.click();
+    const deleteShortcut = await page.evaluate(() => /mac/i.test(navigator.platform) || /macintosh|mac os x/i.test(navigator.userAgent)
+        ? 'Meta+Backspace' : 'Delete');
+    await page.keyboard.press(deleteShortcut);
+    await expect(node).toHaveCount(0);
+    await expect(textLayer).toHaveCount(1);
+
+    await page.getByRole('button', {name: '返回编辑器'}).click();
+    await textLayer.click();
+    await page.keyboard.press(deleteShortcut);
+    await expect(textLayer).toHaveCount(0);
+
+    const saved = page.waitForRequest('**/api/project/update');
+    await page.keyboard.press('ControlOrMeta+KeyS');
+    expect((await saved).postDataJSON()).toMatchObject({id: 'direct-shortcut-handlers'});
 });
 
 test('蓝图加载已保存页面，布局负责区域挂载、面板宽度和窄屏显隐', async ({page}) => {
@@ -381,17 +469,12 @@ test('停用蓝图插件撤销其入口并释放布局依赖，画布仍能添�
         const cursorAfterStop = document.body.style.cursor;
         const layoutVersion = application.getPluginVersion('editor-blueprint-layout');
         await application.stopPlugin('editor-blueprint-layout');
-        const commands = application.get('editorCommands');
-        const shell = application.get('editorShell');
         return {
             layoutStopError,
             layoutMountedAfterStop,
             cursorAfterStop,
             layoutVersion,
             layoutStopped: application.getPluginVersion('editor-blueprint-layout') === undefined,
-            commands: ['blueprint.open', 'blueprint.close', 'blueprint.delete-selection'].map(id => commands.has(id)),
-            overlayCanOpen: shell.openOverlay('blueprint'),
-            overlayOpen: shell.isOverlayOpen('blueprint'),
         };
     });
     await page.mouse.up();
@@ -401,9 +484,6 @@ test('停用蓝图插件撤销其入口并释放布局依赖，画布仍能添�
         cursorAfterStop: originalCursor,
         layoutVersion: '0.1.0',
         layoutStopped: true,
-        commands: [false, false, false],
-        overlayCanOpen: false,
-        overlayOpen: false,
     });
     await expect(blueprintButton).toHaveCount(0);
     await expect(page.locator('.bp-workspace-overlay')).toHaveCount(0);
@@ -529,11 +609,8 @@ test('蓝图的五个控件按需加载并可各自停用，保留画布和当�
     await expect(returnButton).toHaveCount(0);
     await expect(nodes).toHaveCount(1);
 
-    await page.evaluate(async () => {
-        const entry = '/src/bootstrap/startApplication.ts';
-        const {startApplication} = await import(/* @vite-ignore */ entry);
-        await (await startApplication()).get('editorCommands').execute('blueprint.close');
-    });
+    await page.keyboard.press('ControlOrMeta+Digit2');
+    await expect(page.locator('.datavisool-header-canvas-config-dialog')).toBeVisible();
     await expect(workspace).toHaveCount(0);
 });
 
@@ -544,16 +621,6 @@ test('快捷键说明通过项目菜单回调打开，停用插件撤销入口�
     const helpMenuItem = page.getByRole('menuitem', {name: '快捷键说明', exact: true});
     const helpButton = page.getByRole('button', {name: '快捷键帮助', exact: true});
     const helpDialog = page.locator('.hotkey-modal');
-    const registrationState = await page.evaluate(async () => {
-        const {startApplication} = await import(/* @vite-ignore */ '/src/bootstrap/startApplication.ts');
-        const application = await startApplication();
-        return {
-            command: application.get('editorCommands').has('shortcuts.help'),
-            shellOverlay: application.get('editorShell').openOverlay('shortcut-help'),
-        };
-    });
-    expect(registrationState).toEqual({command: false, shellOverlay: false});
-
     await more.click();
     await helpMenuItem.click();
     await expect(helpDialog).toBeVisible();
@@ -572,62 +639,12 @@ test('快捷键说明通过项目菜单回调打开，停用插件撤销入口�
     await more.click();
     await expect(helpMenuItem).toHaveCount(0);
     await expect(page.getByRole('menuitem', {name: '保存项目', exact: true})).toBeVisible();
-});
-
-test('命令重复注册报错，注销会撤销入口并中止迟到结果', async ({page}) => {
-    await page.goto('/designer?id=command-lifecycle');
-    await expect(page.locator('#designer-ds-content')).toBeVisible({timeout: projectViewTimeout});
-
-    const result = await page.evaluate(async () => {
-        const {startApplication} = await import(/* @vite-ignore */ '/src/bootstrap/startApplication.ts');
-        const application = await startApplication();
-        const commands = application.get('editorCommands');
-        let duplicateError: string | undefined;
-        try {
-            commands.register('blueprint.open', () => undefined);
-        } catch (error) {
-            duplicateError = error instanceof Error ? error.message : String(error);
-        }
-
-        await application.stopPlugin('editor-template-library');
-        const cancelledRegistration = commands.register('template.save-selection', () => true);
-        cancelledRegistration();
-        const unavailableAfterUnregister = await commands.execute('template.save-selection')
-            .then(() => 'resolved', error => error instanceof Error ? error.message : String(error));
-        const errorName = (error: unknown) => error && typeof error === 'object' && 'name' in error
-            ? String(error.name)
-            : String(error);
-
-        let commandSignal: AbortSignal | undefined;
-        let releaseLateResult!: (value: boolean) => void;
-        let markStarted!: () => void;
-        const started = new Promise<void>(resolve => { markStarted = resolve; });
-        const unregisterRunning = commands.register('template.save-selection', signal => {
-            commandSignal = signal;
-            markStarted();
-            return new Promise<boolean>(resolve => { releaseLateResult = resolve; });
-        });
-        const pending = commands.execute('template.save-selection');
-        await started;
-        unregisterRunning();
-        const abortedAfterUnregister = commandSignal?.aborted ?? false;
-        releaseLateResult(true);
-        const lateResult = await pending.then(() => 'resolved', error => errorName(error));
-
-        return {
-            duplicateError,
-            unavailableAfterUnregister,
-            abortedAfterUnregister,
-            lateResult,
-            commandStillRegistered: commands.has('template.save-selection'),
-        };
-    });
-
-    expect(result.duplicateError).toContain("already registered");
-    expect(result.unavailableAfterUnregister).toContain("'template.save-selection' is unavailable");
-    expect(result.abortedAfterUnregister).toBe(true);
-    expect(result.lateResult).toBe('AbortError');
-    expect(result.commandStillRegistered).toBe(false);
+    await more.click();
+    await page.keyboard.press('ControlOrMeta+Digit2');
+    const canvasSettings = page.locator('.datavisool-header-canvas-config-dialog');
+    await expect(canvasSettings).toHaveCount(0);
+    await page.getByRole('button', {name: '画布设置', exact: true}).click();
+    await expect(canvasSettings).toBeVisible();
 });
 
 test('更多操作菜单打开期间停用功能会立即撤回菜单项', async ({page}) => {
@@ -648,16 +665,6 @@ test('更多项目操作按原顺序显示，循环容器和蓝图直接执行�
     await page.goto('/designer?id=direct-project-menu');
     const canvas = page.locator('#designer-ds-content');
     await expect(canvas).toBeVisible({timeout: projectViewTimeout});
-    await page.evaluate(async () => {
-        const {startApplication} = await import(/* @vite-ignore */ '/src/bootstrap/startApplication.ts');
-        const commands = (await startApplication()).get('editorCommands');
-        const execute = commands.execute.bind(commands);
-        commands.execute = (id: string, ...args: unknown[]) => {
-            if (id === 'canvas.create-loop' || id === 'blueprint.open')
-                throw new Error(`Unexpected command for menu item '${id}'`);
-            return execute(id, ...args);
-        };
-    });
 
     const more = page.getByRole('button', {name: '更多项目操作'});
     const menu = page.getByRole('menu', {name: '更多项目操作'});
@@ -873,10 +880,8 @@ test('封面插件注册入口、上传预览图片并可独立停用', async ({
     expect(form).toContain('name="id"\r\n\r\ncover-plugin');
     await expect(dialog).toHaveCount(0);
 
-    await page.evaluate(async () => {
-        const {startApplication} = await import(/* @vite-ignore */ '/src/bootstrap/startApplication.ts');
-        await (await startApplication()).get('editorCommands').execute('project.dialog', 'cover');
-    });
+    await more.click();
+    await cover.click();
     await expect(dialog).toBeVisible();
     await stopPlugin(page, 'editor-project-cover');
     await expect(dialog).toHaveCount(0);
@@ -885,6 +890,52 @@ test('封面插件注册入口、上传预览图片并可独立停用', async ({
     await expect(page.getByRole('menuitem', {name: '本地自动存储恢复'})).toBeVisible();
     await page.getByRole('menuitem', {name: '保存项目', exact: true}).click();
     await expect(page.getByRole('button', {name: /^已保存 /})).toBeVisible();
+});
+
+test('发布插件直接打开弹窗，停用时取消发布且项目仍能保存', async ({page}) => {
+    let completeRelease!: () => void;
+    const pendingResponse = new Promise<void>(resolve => { completeRelease = resolve; });
+    let releaseCalls = 0;
+    await page.route('**/api/release/release', async route => {
+        if (++releaseCalls > 1) await pendingResponse;
+        await route.fulfill({json: {code: 200, msg: '', data: '42'}}).catch(() => {});
+    });
+    await page.route('**/api/project/update', route => route.fulfill({json: {code: 200, msg: '', data: true}}));
+    await page.goto('/designer?id=9201');
+    const canvas = page.locator('#designer-ds-content');
+    await expect(canvas).toBeVisible({timeout: projectViewTimeout});
+
+    const openRelease = page.getByRole('button', {name: '发布项目', exact: true});
+    const dialog = page.locator('.datavisool-header-release-config-dialog');
+    const submit = dialog.getByRole('button', {name: '发布项目', exact: true});
+    try {
+        await openRelease.click();
+        await expect(dialog).toBeVisible();
+        const released = page.waitForRequest('**/api/release/release');
+        await submit.click();
+        expect((await released).postDataJSON()).toMatchObject({
+            projectId: '9201', releaseType: 'OVERWRITE', encrypt: false, dependencies: [{id: '9201'}],
+        });
+        await expect(dialog.getByRole('button', {name: '查看发布'})).toBeVisible();
+        await dialog.getByRole('button', {name: '关闭', exact: true}).last().click();
+        await expect(dialog).toHaveCount(0);
+
+        await openRelease.click();
+        const started = page.waitForRequest('**/api/release/release');
+        await submit.click();
+        const request = await started;
+        const cancelled = page.waitForEvent('requestfailed', candidate => candidate === request);
+        await stopPlugin(page, 'editor-project-release');
+        expect((await cancelled).failure()?.errorText).toContain('ERR_ABORTED');
+    } finally {
+        completeRelease();
+    }
+    await expect(dialog).toHaveCount(0);
+    await expect(openRelease).toHaveCount(0);
+    await page.getByRole('button', {name: '更多项目操作'}).click();
+    await page.getByRole('menuitem', {name: '保存项目', exact: true}).click();
+    await expect(page.getByRole('button', {name: /^已保存 /})).toBeVisible();
+    await expect(canvas).toBeVisible();
 });
 
 test('重新打开同一个弹窗后旧实例的关闭回调失效', async ({page}) => {
@@ -917,33 +968,27 @@ test('重新打开同一个弹窗后旧实例的关闭回调失效', async ({pag
     await page.evaluate(() => (window as any).__removeLifecycleOverlay());
 });
 
-test('画布就绪后可通过命令打开按需加载的模板保存窗口', async ({page}) => {
+test('画布右键菜单按需加载模板保存窗口', async ({page}) => {
+    let formRequests = 0;
+    await page.route('**/saveSelectionTemplate.tsx', async route => {
+        formRequests++;
+        await route.continue();
+    });
     await page.goto('/designer?id=lazy-template-snapshot');
-    await expect(page.locator('#designer-ds-content')).toBeVisible({timeout: projectViewTimeout});
+    const canvas = page.locator('#designer-ds-content');
+    await expect(canvas).toBeVisible({timeout: projectViewTimeout});
     await page.getByRole('button', {name: '添加基础文本', exact: true}).click();
-    await expect(page.locator('#designer-ds-content .base-text-component')).toHaveCount(1);
-    const snapshotState = await page.evaluate(async () => {
-        const {startApplication} = await import(/* @vite-ignore */ '/src/bootstrap/startApplication.ts');
-        const application = await startApplication();
-        const canvas = application.get('editorCanvas');
-        const id = Object.keys(window.DATAVISOOL_ENV.currentManager.layerManager.layerConfigs)[0];
-        canvas.select([id], 'canvas');
-        const snapshot = canvas.readSelectionTemplate();
-        return {
-            ids: snapshot && Object.keys(snapshot.layers),
-            configs: snapshot && Object.keys(snapshot.configs),
-            active: snapshot && canvas.isSceneActive(snapshot.sceneVersion),
-        };
-    });
-    expect(snapshotState.ids).toHaveLength(1);
-    expect(snapshotState.configs).toEqual(snapshotState.ids);
-    expect(snapshotState.active).toBe(true);
-    await page.evaluate(async () => {
-        const {startApplication} = await import(/* @vite-ignore */ '/src/bootstrap/startApplication.ts');
-        (window as any).__lazyTemplateResult = (await startApplication()).get('editorCommands').execute('template.save-selection');
-    });
-    const dialog = page.getByRole('dialog').filter({hasText: '存为模板'});
+    const layer = canvas.locator('.datavisool-comp-item[data-type="BaseText"]');
+    await expect(layer).toBeVisible();
+    await layer.click({button: 'right'});
+    const item = page.getByRole('menu', {name: '画布操作', exact: true}).getByRole('menuitem', {name: '存为模板'});
+    await expect(item).toBeVisible();
+    expect(formRequests).toBe(0);
+    await item.click();
+
+    const dialog = page.getByRole('dialog', {name: '存为模板'});
     await expect(dialog).toBeVisible();
+    expect(formRequests).toBe(1);
     await dialog.getByRole('button', {name: '取消', exact: true}).click();
-    expect(await page.evaluate(() => (window as any).__lazyTemplateResult)).toBe(false);
+    await expect(dialog).toHaveCount(0);
 });

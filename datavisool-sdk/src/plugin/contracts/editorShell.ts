@@ -81,9 +81,13 @@ export interface EditorToolbarItem {
     readonly View: ComponentType;
 }
 
+export interface EditorShortcutViewProps {
+    saveThrottled(): void;
+}
+
 export interface EditorViews extends Record<EditorRegionName, ComponentType<EditorRegionProps>> {
     readonly inspectorAction: ComponentType;
-    readonly shortcuts: ComponentType;
+    readonly shortcuts: ComponentType<EditorShortcutViewProps>;
     readonly layerSearch: ComponentType;
     readonly canvasDraft: ComponentType;
     readonly blueprintPageTitle: ComponentType<EditorBlueprintPageTitleProps>;

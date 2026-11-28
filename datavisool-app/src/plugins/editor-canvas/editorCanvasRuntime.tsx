@@ -9,7 +9,7 @@ import type {PluginContext} from '@datavisool/sdk/plugin';
 import {
     editorAiDraftChangedKey, editorLayerDoubleClickedKey, editorLayerUiEventKey, editorSelectionChangedKey,
     type EditorAiCanvasSnapshot, type EditorAiEditingSession,
-    type EditorCanvasControls, type EditorCanvasService, type EditorLayerDomain,
+    type EditorCanvasControls, type EditorCanvasSelectionMenuItem, type EditorCanvasService, type EditorLayerDomain,
     type EditorLayerUiEvent, type EditorSelection,
 } from '@datavisool/sdk/plugin/contracts/editorCanvas';
 import {
@@ -19,7 +19,6 @@ import {
 import type {EditorCanvasProps} from '@datavisool/sdk/plugin/contracts/editorShell';
 import type {EditorCanvasContribution} from '@datavisool/sdk/plugin/contracts/editorShell';
 import type {} from '@datavisool/sdk/plugin/contracts/designerCatalog';
-import type {} from '@datavisool/sdk/plugin/contracts/editorCommands';
 import {
     designerLayerModelChangedKey, designerWorkspaceChangedKey,
     type DesignerAiDraftChange, type DesignerAiDraftRenderer,
@@ -45,7 +44,6 @@ import {
 import {createSelectionCommands} from '@/plugins/editor-canvas/selection/SelectionCommands.ts';
 import {createCanvasActions} from '@/plugins/editor-canvas/commands/CanvasActions.ts';
 import type {LegacyCanvasCommands} from '@/plugins/editor-canvas/selection/LegacyCanvasSelection.ts';
-import {registerCanvasCommands} from './canvasCommands.ts';
 import {createCanvasLayerEditing} from './layer-editing.ts';
 import type {EditorCanvasShortcutInput} from './shortcutInput.ts';
 import {EditorCanvasActivationProvider, type EditorCanvasActivation} from './EditorCanvasActivationContext.tsx';
@@ -65,7 +63,7 @@ const sameWorkspace = (left: DesignerWorkspaceIdentity | undefined, right: Desig
 const abortError = (message: string) => new DOMException(message, 'AbortError');
 
 export interface EditorCanvasRuntime {
-    readonly service: Omit<EditorCanvasService, 'prepareRepair'>;
+    readonly service: Omit<EditorCanvasService, 'prepareRepair' | 'registerSelectionMenuItem'>;
     readonly contribution: EditorCanvasContribution;
     pause(): void;
     prepare(): Promise<void>;
@@ -75,10 +73,14 @@ export interface EditorCanvasRuntime {
 }
 
 /** Construct the full edit runtime only after the editor canvas is requested. */
-export function createEditorCanvasRuntime(context: PluginContext, shortcutInput: EditorCanvasShortcutInput): EditorCanvasRuntime {
+export function createEditorCanvasRuntime(
+    context: PluginContext,
+    shortcutInput: EditorCanvasShortcutInput,
+    readSelectionMenuItems: () => readonly EditorCanvasSelectionMenuItem[],
+): EditorCanvasRuntime {
     const cleanups: Array<() => void> = [];
     try {
-        return createEditorCanvasRuntimeImpl(context, shortcutInput, cleanups);
+        return createEditorCanvasRuntimeImpl(context, shortcutInput, readSelectionMenuItems, cleanups);
     } catch (error) {
         const cleanupErrors: unknown[] = [];
         for (const cleanup of [...cleanups].reverse()) {
@@ -94,6 +96,7 @@ export function createEditorCanvasRuntime(context: PluginContext, shortcutInput:
 function createEditorCanvasRuntimeImpl(
     context: PluginContext,
     shortcutInput: EditorCanvasShortcutInput,
+    readSelectionMenuItems: () => readonly EditorCanvasSelectionMenuItem[],
     cleanups: Array<() => void>,
 ): EditorCanvasRuntime {
     let pluginActive = true;
@@ -266,7 +269,7 @@ function createEditorCanvasRuntimeImpl(
     const activation: EditorCanvasActivation = {
         eventOperateStore, inputState, viewportStore, historyProxy,
         legacyCommands, selectionCommands, actions, sceneStore,
-        isActive, canEdit, readWorkspace, readScene,
+        isActive, canEdit, readWorkspace, readScene, readSelectionMenuItems,
         readAuxiliaryBorder: () => auxiliaryBorder.get(),
     };
 
@@ -714,10 +717,8 @@ function createEditorCanvasRuntimeImpl(
                     eventOperateStore.reset(true, true);
                     inputState.reset();
                     viewportStore.reset();
-                    const unregister = registerCanvasCommands(context.editorCommands, props.project, canvas);
                     setReadyProject(props.project);
                     return () => {
-                        unregister();
                         if (activeProject === props.project) {
                             bindProject(undefined);
                             history.reset();

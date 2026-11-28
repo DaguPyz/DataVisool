@@ -3,7 +3,7 @@
 import type {Plugin} from '@datavisool/sdk/plugin';
 
 const reservedServiceNames = new Set([
-    'provide', 'get', 'on', 'emit', 'onDispose', 'onStop', 'then',
+    'provide', 'get', 'getOptional', 'on', 'emit', 'onDispose', 'onStop', 'then',
     ...Object.getOwnPropertyNames(Object.prototype),
 ]);
 
@@ -11,6 +11,7 @@ export interface PluginListEntry {
     readonly id: string;
     readonly version: string;
     readonly requires: ReadonlySet<string>;
+    readonly optionalRequires: ReadonlySet<string>;
     readonly provides: ReadonlySet<string>;
     readonly activate: Plugin['activate'];
     readonly deactivate?: Plugin['deactivate'];
@@ -37,10 +38,12 @@ export function createPluginList(plugins: readonly Plugin[]): readonly PluginLis
     const dependents = new Map<string, Set<string>>();
     for (const entry of entries) {
         const requiredPlugins = new Set<string>();
-        for (const name of entry.requires) {
+        for (const name of new Set([...entry.requires, ...entry.optionalRequires])) {
             const provider = providers.get(name);
             if (provider === undefined) {
-                throw new Error(`Plugin '${entry.id}' requires service '${name}', which has no provider.`);
+                if (entry.requires.has(name))
+                    throw new Error(`Plugin '${entry.id}' requires service '${name}', which has no provider.`);
+                continue;
             }
             requiredPlugins.add(provider);
             const consumers = dependents.get(provider) ?? new Set<string>();
@@ -66,7 +69,7 @@ export function createPluginList(plugins: readonly Plugin[]): readonly PluginLis
 }
 
 function readPlugin(plugin: Plugin): PluginListEntry {
-    const {id, version, requires, provides, activate, deactivate} = plugin;
+    const {id, version, requires, optionalRequires = [], provides, activate, deactivate} = plugin;
     if (typeof id !== 'string' || !id.trim()) throw new Error('Plugin ID cannot be empty.');
     if (typeof version !== 'string' || !version || version !== version.trim()) {
         throw new TypeError(`Plugin '${id}' must declare a non-empty version without surrounding whitespace.`);
@@ -79,6 +82,7 @@ function readPlugin(plugin: Plugin): PluginListEntry {
         id,
         version,
         requires: readDeclaration(id, 'requires', requires),
+        optionalRequires: readDeclaration(id, 'optionalRequires', optionalRequires),
         provides: readDeclaration(id, 'provides', provides),
         activate: activate.bind(plugin),
         deactivate: deactivate?.bind(plugin),
@@ -87,7 +91,7 @@ function readPlugin(plugin: Plugin): PluginListEntry {
 
 function readDeclaration(
     pluginId: string,
-    field: 'requires' | 'provides',
+    field: 'requires' | 'optionalRequires' | 'provides',
     names: readonly string[],
 ): ReadonlySet<string> {
     if (!Array.isArray(names)) {

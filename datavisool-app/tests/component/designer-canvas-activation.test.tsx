@@ -18,7 +18,6 @@ vi.mock('@/plugins/editor-shortcuts/HotKey', () => ({default: () => null}));
 vi.mock('@/plugins/editor-layers/search-layer/SearchLayer.tsx', () => ({default: () => null}));
 
 vi.mock('@/shared/designer/EditorProjectContext.ts', () => ({useEditorProject: () => ({saveThrottled() {}})}));
-vi.mock('@/shared/designer/EditorCommandContext.ts', () => ({useEditorCommands: () => ({has: () => false})}));
 vi.mock('@/shared/designer/EditorShellContext.ts', () => ({useEditorShell: () => ({readShortcutHint: () => undefined})}));
 
 import DesignerCanvas from '@/plugins/editor-canvas/DesignerCanvas.tsx';
@@ -50,6 +49,7 @@ const activation = {
     readWorkspace: () => undefined,
     readAuxiliaryBorder: () => false,
     readScene: () => ({version: 1}),
+    readSelectionMenuItems: () => [],
     canEdit: () => true,
 } as never;
 

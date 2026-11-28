@@ -71,20 +71,23 @@ const matchesContexts = (
 
 interface ShortcutActionBindingProps {
     actionId: ShortcutActionId;
-    registration: ShortcutHandlerRegistration;
+    registration?: ShortcutHandlerRegistration;
 }
 
 const ShortcutActionBinding = observer(({actionId, registration}: ShortcutActionBindingProps) => {
     const {store: shortcutStore, readCanvasInput} = useShortcuts();
     const definition = getShortcutDefinition(actionId);
+    const handler = registration?.handler;
+    const contexts = registration?.contexts ?? definition.contexts;
     const binding = shortcutStore.getBinding(actionId);
     const bindingValueKey = binding ? getShortcutBindingValueKey(binding) : 'disabled';
 
     useShortcutEffect(() => {
-        const handlers = Array.isArray(registration.handler) ? registration.handler : [registration.handler];
+        if (!handler) return;
+        const handlers = Array.isArray(handler) ? handler : [handler];
         const disposers = handlers.map((handler) => shortcutStore.registerHandler(actionId, handler));
         return () => disposers.forEach((dispose) => dispose());
-    }, [actionId, registration.handler]);
+    }, [actionId, handler]);
 
     useShortcutEffect(() => {
         if (!binding || !isKeyboardShortcutDefinition(definition))
@@ -98,7 +101,7 @@ const ShortcutActionBinding = observer(({actionId, registration}: ShortcutAction
             const effectiveTarget = resolveEffectiveTarget(event, input.pointerTarget);
             if (!definition.allowInInput && isEditableShortcutTarget(effectiveTarget))
                 return true;
-            if (!matchesContexts(registration.contexts, effectiveTarget, input.contextMenuOpen))
+            if (!matchesContexts(contexts, effectiveTarget, input.contextMenuOpen))
                 return true;
             const isActive = binding.trigger === 'hold'
                 ? shortcutStore.isActiveWithExactModifiers(actionId, event)
@@ -120,7 +123,7 @@ const ShortcutActionBinding = observer(({actionId, registration}: ShortcutAction
                     const input = readCanvasInput();
                     const effectiveTarget = resolveEffectiveTarget(event, input.pointerTarget);
                     if (!isEditableShortcutTarget(effectiveTarget)
-                        && matchesContexts(registration.contexts, effectiveTarget, input.contextMenuOpen)
+                        && matchesContexts(contexts, effectiveTarget, input.contextMenuOpen)
                         && shortcutStore.isActiveWithExactModifiers(actionId, event))
                         event.preventDefault();
                     return;
@@ -138,7 +141,7 @@ const ShortcutActionBinding = observer(({actionId, registration}: ShortcutAction
 
         hotkeys(shortcut, callback);
         return () => hotkeys.unbind(shortcut, callback);
-    }, [actionId, binding, bindingValueKey, definition, registration.contexts, readCanvasInput]);
+    }, [actionId, binding, bindingValueKey, definition, contexts, readCanvasInput]);
 
     return null;
 });
@@ -157,12 +160,12 @@ const HotKey = observer(({handlerMapping}: HotKeyProps) => {
         };
     }, []);
 
-    const entries = Object.entries(handlerMapping) as Array<[ShortcutActionId, ShortcutHandlerRegistration]>;
-    return <>{entries.map(([actionId, registration]) => (
+    const actions = new Set([...(Object.keys(handlerMapping) as ShortcutActionId[]), ...shortcutStore.readRegisteredActions()]);
+    return <>{[...actions].map(actionId => (
         <ShortcutActionBinding
             key={actionId}
             actionId={actionId}
-            registration={registration}
+            registration={handlerMapping[actionId]}
         />
     ))}</>;
 });

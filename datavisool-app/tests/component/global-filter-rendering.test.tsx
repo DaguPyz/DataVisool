@@ -3,9 +3,10 @@ import {beforeEach, describe, expect, it, vi} from "vitest";
 import {render, waitFor} from "@testing-library/react";
 import LoopContainer from "@/plugins/designer-runtime/internal/builtin/loop-container/LoopContainer.tsx";
 import ScreenReferenceComponent from "@/plugins/designer-runtime/internal/builtin/screen-reference/ScreenReferenceComponent.tsx";
-import GlobalFilterConfigImpl from "@/plugins/editor-project/global-filter/GlobalFilterConfigImpl.tsx";
+import GlobalFilterConfigImpl from "@/plugins/editor-global-filter/GlobalFilterConfigImpl.tsx";
 import {EditorWorkspaceContext} from '@/shared/designer/EditorWorkspaceContext.ts';
 import {DesignerMode} from "@datavisool/sdk/types";
+import {GlobalMessageFixture} from './support/globalMessageFixture.tsx';
 
 const filterStyle = {
     filter: "blur(2px) brightness(1.2) contrast(0.8) opacity(0.9) saturate(1.5) hue-rotate(45deg)"
@@ -104,7 +105,7 @@ describe("global filter rendering", () => {
             <ScreenReferenceComponent
                 base={{id: "reference", type: "ScreenReference"} as any}
                 style={{screenId: "screen-1"}}
-            />
+            />, {wrapper: GlobalMessageFixture}
         );
 
         await waitFor(() => {

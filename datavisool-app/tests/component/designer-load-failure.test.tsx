@@ -61,7 +61,7 @@ function Editor({id}: {id: string}) {
     const navigate = useNavigate();
     return <Designer key={id} id={id} layout={layout} createSession={createSession} projectFeature={projectFeature}
                      getOverlays={empty} shell={shell as never}
-                     commands={{} as never} returnHome={async () => navigate('/home')}/>;
+                     returnHome={async () => navigate('/home')}/>;
 }
 
 const view = (id = 'project-1') => (

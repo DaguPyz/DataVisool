@@ -8,8 +8,8 @@ import type {Plugin} from '@datavisool/sdk/plugin';
 import type {} from '@datavisool/sdk/plugin/contracts/designerRuntime';
 import type {} from '@datavisool/sdk/plugin/contracts/editorBlueprintLayout';
 import type {} from '@datavisool/sdk/plugin/contracts/editorCanvas';
-import type {} from '@datavisool/sdk/plugin/contracts/editorCommands';
 import type {} from '@datavisool/sdk/plugin/contracts/editorProjectActions';
+import {SHORTCUT_ACTION_IDS} from '@datavisool/sdk/plugin/contracts/editorShortcuts';
 import type {EditorOverlayProps} from '@datavisool/sdk/plugin/contracts/editorShell';
 import {designerWorkspaceChangedKey} from '@datavisool/sdk/plugin/contracts/designerRuntime';
 import {designerBlueprintChangedKey} from '@datavisool/sdk/plugin/contracts/designerBlueprint';
@@ -19,7 +19,8 @@ export function createEditorBlueprintPlugin(): Plugin {
     return {
         id: 'editor-blueprint',
         version: '0.1.0',
-        requires: ['designerRuntime', 'editorCanvas', 'editorShell', 'editorCommands', 'editorBlueprintLayout', 'contextMenu', 'editorHistory', 'editorProjectActions'],
+        requires: ['designerRuntime', 'editorCanvas', 'editorShell', 'editorBlueprintLayout', 'contextMenu', 'editorHistory', 'editorProjectActions'],
+        optionalRequires: ['editorShortcuts'],
         provides: [],
         activate(context) {
             const {designerRuntime, editorCanvas, editorShell, contextMenu, editorHistory, editorProjectActions} = context;
@@ -96,18 +97,14 @@ export function createEditorBlueprintPlugin(): Plugin {
                 dividerClassName: 'workspace-toolbar-secondary',
                 View: BlueprintToolbarButton,
             }));
-            context.onDispose(context.editorCommands.register('blueprint.open', signal => {
-                if (!signal.aborted) openBlueprint();
-            }));
-            context.onDispose(context.editorCommands.register('blueprint.close', signal => {
-                if (active && accepting && !signal.aborted) closeBlueprint();
-            }));
-            context.onDispose(context.editorCommands.register('blueprint.delete-selection', async signal => {
-                if (!active || !accepting || signal.aborted || !editorShell.isOverlayOpen('blueprint')) return;
+            const deleteBlueprintSelection = () => {
+                if (!active || !accepting || !editorShell.isOverlayOpen('blueprint')) return;
                 const session = activeSession;
                 if (!session || !session.isActive()) return;
                 session.deleteSelection();
-            }));
+            };
+            const shortcuts = context.getOptional('editorShortcuts');
+            if (shortcuts) context.onDispose(shortcuts.registerHandler(SHORTCUT_ACTION_IDS.DELETE, deleteBlueprintSelection));
             context.onDispose(context.on(designerWorkspaceChangedKey, () => {
                 closeBlueprint();
             }));

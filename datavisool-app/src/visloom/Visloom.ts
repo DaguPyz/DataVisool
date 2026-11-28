@@ -171,6 +171,13 @@ export class Visloom {
                 assertUsable();
                 return this.readPluginService(entry, name);
             },
+            getOptional: name => {
+                assertUsable();
+                if (!plan.optionalRequires.has(name)) {
+                    throw new Error(`Plugin '${plan.id}' cannot read undeclared optional service '${name}'.`);
+                }
+                return this.providers.getOptional(name);
+            },
             on: (key, listener) => {
                 assertCanRegister();
                 return this.events.on(plan.id, key, listener, entry.state === 'activating');

@@ -67,7 +67,15 @@ export interface EditorProjectExportRequest {
     readonly remoteComponentPaths: Readonly<Record<string, string>>;
 }
 
-export type EditorProjectTransfer<Request> = (request: Request, signal: AbortSignal) => Promise<void>;
+export interface EditorProjectPublishRequest {
+    readonly snapshot: DesignerProjectSnapshot;
+    readonly remoteComponentPaths: Readonly<Record<string, string>>;
+    readonly options: EditorReleaseOptions;
+    readonly enqueue: EditorProjectWriteQueue;
+}
+
+export type EditorProjectTransfer<Request, Result = void> =
+    (request: Request, signal: AbortSignal) => Promise<Result | undefined>;
 
 export interface EditorProjectTransferRegistration extends PluginStopParticipant {
     dispose(): void;
@@ -104,6 +112,7 @@ export interface EditorProjectService {
     registerAutoSave(start: EditorProjectAutoSaveStart): () => void;
     registerImport(transfer: EditorProjectTransfer<EditorProjectImportRequest>): EditorProjectTransferRegistration;
     registerExport(transfer: EditorProjectTransfer<EditorProjectExportRequest>): EditorProjectTransferRegistration;
+    registerPublish(transfer: EditorProjectTransfer<EditorProjectPublishRequest, string>): EditorProjectTransferRegistration;
 }
 
 declare module '../../plugin.js' {

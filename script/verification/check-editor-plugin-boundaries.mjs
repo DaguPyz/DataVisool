@@ -27,10 +27,14 @@ const entries = new Map([
     ['editor-history', 'editorHistoryPlugin.ts'],
     ['editor-canvas', 'editorCanvasPlugin.tsx'],
     ['editor-canvas-repair', 'editorCanvasRepairPlugin.ts'],
+    ['editor-canvas-settings', 'editorCanvasSettingsPlugin.tsx'],
+    ['editor-theme-settings', 'editorThemeSettingsPlugin.tsx'],
+    ['editor-global-filter', 'editorGlobalFilterPlugin.tsx'],
     ['editor-project', 'editorProjectPlugin.ts'],
     ['editor-project-save', 'editorProjectSavePlugin.ts'],
     ['editor-project-auto-save', 'editorProjectAutoSavePlugin.ts'],
     ['editor-project-cover', 'editorProjectCoverPlugin.ts'],
+    ['editor-project-release', 'editorProjectReleasePlugin.tsx'],
     ['editor-project-import', 'editorProjectImportPlugin.ts'],
     ['editor-project-export', 'editorProjectExportPlugin.ts'],
     ['editor-inspector', 'editorInspectorPlugin.tsx'],
@@ -61,7 +65,7 @@ const entries = new Map([
 const bootstrap = path.join(sourceRoot, 'bootstrap/appPlugins.ts');
 const failures = [];
 const creationNames = new Map();
-const contextMethods = new Set(['provide', 'get', 'on', 'emit', 'onDispose', 'onStop']);
+const contextMethods = new Set(['provide', 'get', 'getOptional', 'on', 'emit', 'onDispose', 'onStop']);
 const visit = (node, inspect) => {
     inspect(node);
     ts.forEachChild(node, child => visit(child, inspect));
@@ -117,6 +121,11 @@ for (const filename of startupSources) {
         failures.push(`Canvas repair implementation must load on demand: ${relative(filename)}`);
     if (plugin === 'editor-project-cover' && path.basename(filename) !== entries.get(plugin))
         failures.push(`Project cover dialog must load on demand: ${relative(filename)}`);
+    if (plugin === 'editor-project-release' && path.basename(filename) !== entries.get(plugin))
+        failures.push(`Project release implementation must load on demand: ${relative(filename)}`);
+    if (['editor-canvas-settings', 'editor-theme-settings', 'editor-global-filter'].includes(plugin)
+        && path.basename(filename) !== entries.get(plugin))
+        failures.push(`Workspace settings dialog must load on demand: ${relative(filename)}`);
     const canvasPath = path.relative(path.join(sourceRoot, 'plugins/editor-canvas'), filename).split(path.sep).join('/');
     if (/^(editorCanvasRuntime\.tsx|history\/|state\/|viewport\/ViewportStore\.ts)/.test(canvasPath))
         failures.push(`Canvas runtime must load on demand instead of at startup: ${relative(filename)}`);
@@ -144,8 +153,9 @@ for (const [plugin, entry] of entries) {
     const id = property('id');
     if (!id || !ts.isStringLiteral(id) || id.text !== plugin)
         failures.push(`${relative(filename)} must declare plugin id '${plugin}'`);
-    const declaration = name => {
+    const declaration = (name, optional = false) => {
         const values = property(name);
+        if (!values && optional) return new Set();
         if (!values || !ts.isArrayLiteralExpression(values) || values.elements.some(item => !ts.isStringLiteral(item))) {
             failures.push(`${relative(filename)} must declare a literal ${name} list`);
             return new Set();
@@ -155,6 +165,7 @@ for (const [plugin, entry] of entries) {
         return new Set(names);
     };
     const required = declaration('requires');
+    const optional = declaration('optionalRequires', true);
     const provided = declaration('provides');
     const declared = new Set([...required, ...provided]);
     const checkService = (name, node) => {
@@ -173,9 +184,10 @@ for (const [plugin, entry] of entries) {
         }
         if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression)
             && ts.isIdentifier(node.expression.expression) && node.expression.expression.text === 'context'
-            && ['get', 'provide'].includes(node.expression.name.text)) {
+            && ['get', 'getOptional', 'provide'].includes(node.expression.name.text)) {
             const name = node.arguments[0];
-            const allowed = node.expression.name.text === 'provide' ? provided : declared;
+            const method = node.expression.name.text;
+            const allowed = method === 'provide' ? provided : method === 'getOptional' ? optional : declared;
             if (!name || !ts.isStringLiteral(name) || !allowed.has(name.text))
                 failures.push(`${relative(filename)} calls context.${node.expression.name.text} with an undeclared service`);
         }

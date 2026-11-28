@@ -147,10 +147,6 @@
       "types": "./dist/plugin/contracts/workbenchSidebar.d.ts",
       "import": "./dist/plugin/contracts/workbenchSidebar.js"
     },
-    "./plugin/contracts/editorCommands": {
-      "types": "./dist/plugin/contracts/editorCommands.d.ts",
-      "import": "./dist/plugin/contracts/editorCommands.js"
-    },
     "./plugin/contracts/editorTemplates": {
       "types": "./dist/plugin/contracts/editorTemplates.d.ts",
       "import": "./dist/plugin/contracts/editorTemplates.js"

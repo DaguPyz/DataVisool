@@ -5,7 +5,6 @@ import type {Plugin} from '@datavisool/sdk/plugin';
 import {designerWorkspaceChangedKey} from '@datavisool/sdk/plugin/contracts/designerRuntime';
 import {editorTemplateCreatedKey} from '@datavisool/sdk/plugin/contracts/editorTemplates';
 import type {} from '@datavisool/sdk/plugin/contracts/editorCanvas';
-import type {} from '@datavisool/sdk/plugin/contracts/editorCommands';
 import type {} from '@datavisool/sdk/plugin/contracts/editorShell';
 import {PageTemplate} from '@icon-park/react';
 import TemplateLibraryStore from './TemplateLibraryStore.ts';
@@ -14,10 +13,10 @@ export function createEditorTemplateLibraryPlugin(): Plugin {
     return {
         id: 'editor-template-library',
         version: '0.1.0',
-        requires: ['backendRequest', 'globalMessage', 'globalModal', 'designerRuntime', 'editorCanvas', 'editorShell', 'editorCommands'],
+        requires: ['backendRequest', 'globalMessage', 'globalModal', 'designerRuntime', 'editorCanvas', 'editorShell'],
         provides: [],
         activate(context) {
-            const {editorCanvas, editorShell, editorCommands, globalModal, globalMessage} = context;
+            const {editorCanvas, editorShell, globalModal, globalMessage} = context;
             const templateStore = new TemplateLibraryStore();
             const drafts = new Set<{sceneVersion: number; cancel(): void}>();
             const pendingTasks = new Set<Promise<unknown>>();
@@ -85,26 +84,30 @@ export function createEditorTemplateLibraryPlugin(): Plugin {
             });
             context.onDispose(context.on(editorTemplateCreatedKey, () => templateStore.refresh()));
             context.onDispose(context.on(designerWorkspaceChangedKey, cancelStaleDrafts));
-            context.onDispose(editorCommands.register('template.save-selection', async signal => {
-                if (!acceptingSaves || signal.aborted) return false;
-                const snapshot = editorCanvas.readSelectionTemplate();
-                if (!snapshot) return false;
-                const {saveSelectionTemplate} = await import('./saveSelectionTemplate.tsx');
-                if (!acceptingSaves || signal.aborted || !editorCanvas.isSceneActive(snapshot.sceneVersion)) return false;
+            context.onDispose(editorCanvas.registerSelectionMenuItem({
+                id: 'save-template',
+                label: '存为模板',
+                icon: <PageTemplate/>,
+                restoreFocus: false,
+                async onSelect({sceneVersion}) {
+                    if (!acceptingSaves) return;
+                    const snapshot = editorCanvas.readSelectionTemplate();
+                    if (!snapshot || snapshot.sceneVersion !== sceneVersion) return;
+                    const {saveSelectionTemplate} = await import('./saveSelectionTemplate.tsx');
+                    if (!acceptingSaves || !editorCanvas.isSceneActive(sceneVersion)) return;
 
-                const saving = saveSelectionTemplate({
-                    signal,
-                    globalModal,
-                    globalMessage,
-                    snapshot,
-                    isSceneActive: sceneVersion => editorCanvas.isSceneActive(sceneVersion),
-                    isAccepting: () => acceptingSaves,
-                    isActive: () => active,
-                    trackTask: task => lifecycle.trackTask(task),
-                    registerDraft,
-                    emitCreated: () => context.emit(editorTemplateCreatedKey, undefined),
-                });
-                return await saving;
+                    await saveSelectionTemplate({
+                        globalModal,
+                        globalMessage,
+                        snapshot,
+                        isSceneActive: version => editorCanvas.isSceneActive(version),
+                        isAccepting: () => acceptingSaves,
+                        isActive: () => active,
+                        trackTask: lifecycle.trackTask,
+                        registerDraft,
+                        emitCreated: () => context.emit(editorTemplateCreatedKey, undefined),
+                    });
+                },
             }));
             context.onDispose(editorShell.registerDockPanel({
                 id: 'template-lib', label: '模板库', icon: <PageTemplate theme="outline" size={20}/>, order: 40,

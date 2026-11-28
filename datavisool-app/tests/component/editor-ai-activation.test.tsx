@@ -55,7 +55,7 @@ function fixture(catalog: Promise<unknown> = Promise.resolve({})) {
             registerDockPanel: (panel: EditorDockPanel) => { panels.set(panel.id, panel); return () => { panels.delete(panel.id); }; },
             openDockPanel: vi.fn(),
         },
-        editorCommands: {register: () => () => {}},
+        getOptional: () => undefined,
         on: (key: unknown, listener: (value: any) => void) => {
             listeners.set(key, listener);
             return () => { listeners.delete(key); };

@@ -127,6 +127,16 @@ export type ShortcutBindingUpdateResult =
 
 export type ShortcutHandler = (event: KeyboardEvent) => unknown;
 
+export interface EditorShortcutsService {
+    registerHandler(actionId: ShortcutActionId, handler: ShortcutHandler): () => void;
+}
+
+declare module '../../plugin.js' {
+    interface PluginServices {
+        editorShortcuts: EditorShortcutsService;
+    }
+}
+
 export interface ShortcutHandlerRegistration {
     handler: ShortcutHandler | readonly ShortcutHandler[];
     contexts: readonly ShortcutContext[];

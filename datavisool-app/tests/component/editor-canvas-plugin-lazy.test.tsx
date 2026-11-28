@@ -24,7 +24,7 @@ describe('editor canvas plugin lazy activation', () => {
             pause: vi.fn(), prepare: vi.fn().mockResolvedValue(undefined), cancel: vi.fn(), withdraw: vi.fn(), dispose: vi.fn(),
         };
         createRuntimeMock.mockReturnValue(runtime);
-        let providedService: {prepareInspectorDomain(): Promise<unknown>} | undefined;
+        let providedService: EditorCanvasService | undefined;
         let stopParticipant: {pause?: () => void; cancel?: () => void} | undefined;
         const registerCanvas = vi.fn(() => vi.fn());
         const scene = {identity: {}, version: 1, isActive: () => true};
@@ -32,9 +32,8 @@ describe('editor canvas plugin lazy activation', () => {
             editorShell: {registerCanvas},
             designerRuntime: {readEditingScene: () => scene},
             designerCatalog: {},
-            editorCommands: {},
             provide: (_name: string, next: unknown) => {
-                providedService = next as {prepareInspectorDomain(): Promise<unknown>};
+                providedService = next as EditorCanvasService;
             },
             on: () => vi.fn(),
             onDispose: () => vi.fn(),
@@ -54,6 +53,9 @@ describe('editor canvas plugin lazy activation', () => {
             subscribePressedState: () => vi.fn(),
         };
         providedService.registerShortcutInput(shortcutSource);
+        const menuItem = {id: 'test-action', label: 'Test action', onSelect: vi.fn()};
+        const unregisterMenuItem = providedService.registerSelectionMenuItem(menuItem);
+        expect(() => providedService!.registerSelectionMenuItem(menuItem)).toThrow('already registered');
         expect(createRuntimeMock).not.toHaveBeenCalled();
 
         await expect(providedService.prepareInspectorDomain()).resolves.toEqual({kind: 'inspector-domain'});
@@ -61,6 +63,10 @@ describe('editor canvas plugin lazy activation', () => {
         expect(registerCanvas).toHaveBeenCalledOnce();
         const shortcutBridge = createRuntimeMock.mock.calls[0]?.[1] as {query: EditorShortcutInputQuery};
         expect(shortcutBridge.query.isActive(SHORTCUT_ACTION_IDS.UNDO, {} as KeyboardEvent)).toBe(true);
+        const readMenuItems = createRuntimeMock.mock.calls[0]?.[2] as () => unknown[];
+        expect(readMenuItems()).toEqual([menuItem]);
+        unregisterMenuItem();
+        expect(readMenuItems()).toEqual([]);
 
         stopParticipant?.pause?.();
         expect(runtime.pause).toHaveBeenCalledOnce();
@@ -97,7 +103,6 @@ describe('editor canvas plugin lazy activation', () => {
             editorShell: {registerCanvas: vi.fn(() => vi.fn())},
             designerRuntime: {readEditingScene: () => currentScene},
             designerCatalog: {},
-            editorCommands: {},
             provide: (_name: string, next: unknown) => { providedService = next as EditorCanvasService; },
             on: () => vi.fn(),
             onDispose: (cleanup: () => void | Promise<void>) => { disposeCallbacks.push(cleanup); return vi.fn(); },
@@ -157,7 +162,6 @@ describe('editor canvas plugin lazy activation', () => {
             },
             designerRuntime: {readEditingScene: () => undefined},
             designerCatalog: {},
-            editorCommands: {},
             provide: vi.fn(),
             on: () => vi.fn(),
             onDispose: (cleanup: () => void | Promise<void>) => { disposeCallbacks.push(cleanup); return vi.fn(); },

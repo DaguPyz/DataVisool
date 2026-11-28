@@ -30,29 +30,12 @@ async function openSaveDialogFromLayerContextMenu(page: Page) {
     return {dialog, row};
 }
 
-async function openSaveDialogThroughCommand(page: Page, layerId: string) {
-    await page.evaluate(async id => {
-        const entry = '/src/bootstrap/startApplication.ts';
-        const {startApplication} = await import(/* @vite-ignore */ entry);
-        const runtime: any = await startApplication();
-        runtime.get('editorCanvas').select([id], 'canvas');
-        const command = runtime.get('editorCommands').execute('template.save-selection');
-        (window as any).__editorTemplateSaveCommand = command;
-        void command.catch((error: unknown) => console.error(error));
-    }, layerId);
-
-    const dialog = page.getByRole('dialog').last();
-    await expect(dialog).toContainText('存为模板');
-    return dialog;
-}
-
 async function stopTemplateLibrary(page: Page) {
-    return page.evaluate(async () => {
+    await page.evaluate(async () => {
         const entry = '/src/bootstrap/startApplication.ts';
         const {startApplication} = await import(/* @vite-ignore */ entry);
-        const runtime: any = await startApplication();
+        const runtime = await startApplication();
         await runtime.stopPlugin('editor-template-library');
-        return runtime.get('editorCommands').has('template.save-selection') as boolean;
     });
 }
 
@@ -87,11 +70,15 @@ test('创建模板刷新已打开的模板库，重开后仍可插入', async ({
     const {id, headers} = await editor(page);
     await openTemplateLibrary(page);
     await page.getByRole('button', {name: '添加基础文本'}).click();
-    await expect.poll(async () => (await layers(page)).length).toBe(1);
-    const layer = (await layers(page))[0];
+    const layer = page.locator('#designer-ds-content .datavisool-comp-item[data-type="BaseText"]');
+    await expect(layer).toBeVisible();
+    await layer.click({button: 'right'});
+    const menu = page.getByRole('menu', {name: '画布操作', exact: true});
+    await menu.getByRole('menuitem', {name: '存为模板'}).click();
 
-    const dialog = await openSaveDialogThroughCommand(page, layer.id);
-    const name = `命令创建模板-${Date.now()}`;
+    const dialog = page.getByRole('dialog', {name: '存为模板'});
+    await expect(dialog).toBeVisible();
+    const name = `画布模板-${Date.now()}`;
     await dialog.getByPlaceholder('请输入模板名称').fill(name);
     const responsePromise = page.waitForResponse(response => new URL(response.url()).pathname === '/api/template/create');
     await dialog.getByRole('button', {name: '确定', exact: true}).click();
@@ -159,7 +146,7 @@ test('停用模板插件关闭草稿、移除右键项，并等待已开始的�
     const {headers} = await editor(page);
     const {dialog, row} = await openSaveDialogFromLayerContextMenu(page);
 
-    expect(await stopTemplateLibrary(page)).toBe(false);
+    await stopTemplateLibrary(page);
     await expect(dialog).toHaveCount(0);
     await row.click({button: 'right'});
     await expect(saveTemplateMenuItem(page)).toHaveCount(0);
@@ -182,13 +169,10 @@ test('停用模板插件关闭草稿、移除右键项，并等待已开始的�
 
     const responsePromise = page.waitForResponse(response => new URL(response.url()).pathname === '/api/template/create');
     await pendingDialog.getByRole('button', {name: '确定', exact: true}).click();
-    let stopPromise: Promise<boolean> | undefined;
+    let stopPromise: Promise<void> | undefined;
     try {
         await createReached;
-        stopPromise = stopTemplateLibrary(page).then(hasCommand => {
-            expect(hasCommand).toBe(false);
-            return true;
-        });
+        stopPromise = stopTemplateLibrary(page);
         const stoppedBeforeUpload = await Promise.race([
             stopPromise.then(() => true),
             page.waitForTimeout(250).then(() => false),

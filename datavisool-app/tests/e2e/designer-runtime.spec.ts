@@ -709,6 +709,7 @@ test('撤销项目插件的编辑器登记后卸载画布并释放会话', async
         await application.stopPlugin('editor-project-auto-save');
         await application.stopPlugin('editor-project-import');
         await application.stopPlugin('editor-project-export');
+        await application.stopPlugin('editor-project-release');
         await application.stopPlugin('editor-project');
     });
     await expect(page.locator('.datavisool-designer-main-editor')).toHaveCount(0);

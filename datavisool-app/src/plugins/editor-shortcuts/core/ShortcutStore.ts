@@ -77,7 +77,7 @@ export class ShortcutStore {
     private readonly persistence: ShortcutPersistence;
     private readonly platform: ShortcutPlatform;
     private readonly saveDelayMs: number;
-    private readonly handlers = new Map<ShortcutActionId, Set<ShortcutHandler>>();
+    private readonly handlers = observable.map<ShortcutActionId, Set<ShortcutHandler>>(undefined, {deep: false});
     private readonly pressedCodes = new Set<string>();
     private generation = 0;
     private initializePromise: Promise<void> | null = null;
@@ -284,7 +284,7 @@ export class ShortcutStore {
             throw new Error(`Unknown shortcut action: ${actionId}`);
         const handlers = this.handlers.get(actionId) ?? new Set<ShortcutHandler>();
         handlers.add(handler);
-        this.handlers.set(actionId, handlers);
+        runInAction(() => this.handlers.set(actionId, handlers));
 
         let disposed = false;
         return () => {
@@ -292,9 +292,13 @@ export class ShortcutStore {
                 return;
             disposed = true;
             handlers.delete(handler);
-            if (handlers.size === 0)
-                this.handlers.delete(actionId);
+            if (handlers.size === 0 && this.handlers.get(actionId) === handlers)
+                runInAction(() => this.handlers.delete(actionId));
         };
+    }
+
+    readRegisteredActions(): readonly ShortcutActionId[] {
+        return [...this.handlers.keys()];
     }
 
     invokeHandlers(actionId: ShortcutActionId, event: KeyboardEvent): boolean {
@@ -459,7 +463,7 @@ export class ShortcutStore {
         if (this.saveTimer) clearTimeout(this.saveTimer);
         this.saveTimer = null;
         this.pendingSave = null;
-        this.handlers.clear();
+        runInAction(() => this.handlers.clear());
         this.clearPressed();
         this.endCapture();
     }

@@ -1,6 +1,6 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
-import type {ReactNode} from 'react';
+import type {ComponentType, ReactNode} from 'react';
 import type {DesignerEditingWorkspace} from './designerRuntime.js';
 import type {EditorProjectActions} from './editorProject.js';
 
@@ -20,8 +20,19 @@ export interface EditorProjectMenuItem {
     onSelect(context: EditorProjectMenuContext): void;
 }
 
+export interface EditorProjectHeaderActionProps {
+    canEdit(): boolean;
+}
+
+export interface EditorProjectHeaderAction {
+    readonly id: string;
+    readonly order: number;
+    readonly View: ComponentType<EditorProjectHeaderActionProps>;
+}
+
 export interface EditorProjectActionsService {
     registerProjectMenuItem(item: EditorProjectMenuItem): () => void;
+    registerProjectHeaderAction(action: EditorProjectHeaderAction): () => void;
 }
 
 declare module '../../plugin.js' {

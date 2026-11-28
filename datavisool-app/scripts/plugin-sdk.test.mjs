@@ -231,6 +231,36 @@ test('Visloom requires plugin versions before activation and keeps them while th
     assert.equal(runtime.getPluginVersion('second'), undefined);
 });
 
+test('an optional service is available in activation order and its provider can stop independently', async () => {
+    const runtime = new Visloom();
+    const reports = {count: () => 42};
+    const provider = {
+        id: 'report-provider', version: '1.0.0', requires: [], provides: ['reports'],
+        activate(context) { context.provide('reports', reports); },
+    };
+    let consumerContext;
+    let activationService;
+    const consumer = {
+        id: 'report-consumer', version: '1.0.0', requires: [], optionalRequires: ['reports'], provides: [],
+        activate(context) {
+            consumerContext = context;
+            activationService = context.getOptional('reports');
+        },
+    };
+
+    await runtime.start([consumer]);
+    assert.equal(activationService, undefined);
+    assert.throws(() => consumerContext.getOptional('undeclared'), /undeclared optional service/);
+    await runtime.stop();
+
+    await runtime.start([consumer, provider]);
+    assert.equal(activationService, reports);
+    await runtime.stopPlugin('report-provider');
+    assert.equal(consumerContext.getOptional('reports'), undefined);
+    assert.equal(runtime.getPluginVersion('report-consumer'), '1.0.0');
+    await runtime.stop();
+});
+
 test('the built-in inventory matches the plugin versions and services read from the startup declarations', () => {
     const {articles: [overview]} = createPluginDocArticles();
     const inventory = readFileSync(new URL('../../datavisool-doc/系统内置插件清单.md', import.meta.url), 'utf8');

@@ -7,7 +7,7 @@ import type {Plugin} from '@datavisool/sdk/plugin';
 import {editorAiDraftChangedKey, type EditorAiEditingSession} from '@datavisool/sdk/plugin/contracts/editorCanvas';
 import {designerWorkspaceChangedKey} from '@datavisool/sdk/plugin/contracts/designerRuntime';
 import type {EditorDockPanelProps} from '@datavisool/sdk/plugin/contracts/editorShell';
-import type {} from '@datavisool/sdk/plugin/contracts/editorCommands';
+import {SHORTCUT_ACTION_IDS} from '@datavisool/sdk/plugin/contracts/editorShortcuts';
 import type {DesignerWorkspaceIdentity} from '@datavisool/sdk/plugin/contracts/designerRuntime';
 import {Brain} from '@icon-park/react';
 import {AiDrivenProgressTerminalStore} from './AiDrivenProgressTerminalStore.ts';
@@ -31,7 +31,8 @@ export function createEditorAiPlugin(): Plugin {
     return {
         id: 'editor-ai',
         version: '0.1.0',
-        requires: ['backendRequest', 'globalMessage', 'globalModal', 'designerRuntime', 'editorCanvas', 'designerCatalog', 'editorShell', 'editorCommands'],
+        requires: ['backendRequest', 'globalMessage', 'globalModal', 'designerRuntime', 'editorCanvas', 'designerCatalog', 'editorShell'],
+        optionalRequires: ['editorShortcuts'],
         provides: [],
         activate(context) {
             let active = true;
@@ -139,9 +140,11 @@ export function createEditorAiPlugin(): Plugin {
                     return bridge?.withdraw();
                 },
             });
-            context.onDispose(context.editorCommands.register('assistant.open', () => {
+            const openAssistant = () => {
                 if (active && accepting) context.editorShell.openDockPanel(panelId);
-            }));
+            };
+            const shortcuts = context.getOptional('editorShortcuts');
+            if (shortcuts) context.onDispose(shortcuts.registerHandler(SHORTCUT_ACTION_IDS.OPEN_AI_CONSOLE, openAssistant));
             context.onDispose(context.editorShell.registerDockPanel({
                 id: panelId, group: 'tools', order: 70, presentation: 'floating',
                 label: 'AI驱动', title: 'AI驱动（Ctrl + Alt + A / Command + Option + A）',

@@ -4,21 +4,21 @@ import {useMemo} from 'react';
 import type {EditorCanvasService} from '@datavisool/sdk/plugin/contracts/editorCanvas';
 import AuthTools from '@/util/AuthTools.ts';
 import {createHotkeyConfigs} from './HotKeyConfig.ts';
-import {useEditorCommands} from '@/shared/designer/EditorCommandContext.ts';
 import {useEditorShell} from '@/shared/designer/EditorShellContext.ts';
 import {getShortcutDisplayParts, getShortcutPlatform} from '@/plugins/editor-shortcuts/core/HotKeyPlatform.ts';
 import {useShortcuts, useShortcutEffect} from './ShortcutContext.ts';
-import {useEditorProject} from '@/shared/designer/EditorProjectContext.ts';
 import HotKey from './HotKey.tsx';
 
-export default function KeyboardBindings({canvas, toggleHelp}: {canvas: EditorCanvasService; toggleHelp(): void}) {
+export default function KeyboardBindings({canvas, toggleHelp, saveThrottled}: {
+    canvas: EditorCanvasService;
+    toggleHelp(): void;
+    saveThrottled(): void;
+}) {
     const {store: shortcutStore, effects} = useShortcuts();
-    const commands = useEditorCommands();
     const shell = useEditorShell();
-    const {saveThrottled} = useEditorProject();
-    const bindings = useMemo(() => createHotkeyConfigs(saveThrottled, canvas, commands, toggleHelp,
+    const bindings = useMemo(() => createHotkeyConfigs(saveThrottled, canvas, toggleHelp,
         operation => effects.run(operation).catch(error => console.error('执行快捷键操作失败', error))),
-    [saveThrottled, canvas, commands, toggleHelp, effects]);
+    [saveThrottled, canvas, toggleHelp, effects]);
 
     useShortcutEffect(() => shell.registerShortcutHints(id => {
         const binding = shortcutStore.getBinding(id);

@@ -25,6 +25,19 @@ export interface EditorSelectionTemplateSnapshot {
     readonly configs: Record<string, unknown>;
 }
 
+export interface EditorCanvasSelectionMenuContext {
+    readonly sceneVersion: number;
+    readonly selection: readonly string[];
+}
+
+export interface EditorCanvasSelectionMenuItem {
+    readonly id: string;
+    readonly label: string;
+    readonly icon?: ReactNode;
+    readonly restoreFocus?: boolean;
+    onSelect(context: EditorCanvasSelectionMenuContext): unknown;
+}
+
 /** Detached layer data exposed by the active editor scene. */
 export type EditorLayerNode = Readonly<Omit<ILayerItem, 'children'>> & {
     readonly effectiveHidden: boolean;
@@ -244,6 +257,7 @@ export interface EditorCanvasService {
     /** Reactive controls become available when the canvas binds its active editing scene. */
     readControls?(): EditorCanvasControls | undefined;
     registerShortcutInput(query: EditorShortcutInputQuery): () => void;
+    registerSelectionMenuItem(item: EditorCanvasSelectionMenuItem): () => void;
     prepareInspectorDomain(signal?: AbortSignal): Promise<EditorInspectorDomain>;
     prepareLayerDomain(signal?: AbortSignal): Promise<EditorLayerDomain>;
     isSceneActive(sceneVersion: number): boolean;

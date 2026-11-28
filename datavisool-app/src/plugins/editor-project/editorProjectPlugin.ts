@@ -1,36 +1,29 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
-import {createElement, lazy, Suspense, type ComponentType} from 'react';
+import {createElement, lazy, Suspense} from 'react';
 import {Return} from '@icon-park/react';
 import {observable, runInAction} from 'mobx';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import type {
     EditorProjectAutoSaveStart, EditorProjectExportRequest, EditorProjectFeature, EditorProjectImportRequest,
-    EditorProjectSavePreparation, EditorProjectService,
+    EditorProjectPublishRequest, EditorProjectSavePreparation, EditorProjectService,
 } from '@datavisool/sdk/plugin/contracts/editorProject';
-import type {EditorOverlayContribution, EditorOverlayProps} from '@datavisool/sdk/plugin/contracts/editorShell';
-import type {} from '@datavisool/sdk/plugin/contracts/editorCommands';
 import type {} from '@datavisool/sdk/plugin/contracts/editorProjectActions';
 import type {} from '@datavisool/sdk/plugin/contracts/editorShell';
+import {SHORTCUT_ACTION_IDS} from '@datavisool/sdk/plugin/contracts/editorShortcuts';
 import {ProjectManager} from './project/ProjectManager.ts';
 import {createProjectTransferSlot} from './projectTransferSlot.ts';
-
-const overlayIds = [
-    'project.project', 'project.canvas', 'project.theme', 'project.global-filter', 'project.release',
-] as const;
-
-const withSuspense = (View:ComponentType<EditorOverlayProps>):ComponentType<EditorOverlayProps> => props =>
-    createElement(Suspense, {fallback:null}, createElement(View, props));
 
 /** Project editing flows and their UI state belong to this plugin instance. */
 export function createEditorProjectPlugin(): Plugin {
     return {
         id: 'editor-project',
         version: '0.1.0',
-        requires: ['backendRequest', 'globalMessage', 'designerRuntime', 'editorShell', 'editorCommands', 'editorProjectActions'],
+        requires: ['backendRequest', 'globalMessage', 'designerRuntime', 'editorShell', 'editorProjectActions'],
+        optionalRequires: ['editorShortcuts'],
         provides: ['editorProject'],
         activate(context) {
-            const {editorShell, editorCommands, globalMessage, editorProjectActions} = context;
+            const {editorShell, globalMessage, editorProjectActions} = context;
             let active = true;
             let acceptingWrites = true;
             let preparation: Promise<EditorProjectFeature> | undefined;
@@ -42,6 +35,7 @@ export function createEditorProjectPlugin(): Plugin {
             let startAutoSave: EditorProjectAutoSaveStart | undefined;
             const imports = createProjectTransferSlot<EditorProjectImportRequest>('import');
             const exports = createProjectTransferSlot<EditorProjectExportRequest>('export');
+            const publications = createProjectTransferSlot<EditorProjectPublishRequest, string>('publish');
             const trackTask = <T,>(task: Promise<T>): Promise<T> => {
                 pendingTasks.add(task);
                 const remove = () => pendingTasks.delete(task);
@@ -94,59 +88,21 @@ export function createEditorProjectPlugin(): Plugin {
                 onSelect: ({workspace}) => { if (canEdit()) workspace?.leaveLoopContainer(); },
             }));
 
-            const ProjectToolbarSettingsView = lazy(() => import('./ProjectToolbarSettings.tsx'));
-            context.onDispose(editorShell.registerToolbarItem({
-                id: 'project-settings',
-                group: 'settings',
-                order: 40,
-                groupClassName: 'workspace-toolbar-settings',
-                dividerClassName: 'workspace-toolbar-settings',
-                View: () => createElement(Suspense, {fallback:null}, createElement(ProjectToolbarSettingsView)),
+            const ProjectSettingsOverlay = lazy(() => import('./project/ProjectHdItemImpl.tsx'));
+            context.onDispose(editorShell.registerOverlay({
+                id: 'project.project',
+                group: 'workspace',
+                View: ({onClose}) => createElement(Suspense, {fallback: null},
+                    createElement(ProjectSettingsOverlay, {onClose, projectManager, canEdit})),
             }));
 
-            const ProjectSettingsOverlay = lazy(async () => {
-                const {default: View} = await import('./project/ProjectHdItemImpl.tsx');
-                return {default: (props: EditorOverlayProps) => createElement(View, {...props, projectManager, canEdit})};
-            });
-            const CanvasSettingsOverlay = lazy(async () => {
-                const {default: View} = await import('./canvas/CanvasHdConfigImpl.tsx');
-                return {default: (props: EditorOverlayProps) => createElement(View, {...props, canEdit})};
-            });
-            const ThemeSettingsOverlay = lazy(async () => {
-                const {default: View} = await import('./theme/ThemeHdItemImpl.tsx');
-                return {default: (props: EditorOverlayProps) => createElement(View, {...props, canEdit})};
-            });
-            const GlobalFilterOverlay = lazy(async () => {
-                const {default: View} = await import('./global-filter/GlobalFilterConfigImpl.tsx');
-                return {default: (props: EditorOverlayProps) => createElement(View, {...props, canEdit})};
-            });
-            const ReleaseOverlay = lazy(async () => {
-                const {default: View} = await import('./release/ReleaseHdConfigImpl.tsx');
-                return {default: (props: EditorOverlayProps) => createElement(View, {...props, canEdit})};
-            });
-            const overlays: EditorOverlayContribution[] = [
-                {id:'project.project', group:'workspace', View:ProjectSettingsOverlay},
-                {id:'project.canvas', group:'workspace', View:CanvasSettingsOverlay},
-                {id:'project.theme', group:'workspace', View:ThemeSettingsOverlay},
-                {id:'project.global-filter', group:'workspace', View:GlobalFilterOverlay},
-                {id:'project.release', group:'workspace', View:ReleaseOverlay},
-            ];
-            overlays.forEach(({id, group, View}) => context.onDispose(editorShell.registerOverlay({
-                id,
-                group,
-                View: withSuspense(View),
-            })));
-
-            context.onDispose(editorCommands.register('project.dialog', (signal, dialog, options) => {
-                if (signal.aborted || !acceptingWrites) return;
-                const id = `project.${dialog}`;
-                if (options?.toggle && editorShell.isOverlayOpen(id)) {
-                    editorShell.closeOverlay(id);
-                } else {
-                    editorShell.openOverlay(id);
-                }
-            }));
-            context.onDispose(() => overlayIds.forEach(id => editorShell.closeOverlay(id)));
+            const toggleProjectSettings = () => {
+                if (!canEdit()) return;
+                if (editorShell.isOverlayOpen('project.project')) editorShell.closeOverlay('project.project');
+                else editorShell.openOverlay('project.project');
+            };
+            const shortcuts = context.getOptional('editorShortcuts');
+            if (shortcuts) context.onDispose(shortcuts.registerHandler(SHORTCUT_ACTION_IDS.TOGGLE_PROJECT_PANEL, toggleProjectSettings));
 
             const service: EditorProjectService = {
                 registerSave(prepareSave) {
@@ -173,6 +129,10 @@ export function createEditorProjectPlugin(): Plugin {
                     assertAccepting();
                     return exports.register(transfer);
                 },
+                registerPublish(transfer) {
+                    assertAccepting();
+                    return publications.register(transfer);
+                },
                 async prepare() {
                     assertAccepting();
                     preparation ??= (async () => {
@@ -188,6 +148,7 @@ export function createEditorProjectPlugin(): Plugin {
                                 startAutoSave: scope => startAutoSave?.(scope),
                                 readImport: imports.read,
                                 readExport: exports.read,
+                                readPublish: publications.read,
                             }, {
                                 isActive: canEdit,
                                 close: overlayId => editorShell.closeOverlay(overlayId),

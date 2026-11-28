@@ -11,7 +11,6 @@ import type {EditorCanvasContribution, EditorDockPanel, EditorOverlayContributio
 import type {ShortcutActionId} from '@datavisool/sdk/plugin/contracts/editorShortcuts';
 import {layoutResolvedKey} from '@datavisool/sdk/plugin/contracts/layout';
 import {DesignerMode} from '@datavisool/sdk/types';
-import {createCommandRegistry} from './commandRegistry.ts';
 import {DesignerDockState} from './dock/DesignerDockState.ts';
 import type {OpenEditorOverlay} from './OpenEditorOverlay.ts';
 
@@ -74,7 +73,7 @@ export function createEditorShellPlugin(): Plugin {
         id: 'editor-shell',
         version: '0.1.0',
         requires: ['designerRuntime', 'layout', 'router'],
-        provides: ['editorShell', 'editorCommands'],
+        provides: ['editorShell'],
         activate(context) {
             const {designerRuntime, layout, router} = context;
             let active = true;
@@ -125,9 +124,6 @@ export function createEditorShellPlugin(): Plugin {
             let nextOverlayInstance = 0;
             const toolbar = observable.map<string, EditorToolbarItem>(undefined, {deep: false});
             const shortcutHints = observable.box<((id: ShortcutActionId) => readonly string[] | undefined) | undefined>(undefined, {deep: false});
-            const commands = createCommandRegistry();
-            context.provide('editorCommands', commands.service);
-            context.onDispose(commands.dispose);
             context.onDispose(() => {
                 active = false;
                 accepting = false;
@@ -173,7 +169,7 @@ export function createEditorShellPlugin(): Plugin {
                         return {
                             default: ({id}: {id: string}) =>
                                 <Designer key={id} id={id} layout={editorLayout} createSession={createSession} projectFeature={projectFeature}
-                                          getOverlays={getOverlays} shell={shell} commands={commands.service}
+                                          getOverlays={getOverlays} shell={shell}
                                           returnHome={() => router.navigate('/home')}/>,
                         };
                     });

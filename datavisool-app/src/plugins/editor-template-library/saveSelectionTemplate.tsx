@@ -11,7 +11,6 @@ import type {GlobalModalService} from '@datavisool/sdk/plugin/contracts/globalMo
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 
 interface SaveSelectionTemplateOptions {
-    readonly signal: AbortSignal;
     readonly globalModal: GlobalModalService;
     readonly globalMessage: GlobalMessageService;
     readonly snapshot: EditorSelectionTemplateSnapshot;
@@ -25,7 +24,6 @@ interface SaveSelectionTemplateOptions {
 
 /** Open the save form from an immutable snapshot captured by the canvas service. */
 export async function saveSelectionTemplate({
-    signal,
     globalModal,
     globalMessage,
     snapshot,
@@ -35,8 +33,8 @@ export async function saveSelectionTemplate({
     trackTask,
     registerDraft,
     emitCreated,
-}: SaveSelectionTemplateOptions): Promise<boolean> {
-    if (signal.aborted || !isAccepting() || !isSceneActive(snapshot.sceneVersion)) return false;
+}: SaveSelectionTemplateOptions): Promise<void> {
+    if (!isAccepting() || !isSceneActive(snapshot.sceneVersion)) return;
 
     let formValues: {name: string; description: string; coverFile: File | null} = {
         name: '',
@@ -46,32 +44,26 @@ export async function saveSelectionTemplate({
     let setNameError: ((error: string) => void) | null = null;
     const template = {layers: snapshot.layers, configs: snapshot.configs};
 
-    return new Promise<boolean>(resolve => {
+    return new Promise<void>(resolve => {
         let modalId: string | undefined;
         let settled = false;
         let submitted = false;
         let unregisterDraft: () => void = () => undefined;
 
-        const finish = (result: boolean) => {
+        const finish = () => {
             if (settled) return;
             settled = true;
-            signal.removeEventListener('abort', abort);
             unregisterDraft();
-            resolve(result);
+            resolve();
         };
         const isSnapshotCurrent = () => isSceneActive(snapshot.sceneVersion);
         const cancelDraft = () => {
             if (submitted || settled) return;
             if (modalId) globalModal.destroy(modalId);
-            finish(false);
+            finish();
         };
-        const abort = () => cancelDraft();
 
         unregisterDraft = registerDraft(snapshot.sceneVersion, cancelDraft);
-        if (signal.aborted || !isAccepting()) {
-            finish(false);
-            return;
-        }
 
         modalId = globalModal.confirm({
             title: createElement(LocalizedText, {source: '存为模板'}),
@@ -165,7 +157,7 @@ export async function saveSelectionTemplate({
                         if (isActive()) await emitCreated().catch(error => console.error('通知模板库刷新失败', error));
                     })());
                     if (isActive()) globalMessage.success(createElement(LocalizedText, {source: '操作成功'}));
-                    finish(true);
+                    finish();
                     return true;
                 } catch (error) {
                     submitted = false;
@@ -174,14 +166,11 @@ export async function saveSelectionTemplate({
                 }
             },
             onCancel: () => {
-                if (!submitted) finish(false);
+                if (!submitted) finish();
             },
             afterClose: () => {
-                if (!submitted) finish(false);
+                if (!submitted) finish();
             },
         });
-
-        signal.addEventListener('abort', abort, {once: true});
-        if (signal.aborted) abort();
     });
 }

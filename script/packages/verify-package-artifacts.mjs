@@ -89,7 +89,6 @@ import type {EditorProjectActionsService} from '@datavisool/sdk/plugin/contracts
 import type {EditorHistoryService} from '@datavisool/sdk/plugin/contracts/editorHistory';
 import type {EditorShellService} from '@datavisool/sdk/plugin/contracts/editorShell';
 import type {ContextMenuService} from '@datavisool/sdk/plugin/contracts/contextMenu';
-import type {EditorCommandService} from '@datavisool/sdk/plugin/contracts/editorCommands';
 import type {EditorInspectorDomain} from '@datavisool/sdk/plugin/contracts/editorInspector';
 import type {BlueprintNodeContribution, DesignerBlueprintNodeRegistry} from '@datavisool/sdk/plugin/contracts/editorBlueprint';
 import type {EditorBlueprintLayoutService} from '@datavisool/sdk/plugin/contracts/editorBlueprintLayout';
@@ -125,15 +124,18 @@ export const registerProjectMenuItem = (context: PluginContext) => {
     const actions: EditorProjectActionsService = context.editorProjectActions;
     return actions.registerProjectMenuItem({id: 'sample-action', label: 'Sample action', order: 10, onSelect() {}});
 };
+export const registerProjectHeaderAction = (context: PluginContext) =>
+    context.editorProjectActions.registerProjectHeaderAction({id: 'sample-button', order: 10, View: () => null});
 // @ts-expect-error Shortcuts are a singleton outside the layout regions.
 export const registerNamedShortcuts = (shell: EditorShellService) => shell.registerView('shortcuts', () => null, 'shortcuts');
 export const registerBlueprintPageTitle = (shell: EditorShellService) =>
     shell.registerView('blueprintPageTitle', ({pageName}) => pageName ?? null);
 export const registerBlueprintZoom = (shell: EditorShellService) =>
     shell.registerView('blueprintZoomControls', ({scale}) => String(scale));
-export const getEditorCommands = (context: PluginContext): EditorCommandService => context.editorCommands;
 export const canvasToolShortcut: ShortcutActionId = SHORTCUT_ACTION_IDS.CANVAS_TOOL_HAND;
 export const attachShortcutInput = (canvas: EditorCanvasService, query: EditorShortcutInputQuery): (() => void) => canvas.registerShortcutInput(query);
+export const registerCanvasMenuItem = (canvas: EditorCanvasService) =>
+    canvas.registerSelectionMenuItem({id: 'sample', label: 'Sample', onSelect({sceneVersion}) { return sceneVersion; }});
 export const prepareInspectorDomain = (canvas: EditorCanvasService): Promise<EditorInspectorDomain> => canvas.prepareInspectorDomain();
 export const prepareBlueprintNodes = (runtime: DesignerRuntimeService): Promise<DesignerBlueprintNodeRegistry> => runtime.prepareBlueprintNodes();
 export const registerBlueprintNode = (context: PluginContext, node: BlueprintNodeContribution) => context.blueprintNodes.register(node);

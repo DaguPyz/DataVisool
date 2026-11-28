@@ -10,8 +10,6 @@ import type {EditorProjectActions, EditorProjectFeature} from '@datavisool/sdk/p
 import {EditorRegionsContext, type EditorLayoutApi, type EditorRegionName} from '@datavisool/sdk/plugin/contracts/editorLayout';
 import {EditorProjectContext} from '@/shared/designer/EditorProjectContext.ts';
 import {EditorShellContext, useEditorShell} from '@/shared/designer/EditorShellContext.ts';
-import {EditorCommandContext} from '@/shared/designer/EditorCommandContext.ts';
-import type {EditorCommandService} from '@datavisool/sdk/plugin/contracts/editorCommands';
 import {EditorWorkspaceContext} from '@/shared/designer/EditorWorkspaceContext.ts';
 import type {EditorRegionProps, EditorShellService} from '@datavisool/sdk/plugin/contracts/editorShell';
 import type {OpenEditorOverlay} from './OpenEditorOverlay.ts';
@@ -34,7 +32,6 @@ interface DesignerProps {
     returnHome(): Promise<void>;
     getOverlays(): readonly OpenEditorOverlay[];
     shell: EditorShellService;
-    commands: EditorCommandService;
 }
 
 const RegisteredRegion = observer(({name, ...props}: EditorRegionProps & {name: EditorRegionName}) => {
@@ -53,7 +50,7 @@ const FloatingDockPanels = observer(() => {
     )}</>;
 });
 
-const Designer = observer(({id, layout, createSession, projectFeature, returnHome, getOverlays, shell, commands}: DesignerProps) => {
+const Designer = observer(({id, layout, createSession, projectFeature, returnHome, getOverlays, shell}: DesignerProps) => {
     const uiTranslate = useDataVisoolUITranslate();
     const {createActions} = projectFeature;
     const [project, setProject] = useState<{session: DesignerProjectSession; actions: EditorProjectActions}>();
@@ -118,7 +115,6 @@ const Designer = observer(({id, layout, createSession, projectFeature, returnHom
     const LayerSearch = shell.readView('layerSearch');
     return (
         <EditorShellContext.Provider value={shell}>
-        <EditorCommandContext.Provider value={commands}>
         <EditorWorkspaceContext.Provider value={project.session.editing}>
         <EditorProjectContext.Provider value={project.actions}>
             <div className={'datavisool-designer datavisool-designer-main-editor'} style={{height: '100%', overflow: 'hidden'}}>
@@ -134,12 +130,11 @@ const Designer = observer(({id, layout, createSession, projectFeature, returnHom
                 {getOverlays().map(({instanceId, View, onClose}) => <Suspense key={instanceId} fallback={<Loading/>}>
                     <View onClose={onClose} project={project.session}/>
                 </Suspense>)}
-                {Shortcuts && <Suspense><Shortcuts/></Suspense>}
+                {Shortcuts && <Suspense><Shortcuts saveThrottled={project.actions.saveThrottled}/></Suspense>}
                 {LayerSearch && <Suspense><LayerSearch/></Suspense>}
             </div>
         </EditorProjectContext.Provider>
         </EditorWorkspaceContext.Provider>
-        </EditorCommandContext.Provider>
         </EditorShellContext.Provider>
     );
 })

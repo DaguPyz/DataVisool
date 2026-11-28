@@ -4,7 +4,6 @@ import {createEditorHistoryFixture} from './support/editorHistoryFixture.ts';
 import React from 'react';
 import {act, cleanup, fireEvent, render, screen, waitFor} from '@testing-library/react';
 import {afterEach, beforeEach, expect, it, vi} from 'vitest';
-import type {EditorCommandService} from '@datavisool/sdk/plugin/contracts/editorCommands';
 import type {EditorShellService} from '@datavisool/sdk/plugin/contracts/editorShell';
 import type {Visloom} from '@/visloom/index.ts';
 
@@ -26,7 +25,6 @@ import DesignerManager from '@/plugins/designer-runtime/internal/designer/manage
 import managerStore from '@/plugins/designer-runtime/internal/designer/manager/ManagerStore.ts';
 import {createProjectSession} from '@/plugins/designer-runtime/createProjectSession.ts';
 import {createEditorCanvasPlugin} from '@/plugins/editor-canvas/editorCanvasPlugin.tsx';
-import {EditorCommandContext} from '@/shared/designer/EditorCommandContext.ts';
 import {EditorShellContext} from '@/shared/designer/EditorShellContext.ts';
 import {EditorWorkspaceContext} from '@/shared/designer/EditorWorkspaceContext.ts';
 
@@ -94,7 +92,6 @@ function createHarness() {
         editorHistory: createEditorHistoryFixture(),
         designerRuntime: runtime,
         designerCatalog: {prepare: vi.fn()},
-        editorCommands: {register: noopRegistration},
         editorProjectActions: {registerProjectMenuItem: noopRegistration},
         editorShell: {
             registerCanvas: contribution => {
@@ -126,15 +123,12 @@ function createHarness() {
 function renderCanvas(harness: ReturnType<typeof createHarness>) {
     const Canvas = harness.canvasContribution;
     if (!Canvas) throw new Error('Canvas contribution was not registered.');
-    const commands = {register: () => () => undefined, has: () => false, execute: async () => undefined} as EditorCommandService;
     const shell = {readShortcutHint: () => undefined} as EditorShellService;
-    render(<EditorCommandContext.Provider value={commands}>
-        <EditorShellContext.Provider value={shell}>
-            <EditorWorkspaceContext.Provider value={harness.project.editing}>
-                <React.Suspense fallback={null}><Canvas project={harness.project}/></React.Suspense>
-            </EditorWorkspaceContext.Provider>
-        </EditorShellContext.Provider>
-    </EditorCommandContext.Provider>);
+    render(<EditorShellContext.Provider value={shell}>
+        <EditorWorkspaceContext.Provider value={harness.project.editing}>
+            <React.Suspense fallback={null}><Canvas project={harness.project}/></React.Suspense>
+        </EditorWorkspaceContext.Provider>
+    </EditorShellContext.Provider>);
     return screen.findByText('初始文案').then(async element => {
         await waitFor(() => expect(harness.manager.layerManager.elemConfigs.text).toBeUndefined());
         return element;

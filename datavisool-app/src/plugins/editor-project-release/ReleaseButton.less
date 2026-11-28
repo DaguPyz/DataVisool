@@ -1,0 +1,45 @@
+/* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
+.workspace-publish-button {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 40px;
+  padding: 0 14px;
+  border: 1px solid rgba(74, 144, 255, 0.44);
+  border-radius: 9px;
+  background: linear-gradient(135deg, #4c8dff, #3b82f6);
+  color: white;
+  font: 600 12px/20px var(--datavisool-font-family, sans-serif);
+  cursor: pointer;
+  box-shadow: 0 6px 16px rgba(59, 130, 246, 0.18);
+}
+
+.workspace-publish-button > .i-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  line-height: 0;
+}
+
+.workspace-publish-button:focus-visible {
+  outline: 2px solid var(--primary-hover, #4a90ff);
+  outline-offset: 2px;
+}
+
+.workspace-publish-button:hover {
+  background: linear-gradient(135deg, #5c9aff, #4a90ff);
+}
+
+.workspace-publish-button > span:last-child { font-size: 12px; }
+
+@media (max-width: 959px) {
+  .workspace-publish-button > span:last-child { display: none; }
+  .workspace-publish-button { width: 40px; padding: 0; }
+}
+
+@media (max-width: 700px) {
+  .workspace-publish-button { width: 36px; height: 36px; }
+}

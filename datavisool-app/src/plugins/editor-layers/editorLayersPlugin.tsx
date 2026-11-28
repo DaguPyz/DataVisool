@@ -10,7 +10,7 @@ import {editorInspectorChangedKey} from '@datavisool/sdk/plugin/contracts/editor
 import {designerWorkspaceChangedKey} from '@datavisool/sdk/plugin/contracts/designerRuntime';
 import type {} from '@datavisool/sdk/plugin/contracts/designerCatalog';
 import type {} from '@datavisool/sdk/plugin/contracts/editorShell';
-import type {} from '@datavisool/sdk/plugin/contracts/editorCommands';
+import {SHORTCUT_ACTION_IDS} from '@datavisool/sdk/plugin/contracts/editorShortcuts';
 import {Layers} from '@icon-park/react';
 import {EditorLayersState} from './EditorLayersState.ts';
 import {createLayerConsumer} from './LayerConsumer.ts';
@@ -19,10 +19,11 @@ export function createEditorLayersPlugin(): Plugin {
     return {
         id: 'editor-layers',
         version: '0.1.0',
-        requires: ['globalMessage', 'editorCanvas', 'designerCatalog', 'editorShell', 'editorCommands'],
+        requires: ['globalMessage', 'editorCanvas', 'designerCatalog', 'editorShell'],
+        optionalRequires: ['editorShortcuts'],
         provides: [],
         activate(context) {
-            const {editorCanvas, editorShell, editorCommands, designerCatalog} = context;
+            const {editorCanvas, editorShell, designerCatalog} = context;
             let active = true;
             const state = new EditorLayersState();
             const consumer = createLayerConsumer(editorCanvas, state);
@@ -37,9 +38,11 @@ export function createEditorLayersPlugin(): Plugin {
                 consumer.dispose();
                 state.dispose();
             });
-            context.onDispose(editorCommands.register('layers.search', () => {
+            const toggleLayerSearch = () => {
                 if (active && state.isAccepting()) state.toggleSearch();
-            }));
+            };
+            const shortcuts = context.getOptional('editorShortcuts');
+            if (shortcuts) context.onDispose(shortcuts.registerHandler(SHORTCUT_ACTION_IDS.SEARCH_LAYER, toggleLayerSearch));
             context.onDispose(context.on(designerWorkspaceChangedKey, () => state.resetScene()));
             context.onDispose(context.on(editorSelectionChangedKey, () => state.refresh()));
             context.onDispose(context.on(editorLayerUiEventKey, event => state.acceptUiEvent(event)));

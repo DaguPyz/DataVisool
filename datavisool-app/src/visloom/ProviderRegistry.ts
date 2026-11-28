@@ -39,6 +39,10 @@ export class ProviderRegistry {
         throw new Error(`Service '${name}' is not registered. Check the service name and enable a plugin that provides it.`);
     }
 
+    getOptional<Name extends string>(name: Name): ServiceType<Name> | undefined {
+        return this.providers.get(name)?.service as ServiceType<Name> | undefined;
+    }
+
     removePlugin(pluginId: string): void {
         for (const [name, provider] of this.providers) {
             if (provider.pluginId === pluginId) this.providers.delete(name);

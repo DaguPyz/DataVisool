@@ -101,7 +101,7 @@ const createHarness = (initialScene?: DesignerEditingScene) => {
                 return () => menuItems.delete(item.id);
             },
         },
-        editorCommands: {register: () => () => undefined},
+        getOptional: () => undefined,
         designerRuntime: {readEditingScene: () => activeScene, prepareInspectorDomain: vi.fn()},
         designerCatalog: {prepare: vi.fn(async () => ({getComponent: () => undefined}))},
         onStop: (participant: any) => stopParticipants.push(participant),

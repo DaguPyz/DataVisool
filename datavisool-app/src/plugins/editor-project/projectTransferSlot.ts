@@ -3,18 +3,18 @@
 import {observable, runInAction} from 'mobx';
 import type {EditorProjectTransfer, EditorProjectTransferRegistration} from '@datavisool/sdk/plugin/contracts/editorProject';
 
-type RunTransfer<Request> = (request: Request, controller: AbortController) => Promise<void>;
+type RunTransfer<Request, Result> = (request: Request, controller: AbortController) => Promise<Result | undefined>;
 
-export function createProjectTransferSlot<Request>(name: string) {
-    const current = observable.box<RunTransfer<Request> | undefined>(undefined, {deep: false});
+export function createProjectTransferSlot<Request, Result = void>(name: string) {
+    const current = observable.box<RunTransfer<Request, Result> | undefined>(undefined, {deep: false});
 
     return {
         read: () => current.get(),
-        register(transfer: EditorProjectTransfer<Request>): EditorProjectTransferRegistration {
+        register(transfer: EditorProjectTransfer<Request, Result>): EditorProjectTransferRegistration {
             if (current.get()) throw new Error(`Project ${name} is already registered.`);
-            const pending = new Map<AbortController, Promise<void>>();
+            const pending = new Map<AbortController, Promise<Result | undefined>>();
             let accepting = true;
-            const run: RunTransfer<Request> = (request, controller) => {
+            const run: RunTransfer<Request, Result> = (request, controller) => {
                 const task = Promise.resolve().then(() => {
                     if (accepting && !controller.signal.aborted) return transfer(request, controller.signal);
                 });

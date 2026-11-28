@@ -6,7 +6,6 @@
 
 import type {ReactNode} from 'react';
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
-import {useEditorCommands} from '@/shared/designer/EditorCommandContext.ts';
 import {useEditorShell} from '@/shared/designer/EditorShellContext.ts';
 import type {EditorShellService} from '@datavisool/sdk/plugin/contracts/editorShell';
 import type {ContextMenuAction, ContextMenuEntry, ContextMenuTrigger, ContextMenuWrapperProps} from '@datavisool/sdk/plugin/contracts/contextMenu';
@@ -37,7 +36,6 @@ import {
     LinkRight,
     Lock,
     Layers,
-    PageTemplate,
     PreviewClose,
     ToBottomOne,
     ToTopOne,
@@ -110,7 +108,6 @@ export function useCanvasContextMenu({
 }: CanvasContextMenuOptions): Omit<ContextMenuWrapperProps<CanvasMenuTarget>, 'children'> {
     const uiTranslate = useDataVisoolUITranslate();
     const workspace = useEditorWorkspace();
-    const commands = useEditorCommands();
     const shell = useEditorShell();
     const {eventOperateStore, inputState, actions, sceneStore} = activation;
     const canUseMenu = () => !disabled && (isCurrent?.() ?? true) && activation.canEdit();
@@ -171,10 +168,11 @@ export function useCanvasContextMenu({
             {...action('delete', '删除', DeleteOne, actions.doDelete, SHORTCUT_ACTION_IDS.DELETE), className: 'context-menu-item-danger'},
             action('hide', '隐藏', PreviewClose, actions.doHide, SHORTCUT_ACTION_IDS.HIDE),
         ];
-        if (commands.has('template.save-selection')) selected.push({
-            ...action('save-template', '存为模板', PageTemplate, () => commands.execute('template.save-selection')),
-            restoreFocus: false,
-        });
+        selected.push(...activation.readSelectionMenuItems().map(item => ({
+            ...item,
+            label: uiTranslate(item.label),
+            onSelect: () => item.onSelect({sceneVersion: scene.version, selection: [...selection]}),
+        })));
         selected.push(action('clean-empty-groups', '清理空分组', Clear, actions.cleanEmptyGroupings));
 
         const {hasLocked, hasUnlocked} = getSelectionLockState(targetIds, layers);
