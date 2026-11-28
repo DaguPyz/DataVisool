@@ -3,7 +3,7 @@
 import {lazy} from 'react';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import {designerWorkspaceChangedKey} from '@datavisool/sdk/plugin/contracts/designerRuntime';
-import {editorTemplateCreatedKey} from '@datavisool/sdk/plugin/contracts/editorTemplates';
+import {editorTemplateCreatedKey, type EditorTemplatesService} from '@datavisool/sdk/plugin/contracts/editorTemplates';
 import type {} from '@datavisool/sdk/plugin/contracts/editorCanvas';
 import type {} from '@datavisool/sdk/plugin/contracts/editorShell';
 import {PageTemplate} from '@icon-park/react';
@@ -14,7 +14,7 @@ export function createEditorTemplateLibraryPlugin(): Plugin {
         id: 'editor-template-library',
         version: '0.1.0',
         requires: ['backendRequest', 'globalMessage', 'globalModal', 'designerRuntime', 'editorCanvas', 'editorShell'],
-        provides: [],
+        provides: ['editorTemplates'],
         activate(context) {
             const {editorCanvas, editorShell, globalModal, globalMessage} = context;
             const templateStore = new TemplateLibraryStore();
@@ -84,15 +84,10 @@ export function createEditorTemplateLibraryPlugin(): Plugin {
             });
             context.onDispose(context.on(editorTemplateCreatedKey, () => templateStore.refresh()));
             context.onDispose(context.on(designerWorkspaceChangedKey, cancelStaleDrafts));
-            context.onDispose(editorCanvas.registerSelectionMenuItem({
-                id: 'save-template',
-                label: '存为模板',
-                icon: <PageTemplate/>,
-                restoreFocus: false,
-                async onSelect({sceneVersion}) {
-                    if (!acceptingSaves) return;
-                    const snapshot = editorCanvas.readSelectionTemplate();
-                    if (!snapshot || snapshot.sceneVersion !== sceneVersion) return;
+            const templates: EditorTemplatesService = {
+                async saveSelectionAsTemplate(snapshot) {
+                    const {sceneVersion} = snapshot;
+                    if (!acceptingSaves || !editorCanvas.isSceneActive(sceneVersion)) return;
                     const {saveSelectionTemplate} = await import('./saveSelectionTemplate.tsx');
                     if (!acceptingSaves || !editorCanvas.isSceneActive(sceneVersion)) return;
 
@@ -108,7 +103,8 @@ export function createEditorTemplateLibraryPlugin(): Plugin {
                         emitCreated: () => context.emit(editorTemplateCreatedKey, undefined),
                     });
                 },
-            }));
+            };
+            context.provide('editorTemplates', templates);
             context.onDispose(editorShell.registerDockPanel({
                 id: 'template-lib', label: '模板库', icon: <PageTemplate theme="outline" size={20}/>, order: 40,
                 Panel: lazy(async () => {

@@ -34,7 +34,7 @@ export interface PluginContextApi {
     provide<Name extends string>(name: Name, service: ServiceType<Name>): void;
     /** Read a declared dependency or a capability already provided by this plugin. */
     get<Name extends string>(name: Name): ServiceType<Name>;
-    /** Read a service declared in optionalRequires, if its provider is active. */
+    /** Read a service declared in optionalRequires or deferredOptionalRequires. Deferred reads are available after startup. */
     getOptional<Name extends string>(name: Name): ServiceType<Name> | undefined;
     /** Subscribe to an event and return an idempotent cancellation function. */
     on<T>(key: EventKey<T>, listener: EventListener<T>): () => void;
@@ -59,6 +59,8 @@ export interface Plugin {
     readonly requires: readonly string[];
     /** Available providers activate first, but may be omitted or stopped independently. */
     readonly optionalRequires?: readonly string[];
+    /** Services that may be absent and are looked up after startup without affecting activation order. */
+    readonly deferredOptionalRequires?: readonly string[];
     readonly provides: readonly string[];
     activate(context: PluginContext): void | Promise<void>;
     /** Called on stop and after a failed activate. Registered disposals run afterwards. */

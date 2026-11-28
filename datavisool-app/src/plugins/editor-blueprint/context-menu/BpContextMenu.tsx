@@ -2,12 +2,11 @@
 
 import type {ReactElement} from 'react';
 import {observer} from 'mobx-react';
-import {Code, DeleteOne} from '@icon-park/react';
+import {DeleteOne} from '@icon-park/react';
 import {IdGenerate} from '@datavisool/sdk';
 import type {IPoint} from '@datavisool/sdk/types';
 import type {ContextMenuEntry, ContextMenuTrigger} from '@datavisool/sdk/plugin/contracts/contextMenu';
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
-import {openDevTools} from '@/util/DevToolsUtil.ts';
 import {useEditorBlueprintSession} from '../session/EditorBlueprintSessionContext.tsx';
 import {useBlueprintFunctionNodes} from '../node/BlueprintNodeRegistryContext.tsx';
 import './BpContextMenu.less';
@@ -55,10 +54,6 @@ const BpContextMenu = observer(({children}: {readonly children: ReactElement}) =
                 className: 'context-menu-item-danger', onSelect: () => session.deleteSelection(),
             });
         }
-        menu.push({
-            id: 'devtools', label: uiTranslate('打开 DevTools'), icon: <Code/>,
-            className: 'context-menu-item-separated', onSelect: openDevTools,
-        });
         return menu;
     };
 

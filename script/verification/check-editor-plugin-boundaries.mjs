@@ -165,7 +165,9 @@ for (const [plugin, entry] of entries) {
         return new Set(names);
     };
     const required = declaration('requires');
-    const optional = declaration('optionalRequires', true);
+    const optional = new Set([
+        ...declaration('optionalRequires', true), ...declaration('deferredOptionalRequires', true),
+    ]);
     const provided = declaration('provides');
     const declared = new Set([...required, ...provided]);
     const checkService = (name, node) => {

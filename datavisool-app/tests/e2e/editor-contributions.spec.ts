@@ -271,6 +271,7 @@ test('主画布、图层列表和蓝图共享右键菜单，键盘和右键平�
     await textLayer.click({button: 'right', timeout: 10_000});
     const chooseLayer = canvasMenu.getByRole('menuitem', {name: '选择图层'});
     await expect(chooseLayer).toBeFocused();
+    await expect(canvasMenu.getByRole('menuitem', {name: '打开 DevTools'})).toHaveCount(0);
     await page.keyboard.press('ArrowRight');
     const layers = page.getByRole('menu', {name: '选择图层', exact: true});
     await expect(layers.getByRole('menuitem')).toBeFocused();
@@ -302,6 +303,7 @@ test('主画布、图层列表和蓝图共享右键菜单，键盘和右键平�
     await layerList.focus();
     await page.keyboard.press('Shift+F10');
     await expect(layerMenu.getByRole('menuitem', {name: '克隆'})).toBeFocused();
+    await expect(layerMenu.getByRole('menuitem', {name: '打开 DevTools'})).toHaveCount(0);
     await page.keyboard.press('Escape');
     await expect(layerList).toBeFocused();
 
@@ -321,6 +323,8 @@ test('主画布、图层列表和蓝图共享右键菜单，键盘和右键平�
     const blueprint = page.locator('.blue-print-canvas');
     const blueprintMenu = page.getByRole('menu', {name: '蓝图操作', exact: true});
     await blueprint.click({button: 'right', position: {x: 620, y: 280}});
+    await expect(blueprintMenu).toBeVisible();
+    await expect(blueprintMenu.getByRole('menuitem', {name: '打开 DevTools'})).toHaveCount(0);
     await blueprintMenu.getByRole('menuitem', {name: '条件判断'}).click();
     const node = blueprint.locator('.bp-node-container');
     await expect(node).toHaveCount(1);
@@ -968,12 +972,13 @@ test('重新打开同一个弹窗后旧实例的关闭回调失效', async ({pag
     await page.evaluate(() => (window as any).__removeLifecycleOverlay());
 });
 
-test('画布右键菜单按需加载模板保存窗口', async ({page}) => {
+test('画布右键菜单按需加载模板保存窗口并提交选区', async ({page}) => {
     let formRequests = 0;
     await page.route('**/saveSelectionTemplate.tsx', async route => {
         formRequests++;
         await route.continue();
     });
+    await page.route('**/api/template/create', route => route.fulfill({json: {code: 200, msg: '', data: true}}));
     await page.goto('/designer?id=lazy-template-snapshot');
     const canvas = page.locator('#designer-ds-content');
     await expect(canvas).toBeVisible({timeout: projectViewTimeout});
@@ -989,6 +994,12 @@ test('画布右键菜单按需加载模板保存窗口', async ({page}) => {
     const dialog = page.getByRole('dialog', {name: '存为模板'});
     await expect(dialog).toBeVisible();
     expect(formRequests).toBe(1);
-    await dialog.getByRole('button', {name: '取消', exact: true}).click();
+    await dialog.getByPlaceholder('请输入模板名称').fill('选区测试模板');
+    const saving = page.waitForRequest('**/api/template/create');
+    await dialog.getByRole('button', {name: '确定', exact: true}).click();
+    const request = await saving;
+    expect(request.postData()).toContain('选区测试模板');
+    expect(request.postData()).toContain('name="templateJson"');
+    expect(request.postData()).toContain('"type":"BaseText"');
     await expect(dialog).toHaveCount(0);
 });

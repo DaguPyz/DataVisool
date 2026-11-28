@@ -12,6 +12,7 @@ export interface PluginListEntry {
     readonly version: string;
     readonly requires: ReadonlySet<string>;
     readonly optionalRequires: ReadonlySet<string>;
+    readonly deferredOptionalRequires: ReadonlySet<string>;
     readonly provides: ReadonlySet<string>;
     readonly activate: Plugin['activate'];
     readonly deactivate?: Plugin['deactivate'];
@@ -69,7 +70,7 @@ export function createPluginList(plugins: readonly Plugin[]): readonly PluginLis
 }
 
 function readPlugin(plugin: Plugin): PluginListEntry {
-    const {id, version, requires, optionalRequires = [], provides, activate, deactivate} = plugin;
+    const {id, version, requires, optionalRequires = [], deferredOptionalRequires = [], provides, activate, deactivate} = plugin;
     if (typeof id !== 'string' || !id.trim()) throw new Error('Plugin ID cannot be empty.');
     if (typeof version !== 'string' || !version || version !== version.trim()) {
         throw new TypeError(`Plugin '${id}' must declare a non-empty version without surrounding whitespace.`);
@@ -78,11 +79,20 @@ function readPlugin(plugin: Plugin): PluginListEntry {
     if (deactivate !== undefined && typeof deactivate !== 'function') {
         throw new TypeError(`Plugin '${id}' has an invalid deactivate() callback.`);
     }
+    const required = readDeclaration(id, 'requires', requires);
+    const optional = readDeclaration(id, 'optionalRequires', optionalRequires);
+    const deferred = readDeclaration(id, 'deferredOptionalRequires', deferredOptionalRequires);
+    for (const name of deferred) {
+        if (required.has(name) || optional.has(name)) {
+            throw new Error(`Plugin '${id}' declares '${name}' as both a startup and a deferred dependency.`);
+        }
+    }
     return {
         id,
         version,
-        requires: readDeclaration(id, 'requires', requires),
-        optionalRequires: readDeclaration(id, 'optionalRequires', optionalRequires),
+        requires: required,
+        optionalRequires: optional,
+        deferredOptionalRequires: deferred,
         provides: readDeclaration(id, 'provides', provides),
         activate: activate.bind(plugin),
         deactivate: deactivate?.bind(plugin),
@@ -91,7 +101,7 @@ function readPlugin(plugin: Plugin): PluginListEntry {
 
 function readDeclaration(
     pluginId: string,
-    field: 'requires' | 'optionalRequires' | 'provides',
+    field: 'requires' | 'optionalRequires' | 'deferredOptionalRequires' | 'provides',
     names: readonly string[],
 ): ReadonlySet<string> {
     if (!Array.isArray(names)) {

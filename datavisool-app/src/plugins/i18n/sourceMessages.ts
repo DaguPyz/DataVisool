@@ -1973,7 +1973,6 @@ Object.assign(sourceTextEnUS, {
     '常量': 'Constant',
     '成功': 'Success',
     '打开': 'Open',
-    '打开 DevTools': 'Open DevTools',
     '画布操作': 'Canvas actions',
     '图层操作': 'Layer actions',
     '蓝图操作': 'Blueprint actions',

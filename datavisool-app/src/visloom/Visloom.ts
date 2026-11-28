@@ -173,7 +173,11 @@ export class Visloom {
             },
             getOptional: name => {
                 assertUsable();
-                if (!plan.optionalRequires.has(name)) {
+                if (plan.deferredOptionalRequires.has(name)) {
+                    if (!this.running) {
+                        throw new Error(`Plugin '${plan.id}' can only read deferred service '${name}' after startup.`);
+                    }
+                } else if (!plan.optionalRequires.has(name)) {
                     throw new Error(`Plugin '${plan.id}' cannot read undeclared optional service '${name}'.`);
                 }
                 return this.providers.getOptional(name);

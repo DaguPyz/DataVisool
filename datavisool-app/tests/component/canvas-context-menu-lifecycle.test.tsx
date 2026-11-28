@@ -12,6 +12,8 @@ import type {EditorCanvasActivation} from '@/plugins/editor-canvas/EditorCanvasA
 import {useCanvasContextMenu} from '@/plugins/editor-canvas/context-menu/useCanvasContextMenu.tsx';
 import {CanvasInputState} from '@/plugins/editor-canvas/state/CanvasInputState.ts';
 
+const availableLayer = {id: 'available-layer', name: '可选图层', locked: false};
+
 function createActivation(targetIds: string[] = []) {
     const inputState = new CanvasInputState(() => true);
     const scene = {isActive: () => true};
@@ -19,7 +21,7 @@ function createActivation(targetIds: string[] = []) {
         inputState,
         eventOperateStore: {targetIds},
         actions: {},
-        sceneStore: {readLayerConfigs: () => ({})},
+        sceneStore: {readLayerConfigs: () => ({[availableLayer.id]: availableLayer})},
         readScene: () => scene,
         readSelectionMenuItems: () => [],
         canEdit: () => true,
@@ -39,7 +41,7 @@ describe('canvas context menu region lifecycle', () => {
 
     test('prepares only the right-clicked canvas and releases it on unmount', async () => {
         const activation = createActivation();
-        const prepare = vi.fn(() => []);
+        const prepare = vi.fn(() => [availableLayer]);
         activation.inputState.setCanvasMenuPrepare(prepare);
         const view = render(<CanvasMenu activation={activation as never}>
             <div data-testid="canvas"/>
@@ -59,17 +61,18 @@ describe('canvas context menu region lifecycle', () => {
         expect(activation.inputState.menu.isOpen()).toBe(false);
     });
 
-    test('opens safely while an undone layer is still present in the previous selection', async () => {
+    test('does not open a canvas menu when the previous selection only contains an undone layer', () => {
         const activation = createActivation(['removed-loop']);
         render(<CanvasMenu activation={activation as never}><div data-testid="canvas"/></CanvasMenu>);
         fireEvent.contextMenu(screen.getByTestId('canvas'));
-        expect(await screen.findByRole('menuitem', {name: '打开 DevTools'})).toBeVisible();
-        expect(screen.queryByRole('menuitem', {name: '删除'})).toBeNull();
+        expect(activation.inputState.menu.isOpen()).toBe(false);
+        expect(screen.queryByRole('menu', {name: '画布操作'})).toBeNull();
     });
 
     test('lets the canvas open after release and cancel after a pan or scene reset', async () => {
         const activation = createActivation();
         const {inputState} = activation;
+        inputState.setCanvasMenuPrepare(() => [availableLayer]);
         const {rightButton} = inputState;
         render(<CanvasMenu activation={activation as never}><div data-testid="canvas"/></CanvasMenu>);
         const rightClick = () => fireEvent.contextMenu(screen.getByTestId('canvas'), {clientX: 18, clientY: 27});

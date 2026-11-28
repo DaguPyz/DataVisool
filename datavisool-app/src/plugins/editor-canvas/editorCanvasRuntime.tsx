@@ -266,10 +266,15 @@ function createEditorCanvasRuntimeImpl(
         renameLayer(id, name, sceneVersion) { return canvas.renameLayer(id, name, sceneVersion); },
     };
 
+    const readSelectionTemplate = () => {
+        const scene = readScene();
+        return scene && readTemplateSnapshot?.(readSelection(), selectionSceneVersion, scene);
+    };
     const activation: EditorCanvasActivation = {
         eventOperateStore, inputState, viewportStore, historyProxy,
         legacyCommands, selectionCommands, actions, sceneStore,
-        isActive, canEdit, readWorkspace, readScene, readSelectionMenuItems,
+        isActive, canEdit, readWorkspace, readScene, readSelectionMenuItems, readSelectionTemplate,
+        readTemplateService: () => context.getOptional('editorTemplates'),
         readAuxiliaryBorder: () => auxiliaryBorder.get(),
     };
 
@@ -528,10 +533,7 @@ function createEditorCanvasRuntimeImpl(
             actions.doPaste(data);
             if (readScene() === scene) emitLayerUi({kind: 'refresh', sceneVersion: scene.version});
         },
-        readSelectionTemplate() {
-            if (!readScene()) return undefined;
-            return readTemplateSnapshot?.(readSelection(), selectionSceneVersion, readScene());
-        },
+        readSelectionTemplate,
         select(ids, source, interaction) { legacyCommands.select(ids, source, interaction); },
         getLayerType(id) { return legacyCommands.getLayerType(id); },
         focus() { legacyCommands.focus(); },

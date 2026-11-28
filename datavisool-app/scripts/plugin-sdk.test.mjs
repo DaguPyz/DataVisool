@@ -261,6 +261,50 @@ test('an optional service is available in activation order and its provider can 
     await runtime.stop();
 });
 
+test('a deferred optional dependency can point back to a plugin that requires the consumer', async () => {
+    const runtime = new Visloom();
+    const activationOrder = [];
+    const templates = {save() {}};
+    let canvasContext;
+    const canvas = {
+        id: 'canvas', version: '1.0.0', requires: [], deferredOptionalRequires: ['templates'], provides: ['canvas'],
+        activate(context) {
+            canvasContext = context;
+            assert.throws(() => context.getOptional('templates'), /after startup/);
+            activationOrder.push('canvas');
+            context.provide('canvas', {});
+        },
+    };
+    const templateLibrary = {
+        id: 'template-library', version: '1.0.0', requires: ['canvas'], provides: ['templates'],
+        activate(context) {
+            assert.ok(context.get('canvas'));
+            assert.throws(() => canvasContext.getOptional('templates'), /after startup/);
+            activationOrder.push('template-library');
+            context.provide('templates', templates);
+        },
+    };
+    await assert.rejects(runtime.start([templateLibrary, {
+        ...canvas, deferredOptionalRequires: [], optionalRequires: ['templates'],
+    }]), /dependency cycle/);
+    await assert.rejects(runtime.start([templateLibrary, {
+        ...canvas, optionalRequires: ['templates'],
+    }]), /both a startup and a deferred dependency/);
+    assert.deepEqual(activationOrder, []);
+
+    await runtime.start([templateLibrary, canvas]);
+    assert.deepEqual(activationOrder, ['canvas', 'template-library']);
+    assert.equal(canvasContext.getOptional('templates'), templates);
+    assert.throws(() => canvasContext.get('templates'), /undeclared service/);
+    await runtime.stopPlugin('template-library');
+    assert.equal(canvasContext.getOptional('templates'), undefined);
+    await runtime.stop();
+
+    await runtime.start([canvas]);
+    assert.equal(canvasContext.getOptional('templates'), undefined);
+    await runtime.stop();
+});
+
 test('the built-in inventory matches the plugin versions and services read from the startup declarations', () => {
     const {articles: [overview]} = createPluginDocArticles();
     const inventory = readFileSync(new URL('../../datavisool-doc/系统内置插件清单.md', import.meta.url), 'utf8');

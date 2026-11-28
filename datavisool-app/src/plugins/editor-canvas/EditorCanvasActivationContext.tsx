@@ -11,7 +11,8 @@ import type {createCanvasActions} from './commands/CanvasActions.ts';
 import type {DesignerWorkspaceIdentity} from '@datavisool/sdk/plugin/contracts/designerRuntime';
 import type {EditorCanvasSceneStore} from './state/CanvasSceneStore.ts';
 import type {DesignerEditingScene} from '@datavisool/sdk/plugin/contracts/designerRuntime';
-import type {EditorCanvasSelectionMenuItem} from '@datavisool/sdk/plugin/contracts/editorCanvas';
+import type {EditorCanvasSelectionMenuItem, EditorSelectionTemplateSnapshot} from '@datavisool/sdk/plugin/contracts/editorCanvas';
+import type {EditorTemplatesService} from '@datavisool/sdk/plugin/contracts/editorTemplates';
 
 export interface EditorCanvasActivation {
     readonly eventOperateStore: EventOperateStore;
@@ -28,6 +29,8 @@ export interface EditorCanvasActivation {
     readAuxiliaryBorder(): boolean;
     readScene(): DesignerEditingScene | undefined;
     readSelectionMenuItems(): readonly EditorCanvasSelectionMenuItem[];
+    readSelectionTemplate(): EditorSelectionTemplateSnapshot | undefined;
+    readTemplateService(): EditorTemplatesService | undefined;
 }
 
 const EditorCanvasActivationContext = createContext<EditorCanvasActivation | undefined>(undefined);

@@ -1,9 +1,10 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
+import {observable, runInAction} from 'mobx';
 import type {ServiceType} from '@datavisool/sdk/plugin';
 
 export class ProviderRegistry {
-    private readonly providers = new Map<string, {pluginId: string; service: unknown}>();
+    private readonly providers = observable.map<string, {pluginId: string; service: unknown}>(undefined, {deep: false});
     private readonly declaredProviders = new Map<string, Set<string>>();
 
     /** Keep provider names for diagnostics after a plugin is disabled or stopped. */
@@ -22,9 +23,9 @@ export class ProviderRegistry {
         for (const name of pending.keys()) {
             if (this.providers.has(name)) throw new Error(`Service '${name}' is already registered.`);
         }
-        for (const [name, service] of pending) {
-            this.providers.set(name, {pluginId, service});
-        }
+        runInAction(() => {
+            for (const [name, service] of pending) this.providers.set(name, {pluginId, service});
+        });
     }
 
     get<Name extends string>(name: Name): ServiceType<Name> {
@@ -44,8 +45,10 @@ export class ProviderRegistry {
     }
 
     removePlugin(pluginId: string): void {
-        for (const [name, provider] of this.providers) {
-            if (provider.pluginId === pluginId) this.providers.delete(name);
-        }
+        runInAction(() => {
+            for (const [name, provider] of this.providers) {
+                if (provider.pluginId === pluginId) this.providers.delete(name);
+            }
+        });
     }
 }

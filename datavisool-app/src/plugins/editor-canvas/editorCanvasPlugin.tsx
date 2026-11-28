@@ -29,6 +29,7 @@ export function createEditorCanvasPlugin(): Plugin {
         id: 'editor-canvas',
         version: '0.1.0',
         requires: ['globalMessage', 'designerRuntime', 'designerCatalog', 'editorShell', 'contextMenu', 'editorHistory', 'editorProjectActions'],
+        deferredOptionalRequires: ['editorTemplates'],
         provides: ['editorCanvas'],
         activate(context) {
             let pluginActive = true;

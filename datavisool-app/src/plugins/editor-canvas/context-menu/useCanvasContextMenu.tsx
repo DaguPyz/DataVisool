@@ -24,7 +24,6 @@ import {
     ArrowRight,
     ArrowUp,
     Clear,
-    Code,
     Command,
     Copy,
     CopyOne,
@@ -36,6 +35,7 @@ import {
     LinkRight,
     Lock,
     Layers,
+    PageTemplate,
     PreviewClose,
     ToBottomOne,
     ToTopOne,
@@ -43,7 +43,6 @@ import {
     Ungroup,
     Up
 } from "@icon-park/react";
-import {openDevTools} from "@/util/DevToolsUtil.ts";
 import {SHORTCUT_ACTION_IDS, type ShortcutActionId} from '@datavisool/sdk/plugin/contracts/editorShortcuts';
 import {
     getSelectionLockState,
@@ -155,8 +154,7 @@ export function useCanvasContextMenu({
                 onSelect: () => eventOperateStore.setTargetIds([id], 'context-menu', {kind: 'inspect', id}),
             })),
         });
-        const devTools = {...action('devtools', '打开 DevTools', Code, openDevTools), className: 'context-menu-item-separated'};
-        if (!targetIds.length) return [...menu, devTools];
+        if (!targetIds.length) return menu;
 
         const selected: ContextMenuEntry<CanvasMenuTarget>[] = [
             action('clone', '克隆', CopyOne, actions.doClone, SHORTCUT_ACTION_IDS.CLONE),
@@ -173,6 +171,17 @@ export function useCanvasContextMenu({
             label: uiTranslate(item.label),
             onSelect: () => item.onSelect({sceneVersion: scene.version, selection: [...selection]}),
         })));
+        if (activation.readTemplateService()) {
+            selected.push({
+                ...action('save-template', '存为模板', PageTemplate, () => {
+                    const templates = activation.readTemplateService();
+                    if (!templates || !canUseMenu() || activation.readScene() !== scene) return;
+                    const snapshot = activation.readSelectionTemplate();
+                    if (snapshot?.sceneVersion === scene.version) return templates.saveSelectionAsTemplate(snapshot);
+                }),
+                restoreFocus: false,
+            });
+        }
         selected.push(action('clean-empty-groups', '清理空分组', Clear, actions.cleanEmptyGroupings));
 
         const {hasLocked, hasUnlocked} = getSelectionLockState(targetIds, layers);
@@ -197,7 +206,7 @@ export function useCanvasContextMenu({
             selected.push(action('ungroup', '解组', Ungroup, actions.doUnGrouping, SHORTCUT_ACTION_IDS.UNGROUP));
         if (targetIds.every(id => layers[id]?.pid))
             selected.push(action('leave-group', '移出分组', LinkRight, actions.removeFromGroup, SHORTCUT_ACTION_IDS.REMOVE_FROM_GROUP));
-        return [...menu, ...selected, devTools];
+        return [...menu, ...selected];
     };
 
     return {
