@@ -9,6 +9,7 @@ import type {} from '@datavisool/sdk/plugin/contracts/designerRuntime';
 import type {} from '@datavisool/sdk/plugin/contracts/editorBlueprintLayout';
 import type {} from '@datavisool/sdk/plugin/contracts/editorCanvas';
 import type {} from '@datavisool/sdk/plugin/contracts/editorCommands';
+import type {} from '@datavisool/sdk/plugin/contracts/editorProjectActions';
 import type {EditorOverlayProps} from '@datavisool/sdk/plugin/contracts/editorShell';
 import {designerWorkspaceChangedKey} from '@datavisool/sdk/plugin/contracts/designerRuntime';
 import {designerBlueprintChangedKey} from '@datavisool/sdk/plugin/contracts/designerBlueprint';
@@ -18,10 +19,10 @@ export function createEditorBlueprintPlugin(): Plugin {
     return {
         id: 'editor-blueprint',
         version: '0.1.0',
-        requires: ['designerRuntime', 'editorCanvas', 'editorShell', 'editorCommands', 'editorBlueprintLayout', 'contextMenu', 'editorHistory'],
+        requires: ['designerRuntime', 'editorCanvas', 'editorShell', 'editorCommands', 'editorBlueprintLayout', 'contextMenu', 'editorHistory', 'editorProjectActions'],
         provides: [],
         activate(context) {
-            const {designerRuntime, editorCanvas, editorShell, contextMenu, editorHistory} = context;
+            const {designerRuntime, editorCanvas, editorShell, contextMenu, editorHistory, editorProjectActions} = context;
             const {View: Layout} = context.editorBlueprintLayout;
             let active = true;
             let accepting = true;
@@ -67,11 +68,23 @@ export function createEditorBlueprintPlugin(): Plugin {
                 }),
             });
             context.onDispose(overlay);
+            const openBlueprint = () => {
+                if (!active || !accepting || !editorShell.openOverlay('blueprint')) return;
+                contextMenu.closeAll();
+                editorCanvas.select([], 'system');
+            };
+            context.onDispose(editorProjectActions.registerProjectMenuItem({
+                id: 'blueprint-open',
+                label: '打开蓝图',
+                order: 60,
+                group: 'editor-tools',
+                onSelect: openBlueprint,
+            }));
             const BlueprintToolbarButton = () => {
                 const uiTranslate = useDataVisoolUITranslate();
                 return <button type="button" className="workspace-icon-button"
                 aria-label={uiTranslate("打开蓝图编辑器")} title={uiTranslate("蓝图")}
-                onClick={() => { void context.editorCommands.execute('blueprint.open').catch(error => console.error('打开蓝图编辑器失败', error)); }}>
+                onClick={openBlueprint}>
                 <ConnectionPointTwo theme="outline" size={19}/>
             </button>;
             };
@@ -84,9 +97,7 @@ export function createEditorBlueprintPlugin(): Plugin {
                 View: BlueprintToolbarButton,
             }));
             context.onDispose(context.editorCommands.register('blueprint.open', signal => {
-                if (!active || !accepting || signal.aborted || !editorShell.openOverlay('blueprint')) return;
-                contextMenu.closeAll();
-                editorCanvas.select([], 'system');
+                if (!signal.aborted) openBlueprint();
             }));
             context.onDispose(context.editorCommands.register('blueprint.close', signal => {
                 if (active && accepting && !signal.aborted) closeBlueprint();

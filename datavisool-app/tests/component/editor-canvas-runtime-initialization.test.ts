@@ -13,9 +13,10 @@ describe('editor canvas runtime initialization cleanup', () => {
     beforeEach(async () => { menuRuntime = await startCanvasContextMenuFixture(); });
     afterEach(() => menuRuntime?.stop());
 
-    it('withdraws partial event and toolbar registrations after failure so initialization can retry', () => {
+    it('withdraws partial event, menu and toolbar registrations after failure so initialization can retry', () => {
         const activeToolbars = new Set<number>();
         const activeListeners = new Set<number>();
+        const activeMenuItems = new Set<string>();
         let registrationId = 0;
         let listenerCalls = 0;
         let failAtListenerCall = 2;
@@ -31,6 +32,12 @@ describe('editor canvas runtime initialization cleanup', () => {
         const context = {
             editorHistory: createEditorHistoryFixture(),
             editorShell: {registerToolbarItem},
+            editorProjectActions: {
+                registerProjectMenuItem(item: {id: string}) {
+                    activeMenuItems.add(item.id);
+                    return () => { activeMenuItems.delete(item.id); };
+                },
+            },
             designerRuntime: {},
             designerCatalog: {},
             editorCommands: {},
@@ -54,6 +61,7 @@ describe('editor canvas runtime initialization cleanup', () => {
         expect(() => createEditorCanvasRuntime(context, shortcutInput)).toThrow('event registration failed');
         expect(activeToolbars.size).toBe(0);
         expect(activeListeners.size).toBe(0);
+        expect(activeMenuItems.size).toBe(0);
         expect(shortcutInput.query.isActive('designer.history.undo', {} as KeyboardEvent)).toBe(true);
 
         failAtListenerCall = -1;
@@ -61,6 +69,7 @@ describe('editor canvas runtime initialization cleanup', () => {
         expect(() => createEditorCanvasRuntime(context, shortcutInput)).toThrow('toolbar registration failed');
         expect(activeToolbars.size).toBe(0);
         expect(activeListeners.size).toBe(0);
+        expect(activeMenuItems.size).toBe(0);
         expect(shortcutInput.query.isActive('designer.history.undo', {} as KeyboardEvent)).toBe(true);
 
         failAtToolbarCall = -1;
@@ -68,10 +77,12 @@ describe('editor canvas runtime initialization cleanup', () => {
         expect(registerToolbarItem).toHaveBeenCalledTimes(7);
         expect(activeToolbars.size).toBe(4);
         expect(activeListeners.size).toBe(2);
+        expect([...activeMenuItems]).toEqual(['canvas-create-loop']);
 
         runtime.dispose();
         expect(activeToolbars.size).toBe(0);
         expect(activeListeners.size).toBe(0);
+        expect(activeMenuItems.size).toBe(0);
         unregisterInput();
         shortcutInput.dispose();
     });

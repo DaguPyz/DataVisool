@@ -9,7 +9,6 @@ import {SHORTCUT_ACTION_IDS} from '@datavisool/sdk/plugin/contracts/editorShortc
 import type {EditorCanvasService} from '@datavisool/sdk/plugin/contracts/editorCanvas';
 import type {DesignerCatalog} from '@datavisool/sdk/plugin/contracts/designerCatalog';
 import {getContext} from '@/visloom/index.ts';
-import {useEditorCommands} from '@/shared/designer/EditorCommandContext.ts';
 import {useEditorScene} from '@/shared/designer/EditorWorkspaceContext.ts';
 import {useEditorShell} from '@/shared/designer/EditorShellContext.ts';
 import {useEditorCanvasActivation} from '@/plugins/editor-canvas/EditorCanvasActivationContext.tsx';
@@ -52,11 +51,10 @@ export const CanvasQuickAddButtons = observer(({canvas, catalog}: {canvas: Pick<
     </>;
 });
 
-export function CanvasLoopButton() {
+export function CanvasLoopButton({onCreate}: {onCreate(): void}) {
     const uiTranslate = useDataVisoolUITranslate();
-    const commands = useEditorCommands();
     return <button type="button" className="workspace-icon-button" aria-label={uiTranslate("新建循环容器")} title={uiTranslate("循环容器")}
-                   onClick={() => { void commands.execute('canvas.create-loop').catch(error => console.error('新建循环容器失败', error)); }}>
+                   onClick={onCreate}>
         <Cycle theme="outline" size={19}/>
     </button>;
 }

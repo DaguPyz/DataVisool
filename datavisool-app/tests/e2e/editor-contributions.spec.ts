@@ -137,7 +137,7 @@ test('两个布局按各自的规则选出唯一工具栏，停用胜出插件�
     await expect(page.getByRole('group', {name: '画布缩放'})).toBeVisible();
 });
 
-test('停用编辑器区域后，其他区域和当前项目继续工作', async ({page}) => {
+test('可停用的编辑器区域退出后，当前项目和其他区域继续工作', async ({page}) => {
     await page.setViewportSize({width: 1600, height: 900});
     await page.goto('/designer?id=independent-regions');
     const artboard = page.locator('#designer-ds-content');
@@ -177,9 +177,8 @@ test('停用编辑器区域后，其他区域和当前项目继续工作', async
     for (const [index, [plugin, selector]] of regions.entries()) {
         if (plugin === 'editor-project-actions') {
             await expect(stopPlugin(page, plugin)).rejects.toThrow('is required by plugins');
-            for (const dependent of ['editor-shortcuts', 'editor-project-cover', 'editor-project-auto-save', 'editor-canvas-repair']) {
-                await stopPlugin(page, dependent);
-            }
+            await expect(page.locator(selector)).toBeVisible();
+            continue;
         }
         await stopPlugin(page, plugin);
         await expect(page.locator(selector)).toHaveCount(0);
@@ -643,6 +642,47 @@ test('更多操作菜单打开期间停用功能会立即撤回菜单项', async
     });
     await expect(openBlueprint).toHaveCount(0);
     await expect(page.getByRole('menuitem', {name: '保存项目', exact: true})).toBeVisible();
+});
+
+test('更多项目操作按原顺序显示，循环容器和蓝图直接执行菜单回调', async ({page}) => {
+    await page.goto('/designer?id=direct-project-menu');
+    const canvas = page.locator('#designer-ds-content');
+    await expect(canvas).toBeVisible({timeout: projectViewTimeout});
+    await page.evaluate(async () => {
+        const {startApplication} = await import(/* @vite-ignore */ '/src/bootstrap/startApplication.ts');
+        const commands = (await startApplication()).get('editorCommands');
+        const execute = commands.execute.bind(commands);
+        commands.execute = (id: string, ...args: unknown[]) => {
+            if (id === 'canvas.create-loop' || id === 'blueprint.open')
+                throw new Error(`Unexpected command for menu item '${id}'`);
+            return execute(id, ...args);
+        };
+    });
+
+    const more = page.getByRole('button', {name: '更多项目操作'});
+    const menu = page.getByRole('menu', {name: '更多项目操作'});
+    const returnToProject = menu.getByRole('menuitem', {name: '返回主项目', exact: true});
+    await more.click();
+    await expect(menu.getByRole('menuitem')).toHaveText([
+        '保存项目', '导入项目', '导出项目', '画布修复', '本地自动存储恢复',
+        '设置封面快照', '快捷键说明', '创建循环容器', '打开蓝图',
+    ]);
+    await menu.getByRole('menuitem', {name: '创建循环容器', exact: true}).click();
+    await expect(canvas.locator('.datavisool-comp-item[data-type="LoopContainer"]')).toHaveCount(1);
+
+    await page.getByRole('button', {name: '图层', exact: true}).click();
+    await page.locator('.layer-items .layer-item').filter({hasText: '循环容器'}).click({button: 'right'});
+    await page.locator('.canvas-context-menu .context-menu-item').filter({hasText: '循环容器'}).click();
+    await expect(canvas).toHaveClass(/canvas-transparent/);
+    await more.click();
+    await expect(menu.getByRole('menuitem').first()).toHaveText('返回主项目');
+    await returnToProject.click();
+    await expect(canvas).not.toHaveClass(/canvas-transparent/);
+
+    await more.click();
+    await expect(returnToProject).toHaveCount(0);
+    await menu.getByRole('menuitem', {name: '打开蓝图', exact: true}).click();
+    await expect(page.locator('.bp-header-title')).toHaveText('蓝图编辑器');
 });
 
 test('画布修复自行注册菜单，停用后已执行的修复仍可撤销重做', async ({page}) => {

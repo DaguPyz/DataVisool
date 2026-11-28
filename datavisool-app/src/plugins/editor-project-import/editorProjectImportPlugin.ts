@@ -1,8 +1,11 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
+import {createElement} from 'react';
+import {AfferentFour} from '@icon-park/react';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import type {} from '@datavisool/sdk/plugin/contracts/backendRequest';
 import type {} from '@datavisool/sdk/plugin/contracts/editorProject';
+import type {} from '@datavisool/sdk/plugin/contracts/editorProjectActions';
 import type {} from '@datavisool/sdk/plugin/contracts/globalMessage';
 import type {} from '@datavisool/sdk/plugin/contracts/globalModal';
 
@@ -39,10 +42,10 @@ export function createEditorProjectImportPlugin(): Plugin {
     return {
         id: 'editor-project-import',
         version: '0.1.0',
-        requires: ['editorProject', 'backendRequest', 'globalMessage', 'globalModal'],
+        requires: ['editorProject', 'backendRequest', 'globalMessage', 'globalModal', 'editorProjectActions'],
         provides: [],
         activate(context) {
-            const {editorProject, backendRequest, globalMessage, globalModal} = context;
+            const {editorProject, backendRequest, globalMessage, globalModal, editorProjectActions} = context;
             const registration = editorProject.registerImport(async (request, signal) => {
                 const file = await selectProjectPackage(signal);
                 if (!file || signal.aborted) return;
@@ -51,6 +54,15 @@ export function createEditorProjectImportPlugin(): Plugin {
             });
             context.onStop(registration);
             context.onDispose(registration.dispose);
+            context.onDispose(editorProjectActions.registerProjectMenuItem({
+                id: 'project-import',
+                label: '导入项目',
+                order: -20,
+                group: 'transfer',
+                icon: createElement(AfferentFour, {theme: 'outline', size: 17}),
+                isVisible: ({project}) => project.hasOperation('import'),
+                onSelect: ({project}) => project.importProject(),
+            }));
         },
     };
 }

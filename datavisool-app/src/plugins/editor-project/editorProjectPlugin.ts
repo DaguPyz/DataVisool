@@ -1,6 +1,7 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
 import {createElement, lazy, Suspense, type ComponentType} from 'react';
+import {Return} from '@icon-park/react';
 import {observable, runInAction} from 'mobx';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import type {
@@ -9,6 +10,7 @@ import type {
 } from '@datavisool/sdk/plugin/contracts/editorProject';
 import type {EditorOverlayContribution, EditorOverlayProps} from '@datavisool/sdk/plugin/contracts/editorShell';
 import type {} from '@datavisool/sdk/plugin/contracts/editorCommands';
+import type {} from '@datavisool/sdk/plugin/contracts/editorProjectActions';
 import type {} from '@datavisool/sdk/plugin/contracts/editorShell';
 import {ProjectManager} from './project/ProjectManager.ts';
 import {createProjectTransferSlot} from './projectTransferSlot.ts';
@@ -25,10 +27,10 @@ export function createEditorProjectPlugin(): Plugin {
     return {
         id: 'editor-project',
         version: '0.1.0',
-        requires: ['backendRequest', 'globalMessage', 'designerRuntime', 'editorShell', 'editorCommands'],
+        requires: ['backendRequest', 'globalMessage', 'designerRuntime', 'editorShell', 'editorCommands', 'editorProjectActions'],
         provides: ['editorProject'],
         activate(context) {
-            const {editorShell, editorCommands, globalMessage} = context;
+            const {editorShell, editorCommands, globalMessage, editorProjectActions} = context;
             let active = true;
             let acceptingWrites = true;
             let preparation: Promise<EditorProjectFeature> | undefined;
@@ -81,6 +83,16 @@ export function createEditorProjectPlugin(): Plugin {
                 pauseCleanups.clear();
             });
             context.onDispose(() => projectManager.destroy());
+
+            context.onDispose(editorProjectActions.registerProjectMenuItem({
+                id: 'return-to-project',
+                label: '返回主项目',
+                order: -40,
+                group: 'workspace',
+                icon: createElement(Return, {theme: 'outline', size: 17}),
+                isVisible: ({workspace}) => workspace?.read()?.nested === true,
+                onSelect: ({workspace}) => { if (canEdit()) workspace?.leaveLoopContainer(); },
+            }));
 
             const ProjectToolbarSettingsView = lazy(() => import('./ProjectToolbarSettings.tsx'));
             context.onDispose(editorShell.registerToolbarItem({

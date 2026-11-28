@@ -95,6 +95,7 @@ function createHarness() {
         designerRuntime: runtime,
         designerCatalog: {prepare: vi.fn()},
         editorCommands: {register: noopRegistration},
+        editorProjectActions: {registerProjectMenuItem: noopRegistration},
         editorShell: {
             registerCanvas: contribution => {
                 canvasContribution = contribution.Canvas;

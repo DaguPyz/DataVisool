@@ -1,13 +1,23 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
 import type {ReactNode} from 'react';
+import type {DesignerEditingWorkspace} from './designerRuntime.js';
+import type {EditorProjectActions} from './editorProject.js';
+
+export interface EditorProjectMenuContext {
+    readonly project: EditorProjectActions;
+    readonly workspace?: DesignerEditingWorkspace;
+}
 
 export interface EditorProjectMenuItem {
     readonly id: string;
     readonly label: string;
     readonly order: number;
+    /** Adjacent visible items in different groups are separated in the menu. */
+    readonly group?: string;
     readonly icon?: ReactNode;
-    onSelect(): void;
+    isVisible?(context: EditorProjectMenuContext): boolean;
+    onSelect(context: EditorProjectMenuContext): void;
 }
 
 export interface EditorProjectActionsService {

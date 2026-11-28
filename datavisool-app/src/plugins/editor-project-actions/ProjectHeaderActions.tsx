@@ -3,9 +3,9 @@
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import '@/shared/components/toolbar/WorkspaceControls.less';
 import './ProjectHeaderActions.less';
-import {useSyncExternalStore} from 'react';
+import {Fragment, useSyncExternalStore} from 'react';
 import {Observer, observer} from 'mobx-react';
-import {AfferentFour, EfferentFour, HardDiskOne, MoreOne, PreviewOpen, Return, Send} from '@icon-park/react';
+import {MoreOne, PreviewOpen, Send} from '@icon-park/react';
 import type {EditorProjectMenuItem} from '@datavisool/sdk/plugin/contracts/editorProjectActions';
 import {useEditorCommands} from '@/shared/designer/EditorCommandContext.ts';
 import {useEditorProject} from '@/shared/designer/EditorProjectContext.ts';
@@ -18,22 +18,18 @@ const ProjectHeaderActions = observer(({readMenuItems}: {readMenuItems(): readon
     const project = useEditorProject();
     const canEdit = () => project.canEdit?.() ?? true;
     const canSave = project.hasOperation('save');
-    const canImport = project.hasOperation('import');
-    const canExport = project.hasOperation('export');
-    const workspace = useEditorWorkspace();
+    const menuContext = {project, workspace: useEditorWorkspace()};
     const status = useSyncExternalStore(project.saveStatus.subscribe, project.saveStatus.read, project.saveStatus.read);
     const statusText = status.saveState === 'saving' ? uiTranslate('保存中') :
         status.saveState === 'saved' ? uiTranslate('已保存 {time}', {time: status.latestSaveTime}) :
             status.saveState === 'failed' ? uiTranslate('保存失败 · 点击重试') : uiTranslate('项目已载入');
 
-    const execute = (id:string, request:Promise<unknown>) => {
-        void request.catch(error => {
-            if (!(error instanceof DOMException && error.name === 'AbortError'))
-                console.error(`执行编辑器命令失败：${id}`, error);
-        });
-    };
     const openRelease = () => {
-        if (canEdit()) execute('project.dialog', commands.execute('project.dialog', 'release'));
+        if (!canEdit()) return;
+        void commands.execute('project.dialog', 'release').catch(error => {
+            if (!(error instanceof DOMException && error.name === 'AbortError'))
+                console.error('打开发布设置失败', error);
+        });
     };
 
     return <div className="workspace-project-actions" data-viewport-ui="">
@@ -53,38 +49,16 @@ const ProjectHeaderActions = observer(({readMenuItems}: {readMenuItems(): readon
             <Send theme="outline" size={17}/><span>{uiTranslate("发布")}</span>
         </button>
         <WorkspacePopover label={uiTranslate("更多项目操作")} icon={<MoreOne theme="outline" size={18}/>} align="right" className="workspace-more-menu">
-            {(close) => <Observer>{() => <>
-                {workspace?.read()?.nested && <>
-                    <button type="button" role="menuitem" className="workspace-menu-item" onClick={() => { close(); if (canEdit()) workspace.leaveLoopContainer(); }}>
-                        <Return theme="outline" size={17}/><span>{uiTranslate("返回主项目")}</span>
-                    </button>
-                    <div className="workspace-menu-separator"/>
-                </>}
-                {canSave && <>
-                    <button type="button" role="menuitem" className="workspace-menu-item" onClick={() => { close(); if (canEdit()) project.saveThrottled(); }}>
-                        <HardDiskOne theme="outline" size={17}/><span>{uiTranslate("保存项目")}</span>
-                    </button>
-                    <div className="workspace-menu-separator"/>
-                </>}
-                {canImport && <button type="button" role="menuitem" className="workspace-menu-item" onClick={() => { close(); if (canEdit()) project.importProject(); }}>
-                    <AfferentFour theme="outline" size={17}/><span>{uiTranslate("导入项目")}</span>
-                </button>}
-                {canExport && <button type="button" role="menuitem" className="workspace-menu-item" onClick={() => { close(); if (canEdit()) project.exportProject(); }}>
-                    <EfferentFour theme="outline" size={17}/><span>{uiTranslate("导出项目")}</span>
-                </button>}
-                {(canImport || canExport) && <div className="workspace-menu-separator"/>}
-                {readMenuItems().map(item => <button key={item.id} type="button" role="menuitem" className="workspace-menu-item"
-                    onClick={() => { close(); if (canEdit()) item.onSelect(); }}>
-                    {item.icon}<span>{uiTranslate(item.label)}</span>
-                </button>)}
-                {commands.has('canvas.create-loop') && <>
-                    <div className="workspace-menu-separator"/>
+            {close => <Observer>{() => {
+                const items = readMenuItems().filter(item => item.isVisible?.(menuContext) ?? true);
+                return <>{items.map((item, index) => <Fragment key={item.id}>
+                    {index > 0 && items[index - 1].group !== item.group && <div className="workspace-menu-separator"/>}
                     <button type="button" role="menuitem" className="workspace-menu-item"
-                            onClick={() => { close(); if (canEdit()) execute('canvas.create-loop', commands.execute('canvas.create-loop')); }}><span>{uiTranslate("创建循环容器")}</span></button>
-                </>}
-                {commands.has('blueprint.open') && <button type="button" role="menuitem" className="workspace-menu-item"
-                    onClick={() => { close(); if (canEdit()) execute('blueprint.open', commands.execute('blueprint.open')); }}><span>{uiTranslate("打开蓝图")}</span></button>}
-            </>}</Observer>}
+                            onClick={() => { close(); if (canEdit()) item.onSelect(menuContext); }}>
+                        {item.icon}<span>{uiTranslate(item.label)}</span>
+                    </button>
+                </Fragment>)}</>;
+            }}</Observer>}
         </WorkspacePopover>
     </div>;
 });

@@ -668,12 +668,23 @@ function createEditorCanvasRuntimeImpl(
             return {default: () => <EditorCanvasActivationProvider value={activation}><CanvasQuickAddButtons canvas={canvas} catalog={catalog}/></EditorCanvasActivationProvider>};
         }),
     }));
+    const addLoopContainer = () => {
+        void canvas.performAction('createLoopContainer').catch(error => console.error('新建循环容器失败', error));
+    };
+    own(context.editorProjectActions.registerProjectMenuItem({
+        id: 'canvas-create-loop',
+        label: '创建循环容器',
+        order: 50,
+        group: 'editor-tools',
+        isVisible: () => sceneStore.readVersion() >= 0,
+        onSelect: addLoopContainer,
+    }));
     own(context.editorShell.registerToolbarItem({
         id: 'canvas-loop', group: 'scene', order: 30,
         groupClassName: 'workspace-toolbar-secondary', dividerClassName: 'workspace-toolbar-secondary',
         View: lazy(async () => {
             const {CanvasLoopButton} = await import('./CanvasToolbar.tsx');
-            return {default: () => <EditorCanvasActivationProvider value={activation}><CanvasLoopButton/></EditorCanvasActivationProvider>};
+            return {default: () => <CanvasLoopButton onCreate={addLoopContainer}/>};
         }),
     }));
     own(context.editorShell.registerToolbarItem({

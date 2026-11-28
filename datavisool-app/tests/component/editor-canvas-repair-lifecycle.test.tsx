@@ -21,7 +21,7 @@ vi.mock('@/plugins/editor-canvas/DesignerCanvas.tsx', () => ({
 }));
 
 import type {EditorCanvasRepairFeature, EditorCanvasRepairService} from '@datavisool/sdk/plugin/contracts/editorCanvasRepair';
-import type {EditorProjectService} from '@datavisool/sdk/plugin/contracts/editorProject';
+import type {EditorProjectActions, EditorProjectService} from '@datavisool/sdk/plugin/contracts/editorProject';
 import {designerWorkspaceChangedKey, type DesignerEditingScene, type DesignerProjectSession, type DesignerWorkspaceIdentity} from '@datavisool/sdk/plugin/contracts/designerRuntime';
 import type {EditorCanvasContribution, EditorOverlayProps} from '@datavisool/sdk/plugin/contracts/editorShell';
 import type {EditorProjectMenuItem} from '@datavisool/sdk/plugin/contracts/editorProjectActions';
@@ -135,7 +135,10 @@ const createHarness = (initialScene?: DesignerEditingScene) => {
     return {
         editorShell,
         overlays,
-        menuItems,
+        selectRepairMenuItem: () => menuItems.get('canvas-repair')!.onSelect({
+            project: {rootProjectId: 'project-a'} as EditorProjectActions,
+            workspace: project.editing,
+        }),
         repairService: context.editorCanvasRepair as EditorCanvasRepairFeature,
         project,
         renderNode,
@@ -181,7 +184,7 @@ describe('canvas repair plugin overlay lifecycle', () => {
         expect(await screen.findByTestId('canvas-mounted')).toBeInTheDocument();
         expect(prepareRepair).not.toHaveBeenCalled();
 
-        harness.menuItems.get('canvas-repair')!.onSelect();
+        harness.selectRepairMenuItem();
         view.rerender(harness.renderNode());
         expect(await screen.findByText('scene-a:4')).toBeInTheDocument();
         expect(prepareRepair).toHaveBeenCalledTimes(1);
@@ -206,7 +209,7 @@ describe('canvas repair plugin overlay lifecycle', () => {
             }))
             .mockResolvedValueOnce(repair);
 
-        harness.menuItems.get('canvas-repair')!.onSelect();
+        harness.selectRepairMenuItem();
         view.rerender(harness.renderNode());
         await waitFor(() => expect(prepareRepair).toHaveBeenCalledTimes(1));
         harness.getStopParticipants().forEach(participant => participant.pause('plugin'));
@@ -231,7 +234,7 @@ describe('canvas repair plugin overlay lifecycle', () => {
             .mockImplementationOnce(() => new Promise<EditorCanvasRepairService>(resolve => { finishPreparation = resolve; }))
             .mockResolvedValueOnce(repair);
 
-        harness.menuItems.get('canvas-repair')!.onSelect();
+        harness.selectRepairMenuItem();
         view.rerender(harness.renderNode());
         await waitFor(() => expect(prepareRepair).toHaveBeenCalledTimes(1));
         harness.getStopParticipants().forEach(participant => participant.pause('plugin'));
