@@ -8,9 +8,9 @@ import type {ComponentType, MouseEvent} from 'react';
 import type {MenuInfo} from "@datavisool/sdk/core";
 import type {InspectorStore} from "./InspectorStore.ts";
 import {observer} from "mobx-react";
-import {Info} from "@icon-park/react";
+import {IconInfo} from "@datavisool/icons";
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
-import {IIconProps} from "@icon-park/react/lib/runtime";
+import type {IconProps} from '@datavisool/icons';
 import useToolbarMagnification from "@/shared/components/toolbar/useToolbarMagnification.ts";
 
 const MenuList = observer(({store}: {store: InspectorStore}) => {
@@ -34,10 +34,10 @@ const MenuList = observer(({store}: {store: InspectorStore}) => {
                     fontSize: 12,
                     lineHeight: '16px',
                     fontFamily: 'Inter, Helvetica Neue, Roboto, sans-serif'
-                }}><Info theme={"filled"} style={{fontSize: 16, marginBottom: 8, color: '#A0A0B2'}}/>{uiTranslate('双击组件激活...')}
+                }}><IconInfo variant="solid" style={{fontSize: 16, marginBottom: 8, color: '#A0A0B2'}}/>{uiTranslate('双击组件激活...')}
             </div>
         return menus.map((item: MenuInfo) => {
-            const Icon = item.icon as ComponentType<IIconProps>;
+            const Icon = item.icon as ComponentType<IconProps>;
             const expanded = panelOpen && activeMenu === item.key;
             return (
                 <button type="button" className={`menu-item ${expanded ? "menu-item-active" : ""}`} key={item.key}
@@ -45,7 +45,7 @@ const MenuList = observer(({store}: {store: InspectorStore}) => {
                      id={item.key} aria-label={uiTranslate(item.name)} aria-expanded={expanded}
                      aria-controls="datavisool-config-panel" title={uiTranslate(item.name)} onClick={menuChange}>
                     <div className={'item-icon'}>
-                        {Icon && <Icon theme="outline" size="18" />}
+                        {Icon && <Icon size="18" />}
                     </div>
                     <div className={'item-content'}>{uiTranslate(item.name)}</div>
                 </button>

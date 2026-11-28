@@ -4,7 +4,7 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
-import {CheckSmall, Down, Info, LoadingFour, Time} from "@icon-park/react";
+import {IconCheckSmall, IconChevronDown, IconInfo, IconLoader, IconClock} from "@datavisool/icons";
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import {useCallback, useEffect, useMemo, useRef, useState, type RefObject} from "react";
 import {observer} from "mobx-react";
@@ -158,7 +158,7 @@ const AiDrivenProgressTerminal = observer(({store}: {store: AiDrivenProgressTerm
                     {tokenUsage && <AiDrivenTokenUsage usage={tokenUsage}/>}
                     {elapsedText && (
                         <span className="ai-driven-run-elapsed">
-                            <Time size={13}/>
+                            <IconClock size={13}/>
                             {elapsedText}
                         </span>
                     )}
@@ -167,7 +167,7 @@ const AiDrivenProgressTerminal = observer(({store}: {store: AiDrivenProgressTerm
                             aria-label={tx("收起任务动态")}
                             title={tx("收起任务动态")}
                             onClick={() => store.setVisible(false)}>
-                        <Down size={15}/>
+                        <IconChevronDown size={15}/>
                     </button>
                 </div>
             </header>
@@ -214,7 +214,7 @@ const AiDrivenProgressTerminal = observer(({store}: {store: AiDrivenProgressTerm
                         {runResult && (
                             <section className={`ai-driven-run-result is-${runResult.status}`} role="status">
                                 <span className="ai-driven-run-result-icon" aria-hidden="true">
-                                    {runResult.status === "completed" ? <CheckSmall size={17}/> : <Info size={16}/>}
+                                    {runResult.status === "completed" ? <IconCheckSmall size={17}/> : <IconInfo size={16}/>}
                                 </span>
                                 <div>
                                     <strong>{tx(resultTitle(runResult.status))}</strong>
@@ -248,7 +248,7 @@ const AiDrivenProgressTerminal = observer(({store}: {store: AiDrivenProgressTerm
 
 const RunNotice = ({notice}: {notice: IAiDrivenRunNotice}) => (
     <section className={`ai-driven-run-notice is-${notice.kind}`} role="status">
-        <Info size={14} aria-hidden="true"/>
+        <IconInfo size={14} aria-hidden="true"/>
         <span>{tx(notice.message)}</span>
     </section>
 );
@@ -355,9 +355,9 @@ const TaskStatusIcon = ({status}: {status: TaskDisplayStatus}) => (
     <span className="ai-driven-run-task-status-icon"
           role="img"
           aria-label={tx(taskStatusTitle(status))}>
-        {status === "inProgress" && <LoadingFour size={13} aria-hidden="true"/>}
-        {status === "completed" && <CheckSmall size={12} aria-hidden="true"/>}
-        {(status === "failed" || status === "cancelled" || status === "budgetExhausted") && <Info size={11} aria-hidden="true"/>}
+        {status === "inProgress" && <IconLoader size={13} aria-hidden="true"/>}
+        {status === "completed" && <IconCheckSmall size={12} aria-hidden="true"/>}
+        {(status === "failed" || status === "cancelled" || status === "budgetExhausted") && <IconInfo size={11} aria-hidden="true"/>}
     </span>
 );
 

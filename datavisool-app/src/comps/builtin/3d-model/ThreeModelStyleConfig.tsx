@@ -5,7 +5,7 @@ import type {ConfigType} from '@/shared/designer/ComponentConfigProps.ts';
 import { ThreeModelController } from "./ThreeModelController";
 import { Dialog, FieldChangeData, DatavisoolGUI } from "@datavisool/ui";
 import { Control } from "@datavisool/ui";
-import { Cube } from "@icon-park/react";
+import { IconCube } from "@datavisool/icons";
 import type {IPage} from "@datavisool/sdk/types";
 import {modelResourcePagePath, type IThreeDModelResource} from "@/api/ModelResourceApi.ts";
 import {getContext} from '@/visloom/index.ts';
@@ -57,7 +57,7 @@ function ModelSelectorContent({onSelect}: {onSelect: (url: string, format: strin
                         <div key={item.id} className="model-item-card" onClick={() => handleSelect(item)}>
                             <div className="model-icon-wrapper">
                                 <div className="model-tag" style={{ backgroundColor: iconColor }}>{ext}</div>
-                                <Cube theme="filled" size="48" fill={iconColor} className="icon-park-icon" />
+                                <IconCube variant="solid" size="48" color={iconColor} />
                             </div>
                             <div className="model-info">
                                 <div className="model-name" title={item.name}>{item.name}</div>

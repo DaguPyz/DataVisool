@@ -7,7 +7,7 @@
 import {useGlobalMessage} from '@/shared/feedback/GlobalMessageContext.ts';
 import {LocalizedText} from "@/i18n/LocalizedText.tsx";
 import "./ProjectItem.less";
-import {CopyOne, DataServer, Delete, Edit, EditOne, FileText, MapDraw, MoreOne, PreviewOpen, Setting} from "@icon-park/react";
+import {IconCopyDocument, IconServer, IconTrash, IconPencil, IconEditDocument, IconTextFile, IconMap, IconEllipsisCircle, IconEye, IconSettings} from "@datavisool/icons";
 import {type MouseEvent, useEffect, useRef, useState} from "react";
 import type {RouterService} from "@datavisool/sdk/plugin/contracts/router";
 import {Dropdown, DropdownMenuItem} from "@datavisool/ui";
@@ -49,39 +49,39 @@ export default function ProjectItem(props: ProjectItemProps) {
         {
             key: '1',
             label: tx('删除'),
-            icon: <Delete/>,
+            icon: <IconTrash/>,
             danger: true,
             onClick: () => doOperate(id, "del")
         },
         {
             key: '2',
             label: tx('复制'),
-            icon: <CopyOne/>,
+            icon: <IconCopyDocument/>,
             onClick: () => doOperate(id, "clone")
         },
         {
             key: '3',
             label: tx('重命名'),
-            icon: <Edit/>,
+            icon: <IconPencil/>,
             disabled: savingName,
             onClick: () => { if (canOperate()) setRenameValue(displayName); }
         },
         {
             key: '4',
             label: tx('编辑'),
-            icon: <EditOne/>,
+            icon: <IconEditDocument/>,
             onClick: () => doOperate(id, "edit")
         },
         {
             key: '5',
             label: tx('预览'),
-            icon: <PreviewOpen/>,
+            icon: <IconEye/>,
             onClick: () => doOperate(id, "show")
         },
         {
             key: '6',
             label: tx('设置'),
-            icon: <Setting/>,
+            icon: <IconSettings/>,
             onClick: () => void navigate(`/home/projectSetting/${encodeURIComponent(id)}`, {state: {title: displayName}})
         }
     ];
@@ -108,9 +108,9 @@ export default function ProjectItem(props: ProjectItemProps) {
     }
 
     const renderProjectIcon = () => {
-        if (variant === "mimo") return <DataServer theme="outline" size={28}/>;
-        if (variant === "map") return <MapDraw theme="outline" size={28}/>;
-        return <FileText theme="outline" size={28}/>;
+        if (variant === "mimo") return <IconServer size={28}/>;
+        if (variant === "map") return <IconMap size={28}/>;
+        return <IconTextFile size={28}/>;
     }
 
     const getFallbackDescription = () => {
@@ -148,7 +148,7 @@ export default function ProjectItem(props: ProjectItemProps) {
             <div className="project-item-cover" style={{backgroundImage: `url(${cover})`}}>
                 <Dropdown menu={{items}} trigger={["click"]} placement="bottomRight">
                     <button className="project-cover-menu" type="button" data-project-card-ignore-dblclick="true" onClick={(event) => event.stopPropagation()}>
-                        <MoreOne theme="outline" size={22}/>
+                        <IconEllipsisCircle size={22}/>
                     </button>
                 </Dropdown>
             </div>

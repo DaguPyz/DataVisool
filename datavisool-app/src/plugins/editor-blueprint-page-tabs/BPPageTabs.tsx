@@ -11,10 +11,9 @@ import './BPPageTabs.less';
 import {Dropdown, Input} from "@datavisool/ui";
 import type {EditorBlueprintPageTabsProps} from '@datavisool/sdk/plugin/contracts/editorBlueprint';
 import type {GlobalModalService} from '@datavisool/sdk/plugin/contracts/globalModal';
-import {Check, Copy, Delete, Edit, FileText, More, Plus} from "@icon-park/react";
+import {IconCheck, IconCopy, IconTrash, IconPencil, IconTextFile, IconEllipsis, IconPlus} from "@datavisool/icons";
 
-const PageIcon = () => <FileText size={16} strokeWidth={3}
-                                theme="multi-color" fill={['currentColor', 'none', 'none', 'none']}
+const PageIcon = () => <IconTextFile size={16} strokeWidth={1.5}
                                 aria-hidden="true"/>;
 
 export default function BPPageTabs({
@@ -131,7 +130,7 @@ export default function BPPageTabs({
         label: <span className={`bp-footer-more-item ${activePageId === tab.pageId ? 'active' : ''}`}>
             <PageIcon/>
             <span className="bp-footer-overview-name" title={tab.pageName}>{tab.pageName}</span>
-            {activePageId === tab.pageId && <Check size={14} aria-hidden="true"/>}
+            {activePageId === tab.pageId && <IconCheck size={14} aria-hidden="true"/>}
         </span>,
         onClick: () => handleTabClick(tab.pageId),
     }));
@@ -142,7 +141,7 @@ export default function BPPageTabs({
                       popupClassName="bp-workspace-popup bp-footer-overview-popup">
                 <button type="button" className="bp-footer-overview" aria-label={uiTranslate("页面总览")}
                         title={uiTranslate('页面总览 · {count} 个页面', {count: pages.length})}>
-                    <Copy size={17} strokeWidth={3} aria-hidden="true"/>
+                    <IconCopy size={17} strokeWidth={1.5} aria-hidden="true"/>
                     <span className="bp-footer-page-count">{String(pages.length).padStart(2, '0')}</span>
                 </button>
             </Dropdown>
@@ -173,15 +172,15 @@ export default function BPPageTabs({
                                 {active && <Dropdown trigger={['click']} placement="topLeft"
                                                      popupClassName="bp-workspace-popup bp-footer-actions-popup"
                                                      menu={{items: [
-                                                         {key: 'rename', label: uiTranslate('重命名'), icon: <Edit size={16}/>,
+                                                         {key: 'rename', label: uiTranslate('重命名'), icon: <IconPencil size={16}/>,
                                                              onClick: () => activeEditName(tab.pageId)},
-                                                         {key: 'delete', label: uiTranslate('删除页面'), icon: <Delete size={16}/>, danger: true,
+                                                         {key: 'delete', label: uiTranslate('删除页面'), icon: <IconTrash size={16}/>, danger: true,
                                                          disabled: pages.length <= 1,
                                                          onClick: () => confirmDeletePage(tab.pageId)},
                                                      ]}}>
                                     <button type="button" className="bp-footer-tab-more"
                                             aria-label={uiTranslate('页面操作 {name}', {name: tab.pageName})} title={uiTranslate("页面操作")}>
-                                        <More size={16} aria-hidden="true"/>
+                                        <IconEllipsis size={16} aria-hidden="true"/>
                                     </button>
                                 </Dropdown>}
                             </>
@@ -191,7 +190,7 @@ export default function BPPageTabs({
             </div>
             <span className="bp-footer-divider" aria-hidden="true"/>
             <button type="button" className="bp-footer-add" aria-label={uiTranslate("新增页面")} title={uiTranslate("新增页面")} onClick={addNewPage}>
-                <Plus size={18} strokeWidth={3} aria-hidden="true"/>
+                <IconPlus size={18} strokeWidth={1.5} aria-hidden="true"/>
             </button>
         </div>
     );

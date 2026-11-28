@@ -5,32 +5,32 @@
  */
 
 import type {MenuInfo} from "@datavisool/sdk/core";
-import {ColorFilter, Data, Deeplink, Optimize, SettingOne, Theme} from "@icon-park/react";
+import {IconColorFilter, IconData, IconLinkTarget, IconSliders, IconControls, IconSwatches} from "@datavisool/icons";
 
 export const getDefaultMenuList = (): Array<MenuInfo> => {
     return [
         {
-            icon: SettingOne,
+            icon: IconControls,
             name: '基础',
             key: 'base',
         },
         {
-            icon: Optimize,
+            icon: IconSliders,
             name: '样式',
             key: 'style',
         },
         {
-            icon: Data,
+            icon: IconData,
             name: '数据',
             key: 'data',
         },
         {
-            icon: Deeplink,
+            icon: IconLinkTarget,
             name: '映射',
             key: 'mapping',
         },
         {
-            icon: ColorFilter,
+            icon: IconColorFilter,
             name: '滤镜',
             key: 'filter',
         },
@@ -40,7 +40,7 @@ export const getDefaultMenuList = (): Array<MenuInfo> => {
         //     key: 'animation',
         // },
         {
-            icon: Theme,
+            icon: IconSwatches,
             name: '主题',
             key: 'theme',
         }

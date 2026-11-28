@@ -7,7 +7,7 @@
 import baseWordCloudImg from "./word-cloud.webp";
 import AntdWordCloudController, {AntdWordCloudProps} from "./AntdWordCloudController.ts";
 import AbstractDesignerDefinition from "@/framework/core/AbstractDesignerDefinition.ts";
-import {Deeplink} from "@icon-park/react";
+import {IconLinkTarget} from "@datavisool/icons";
 import {BaseInfoType, ComponentAiFeatureInfo} from "@datavisool/sdk/types";
 import type {MenuInfo, MenuToConfigMappingType} from "@datavisool/sdk/core";
 import {EventInfo} from "@datavisool/sdk/types";
@@ -108,7 +108,7 @@ class AntdWordCloudDefinition extends AbstractDesignerDefinition<AntdWordCloudCo
     getMenuList(): MenuInfo[] {
         const menus = super.getMenuList();
         menus.splice(3, 0, {
-            icon: Deeplink,
+            icon: IconLinkTarget,
             name: '映射',
             key: 'mapping',
         })

@@ -1,6 +1,6 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
-import {Cube} from '@icon-park/react';
+import {IconCube} from '@datavisool/icons';
 import {lazy} from 'react';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import {resources} from '@/shared/workbench/menuGroups.tsx';
@@ -19,7 +19,7 @@ export function createModelResourcePlugin(): Plugin {
             const services = createWorkbenchPageServices(context);
             registerWorkbenchPage(context, {
                 key: 'modelResource', render: () => <ThreeDModelResourceManagement services={services}/>,
-                menu: {label: '3D模型', order: 40, icon: <Cube {...workbenchIconProps}/>, group: resources},
+                menu: {label: '3D模型', order: 40, icon: <IconCube {...workbenchIconProps}/>, group: resources},
             });
         },
     };

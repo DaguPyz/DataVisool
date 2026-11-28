@@ -4,7 +4,7 @@ import {action, makeObservable, observable} from 'mobx';
 import type {MenuInfo} from '@datavisool/sdk/core';
 import type {EditorInspectorStatusItem, EditorInspectorStatusSnapshot, EditorInspectorTarget} from '@datavisool/sdk/plugin/contracts/editorInspector';
 import type {ILayerItem} from '@datavisool/sdk/types';
-import {ColorFilter, SettingOne, Theme} from '@icon-park/react';
+import {IconColorFilter, IconControls, IconSwatches} from '@datavisool/icons';
 
 export interface InspectorActiveElement {
     readonly id?: string;
@@ -175,10 +175,10 @@ export class InspectorStore {
         const currentMenu = this.activeMenu;
         this.activeElem = {id: target.id, type: target.type};
         this.menus = [
-            {icon: SettingOne, name: '基础', key: 'base'},
+            {icon: IconControls, name: '基础', key: 'base'},
             ...target.menus.filter(menu => !['base', 'filter', 'theme'].includes(menu.key)),
-            {icon: ColorFilter, name: '滤镜', key: 'filter'},
-            {icon: Theme, name: '主题', key: 'theme'},
+            {icon: IconColorFilter, name: '滤镜', key: 'filter'},
+            {icon: IconSwatches, name: '主题', key: 'theme'},
         ];
         const hasStyleMenu = this.menus.some(menu => menu.key === 'style');
         this.activeMenu = sameTarget && this.menus.some(menu => menu.key === currentMenu)
@@ -199,10 +199,10 @@ export class InspectorStore {
         const sameTarget = this.activeElem.id === target.id;
         this.activeElem = {id: target.id, type: target.type};
         this.menus = [
-            {icon: SettingOne, name: '基础', key: 'base'},
+            {icon: IconControls, name: '基础', key: 'base'},
             ...target.menus.filter(menu => !['base', 'filter', 'theme'].includes(menu.key)),
-            {icon: ColorFilter, name: '滤镜', key: 'filter'},
-            {icon: Theme, name: '主题', key: 'theme'},
+            {icon: IconColorFilter, name: '滤镜', key: 'filter'},
+            {icon: IconSwatches, name: '主题', key: 'theme'},
         ];
         this.activeMenu = this.menus.some(menu => menu.key === activeMenu) ? activeMenu : this.activeMenu;
         this.configRevision += 1;

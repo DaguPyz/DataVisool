@@ -2,7 +2,7 @@
 
 import {useEffect, useReducer, useState, type ComponentType, type CSSProperties} from 'react';
 import './BPNode.less';
-import {ConnectionPoint} from '@icon-park/react';
+import {IconNode} from '@datavisool/icons';
 import {AnchorPointType} from '@datavisool/sdk/types';
 import type {EditorBlueprintNodeController} from '@datavisool/sdk/plugin/contracts/editorBlueprint';
 import {getBlueprintNodeTitleBgColor} from '@/plugins/editor-blueprint/util/BlueprintNodeUIUtil.ts';
@@ -14,7 +14,7 @@ export interface BPNodeProps {
     editableTitle?: boolean;
 }
 
-const BPNode = ({controller, icon: Icon = ConnectionPoint, titleBgColor = '#247057', editableTitle = false}: BPNodeProps) => {
+const BPNode = ({controller, icon: Icon = IconNode, titleBgColor = '#247057', editableTitle = false}: BPNodeProps) => {
     const [, refresh] = useReducer((value: number) => value + 1, 0);
     const [editable, setEditable] = useState(false);
     const [nameDraft, setNameDraft] = useState('');

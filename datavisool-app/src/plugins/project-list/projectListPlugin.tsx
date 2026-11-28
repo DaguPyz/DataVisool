@@ -1,6 +1,6 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
-import {FolderClose} from '@icon-park/react';
+import {IconFolder} from '@datavisool/icons';
 import {lazy} from 'react';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import type {} from '@datavisool/sdk/plugin/contracts/projectCreation';
@@ -51,7 +51,7 @@ export function createProjectListPlugin(): Plugin {
                 key: 'server',
                 render: () => <ProjectList {...i18n} baseApi={baseApi} trackWrite={trackWrite}
                                             openProjectCreation={projectCreation.open} canOperate={canOperate} navigate={navigate}/>,
-                menu: {label: '项目列表', order: 20, icon: <FolderClose theme="outline" size={18} fill="currentColor"/>},
+                menu: {label: '项目列表', order: 20, icon: <IconFolder size={18}/>},
             });
         },
     };

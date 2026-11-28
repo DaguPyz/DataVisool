@@ -22,14 +22,9 @@
   font-size: 13px;
   pointer-events: auto;
 
-  .i-icon {
-    display: inline-flex;
+  .datavisool-icon {
+    display: inline-block;
     flex: 0 0 auto;
-    align-items: center;
-    justify-content: center;
-    line-height: 0;
-
-    svg { display: block; }
   }
 
   button {
@@ -119,8 +114,8 @@
     background: #1b2b47;
     border-color: rgba(59, 130, 246, 0.18);
 
-    .bp-footer-tab-select > .i-icon,
-    .bp-footer-tab-rename > .i-icon { color: var(--primary, #3b82f6); }
+    .bp-footer-tab-select > .datavisool-icon,
+    .bp-footer-tab-rename > .datavisool-icon { color: var(--primary, #3b82f6); }
 
     .bp-footer-tab-text::after {
       content: '';
@@ -226,7 +221,7 @@
   color: var(--text-secondary, #aab7d1);
   border-radius: 6px;
 
-  .i-icon { display: inline-flex; flex: 0 0 auto; line-height: 0; }
+  .datavisool-icon { display: inline-block; flex: 0 0 auto; line-height: 0; }
 
   &.active {
     color: var(--text-primary, #f3f7ff);

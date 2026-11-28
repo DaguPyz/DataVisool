@@ -1,6 +1,6 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
-import {DatabaseSetting} from '@icon-park/react';
+import {IconDatabaseSettings} from '@datavisool/icons';
 import {lazy} from 'react';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import {dataSources} from '@/shared/workbench/menuGroups.tsx';
@@ -19,7 +19,7 @@ export function createDatabasePlugin(): Plugin {
             const services = createWorkbenchPageServices(context);
             registerWorkbenchPage(context, {
                 key: 'database', render: () => <DataBaseList services={services}/>,
-                menu: {label: '数据库管理', order: 10, icon: <DatabaseSetting {...workbenchIconProps}/>, group: dataSources},
+                menu: {label: '数据库管理', order: 10, icon: <IconDatabaseSettings {...workbenchIconProps}/>, group: dataSources},
             });
         },
     };

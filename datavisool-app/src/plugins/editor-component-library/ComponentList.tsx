@@ -13,8 +13,8 @@ import type {ComponentListStore} from './ComponentListStore.ts';
 import {observer} from "mobx-react";
 import {ComponentType, lazy, Suspense, useEffect} from "react";
 import {Loading} from "@datavisool/ui";
-import {IIconProps} from "@icon-park/react/lib/runtime";
-import {Components, Search} from "@icon-park/react";
+import type {IconProps} from '@datavisool/icons';
+import {IconComponents, IconSearch} from "@datavisool/icons";
 import {subscribeLocaleChange, tx} from "@/i18n/miniI18n.ts";
 import {Input} from "@datavisool/ui";
 
@@ -38,14 +38,14 @@ export const CategoryList = observer(({items, store}: {items: readonly DesignerC
                 items.map((item, index) => {
                     const {icon, name, key} = item;
                     const displayName = tx(name);
-                    const Icon = (icon ?? Components) as ComponentType<IIconProps>;
+                    const Icon = (icon ?? IconComponents) as ComponentType<IconProps>;
                     return (
                         <button type="button" aria-label={displayName} aria-pressed={categories === key}
                                 className={`clo-item ${categories === key ? "clo-item-active" : ""}`} onClick={() => {
                             setCategories(key);
                             setSubCategories('all');
                         }} title={displayName} key={index}>
-                            <Icon theme="outline" strokeWidth={4}/>
+                            <Icon/>
                         </button>
                     )
                 })
@@ -92,7 +92,7 @@ export const ComponentList = ({canvas, catalog, onClose, store}: {
                 placeholder={tx('搜索组件')}
                 inputSize="sm"
                 allowClear
-                prefix={<Search size={14} fill="currentColor"/>}
+                prefix={<IconSearch size={14}/>}
                 suffix={<span className="dl-cl-search-kbd">⌘ F</span>}
                 onChange={searchChart}
             />

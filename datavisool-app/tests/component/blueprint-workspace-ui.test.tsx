@@ -13,12 +13,6 @@ vi.mock('@datavisool/ui', () => ({
     Accordion: ({children, label}: {children: React.ReactNode; label: string}) => <section aria-label={label}>{children}</section>,
     Loading: () => null,
 }));
-vi.mock('@icon-park/react', async importOriginal => ({
-    ...await importOriginal<typeof import('@icon-park/react')>(),
-    Close: () => <span aria-hidden="true"/>,
-    Setting: () => <span aria-hidden="true"/>,
-    Return: () => <span aria-hidden="true"/>,
-}));
 vi.mock('@/framework/blueprint/BlueprintNodeEnabledConfig.tsx', () => ({default: () => <div/>}));
 
 import BPWorkspaceLayout from '@/plugins/editor-blueprint-layout/BPWorkspaceLayout.tsx';

@@ -6,7 +6,7 @@
 
 import {Children} from "react";
 import {BaseLayer} from './BaseLayer.tsx';
-import {Down, Edit, FolderClose, FolderOpen, Lock, PreviewClose, PreviewOpen, Right, Unlock} from "@icon-park/react";
+import {IconChevronDown, IconPencil, IconFolder, IconFolderOpen, IconLock, IconEyeOff, IconEye, IconChevronRight, IconUnlock} from "@datavisool/icons";
 
 export default class LayerGroupItem extends BaseLayer {
 
@@ -32,10 +32,10 @@ export default class LayerGroupItem extends BaseLayer {
                             ⋮⋮
                         </div>
                         <div className={'group-toggle'} onClick={toggleExpanded}>
-                            {expanded ? <Down size={15}/> : <Right size={15}/>}
+                            {expanded ? <IconChevronDown size={15}/> : <IconChevronRight size={15}/>}
                         </div>
                         <div className={'group-icon'} onClick={toggleExpanded}>
-                            {expanded ? <FolderOpen size={14}/> : <FolderClose size={14}/>}
+                            {expanded ? <IconFolderOpen size={14}/> : <IconFolder size={14}/>}
                         </div>
                         <div className={'group-name'}>{inputMode ?
                             <input type="text" value={draftName} autoFocus={true} onChange={this.changeLayerName}
@@ -49,13 +49,13 @@ export default class LayerGroupItem extends BaseLayer {
                     </div>
                     <div className={'group-operators'}>
                         <div className={'group-operator'} onClick={this.openInput}>
-                            <Edit size={14}/>
+                            <IconPencil size={14}/>
                         </div>
                         <div className={'group-operator'} onClick={this.toggleHide}>
-                            {hide ? <PreviewClose size={14}/> : <PreviewOpen size={14}/>}
+                            {hide ? <IconEyeOff size={14}/> : <IconEye size={14}/>}
                         </div>
                         <div className={'group-operator'} onClick={this.toggleLock}>
-                            {lock ? <Lock size={14}/> : <Unlock size={14}/>}
+                            {lock ? <IconLock size={14}/> : <IconUnlock size={14}/>}
                         </div>
                     </div>
                 </div>

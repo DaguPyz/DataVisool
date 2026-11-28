@@ -1,6 +1,6 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
-import {User} from '@icon-park/react';
+import {IconUser} from '@datavisool/icons';
 import {lazy} from 'react';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import {RoleType} from '@datavisool/sdk/plugin/contracts/session';
@@ -19,7 +19,7 @@ export function createUserManagementPlugin(): Plugin {
             const services = createWorkbenchPageServices(context);
             registerWorkbenchPage(context, {
                 key: 'user', render: () => <UserManagement services={services}/>,
-                menu: {label: '用户管理', order: 80, icon: <User {...workbenchIconProps}/>, roles: [RoleType.SYSTEM_ADMIN]},
+                menu: {label: '用户管理', order: 80, icon: <IconUser {...workbenchIconProps}/>, roles: [RoleType.SYSTEM_ADMIN]},
             });
         },
     };

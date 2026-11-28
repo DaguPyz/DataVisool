@@ -6,13 +6,13 @@
 
 import {Component} from 'react';
 import {
-    AlignBottomTwo,
-    AlignHorizontalCenterTwo,
-    AlignLeftTwo,
-    AlignRightTwo,
-    AlignTopTwo,
-    AlignVerticalCenterTwo
-} from "@icon-park/react";
+    IconAlignBottom,
+    IconAlignCenterX,
+    IconAlignLeft,
+    IconAlignRight,
+    IconAlignTop,
+    IconAlignCenterY
+} from "@datavisool/icons";
 import type {AbstractDesignerController} from "@datavisool/sdk/core";
 import type {ILayerItem, ILayerTransformItem} from "@datavisool/sdk/types";
 import type {EditorInspectorTarget} from '@datavisool/sdk/plugin/contracts/editorInspector';
@@ -183,44 +183,44 @@ class BaseInfo extends Component<{ controller: AbstractDesignerController }, ILa
                             items: [
                                 {
                                     value: 'left',
-                                    content: <AlignLeftTwo theme="filled"
+                                    content: <IconAlignLeft variant="solid"
                                                            size="14"
-                                                           strokeWidth={2}
+                                                           strokeWidth={1}
                                                            strokeLinecap="square"/>
                                 },
                                 {
                                     value: 'horizontally',
-                                    content: <AlignHorizontalCenterTwo theme="filled"
+                                    content: <IconAlignCenterX variant="solid"
                                                                        size="14"
-                                                                       strokeWidth={2}
+                                                                       strokeWidth={1}
                                                                        strokeLinecap="square"/>
                                 },
                                 {
                                     value: 'right',
-                                    content: <AlignRightTwo theme="filled"
+                                    content: <IconAlignRight variant="solid"
                                                             size="14"
-                                                            strokeWidth={2}
+                                                            strokeWidth={1}
                                                             strokeLinecap="square"/>
                                 },
                                 {
                                     value: 'top',
-                                    content: <AlignTopTwo theme="filled"
+                                    content: <IconAlignTop variant="solid"
                                                           size="14"
-                                                          strokeWidth={2}
+                                                          strokeWidth={1}
                                                           strokeLinecap="square"/>
                                 },
                                 {
                                     value: 'vertically',
-                                    content: <AlignVerticalCenterTwo theme="filled"
+                                    content: <IconAlignCenterY variant="solid"
                                                                      size="14"
-                                                                     strokeWidth={2}
+                                                                     strokeWidth={1}
                                                                      strokeLinecap="square"/>
                                 },
                                 {
                                     value: 'bottom',
-                                    content: <AlignBottomTwo theme="filled"
+                                    content: <IconAlignBottom variant="solid"
                                                              size="14"
-                                                             strokeWidth={2}
+                                                             strokeWidth={1}
                                                              strokeLinecap="square"/>
                                 }
                             ]

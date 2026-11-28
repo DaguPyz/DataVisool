@@ -1,6 +1,6 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
-import {VideoOne} from '@icon-park/react';
+import {IconFilm} from '@datavisool/icons';
 import {lazy} from 'react';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import {resources} from '@/shared/workbench/menuGroups.tsx';
@@ -19,7 +19,7 @@ export function createVideoResourcePlugin(): Plugin {
             const services = createWorkbenchPageServices(context);
             registerWorkbenchPage(context, {
                 key: 'videoResource', render: () => <VideoResourceManagement services={services}/>,
-                menu: {label: '视频', order: 30, icon: <VideoOne {...workbenchIconProps}/>, group: resources},
+                menu: {label: '视频', order: 30, icon: <IconFilm {...workbenchIconProps}/>, group: resources},
             });
         },
     };

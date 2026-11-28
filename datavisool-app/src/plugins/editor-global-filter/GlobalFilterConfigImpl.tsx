@@ -6,7 +6,7 @@ import './GlobalFilterConfigImpl.less';
 import {IFilterConfigType} from '@datavisool/sdk/types';
 import type {DesignerEditingScene} from '@datavisool/sdk/plugin/contracts/designerRuntime';
 import {Button, Dialog} from '@datavisool/ui';
-import {Check} from '@icon-park/react';
+import {IconCheck} from '@datavisool/icons';
 import globalFilterVisual from './assets/global-filter-visual.webp';
 import {useEditorScene} from '@/shared/designer/EditorWorkspaceContext.ts';
 import FilterControls from '@/comps/common-component/filter-config/FilterControls.tsx';
@@ -68,7 +68,7 @@ const GlobalFilterDialog = observer(({scene, onClose, canEdit}: {scene: Pick<Des
                     />
                 </div>
                 <footer className="global-filter-footer">
-                    <Button type="primary" onClick={onClose} className="btn-confirm" icon={<Check theme="outline" size={16} strokeWidth={1.75} fill="currentColor"/>}>{uiTranslate("完成")}</Button>
+                    <Button type="primary" onClick={onClose} className="btn-confirm" icon={<IconCheck size={16} strokeWidth={0.875}/>}>{uiTranslate("完成")}</Button>
                 </footer>
             </div>
         </Dialog>

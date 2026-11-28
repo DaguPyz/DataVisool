@@ -2,7 +2,7 @@
 
 import {useGlobalMessage} from '@/shared/feedback/GlobalMessageContext.ts';
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
-import {CodeBrackets} from '@icon-park/react';
+import {IconBraces} from '@datavisool/icons';
 import {observer} from 'mobx-react';
 import {useCallback, useEffect, useRef, useState} from 'react';
 import {useEditorScene} from '@/shared/designer/EditorWorkspaceContext.ts';
@@ -44,7 +44,7 @@ const SceneCodeAction = observer(({canvas, prepareDomain, store, accepting}: {ca
     return <>
         <button type="button" className="workspace-icon-button workspace-footer-button" disabled={!accepting}
                 aria-label={uiTranslate("以代码编辑组件配置")} title={uiTranslate("以代码编辑组件配置")} onClick={open}>
-            <CodeBrackets theme="outline" size={18}/>
+            <IconBraces size={18}/>
         </button>
         {domain && <ConfigCode targetIds={targetIds} domain={domain} canEdit={canEdit} onClose={close}/>}
     </>;

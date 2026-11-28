@@ -211,8 +211,7 @@
       color: #ffffff;
     }
   
-    .datavisool-menu-item-icon svg,
-    .datavisool-menu-item-icon .i-icon {
+    .datavisool-menu-item-icon svg {
       box-sizing: border-box;
       display: block;
       width: 16px;

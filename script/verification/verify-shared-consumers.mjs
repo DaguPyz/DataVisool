@@ -44,7 +44,7 @@ try {
         'tests/component/remote-component-sdk.test.ts', 'tests/component/datavisool-gui-translation.test.tsx',
         'tests/component/sdk-render-recovery.test.tsx', 'tests/component/shared-ui-code-editor.test.tsx']);
     let differs = false;
-    for (const name of ['sdk', 'ui', 'interaction-engine']) {
+    for (const name of ['icons', 'sdk', 'ui', 'interaction-engine']) {
         const expectedName = `@datavisool/${name}`;
         const webPackageDir = path.join(webApp, 'node_modules', expectedName);
         const desktopPackageDir = path.join(desktopApp, 'node_modules', expectedName);

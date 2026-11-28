@@ -7,7 +7,7 @@
 import {useWorkbenchLocale, type WorkbenchPageServices} from "@/shared/workbench/pageServices.ts";
 import {LocalizedText} from "@/i18n/LocalizedText.tsx";
 import {Button, Empty, Input, Pagination, Switch} from "@datavisool/ui";
-import {Delete, Edit, Lock, PreviewOpen, Search, Send, Sort, Unlock} from "@icon-park/react";
+import {IconTrash, IconPencil, IconLock, IconEye, IconSearch, IconSend, IconSort, IconUnlock} from "@datavisool/icons";
 import {useEffect, useState} from "react";
 import type {KeyboardEvent} from "react";
 import {observer} from "mobx-react";
@@ -118,7 +118,7 @@ const ReleaseManagement = observer(({services}: {services: WorkbenchPageServices
             <div className={styles.header}>
                 <div className={styles.titleGroup}>
                     <span className={styles.titleIcon} aria-hidden="true">
-                        <Send theme="outline" size={24} fill="currentColor" />
+                        <IconSend size={24} />
                     </span>
                     <div>
                         <h1>{tx("发布管理")}</h1>
@@ -130,12 +130,12 @@ const ReleaseManagement = observer(({services}: {services: WorkbenchPageServices
                         className={styles.searchInputField}
                         controlClassName={styles.searchInput}
                         placeholder={tx("搜索已发布项目")}
-                        prefix={<Search size={20} color={"#A9B7D9"}/>}
+                        prefix={<IconSearch size={20} color={"#A9B7D9"}/>}
                         onKeyDown={onSearchKeyDown}
                         onPressEnter={(e) => doSearch((e.target as HTMLInputElement).value)}
                     />
                     <Button className={styles.batchDeleteButton} type="default" onClick={handleBatchDelete}>
-                        <Delete size={18}/>
+                        <IconTrash size={18}/>
                         {tx("删除")}
                     </Button>
                 </div>
@@ -152,7 +152,7 @@ const ReleaseManagement = observer(({services}: {services: WorkbenchPageServices
                         <div className={styles.nameColumn}>{tx("名称")}</div>
                         <div className={styles.dateColumn}>
                             {tx("发布时间")}
-                            <Sort size={14}/>
+                            <IconSort size={14}/>
                         </div>
                         <div>{tx("有效期")}</div>
                         <div>{tx("加密状态")}</div>
@@ -191,7 +191,7 @@ const ReleaseManagement = observer(({services}: {services: WorkbenchPageServices
                                     </div>
                                     <div>
                                         <span className={`${styles.encryptBadge} ${encrypted ? styles.encrypted : styles.unencrypted}`}>
-                                            {encrypted ? <Lock size={16}/> : <Unlock size={16}/>}
+                                            {encrypted ? <IconLock size={16}/> : <IconUnlock size={16}/>}
                                             {encrypted ? tx("已加密") : tx("未加密")}
                                         </span>
                                     </div>
@@ -216,15 +216,15 @@ const ReleaseManagement = observer(({services}: {services: WorkbenchPageServices
                                                 releaseStore.setModalVisible(true);
                                             }}
                                         >
-                                            <Edit size={16}/>
+                                            <IconPencil size={16}/>
                             {tx("编辑")}
                                         </button>
                                         <button className={styles.actionButton} onClick={() => handlePreview(id)}>
-                                            <PreviewOpen size={17}/>
+                                            <IconEye size={17}/>
                             {tx("查看发布")}
                                         </button>
                                         <button className={`${styles.actionButton} ${styles.dangerAction}`} onClick={() => handleDelete(id)}>
-                                            <Delete size={16}/>
+                                            <IconTrash size={16}/>
                             {tx("删除")}
                                         </button>
                                     </div>

@@ -9,7 +9,7 @@ import {useWorkbenchLocale, type WorkbenchPageServices} from "@/shared/workbench
 import {LocalizedText} from "@/i18n/LocalizedText.tsx";
 import {useEffect, useState} from "react";
 import {observer} from "mobx-react";
-import {Copy, DataOne, Delete, Edit, LinkOne, Plus, Search} from "@icon-park/react";
+import {IconCopy, IconDatabase, IconTrash, IconPencil, IconLink, IconPlus, IconSearch} from "@datavisool/icons";
 import {DataBaseStore} from "./DataBaseStore.ts";
 import DataBasePanel from "./DataBasePanel.tsx";
 import styles from "./DataBaseList.module.less";
@@ -189,7 +189,7 @@ const DataBaseList = observer(({services}: {services: WorkbenchPageServices}) =>
             <header className={styles.pageHeader}>
                 <div className={styles.headerTitleArea}>
                     <span className={styles.titleIcon} aria-hidden="true">
-                        <DataOne size={56} fill="#6e8dff" />
+                        <IconDatabase size={56} color="#6e8dff" />
                     </span>
                     <div className={styles.titleText}>
                         <h1>{tx("数据源管理")}</h1>
@@ -202,20 +202,20 @@ const DataBaseList = observer(({services}: {services: WorkbenchPageServices}) =>
                         className={styles.searchInputField}
                         controlClassName={styles.searchInput}
                         placeholder={tx("搜索数据源名称/类型/描述")}
-                        prefix={<Search size={18} fill="#B6C2E2" />}
+                        prefix={<IconSearch size={18} color="#B6C2E2" />}
                         onPressEnter={(event) => doSearch(event.currentTarget.value)}
                     />
                     <Button
                         className={styles.createButton}
                         type="primary"
-                        icon={<Plus size={18} />}
+                        icon={<IconPlus size={18} />}
                         onClick={() => setModalVisible(true)}
                     >
                         {tx("新建数据源")}
                     </Button>
                     <Button
                         className={styles.batchDeleteButton}
-                        icon={<Delete size={18} />}
+                        icon={<IconTrash size={18} />}
                         onClick={doBatchDeleteDataSource}
                     >
                         {tx("删除")}
@@ -233,7 +233,7 @@ const DataBaseList = observer(({services}: {services: WorkbenchPageServices}) =>
                                 <Button
                                     className={styles.createButton}
                                     type="primary"
-                                    icon={<Plus size={16} />}
+                                    icon={<IconPlus size={16} />}
                                     onClick={() => setModalVisible(true)}
                                 >
                                     {tx("新建数据源")}
@@ -281,19 +281,19 @@ const DataBaseList = observer(({services}: {services: WorkbenchPageServices}) =>
 
                                     <div className={styles.cardActions} onClick={(event) => event.stopPropagation()}>
                                         <button type="button" onClick={() => openDataSourceEditor(id)}>
-                                            <Edit size={18} />
+                                            <IconPencil size={18} />
                                             {tx("编辑")}
                                         </button>
                                         <button type="button" onClick={() => doCopyDataSource(id)}>
-                                            <Copy size={18} />
+                                            <IconCopy size={18} />
                                             {tx("复制")}
                                         </button>
                                         <button type="button" onClick={() => testConnect(id)}>
-                                            <LinkOne size={18} />
+                                            <IconLink size={18} />
                                             {tx("测试")}
                                         </button>
                                         <button type="button" onClick={() => doDeleteDataSource(id)}>
-                                            <Delete size={18} />
+                                            <IconTrash size={18} />
                                             {tx("删除")}
                                         </button>
                                     </div>

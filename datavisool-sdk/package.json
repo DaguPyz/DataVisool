@@ -186,7 +186,7 @@
     "check": "tsc --noEmit"
   },
   "dependencies": {
-    "@icon-park/react": "^1.4.2",
+    "@datavisool/icons": "workspace:^",
     "nanoid": "3"
   },
   "peerDependencies": {

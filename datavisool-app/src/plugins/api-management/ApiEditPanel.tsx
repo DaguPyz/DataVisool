@@ -8,7 +8,7 @@ import {useGlobalMessage} from '@/shared/feedback/GlobalMessageContext.ts';
 import {LocalizedText} from "@/i18n/LocalizedText.tsx";
 import {type ReactNode, useRef, useState} from "react";
 import {observer} from "mobx-react";
-import {Api, Cube, Down, Help, Light, LinkOne, Play, Plus, Text} from "@icon-park/react";
+import {IconApi, IconCube, IconChevronDown, IconHelp, IconLightbulb, IconLink, IconPlayCircle, IconPlus, IconText} from "@datavisool/icons";
 import {Button, CodeEditor, Dialog, Input, Select} from "@datavisool/ui";
 import type {ApiManagementStore} from "./ApiManagementStore.ts";
 import type {LocaleCode} from "@datavisool/sdk/plugin/contracts/i18n";
@@ -33,7 +33,7 @@ const FieldRow = ({
     <div className={styles.apiModalRow}>
         <div className={styles.apiModalLabel}>
             <span>{label}</span>
-            {help ? <Help size={18} className={styles.apiModalHelpIcon} /> : null}
+            {help ? <IconHelp size={18} className={styles.apiModalHelpIcon} /> : null}
         </div>
         <div className={styles.apiModalControlSlot}>{children}</div>
     </div>
@@ -95,7 +95,7 @@ const ApiEditPanel = observer(({store: apiManagementStore, translate: tx}: {
         >
             <header className={styles.apiModalHeader}>
                 <span className={styles.apiModalHeaderIcon} aria-hidden="true">
-                    <Api size={28} />
+                    <IconApi size={28} />
                 </span>
                 <div className={styles.apiModalTitleBlock}>
                     <h2>{isEdit ? tx("编辑 API") : tx("新建 API")}</h2>
@@ -109,7 +109,7 @@ const ApiEditPanel = observer(({store: apiManagementStore, translate: tx}: {
                         <Input
                             value={nameValue}
                             onChange={(value) => updateItem({name: value})}
-                            prefix={<Text size={22} />}
+                            prefix={<IconText size={22} />}
                             suffix={<span className={styles.apiInputCount}>{`${nameValue.length}/100`}</span>}
                             maxLength={100}
                             placeholder={tx("请输入 API 名称")}
@@ -121,7 +121,7 @@ const ApiEditPanel = observer(({store: apiManagementStore, translate: tx}: {
                         <Input
                             value={currentItem?.url ?? ""}
                             onChange={(value) => updateItem({url: value})}
-                            prefix={<LinkOne size={24} />}
+                            prefix={<IconLink size={24} />}
                             suffix={<span className={styles.apiUrlExample}>{tx("例如：https://api.example.com/v1/chat")}</span>}
                             placeholder={tx("请输入完整的请求 URL")}
                             controlClassName={styles.apiModalInput}
@@ -134,8 +134,8 @@ const ApiEditPanel = observer(({store: apiManagementStore, translate: tx}: {
                             onChange={(value) => updateItem({method: String(value)})}
                             options={methodOptions}
                             placeholder={tx("选择 API 类型")}
-                            prefix={<Cube size={24} />}
-                            suffixIcon={<Down size={18} />}
+                            prefix={<IconCube size={24} />}
+                            suffixIcon={<IconChevronDown size={18} />}
                             block
                             controlClassName={styles.apiModalSelect}
                             panelClassName={styles.apiModalSelectPanel}
@@ -182,7 +182,7 @@ const ApiEditPanel = observer(({store: apiManagementStore, translate: tx}: {
 
             <footer className={styles.apiModalFooter}>
                 <div className={styles.apiModalTipIcon} aria-hidden="true">
-                    <Light size={24} />
+                    <IconLightbulb size={24} />
                 </div>
                 <div className={styles.apiModalTipCopy}>
                     <strong>{tx("温馨提示")}</strong>
@@ -192,10 +192,10 @@ const ApiEditPanel = observer(({store: apiManagementStore, translate: tx}: {
                     <Button className={styles.apiCancelButton} type="default" onClick={close}>
                     {tx("取消")}
                     </Button>
-                    <Button className={styles.apiTestButton} type="default" icon={<Play size={23} />} onClick={test}>
+                    <Button className={styles.apiTestButton} type="default" icon={<IconPlayCircle size={23} />} onClick={test}>
                     {tx("测试")}
                     </Button>
-                    <Button className={styles.apiCreateButton} type="primary" icon={<Plus size={24} />} onClick={submit}>
+                    <Button className={styles.apiCreateButton} type="primary" icon={<IconPlus size={24} />} onClick={submit}>
                 {isEdit ? tx("保存") : tx("创建")}
                     </Button>
                 </div>

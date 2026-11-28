@@ -1,7 +1,7 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
 import {createElement, lazy} from 'react';
-import {Pic} from '@icon-park/react';
+import {IconImage} from '@datavisool/icons';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import type {} from '@datavisool/sdk/plugin/contracts/backendRequest';
 import type {} from '@datavisool/sdk/plugin/contracts/editorProjectActions';
@@ -57,7 +57,7 @@ export function createEditorProjectCoverPlugin(): Plugin {
                 id: 'project-cover',
                 label: '设置封面快照',
                 order: 30,
-                icon: createElement(Pic, {theme: 'outline', size: 17}),
+                icon: createElement(IconImage, {size: 17}),
                 onSelect() { if (canEdit()) editorShell.openOverlay(overlayId); },
             }));
         },

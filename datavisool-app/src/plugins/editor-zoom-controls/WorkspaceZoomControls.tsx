@@ -1,7 +1,7 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import {observer} from 'mobx-react';
-import {FullScreen, ZoomIn, ZoomOut} from '@icon-park/react';
+import {IconMaximize, IconZoomIn, IconZoomOut} from '@datavisool/icons';
 import {useEffect, useRef, useState} from 'react';
 import type {EditorCanvasControls} from '@datavisool/sdk/plugin/contracts/editorCanvas';
 import '@/shared/components/toolbar/WorkspaceControls.less';
@@ -44,7 +44,7 @@ const WorkspaceZoomControls = observer(({controls}: {controls: ZoomControls}) =>
     return (
         <div ref={toolbarRef} className="workspace-zoom-controls" role="group" aria-label={uiTranslate("画布缩放")} data-viewport-ui="" data-toolbar-magnification="">
             <button type="button" className="workspace-icon-button" aria-label={uiTranslate("缩小画布")} title={uiTranslate("缩小")}
-                    onClick={() => controls.zoomBy(1 / 1.2)}><ZoomOut theme="outline" size={18}/></button>
+                    onClick={() => controls.zoomBy(1 / 1.2)}><IconZoomOut size={18}/></button>
             <label className="workspace-zoom-value" title={uiTranslate("输入缩放百分比")}>
                 <input
                     aria-label={uiTranslate("缩放百分比")}
@@ -70,10 +70,10 @@ const WorkspaceZoomControls = observer(({controls}: {controls: ZoomControls}) =>
                 />
             </label>
             <button type="button" className="workspace-icon-button" aria-label={uiTranslate("放大画布")} title={uiTranslate("放大")}
-                    onClick={() => controls.zoomBy(1.2)}><ZoomIn theme="outline" size={18}/></button>
+                    onClick={() => controls.zoomBy(1.2)}><IconZoomIn size={18}/></button>
             <span className="workspace-zoom-divider" aria-hidden="true"/>
             <button type="button" className="workspace-icon-button workspace-fit-button" aria-label={uiTranslate("适配画板")} title={uiTranslate("适配画板")}
-                    onClick={() => controls.fitArtboard()}><FullScreen theme="outline" size={17}/><span>{uiTranslate("适配")}</span></button>
+                    onClick={() => controls.fitArtboard()}><IconMaximize size={17}/><span>{uiTranslate("适配")}</span></button>
             <button type="button" className="workspace-icon-button workspace-reset-button" aria-label={uiTranslate("重置视图")} title={uiTranslate("重置视图为 100%")}
                     onClick={() => controls.setScale(1)}><span className="workspace-magnify-text">100%</span></button>
         </div>

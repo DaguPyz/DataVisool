@@ -7,7 +7,7 @@
 import {useGlobalMessage} from '@/shared/feedback/GlobalMessageContext.ts';
 import React, {MouseEvent, useEffect, useRef, useState} from 'react';
 import "./NewProjectDialog.less";
-import {ArrowRight, Edit} from '@icon-park/react';
+import {IconArrowRight, IconPencil} from '@datavisool/icons';
 import newProjectVisual from './assets/new-project-visual.webp';
 import {Button, Dialog, Input, NumberInput, TextArea, type DataVisoolUITranslate} from "@datavisool/ui";
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
@@ -119,7 +119,7 @@ export const NewProjectDialog: React.FC<AddNewScreenDialogProps> = (props) => {
                         <div className="form-group">
                             <label>{tx('项目名称')}</label>
                             <Input
-                                prefix={<Edit theme="outline" fill="#9a9a9a"/>}
+                                prefix={<IconPencil color="#9a9a9a"/>}
                                 suffix={<span className="field-count">{projectNameLength}/{PROJECT_NAME_MAX_LENGTH}</span>}
                                 value={data.name}
                                 onChange={(value) => {
@@ -186,7 +186,7 @@ export const NewProjectDialog: React.FC<AddNewScreenDialogProps> = (props) => {
                         </Button>
                         <Button type="primary" onClick={onOk} loading={submitting} className="btn-create">
                             {tx('创建项目')}
-                            <ArrowRight theme="outline" size="24" fill="#ffffff"/>
+                            <IconArrowRight size="24" color="#ffffff"/>
                         </Button>
                     </div>
                 </div>

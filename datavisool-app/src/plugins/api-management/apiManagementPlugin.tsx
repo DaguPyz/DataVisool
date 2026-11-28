@@ -1,6 +1,6 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
-import {Api} from '@icon-park/react';
+import {IconApi} from '@datavisool/icons';
 import {lazy} from 'react';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import {dataSources} from '@/shared/workbench/menuGroups.tsx';
@@ -19,7 +19,7 @@ export function createApiManagementPlugin(): Plugin {
             const services = createWorkbenchPageServices(context);
             registerWorkbenchPage(context, {
                 key: 'api', render: () => <ApiManagement services={services}/>,
-                menu: {label: 'API管理', order: 20, icon: <Api {...workbenchIconProps}/>, group: dataSources},
+                menu: {label: 'API管理', order: 20, icon: <IconApi {...workbenchIconProps}/>, group: dataSources},
             });
         },
     };

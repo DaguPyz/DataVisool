@@ -8,7 +8,7 @@ import type {MouseEvent} from "react";
 import {observer} from "mobx-react";
 import {Button, Dialog, Dropdown, Empty, Input, Pagination, Progress, Upload as DatavisoolUpload} from "@datavisool/ui";
 import type {DropdownMenuItem, UploadFile} from "@datavisool/ui";
-import {Copy, Cube, Delete, Edit, More, Refresh, Search, Upload} from "@icon-park/react";
+import {IconCopy, IconCube, IconTrash, IconPencil, IconEllipsis, IconRefresh, IconSearch, IconUpload} from "@datavisool/icons";
 import {ThreeDModelResourceStore} from "./ThreeDModelResourceStore";
 import AssetUrlUtil from "@/util/AssetUrlUtil.ts";
 import styles from "./ThreeDModelResourceManagement.module.less";
@@ -290,7 +290,7 @@ const ThreeDModelResourceManagement = observer(({services}: {services: Workbench
             {
                 key: "rename",
                 label: tx("重命名"),
-                icon: <Edit />,
+                icon: <IconPencil />,
                 onClick: ({domEvent}) => {
                     domEvent.stopPropagation();
                     handleRename(item);
@@ -299,13 +299,13 @@ const ThreeDModelResourceManagement = observer(({services}: {services: Workbench
             {
                 key: "copy",
                 label: tx("复制链接"),
-                icon: <Copy />,
+                icon: <IconCopy />,
                 onClick: ({domEvent}) => handleCopyUrl(domEvent as unknown as MouseEvent, item.url)
             },
             {
                 key: "delete",
                 label: tx("删除"),
-                icon: <Delete />,
+                icon: <IconTrash />,
                 danger: true,
                 onClick: ({domEvent}) => handleSingleDelete(domEvent as unknown as MouseEvent, id)
             }
@@ -338,7 +338,7 @@ const ThreeDModelResourceManagement = observer(({services}: {services: Workbench
                             aria-label={tx("更多操作")}
                             onClick={(event) => event.stopPropagation()}
                         >
-                            <More size={22} />
+                            <IconEllipsis size={22} />
                         </button>
                     </Dropdown>
                 </div>
@@ -348,15 +348,15 @@ const ThreeDModelResourceManagement = observer(({services}: {services: Workbench
                         event.stopPropagation();
                         handleRename(item);
                     }}>
-                        <Edit size={18} />
+                        <IconPencil size={18} />
                         <span>{tx("编辑")}</span>
                     </button>
                     <button type="button" onClick={(event) => openReplaceModal(event, item)}>
-                        <Refresh size={18} />
+                        <IconRefresh size={18} />
                         <span>{tx("替换")}</span>
                     </button>
                     <button type="button" className={styles.deleteAction} onClick={(event) => handleSingleDelete(event, id)}>
-                        <Delete size={18} />
+                        <IconTrash size={18} />
                         <span>{tx("删除")}</span>
                     </button>
                 </div>
@@ -369,7 +369,7 @@ const ThreeDModelResourceManagement = observer(({services}: {services: Workbench
             <header className={styles.pageHeader}>
                 <div className={styles.headerTitleArea}>
                     <span className={styles.titleIcon}>
-                        <Cube size={56} fill="#6e8dff" />
+                        <IconCube size={56} color="#6e8dff" />
                     </span>
                     <div className={styles.titleText}>
                         <h1>{tx("3D模型资源管理")}</h1>
@@ -382,13 +382,13 @@ const ThreeDModelResourceManagement = observer(({services}: {services: Workbench
                         className={styles.searchInputField}
                         controlClassName={styles.searchInput}
                         placeholder={tx("搜索模型名称")}
-                        prefix={<Search size={20} fill="#9EABC8" />}
+                        prefix={<IconSearch size={20} color="#9EABC8" />}
                         onPressEnter={(event) => doSearch(event.currentTarget.value)}
                     />
                     <Button
                         className={styles.uploadButton}
                         type="primary"
-                        icon={<Upload size={18} />}
+                        icon={<IconUpload size={18} />}
                         onClick={openUploadModal}
                     >
                         {tx("上传模型")}
@@ -396,7 +396,7 @@ const ThreeDModelResourceManagement = observer(({services}: {services: Workbench
                     <Button
                         className={styles.deleteButton}
                         type="default"
-                        icon={<Delete size={18} />}
+                        icon={<IconTrash size={18} />}
                         onClick={handleBatchDelete}
                     >
                         {tx("删除")}
@@ -412,7 +412,7 @@ const ThreeDModelResourceManagement = observer(({services}: {services: Workbench
                                 <Button
                                     className={styles.uploadButton}
                                     type="primary"
-                                    icon={<Upload size={16} />}
+                                    icon={<IconUpload size={16} />}
                                     onClick={openUploadModal}
                                 >
                                     {tx("上传模型")}
@@ -482,7 +482,7 @@ const ThreeDModelResourceManagement = observer(({services}: {services: Workbench
                     className={styles.uploadDragger}
                     disabled={uploading}
                 >
-                    <Upload fill="#7785A7" size={28} />
+                    <IconUpload color="#7785A7" size={28} />
                     <p className={styles.uploadText}>{tx("支持 .glb、.gltf、.fbx、.obj 或 .zip 多文件模型")}</p>
                 </Dragger>
                 {uploading && (

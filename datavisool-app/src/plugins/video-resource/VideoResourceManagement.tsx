@@ -7,7 +7,7 @@ import type {MouseEvent} from "react";
 import {observer} from "mobx-react";
 import {Button, Dialog, Dropdown, Empty, Input, Pagination, Progress, Upload as DatavisoolUpload} from "@datavisool/ui";
 import type {DropdownMenuItem, UploadFile} from "@datavisool/ui";
-import {Check, Copy, Delete, Edit, More, PlayOne, Search, Upload, VideoOne} from "@icon-park/react";
+import {IconCheck, IconCopy, IconTrash, IconPencil, IconEllipsis, IconPlay, IconSearch, IconUpload, IconFilm} from "@datavisool/icons";
 import {VideoResourceStore, type IVideoResource} from "./VideoResourceStore";
 import AssetUrlUtil from "@/util/AssetUrlUtil.ts";
 import styles from "./VideoResourceManagement.module.less";
@@ -306,7 +306,7 @@ const VideoResourceManagement = observer(({services}: {services: WorkbenchPageSe
             {
                 key: "rename",
                 label: tx("重命名"),
-                icon: <Edit />,
+                icon: <IconPencil />,
                 onClick: ({domEvent}) => {
                     domEvent.stopPropagation();
                     handleRename(item);
@@ -315,13 +315,13 @@ const VideoResourceManagement = observer(({services}: {services: WorkbenchPageSe
             {
                 key: "copy",
                 label: tx("复制链接"),
-                icon: <Copy />,
+                icon: <IconCopy />,
                 onClick: ({domEvent}) => handleCopyUrl(domEvent as unknown as MouseEvent, item.url)
             },
             {
                 key: "delete",
                 label: tx("删除"),
-                icon: <Delete />,
+                icon: <IconTrash />,
                 danger: true,
                 onClick: ({domEvent}) => handleSingleDelete(domEvent as unknown as MouseEvent, id)
             }
@@ -348,10 +348,10 @@ const VideoResourceManagement = observer(({services}: {services: WorkbenchPageSe
                         className={`${styles.selectionControl} ${isSelected ? styles.selectionControlChecked : ""}`}
                         onClick={(event) => { event.stopPropagation(); toggleSelection(id); }}
                     >
-                        {isSelected && <Check size={16} />}
+                        {isSelected && <IconCheck size={16} />}
                     </button>
                     <button type="button" className={styles.playControl} aria-label={`${tx("预览视频")} ${getDisplayName(item)}`}>
-                        <PlayOne theme="filled" size={38} fill="#ffffff" />
+                        <IconPlay variant="solid" size={38} color="#ffffff" />
                     </button>
                 </div>
 
@@ -368,7 +368,7 @@ const VideoResourceManagement = observer(({services}: {services: WorkbenchPageSe
                             aria-label={tx("更多操作")}
                             onClick={(event) => event.stopPropagation()}
                         >
-                            <More size={24} />
+                            <IconEllipsis size={24} />
                         </button>
                     </Dropdown>
                 </footer>
@@ -381,7 +381,7 @@ const VideoResourceManagement = observer(({services}: {services: WorkbenchPageSe
             <header className={styles.pageHeader}>
                 <div className={styles.headerTitleArea}>
                     <span className={styles.titleIcon}>
-                        <VideoOne size={56} fill="#6e8dff" />
+                        <IconFilm size={56} color="#6e8dff" />
                     </span>
                     <div className={styles.titleText}>
                         <h1>{tx("视频资源管理")}</h1>
@@ -394,13 +394,13 @@ const VideoResourceManagement = observer(({services}: {services: WorkbenchPageSe
                         className={styles.searchInputField}
                         controlClassName={styles.searchInput}
                         placeholder={tx("搜索视频名称")}
-                        prefix={<Search size={20} fill="#9EABC8" />}
+                        prefix={<IconSearch size={20} color="#9EABC8" />}
                         onPressEnter={(event) => doSearch(event.currentTarget.value)}
                     />
                     <Button
                         className={styles.uploadButton}
                         type="primary"
-                        icon={<Upload size={18} />}
+                        icon={<IconUpload size={18} />}
                         onClick={() => videoResourceStore.setModalVisible(true)}
                     >
                         {tx("上传")}
@@ -408,7 +408,7 @@ const VideoResourceManagement = observer(({services}: {services: WorkbenchPageSe
                     <Button
                         className={styles.deleteButton}
                         type="default"
-                        icon={<Delete size={18} />}
+                        icon={<IconTrash size={18} />}
                         onClick={handleBatchDelete}
                     >
                         {tx("删除")}
@@ -424,7 +424,7 @@ const VideoResourceManagement = observer(({services}: {services: WorkbenchPageSe
                                 <Button
                                     className={styles.uploadButton}
                                     type="primary"
-                                    icon={<Upload size={16} />}
+                                    icon={<IconUpload size={16} />}
                                     onClick={() => videoResourceStore.setModalVisible(true)}
                                 >
                                     {tx("上传")}
@@ -491,7 +491,7 @@ const VideoResourceManagement = observer(({services}: {services: WorkbenchPageSe
                     className={styles.uploadDragger}
                     disabled={uploading}
                 >
-                    <Upload fill="#7785A7" size={28} />
+                    <IconUpload color="#7785A7" size={28} />
                     <p className={styles.uploadText}>{tx("点击或拖拽视频文件上传")}</p>
                 </Dragger>
                 {uploading && (

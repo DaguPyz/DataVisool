@@ -11,7 +11,7 @@ import {Button, Input, Pagination} from "@datavisool/ui";
 import type {ProjectCreationService} from "@datavisool/sdk/plugin/contracts/projectCreation";
 import type {RouterService} from "@datavisool/sdk/plugin/contracts/router";
 import type {I18nBinding} from "@/i18n/i18nBinding.ts";
-import {Plus, Search} from "@icon-park/react";
+import {IconPlus, IconSearch} from "@datavisool/icons";
 import type {BaseApi} from "@/api/engineering/BaseApi.ts";
 import type {IPage, IProjectInfoManager} from "@datavisool/sdk/types";
 import {withDesktopWebviewUserAgent} from "@/util/WebviewUserAgentUtil.ts";
@@ -198,14 +198,14 @@ const ProjectList = memo(({i18n, subscribeLocale, canOperate, openProjectCreatio
                 </div>
                 <div className="project-list-actions">
                 <Input placeholder={tx('搜索项目并回车')}
-                           prefix={<Search theme="outline" size={18}/>}
+                           prefix={<IconSearch size={18}/>}
                            className="project-list-search-field"
                            controlClassName="project-list-search"
                            value={searchValue}
                            onChange={setSearchValue}
                            onPressEnter={(event) => doSearch(event.currentTarget.value)}/>
                     <Button type={"primary"}
-                            icon={<Plus theme="outline" size={20}/>}
+                            icon={<IconPlus size={20}/>}
                             className="project-list-create-btn"
                     onClick={() => void handleCreateProject()}>{tx("新建项目")}</Button>
                 </div>

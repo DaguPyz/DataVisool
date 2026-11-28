@@ -6,7 +6,7 @@
 
 import {useGlobalMessage} from '@/shared/feedback/GlobalMessageContext.ts';
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
-import {Close, Refresh, Setting} from "@icon-park/react";
+import {IconX, IconRefresh, IconSettings} from "@datavisool/icons";
 import {Button, NumberInput, Spin, Switch} from "@datavisool/ui";
 import {useEffect, useState, type ReactNode} from "react";
 import {
@@ -142,7 +142,7 @@ const AiDrivenSettingsPanel = ({visible, running, onClose}: AiDrivenSettingsPane
             <header className="ai-driven-settings-header">
                 <div>
                     <span className="ai-driven-settings-icon" aria-hidden="true">
-                        <Setting size={17} strokeWidth={3}/>
+                        <IconSettings size={17} strokeWidth={1.5}/>
                     </span>
                     <div>
                         <strong id="ai-driven-settings-title">{tx("AI 运行设置")}</strong>
@@ -152,7 +152,7 @@ const AiDrivenSettingsPanel = ({visible, running, onClose}: AiDrivenSettingsPane
                 <Button className="ai-driven-settings-close"
                         type="text"
                         size="icon"
-                        icon={<Close size={15}/>}
+                        icon={<IconX size={15}/>}
                         aria-label={tx("关闭 AI 运行设置")}
                         title={tx("关闭")}
                         onClick={onClose}/>
@@ -303,7 +303,7 @@ const AiDrivenSettingsPanel = ({visible, running, onClose}: AiDrivenSettingsPane
                         <div>
                             <Button type="text"
                                     size="sm"
-                                    icon={<Refresh size={14}/>}
+                                    icon={<IconRefresh size={14}/>}
                                     disabled={!defaults || saving}
                                     onClick={() => defaults && setDraft(cloneSettings(defaults))}>
                                 {tx("恢复默认")}

@@ -7,7 +7,7 @@
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import {useEffect, useRef, useState, type KeyboardEvent} from 'react';
 import type {EditorBlueprintZoomProps} from '@datavisool/sdk/plugin/contracts/editorBlueprint';
-import {FullScreen, ZoomIn, ZoomOut} from '@icon-park/react';
+import {IconMaximize, IconZoomIn, IconZoomOut} from '@datavisool/icons';
 import './BPZoomControls.less';
 
 const MIN_PERCENT = 5;
@@ -76,7 +76,7 @@ export default function BPZoomControls({scale, viewport: controller}: EditorBlue
         <div className="bp-zoom-controls" role="group" aria-label={uiTranslate("画布缩放")} data-bp-ui>
             <button type="button" className="bp-zoom-icon-button" aria-label={uiTranslate("缩小画布")} title={uiTranslate("缩小画布")}
                     disabled={!canZoomOut} onClick={() => controller?.zoomBy(1 / ZOOM_STEP)}>
-                <ZoomOut theme="outline" size={18} aria-hidden="true"/>
+                <IconZoomOut size={18} aria-hidden="true"/>
             </button>
             <label className="bp-zoom-value" title={uiTranslate("输入缩放百分比")}>
                 <input aria-label={uiTranslate("缩放百分比")} inputMode="decimal" value={editing ? draft : `${percent}%`}
@@ -96,12 +96,12 @@ export default function BPZoomControls({scale, viewport: controller}: EditorBlue
             </label>
             <button type="button" className="bp-zoom-icon-button" aria-label={uiTranslate("放大画布")} title={uiTranslate("放大画布")}
                     disabled={!canZoomIn} onClick={() => controller?.zoomBy(ZOOM_STEP)}>
-                <ZoomIn theme="outline" size={18} aria-hidden="true"/>
+                <IconZoomIn size={18} aria-hidden="true"/>
             </button>
             <span className="bp-zoom-divider" aria-hidden="true"/>
             <button type="button" className="bp-zoom-fit-button" aria-label={uiTranslate("适配全部节点")} title={uiTranslate("适配全部节点")}
                     disabled={!ready} onClick={() => controller?.fitAll()}>
-                <FullScreen theme="outline" size={17} aria-hidden="true"/>
+                <IconMaximize size={17} aria-hidden="true"/>
                 <span>{uiTranslate("适配")}</span>
             </button>
             <button type="button" className="bp-zoom-reset-button" aria-label={uiTranslate("重置视图")}

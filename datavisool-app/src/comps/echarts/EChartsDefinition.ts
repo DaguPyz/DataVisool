@@ -8,7 +8,7 @@ import {BaseInfo} from '@datavisool/sdk/host';
 import React from "react";
 import echartsImg from './echarts.webp';
 import EChartsController, {EChartsProps} from "./EChartsController.ts";
-import {Data, Optimize, SettingOne, UpdateRotation} from "@icon-park/react";
+import {IconData, IconSliders, IconControls, IconRotate} from "@datavisool/icons";
 import AbstractDesignerDefinition from "../../framework/core/AbstractDesignerDefinition.ts";
 import {BaseInfoType, ComponentAiFeatureInfo} from "@datavisool/sdk/types";
 import type {MenuInfo, MenuToConfigMappingType} from "@datavisool/sdk/core";
@@ -27,22 +27,22 @@ class EChartsDefinition extends AbstractDesignerDefinition<EChartsController, EC
     getMenuList(): Array<MenuInfo> {
         return [
             {
-                icon: SettingOne,
+                icon: IconControls,
                 name: '基础',
                 key: 'base',
             },
             {
-                icon: Optimize,
+                icon: IconSliders,
                 name: '自定义',
                 key: 'custom',
             },
             {
-                icon: UpdateRotation,
+                icon: IconRotate,
                 name: '数据更新',
                 key: 'updateData',
             },
             {
-                icon: Data,
+                icon: IconData,
                 name: '数据',
                 key: 'data',
             }

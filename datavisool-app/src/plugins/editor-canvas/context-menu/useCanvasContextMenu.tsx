@@ -15,34 +15,34 @@ import {useEditorWorkspace} from '@/shared/designer/EditorWorkspaceContext.ts';
 import LayerUtil from "@/plugins/editor-canvas/layers/LayerUtil";
 import type {EditorCanvasActivation} from '../EditorCanvasActivationContext.tsx';
 import {
-    AlignBottomTwo,
-    AlignLeftTwo,
-    AlignRightTwo,
-    AlignTopTwo,
-    ArrowDown,
-    ArrowLeft,
-    ArrowRight,
-    ArrowUp,
-    Clear,
-    Command,
-    Copy,
-    CopyOne,
-    Cycle,
-    DeleteKey,
-    DeleteOne,
-    Down,
-    Group,
-    LinkRight,
-    Lock,
-    Layers,
-    PageTemplate,
-    PreviewClose,
-    ToBottomOne,
-    ToTopOne,
-    Unlock,
-    Ungroup,
-    Up
-} from "@icon-park/react";
+    IconAlignBottom,
+    IconAlignLeft,
+    IconAlignRight,
+    IconAlignTop,
+    IconArrowDown,
+    IconArrowLeft,
+    IconArrowRight,
+    IconArrowUp,
+    IconEraser,
+    IconCommand,
+    IconCopy,
+    IconCopyDocument,
+    IconRepeat,
+    IconBackspace,
+    IconRemove,
+    IconChevronDown,
+    IconGroup,
+    IconDetach,
+    IconLock,
+    IconLayers,
+    IconTemplate,
+    IconEyeOff,
+    IconSendToBack,
+    IconBringToFront,
+    IconUnlock,
+    IconUngroup,
+    IconChevronUp
+} from "@datavisool/icons";
 import {SHORTCUT_ACTION_IDS, type ShortcutActionId} from '@datavisool/sdk/plugin/contracts/editorShortcuts';
 import {
     getSelectionLockState,
@@ -54,25 +54,25 @@ const renderShortcutKey = (part: string, uiTranslate: (source: string) => string
     const iconProps = {
         className: 'context-menu-shortcut-key-icon',
         size: 13,
-        strokeWidth: 3,
+        strokeWidth: 1.5,
         'aria-label': uiTranslate(part),
     };
 
     switch (part) {
         case 'Command':
-            return <Command {...iconProps}/>;
+            return <IconCommand {...iconProps}/>;
         case 'Option':
             return <span className="context-menu-shortcut-key-symbol" aria-label={uiTranslate(part)}>⌥</span>;
         case 'Backspace':
-            return <DeleteKey {...iconProps}/>;
+            return <IconBackspace {...iconProps}/>;
         case '方向上键':
-            return <ArrowUp {...iconProps}/>;
+            return <IconArrowUp {...iconProps}/>;
         case '方向下键':
-            return <ArrowDown {...iconProps}/>;
+            return <IconArrowDown {...iconProps}/>;
         case '方向左键':
-            return <ArrowLeft {...iconProps}/>;
+            return <IconArrowLeft {...iconProps}/>;
         case '方向右键':
-            return <ArrowRight {...iconProps}/>;
+            return <IconArrowRight {...iconProps}/>;
         default:
             return uiTranslate(part);
     }
@@ -131,7 +131,7 @@ export function useCanvasContextMenu({
     };
 
     const action = (
-        id: string, label: string, Icon: typeof Copy, onSelect: () => unknown, shortcut?: ShortcutActionId,
+        id: string, label: string, Icon: typeof IconCopy, onSelect: () => unknown, shortcut?: ShortcutActionId,
     ): ContextMenuAction<CanvasMenuTarget> => ({
         id, label: uiTranslate(label), icon: <Icon/>, onSelect,
         shortcut: shortcut && getShortcut(shortcut, shell, uiTranslate),
@@ -146,25 +146,25 @@ export function useCanvasContextMenu({
         const pickLayers = candidates.filter(candidate => Boolean(layers[candidate.id]));
         const menu: ContextMenuEntry<CanvasMenuTarget>[] = [];
         if (pickLayers.length) menu.push({
-            id: 'choose-layer', type: 'submenu', label: uiTranslate('选择图层'), icon: <Layers/>,
+            id: 'choose-layer', type: 'submenu', label: uiTranslate('选择图层'), icon: <IconLayers/>,
             items: pickLayers.map(({id, locked, name}) => ({
                 id,
                 label: `${locked ? '🔒 ' : ''}${name}`,
-                icon: locked ? <Lock/> : <Layers/>,
+                icon: locked ? <IconLock/> : <IconLayers/>,
                 onSelect: () => eventOperateStore.setTargetIds([id], 'context-menu', {kind: 'inspect', id}),
             })),
         });
         if (!targetIds.length) return menu;
 
         const selected: ContextMenuEntry<CanvasMenuTarget>[] = [
-            action('clone', '克隆', CopyOne, actions.doClone, SHORTCUT_ACTION_IDS.CLONE),
-            action('copy', '复制', Copy, actions.doCopy, SHORTCUT_ACTION_IDS.COPY),
-            action('up', '上移', Up, actions.layerMoveUp, SHORTCUT_ACTION_IDS.LAYER_MOVE_UP),
-            action('down', '下移', Down, actions.layerMoveDown, SHORTCUT_ACTION_IDS.LAYER_MOVE_DOWN),
-            action('top', '置顶', ToTopOne, actions.layerToTop, SHORTCUT_ACTION_IDS.LAYER_TO_TOP),
-            action('bottom', '置底', ToBottomOne, actions.layerToBottom, SHORTCUT_ACTION_IDS.LAYER_TO_BOTTOM),
-            {...action('delete', '删除', DeleteOne, actions.doDelete, SHORTCUT_ACTION_IDS.DELETE), className: 'context-menu-item-danger'},
-            action('hide', '隐藏', PreviewClose, actions.doHide, SHORTCUT_ACTION_IDS.HIDE),
+            action('clone', '克隆', IconCopyDocument, actions.doClone, SHORTCUT_ACTION_IDS.CLONE),
+            action('copy', '复制', IconCopy, actions.doCopy, SHORTCUT_ACTION_IDS.COPY),
+            action('up', '上移', IconChevronUp, actions.layerMoveUp, SHORTCUT_ACTION_IDS.LAYER_MOVE_UP),
+            action('down', '下移', IconChevronDown, actions.layerMoveDown, SHORTCUT_ACTION_IDS.LAYER_MOVE_DOWN),
+            action('top', '置顶', IconBringToFront, actions.layerToTop, SHORTCUT_ACTION_IDS.LAYER_TO_TOP),
+            action('bottom', '置底', IconSendToBack, actions.layerToBottom, SHORTCUT_ACTION_IDS.LAYER_TO_BOTTOM),
+            {...action('delete', '删除', IconRemove, actions.doDelete, SHORTCUT_ACTION_IDS.DELETE), className: 'context-menu-item-danger'},
+            action('hide', '隐藏', IconEyeOff, actions.doHide, SHORTCUT_ACTION_IDS.HIDE),
         ];
         selected.push(...activation.readSelectionMenuItems().map(item => ({
             ...item,
@@ -173,7 +173,7 @@ export function useCanvasContextMenu({
         })));
         if (activation.readTemplateService()) {
             selected.push({
-                ...action('save-template', '存为模板', PageTemplate, () => {
+                ...action('save-template', '存为模板', IconTemplate, () => {
                     const templates = activation.readTemplateService();
                     if (!templates || !canUseMenu() || activation.readScene() !== scene) return;
                     const snapshot = activation.readSelectionTemplate();
@@ -182,30 +182,30 @@ export function useCanvasContextMenu({
                 restoreFocus: false,
             });
         }
-        selected.push(action('clean-empty-groups', '清理空分组', Clear, actions.cleanEmptyGroupings));
+        selected.push(action('clean-empty-groups', '清理空分组', IconEraser, actions.cleanEmptyGroupings));
 
         const {hasLocked, hasUnlocked} = getSelectionLockState(targetIds, layers);
-        if (hasLocked) selected.push(action('unlock', '解锁', Unlock, actions.doUnLock, SHORTCUT_ACTION_IDS.UNLOCK));
-        if (hasUnlocked) selected.push(action('lock', '锁定', Lock, actions.doLock, SHORTCUT_ACTION_IDS.LOCK));
+        if (hasLocked) selected.push(action('unlock', '解锁', IconUnlock, actions.doUnLock, SHORTCUT_ACTION_IDS.UNLOCK));
+        if (hasUnlocked) selected.push(action('lock', '锁定', IconLock, actions.doLock, SHORTCUT_ACTION_IDS.LOCK));
         if (targetIds.length === 1 && layers[targetIds[0]]?.type === 'LoopContainer') selected.push({
-            ...action('enter-loop', '循环容器', Cycle, () => workspace?.enterLoopContainer(targetIds[0])),
+            ...action('enter-loop', '循环容器', IconRepeat, () => workspace?.enterLoopContainer(targetIds[0])),
             restoreFocus: false,
         });
         if (targetIds.length > 1) {
             selected.splice(6, 0,
-                action('align-top', '上对齐', AlignTopTwo, actions.groupTopAligned, SHORTCUT_ACTION_IDS.ALIGN_TOP),
-                action('align-bottom', '下对齐', AlignBottomTwo, actions.groupBottomAligned, SHORTCUT_ACTION_IDS.ALIGN_BOTTOM),
-                action('align-left', '左对齐', AlignLeftTwo, actions.groupLeftAligned, SHORTCUT_ACTION_IDS.ALIGN_LEFT),
-                action('align-right', '右对齐', AlignRightTwo, actions.groupRightAligned, SHORTCUT_ACTION_IDS.ALIGN_RIGHT),
+                action('align-top', '上对齐', IconAlignTop, actions.groupTopAligned, SHORTCUT_ACTION_IDS.ALIGN_TOP),
+                action('align-bottom', '下对齐', IconAlignBottom, actions.groupBottomAligned, SHORTCUT_ACTION_IDS.ALIGN_BOTTOM),
+                action('align-left', '左对齐', IconAlignLeft, actions.groupLeftAligned, SHORTCUT_ACTION_IDS.ALIGN_LEFT),
+                action('align-right', '右对齐', IconAlignRight, actions.groupRightAligned, SHORTCUT_ACTION_IDS.ALIGN_RIGHT),
             );
             if (!LayerUtil.hasSameGroup(targetIds, layers))
-                selected.push(action('group', '编组', Group, actions.doGrouping, SHORTCUT_ACTION_IDS.GROUP));
+                selected.push(action('group', '编组', IconGroup, actions.doGrouping, SHORTCUT_ACTION_IDS.GROUP));
         }
         const groupIds = LayerUtil.findTopGroupLayer(targetIds, true, layers);
         if (groupIds.some(id => layers[id]?.type === 'group'))
-            selected.push(action('ungroup', '解组', Ungroup, actions.doUnGrouping, SHORTCUT_ACTION_IDS.UNGROUP));
+            selected.push(action('ungroup', '解组', IconUngroup, actions.doUnGrouping, SHORTCUT_ACTION_IDS.UNGROUP));
         if (targetIds.every(id => layers[id]?.pid))
-            selected.push(action('leave-group', '移出分组', LinkRight, actions.removeFromGroup, SHORTCUT_ACTION_IDS.REMOVE_FROM_GROUP));
+            selected.push(action('leave-group', '移出分组', IconDetach, actions.removeFromGroup, SHORTCUT_ACTION_IDS.REMOVE_FROM_GROUP));
         return [...menu, ...selected];
     };
 

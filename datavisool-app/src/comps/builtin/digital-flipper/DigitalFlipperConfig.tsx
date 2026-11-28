@@ -7,7 +7,7 @@
 import React from 'react';
 import {DigitalFlipperController} from "./DigitalFlipperController";
 import type {ConfigType} from '@/shared/designer/ComponentConfigProps.ts';
-import {AlignBottomTwo, AlignHorizontalCenterTwo, AlignLeftTwo, AlignRightTwo, AlignTopTwo, AlignVerticalCenterTwo} from "@icon-park/react";
+import {IconAlignBottom, IconAlignCenterX, IconAlignLeft, IconAlignRight, IconAlignTop, IconAlignCenterY} from "@datavisool/icons";
 import {FieldChangeData, DatavisoolGUI} from "@datavisool/ui";
 import {Control} from "@datavisool/ui";
 
@@ -136,19 +136,19 @@ export const DigitalFlipperConfig: React.FC<ConfigType<DigitalFlipperController>
                     items: [
                         {
                             value: 'flex-start',
-                            content: <AlignLeftTwo theme="filled" size="16"
-                                                   strokeWidth={2}
+                            content: <IconAlignLeft variant="solid" size="16"
+                                                   strokeWidth={1}
                                                    strokeLinecap="square"/>
                         },
                         {
                             value: 'center',
-                            content: <AlignHorizontalCenterTwo theme="filled" size="16"
-                                                               strokeWidth={2} strokeLinecap="square"/>
+                            content: <IconAlignCenterX variant="solid" size="16"
+                                                               strokeWidth={1} strokeLinecap="square"/>
                         },
                         {
                             value: 'flex-end',
-                            content: <AlignRightTwo theme="filled" size="16"
-                                                    strokeWidth={2}
+                            content: <IconAlignRight variant="solid" size="16"
+                                                    strokeWidth={1}
                                                     strokeLinecap="square"/>
                         }
                     ]
@@ -163,19 +163,19 @@ export const DigitalFlipperConfig: React.FC<ConfigType<DigitalFlipperController>
                     items: [
                         {
                             value: 'flex-start',
-                            content: <AlignTopTwo theme="filled" size="16"
-                                                  strokeWidth={2}
+                            content: <IconAlignTop variant="solid" size="16"
+                                                  strokeWidth={1}
                                                   strokeLinecap="square"/>
                         },
                         {
                             value: 'center',
-                            content: <AlignVerticalCenterTwo theme="filled" size="16"
-                                                             strokeWidth={2} strokeLinecap="square"/>
+                            content: <IconAlignCenterY variant="solid" size="16"
+                                                             strokeWidth={1} strokeLinecap="square"/>
                         },
                         {
                             value: 'flex-end',
-                            content: <AlignBottomTwo theme="filled" size="16"
-                                                     strokeWidth={2}
+                            content: <IconAlignBottom variant="solid" size="16"
+                                                     strokeWidth={1}
                                                      strokeLinecap="square"/>
                         }
                     ]

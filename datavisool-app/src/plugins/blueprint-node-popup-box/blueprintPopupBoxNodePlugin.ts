@@ -1,7 +1,7 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
 import {lazy} from 'react';
-import {MessageOne} from '@icon-park/react';
+import {IconChat} from '@datavisool/icons';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import type {BPPopupBoxNodeConfig} from '@datavisool/sdk/plugin/contracts/editorBlueprint';
 import type {} from '@datavisool/sdk/plugin/contracts/globalMessage';
@@ -21,7 +21,7 @@ export function createBlueprintPopupBoxNodePlugin(): Plugin {
                     name: '弹框',
                     order: 8,
                     color: '#154f73',
-                    icon: MessageOne,
+                    icon: IconChat,
                     editableTitle: true,
                     BasicConfigView: EnabledConfigView,
                     ConfigView: lazy(() => import('./PopupBoxNodeConfig.tsx').then(module => ({default: module.PopupBoxNodeConfig}))),

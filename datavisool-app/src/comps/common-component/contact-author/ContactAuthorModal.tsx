@@ -1,7 +1,7 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import {Dialog} from "@datavisool/ui";
-import {Close} from "@icon-park/react";
+import {IconX} from "@datavisool/icons";
 import {useCallback, useEffect, useId, useRef} from "react";
 import CircuitBackground from "@/comps/common-component/circuit-background/CircuitBackground";
 import styles from "./ContactAuthorModal.module.less";
@@ -98,7 +98,7 @@ export default function ContactAuthorModal({ open, onClose, qrImgSrc, title, hin
                 </div>
                 <button type="button" data-contact-close className={styles.wechatClose}
                         aria-label={uiTranslate('关闭')} onClick={onClose}>
-                    <Close size={18} aria-hidden="true"/>
+                    <IconX size={18} aria-hidden="true"/>
                 </button>
                 <div className={styles.wechatQrWrap}>
                     <div className={styles.wechatQr}>

@@ -1,6 +1,6 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
-import {Send} from '@icon-park/react';
+import {IconSend} from '@datavisool/icons';
 import {lazy} from 'react';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import {createWorkbenchPageServices} from '@/shared/workbench/pageServices.ts';
@@ -18,7 +18,7 @@ export function createReleaseManagementPlugin(): Plugin {
             const services = createWorkbenchPageServices(context);
             registerWorkbenchPage(context, {
                 key: 'releaseManagement', render: () => <ReleaseManagement services={services}/>,
-                menu: {label: '发布管理', order: 60, icon: <Send {...workbenchIconProps}/>},
+                menu: {label: '发布管理', order: 60, icon: <IconSend {...workbenchIconProps}/>},
             });
         },
     };

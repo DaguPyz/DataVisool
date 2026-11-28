@@ -2,7 +2,7 @@
 
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import {lazy, Suspense, useEffect} from 'react';
-import {Help, Keyboard} from '@icon-park/react';
+import {IconHelp, IconKeyboard} from '@datavisool/icons';
 import {observable, reaction, runInAction} from 'mobx';
 import {observer} from 'mobx-react';
 import type {Plugin} from '@datavisool/sdk/plugin';
@@ -74,7 +74,7 @@ export function createEditorShortcutsPlugin(): Plugin {
                 id: 'shortcut-help',
                 label: '快捷键说明',
                 order: 40,
-                icon: <Keyboard theme="outline" size={17}/>,
+                icon: <IconKeyboard size={17}/>,
                 onSelect: openHelp,
             }));
             const ShortcutHelpToolbarButton = () => {
@@ -82,7 +82,7 @@ export function createEditorShortcutsPlugin(): Plugin {
                 return <button type="button" className="workspace-icon-button"
                 aria-label={uiTranslate("快捷键帮助")} title={uiTranslate("帮助与快捷键")}
                 onClick={openHelp}>
-                <Help theme="outline" size={18}/>
+                <IconHelp size={18}/>
             </button>;
             };
             context.onDispose(editorShell.registerToolbarItem({

@@ -7,7 +7,7 @@
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import type {EditorBlueprintActionsProps} from '@datavisool/sdk/plugin/contracts/editorBlueprint';
 import './BPActions.less';
-import {Return, Setting} from '@icon-park/react';
+import {IconReturn, IconSettings} from '@datavisool/icons';
 
 export default function BPActions({onReturn, canOpenConfig, configVisible, onToggleConfig}: EditorBlueprintActionsProps) {
     const uiTranslate = useDataVisoolUITranslate();
@@ -21,7 +21,7 @@ export default function BPActions({onReturn, canOpenConfig, configVisible, onTog
                         aria-expanded={configVisible}
                         disabled={!canOpenConfig}
                         onClick={onToggleConfig}>
-                    <Setting size={18} aria-hidden="true"/>
+                    <IconSettings size={18} aria-hidden="true"/>
                 </button>
                 <span id="bp-header-config-tooltip" className="bp-header-tooltip" role="tooltip">
                     {canOpenConfig ? uiTranslate("节点配置") : uiTranslate("节点配置（双击节点打开）")}
@@ -30,7 +30,7 @@ export default function BPActions({onReturn, canOpenConfig, configVisible, onTog
             <span className="bp-header-action">
                 <button type="button" className="bp-header-return" aria-label={uiTranslate("返回编辑器")}
                         aria-describedby="bp-header-return-tooltip" onClick={onReturn}>
-                    <Return size={18} aria-hidden="true"/>
+                    <IconReturn size={18} aria-hidden="true"/>
                 </button>
                 <span id="bp-header-return-tooltip" className="bp-header-tooltip" role="tooltip">{uiTranslate("返回编辑器")}</span>
             </span>

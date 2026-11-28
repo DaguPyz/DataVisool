@@ -16,6 +16,9 @@ importers:
       '@antv/g2plot':
         specifier: ^2.4.31
         version: 2.4.35
+      '@datavisool/icons':
+        specifier: workspace:^
+        version: link:../datavisool-icons
       '@datavisool/interaction-engine':
         specifier: workspace:^
         version: link:../datavisool-interaction-engine
@@ -25,9 +28,6 @@ importers:
       '@datavisool/ui':
         specifier: workspace:^
         version: link:../datavisool-ui
-      '@icon-park/react':
-        specifier: ^1.4.2
-        version: 1.4.2(react-dom@18.2.0)(react@18.2.0)
       '@react-three/drei':
         specifier: ^9.122.0
         version: 9.122.0(@react-three/fiber@8.18.0)(@types/react@18.3.28)(@types/three@0.182.0)(react-dom@18.2.0)(react@18.2.0)(three@0.182.0)
@@ -208,6 +208,18 @@ importers:
         specifier: ^8.0.0
         version: 8.2.12
 
+  datavisool-icons:
+    devDependencies:
+      '@types/react':
+        specifier: ^18.2.45
+        version: 18.3.28
+      react:
+        specifier: 18.2.0
+        version: 18.2.0
+      typescript:
+        specifier: ^5.0.2
+        version: 5.9.3
+
   datavisool-interaction-engine:
     devDependencies:
       '@types/node':
@@ -234,9 +246,9 @@ importers:
 
   datavisool-sdk:
     dependencies:
-      '@icon-park/react':
-        specifier: ^1.4.2
-        version: 1.4.2(react-dom@18.2.0)(react@18.2.0)
+      '@datavisool/icons':
+        specifier: workspace:^
+        version: link:../datavisool-icons
       nanoid:
         specifier: '3'
         version: 3.3.11
@@ -271,6 +283,9 @@ importers:
 
   datavisool-ui:
     dependencies:
+      '@datavisool/icons':
+        specifier: workspace:^
+        version: link:../datavisool-icons
       codemirror:
         specifier: 5.65.20
         version: 5.65.20
@@ -1547,17 +1562,6 @@ packages:
   /@humanwhocodes/object-schema@2.0.3:
     resolution: {integrity: sha512-93zYdMES/c1D69yZiKDBj0V24vqNzB/koF26KPaagAfd3P/4gUlh3Dys5ogAK+Exi9QyzlD8x/08Zt7wIKcDcA==}
     dev: true
-
-  /@icon-park/react@1.4.2(react-dom@18.2.0)(react@18.2.0):
-    resolution: {integrity: sha512-+MtQLjNiRuia3fC/NfpSCTIy5KH5b+NkMB9zYd7p3R4aAIK61AjK0OSraaICJdkKooU9jpzk8m0fY4g9A3JqhQ==}
-    engines: {node: '>= 8.0.0', npm: '>= 5.0.0'}
-    peerDependencies:
-      react: '>=16.9'
-      react-dom: '>=16.9'
-    dependencies:
-      react: 18.2.0
-      react-dom: 18.2.0(react@18.2.0)
-    dev: false
 
   /@inquirer/external-editor@1.0.3:
     resolution: {integrity: sha512-RWbSrDiYmO4LbejWY7ttpxczuwQyZLBUyygsA9Nsv95hpzUWwnNTVQmAq3xuh7vNwCp07UTmE5i11XAEExx4RA==}

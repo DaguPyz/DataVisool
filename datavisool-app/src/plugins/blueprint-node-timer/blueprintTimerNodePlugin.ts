@@ -1,7 +1,7 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
 import {lazy} from 'react';
-import {Stopwatch} from '@icon-park/react';
+import {IconStopwatch} from '@datavisool/icons';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import type {BPTimerNodeConfig} from '@datavisool/sdk/plugin/contracts/editorBlueprint';
 import {EnabledConfigView} from '@/framework/blueprint/loadEnabledConfig.ts';
@@ -19,7 +19,7 @@ export function createBlueprintTimerNodePlugin(): Plugin {
                     name: '定时器',
                     order: 7,
                     color: '#302788',
-                    icon: Stopwatch,
+                    icon: IconStopwatch,
                     editableTitle: true,
                     BasicConfigView: EnabledConfigView,
                     ConfigView: lazy(() => import('./TimerNodeConfig.tsx').then(module => ({default: module.TimerNodeConfig}))),

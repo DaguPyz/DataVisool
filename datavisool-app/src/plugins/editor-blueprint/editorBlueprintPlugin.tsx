@@ -3,7 +3,7 @@
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import {lazy} from 'react';
 import {flushSync} from 'react-dom';
-import {ConnectionPointTwo} from '@icon-park/react';
+import {IconNetwork} from '@datavisool/icons';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import type {} from '@datavisool/sdk/plugin/contracts/designerRuntime';
 import type {} from '@datavisool/sdk/plugin/contracts/editorBlueprintLayout';
@@ -86,7 +86,7 @@ export function createEditorBlueprintPlugin(): Plugin {
                 return <button type="button" className="workspace-icon-button"
                 aria-label={uiTranslate("打开蓝图编辑器")} title={uiTranslate("蓝图")}
                 onClick={openBlueprint}>
-                <ConnectionPointTwo theme="outline" size={19}/>
+                <IconNetwork size={19}/>
             </button>;
             };
             context.onDispose(editorShell.registerToolbarItem({

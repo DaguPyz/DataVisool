@@ -4,7 +4,7 @@ import {createElement, lazy} from 'react';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import type {EditorDockPanelProps} from '@datavisool/sdk/plugin/contracts/editorShell';
 import type {} from '@datavisool/sdk/plugin/contracts/editorProject';
-import {FolderClose} from '@icon-park/react';
+import {IconFolder} from '@datavisool/icons';
 
 export function createEditorSubprojectsPlugin(): Plugin {
     return {
@@ -62,7 +62,7 @@ export function createEditorSubprojectsPlugin(): Plugin {
                 return {default: (props: EditorDockPanelProps) => createElement(SubProject, {...props, lifecycle, globalModal: context.globalModal})};
             });
             context.onDispose(context.editorShell.registerDockPanel({
-                id: 'sub-project', label: '子项目', icon: <FolderClose theme="outline" size={20}/>, order: 60,
+                id: 'sub-project', label: '子项目', icon: <IconFolder size={20}/>, order: 60,
                 Panel,
             }));
         },

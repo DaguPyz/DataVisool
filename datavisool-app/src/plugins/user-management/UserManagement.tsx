@@ -9,7 +9,7 @@ import {LocalizedText} from "@/i18n/LocalizedText.tsx";
 import {observer} from "mobx-react";
 import {useEffect, useMemo, useState} from "react";
 import {Button, Empty, Input, Pagination} from "@datavisool/ui";
-import {Delete, Edit, Iphone, Mail, Peoples, Plus, Search, Shield} from "@icon-park/react";
+import {IconTrash, IconPencil, IconPhone, IconMail, IconUsers, IconPlus, IconSearch, IconShield} from "@datavisool/icons";
 import {UserManagementStore, type IUser} from "./UserManagementStore.ts";
 import UserPanel from "./UserPanel.tsx";
 import styles from "./UserManagement.module.less";
@@ -112,7 +112,7 @@ const UserManagement = observer(({services}: {services: WorkbenchPageServices}) 
         <div className={styles.userPage}>
             <header className={styles.pageHeader}>
                 <div className={styles.headerTitleArea}>
-                    <span className={styles.titleIcon} aria-hidden="true"><Peoples size={22}/></span>
+                    <span className={styles.titleIcon} aria-hidden="true"><IconUsers size={22}/></span>
                     <div className={styles.titleText}>
                         <h1>{tx("用户管理")}</h1>
                         <p>{tx("维护系统账号、联系信息和角色授权，确保访问边界清晰可控。")}</p>
@@ -126,13 +126,13 @@ const UserManagement = observer(({services}: {services: WorkbenchPageServices}) 
                         className={styles.searchInputField}
                         controlClassName={styles.searchInput}
                         placeholder={tx("搜索用户名 / 姓名 / 邮箱")}
-                        prefix={<Search size={18} fill="#A7B4D6"/>}
+                        prefix={<IconSearch size={18} color="#A7B4D6"/>}
                         onPressEnter={(event) => doSearch(event.currentTarget.value)}
                     />
-                    <Button className={styles.createButton} type="primary" icon={<Plus size={18}/>} onClick={openCreatePanel}>
+                    <Button className={styles.createButton} type="primary" icon={<IconPlus size={18}/>} onClick={openCreatePanel}>
                         {tx("新建用户")}
                     </Button>
-                    <Button className={styles.batchDeleteButton} type="default" icon={<Delete size={18}/>} onClick={handleBatchDelete}>
+                    <Button className={styles.batchDeleteButton} type="default" icon={<IconTrash size={18}/>} onClick={handleBatchDelete}>
                         {tx("删除")}
                     </Button>
                 </div>
@@ -140,28 +140,28 @@ const UserManagement = observer(({services}: {services: WorkbenchPageServices}) 
 
             <section className={styles.summaryBar}>
                 <div className={styles.summaryItem}>
-                    <span className={styles.summaryIcon}><Peoples size={22}/></span>
+                    <span className={styles.summaryIcon}><IconUsers size={22}/></span>
                     <span>
                         <strong>{total}</strong>
                         <small>{tx("账户总数")}</small>
                     </span>
                 </div>
                 <div className={styles.summaryItem}>
-                    <span className={styles.summaryIcon}><Shield size={22}/></span>
+                    <span className={styles.summaryIcon}><IconShield size={22}/></span>
                     <span>
                         <strong>{records.length}</strong>
                         <small>{tx("当前页用户")}</small>
                     </span>
                 </div>
                 <div className={styles.summaryItem}>
-                    <span className={styles.summaryIcon}><Mail size={22}/></span>
+                    <span className={styles.summaryIcon}><IconMail size={22}/></span>
                     <span>
                         <strong>{contactReadyCount}</strong>
                         <small>{tx("已补充联系方式")}</small>
                     </span>
                 </div>
                 <div className={`${styles.summaryItem} ${selectedCount > 0 ? styles.summaryActive : ""}`}>
-                    <span className={styles.summaryIcon}><Delete size={22}/></span>
+                    <span className={styles.summaryIcon}><IconTrash size={22}/></span>
                     <span>
                         <strong>{selectedCount}</strong>
                         <small>{tx("已选择")}</small>
@@ -188,7 +188,7 @@ const UserManagement = observer(({services}: {services: WorkbenchPageServices}) 
                     {records.length === 0 ? (
                         <div className={styles.emptyState}>
                             <Empty title={null} description={tx("暂无用户")}/>
-                            <Button className={styles.createButton} type="primary" icon={<Plus size={16}/>} onClick={openCreatePanel}>
+                            <Button className={styles.createButton} type="primary" icon={<IconPlus size={16}/>} onClick={openCreatePanel}>
                                 {tx("新建用户")}
                             </Button>
                         </div>
@@ -211,11 +211,11 @@ const UserManagement = observer(({services}: {services: WorkbenchPageServices}) 
                                 </div>
                                 <div className={styles.textCell} title={record.username}>{formatContact(record.username)}</div>
                                 <div className={styles.contactCell} title={record.phone}>
-                                    <Iphone size={16}/>
+                                    <IconPhone size={16}/>
                                     <span>{formatContact(record.phone)}</span>
                                 </div>
                                 <div className={styles.contactCell} title={record.email}>
-                                    <Mail size={16}/>
+                                    <IconMail size={16}/>
                                     <span>{formatContact(record.email)}</span>
                                 </div>
                                 <div className={styles.actionGroup}>
@@ -224,7 +224,7 @@ const UserManagement = observer(({services}: {services: WorkbenchPageServices}) 
                                         type="button"
                                         onClick={() => userManagementStore.doEditUserInfo(record.id!)}
                                     >
-                                        <Edit size={16}/>
+                                        <IconPencil size={16}/>
                                         {tx("编辑")}
                                     </button>
                                     <button
@@ -232,7 +232,7 @@ const UserManagement = observer(({services}: {services: WorkbenchPageServices}) 
                                         type="button"
                                         onClick={() => handleDelete(record.id)}
                                     >
-                                        <Delete size={16}/>
+                                        <IconTrash size={16}/>
                                         {tx("删除")}
                                     </button>
                                 </div>

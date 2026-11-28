@@ -8,7 +8,7 @@ import {useGlobalMessage} from '@/shared/feedback/GlobalMessageContext.ts';
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import type {EditorCanvasService} from '@datavisool/sdk/plugin/contracts/editorCanvas';
 import type TemplateLibraryStore from './TemplateLibraryStore.ts';
-import {Delete, Search} from "@icon-park/react";
+import {IconTrash, IconSearch} from "@datavisool/icons";
 import {observer} from "mobx-react";
 import './TemplateLib.less';
 import {useCallback, useEffect, useRef, useState} from "react";
@@ -226,7 +226,7 @@ const TemplateLib = observer(({canvas, onClose, store, lifecycle, globalModal}: 
             <div className={'template-search'}>
                 <Input placeholder={uiTranslate("搜索模板")}
                        allowClear
-                       prefix={<Search size={16} strokeWidth={1.5}/>}
+                       prefix={<IconSearch size={16} strokeWidth={0.75}/>}
                        value={searchValue}
                        onChange={value => { setSearchValue(value); if (!value && lifecycle.isAccepting()) { activeSearchRef.current = ''; loadTemplateList(); } }}
                        onPressEnter={e => { if (!lifecycle.isAccepting()) return; activeSearchRef.current = e.currentTarget.value.trim(); loadTemplateList(); }}/>
@@ -271,7 +271,7 @@ const TemplateLib = observer(({canvas, onClose, store, lifecycle, globalModal}: 
                                              e.stopPropagation();
                                              handleDeleteTemplate(item.id, item.name);
                                          }}>
-                                        <Delete className="delete-icon" size={16} strokeWidth={1.5}/>
+                                        <IconTrash className="delete-icon" size={16} strokeWidth={0.75}/>
                                     </button>
                                 </div>
                             </div>

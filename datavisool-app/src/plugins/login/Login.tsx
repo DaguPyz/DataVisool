@@ -14,12 +14,12 @@ import logo from '../../images/datavisool-logo.webp';
 import ServiceTerms from "./ServiceTerms.tsx";
 import {HybridCryptoUtil} from "../../util/HybridCryptoUtil.ts";
 import LoginCircuitBackground from "./LoginCircuitBackground.tsx";
-import {ArrowRight, DataScreen, FolderOpen, Lock, Send, Shield, User} from "@icon-park/react";
+import {IconArrowRight, IconChartScreen, IconFolderOpen, IconLock, IconSend, IconShield, IconUser} from "@datavisool/icons";
 
 const loginHighlights = [
-    {label: '设计画布', description: '组件编排与数据可视化', icon: DataScreen},
-    {label: '素材资源', description: '集中管理与按需接入', icon: FolderOpen},
-    {label: '发布管理', description: '项目预览与版本发布', icon: Send}
+    {label: '设计画布', description: '组件编排与数据可视化', icon: IconChartScreen},
+    {label: '素材资源', description: '集中管理与按需接入', icon: IconFolderOpen},
+    {label: '发布管理', description: '项目预览与版本发布', icon: IconSend}
 ];
 
 interface LoginProps {
@@ -76,7 +76,7 @@ const Login = memo(({backendRequest, session, getRequestSignal, onLoginSuccess}:
                         <ul className={'login-highlights'}>
                             {loginHighlights.map(({label, description, icon: Icon}) => (
                                 <li key={label}>
-                                    <Icon theme="outline" size={20} strokeWidth={1.5} fill="currentColor"/>
+                                    <Icon size={20} strokeWidth={0.75}/>
                                     <div>
                                         <h3>{t(label)}</h3>
                                         <p>{t(description)}</p>
@@ -97,7 +97,7 @@ const Login = memo(({backendRequest, session, getRequestSignal, onLoginSuccess}:
                         <div className={'login-item'}>
                             <label htmlFor={'login-username'}>{t('用户名')}</label>
                             <Input id={'login-username'} name={'username'} autoComplete={'username'}
-                                   prefix={<User theme="outline" size={18} strokeWidth={1.5} fill="currentColor"/>} inputSize={'md'}
+                                   prefix={<IconUser size={18} strokeWidth={0.75}/>} inputSize={'md'}
                                    onChange={value => usernameRef.current = value}
                                    placeholder={t('请输入用户名')}
                                    defaultValue={usernameRef.current}/>
@@ -105,7 +105,7 @@ const Login = memo(({backendRequest, session, getRequestSignal, onLoginSuccess}:
                         <div className={'login-item'}>
                             <label htmlFor={'login-password'}>{t('密码')}</label>
                             <Input id={'login-password'} name={'password'} autoComplete={'current-password'}
-                                   prefix={<Lock theme="outline" size={18} strokeWidth={1.5} fill="currentColor"/>} inputSize={'md'}
+                                   prefix={<IconLock size={18} strokeWidth={0.75}/>} inputSize={'md'}
                                    onChange={value => passwordRef.current = value}
                                    placeholder={t('请输入密码')}
                                    defaultValue={passwordRef.current}
@@ -114,7 +114,7 @@ const Login = memo(({backendRequest, session, getRequestSignal, onLoginSuccess}:
                         <div className={'login-item login-action'}>
                             <Button block type="primary" onClick={login}>
                                 {t('登录')}
-                                <ArrowRight theme="outline" size={16} strokeWidth={1.5} fill="currentColor"/>
+                                <IconArrowRight size={16} strokeWidth={0.75}/>
                             </Button>
                         </div>
                         <div className="service-terms">
@@ -123,7 +123,7 @@ const Login = memo(({backendRequest, session, getRequestSignal, onLoginSuccess}:
                         </div>
                     </div>
                     <div className={'login-security'}>
-                        <Shield theme="outline" size={16} strokeWidth={1.5} fill="currentColor"/>
+                        <IconShield size={16} strokeWidth={0.75}/>
                         <span>{t('账号会话与数据请求受服务端鉴权保护')}</span>
                     </div>
                 </section>

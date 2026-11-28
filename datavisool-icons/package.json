@@ -1,0 +1,37 @@
+{
+  "name": "@datavisool/icons",
+  "version": "0.1.1",
+  "description": "DataVisool SVG icons for React",
+  "license": "SEE LICENSE IN LICENSE",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "sideEffects": false,
+  "files": [
+    "dist"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "check": "tsc --noEmit",
+    "prepublishOnly": "pnpm run build",
+    "release": "node ./scripts/publish.mjs"
+  },
+  "peerDependencies": {
+    "react": "18.2.0"
+  },
+  "devDependencies": {
+    "@types/react": "^18.2.45",
+    "react": "18.2.0",
+    "typescript": "^5.0.2"
+  }
+}

@@ -6,7 +6,7 @@
 
 import LoopContainerController, {LoopContainerProps} from "./LoopContainerController.ts";
 import type {AbstractController, AbstractDesignerController as SdkAbstractDesignerController} from "@datavisool/sdk/core";
-import {Data, Optimize, SettingOne} from "@icon-park/react";
+import {IconData, IconSliders, IconControls} from "@datavisool/icons";
 import React from "react";
 import {BaseInfoType, ComponentAiFeatureInfo} from "@datavisool/sdk/types";
 import type {MenuInfo, MenuToConfigMappingType} from "@datavisool/sdk/core";
@@ -125,17 +125,17 @@ export default class LoopContainerDefinition extends AbstractDesignerDefinition<
     getMenuList(): Array<MenuInfo> {
         return [
             {
-                icon: SettingOne,
+                icon: IconControls,
                 key: 'base',
                 name: '基础',
             },
             {
-                icon: Optimize,
+                icon: IconSliders,
                 key: 'style',
                 name: '样式',
             },
             {
-                icon: Data,
+                icon: IconData,
                 name: '数据',
                 key: 'data',
             },

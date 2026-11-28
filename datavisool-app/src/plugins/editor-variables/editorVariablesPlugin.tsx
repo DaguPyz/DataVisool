@@ -4,7 +4,7 @@ import {lazy} from 'react';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import type {} from '@datavisool/sdk/plugin/contracts/editorShell';
 import type {} from '@datavisool/sdk/plugin/contracts/designerRuntime';
-import {CodeBrackets} from '@icon-park/react';
+import {IconBraces} from '@datavisool/icons';
 
 export function createEditorVariablesPlugin(): Plugin {
     return {
@@ -30,7 +30,7 @@ export function createEditorVariablesPlugin(): Plugin {
             });
             context.onDispose(() => { active = false; accepting = false; });
             context.onDispose(context.editorShell.registerDockPanel({
-                id: 'global-variable', label: '全局变量', icon: <CodeBrackets theme="outline" size={20}/>, order: 50,
+                id: 'global-variable', label: '全局变量', icon: <IconBraces size={20}/>, order: 50,
                 Panel: lazy(async () => {
                     const {default: GlobalVariableList} = await import('./GlobalVariableList.tsx');
                     return {default: props => <GlobalVariableList {...props} canEdit={canEdit} trackTask={trackTask} globalModal={context.globalModal}/>};

@@ -4,7 +4,7 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
-import {Close, Edit, FolderClose, History, Plus, Refresh} from "@icon-park/react";
+import {IconX, IconPencil, IconFolder, IconHistory, IconPlus, IconRefresh} from "@datavisool/icons";
 import {Button, Input} from "@datavisool/ui";
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import {observer} from "mobx-react";
@@ -88,13 +88,13 @@ const AiDrivenHistoryPanel = observer(({
         <aside className="ai-driven-history-panel" aria-label={uiTranslate("AI 历史记录")}>
             <header className="ai-driven-history-header">
                 <div>
-                    <History size={18}/>
+                    <IconHistory size={18}/>
                     <strong>{uiTranslate("AI 历史记录")}</strong>
                 </div>
                 <Button className="ai-driven-history-icon-button"
                         type="text"
                         size="sm"
-                        icon={<Close size={15}/>} 
+                        icon={<IconX size={15}/>}
                         aria-label={uiTranslate("关闭历史记录")}
                         title={uiTranslate("关闭历史记录")}
                         onClick={onClose}/>
@@ -105,7 +105,7 @@ const AiDrivenHistoryPanel = observer(({
                     <Button className="ai-driven-history-new-button"
                             type="primary"
                             size="sm"
-                            icon={<Plus size={14}/>} 
+                            icon={<IconPlus size={14}/>}
                             onClick={startNewConversation}>
                         {uiTranslate("新对话")}
                     </Button>
@@ -154,7 +154,7 @@ const AiDrivenHistoryPanel = observer(({
                 <main className="ai-driven-history-content-pane">
                     {!selectedThread ? (
                         <div className="ai-driven-history-empty-state">
-                            <Plus size={24}/>
+                            <IconPlus size={24}/>
                             <strong>{uiTranslate("开始一个新对话")}</strong>
                             <span>{uiTranslate("发送第一条需求后，对话会自动保存到当前项目。")}</span>
                         </div>
@@ -195,7 +195,7 @@ const AiDrivenHistoryPanel = observer(({
                                         <Button className="ai-driven-history-icon-button"
                                                 type="text"
                                                 size="sm"
-                                                icon={<Edit size={14}/>} 
+                                                icon={<IconPencil size={14}/>}
                                                 aria-label={uiTranslate("重命名对话")}
                                                 title={uiTranslate("重命名对话")}
                                                 onClick={() => setRenaming(true)}/>
@@ -205,8 +205,8 @@ const AiDrivenHistoryPanel = observer(({
                                             size="sm"
                                             loading={threadStore.mutating}
                                             icon={selectedThread.status === "archived"
-                                                ? <Refresh size={14}/>
-                                                : <FolderClose size={14}/>} 
+                                                ? <IconRefresh size={14}/>
+                                                : <IconFolder size={14}/>}
                                             aria-label={selectedThread.status === "archived" ? uiTranslate("恢复对话") : uiTranslate("归档对话")}
                                             title={selectedThread.status === "archived" ? uiTranslate("恢复对话") : uiTranslate("归档对话")}
                                             onClick={() => void threadStore.setThreadArchived(

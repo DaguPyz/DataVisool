@@ -9,7 +9,7 @@ import React from "react";
 import pieImg from './g2-plot-custom.webp';
 import G2PlotCustomController, {G2PlotCustomProps} from "./G2PlotCustomController.ts";
 import {AntdCommonDefinition} from "@/comps/antd-common/AntdCommonDefinition";
-import {Data, Optimize, SettingOne} from "@icon-park/react";
+import {IconData, IconSliders, IconControls} from "@datavisool/icons";
 import {ClazzTemplate} from "@datavisool/sdk/types";
 import {BaseInfoType, ComponentAiFeatureInfo} from "@datavisool/sdk/types";
 import type {MenuInfo, MenuToConfigMappingType} from "@datavisool/sdk/core";
@@ -26,17 +26,17 @@ class G2PlotCustomDefinition extends AntdCommonDefinition<G2PlotCustomController
     getMenuList(): Array<MenuInfo> {
         return [
             {
-                icon: SettingOne,
+                icon: IconControls,
                 name: '基础',
                 key: 'base',
             },
             {
-                icon: Optimize,
+                icon: IconSliders,
                 name: '自定义',
                 key: 'custom',
             },
             {
-                icon: Data,
+                icon: IconData,
                 name: '数据',
                 key: 'data',
             }

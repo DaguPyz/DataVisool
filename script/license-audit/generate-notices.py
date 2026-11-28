@@ -160,7 +160,7 @@ def main():
     icon_path = ROOT / 'datavisool-app/src/plugins/ai-model-management/assets/providers/LICENSE'
     icon_notice = collect_text(icon_path.read_bytes(), 'Lobe Icons LICENSE', texts)
     inputs = ['pnpm-lock.yaml', 'pnpm-workspace.yaml', 'datavisool-app/package.json',
-              'datavisool-interaction-engine/package.json', 'datavisool-sdk/package.json',
+              'datavisool-icons/package.json', 'datavisool-interaction-engine/package.json', 'datavisool-sdk/package.json',
               'datavisool-ui/package.json', 'datavisool-server/pom.xml',
               'datavisool-server/datavisool-service/pom.xml', 'third-party/pinned-sources.json']
     data = {'description': 'Runtime dependency metadata collected from local packages; not a legal assessment.',

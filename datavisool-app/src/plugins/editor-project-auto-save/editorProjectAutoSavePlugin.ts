@@ -1,7 +1,7 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
 import {createElement, lazy} from 'react';
-import {MemoryOne} from '@icon-park/react';
+import {IconMemoryCard} from '@datavisool/icons';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import type {DesignerProjectSession} from '@datavisool/sdk/plugin/contracts/designerRuntime';
 import type {} from '@datavisool/sdk/plugin/contracts/editorProject';
@@ -60,7 +60,7 @@ export function createEditorProjectAutoSavePlugin(): Plugin {
                 id: 'local-auto-save',
                 label: '本地自动存储恢复',
                 order: 20,
-                icon: createElement(MemoryOne, {theme: 'outline', size: 17}),
+                icon: createElement(IconMemoryCard, {size: 17}),
                 onSelect() { if (accepting) editorShell.openOverlay(overlayId); },
             }));
             context.onDispose(editorProject.registerAutoSave(scope => {

@@ -9,7 +9,7 @@ import {LocalizedText} from "@/i18n/LocalizedText.tsx";
 import {useEffect, useState} from "react";
 import type {MouseEvent} from "react";
 import {observer} from "mobx-react";
-import {Api, Copy, Delete, Edit, LinkOne, Plus, Search} from "@icon-park/react";
+import {IconApi, IconCopy, IconTrash, IconPencil, IconLink, IconPlus, IconSearch} from "@datavisool/icons";
 import {ApiManagementStore, type ICommonApi} from "./ApiManagementStore.ts";
 import ApiEditPanel from "./ApiEditPanel.tsx";
 import styles from "./ApiManagement.module.less";
@@ -131,7 +131,7 @@ const ApiManagement = observer(({services}: {services: WorkbenchPageServices}) =
             <header className={styles.pageHeader}>
                 <div className={styles.headerTitleArea}>
                     <span className={styles.titleIcon} aria-hidden="true">
-                        <Api size={40} fill="#ffffff" />
+                        <IconApi size={40} color="#ffffff" />
                     </span>
                     <div className={styles.titleText}>
                 <h1>{tx("API管理")}</h1>
@@ -144,20 +144,20 @@ const ApiManagement = observer(({services}: {services: WorkbenchPageServices}) =
                         className={styles.searchInputField}
                         controlClassName={styles.searchInput}
                         placeholder={tx("搜索公共API")}
-                        prefix={<Search size={20} fill="#9EABC8" />}
+                        prefix={<IconSearch size={20} color="#9EABC8" />}
                         onPressEnter={(event) => doSearch(event.currentTarget.value)}
                     />
                     <Button
                         className={styles.createButton}
                         type="primary"
-                        icon={<Plus size={19} />}
+                        icon={<IconPlus size={19} />}
                         onClick={() => setModalVisible(true)}
                     >
                         {tx("新建API")}
                     </Button>
                     <Button
                         className={styles.batchDeleteButton}
-                        icon={<Delete size={19} />}
+                        icon={<IconTrash size={19} />}
                         onClick={handleBatchDelete}
                     >
                         {tx("删除")}
@@ -175,7 +175,7 @@ const ApiManagement = observer(({services}: {services: WorkbenchPageServices}) =
                                 <Button
                                     className={styles.createButton}
                                     type="primary"
-                                    icon={<Plus size={16} />}
+                                    icon={<IconPlus size={16} />}
                                     onClick={() => setModalVisible(true)}
                                 >
                             {tx("新建API")}
@@ -213,7 +213,7 @@ const ApiManagement = observer(({services}: {services: WorkbenchPageServices}) =
                                         <div className={styles.cardDivider} />
 
                                         <div className={styles.urlRow}>
-                                            <LinkOne size={20} className={styles.urlIcon} />
+                                            <IconLink size={20} className={styles.urlIcon} />
                             <span title={record.url || ""}>{record.url || tx("未配置URL")}</span>
                                             <button
                                                 type="button"
@@ -221,7 +221,7 @@ const ApiManagement = observer(({services}: {services: WorkbenchPageServices}) =
                                     aria-label={tx("复制URL")}
                                                 onClick={(event) => copyUrl(event, record.url)}
                                             >
-                                                <Copy size={21} />
+                                                <IconCopy size={21} />
                                             </button>
                                         </div>
 
@@ -229,15 +229,15 @@ const ApiManagement = observer(({services}: {services: WorkbenchPageServices}) =
 
                                         <div className={styles.cardActions}>
                                             <button type="button" onClick={(event) => editApi(event, id)}>
-                                                <Edit size={19} />
+                                                <IconPencil size={19} />
                                         {tx("编辑")}
                                             </button>
                                             <button type="button" onClick={(event) => duplicateApi(event, id)}>
-                                                <Copy size={19} />
+                                                <IconCopy size={19} />
                                         {tx("复制")}
                                             </button>
                                             <button type="button" onClick={(event) => deleteApi(event, id)}>
-                                                <Delete size={19} />
+                                                <IconTrash size={19} />
                                         {tx("删除")}
                                             </button>
                                         </div>

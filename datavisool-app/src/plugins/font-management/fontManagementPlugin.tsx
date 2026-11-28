@@ -1,6 +1,6 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
-import {FontSize} from '@icon-park/react';
+import {IconFontSize} from '@datavisool/icons';
 import {lazy} from 'react';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import {resources} from '@/shared/workbench/menuGroups.tsx';
@@ -19,7 +19,7 @@ export function createFontManagementPlugin(): Plugin {
             const services = createWorkbenchPageServices(context);
             registerWorkbenchPage(context, {
                 key: 'font', render: () => <FontManagement services={services}/>,
-                menu: {label: '字体', order: 10, icon: <FontSize {...workbenchIconProps}/>, group: resources},
+                menu: {label: '字体', order: 10, icon: <IconFontSize {...workbenchIconProps}/>, group: resources},
             });
         },
     };

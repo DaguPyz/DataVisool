@@ -1,6 +1,6 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 import {useEffect, useState} from 'react';
-import {Close, FileText, Search} from '@icon-park/react';
+import {IconX, IconTextFile, IconSearch} from '@datavisool/icons';
 import type {RouterService} from '@datavisool/sdk/plugin/contracts/router';
 import {getDocArticles, searchDocArticles, type DocsLocale} from './content';
 import {DocsDialog} from './DocsDialog';
@@ -47,7 +47,7 @@ export function DocsSearch({onClose, router, translate, locale}: {
     const countLabel = translate('找到 {count} 个结果').replace('{count}', String(items.length));
     return <DocsDialog kind="search" label={translate('搜索文档')} onClose={onClose}>
         <div className="dv-docs-search-field">
-            <Search size={20}/>
+            <IconSearch size={20}/>
             <input type="search" aria-label={translate('搜索文档')} placeholder={translate('搜索标题或正文…')} value={query}
                    autoFocus onChange={event => setQuery(event.target.value)}
                    onKeyDown={event => {
@@ -60,7 +60,7 @@ export function DocsSearch({onClose, router, translate, locale}: {
                            event.currentTarget.closest('dialog')?.querySelector<HTMLAnchorElement>('.dv-docs-hit')?.focus();
                        }
                    }}/>
-            <button className="dv-docs-icon" aria-label={translate('关闭搜索')} onClick={onClose}><Close size={16}/></button>
+            <button className="dv-docs-icon" aria-label={translate('关闭搜索')} onClick={onClose}><IconX size={16}/></button>
         </div>
         <div className="dv-docs-search-results">
             <p className="dv-docs-nav-title" role="status">
@@ -79,7 +79,7 @@ export function DocsSearch({onClose, router, translate, locale}: {
                         event.currentTarget.closest('dialog')?.querySelector('input')?.focus();
                     }
                 }}>
-                <FileText size={16}/><span><strong>{item.label}</strong>
+                <IconTextFile size={16}/><span><strong>{item.label}</strong>
                     {item.context && <small>{item.context}</small>}{item.snippet && <span>{item.snippet}</span>}
                 </span>
             </Link>)}

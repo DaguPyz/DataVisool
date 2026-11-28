@@ -1,6 +1,6 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
-import {Globe} from '@icon-park/react';
+import {IconGlobe} from '@datavisool/icons';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import type {} from '@datavisool/sdk/plugin/contracts/editorBlueprint';
 import {EnabledConfigView} from '@/framework/blueprint/loadEnabledConfig.ts';
@@ -18,7 +18,7 @@ export function createBlueprintGlobalNodePlugin(): Plugin {
                     name: '全局节点',
                     order: 1,
                     color: '#2d8e00',
-                    icon: Globe,
+                    icon: IconGlobe,
                     editableTitle: true,
                     BasicConfigView: EnabledConfigView,
                 },

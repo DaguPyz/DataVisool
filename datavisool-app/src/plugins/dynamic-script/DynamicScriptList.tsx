@@ -7,7 +7,7 @@
 import {observer} from "mobx-react";
 import {ChangeEvent, DragEvent, useEffect, useRef, useState} from "react";
 import {Button, Dialog, Empty, Input, Pagination, Select} from "@datavisool/ui";
-import {Check, Close, Code, Delete, Down, Earth, Edit, LinkOne, Plus, Search, Switch} from "@icon-park/react";
+import {IconCheck, IconX, IconCode, IconTrash, IconChevronDown, IconEarth, IconPencil, IconLink, IconPlus, IconSearch, IconSwap} from "@datavisool/icons";
 import {DynamicScriptManagementStore, type IDynamicScript} from "./DynamicScriptManagementStore.ts";
 import styles from "./DynamicScriptList.module.less";
 import waveBg from "./assets/dynamic-script-wave.webp";
@@ -130,7 +130,7 @@ const DynamicScriptList = observer(({projectId, title, variant, services}: Dynam
 
     const renderScriptIcon = (record: IDynamicScript) => (
         <div className={`${styles.scriptIcon} ${record.type === "REMOTE" ? styles.remoteIcon : styles.localIcon}`}>
-            {record.type === "REMOTE" ? <Earth size={34}/> : <Code size={34}/>}
+            {record.type === "REMOTE" ? <IconEarth size={34}/> : <IconCode size={34}/>}
         </div>
     );
 
@@ -160,7 +160,7 @@ const DynamicScriptList = observer(({projectId, title, variant, services}: Dynam
                             toggleSelection(id);
                         }}
                     >
-                        {isSelected && <Check size={18}/>}
+                        {isSelected && <IconCheck size={18}/>}
                     </button>
                 </div>
 
@@ -177,7 +177,7 @@ const DynamicScriptList = observer(({projectId, title, variant, services}: Dynam
                     onClick={(event) => event.stopPropagation()}
                 >
                     <button type="button" onClick={() => handleEditName(record)}>
-                        <Edit size={19}/>
+                        <IconPencil size={19}/>
                         {tx("编辑")}
                     </button>
                     <button
@@ -187,7 +187,7 @@ const DynamicScriptList = observer(({projectId, title, variant, services}: Dynam
                             setModalVisible(true);
                         }}
                     >
-                        <Switch size={19}/>
+                        <IconSwap size={19}/>
                         {tx("替换")}
                     </button>
                     <button
@@ -195,7 +195,7 @@ const DynamicScriptList = observer(({projectId, title, variant, services}: Dynam
                         className={styles.deleteAction}
                         onClick={() => handleDelete(id)}
                     >
-                        <Delete size={19}/>
+                        <IconTrash size={19}/>
                         {tx("删除")}
                     </button>
                 </div>
@@ -273,7 +273,7 @@ const DynamicScriptList = observer(({projectId, title, variant, services}: Dynam
         >
             <div className={styles.modalHeader}>
                 <span className={styles.modalHeaderIcon} aria-hidden="true">
-                    <Code size={24}/>
+                    <IconCode size={24}/>
                 </span>
                 <div className={styles.modalHeaderCopy}>
                 <div className={styles.modalTitle}>{currentItem.id ? tx("替换动态脚本") : tx("添加动态脚本")}</div>
@@ -300,8 +300,8 @@ const DynamicScriptList = observer(({projectId, title, variant, services}: Dynam
                         className={styles.typeSelect}
                         controlClassName={styles.typeSelectControl}
                         panelClassName={`${styles.typeSelectPanel} ${variant === "resource" ? styles.resourceTypeSelectPanel : ""}`}
-                        prefix={<Code size={22}/>}
-                        suffixIcon={<Down size={18}/>}
+                        prefix={<IconCode size={22}/>}
+                        suffixIcon={<IconChevronDown size={18}/>}
                         block
                     />
                 </div>
@@ -321,7 +321,7 @@ const DynamicScriptList = observer(({projectId, title, variant, services}: Dynam
                                 });
                             }}
                             controlClassName={styles.urlInputControl}
-                            prefix={<LinkOne size={22}/>}
+                            prefix={<IconLink size={22}/>}
                             allowClear
                             maxLength={500}
                             autoComplete="off"
@@ -356,17 +356,17 @@ const DynamicScriptList = observer(({projectId, title, variant, services}: Dynam
                                 accept=".js,text/javascript,application/javascript,application/x-javascript"
                                 onChange={handleFileChange}
                             />
-                            <Code size={22}/>
+                            <IconCode size={22}/>
                             <span>{tx("点击或拖拽上传 JavaScript 文件")}</span>
                         </div>
                         {fileList.length > 0 ? (
                             <div className={styles.selectedFileList}>
                                 {fileList.map((file) => (
                                     <div className={styles.selectedFileItem} key={file.uid}>
-                                        <Code size={18}/>
+                                        <IconCode size={18}/>
                                         <span className={styles.selectedFileName} title={file.name}>{file.name}</span>
                                         <button type="button" disabled={saving} onClick={clearScriptFile} aria-label={tx("移除已选择文件")}>
-                                            <Close size={16}/>
+                                            <IconX size={16}/>
                                         </button>
                                     </div>
                                 ))}
@@ -407,7 +407,7 @@ const DynamicScriptList = observer(({projectId, title, variant, services}: Dynam
             <header className={styles.pageHeader}>
                 <div className={styles.headerTitleArea}>
                     <span className={styles.titleIcon}>
-                        <Code size={56} fill="#6e8dff" />
+                        <IconCode size={56} color="#6e8dff" />
                     </span>
                     <div className={styles.titleText}>
                         <h1>{tx(title || "动态脚本管理")}</h1>
@@ -420,13 +420,13 @@ const DynamicScriptList = observer(({projectId, title, variant, services}: Dynam
                         className={styles.searchInputField}
                         controlClassName={styles.searchInput}
                         placeholder={tx("搜索动态脚本")}
-                        prefix={<Search size={19} fill="#9aaad0"/>}
+                        prefix={<IconSearch size={19} color="#9aaad0"/>}
                         onPressEnter={(event) => doSearch(event.currentTarget.value)}
                     />
                     <Button
                         className={styles.createButton}
                         type="primary"
-                        icon={<Plus size={22}/>}
+                        icon={<IconPlus size={22}/>}
                         onClick={() => setModalVisible(true)}
                     >
                         {tx("创建")}
@@ -434,7 +434,7 @@ const DynamicScriptList = observer(({projectId, title, variant, services}: Dynam
                     <Button
                         className={styles.batchDeleteButton}
                         type="default"
-                        icon={<Delete size={18}/>}
+                        icon={<IconTrash size={18}/>}
                         onClick={handleBatchDelete}
                     >
                         {tx("删除")}
@@ -449,7 +449,7 @@ const DynamicScriptList = observer(({projectId, title, variant, services}: Dynam
                             <Button
                                 className={styles.createButton}
                                 type="primary"
-                                icon={<Plus size={18}/>}
+                                icon={<IconPlus size={18}/>}
                                 onClick={() => setModalVisible(true)}
                             >
                                 {tx("创建")}

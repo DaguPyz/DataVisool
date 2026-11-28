@@ -11,7 +11,7 @@ import {designerWorkspaceChangedKey} from '@datavisool/sdk/plugin/contracts/desi
 import type {} from '@datavisool/sdk/plugin/contracts/designerCatalog';
 import type {} from '@datavisool/sdk/plugin/contracts/editorShell';
 import {SHORTCUT_ACTION_IDS} from '@datavisool/sdk/plugin/contracts/editorShortcuts';
-import {Layers} from '@icon-park/react';
+import {IconLayers} from '@datavisool/icons';
 import {EditorLayersState} from './EditorLayersState.ts';
 import {createLayerConsumer} from './LayerConsumer.ts';
 
@@ -51,7 +51,7 @@ export function createEditorLayersPlugin(): Plugin {
                     && (event.kind === 'layers-updated' || event.kind === 'targets-deleted')) state.refresh();
             }));
             context.onDispose(editorShell.registerDockPanel({
-                id: 'layer-list', label: '图层', icon: <Layers theme="outline" size={20}/>, order: 30,
+                id: 'layer-list', label: '图层', icon: <IconLayers size={20}/>, order: 30,
                 Panel: lazy(async () => {
                     const {default: LayerList} = await import('./LayerList.tsx');
                     return {default: props => <LayerList {...props} canvas={consumer.canvas} state={state} prepareLayerDomain={prepareLayerDomain}/>};

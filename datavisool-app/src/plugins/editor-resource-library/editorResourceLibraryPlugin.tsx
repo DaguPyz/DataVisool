@@ -5,7 +5,7 @@ import type {Plugin} from '@datavisool/sdk/plugin';
 import type {EditorDockPanelProps} from '@datavisool/sdk/plugin/contracts/editorShell';
 import type {} from '@datavisool/sdk/plugin/contracts/editorShell';
 import type {} from '@datavisool/sdk/plugin/contracts/designerCatalog';
-import {Box} from '@icon-park/react';
+import {IconBox} from '@datavisool/icons';
 import {createResourceLibraryLifecycle} from './ResourceLibraryLifecycle.ts';
 
 export function createEditorResourceLibraryPlugin(): Plugin {
@@ -24,7 +24,7 @@ export function createEditorResourceLibraryPlugin(): Plugin {
             });
             context.onDispose(() => lifecycle.dispose());
             context.onDispose(editorShell.registerDockPanel({
-                id: 'source-list', label: '资源库', icon: <Box theme="outline" size={20}/>, order: 20,
+                id: 'source-list', label: '资源库', icon: <IconBox size={20}/>, order: 20,
                 Panel: lazy(async () => {
                     const [{default: SourceList}, catalog] = await Promise.all([
                         import('./SourceList.tsx'),

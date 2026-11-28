@@ -1,7 +1,7 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
 import {createElement, lazy} from 'react';
-import {Repair} from '@icon-park/react';
+import {IconWrench} from '@datavisool/icons';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import type {} from '@datavisool/sdk/plugin/contracts/editorCanvas';
 import type {EditorCanvasRepairFeature} from '@datavisool/sdk/plugin/contracts/editorCanvasRepair';
@@ -46,7 +46,7 @@ export function createEditorCanvasRepairPlugin(): Plugin {
                 id: 'canvas-repair',
                 label: '画布修复',
                 order: 10,
-                icon: createElement(Repair, {theme: 'outline', size: 17}),
+                icon: createElement(IconWrench, {size: 17}),
                 onSelect() { if (canEdit()) editorShell.openOverlay(overlayId); },
             }));
             context.onStop({

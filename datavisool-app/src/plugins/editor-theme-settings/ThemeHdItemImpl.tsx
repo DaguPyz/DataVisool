@@ -11,7 +11,7 @@ import ThemeList from "@/comps/common-component/theme-config/theme-list/ThemeLis
 import ThemeEditor from "@/comps/common-component/theme-config/theme-editor/ThemeEditor";
 import {Button, Dialog} from "@datavisool/ui";
 import {IThemeItem} from "@datavisool/sdk/types";
-import {Attention, Check, Edit} from "@icon-park/react";
+import {IconWarning, IconCheck, IconPencil} from "@datavisool/icons";
 import ThemePreview from "./preview/ThemePreview.tsx";
 import {observer} from 'mobx-react';
 import type {DesignerSceneThemes} from '@datavisool/sdk/plugin/contracts/designerRuntime';
@@ -73,7 +73,7 @@ const ThemeSettingsDialog = observer(({themes, onClose, canEdit}: {themes: Desig
 
                     <div className="datavisool-theme-config-footer">
                         <div className="datavisool-theme-warning">
-                            <Attention theme="outline" size={16} strokeWidth={1.75} fill="currentColor"/>
+                            <IconWarning size={16} strokeWidth={0.875}/>
                             <span>{uiTranslate("更新后将影响当前项目的所有组件")}</span>
                         </div>
                         <div className="theme-config-actions">
@@ -82,14 +82,14 @@ const ThemeSettingsDialog = observer(({themes, onClose, canEdit}: {themes: Desig
                                 type="default"
                                 onClick={() => setOpenEditor(true)}
                                 className="btn-custom"
-                                icon={<Edit theme="outline" size={16} strokeWidth={1.75} fill="currentColor"/>}
+                                icon={<IconPencil size={16} strokeWidth={0.875}/>}
                             >
                                 {uiTranslate("自定义主题")}</Button>
                             <Button
                                 type="primary"
                                 onClick={updateGlobalTheme}
                                 className="btn-update"
-                                icon={<Check theme="outline" size={16} strokeWidth={1.75} fill="currentColor"/>}
+                                icon={<IconCheck size={16} strokeWidth={0.875}/>}
                             >
                                 {uiTranslate("更新全局主题")}</Button>
                         </div>

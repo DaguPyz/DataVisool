@@ -12,7 +12,7 @@ import {createRequire} from 'node:module';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const staging = await mkdtemp(path.join(tmpdir(), 'datavisool-package-check-'));
-const packages = ['datavisool-ui', 'datavisool-sdk', 'datavisool-interaction-engine', 'datavisool-cli'];
+const packages = ['datavisool-icons', 'datavisool-ui', 'datavisool-sdk', 'datavisool-interaction-engine', 'datavisool-cli'];
 const appRequire = createRequire(path.join(root, 'datavisool-app/package.json'));
 const run = (command, args, cwd = staging) => execFileSync(command, args, {cwd, encoding: 'utf8', stdio: 'pipe'});
 
@@ -52,7 +52,7 @@ try {
     }
 
     // Only third-party dependencies are linked. Workspace packages come from their tarballs.
-    for (const dependency of ['react', 'react-dom', '@icon-park/react', 'nanoid', 'react-router-dom', 'vite', 'less', 'chalk', 'commander', 'fs-extra', 'inquirer', '@vitejs/plugin-react']) {
+    for (const dependency of ['react', 'react-dom', 'nanoid', 'react-router-dom', 'vite', 'less', 'chalk', 'commander', 'fs-extra', 'inquirer', '@vitejs/plugin-react']) {
         let source;
         const owners = ['chalk', 'commander', 'fs-extra', 'inquirer', '@vitejs/plugin-react', 'vite'].includes(dependency)
             ? ['datavisool-cli', 'datavisool-app', 'datavisool-sdk', 'datavisool-ui']
@@ -99,13 +99,15 @@ import type {IDesignerManager, ComponentAiFeatureInfo, StructuredSourceConfig} f
 import {DesignerScene} from '@datavisool/sdk/types';
 import {RenderErrorBoundary} from '@datavisool/ui/feedback';
 import {Button} from '@datavisool/ui/basic';
+import {IconPlus, IconPalette, type IconProps} from '@datavisool/icons';
 import {CodeEditor} from '@datavisool/ui/code-editor';
 import {DatavisoolGUI, DatavisoolGUIUtil} from '@datavisool/ui/schema';
 import type {DatavisoolGUIProps} from '@datavisool/ui/schema';
 import {InteractionEngine, DATAVISOOL_INTERACTION_ENGINE_PACKAGE} from '@datavisool/interaction-engine';
 export {AbstractController, AbstractDesignerController, BPExecutor, ObjectUtil, DesignerScene, RenderErrorBoundary, Button, CodeEditor, DatavisoolGUI, DatavisoolGUIUtil};
 export type {MenuInfo, MenuToConfigMappingType, ConfigureObjectFragments, IDesignerManager, ComponentAiFeatureInfo, StructuredSourceConfig, DatavisoolGUIProps};
-export {InteractionEngine, DATAVISOOL_INTERACTION_ENGINE_PACKAGE};
+export {InteractionEngine, DATAVISOOL_INTERACTION_ENGINE_PACKAGE, IconPlus, IconPalette};
+export type {IconProps};
 export const getI18n = (context: PluginContext): I18nService => context.i18n;
 export const getBackendRequest = (context: PluginContext): BackendRequestService => context.backendRequest;
 export const getDesignerRuntime = (context: PluginContext): DesignerRuntimeService => context.designerRuntime;
@@ -147,7 +149,27 @@ export {editorSelectionChangedKey, editorTemplateCreatedKey, localeChangedKey};
     const currentStyles = await readFile(path.join(staging, 'node_modules/@datavisool/ui/dist/style.css'), 'utf8');
     assert.match(currentStyles, /\.datavisool-button\b/, 'Packed current UI must include new selectors');
     run(process.execPath, ['--input-type=module', '-e', `
+        import assert from 'node:assert/strict';
+        import {createElement} from 'react';
+        import {renderToStaticMarkup} from 'react-dom/server';
+        import * as icons from '@datavisool/icons';
+        import {IconPlus as uiPlus} from '@datavisool/ui/basic';
         import {createRequire} from 'node:module';
+        for (const [name, Icon] of Object.entries(icons)) {
+            const svg = renderToStaticMarkup(createElement(Icon));
+            assert.match(svg, /^<svg /, name);
+            assert.match(svg, /viewBox="0 0 24 24"/, name);
+            assert.match(svg, /<(path|circle|rect|ellipse) /, name);
+            assert.match(svg, /aria-hidden="true"/, name);
+        }
+        const example = renderToStaticMarkup(createElement(icons.IconInfo, {title: 'About', size: 23, color: '#336699', variant: 'solid'}));
+        assert.ok(example.includes('<title>About</title>'));
+        assert.match(example, /width="23"/);
+        assert.match(example, /color="#336699"/);
+        assert.doesNotMatch(example, /aria-hidden/);
+        assert.notEqual(example, renderToStaticMarkup(createElement(icons.IconInfo, {title: 'About', size: 23, color: '#336699'})));
+        assert.match(renderToStaticMarkup(createElement(uiPlus)), /width="16"/);
+
         const require = createRequire(import.meta.url);
         const mappings = require('datavisool-cli/config/externals.js').externalGlobals;
         if (mappings['lcp-sdk'] || mappings['@zhensq/lcp-ui']) throw new Error('Legacy component mapping must not be included');

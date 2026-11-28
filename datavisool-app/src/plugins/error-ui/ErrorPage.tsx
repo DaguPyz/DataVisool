@@ -7,7 +7,7 @@
 import {Button} from "@datavisool/ui";
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import {useMemo} from "react";
-import {Attention, Home, Return, UpdateRotation} from "@icon-park/react";
+import {IconWarning, IconHome, IconReturn, IconRotate} from "@datavisool/icons";
 import type {ErrorPageProps} from "@datavisool/sdk/plugin/contracts/errorUi";
 import {buildErrorCode} from "./buildErrorCode.ts";
 import "./ErrorPage.less";
@@ -67,7 +67,7 @@ export default function ErrorPage(props: ErrorPageProps) {
                 <div className="app-error-page-visual">
                     <div className="app-error-page-orb">
                         <div className="app-error-page-orb-core">
-                            <Attention className="app-error-page-icon" theme="filled" size={56}/>
+                            <IconWarning className="app-error-page-icon" variant="solid" size={56}/>
                         </div>
                     </div>
                     <div className="app-error-page-visual-copy">
@@ -88,13 +88,13 @@ export default function ErrorPage(props: ErrorPageProps) {
                     </div>
 
                     <div className="app-error-page-actions">
-                        <Button type="primary" icon={<UpdateRotation size={16}/>} onClick={handleReload}>
+                        <Button type="primary" icon={<IconRotate size={16}/>} onClick={handleReload}>
                             {t(reloadText)}
                         </Button>
-                        <Button icon={<Home size={16}/>} onClick={handleHome}>
+                        <Button icon={<IconHome size={16}/>} onClick={handleHome}>
                             {t(homeText)}
                         </Button>
-                        <Button icon={<Return size={16} style={{transform: "rotate(180deg)"}}/>} onClick={handleBack}>
+                        <Button icon={<IconReturn size={16} style={{transform: "rotate(180deg)"}}/>} onClick={handleBack}>
                             {t(backText)}
                         </Button>
                     </div>

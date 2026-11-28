@@ -4,7 +4,7 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
-import {Down, Right} from "@icon-park/react";
+import {IconChevronDown, IconChevronRight} from "@datavisool/icons";
 import {Button} from "@datavisool/ui";
 import {useState} from "react";
 import {useDataVisoolUI, useDataVisoolUITranslate} from '@datavisool/ui/basic';
@@ -82,7 +82,7 @@ const AiDrivenTurnView = ({
                 aria-expanded={expanded}
                 onClick={onToggle}>
             <span className="ai-driven-history-turn-icon" aria-hidden="true">
-                {expanded ? <Down size={14}/> : <Right size={14}/>}
+                {expanded ? <IconChevronDown size={14}/> : <IconChevronRight size={14}/>}
             </span>
             <span className="ai-driven-history-turn-copy">
                 <strong>{turn.inputSummary || `${uiTranslate("第")} ${turn.turnSequence} ${uiTranslate("轮")}`}</strong>

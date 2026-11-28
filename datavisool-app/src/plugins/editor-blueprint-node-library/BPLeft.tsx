@@ -5,7 +5,7 @@
  */
 
 import {useLayoutEffect, useRef, useState} from 'react';
-import {ApplicationOne, CardTwo, Close, CodeBrackets, Search, Toolkit} from '@icon-park/react';
+import {IconPanels, IconCards, IconX, IconBraces, IconSearch, IconToolbox} from '@datavisool/icons';
 import {observer} from 'mobx-react';
 import {Input} from '@datavisool/ui';
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
@@ -13,16 +13,16 @@ import type {EditorBlueprintLibraryProps} from '@datavisool/sdk/plugin/contracts
 import './BPLeft.less';
 
 const categories = {
-    layer: {label: '图层节点', Icon: ApplicationOne},
-    logical: {label: '功能节点', Icon: Toolkit},
-    global: {label: '全局变量', Icon: CodeBrackets},
+    layer: {label: '图层节点', Icon: IconPanels},
+    logical: {label: '功能节点', Icon: IconToolbox},
+    global: {label: '全局变量', Icon: IconBraces},
 };
 type Category = keyof typeof categories;
 const categoryOrder: readonly Category[] = ['layer', 'logical', 'global'];
 
 const referenceNodes = {
-    layer: {type: 'BPLayerNode', Icon: CardTwo},
-    global: {type: 'BPGlobalVariableNode', Icon: CodeBrackets},
+    layer: {type: 'BPLayerNode', Icon: IconCards},
+    global: {type: 'BPGlobalVariableNode', Icon: IconBraces},
 };
 
 const BPLeft = observer(({
@@ -112,11 +112,11 @@ const BPLeft = observer(({
                     <button type="button" className="bp-node-list-close"
                             aria-label={uiTranslate('关闭节点库')} title={uiTranslate('关闭节点库')}
                             disabled={dragging} onClick={onClose}>
-                        <Close size={16} aria-hidden="true"/>
+                        <IconX size={16} aria-hidden="true"/>
                     </button>
                 </div>
                 <div className="bp-node-list-search">
-                    <Input placeholder={uiTranslate('搜索节点')} value={search} prefix={<Search size={16}/>}
+                    <Input placeholder={uiTranslate('搜索节点')} value={search} prefix={<IconSearch size={16}/>}
                            allowClear onChange={setSearch}/>
                 </div>
             </div>

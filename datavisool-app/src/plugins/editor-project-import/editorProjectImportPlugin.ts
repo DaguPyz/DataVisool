@@ -1,7 +1,7 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
 import {createElement} from 'react';
-import {AfferentFour} from '@icon-park/react';
+import {IconImport} from '@datavisool/icons';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import type {} from '@datavisool/sdk/plugin/contracts/backendRequest';
 import type {} from '@datavisool/sdk/plugin/contracts/editorProject';
@@ -59,7 +59,7 @@ export function createEditorProjectImportPlugin(): Plugin {
                 label: '导入项目',
                 order: -20,
                 group: 'transfer',
-                icon: createElement(AfferentFour, {theme: 'outline', size: 17}),
+                icon: createElement(IconImport, {size: 17}),
                 isVisible: ({project}) => project.hasOperation('import'),
                 onSelect: ({project}) => project.importProject(),
             }));

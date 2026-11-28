@@ -4,7 +4,7 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
-import {Check, Close} from "@icon-park/react";
+import {IconCheck, IconX} from "@datavisool/icons";
 import {Button, TextArea} from "@datavisool/ui";
 import {useState} from "react";
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
@@ -177,14 +177,14 @@ const InteractionActions = ({onCancel, onSubmit, cancelText, submitText, submitD
     return <div className="ai-driven-inline-actions">
         <Button type="text"
                 size="sm"
-                icon={<Close size={13}/>} 
+                icon={<IconX size={13}/>}
                 onClick={onCancel}>
             {cancelText ?? uiTranslate("取消")}
         </Button>
         <Button type="primary"
                 size="sm"
                 disabled={submitDisabled}
-                icon={<Check size={13}/>} 
+                icon={<IconCheck size={13}/>}
                 onClick={onSubmit}>
             {submitText}
         </Button>

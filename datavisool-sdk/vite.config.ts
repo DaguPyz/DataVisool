@@ -19,7 +19,7 @@ export default defineConfig({
             fileName: (_format, name) => `${name}.js`,
         },
         rollupOptions: {
-            external: id => /^(react|react-dom|@icon-park\/react|nanoid)(\/|$)/.test(id),
+            external: id => /^(react|react-dom|@datavisool\/icons|nanoid)(\/|$)/.test(id),
         },
     },
 });

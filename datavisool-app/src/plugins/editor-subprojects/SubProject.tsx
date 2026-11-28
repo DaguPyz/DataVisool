@@ -11,7 +11,7 @@ import {observer} from "mobx-react";
 import {Button, Input} from '@datavisool/ui';
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import './SubProject.less';
-import {Delete, Plus, Search} from "@icon-park/react";
+import {IconTrash, IconPlus, IconSearch} from "@datavisool/icons";
 import NewProjectDialog, {type INewProjectInfo} from "@/shared/project/NewProjectDialog.tsx";
 import {getBaseApi} from "@/api/engineering/BaseApi.ts";
 import type {GlobalModalService} from '@datavisool/sdk/plugin/contracts/globalModal';
@@ -163,13 +163,13 @@ const SubProject = observer(({onClose, lifecycle, globalModal}: {onClose(): void
             <DesignerPanelHeader onClose={() => { if (lifecycle.canEdit()) onClose(); }} title={uiTranslate("子项目")} actions={
                 <button type="button" className="designer-panel-header-button" title={uiTranslate("新建子项目")}
                         aria-label={uiTranslate("新建子项目")} onClick={() => { if (lifecycle.canEdit()) setAddVisible(true); }}>
-                    <Plus size={20} strokeWidth={1.5} aria-hidden="true"/>
+                    <IconPlus size={20} strokeWidth={0.75} aria-hidden="true"/>
                 </button>
             }/>
 
             <div className="sub-project-header">
                 <Input placeholder={uiTranslate("搜索项目")}
-                       prefix={<Search size={16} strokeWidth={1.5}/>}
+                       prefix={<IconSearch size={16} strokeWidth={0.75}/>}
                        value={searchValue}
                        onChange={setSearchValue}
                        inputSize="md"
@@ -218,7 +218,7 @@ const SubProject = observer(({onClose, lifecycle, globalModal}: {onClose(): void
                         )}
                         <Button type="text"
                                 size="icon"
-                                icon={<Delete size={16} strokeWidth={1.5} aria-hidden="true"/>}
+                                icon={<IconTrash size={16} strokeWidth={0.75} aria-hidden="true"/>}
                                 title={uiTranslate("删除子项目")}
                                 aria-label={uiTranslate('删除子项目「{name}」', {name: project.name})}
                                 className="sub-project-item-delete"
@@ -235,7 +235,7 @@ const SubProject = observer(({onClose, lifecycle, globalModal}: {onClose(): void
                             {normalizedSearchValue ? uiTranslate("换个关键词试试") : uiTranslate("新建子项目，独立编辑和切换画布")}
                         </div>
                         {!normalizedSearchValue && <Button className="sub-project-empty-action"
-                                                           icon={<Plus size={16} strokeWidth={1.5} aria-hidden="true"/>}
+                                                           icon={<IconPlus size={16} strokeWidth={0.75} aria-hidden="true"/>}
                                                            onClick={() => setAddVisible(true)}>
                             {uiTranslate("新建子项目")}</Button>}
                     </div>

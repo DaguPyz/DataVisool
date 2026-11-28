@@ -3,7 +3,7 @@
 import {useGlobalMessage} from '@/shared/feedback/GlobalMessageContext.ts';
 import {LocalizedText} from '@/i18n/LocalizedText.tsx';
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
-import {Close} from '@icon-park/react';
+import {IconX} from '@datavisool/icons';
 import {Button} from '@datavisool/ui';
 import {observer} from 'mobx-react';
 import {useEffect, useRef} from 'react';
@@ -31,7 +31,7 @@ const ComponentStatusList = observer(({domain, componentId, store}: {domain: Edi
         <div className="datavisool-component-status-list">
             <div className="status-list-header">
                 <div className="list-title">{uiTranslate("状态")}</div>
-                <div className="list-operate"><Close onClick={() => store.setStatusListVisible(false)}/></div>
+                <div className="list-operate"><IconX onClick={() => store.setStatusListVisible(false)}/></div>
             </div>
             <div className="status-list-content">
                 {store.statusItems.map(item => (

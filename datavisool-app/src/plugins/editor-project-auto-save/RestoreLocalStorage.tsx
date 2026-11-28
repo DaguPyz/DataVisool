@@ -8,7 +8,7 @@ import {useGlobalMessage} from '@/shared/feedback/GlobalMessageContext.ts';
 import {LocalizedText} from '@/i18n/LocalizedText.tsx';
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import {Button, Dialog, Tag} from "@datavisool/ui";
-import {Attention, CheckSmall, DatabaseTime, History, SaveOne, Time} from "@icon-park/react";
+import {IconWarning, IconCheckSmall, IconDatabaseHistory, IconHistory, IconSave, IconClock} from "@datavisool/icons";
 import {useEffect, useRef, useState} from 'react';
 import './RestoreLocalStorage.less';
 import {restoreAutoSave} from "./AutoSaveManager.ts";
@@ -92,7 +92,7 @@ const RestoreLocalStorage = ({onClose, session}: {onClose(): void; session: Reco
     return (
         <Dialog title={<div className="restore-title">
             <span className="restore-title-icon" aria-hidden="true">
-                <DatabaseTime size={20} strokeWidth={1.75}/>
+                <IconDatabaseHistory size={20} strokeWidth={0.875}/>
             </span>
             <span className="restore-title-copy">
                 <span className="restore-title-main">{hasErr ? uiTranslate("错误快照恢复") : uiTranslate("本地快照恢复")}</span>
@@ -111,7 +111,7 @@ const RestoreLocalStorage = ({onClose, session}: {onClose(): void; session: Reco
                 <div className="restore-modal-main">
                     {hasErr && (
                         <div className="restore-notice" role="status">
-                            <Attention size={18} strokeWidth={1.75} aria-hidden="true"/>
+                            <IconWarning size={18} strokeWidth={0.875} aria-hidden="true"/>
                             <div className="restore-notice-copy">
                                 <span className="restore-notice-title">{uiTranslate("检测到项目异常")}</span>
                                 <span>{uiTranslate("请选择错误前的可用快照，点击“恢复”还原项目。")}</span>
@@ -122,7 +122,7 @@ const RestoreLocalStorage = ({onClose, session}: {onClose(): void; session: Reco
                     <div className="restore-section">
                         <div className="restore-section-heading">
                             <div className="restore-section-title">
-                                <History size={18} strokeWidth={1.75} aria-hidden="true"/>
+                                <IconHistory size={18} strokeWidth={0.875} aria-hidden="true"/>
                                 <span>{uiTranslate("快照列表")}</span>
                                 <Tag bordered={false}>{data.length} {uiTranslate("条")}</Tag>
                             </div>
@@ -134,7 +134,7 @@ const RestoreLocalStorage = ({onClose, session}: {onClose(): void; session: Reco
                         <div className="restore-list-container" role="group" aria-label={uiTranslate("选择要恢复的快照")}>
                             {data.length === 0 && (
                                 <div className="restore-empty-state">
-                                    <History size={32} strokeWidth={1.5} aria-hidden="true"/>
+                                    <IconHistory size={32} strokeWidth={0.75} aria-hidden="true"/>
                                     <span className="restore-empty-title">{uiTranslate("暂无本地快照")}</span>
                                     <span>{uiTranslate("当前没有可恢复的本地快照。")}</span>
                                 </div>
@@ -156,7 +156,7 @@ const RestoreLocalStorage = ({onClose, session}: {onClose(): void; session: Reco
                                         onClick={() => setSelectedIndex(index)}
                                     >
                                         <span className="restore-item-select" aria-hidden="true">
-                                            {isSelected && <CheckSmall size={14} strokeWidth={1.75}/>}
+                                            {isSelected && <IconCheckSmall size={14} strokeWidth={0.875}/>}
                                         </span>
 
                                         <span className="restore-item-main">
@@ -173,10 +173,10 @@ const RestoreLocalStorage = ({onClose, session}: {onClose(): void; session: Reco
                                             </span>
                                             <span className="restore-item-meta">
                                                 <span>
-                                                    <SaveOne size={14} strokeWidth={1.75} aria-hidden="true"/>
+                                                    <IconSave size={14} strokeWidth={0.875} aria-hidden="true"/>
                                                     {uiTranslate("自动保存")}</span>
                                                 <span>
-                                                    <Time size={14} strokeWidth={1.75} aria-hidden="true"/>
+                                                    <IconClock size={14} strokeWidth={0.875} aria-hidden="true"/>
                                                     {formatSaveTime(item.saveTime)}
                                                 </span>
                                             </span>

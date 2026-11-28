@@ -1,6 +1,6 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
-import {User} from '@icon-park/react';
+import {IconUser} from '@datavisool/icons';
 import {observable} from 'mobx';
 import {lazy} from 'react';
 import type {Plugin} from '@datavisool/sdk/plugin';
@@ -22,7 +22,7 @@ export function createSettingsAccountPlugin(): Plugin {
             const requests = createWorkbenchRequests(context);
             const state = observable.object<AccountSettingsState>({profile: null, savingField: null}, {}, {deep: false});
             const withdraw = context.settings.registerSection({
-                id: 'account', order: 10, title: '账号', subtitle: '当前登录账号信息', icon: <User size={20}/>,
+                id: 'account', order: 10, title: '账号', subtitle: '当前登录账号信息', icon: <IconUser size={20}/>,
                 View: () => <AccountSettings state={state} session={session} requests={requests}/>,
             });
             context.onStop({withdraw});

@@ -5,7 +5,7 @@
  */
 
 import {useGlobalMessage} from '@/shared/feedback/GlobalMessageContext.ts';
-import {BookOpen, Headset, Peoples, Right, VideocameraOne} from "@icon-park/react";
+import {IconBookOpen, IconHeadset, IconUsers, IconChevronRight, IconVideoCamera} from "@datavisool/icons";
 import styles from "./MoreInfo.module.less";
 import {type ReactNode, useState, useSyncExternalStore} from "react";
 import author from "@/images/support-qr-code.webp";
@@ -34,28 +34,28 @@ export default function MoreInfo({i18n, subscribeLocale}: I18nBinding) {
     const listConfig = [
         {
             content: translate('使用文档'),
-            icon: <BookOpen className={styles.icon}/>,
+            icon: <IconBookOpen className={styles.icon}/>,
             href: guideUrl,
             description: translate('查阅 DataVisool Web 操作指南'),
             tone: styles.blue
         },
         {
             content: translate('视频教程'),
-            icon: <VideocameraOne className={styles.icon}/>,
+            icon: <IconVideoCamera className={styles.icon}/>,
             onClick: () => openInSystemBrowser('https://www.bilibili.com/video/BV1z1421m7v2/?share_source=copy_web&vd_source=ece0559aa5b8c4f5c0d7307cb2b06aac'),
             description: translate('观看详细的操作演示视频'),
             tone: styles.blue
         },
         {
             content: translate('联系支持'),
-            icon: <Headset className={styles.icon}/>,
+            icon: <IconHeadset className={styles.icon}/>,
             onClick: openWechatQr,
             description: translate('获取专业的技术支持服务'),
             tone: styles.purple
         },
         {
             content: translate('社区交流'),
-            icon: <Peoples className={styles.icon}/>,
+            icon: <IconUsers className={styles.icon}/>,
             onClick: openWechatQr,
             description: translate('加入社区与其他用户交流'),
             tone: styles.orange
@@ -101,7 +101,7 @@ function Card({item, index, className, href, external, onClick, translate}: {
             <p className={styles.cardDescription}>{item.description}</p>
             <span className={styles.actionButton}>
                 {translate('立即访问')}
-                <Right className={styles.arrowIcon}/>
+                <IconChevronRight className={styles.arrowIcon}/>
             </span>
         </div>
     </>;

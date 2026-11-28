@@ -1,6 +1,6 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
-import {Help} from '@icon-park/react';
+import {IconHelp} from '@datavisool/icons';
 import {lazy} from 'react';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import {registerWorkbenchPage, workbenchIconProps} from '@/shared/workbench/registerWorkbenchPage.ts';
@@ -18,7 +18,7 @@ export function createHelpPlugin(): Plugin {
             const i18n = createI18nBinding(context);
             registerWorkbenchPage(context, {
                 key: 'more', render: () => <MoreInfo {...i18n}/>,
-                menu: {label: '帮助', order: 100, icon: <Help {...workbenchIconProps}/>},
+                menu: {label: '帮助', order: 100, icon: <IconHelp {...workbenchIconProps}/>},
             });
         },
     };

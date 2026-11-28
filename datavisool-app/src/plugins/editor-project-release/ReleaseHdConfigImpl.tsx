@@ -11,7 +11,7 @@ import type {EditorReleaseType} from '@datavisool/sdk/plugin/contracts/editorPro
 import {useEditorProject} from '@/shared/designer/EditorProjectContext.ts';
 import './ReleaseHdConfigImpl.less';
 import {Button, Dialog, Input, NumberInput, Select, Switch} from "@datavisool/ui";
-import {Check, Info, LinkOne, Lock, Send, Time} from "@icon-park/react";
+import {IconCheck, IconInfo, IconLink, IconLock, IconSend, IconClock} from "@datavisool/icons";
 import {Base64Util} from "@datavisool/sdk";
 import {LocalizedText} from '@/i18n/LocalizedText.tsx';
 import {createElement} from 'react';
@@ -129,7 +129,7 @@ const ReleaseHdConfigImpl = observer(({onClose, canEdit, globalMessage}: {
                     <div className="release-config-title-row">
                         <h2>{uiTranslate("项目发布")}</h2>
                         <div className={`release-config-state ${releaseId ? 'ready' : ''}`}>
-                            {releaseId ? <Check theme="outline" size={14} fill="currentColor"/> : <Send theme="outline" size={14} fill="currentColor"/>}
+                            {releaseId ? <IconCheck size={14}/> : <IconSend size={14}/>}
                             <span>{releaseId ? uiTranslate("已发布") : uiTranslate("待发布")}</span>
                         </div>
                     </div>
@@ -151,7 +151,7 @@ const ReleaseHdConfigImpl = observer(({onClose, canEdit, globalMessage}: {
                     <div className={`release-config-encrypt-card ${encryptEnabled ? 'enabled' : ''}`}>
                         <div className="release-config-encrypt-copy">
                             <span className="release-config-card-icon">
-                                <Lock theme="outline" size={18} fill="currentColor"/>
+                                <IconLock size={18}/>
                             </span>
                             <div>
                                 <strong>{uiTranslate("访问加密")}</strong>
@@ -172,7 +172,7 @@ const ReleaseHdConfigImpl = observer(({onClose, canEdit, globalMessage}: {
                                 value={password}
                                 onChange={setPassword}
                                 placeholder={uiTranslate("请输入访问密码")}
-                                prefix={<Lock theme="outline" size={16} fill="currentColor"/>}
+                                prefix={<IconLock size={16}/>}
                                 controlClassName="release-config-input"
                             />
                         </ReleaseField>
@@ -184,14 +184,14 @@ const ReleaseHdConfigImpl = observer(({onClose, canEdit, globalMessage}: {
                             value={expirationDays}
                             onChange={setExpirationDays}
                             placeholder={uiTranslate("未设置则永久有效")}
-                            prefix={<Time theme="outline" size={16} fill="currentColor"/>}
+                            prefix={<IconClock size={16}/>}
                             suffix={uiTranslate("天")}
                             controlClassName="release-config-number"
                         />
                     </ReleaseField>
 
                     <div className="release-config-desc">
-                        <Info theme="outline" size={16} fill="currentColor"/>
+                        <IconInfo size={16}/>
                         <span>{uiTranslate("增量发布会创建新的发布链接；覆盖发布会更新现有项目的发布内容。")}</span>
                     </div>
                 </div>
@@ -203,14 +203,14 @@ const ReleaseHdConfigImpl = observer(({onClose, canEdit, globalMessage}: {
                         <Button
                             type="primary"
                             onClick={openRelease}
-                            icon={<LinkOne theme="outline" size={16} fill="currentColor"/>}
+                            icon={<IconLink size={16}/>}
                             className="btn-action"
                         >
                             {uiTranslate("查看发布")}</Button>
                     ) : (
                         <Button
                             type="primary"
-                            icon={<Send theme="outline" size={16} fill="currentColor"/>}
+                            icon={<IconSend size={16}/>}
                             onClick={releaseProject}
                             loading={publishing}
                             className="btn-action"

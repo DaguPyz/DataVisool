@@ -10,7 +10,7 @@ import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import './CoverConfig.less';
 import {useEffect, useRef, useState} from "react";
 import {Button, Dialog, Upload as DatavisoolUpload, type UploadFile} from "@datavisool/ui";
-import {DeleteOne, UploadLaptop} from "@icon-park/react";
+import {IconRemove, IconUploadComputer} from "@datavisool/icons";
 
 const {Dragger} = DatavisoolUpload;
 
@@ -138,12 +138,12 @@ export const CoverConfig = ({onClose, canEdit, globalMessage, uploadCover, track
                             {currentFile?.url ? <>
                                 <img className={'cover-preview-image'} src={currentFile.url} alt={uiTranslate("封面预览")}/>
                                 <span className={'cover-preview-badge'}>
-                                    <UploadLaptop size={16} strokeWidth={1.75} aria-hidden="true"/>
+                                    <IconUploadComputer size={16} strokeWidth={0.875} aria-hidden="true"/>
                                     {uiTranslate("点击更换")}
                                 </span>
                             </> : <div className={'cover-empty-layout'}>
                                 <span className={'cover-upload-icon'} aria-hidden="true">
-                                    <UploadLaptop size={24} strokeWidth={1.75}/>
+                                    <IconUploadComputer size={24} strokeWidth={0.875}/>
                                 </span>
                                 <span className={'cover-upload-title'}>{uiTranslate("拖拽图片到此处")}</span>
                                 <span className={'cover-upload-btn'}>{uiTranslate("选择图片")}</span>
@@ -164,7 +164,7 @@ export const CoverConfig = ({onClose, canEdit, globalMessage, uploadCover, track
                             <Button
                                 type={'text'}
                                 className={'cover-text-btn danger'}
-                                icon={<DeleteOne size={16} strokeWidth={1.75} aria-hidden="true"/>}
+                                icon={<IconRemove size={16} strokeWidth={0.875} aria-hidden="true"/>}
                                 onClick={clearSelectedFile}
                             >
                                 {uiTranslate("移除")}

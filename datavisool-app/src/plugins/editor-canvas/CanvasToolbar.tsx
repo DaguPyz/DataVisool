@@ -3,7 +3,7 @@
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import './CanvasToolbar.less';
 import {observer} from 'mobx-react';
-import {Cycle, HandDrag, Mouse, RectangleOne, Redo, Undo} from '@icon-park/react';
+import {IconRepeat, IconHand, IconCursor, IconRectangle, IconRedo, IconUndo} from '@datavisool/icons';
 import {IdGenerate} from '@datavisool/sdk';
 import {SHORTCUT_ACTION_IDS} from '@datavisool/sdk/plugin/contracts/editorShortcuts';
 import type {EditorCanvasService} from '@datavisool/sdk/plugin/contracts/editorCanvas';
@@ -22,10 +22,10 @@ export const CanvasToolButtons = observer(() => {
     return <>
         <button type="button" className={`workspace-icon-button ${viewportStore.toolMode === 'select' ? 'is-active' : ''}`}
                 aria-label={uiTranslate("选择工具")} aria-pressed={viewportStore.toolMode === 'select'} title={uiTranslate('选择工具 ({shortcut})', {shortcut: uiTranslate(select)})}
-                onClick={() => viewportStore.setToolMode('select')}><Mouse theme="outline" size={19}/></button>
+                onClick={() => viewportStore.setToolMode('select')}><IconCursor size={19}/></button>
         <button type="button" className={`workspace-icon-button ${viewportStore.toolMode === 'hand' ? 'is-active' : ''}`}
                 aria-label={uiTranslate("抓手工具")} aria-pressed={viewportStore.toolMode === 'hand'} title={uiTranslate('抓手工具 ({shortcut})', {shortcut: uiTranslate(hand)})}
-                onClick={() => viewportStore.setToolMode('hand')}><HandDrag theme="outline" size={19}/></button>
+                onClick={() => viewportStore.setToolMode('hand')}><IconHand size={19}/></button>
     </>;
 });
 
@@ -47,7 +47,7 @@ export const CanvasQuickAddButtons = observer(({canvas, catalog}: {canvas: Pick<
         <button type="button" className="workspace-icon-button" aria-label={uiTranslate("添加基础文本")} title={uiTranslate("添加文本")}
                 onClick={() => add('BaseText')}><span className="workspace-text-icon">T</span></button>
         <button type="button" className="workspace-icon-button" aria-label={uiTranslate("添加基础色块")} title={uiTranslate("添加基础色块")}
-                onClick={() => add('BaseColorBlock')}><RectangleOne theme="outline" size={19}/></button>
+                onClick={() => add('BaseColorBlock')}><IconRectangle size={19}/></button>
     </>;
 });
 
@@ -55,7 +55,7 @@ export function CanvasLoopButton({onCreate}: {onCreate(): void}) {
     const uiTranslate = useDataVisoolUITranslate();
     return <button type="button" className="workspace-icon-button" aria-label={uiTranslate("新建循环容器")} title={uiTranslate("循环容器")}
                    onClick={onCreate}>
-        <Cycle theme="outline" size={19}/>
+        <IconRepeat size={19}/>
     </button>;
 }
 
@@ -64,8 +64,8 @@ export function CanvasHistoryButtons() {
     const history = getContext().get('editorHistory');
     return <>
         <button type="button" className="workspace-icon-button" aria-label={uiTranslate("撤销")} title={uiTranslate("撤销 (Ctrl/⌘ Z)")}
-                onClick={() => history.undo()}><Undo theme="outline" size={18}/></button>
+                onClick={() => history.undo()}><IconUndo size={18}/></button>
         <button type="button" className="workspace-icon-button" aria-label={uiTranslate("重做")} title={uiTranslate("重做 (Ctrl/⌘ Shift Z)")}
-                onClick={() => history.redo()}><Redo theme="outline" size={18}/></button>
+                onClick={() => history.redo()}><IconRedo size={18}/></button>
     </>;
 }

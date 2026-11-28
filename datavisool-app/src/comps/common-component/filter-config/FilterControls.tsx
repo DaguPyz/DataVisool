@@ -4,15 +4,15 @@ import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import {useId} from 'react';
 import type {IFilterConfigType} from '@datavisool/sdk/types';
 import {Slider, Switch} from '@datavisool/ui';
-import {Brightness, ColorFilter, Contrast, Filter, PreviewOpen} from '@icon-park/react';
+import {IconBrightness, IconColorFilter, IconContrast, IconFilter, IconEye} from '@datavisool/icons';
 
 const filterSliderItems = [
-    {key: 'blur', label: '模糊', min: 0, max: 100, step: 0.01, icon: Filter, valueFormatter: (value: number) => `${value.toFixed(2)}px`},
-    {key: 'brightness', label: '亮度', min: 0, max: 2, step: 0.01, icon: Brightness, valueFormatter: (value: number) => `${Math.round(value * 100)}%`},
-    {key: 'contrast', label: '对比度', min: 0, max: 2, step: 0.01, icon: Contrast, valueFormatter: (value: number) => `${Math.round(value * 100)}%`},
-    {key: 'opacity', label: '透明度', min: 0, max: 1, step: 0.01, icon: PreviewOpen, valueFormatter: (value: number) => `${Math.round(value * 100)}%`},
-    {key: 'saturate', label: '饱和度', min: 0, max: 2, step: 0.01, icon: ColorFilter, valueFormatter: (value: number) => `${Math.round(value * 100)}%`},
-    {key: 'hueRotate', label: '色调', min: 0, max: 360, step: 1, icon: ColorFilter, valueFormatter: (value: number) => `${Math.round(value)}°`},
+    {key: 'blur', label: '模糊', min: 0, max: 100, step: 0.01, icon: IconFilter, valueFormatter: (value: number) => `${value.toFixed(2)}px`},
+    {key: 'brightness', label: '亮度', min: 0, max: 2, step: 0.01, icon: IconBrightness, valueFormatter: (value: number) => `${Math.round(value * 100)}%`},
+    {key: 'contrast', label: '对比度', min: 0, max: 2, step: 0.01, icon: IconContrast, valueFormatter: (value: number) => `${Math.round(value * 100)}%`},
+    {key: 'opacity', label: '透明度', min: 0, max: 1, step: 0.01, icon: IconEye, valueFormatter: (value: number) => `${Math.round(value * 100)}%`},
+    {key: 'saturate', label: '饱和度', min: 0, max: 2, step: 0.01, icon: IconColorFilter, valueFormatter: (value: number) => `${Math.round(value * 100)}%`},
+    {key: 'hueRotate', label: '色调', min: 0, max: 360, step: 1, icon: IconColorFilter, valueFormatter: (value: number) => `${Math.round(value)}°`},
 ] as const;
 
 export interface FilterControlsProps {
@@ -84,7 +84,7 @@ export default function FilterControls(props: FilterControlsProps) {
                             <div className={global ? 'global-filter-slider-item' : 'filter-config-slider-item'} key={item.key}>
                                 <div className={global ? 'global-filter-slider-label' : 'filter-config-slider-label'}>
                                     <span className={global ? 'global-filter-slider-icon' : 'filter-config-slider-icon'} aria-hidden="true">
-                                        <Icon theme="outline" size={global ? 20 : 18} fill="currentColor"/>
+                                        <Icon size={global ? 20 : 18}/>
                                     </span>
                                     <span className={global ? undefined : 'filter-config-slider-name'}>{uiTranslate(item.label)}</span>
                                 </div>

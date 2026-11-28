@@ -7,22 +7,22 @@
 import {CountUp} from "countup.js";
 import {type ReactNode, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore} from "react";
 import {
-    Api,
-    ArrowRight,
-    Box,
-    Brain,
-    DataServer,
-    DatabaseSetting,
-    Remind,
-    Cube,
-    FileCodeOne,
-    FolderClose,
-    FontSize,
-    History,
-    Plus,
-    Send,
-    VideoOne
-} from "@icon-park/react";
+    IconApi,
+    IconArrowRight,
+    IconBox,
+    IconBrain,
+    IconServer,
+    IconDatabaseSettings,
+    IconBell,
+    IconCube,
+    IconCodeFile,
+    IconFolder,
+    IconFontSize,
+    IconHistory,
+    IconPlus,
+    IconSend,
+    IconFilm
+} from "@datavisool/icons";
 import {Button} from "@datavisool/ui";
 import type {ProjectCreationService} from "@datavisool/sdk/plugin/contracts/projectCreation";
 import type {I18nBinding} from "@/i18n/i18nBinding.ts";
@@ -451,7 +451,7 @@ export default function ConsoleDashboard({i18n, subscribeLocale, post, openProje
             value: counts.projects,
             description: tx("当前环境下可用项目总数"),
             trendSummary: getTrendSummary(projectTrend, tx),
-            icon: <FolderClose theme="outline" size={20} fill="currentColor"/>,
+            icon: <IconFolder size={20}/>,
             variant: "primary",
             trend: projectTrend
         },
@@ -461,7 +461,7 @@ export default function ConsoleDashboard({i18n, subscribeLocale, post, openProje
             value: resourceTotal,
             description: tx("字体、视频、3D 模型、动态脚本及服务资源总数"),
             trendSummary: getTrendSummary(resourceTrend, tx),
-            icon: <Box theme="outline" size={20} fill="currentColor"/>,
+            icon: <IconBox size={20}/>,
             variant: "teal",
             trend: resourceTrend
         },
@@ -471,7 +471,7 @@ export default function ConsoleDashboard({i18n, subscribeLocale, post, openProje
             value: counts.releases,
             description: tx("发布管理中已发布的版本记录"),
             trendSummary: getTrendSummary(releaseTrend, tx),
-            icon: <Send theme="outline" size={20} fill="currentColor"/>,
+            icon: <IconSend size={20}/>,
             variant: "purple",
             trend: releaseTrend
         },
@@ -481,7 +481,7 @@ export default function ConsoleDashboard({i18n, subscribeLocale, post, openProje
             value: biweeklyUpdateCount,
             description: tx("最近 2 周内项目与资源的变更次数"),
             trendSummary: getTrendSummary(updateTrend, tx),
-            icon: <History theme="outline" size={20} fill="currentColor"/>,
+            icon: <IconHistory size={20}/>,
             variant: "orange",
             trend: updateTrend
         }
@@ -569,16 +569,16 @@ export default function ConsoleDashboard({i18n, subscribeLocale, post, openProje
         .slice(0, 5), [dashboardData.releases.records]);
 
     const renderActivityIcon = (type: ActivityType) => {
-        if (type === "project") return <FolderClose theme="outline" size={18} fill="currentColor"/>;
-        if (type === "font") return <FontSize theme="outline" size={18} fill="currentColor"/>;
-        if (type === "video") return <VideoOne theme="outline" size={18} fill="currentColor"/>;
-        if (type === "model") return <Cube theme="outline" size={18} fill="currentColor"/>;
-        if (type === "script") return <FileCodeOne theme="outline" size={18} fill="currentColor"/>;
-        if (type === "ai-model") return <Brain theme="outline" size={18} fill="currentColor"/>;
-        if (type === "remote-component") return <DataServer theme="outline" size={18} fill="currentColor"/>;
-        if (type === "database") return <DatabaseSetting theme="outline" size={18} fill="currentColor"/>;
-        if (type === "api") return <Api theme="outline" size={18} fill="currentColor"/>;
-        return <Send theme="outline" size={18} fill="currentColor"/>;
+        if (type === "project") return <IconFolder size={18}/>;
+        if (type === "font") return <IconFontSize size={18}/>;
+        if (type === "video") return <IconFilm size={18}/>;
+        if (type === "model") return <IconCube size={18}/>;
+        if (type === "script") return <IconCodeFile size={18}/>;
+        if (type === "ai-model") return <IconBrain size={18}/>;
+        if (type === "remote-component") return <IconServer size={18}/>;
+        if (type === "database") return <IconDatabaseSettings size={18}/>;
+        if (type === "api") return <IconApi size={18}/>;
+        return <IconSend size={18}/>;
     };
 
     const handleCreateProject = async () => {
@@ -605,12 +605,12 @@ export default function ConsoleDashboard({i18n, subscribeLocale, post, openProje
                         aria-label={tx("通知功能暂未开放")}
                         title={tx("通知功能暂未开放")}
                     >
-                        <Remind theme="outline" size={20} fill="currentColor"/>
+                        <IconBell size={20}/>
                     </button>
                     <Button
                         className={styles.newProjectButton}
                         type="primary"
-                        icon={<Plus theme="outline" size={18} fill="currentColor"/>}
+                        icon={<IconPlus size={18}/>}
                         onClick={() => void handleCreateProject()}
                     >
                         {tx("新建项目")}
@@ -699,7 +699,7 @@ export default function ConsoleDashboard({i18n, subscribeLocale, post, openProje
                         </div>
                         <button className={styles.sectionLink} type="button" onClick={() => navigate("/home/server")}>
                             {tx("查看全部")}
-                            <ArrowRight theme="outline" size={14} fill="currentColor"/>
+                            <IconArrowRight size={14}/>
                         </button>
                     </div>
                     <div className={styles.updatesList}>
@@ -735,7 +735,7 @@ export default function ConsoleDashboard({i18n, subscribeLocale, post, openProje
                     </div>
                     <button className={styles.sectionLink} type="button" onClick={() => navigate("/home/releaseManagement")}>
                         {tx("查看全部")}
-                        <ArrowRight theme="outline" size={14} fill="currentColor"/>
+                        <IconArrowRight size={14}/>
                     </button>
                 </div>
                 <div className={styles.releaseTableWrap}>

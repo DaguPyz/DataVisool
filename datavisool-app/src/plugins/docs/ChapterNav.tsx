@@ -1,6 +1,6 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 import {useState} from 'react';
-import {BookOpen, Down, Right} from '@icon-park/react';
+import {IconBookOpen, IconChevronDown, IconChevronRight} from '@datavisool/icons';
 import type {RouterService} from '@datavisool/sdk/plugin/contracts/router';
 import {getDocArticles, type DocArticleMeta, type DocsLocale} from './content';
 
@@ -41,7 +41,7 @@ function ChapterList({branches, path, close, Link, translate, locale}: {
                 {hasChildren && <button type="button"
                     aria-label={translate(open ? '收起{chapter}' : '展开{chapter}').replace('{chapter}', () => branch.title)}
                     aria-expanded={open} onClick={() => setExpanded(previous => ({...previous, [branch.id]: !open}))}>
-                    {open ? <Down size={12}/> : <Right size={12}/>}
+                    {open ? <IconChevronDown size={12}/> : <IconChevronRight size={12}/>}
                 </button>}
             </div>
             {hasChildren && open && <ChapterList branches={branch.children} path={path} close={close} Link={Link} translate={translate} locale={locale}/>}
@@ -52,7 +52,7 @@ function ChapterList({branches, path, close, Link, translate, locale}: {
 export function ChapterNav({path, close, Link, translate, locale}: {path: string; close?: () => void; Link: RouterService['Link']; translate: (source: string) => string; locale: DocsLocale}) {
     const guide = chapterTree(getDocArticles(locale));
     return <nav aria-label={translate('文档目录')} className="dv-docs-chapters">
-        <div className="dv-docs-nav-title"><BookOpen size={16}/>{translate('使用指南')}</div>
+        <div className="dv-docs-nav-title"><IconBookOpen size={16}/>{translate('使用指南')}</div>
         <ChapterList branches={guide} path={path} close={close} Link={Link} key={path} translate={translate} locale={locale}/>
     </nav>;
 }

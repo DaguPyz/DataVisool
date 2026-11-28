@@ -10,7 +10,7 @@ import {AdaptationType, ICanvasManager} from "@datavisool/sdk/types";
 import type {DesignerEditingScene} from '@datavisool/sdk/plugin/contracts/designerRuntime';
 import {useEditorScene} from '@/shared/designer/EditorWorkspaceContext.ts';
 import {Button, Dialog, NumberInput, Select, Switch} from "@datavisool/ui";
-import {Check, Info, Ruler} from "@icon-park/react";
+import {IconCheck, IconInfo, IconRuler} from "@datavisool/icons";
 
 const adaptationOptions: { label: string; value: AdaptationType }[] = [
     {label: '自适应 (Scale)', value: 'scale'},
@@ -76,7 +76,7 @@ const CanvasHdConfigForm = ({scene, onClose, canEdit}: {scene: Pick<DesignerEdit
 
                 <div className="canvas-config-panel">
                     <div className="canvas-config-section-title">
-                        <Ruler theme="outline" size={18} strokeWidth={4} fill="currentColor"/>
+                        <IconRuler size={18} strokeWidth={2}/>
                         <span>{uiTranslate("基础尺寸")}</span>
                     </div>
 
@@ -121,7 +121,7 @@ const CanvasHdConfigForm = ({scene, onClose, canEdit}: {scene: Pick<DesignerEdit
                         <div className={`canvas-config-toggle-card ${boxSelectionMode === 'contain' ? 'enabled' : ''}`}>
                             <div className="canvas-config-toggle-copy">
                                 <span className="canvas-config-toggle-icon">
-                                    <Info theme="outline" size={20} strokeWidth={4} fill="currentColor"/>
+                                    <IconInfo size={20} strokeWidth={2}/>
                                 </span>
                                 <div>
                                     <strong>{uiTranslate("完整框选 (Contain)")}</strong>
@@ -138,7 +138,7 @@ const CanvasHdConfigForm = ({scene, onClose, canEdit}: {scene: Pick<DesignerEdit
                         <div className={`canvas-config-toggle-card ${rasterize ? 'enabled' : ''}`}>
                             <div className="canvas-config-toggle-copy">
                                 <span className="canvas-config-toggle-icon">
-                                    <Info theme="outline" size={20} strokeWidth={4} fill="currentColor"/>
+                                    <IconInfo size={20} strokeWidth={2}/>
                                 </span>
                                 <div>
                                     <strong>{uiTranslate("栅格化 (Rasterize)")}</strong>
@@ -180,7 +180,7 @@ const CanvasHdConfigForm = ({scene, onClose, canEdit}: {scene: Pick<DesignerEdit
                 <div className="canvas-config-footer">
                     <Button type="default" onClick={onClose} className="btn-cancel">
                         {uiTranslate("取消")}</Button>
-                    <Button type="primary" onClick={doSave} className="btn-save" icon={<Check theme="outline" size={16} strokeWidth={4.5} fill="currentColor"/>}>
+                    <Button type="primary" onClick={doSave} className="btn-save" icon={<IconCheck size={16} strokeWidth={2.25}/>}>
                         {uiTranslate("确定")}</Button>
                 </div>
             </div>

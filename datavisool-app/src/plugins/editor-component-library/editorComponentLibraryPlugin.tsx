@@ -7,14 +7,14 @@ import type {Plugin} from '@datavisool/sdk/plugin';
 import type {EditorDockPanelProps} from '@datavisool/sdk/plugin/contracts/editorShell';
 import type {} from '@datavisool/sdk/plugin/contracts/editorShell';
 import type {} from '@datavisool/sdk/plugin/contracts/designerCatalog';
-import {AddOne, Components} from '@icon-park/react';
+import {IconPlusCircle, IconComponents} from '@datavisool/icons';
 import {ComponentListStore} from './ComponentListStore.ts';
 
 const ComponentLibraryOpenButton = ({onClick}: {onClick: () => void}) => {
     const uiTranslate = useDataVisoolUITranslate();
     return <button type="button" className="workspace-icon-button" aria-label={uiTranslate('打开组件库')} title={uiTranslate('组件库')}
                    onClick={onClick}>
-        <AddOne theme="outline" size={19}/>
+        <IconPlusCircle size={19}/>
     </button>;
 };
 
@@ -39,7 +39,7 @@ export function createEditorComponentLibraryPlugin(): Plugin {
                     : null),
             }));
             context.onDispose(editorShell.registerDockPanel({
-                id: 'components', label: '组件库', icon: <Components theme="outline" size={20}/>, order: 10,
+                id: 'components', label: '组件库', icon: <IconComponents size={20}/>, order: 10,
                 Panel: lazy(async () => {
                     const [{ComponentList}, catalog] = await Promise.all([
                         import('./ComponentList.tsx'),

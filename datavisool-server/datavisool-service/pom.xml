@@ -233,6 +233,8 @@
                                 <copy todir="${frontend.generated.resources.dir}">
                                     <fileset dir="${frontend.dist.dir}"/>
                                 </copy>
+                                <!-- Drop obsolete hashed assets before Maven copies the new webapp into classes. -->
+                                <delete dir="${project.build.outputDirectory}/webapp"/>
                             </tasks>
                         </configuration>
                     </execution>

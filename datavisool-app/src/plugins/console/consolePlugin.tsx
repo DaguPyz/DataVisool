@@ -1,6 +1,6 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
-import {DashboardOne} from '@icon-park/react';
+import {IconDashboard} from '@datavisool/icons';
 import {lazy} from 'react';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import type {} from '@datavisool/sdk/plugin/contracts/projectCreation';
@@ -43,7 +43,7 @@ export function createConsolePlugin(): Plugin {
                 key: 'console',
                 render: () => <ConsoleDashboard {...i18n} post={post} openProjectCreation={projectCreation.open}
                                                 canOperate={canOperate} navigate={navigate}/>,
-                menu: {label: '控制台', order: 10, icon: <DashboardOne theme="outline" size={18} fill="currentColor"/>},
+                menu: {label: '控制台', order: 10, icon: <IconDashboard size={18}/>},
             });
         },
     };

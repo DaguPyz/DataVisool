@@ -1,7 +1,7 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
 import {createElement, lazy, Suspense} from 'react';
-import {Return} from '@icon-park/react';
+import {IconReturn} from '@datavisool/icons';
 import {observable, runInAction} from 'mobx';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import type {
@@ -83,7 +83,7 @@ export function createEditorProjectPlugin(): Plugin {
                 label: '返回主项目',
                 order: -40,
                 group: 'workspace',
-                icon: createElement(Return, {theme: 'outline', size: 17}),
+                icon: createElement(IconReturn, {size: 17}),
                 isVisible: ({workspace}) => workspace?.read()?.nested === true,
                 onSelect: ({workspace}) => { if (canEdit()) workspace?.leaveLoopContainer(); },
             }));

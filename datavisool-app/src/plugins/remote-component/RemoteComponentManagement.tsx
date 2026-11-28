@@ -12,7 +12,7 @@ import type {MouseEvent} from "react";
 import {Button, Dialog, Empty, Input, Pagination, Progress, Upload as DatavisoolUpload} from "@datavisool/ui";
 import type {UploadFile} from "@datavisool/ui";
 import {observer} from "mobx-react";
-import {DataServer, Delete, Edit, Search, Switch, Upload as UploadIcon} from "@icon-park/react";
+import {IconServer, IconTrash, IconPencil, IconSearch, IconSwap, IconUpload as UploadIcon} from "@datavisool/icons";
 import {BaseApi} from "@/api/engineering/BaseApi.ts";
 import {RemoteComponentStore, type IRemoteComponent} from "./RemoteComponentStore.ts";
 import styles from "./RemoteComponentManagement.module.less";
@@ -211,7 +211,7 @@ const RemoteComponentManagement = observer(({services}: {services: WorkbenchPage
             <header className={styles.pageHeader}>
                 <div className={styles.headerTitleArea}>
                     <span className={styles.titleIcon} aria-hidden="true">
-                        <DataServer size={56} fill="#6e8dff" />
+                        <IconServer size={56} color="#6e8dff" />
                     </span>
                     <div className={styles.titleText}>
                         <h1>{tx("服务器组件")}</h1>
@@ -224,7 +224,7 @@ const RemoteComponentManagement = observer(({services}: {services: WorkbenchPage
                         className={styles.searchInputField}
                         controlClassName={styles.searchInput}
                         placeholder={tx("搜索服务器组件")}
-                        prefix={<Search size={20} fill="#9EABC8" />}
+                        prefix={<IconSearch size={20} color="#9EABC8" />}
                         onPressEnter={(event) => doSearch(event.currentTarget.value)}
                     />
                     <Button
@@ -238,7 +238,7 @@ const RemoteComponentManagement = observer(({services}: {services: WorkbenchPage
                     <Button
                         className={styles.batchDeleteButton}
                         type="default"
-                        icon={<Delete size={19} />}
+                        icon={<IconTrash size={19} />}
                         onClick={handleBatchDelete}
                     >
                         {tx("删除")}
@@ -298,17 +298,17 @@ const RemoteComponentManagement = observer(({services}: {services: WorkbenchPage
 
                                         <div className={styles.cardActions}>
                                             <button type="button" onClick={(event) => editComponent(event, record)}>
-                                                <Edit size={20} />
+                                                <IconPencil size={20} />
                                                 {tx("编辑")}
                                             </button>
                                             <i />
                                             <button type="button" onClick={(event) => openReplaceModal(event, record)}>
-                                                <Switch size={20} />
+                                                <IconSwap size={20} />
                                                 {tx("替换")}
                                             </button>
                                             <i />
                                             <button type="button" className={styles.deleteAction} onClick={(event) => deleteComponent(event, id)}>
-                                                <Delete size={20} />
+                                                <IconTrash size={20} />
                                                 {tx("删除")}
                                             </button>
                                         </div>
@@ -366,7 +366,7 @@ const RemoteComponentManagement = observer(({services}: {services: WorkbenchPage
                     className={styles.uploadDragger}
                     disabled={uploading}
                 >
-                    <UploadIcon fill="#717171" size={22} />
+                    <UploadIcon color="#717171" size={22} />
                     <p className={styles.uploadText}>{tx("点击或拖拽 js / mjs / zip 文件上传")}</p>
                 </Dragger>
                 {uploading && (

@@ -1,6 +1,6 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
-import {Setting} from '@icon-park/react';
+import {IconSettings} from '@datavisool/icons';
 import {lazy} from 'react';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import type {} from '@datavisool/sdk/plugin/contracts/settings';
@@ -17,7 +17,7 @@ export function createSettingsGeneralPlugin(): Plugin {
         activate(context) {
             const {i18n} = context;
             const withdraw = context.settings.registerSection({
-                id: 'general', order: 20, title: '通用', subtitle: '外观、性能、缓存与基础偏好', icon: <Setting size={20}/>,
+                id: 'general', order: 20, title: '通用', subtitle: '外观、性能、缓存与基础偏好', icon: <IconSettings size={20}/>,
                 View: () => <GeneralSettings i18n={i18n}/>,
             });
             context.onStop({withdraw});

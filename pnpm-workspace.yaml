@@ -2,6 +2,7 @@
 packages:
   - 'datavisool-app'
   - 'datavisool-cli'
+  - 'datavisool-icons'
   - 'datavisool-interaction-engine'
   - 'datavisool-sdk'
   - 'datavisool-ui'

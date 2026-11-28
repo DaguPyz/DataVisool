@@ -25,7 +25,7 @@ html:has(.dv-docs dialog[open]) { overflow: hidden; }
   :where(a, button, input):focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
   a { color: var(--accent); }
   button { color: inherit; background: none; border: 0; cursor: pointer; padding: 0; font: inherit; }
-  .i-icon { display: inline-flex; vertical-align: middle; flex: none; }
+  .datavisool-icon { display: inline-block; vertical-align: middle; flex: none; }
   img { max-width: 100%; }
   .dv-docs-header a, nav a, .dv-docs-hit { text-decoration: none; }
 }
@@ -85,7 +85,7 @@ html:has(.dv-docs dialog[open]) { overflow: hidden; }
   .dv-docs-archive summary:focus-visible { outline: 2px solid var(--accent); }
   .dv-docs-archive a { font-size: 13px; }
   .dv-docs-resource { display: flex; align-items: center; gap: 7px; }
-  .dv-docs-resource .i-icon { color: var(--muted); }
+  .dv-docs-resource .datavisool-icon { color: var(--muted); }
 }
 .dv-docs-reading {
   display: grid; grid-template-columns: minmax(0,760px) 170px; justify-content: center; align-items: start;
@@ -201,7 +201,7 @@ html:has(.dv-docs dialog[open]) { overflow: hidden; }
   .dv-docs .dv-docs-menu-trigger {
     display: flex; align-items: center; gap: 9px; font-size: 13px; color: var(--muted); text-align: left;
     border-bottom: 1px solid var(--line); padding: 9px 20px; width: 100%;
-    span:last-child:not(.i-icon) { margin-left: auto; }
+    span:last-child { margin-left: auto; }
   }
   .dv-docs-layout { display: block; }
   .dv-docs-sidebar { display: none; }
@@ -213,7 +213,7 @@ html:has(.dv-docs dialog[open]) { overflow: hidden; }
   .dv-docs-actions { gap: 0; }
   .dv-docs-actions .dv-docs-search-trigger { width: 44px; height: 44px; justify-content: center; padding: 0; border: 0; }
   .dv-docs-actions .dv-docs-icon, .dv-docs-actions .dv-docs-back { width: 44px; height: 44px; }
-  .dv-docs-search-trigger > span:not(.i-icon), .dv-docs-search-trigger kbd, .dv-docs-back > span:not(.i-icon) { display: none; }
+  .dv-docs-search-trigger > span, .dv-docs-search-trigger kbd, .dv-docs-back > span { display: none; }
   .dv-docs-reading { padding: 28px 20px 60px; }
   .dv-docs-crumbs { margin-bottom: 18px; }
   .dv-docs-main h1 { font-size: 32px; }

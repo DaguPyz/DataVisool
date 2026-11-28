@@ -6,7 +6,7 @@
 
 import React, {Component} from 'react';
 import './ThemeItem.less';
-import {Close} from "@icon-park/react";
+import {IconX} from "@datavisool/icons";
 import {IThemeItem, ThemeColors} from "@datavisool/sdk/types";
 import {DataVisoolUIContext} from '@datavisool/ui/basic';
 import {getBuiltInThemeName} from '../themePresetName.ts';
@@ -59,7 +59,7 @@ class ThemeItem extends Component<ThemeItemProps> {
                             event.stopPropagation();
                             onDel && onDel(id || '')
                         }}>
-                            <Close size={16}/>
+                            <IconX size={16}/>
                         </button>
                     </div>}
                 </div>

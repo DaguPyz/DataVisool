@@ -7,7 +7,7 @@ import { useEffect, useState } from "react";
 import type { MouseEvent } from "react";
 import { Button, Dropdown, Input, Pagination } from "@datavisool/ui";
 import type { DropdownMenuItem } from "@datavisool/ui";
-import { Brain, Check, CopyOne, Delete, Edit, More, Plus, Search } from "@icon-park/react";
+import { IconBrain, IconCheck, IconCopyDocument, IconTrash, IconPencil, IconEllipsis, IconPlus, IconSearch } from "@datavisool/icons";
 import {AiModelManagementStore} from "./AiModelManagementStore.ts";
 import AiModelEditPanel from "./AiModelEditPanel.tsx";
 import styles from "./AiModelManagement.module.less";
@@ -192,7 +192,7 @@ const AiModelManagement = observer(({services}: {services: WorkbenchPageServices
         <div className={styles.aiModelPage}>
             <header className={styles.pageHeader}>
                 <div className={styles.headerTitleArea}>
-                    <Brain className={styles.titleIcon} size={58}/>
+                    <IconBrain className={styles.titleIcon} size={58}/>
                     <div className={styles.titleText}>
                         <h1>{tx("AI模型管理")}</h1>
                         <p>{tx("管理自己的 AI 接入配置，灵活配置厂商、地址与密钥")}</p>
@@ -204,13 +204,13 @@ const AiModelManagement = observer(({services}: {services: WorkbenchPageServices
                         className={styles.searchInputField}
                         controlClassName={styles.searchInput}
                         placeholder={tx("搜索名称 / 提供商 / 接入地址")}
-                        prefix={<Search size={18} fill="#A7B4D6" />}
+                        prefix={<IconSearch size={18} color="#A7B4D6" />}
                         onPressEnter={(event) => doSearch(event.currentTarget.value)}
                     />
                     <Button
                         className={styles.createButton}
                         type="primary"
-                        icon={<Plus size={18} />}
+                        icon={<IconPlus size={18} />}
                         onClick={() => setModalVisible(true)}
                     >
                         {tx("新建模型")}
@@ -218,7 +218,7 @@ const AiModelManagement = observer(({services}: {services: WorkbenchPageServices
                     <Button
                         className={styles.batchDeleteButton}
                         type="default"
-                        icon={<Delete size={18} />}
+                        icon={<IconTrash size={18} />}
                         onClick={handleBatchDelete}
                     >
                         {tx("删除")}
@@ -231,7 +231,7 @@ const AiModelManagement = observer(({services}: {services: WorkbenchPageServices
                     <div className={styles.emptyWrap}>
                         <div className={styles.emptyContent}>
                             <div className={styles.emptyIcon}>
-                                <Brain size={34} />
+                                <IconBrain size={34} />
                             </div>
                             <div className={styles.emptyTitle}>{tx("还没有 AI 模型配置")}</div>
                             <div className={styles.emptyDescription}>
@@ -240,7 +240,7 @@ const AiModelManagement = observer(({services}: {services: WorkbenchPageServices
                             <Button
                                 className={styles.createButton}
                                 type="primary"
-                                icon={<Plus size={16} />}
+                                icon={<IconPlus size={16} />}
                                 onClick={() => setModalVisible(true)}
                             >
                                 {tx("新建模型")}
@@ -262,7 +262,7 @@ const AiModelManagement = observer(({services}: {services: WorkbenchPageServices
                                 {
                                     key: "copy",
                                     label: tx("复制模型"),
-                                    icon: <CopyOne />,
+                                    icon: <IconCopyDocument />,
                                     onClick: ({ domEvent }) => {
                                         domEvent.stopPropagation();
                                         handleCopy(item);
@@ -271,7 +271,7 @@ const AiModelManagement = observer(({services}: {services: WorkbenchPageServices
                                 {
                                     key: "delete",
                                     label: tx("删除"),
-                                    icon: <Delete />,
+                                    icon: <IconTrash />,
                                     danger: true,
                                     onClick: ({ domEvent }) => {
                                         domEvent.stopPropagation();
@@ -304,7 +304,7 @@ const AiModelManagement = observer(({services}: {services: WorkbenchPageServices
                                                 aria-pressed={isSelected}
                                                 onClick={() => toggleSelection(id)}
                                             >
-                                                {isSelected && <Check size={14} />}
+                                                {isSelected && <IconCheck size={14} />}
                                             </button>
                                             <Dropdown menu={{ items: actionMenuItems }} trigger={["click"]} placement="bottomRight">
                                                 <button
@@ -312,7 +312,7 @@ const AiModelManagement = observer(({services}: {services: WorkbenchPageServices
                                                     className={styles.moreButton}
                                                     aria-label={tx("更多操作")}
                                                 >
-                                                    <More size={20} />
+                                                    <IconEllipsis size={20} />
                                                 </button>
                                             </Dropdown>
                                         </div>
@@ -340,7 +340,7 @@ const AiModelManagement = observer(({services}: {services: WorkbenchPageServices
                                                 aria-label={tx("复制地址")}
                                                 onClick={(event) => copyText(event, item.baseUrl)}
                                             >
-                                                <CopyOne size={17} />
+                                                <IconCopyDocument size={17} />
                                             </button>
                                         )}
                                     </div>
@@ -374,7 +374,7 @@ const AiModelManagement = observer(({services}: {services: WorkbenchPageServices
                                                 setModalVisible(true);
                                             }}
                                         >
-                                            <Edit size={16} />
+                                            <IconPencil size={16} />
                                             {tx("编辑")}
                                         </button>
                                     </div>

@@ -48,6 +48,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@datavisool/icons": "workspace:^",
     "codemirror": "5.65.20"
   },
   "peerDependencies": {

@@ -1,7 +1,7 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
 import {createElement} from 'react';
-import {HardDiskOne} from '@icon-park/react';
+import {IconHardDrive} from '@datavisool/icons';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import type {} from '@datavisool/sdk/plugin/contracts/backendRequest';
 import type {} from '@datavisool/sdk/plugin/contracts/editorProject';
@@ -55,7 +55,7 @@ export function createEditorProjectSavePlugin(): Plugin {
                 label: '保存项目',
                 order: -30,
                 group: 'save',
-                icon: createElement(HardDiskOne, {theme: 'outline', size: 17}),
+                icon: createElement(IconHardDrive, {size: 17}),
                 isVisible: ({project}) => project.hasOperation('save'),
                 onSelect: ({project}) => project.saveThrottled(),
             }));

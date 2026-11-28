@@ -5,7 +5,7 @@ import {observer} from 'mobx-react';
 import type {ConfigPanelProps} from '@datavisool/sdk/host';
 import {Button, Dialog} from '@datavisool/ui';
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
-import {Edit, Theme} from '@icon-park/react';
+import {IconPencil, IconSwatches} from '@datavisool/icons';
 import type {IThemeItem} from '@datavisool/sdk/types';
 import {useEditorScene} from '@/shared/designer/EditorWorkspaceContext.ts';
 import ThemeEditor from '@/comps/common-component/theme-config/theme-editor/ThemeEditor.tsx';
@@ -31,8 +31,8 @@ export default observer(function ThemeConfigImpl(props: ConfigPanelProps) {
             <div className="datavisool-theme-config">
                 <div className="theme-config-header">
                     <div className="theme-config-toolbar">
-                        <h3 className="theme-config-section-title"><Theme theme="outline" size={20} strokeWidth={1.75} fill="currentColor"/><span>{uiTranslate('主题预设')}</span></h3>
-                        <Button type="default" size="sm" onClick={() => setEditTheme(true)} className="btn-create-theme" icon={<Edit theme="outline" size={16} strokeWidth={1.75} fill="currentColor"/>}>{uiTranslate('自定义主题')}</Button>
+                        <h3 className="theme-config-section-title"><IconSwatches size={20} strokeWidth={0.875}/><span>{uiTranslate('主题预设')}</span></h3>
+                        <Button type="default" size="sm" onClick={() => setEditTheme(true)} className="btn-create-theme" icon={<IconPencil size={16} strokeWidth={0.875}/>}>{uiTranslate('自定义主题')}</Button>
                     </div>
                     <p className="theme-config-description">{uiTranslate('选择预设，应用当前组件的主色、背景和辅助色。')}</p>
                 </div>

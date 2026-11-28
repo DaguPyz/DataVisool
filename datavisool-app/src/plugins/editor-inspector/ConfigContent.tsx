@@ -7,7 +7,7 @@ import type {AbstractDesignerController} from '@datavisool/sdk/core';
 import type {ConfigType} from '@/shared/designer/ComponentConfigProps.ts';
 import {Loading} from '@datavisool/ui';
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
-import {CategoryManagement, Close, Copy, Refresh} from '@icon-park/react';
+import {IconCategories, IconX, IconCopy, IconRefresh} from '@datavisool/icons';
 import TextUtil from '@/util/TextUtil.ts';
 import ComponentStatusList from './status-list/ComponentStatusList.tsx';
 import {AnimationConfig, BaseInfo, DataConfig, FilterConfig, ThemeConfig} from '@datavisool/sdk/host';
@@ -150,9 +150,9 @@ const ConfigContent = observer(({domain, store, trackTask}: {
                 <div className="datavisool-detail-top">
                     <div className="detail-title"><span>{uiTranslate(activeMenuName)}</span></div>
                     <div className="detail-operate">
-                        <span className="operate-icon" title={uiTranslate('重置为默认状态')}><Refresh theme="outline" size="16" onClick={onResetConfig}/></span>
-                        <span className="operate-icon" title={uiTranslate('状态管理')}><CategoryManagement theme="outline" size="16" onClick={() => store.setStatusListVisible(true)}/></span>
-                        <button type="button" className="operate-icon" title={uiTranslate('关闭面板')} aria-label={uiTranslate('关闭面板')} onClick={() => store.setContentVisible(false)}><Close theme="outline" size="16"/></button>
+                        <span className="operate-icon" title={uiTranslate('重置为默认状态')}><IconRefresh size="16" onClick={onResetConfig}/></span>
+                        <span className="operate-icon" title={uiTranslate('状态管理')}><IconCategories size="16" onClick={() => store.setStatusListVisible(true)}/></span>
+                        <button type="button" className="operate-icon" title={uiTranslate('关闭面板')} aria-label={uiTranslate('关闭面板')} onClick={() => store.setContentVisible(false)}><IconX size="16"/></button>
                     </div>
                 </div>
                 <div className="datavisool-detail-content">
@@ -168,7 +168,7 @@ const ConfigContent = observer(({domain, store, trackTask}: {
                                 </div>
                             </div>
                             <button type="button" className="component-info-copy" onClick={copyComponentConfig} title={uiTranslate('复制组件配置信息')}>
-                                <Copy theme="outline" size={14}/>
+                                <IconCopy size={14}/>
                             </button>
                         </div>
                         <div className="component-info-meta">

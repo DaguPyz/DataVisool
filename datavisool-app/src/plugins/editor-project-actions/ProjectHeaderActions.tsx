@@ -5,7 +5,7 @@ import '@/shared/components/toolbar/WorkspaceControls.less';
 import './ProjectHeaderActions.less';
 import {Fragment, useSyncExternalStore} from 'react';
 import {Observer, observer} from 'mobx-react';
-import {MoreOne, PreviewOpen} from '@icon-park/react';
+import {IconEllipsisCircle, IconEye} from '@datavisool/icons';
 import type {EditorProjectHeaderAction, EditorProjectMenuItem} from '@datavisool/sdk/plugin/contracts/editorProjectActions';
 import {useEditorProject} from '@/shared/designer/EditorProjectContext.ts';
 import {useEditorWorkspace} from '@/shared/designer/EditorWorkspaceContext.ts';
@@ -37,10 +37,10 @@ const ProjectHeaderActions = observer(({readMenuItems, readHeaderActions}: Proje
         </button>}
         <button type="button" className="workspace-icon-button workspace-action-preview" aria-label={uiTranslate("预览项目")} title={uiTranslate("预览")}
                 disabled={!canSave} onClick={() => { if (canEdit()) void project.openPreview(); }}>
-            <PreviewOpen theme="outline" size={18}/><span>{uiTranslate("预览")}</span>
+            <IconEye size={18}/><span>{uiTranslate("预览")}</span>
         </button>
         {readHeaderActions().map(({id, View}) => <View key={id} canEdit={canEdit}/>)}
-        <WorkspacePopover label={uiTranslate("更多项目操作")} icon={<MoreOne theme="outline" size={18}/>} align="right" className="workspace-more-menu">
+        <WorkspacePopover label={uiTranslate("更多项目操作")} icon={<IconEllipsisCircle size={18}/>} align="right" className="workspace-more-menu">
             {close => <Observer>{() => {
                 const items = readMenuItems().filter(item => item.isVisible?.(menuContext) ?? true);
                 return <>{items.map((item, index) => <Fragment key={item.id}>

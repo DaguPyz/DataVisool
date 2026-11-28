@@ -1,7 +1,7 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
 import {createElement, lazy} from 'react';
-import {LinkTwo} from '@icon-park/react';
+import {IconLinkedNodes} from '@datavisool/icons';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import type {BPWebSocketNodeConfig, BlueprintNodeConfigProps} from '@datavisool/sdk/plugin/contracts/editorBlueprint';
 import type {} from '@datavisool/sdk/plugin/contracts/globalMessage';
@@ -21,7 +21,7 @@ export function createBlueprintWebSocketNodePlugin(): Plugin {
                     name: 'WebSocket',
                     order: 5,
                     color: '#c86500',
-                    icon: LinkTwo,
+                    icon: IconLinkedNodes,
                     editableTitle: true,
                     BasicConfigView: EnabledConfigView,
                     ConfigView: lazy(async () => {

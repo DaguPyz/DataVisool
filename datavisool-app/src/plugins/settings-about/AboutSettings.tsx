@@ -4,7 +4,7 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
-import {Message, Right} from '@icon-park/react';
+import {IconMessage, IconChevronRight} from '@datavisool/icons';
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import packageJson from '@/../package.json';
 import {LocalizedText} from '@/i18n/LocalizedText.tsx';
@@ -35,13 +35,13 @@ export default function AboutSettings() {
             <div className={styles.aboutListCard}>
                 <button className={styles.aboutRow} type="button" onClick={reportIssue}>
                     <span className={styles.aboutRowMain}>
-                        <span className={styles.aboutRowIconWrap} aria-hidden="true"><Message size={20}/></span>
+                        <span className={styles.aboutRowIconWrap} aria-hidden="true"><IconMessage size={20}/></span>
                         <span className={styles.aboutRowText}>
                             <span className={styles.aboutRowLabel}>{tx('报告问题')}</span>
                             <span className={styles.aboutRowDesc}>{tx('提交您遇到的问题，帮助我们改进')}</span>
                         </span>
                     </span>
-                    <span className={styles.aboutRowIcon} aria-hidden="true"><Right size={12}/></span>
+                    <span className={styles.aboutRowIcon} aria-hidden="true"><IconChevronRight size={12}/></span>
                 </button>
             </div>
         </div>

@@ -8,7 +8,7 @@ import MapLibreGisController from '@/comps/maplibre-gis/MapLibreGisController.ts
 import {GisLayerType, StructuredLayerConfig, StructuredSourceConfig} from '@datavisool/sdk/types';
 import LayerEditorDrawer from '@/comps/maplibre-gis/layer/LayerEditorDrawer.tsx';
 import {layerTypeOptions} from '@/comps/maplibre-gis/layer/layerUtils.ts';
-import {CopyOne, Delete, EditOne} from '@icon-park/react';
+import {IconCopyDocument, IconTrash, IconEditDocument} from '@datavisool/icons';
 import '@/comps/maplibre-gis/layer/MapLibreGisLayersConfig.less';
 import {buildMapLibreSourceSpecMap, emptyFeatureCollection, normalizeStructuredSources} from "@/comps/maplibre-gis/source/SourceTools.ts";
 import {addMapLibreLayer, buildMapLibreLayerSpecList, normalizeStructuredLayers, removeMapLibreLayer} from "@/comps/maplibre-gis/layer/LayerTools.ts";
@@ -460,13 +460,13 @@ const MapLibreGisLayersConfig: React.FC<ConfigType<MapLibreGisController>> = ({c
 
                             <div className={'mlgis-layer-actions'}>
                                 <MapLibreActionButton title={uiTranslate("编辑")} onClick={() => openEdit(l)}>
-                                    <EditOne size={16}/>
+                                    <IconEditDocument size={16}/>
                                 </MapLibreActionButton>
                                 <MapLibreActionButton title={uiTranslate("复制")} onClick={() => copyLayer(l)}>
-                                    <CopyOne size={16}/>
+                                    <IconCopyDocument size={16}/>
                                 </MapLibreActionButton>
                                 <MapLibreActionButton title={uiTranslate("删除")} danger={true} onClick={() => deleteLayer(l.id)}>
-                                    <Delete size={16}/>
+                                    <IconTrash size={16}/>
                                 </MapLibreActionButton>
                             </div>
                         </div>

@@ -33,7 +33,7 @@ export default defineConfig({
         },
         rollupOptions: {
             maxParallelFileOps: 1,
-            external: ['react', 'react-dom', 'react/jsx-runtime'],
+            external: ['react', 'react-dom', 'react/jsx-runtime', '@datavisool/icons'],
             output: {
                 preserveModules: true,
                 preserveModulesRoot: 'src',

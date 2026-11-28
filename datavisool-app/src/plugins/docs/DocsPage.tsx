@@ -1,6 +1,6 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 import {useCallback, useEffect, useLayoutEffect, useState, useSyncExternalStore} from 'react';
-import {ArrowLeft, ArrowRight, Close, HamburgerButton, ListTwo, Moon, Right, Search, SunOne} from '@icon-park/react';
+import {IconArrowLeft, IconArrowRight, IconX, IconMenu, IconList, IconMoon, IconChevronRight, IconSearch, IconDaylight} from '@datavisool/icons';
 import type {RouteLocation, RouterService} from '@datavisool/sdk/plugin/contracts/router';
 import type {I18nBinding} from '@/i18n/i18nBinding.ts';
 import {ChapterNav} from './ChapterNav';
@@ -25,7 +25,7 @@ function PageToc({article, active, close, Link, translate}: {
 }) {
     if (!article.headings.length) return null;
     return <nav aria-label={translate('本页目录')} className="dv-docs-toc">
-        <div className="dv-docs-nav-title"><ListTwo size={15}/>{translate('本页目录')}</div>
+        <div className="dv-docs-nav-title"><IconList size={15}/>{translate('本页目录')}</div>
         {article.headings.map(heading => <Link key={heading.id} to={article.path + '#' + encodeURIComponent(heading.id)}
             data-level={heading.level} aria-current={active === heading.id ? 'location' : undefined}
             onClick={close}>{heading.text}</Link>)}
@@ -154,17 +154,17 @@ export default function DocsPage({workbenchPath, location, router, i18n}: {
                 </Link>
                 <div className="dv-docs-actions">
                     <button className="dv-docs-search-trigger" aria-label={tx('搜索文档')} onClick={() => setOverlay('search')}>
-                        <Search size={17}/><span>{tx('搜索文档')}</span><kbd>{/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘ K' : 'Ctrl K'}</kbd>
+                        <IconSearch size={17}/><span>{tx('搜索文档')}</span><kbd>{/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘ K' : 'Ctrl K'}</kbd>
                     </button>
                     <button className="dv-docs-locale-toggle" aria-label={localeLabel} title={localeLabel}
                             onClick={() => i18n.i18n.setLocale(locale === 'zh-CN' ? 'en-US' : 'zh-CN')}>
                         {locale === 'zh-CN' ? 'English' : '简体中文'}
                     </button>
                     <button className="dv-docs-icon" aria-label={themeLabel} title={themeLabel} onClick={toggleTheme}>
-                        {theme === 'dark' ? <SunOne size={18}/> : <Moon size={17}/>}
+                        {theme === 'dark' ? <IconDaylight size={18}/> : <IconMoon size={17}/>}
                     </button>
                     {workbenchPath && <Link to={workbenchPath} className="dv-docs-back" aria-label={tx('返回工作台')}>
-                        <ArrowLeft size={16}/><span>{tx('返回工作台')}</span>
+                        <IconArrowLeft size={16}/><span>{tx('返回工作台')}</span>
                     </Link>}
                 </div>
             </div>
@@ -175,11 +175,11 @@ export default function DocsPage({workbenchPath, location, router, i18n}: {
                 {article && <div className="dv-docs-tablet-toc"><PageToc article={article} active={active} Link={Link} translate={tx}/></div>}
             </aside>
             <button className="dv-docs-menu-trigger" aria-label={tx('打开目录')} onClick={() => setOverlay('menu')}>
-                <HamburgerButton size={17}/>{tx('目录')}<span>{page?.title}</span>
+                <IconMenu size={17}/>{tx('目录')}<span>{page?.title}</span>
             </button>
             <div className="dv-docs-reading">
                 <main id="guide-content" tabIndex={-1} className="dv-docs-main">
-                    <nav aria-label={tx('当前位置')} className="dv-docs-crumbs"><Link to={guideHome}>{tx('文档')}</Link><Right size={12}/><span>{page?.title || tx('未找到文档')}</span></nav>
+                    <nav aria-label={tx('当前位置')} className="dv-docs-crumbs"><Link to={guideHome}>{tx('文档')}</Link><IconChevronRight size={12}/><span>{page?.title || tx('未找到文档')}</span></nav>
                     {!page ? <><h1>{tx('未找到文档')}</h1><p>{tx('这个地址没有对应的文章。')}</p><Link to={guideHome}>{tx('返回文档首页')}</Link></>
                         : translationUnavailable ? <><h1>{tx('英文版暂未提供')}</h1>
                             <p>{tx('这篇文章目前只有中文版本：')} {page.title}</p>
@@ -190,10 +190,10 @@ export default function DocsPage({workbenchPath, location, router, i18n}: {
                             <h1 id={article.titleId}>{article.title}</h1>
                             <MarkdownArticle article={article} onImageClick={openImage} Link={Link} translate={tx}/>
                             <nav aria-label={tx('翻页')} className="dv-docs-pager">
-                                {previous && <Link to={previous.path} rel="prev"><ArrowLeft size={18}/>
+                                {previous && <Link to={previous.path} rel="prev"><IconArrowLeft size={18}/>
                                     <span><small>{tx('上一篇')}</small><strong>{previous.title}</strong></span></Link>}
                                 {next && <Link to={next.path} rel="next">
-                                    <span><small>{tx('下一篇')}</small><strong>{next.title}</strong></span><ArrowRight size={18}/></Link>}
+                                    <span><small>{tx('下一篇')}</small><strong>{next.title}</strong></span><IconArrowRight size={18}/></Link>}
                             </nav>
                         </>}
                 </main>
@@ -202,12 +202,12 @@ export default function DocsPage({workbenchPath, location, router, i18n}: {
         </div>
         {overlay === 'search' && <DocsSearch onClose={close} router={router} translate={tx} locale={locale}/>}
         {overlay === 'menu' && <DocsDialog label={tx('阅读目录')} kind="menu" onClose={close}>
-            <div className="dv-docs-dialog-head">{tx('阅读目录')}<button className="dv-docs-icon" aria-label={tx('关闭目录')} onClick={close}><Close size={17}/></button></div>
+            <div className="dv-docs-dialog-head">{tx('阅读目录')}<button className="dv-docs-icon" aria-label={tx('关闭目录')} onClick={close}><IconX size={17}/></button></div>
             <ChapterNav path={path} close={close} Link={Link} translate={tx} locale={locale}/>
             {article && <PageToc article={article} active={active} close={close} Link={Link} translate={tx}/>}
         </DocsDialog>}
         {image && <DocsDialog label={imageAlt || tx('截图预览')} kind="image" onClose={() => setImage(null)}>
-            <div className="dv-docs-image-head"><span>{imageAlt}</span><button className="dv-docs-icon" aria-label={tx('关闭图片')} onClick={() => setImage(null)}><Close size={18}/></button></div>
+            <div className="dv-docs-image-head"><span>{imageAlt}</span><button className="dv-docs-icon" aria-label={tx('关闭图片')} onClick={() => setImage(null)}><IconX size={18}/></button></div>
             <img src={image.src} alt={imageAlt}/>
         </DocsDialog>}
     </div>;

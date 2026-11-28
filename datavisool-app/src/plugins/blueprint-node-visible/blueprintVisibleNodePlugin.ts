@@ -1,7 +1,7 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
 import {lazy} from 'react';
-import {PreviewOpen} from '@icon-park/react';
+import {IconEye} from '@datavisool/icons';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import type {BPVisibleNodeConfig} from '@datavisool/sdk/plugin/contracts/editorBlueprint';
 import {EnabledConfigView} from '@/framework/blueprint/loadEnabledConfig.ts';
@@ -19,7 +19,7 @@ export function createBlueprintVisibleNodePlugin(): Plugin {
                     name: '显示隐藏',
                     order: 4,
                     color: '#8c5f5f',
-                    icon: PreviewOpen,
+                    icon: IconEye,
                     editableTitle: true,
                     BasicConfigView: EnabledConfigView,
                     ConfigView: lazy(() => import('./VisibleNodeConfig.tsx').then(module => ({default: module.VisibleNodeConfig}))),

@@ -9,19 +9,19 @@ import mapLibreGisImg from './maplibre.webp';
 import MapLibreGisController from "./MapLibreGisController.ts";
 import { MapLibreGisComponentProps } from "./MapLibreGisComponent.tsx";
 import {
-    Camera,
-    Click,
-    ColorFilter,
-    Connect,
-    Earth,
-    Layers,
-    Light,
-    Mountain,
-    SettingOne,
-    SettingTwo,
-    Sun,
-    Theme
-} from "@icon-park/react";
+    IconCamera,
+    IconPointer,
+    IconColorFilter,
+    IconPlug,
+    IconEarth,
+    IconLayers,
+    IconLightbulb,
+    IconMountain,
+    IconControls,
+    IconVerticalControls,
+    IconSun,
+    IconSwatches
+} from "@datavisool/icons";
 
 const MapLibreGisConfig = lazy(() => import('./map-base/MapLibreGisConfig.tsx'));
 const MapLibreGisCameraConfig = lazy(() => import('./camera/MapLibreGisCameraConfig.tsx'));
@@ -680,18 +680,18 @@ export interface MapLibreGisComponentStyle {
 
     getMenuList(): Array<MenuInfo> {
         return [
-            { icon: SettingOne, name: '基础', key: 'base' },
-            { icon: SettingTwo, name: '地图', key: 'map_base' },
-            { icon: Connect, name: '数据源', key: 'sources' },
-            { icon: Layers, name: '图层', key: 'layers' },
-            { icon: Camera, name: '视角', key: 'camera' },
-            { icon: Click, name: '交互', key: 'interaction' },
-            { icon: Earth, name: '投影', key: 'projection' },
-            { icon: Sun, name: '光照', key: 'light' },
-            { icon: Light, name: '天空', key: 'sky' },
-            { icon: Mountain, name: '地形', key: 'terrain' },
-            { icon: ColorFilter, name: '滤镜', key: 'filter' },
-            { icon: Theme, name: '主题', key: 'theme' },
+            { icon: IconControls, name: '基础', key: 'base' },
+            { icon: IconVerticalControls, name: '地图', key: 'map_base' },
+            { icon: IconPlug, name: '数据源', key: 'sources' },
+            { icon: IconLayers, name: '图层', key: 'layers' },
+            { icon: IconCamera, name: '视角', key: 'camera' },
+            { icon: IconPointer, name: '交互', key: 'interaction' },
+            { icon: IconEarth, name: '投影', key: 'projection' },
+            { icon: IconSun, name: '光照', key: 'light' },
+            { icon: IconLightbulb, name: '天空', key: 'sky' },
+            { icon: IconMountain, name: '地形', key: 'terrain' },
+            { icon: IconColorFilter, name: '滤镜', key: 'filter' },
+            { icon: IconSwatches, name: '主题', key: 'theme' },
         ];
     }
 

@@ -1,7 +1,7 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
 import {lazy} from 'react';
-import {Ring, BytedanceMiniApp} from '@icon-park/react';
+import {IconLoop, IconWorkflow} from '@datavisool/icons';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import type {BPLogicalProcessNodeConfig} from '@datavisool/sdk/plugin/contracts/editorBlueprint';
 import {EnabledConfigView} from '@/framework/blueprint/loadEnabledConfig.ts';
@@ -19,8 +19,8 @@ export function createBlueprintLogicalProcessNodePlugin(): Plugin {
                     name: '逻辑处理',
                     order: 3,
                     color: '#a62469',
-                    icon: Ring,
-                    libraryIcon: BytedanceMiniApp,
+                    icon: IconLoop,
+                    libraryIcon: IconWorkflow,
                     editableTitle: true,
                     BasicConfigView: EnabledConfigView,
                     ConfigView: lazy(() => import('./LogicalProcessNodeConfig.tsx').then(module => ({default: module.LogicalProcessNodeConfig}))),

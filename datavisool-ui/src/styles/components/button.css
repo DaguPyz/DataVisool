@@ -25,14 +25,6 @@
       transition: background 160ms ease, background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease, color 160ms ease, opacity 160ms ease, transform 160ms ease, filter 160ms ease;
     }
   
-    .datavisool-button > .i-icon {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-      line-height: 0;
-    }
-
     .datavisool-button svg {
       display: block;
       width: 16px;

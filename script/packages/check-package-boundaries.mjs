@@ -20,25 +20,27 @@ async function* sources(relative) {
     }
 }
 
-const packages = ['datavisool-sdk', 'datavisool-ui'];
+const packages = ['datavisool-icons', 'datavisool-sdk', 'datavisool-ui'];
 const manifests = await Promise.all(packages.map(async dir => [dir, JSON.parse(await read(`${dir}/package.json`))]));
 const names = new Set(manifests.map(([, manifest]) => manifest.name));
 for (const [dir, manifest] of manifests) {
-    assert.equal(manifest.name, dir === 'datavisool-sdk' ? '@datavisool/sdk' : '@datavisool/ui');
+    assert.equal(manifest.name, dir.replace('datavisool-', '@datavisool/'));
     assert.equal(manifest.publishConfig?.access, 'public', `${dir} must publish publicly`);
     assert.ok(manifest.exports?.['.'], `${dir} must expose a public root entry`);
     const dependencies = Object.keys({...manifest.dependencies, ...manifest.peerDependencies});
     assert.ok(!dependencies.includes('datavisool-app'), `${dir} cannot depend on the application`);
-    if (dir === 'datavisool-ui') assert.ok(!dependencies.some(name => names.has(name)), 'UI cannot depend on SDK or data contracts');
+    if (dir === 'datavisool-icons') assert.ok(!dependencies.some(name => names.has(name)), 'Icons must be independent of SDK and UI');
+    if (dir === 'datavisool-ui') assert.ok(!dependencies.some(name => names.has(name) && name !== '@datavisool/icons'), 'UI cannot depend on SDK or data contracts');
     if (dir === 'datavisool-sdk') assert.ok(!dependencies.includes('@datavisool/ui'), 'SDK cannot depend on UI');
     if (dir === 'datavisool-sdk') assert.ok(!dependencies.includes('lcp-types'), 'SDK types must be internal');
 }
 
-for (const dir of ['datavisool-sdk/src/types', 'datavisool-sdk/src', 'datavisool-ui/src']) {
+for (const dir of ['datavisool-sdk/src/types', 'datavisool-sdk/src', 'datavisool-ui/src', 'datavisool-icons/src']) {
     for await (const file of sources(dir)) {
         const text = await read(file);
         if (/datavisool-app|@tauri-apps|LC_ENV|DATAVISOOL_ENV|AuthTools/.test(text)) failures.push(`${file}: application dependency in a public package`);
-        if (dir === 'datavisool-sdk/src/types' && /["'](?:react|react-dom|@datavisool\/(?:sdk|ui))(?:["'/])/.test(text)) {
+        if (dir === 'datavisool-icons/src' && /["']@datavisool\/(?:ui|sdk)(?:["'/])/.test(text)) failures.push(`${file}: icons cannot import SDK or UI`);
+        if (dir === 'datavisool-sdk/src/types' && /["'](?:react|react-dom|@datavisool\/(?:sdk|ui|icons))(?:["'/])/.test(text)) {
             failures.push(`${file}: framework dependency in data contracts`);
         }
         if (dir === 'datavisool-sdk/src' && /["']@datavisool\/ui(?:["'/])/.test(text)) failures.push(`${file}: SDK cannot import UI`);
@@ -48,7 +50,7 @@ for (const dir of ['datavisool-sdk/src/types', 'datavisool-sdk/src', 'datavisool
 for (const dir of ['datavisool-app/src', 'datavisool-app/tests', 'datavisool-cli/template/src']) {
     for await (const file of sources(dir)) {
         const text = await read(file);
-        if (/["'](?:lcp-types\/types|(?:@datavisool\/ui|datavisool-ui|@(?:puyinzhen|zhensq)\/lcp-ui)\/(?:src|dist))\//.test(text)) {
+        if (/["'](?:lcp-types\/types|(?:@datavisool\/(?:ui|icons)|datavisool-ui|@(?:puyinzhen|zhensq)\/lcp-ui)\/(?:src|dist))\//.test(text)) {
             failures.push(`${file}: use a public package entry, not a source or dist path`);
         }
         if (/["']lcp-(?:interface|util|types)(?:\/[^"']*)?["']/.test(text)) {

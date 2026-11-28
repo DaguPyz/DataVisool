@@ -5,7 +5,7 @@
  */
 
 import {BaseLayer} from './BaseLayer.tsx';
-import {Edit, Lock, PreviewClose, PreviewOpen, Unlock} from "@icon-park/react";
+import {IconPencil, IconLock, IconEyeOff, IconEye, IconUnlock} from "@datavisool/icons";
 
 class LayerItem extends BaseLayer {
 
@@ -37,13 +37,13 @@ class LayerItem extends BaseLayer {
                 </div>
                 <div className={'layer-operators'}>
                     <div className={'layer-operator'} onClick={this.openInput}>
-                        <Edit size={14}/>
+                        <IconPencil size={14}/>
                     </div>
                     <div className={'layer-operator'} onClick={this.toggleHide}>
-                        {hide ? <PreviewClose size={14}/> : <PreviewOpen size={14}/>}
+                        {hide ? <IconEyeOff size={14}/> : <IconEye size={14}/>}
                     </div>
                     <div className={'layer-operator'} onClick={this.toggleLock}>
-                        {lock ? <Lock size={14}/> : <Unlock size={14}/>}
+                        {lock ? <IconLock size={14}/> : <IconUnlock size={14}/>}
                     </div>
                 </div>
             </div>

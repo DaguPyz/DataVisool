@@ -1,6 +1,6 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 import {useState, type ReactNode} from 'react';
-import {Close, More} from '@icon-park/react';
+import {IconX, IconEllipsis} from '@datavisool/icons';
 import {Dropdown, type DropdownMenuItem} from '@datavisool/ui';
 import {tx} from '@/i18n/miniI18n';
 import './DesignerPanelHeader.less';
@@ -26,13 +26,13 @@ export default function DesignerPanelHeader({title, actions, menuItems, onClose}
                               open={menuOpen} onOpenChange={setMenuOpen}>
                         <button type="button" className="designer-panel-header-button"
                                 title={tx('更多操作')} aria-label={tx('更多操作')}>
-                            <More theme="outline" size={16} aria-hidden="true"/>
+                            <IconEllipsis size={16} aria-hidden="true"/>
                         </button>
                     </Dropdown>
                 )}
                 <button type="button" className="designer-panel-header-button"
                         title={closeLabel} aria-label={closeLabel} onClick={() => onClose()}>
-                    <Close theme="outline" size={16} strokeWidth={1.5} aria-hidden="true"/>
+                    <IconX size={16} strokeWidth={0.75} aria-hidden="true"/>
                 </button>
             </div>
         </div>

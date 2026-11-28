@@ -3,7 +3,7 @@
 import type {PluginContext} from '@datavisool/sdk/plugin';
 import type {WorkbenchPageDefinition} from '@datavisool/sdk/plugin/contracts/workbenchPages';
 
-export const workbenchIconProps = {theme: 'outline', size: 18, fill: 'currentColor'} as const;
+export const workbenchIconProps = {size: 18} as const;
 
 export function registerWorkbenchPage(
     context: Pick<PluginContext, 'workbenchPages' | 'onStop' | 'onDispose'>,

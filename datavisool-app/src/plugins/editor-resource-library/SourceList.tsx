@@ -10,7 +10,7 @@ import type {DesignerCatalog} from '@datavisool/sdk/plugin/contracts/designerCat
 import './SourceList.less';
 import {lazy, Suspense, useState} from "react";
 import {Loading} from "@datavisool/ui";
-import {Pic, VideoOne} from '@icon-park/react';
+import {IconImage, IconFilm} from '@datavisool/icons';
 import DesignerPanelHeader from '@/shared/components/panel-header/DesignerPanelHeader';
 import type {GlobalModalService} from '@datavisool/sdk/plugin/contracts/globalModal';
 import type {ResourceLibraryLifecycle} from './ResourceLibraryLifecycle.ts';
@@ -38,14 +38,14 @@ export default function SourceList({canvas, catalog, lifecycle, globalModal, onC
                         className={`categorize-item ${activeCategory === 'image' ? 'categorize-item-active' : ''}`}
                         onClick={() => setActiveCategory('image')}
                     >
-                        <Pic theme="filled" size={16}/>
+                        <IconImage variant="solid" size={16}/>
                         <span>{uiTranslate("图片")}</span>
                     </button>
                     <button type="button"
                         className={`categorize-item ${activeCategory === 'video' ? 'categorize-item-active' : ''}`}
                         onClick={() => setActiveCategory('video')}
                     >
-                        <VideoOne theme="filled" size={16}/>
+                        <IconFilm variant="solid" size={16}/>
                         <span>{uiTranslate("视频")}</span>
                     </button>
                 </div>

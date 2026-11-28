@@ -4,7 +4,7 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
-import {AllApplication, Browser, Cube, MapDraw, Monitor, Other, PieThree, Platte, Text} from "@icon-park/react";
+import {IconGrid, IconBrowser, IconCube, IconMap, IconMonitor, IconShapes, IconPieChart, IconPalette, IconText} from "@datavisool/icons";
 import type {ComponentType} from "react";
 
 export interface ICategorize {
@@ -18,47 +18,47 @@ const baseComponentCategorize: ICategorize[] = [
     {
         key: "all",
         name: "所有",
-        icon: AllApplication,
+        icon: IconGrid,
     },
     {
         key: "chart",
         name: "图表",
-        icon: PieThree,
+        icon: IconPieChart,
     },
     {
         key: "info",
         name: "信息",
-        icon: Text,
+        icon: IconText,
     },
     {
         key: "map",
         name: "地图",
-        icon: MapDraw,
+        icon: IconMap,
     },
     {
         key: "ornament",
         name: "装饰",
-        icon: Platte,
+        icon: IconPalette,
     },
     {
         key: "model",
         name: "模型",
-        icon: Cube,
+        icon: IconCube,
     },
     {
         key: "media",
         name: "媒体",
-        icon: Monitor,
+        icon: IconMonitor,
     },
     {
         key: "web",
         name: "web元素",
-        icon: Browser,
+        icon: IconBrowser,
     },
     {
         key: "other",
         name: "其他",
-        icon: Other
+        icon: IconShapes
     }
 ];
 

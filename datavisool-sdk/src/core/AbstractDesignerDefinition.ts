@@ -6,7 +6,7 @@
 import {AbstractDefinition} from "./AbstractDefinition.ts";
 import AbstractController from "./AbstractController.ts";
 import AbstractDesignerController from "./AbstractDesignerController.ts";
-import {Data, Platte} from "@icon-park/react";
+import {IconData, IconPalette} from "@datavisool/icons";
 import type {MenuInfo, MenuToConfigMappingType} from "./ComponentTypes";
 import {EventInfo} from "../types";
 
@@ -21,12 +21,12 @@ export default abstract class AbstractDesignerDefinition<C extends AbstractContr
     getMenuList(): Array<MenuInfo> {
         return [
             {
-                icon: Platte,
+                icon: IconPalette,
                 name: '样式',
                 key: 'style',
             },
             {
-                icon: Data,
+                icon: IconData,
                 name: '数据',
                 key: 'data',
             }

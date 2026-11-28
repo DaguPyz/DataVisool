@@ -9,7 +9,7 @@ import {designerWorkspaceChangedKey} from '@datavisool/sdk/plugin/contracts/desi
 import type {EditorDockPanelProps} from '@datavisool/sdk/plugin/contracts/editorShell';
 import {SHORTCUT_ACTION_IDS} from '@datavisool/sdk/plugin/contracts/editorShortcuts';
 import type {DesignerWorkspaceIdentity} from '@datavisool/sdk/plugin/contracts/designerRuntime';
-import {Brain} from '@icon-park/react';
+import {IconBrain} from '@datavisool/icons';
 import {AiDrivenProgressTerminalStore} from './AiDrivenProgressTerminalStore.ts';
 import type {createAiDrivenWebEffectBridge} from './AiDrivenWebEffectBridge.ts';
 import type {IAiDrivenTaskEvent} from './types/AiDrivenTaskSubmitTypes.ts';
@@ -148,7 +148,7 @@ export function createEditorAiPlugin(): Plugin {
             context.onDispose(context.editorShell.registerDockPanel({
                 id: panelId, group: 'tools', order: 70, presentation: 'floating',
                 label: 'AI驱动', title: 'AI驱动（Ctrl + Alt + A / Command + Option + A）',
-                icon: <Brain theme="outline" size={20}/>,
+                icon: <IconBrain size={20}/>,
                 Panel: lazy(async () => {
                     const {default: AiDrivenBar} = await import('./AiDrivenBar.tsx');
                     return {default: ({open = true, onClose}: EditorDockPanelProps) =>

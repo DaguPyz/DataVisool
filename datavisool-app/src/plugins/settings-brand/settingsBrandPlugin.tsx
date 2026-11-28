@@ -1,6 +1,6 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
-import {Picture} from '@icon-park/react';
+import {IconLandscape} from '@datavisool/icons';
 import {observable, runInAction} from 'mobx';
 import {lazy} from 'react';
 import type {Plugin} from '@datavisool/sdk/plugin';
@@ -45,7 +45,7 @@ export function createSettingsBrandPlugin(): Plugin {
             }
 
             const withdraw = context.settings.registerSection({
-                id: 'brand', order: 30, title: '品牌', subtitle: '设置系统主界面与登录页展示的品牌图片。', icon: <Picture size={20}/>,
+                id: 'brand', order: 30, title: '品牌', subtitle: '设置系统主界面与登录页展示的品牌图片。', icon: <IconLandscape size={20}/>,
                 View: () => <BrandSettings images={images} upload={upload}/>,
             });
             context.onStop({withdraw});

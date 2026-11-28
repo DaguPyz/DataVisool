@@ -10,7 +10,7 @@ import {useEffect, useMemo, useState} from "react";
 import {Button, Dialog, Input} from "@datavisool/ui";
 import {IUser} from "./UserManagementStore.ts";
 import {getRoles, IRole, quickSearchRole} from "@/api/RoleApi.ts";
-import {Mail, People, PhoneTelephone, Shield, User} from "@icon-park/react";
+import {IconMail, IconContact, IconHandset, IconShield, IconUser} from "@datavisool/icons";
 import styles from "./UserManagement.module.less";
 import type {WorkbenchPageServices} from "@/shared/workbench/pageServices.ts";
 
@@ -140,7 +140,7 @@ export default function UserPanel(props: UserPanelProps) {
             bodyClassName={styles.userDialogBody}
         >
             <div className={styles.panelIntro}>
-                <div className={styles.panelIcon}><People size={28}/></div>
+                <div className={styles.panelIcon}><IconContact size={28}/></div>
                 <div>
                     <div className={styles.panelTitle}>{data?.id ? tx("更新账户资料") : tx("创建系统账户")}</div>
                     <div className={styles.panelDesc}>{tx("用户保存后会立即应用到系统访问与授权范围。")}</div>
@@ -154,7 +154,7 @@ export default function UserPanel(props: UserPanelProps) {
                         value={form.username}
                         onChange={(value) => updateField("username", value)}
                         placeholder={tx("用于登录的用户名")}
-                        prefix={<User size={16}/>}
+                        prefix={<IconUser size={16}/>}
                         controlClassName={styles.formInput}
                     />
                 </label>
@@ -164,7 +164,7 @@ export default function UserPanel(props: UserPanelProps) {
                         value={form.name}
                         onChange={(value) => updateField("name", value)}
                         placeholder={tx("用于显示的姓名")}
-                        prefix={<User size={16}/>}
+                        prefix={<IconUser size={16}/>}
                         controlClassName={styles.formInput}
                     />
                 </label>
@@ -174,7 +174,7 @@ export default function UserPanel(props: UserPanelProps) {
                         value={form.phone}
                         onChange={(value) => updateField("phone", value)}
                         placeholder={tx("请输入电话")}
-                        prefix={<PhoneTelephone size={16}/>}
+                        prefix={<IconHandset size={16}/>}
                         controlClassName={styles.formInput}
                     />
                 </label>
@@ -184,7 +184,7 @@ export default function UserPanel(props: UserPanelProps) {
                         value={form.email}
                         onChange={(value) => updateField("email", value)}
                         placeholder={tx("请输入邮箱")}
-                        prefix={<Mail size={16}/>}
+                        prefix={<IconMail size={16}/>}
                         controlClassName={styles.formInput}
                     />
                 </label>
@@ -203,7 +203,7 @@ export default function UserPanel(props: UserPanelProps) {
 
             <section className={styles.roleSection}>
                 <div className={styles.roleHeader}>
-                    <Shield size={18}/>
+                    <IconShield size={18}/>
                     <span>{tx("角色授权")}</span>
                 </div>
                 <div className={styles.roleList}>

@@ -1,7 +1,7 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
 import {lazy} from 'react';
-import {Send} from '@icon-park/react';
+import {IconSend} from '@datavisool/icons';
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import type {} from '@datavisool/sdk/plugin/contracts/backendRequest';
@@ -48,7 +48,7 @@ export function createEditorProjectReleasePlugin(): Plugin {
                 return <button type="button" className="workspace-publish-button"
                                aria-label={uiTranslate('发布项目')} title={uiTranslate('发布')}
                                onClick={() => { if (canPublish() && canEdit()) editorShell.openOverlay(overlayId); }}>
-                    <Send theme="outline" size={17}/><span>{uiTranslate('发布')}</span>
+                    <IconSend size={17}/><span>{uiTranslate('发布')}</span>
                 </button>;
             };
             context.onDispose(editorProjectActions.registerProjectHeaderAction({

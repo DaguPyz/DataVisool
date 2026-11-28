@@ -1,6 +1,6 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
-import {Theme} from '@icon-park/react';
+import {IconSwatches} from '@datavisool/icons';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import type {} from '@datavisool/sdk/plugin/contracts/editorShell';
 import {SHORTCUT_ACTION_IDS} from '@datavisool/sdk/plugin/contracts/editorShortcuts';
@@ -18,7 +18,7 @@ export function createEditorThemeSettingsPlugin(): Plugin {
                 id: 'project.theme',
                 label: '主题设置',
                 order: 41,
-                icon: <Theme theme="outline" size={19}/>,
+                icon: <IconSwatches size={19}/>,
                 load: () => import('./ThemeHdItemImpl.tsx'),
             });
             const shortcuts = context.getOptional('editorShortcuts');

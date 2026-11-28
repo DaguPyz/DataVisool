@@ -2,7 +2,7 @@
 
 import type {ReactElement} from 'react';
 import {observer} from 'mobx-react';
-import {DeleteOne} from '@icon-park/react';
+import {IconRemove} from '@datavisool/icons';
 import {IdGenerate} from '@datavisool/sdk';
 import type {IPoint} from '@datavisool/sdk/types';
 import type {ContextMenuEntry, ContextMenuTrigger} from '@datavisool/sdk/plugin/contracts/contextMenu';
@@ -50,7 +50,7 @@ const BpContextMenu = observer(({children}: {readonly children: ReactElement}) =
             && sameSelection(session.selectedNodeIds, target.nodeIds)
             && sameSelection(session.selectedLines, target.lineIds)) {
             menu.unshift({
-                id: 'delete', label: uiTranslate('删除'), icon: <DeleteOne/>,
+                id: 'delete', label: uiTranslate('删除'), icon: <IconRemove/>,
                 className: 'context-menu-item-danger', onSelect: () => session.deleteSelection(),
             });
         }

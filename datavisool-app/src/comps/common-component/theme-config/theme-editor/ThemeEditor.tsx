@@ -11,7 +11,7 @@ import ThemeList from "@/comps/common-component/theme-config/theme-list/ThemeLis
 import {cloneDeep} from "lodash";
 import {IThemeItem} from "@datavisool/sdk/types";
 import {Button, Card, ColorPicker, Input} from "@datavisool/ui";
-import {Check, ColorFilter, Edit, PreviewOpen, Theme} from "@icon-park/react";
+import {IconCheck, IconColorFilter, IconPencil, IconEye, IconSwatches} from "@datavisool/icons";
 import {IdGenerate} from "@datavisool/sdk";
 
 const defaultThemeConfig: IThemeItem = {
@@ -120,7 +120,7 @@ const ThemeEditor = ({data, onChange}: {data: readonly IThemeItem[]; onChange(th
                 <Card
                     title={(
                         <span className="theme-editor-card-title">
-                            <Edit theme="outline" size={20} strokeWidth={1.75} fill="currentColor"/>
+                            <IconPencil size={20} strokeWidth={0.875}/>
                             <span>{uiTranslate("主题信息")}</span>
                         </span>
                     )}
@@ -141,7 +141,7 @@ const ThemeEditor = ({data, onChange}: {data: readonly IThemeItem[]; onChange(th
                 <Card
                     title={(
                         <span className="theme-editor-card-title">
-                            <ColorFilter theme="outline" size={20} strokeWidth={1.75} fill="currentColor"/>
+                            <IconColorFilter size={20} strokeWidth={0.875}/>
                             <span>{uiTranslate("颜色定义")}</span>
                         </span>
                     )}
@@ -178,7 +178,7 @@ const ThemeEditor = ({data, onChange}: {data: readonly IThemeItem[]; onChange(th
                         onClick={doSaveOrUpd}
                         block
                         className="btn-save-theme"
-                        icon={<Check theme="outline" size={16} strokeWidth={1.75} fill="currentColor"/>}
+                        icon={<IconCheck size={16} strokeWidth={0.875}/>}
                     >
                         {uiTranslate("添加 / 更新")}</Button>
                 </div>
@@ -188,7 +188,7 @@ const ThemeEditor = ({data, onChange}: {data: readonly IThemeItem[]; onChange(th
                 <Card
                     title={(
                         <span className="theme-editor-card-title">
-                            <PreviewOpen theme="outline" size={20} strokeWidth={1.75} fill="currentColor"/>
+                            <IconEye size={20} strokeWidth={0.875}/>
                             <span>{uiTranslate("配色预览")}</span>
                         </span>
                     )}
@@ -220,7 +220,7 @@ const ThemeEditor = ({data, onChange}: {data: readonly IThemeItem[]; onChange(th
                 <Card
                     title={(
                         <span className="theme-editor-card-title">
-                            <Theme theme="outline" size={20} strokeWidth={1.75} fill="currentColor"/>
+                            <IconSwatches size={20} strokeWidth={0.875}/>
                             <span>{uiTranslate("主题列表")}</span>
                         </span>
                     )}

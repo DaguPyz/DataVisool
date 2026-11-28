@@ -11,7 +11,7 @@ import './BPRight.less';
 import {observer} from 'mobx-react';
 import {useEditorBlueprintSession} from '../session/EditorBlueprintSessionContext.tsx';
 import {Accordion, Loading} from '@datavisool/ui';
-import {Close} from '@icon-park/react';
+import {IconX} from '@datavisool/icons';
 import BlueprintNodeEnabledConfig from '@/framework/blueprint/BlueprintNodeEnabledConfig.tsx';
 import {useBlueprintNodeRegistry} from '../node/BlueprintNodeRegistryContext.tsx';
 
@@ -58,7 +58,7 @@ const BPRight = observer(({visible, onClose}: EditorBlueprintConfigLayoutProps) 
                         aria-label={uiTranslate("关闭节点配置面板")}
                         title={uiTranslate("关闭")}
                         onClick={onClose}>
-                    <Close size={16} aria-hidden="true"/>
+                    <IconX size={16} aria-hidden="true"/>
                 </button>
             </div>
             {nodeConfig && activeNodeController ? (

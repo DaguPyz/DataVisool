@@ -7,7 +7,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import './VideoSource.less';
 import {IdGenerate} from "@datavisool/sdk";
 import {Input} from "@datavisool/ui";
-import { Close, PlayOne, Search } from "@icon-park/react";
+import { IconX, IconPlay, IconSearch } from "@datavisool/icons";
 import {getBaseApi} from "@/api/engineering/BaseApi.ts";
 import { ILayerItem } from "@datavisool/sdk/types";
 import type {GlobalModalService} from '@datavisool/sdk/plugin/contracts/globalModal';
@@ -208,7 +208,7 @@ export default function VideoSource({canvas, catalog, lifecycle, globalModal}: {
                 placeholder={uiTranslate("搜索视频")}
                 inputSize="sm"
                 allowClear
-                prefix={<Search size={14} fill="currentColor"/>}
+                prefix={<IconSearch size={14}/>}
                 value={searchValue}
                        onPressEnter={(e) => { if (!lifecycle.isAccepting()) return; activeSearchRef.current = e.currentTarget.value.trim(); getVideoList(activeSearchRef.current); }}
                 onChange={(value) => {
@@ -236,13 +236,13 @@ export default function VideoSource({canvas, catalog, lifecycle, globalModal}: {
                         <div className={'video-source-item-header'}>
                             <div className={'vsi-title'} title={item.name}>{item.name || uiTranslate("未命名视频")}</div>
                             <div className={'vsi-close'} onMouseDown={(e) => e.stopPropagation()} onClick={() => handleDelete(item.id)}>
-                                <Close theme="outline" size={14} />
+                                <IconX size={14} />
                             </div>
                         </div>
                         <div className={'video-source-item-body'}>
                             <video src={videoSrc} muted preload="metadata" />
                             <div className={'video-overlay'}>
-                                <PlayOne theme="filled" size="24" fill="#fff" />
+                                <IconPlay variant="solid" size="24" color="#fff" />
                             </div>
                         </div>
                     </div>

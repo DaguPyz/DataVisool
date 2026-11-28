@@ -14,7 +14,7 @@ import './ImageSource.less';
 import {IdGenerate} from "@datavisool/sdk";
 import { IImageData } from "@/comps/builtin/base-image/BaseImageComponent";
 import {Input} from "@datavisool/ui";
-import { Close, Search } from "@icon-park/react";
+import { IconX, IconSearch } from "@datavisool/icons";
 import {getBaseApi} from "@/api/engineering/BaseApi.ts";
 import type {GlobalModalService} from '@datavisool/sdk/plugin/contracts/globalModal';
 import {LocalizedText} from '@/i18n/LocalizedText.tsx';
@@ -216,7 +216,7 @@ export default function ImageSource({canvas, catalog, lifecycle, globalModal}: {
                 placeholder={uiTranslate("搜索图片")}
                 inputSize="sm"
                 allowClear
-                prefix={<Search size={14} fill="currentColor"/>}
+                prefix={<IconSearch size={14}/>}
                 value={searchValue}
                 onChange={setSearchValue}
             />
@@ -240,7 +240,7 @@ export default function ImageSource({canvas, catalog, lifecycle, globalModal}: {
                             <div className={'isi-title'}>{item.name || uiTranslate("无名称信息")}</div>
                             <div className={'isi-operate'}>
                                 <div className={'isi-operate-btn'} onMouseDown={(e) => e.stopPropagation()} onClick={() => confirmDel(item.id!)}>
-                                    <Close />
+                                    <IconX />
                                 </div>
                             </div>
                         </div>

@@ -1,6 +1,6 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
-import {Setting} from '@icon-park/react';
+import {IconSettings} from '@datavisool/icons';
 import {observer} from 'mobx-react';
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import type {BrandLogo} from '@datavisool/sdk/plugin/contracts/brand';
@@ -35,7 +35,7 @@ export default observer(function BrandSettings({images, upload}: BrandSettingsPr
         <div className={styles.generalWrap}>
             <div className={`${styles.generalBlock} ${styles.brandBlock}`}>
                 <div className={styles.brandHeader}>
-                    <div className={styles.generalIcon} aria-hidden="true"><Setting size={34}/></div>
+                    <div className={styles.generalIcon} aria-hidden="true"><IconSettings size={34}/></div>
                     <div className={styles.generalMeta}>
                         <div className={styles.generalTitle}>{tx('品牌设置')}</div>
                         <div className={styles.generalDesc}>{tx('支持 PNG、JPEG、GIF 或 BMP 图片。')}</div>

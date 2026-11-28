@@ -1,6 +1,6 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
-import {Ruler} from '@icon-park/react';
+import {IconRuler} from '@datavisool/icons';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import type {} from '@datavisool/sdk/plugin/contracts/editorShell';
 import {SHORTCUT_ACTION_IDS} from '@datavisool/sdk/plugin/contracts/editorShortcuts';
@@ -18,7 +18,7 @@ export function createEditorCanvasSettingsPlugin(): Plugin {
                 id: 'project.canvas',
                 label: '画布设置',
                 order: 40,
-                icon: <Ruler theme="outline" size={19}/>,
+                icon: <IconRuler size={19}/>,
                 load: () => import('./CanvasHdConfigImpl.tsx'),
             });
             const shortcuts = context.getOptional('editorShortcuts');

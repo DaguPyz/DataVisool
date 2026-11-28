@@ -11,7 +11,7 @@ import {DataConfigType} from '@datavisool/sdk/types';
 import {GisSourceType, StructuredSourceConfig} from '@datavisool/sdk/types';
 import SourceEditorDrawer from '@/comps/maplibre-gis/source/SourceEditorDrawer.tsx';
 import {defaultSource, sourceTypeOptions} from '@/comps/maplibre-gis/source/sourceUtils.ts';
-import {CopyOne, Delete, EditOne} from '@icon-park/react';
+import {IconCopyDocument, IconTrash, IconEditDocument} from '@datavisool/icons';
 import '@/comps/maplibre-gis/source/MapLibreGisSourcesConfig.less';
 import {buildMapLibreSourceSpecMap, emptyFeatureCollection, setGeoJsonSourceData, normalizeStructuredSources} from "@/comps/maplibre-gis/source/SourceTools.ts";
 import {
@@ -360,13 +360,13 @@ const MapLibreGisSourcesConfig: React.FC<ConfigType<MapLibreGisController>> = ({
 
                             <div className={'mlgis-source-actions'}>
                                 <MapLibreActionButton title={uiTranslate("编辑")} onClick={() => openEdit(s)}>
-                                    <EditOne size={16}/>
+                                    <IconEditDocument size={16}/>
                                 </MapLibreActionButton>
                                 <MapLibreActionButton title={uiTranslate("复制")} onClick={() => copySource(s)}>
-                                    <CopyOne size={16}/>
+                                    <IconCopyDocument size={16}/>
                                 </MapLibreActionButton>
                                 <MapLibreActionButton title={uiTranslate("删除")} danger={true} onClick={() => deleteSource(s.id)}>
-                                    <Delete size={16}/>
+                                    <IconTrash size={16}/>
                                 </MapLibreActionButton>
                             </div>
                         </div>

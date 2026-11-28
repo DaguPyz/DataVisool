@@ -1,7 +1,7 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
 import {createElement, lazy} from 'react';
-import {ConnectionPointTwo} from '@icon-park/react';
+import {IconNetwork} from '@datavisool/icons';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import type {BPMqttNodeConfig, BlueprintNodeConfigProps} from '@datavisool/sdk/plugin/contracts/editorBlueprint';
 import type {} from '@datavisool/sdk/plugin/contracts/globalMessage';
@@ -21,7 +21,7 @@ export function createBlueprintMqttNodePlugin(): Plugin {
                     name: 'MQTT',
                     order: 6,
                     color: '#ec00ff',
-                    icon: ConnectionPointTwo,
+                    icon: IconNetwork,
                     editableTitle: true,
                     BasicConfigView: EnabledConfigView,
                     ConfigView: lazy(async () => {

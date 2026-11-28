@@ -6,7 +6,7 @@
 
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import './GlobalVariable.less';
-import {Plus} from "@icon-park/react";
+import {IconPlus} from "@datavisool/icons";
 import DesignerPanelHeader from '@/shared/components/panel-header/DesignerPanelHeader';
 import {observer} from "mobx-react";
 import GlobalVariableEditPanel from "./GlobalVariableEditPanel.tsx";
@@ -73,7 +73,7 @@ const SceneVariableList = observer(({variables, onClose, canEdit, trackTask, glo
             <DesignerPanelHeader onClose={onClose} title={uiTranslate("全局变量")} actions={
                         <button type="button" className="designer-panel-header-button" title={uiTranslate("新建全局变量")}
                         aria-label={uiTranslate("新建全局变量")} onClick={newVariable}>
-                    <Plus size={20} strokeWidth={1.5} aria-hidden="true"/>
+                    <IconPlus size={20} strokeWidth={0.75} aria-hidden="true"/>
                 </button>
             }/>
             <div className={'global-variable-body'}>
@@ -108,7 +108,7 @@ const SceneVariableList = observer(({variables, onClose, canEdit, trackTask, glo
                             <div className={'gv-empty-title'}>{uiTranslate("暂无全局变量")}</div>
                             <div className={'gv-empty-desc'}>{uiTranslate("新建变量后可在组件和蓝图中复用")}</div>
                             <Button className="gv-empty-action"
-                                    icon={<Plus size={16} strokeWidth={1.5} aria-hidden="true"/>}
+                                    icon={<IconPlus size={16} strokeWidth={0.75} aria-hidden="true"/>}
                                     onClick={newVariable}>
                                 {uiTranslate("新建变量")}</Button>
                         </div>

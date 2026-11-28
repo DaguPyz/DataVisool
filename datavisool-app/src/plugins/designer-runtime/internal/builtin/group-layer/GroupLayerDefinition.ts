@@ -7,7 +7,7 @@
 import {BaseInfo} from '@datavisool/sdk/host';
 import GroupLayerController, {GroupLayerProps} from "./GroupLayerController";
 import type {AbstractController} from "@datavisool/sdk/core";
-import {SettingOne} from "@icon-park/react";
+import {IconControls} from "@datavisool/icons";
 import {BaseInfoType, ComponentAiFeatureInfo} from "@datavisool/sdk/types";
 import type {MenuInfo, MenuToConfigMappingType} from "@datavisool/sdk/core";
 import {ClazzTemplate} from "@datavisool/sdk/types";
@@ -63,7 +63,7 @@ export default class GroupLayerDefinition extends AbstractDesignerDefinition<Gro
     getMenuList(): Array<MenuInfo> {
         return [
             {
-                icon: SettingOne,
+                icon: IconControls,
                 key: 'base',
                 name: '基础',
             }

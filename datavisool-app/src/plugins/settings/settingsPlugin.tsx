@@ -1,6 +1,6 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
-import {Setting as SettingsIcon} from '@icon-park/react';
+import {IconSettings as SettingsIcon} from '@datavisool/icons';
 import {lazy, useSyncExternalStore} from 'react';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import {RoleType} from '@datavisool/sdk/plugin/contracts/session';

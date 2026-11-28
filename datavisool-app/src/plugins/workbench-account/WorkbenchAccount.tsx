@@ -2,7 +2,7 @@
 
 import {useGlobalMessage} from '@/shared/feedback/GlobalMessageContext.ts';
 import {useRef} from 'react';
-import {Down, Logout, User} from '@icon-park/react';
+import {IconChevronDown, IconLogOut, IconUser} from '@datavisool/icons';
 import {Avatar, Dropdown, type DropdownMenuItem} from '@datavisool/ui';
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import type {RouterService} from '@datavisool/sdk/plugin/contracts/router';
@@ -69,7 +69,7 @@ export default function WorkbenchAccount({
     const accountItems: DropdownMenuItem[] = accountEntries.map(({pageKey, label}) => ({
         key: `account:${pageKey}`,
         label: tx(label),
-        icon: <User style={{position: 'relative', top: 2}}/>,
+        icon: <IconUser style={{position: 'relative', top: 2}}/>,
         onClick: () => {
             if (canOperate() && !signal.aborted) void router.navigate(pathForPage(pageKey));
         },
@@ -77,7 +77,7 @@ export default function WorkbenchAccount({
     accountItems.push({
         key: 'logout',
         label: tx('退出登录'),
-        icon: <Logout style={{position: 'relative', top: 2}}/>,
+        icon: <IconLogOut style={{position: 'relative', top: 2}}/>,
         onClick: handleLogout,
     });
 
@@ -94,7 +94,7 @@ export default function WorkbenchAccount({
                 <strong>{userInfo?.username || tx('用户')}</strong>
                 <span>{userRoleLabel}</span>
             </div>
-            <Down className="user-menu-chevron" theme="outline" size={14} fill="currentColor" aria-hidden="true"/>
+            <IconChevronDown className="user-menu-chevron" size={14} aria-hidden="true"/>
         </div>
     );
 }

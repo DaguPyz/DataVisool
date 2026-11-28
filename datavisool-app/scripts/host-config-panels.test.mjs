@@ -2,12 +2,12 @@
 
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import {fileURLToPath} from 'node:url';
+import {createServer} from 'vite';
 import {
     BaseInfo, ThemeConfig, DataConfig, AnimationConfig, FilterConfig,
     registerHostConfigPanel, registerHostConfigPanels,
 } from '@datavisool/sdk/host';
-import {createDesignerRuntimePlugin} from '../src/plugins/designer-runtime/designerRuntimePlugin.ts';
-import {Visloom} from '../src/visloom/index.ts';
 
 const props = {controller: {}};
 const missingBaseInfo = () => assert.throws(() => BaseInfo(props), /requires the editor host/);
@@ -78,13 +78,38 @@ test('the original five-panel batch remains supported', t => {
 });
 
 test('runtime stop withdraws registered panels and a captured capability rejects late registrations', async t => {
+    const vite = await createServer({
+        configFile: false,
+        root: fileURLToPath(new URL('..', import.meta.url)),
+        cacheDir: 'node_modules/.vite-host-config-panels',
+        resolve: {alias: {'@': fileURLToPath(new URL('../src', import.meta.url))}},
+        server: {middlewareMode: true, ws: false, watch: null},
+        optimizeDeps: {noDiscovery: true},
+        ssr: {
+            // Use the same SDK panel registry as the assertions and transform Lodash's CommonJS exports.
+            external: ['@datavisool/sdk'],
+            noExternal: ['lodash'],
+            optimizeDeps: {include: ['lodash']},
+        },
+    });
+    t.after(() => vite.close());
+    const {Visloom} = await vite.ssrLoadModule('/src/visloom/index.ts');
+    const {createDesignerRuntimePlugin} = await vite.ssrLoadModule('/src/plugins/designer-runtime/designerRuntimePlugin.ts');
     const application = new Visloom();
-    const messages = {
-        id: 'test-message-service',
+    const hostServices = {
+        id: 'test-host-services',
         version: '0.1.0',
         requires: [],
-        provides: ['globalMessage'],
+        provides: ['backendRequest', 'globalMessage'],
         activate(context) {
+            const unexpectedRequest = async path => assert.fail(`Unexpected backend request to ${path}`);
+            context.provide('backendRequest', {
+                get: unexpectedRequest,
+                post: unexpectedRequest,
+                getOrThrow: unexpectedRequest,
+                postOrThrow: unexpectedRequest,
+                upload: unexpectedRequest,
+            });
             const notify = async () => {};
             context.provide('globalMessage', {
                 open: () => 'test-message',
@@ -96,13 +121,16 @@ test('runtime stop withdraws registered panels and a captured capability rejects
             });
         },
     };
-    await application.start([messages, createDesignerRuntimePlugin()]);
-    t.after(() => application.stop());
+    await application.start([hostServices, createDesignerRuntimePlugin()]);
     const runtime = application.get('designerRuntime');
     const panel = () => null;
-    const unregister = runtime.registerHostConfigPanels({BaseInfo: panel});
-    assert.equal(BaseInfo(props).type, panel);
-    await application.stop();
+    let unregister;
+    try {
+        unregister = runtime.registerHostConfigPanels({BaseInfo: panel});
+        assert.equal(BaseInfo(props).type, panel);
+    } finally {
+        await application.stop();
+    }
     missingBaseInfo();
     assert.throws(() => runtime.registerHostConfigPanels({BaseInfo: panel}), {name: 'AbortError'});
     unregister();

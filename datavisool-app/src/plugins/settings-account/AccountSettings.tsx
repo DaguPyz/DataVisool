@@ -9,7 +9,7 @@ import {runInAction} from 'mobx';
 import {observer} from 'mobx-react';
 import {Avatar, Button, Input, Tag} from '@datavisool/ui';
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
-import {Check, Close, Edit, Iphone, Mail, Shield, User} from '@icon-park/react';
+import {IconCheck, IconX, IconPencil, IconPhone, IconMail, IconShield, IconUser} from '@datavisool/icons';
 import type {IUserInfo, SessionService} from '@datavisool/sdk/plugin/contracts/session';
 import {LocalizedText} from '@/i18n/LocalizedText.tsx';
 import {useGlobalMessage} from '@/shared/feedback/GlobalMessageContext.ts';
@@ -127,21 +127,21 @@ export default observer(function AccountSettings({state, session, requests}: Acc
             label: tx('显示名称'),
             value: userInfo?.name || '',
             placeholder: tx('请输入显示名称'),
-            icon: <User size={22}/>
+            icon: <IconUser size={22}/>
         },
         {
             key: 'phone',
             label: tx('电话'),
             value: userInfo?.phone || '',
             placeholder: tx('请输入电话号码'),
-            icon: <Iphone size={22}/>
+            icon: <IconPhone size={22}/>
         },
         {
             key: 'email',
             label: tx('邮箱'),
             value: userInfo?.email || '',
             placeholder: tx('请输入邮箱地址'),
-            icon: <Mail size={22}/>
+            icon: <IconMail size={22}/>
         }
     ];
 
@@ -205,7 +205,7 @@ export default observer(function AccountSettings({state, session, requests}: Acc
                                 editValue=""
                                 placeholder={tx('请输入新密码')}
                                 type="password"
-                                icon={<Shield size={22}/>}
+                                icon={<IconShield size={22}/>}
                                 wide
                                 loading={state.savingField === 'password'}
                                 onSave={(value) => updateAccountField('password', value)}
@@ -275,7 +275,7 @@ function AccountEditableField(props: AccountEditableFieldProps) {
                         onClick={beginEdit}
                         aria-label={`${tx('编辑')}${label}`}
                     >
-                        <Edit size={18}/>
+                        <IconPencil size={18}/>
                     </button>
                 ) : null}
             </div>
@@ -300,7 +300,7 @@ function AccountEditableField(props: AccountEditableFieldProps) {
                             type="primary"
                             className={styles.accountSaveButton}
                             loading={loading}
-                            icon={<Check size={14}/>}
+                            icon={<IconCheck size={14}/>}
                             onClick={() => void save()}
                         >
                             {tx('保存')}
@@ -309,7 +309,7 @@ function AccountEditableField(props: AccountEditableFieldProps) {
                             type="default"
                             className={styles.accountCancelButton}
                             disabled={loading}
-                            icon={<Close size={14}/>}
+                            icon={<IconX size={14}/>}
                             onClick={cancelEdit}
                         >
                             {tx('取消')}

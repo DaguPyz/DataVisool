@@ -4,7 +4,7 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
-import {Brain, Close, History, Send, Setting, Terminal} from "@icon-park/react";
+import {IconBrain, IconX, IconHistory, IconSend, IconSettings, IconTerminal} from "@datavisool/icons";
 import {Button, Input, Select} from "@datavisool/ui";
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import {
@@ -382,7 +382,7 @@ const AiDrivenBar = observer((props: AiDrivenBarProps) => {
                         <div ref={headerRef} className={headerClassName}>
                             <div className="ai-driven-card-title-group">
                                 <div className="ai-driven-card-icon">
-                                    <Brain theme="filled" size={18} strokeWidth={2}/>
+                                    <IconBrain variant="solid" size={18} strokeWidth={1}/>
                                 </div>
                                 <div className="ai-driven-card-copy">
                                     <div className="ai-driven-card-title">
@@ -399,7 +399,7 @@ const AiDrivenBar = observer((props: AiDrivenBarProps) => {
                                 <Button className={settingsButtonClassName}
                                         type="text"
                                         size="sm"
-                                        icon={<Setting size={14} strokeWidth={3}/>}
+                                        icon={<IconSettings size={14} strokeWidth={1.5}/>}
                                         aria-label={tx("AI 运行设置")}
                                         aria-expanded={settingsVisible}
                                         title={tx("AI 运行设置")}
@@ -407,7 +407,7 @@ const AiDrivenBar = observer((props: AiDrivenBarProps) => {
                                 <Button className={progressButtonClassName}
                                         type="text"
                                         size="sm"
-                                        icon={<Terminal size={14} strokeWidth={3}/>}
+                                        icon={<IconTerminal size={14} strokeWidth={1.5}/>}
                                         aria-label={aiDrivenProgressTitle}
                                         aria-expanded={progressConsoleOpen}
                                         title={aiDrivenProgressTitle}
@@ -424,7 +424,7 @@ const AiDrivenBar = observer((props: AiDrivenBarProps) => {
                                 <Button className={historyButtonClassName}
                                         type="text"
                                         size="sm"
-                                        icon={<History size={14} strokeWidth={3}/>}
+                                        icon={<IconHistory size={14} strokeWidth={1.5}/>}
                                         aria-label={tx("AI 历史记录")}
                                         aria-expanded={aiDrivenBarStore.historyVisible}
                                         title={tx("AI 历史记录")}
@@ -435,7 +435,7 @@ const AiDrivenBar = observer((props: AiDrivenBarProps) => {
                                 <Button className="ai-driven-card-action ai-driven-card-close"
                                         type="text"
                                         size="sm"
-                                        icon={<Close size={14} strokeWidth={3}/>}
+                                        icon={<IconX size={14} strokeWidth={1.5}/>}
                                         aria-label={tx("关闭")}
                                         title={tx("关闭")}
                                         onClick={onClose}/>
@@ -487,7 +487,7 @@ const AiDrivenBar = observer((props: AiDrivenBarProps) => {
                                     type="primary"
                                     loading={aiDrivenBarStore.submitting}
                                     disabled={aiDrivenBarStore.stopping || aiDrivenBarStore.submitting || aiDrivenBarStore.content.trim().length === 0}
-                                    icon={<Send theme="outline" size={14} fill="currentColor"/>}
+                                    icon={<IconSend size={14}/>}
                                     aria-label={sendButtonText}
                                     title={sendButtonText}
                                     onClick={aiDrivenBarStore.submitPrompt}>
@@ -500,7 +500,7 @@ const AiDrivenBar = observer((props: AiDrivenBarProps) => {
                                         disabled={aiDrivenBarStore.stopping}
                                         icon={aiDrivenBarStore.stopping
                                             ? undefined
-                                            : <Close size={14} strokeWidth={3}/>}
+                                            : <IconX size={14} strokeWidth={1.5}/>}
                                         aria-label={aiDrivenBarStore.stopping ? tx("正在停止") : tx("停止")}
                                         title={aiDrivenBarStore.stopping ? tx("正在停止") : tx("停止")}
                                         onClick={aiDrivenBarStore.stopCurrentTask}/>
@@ -522,7 +522,7 @@ const AiDrivenBar = observer((props: AiDrivenBarProps) => {
                                                     aria-label={tx("移除")}
                                                     title={tx("移除")}
                                                     onClick={() => aiDrivenBarStore.removeImageAttachment(attachment.id)}>
-                                                <Close size={10} strokeWidth={3}/>
+                                                <IconX size={10} strokeWidth={1.5}/>
                                             </button>
                                         </div>
                                     ))}

@@ -1,5 +1,5 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
-import {Check, Close, Cube, DataServer, Down, Info, LinkOne, Lock, PreviewClose, Star, Thermometer} from "@icon-park/react";
+import {IconCheck, IconX, IconCube, IconServer, IconChevronDown, IconInfo, IconLink, IconLock, IconEyeOff, IconStar, IconThermometer} from "@datavisool/icons";
 import {observer} from "mobx-react";
 import {type ReactNode, useEffect, useRef, useState} from "react";
 import type {AiModelManagementStore} from "./AiModelManagementStore.ts";
@@ -63,7 +63,7 @@ const FieldLabel = ({children, optional, info}: {children: ReactNode; optional?:
         <span>{children}</span>
         <span className={styles.labelDotTrailing} />
         {optional ? <span className={styles.labelOptional}>{translate?.("（可选）")}</span> : null}
-        {info ? <Info size={16} className={styles.labelInfo} /> : null}
+        {info ? <IconInfo size={16} className={styles.labelInfo} /> : null}
     </span>;
 };
 
@@ -347,7 +347,7 @@ const AiModelEditPanel = observer(({store: aiModelManagementStore, locale, trans
             hideHeader
         >
             <button className={styles.modalCloseButton} data-ai-model-close type="button" onClick={close} disabled={saving}>
-                <Close size={22} />
+                <IconX size={22} />
             </button>
             <div className={styles.modalHeader} data-ai-model-header>
                 <img className={styles.modalHeaderIcon} data-ai-model-header-icon src={aiModalCube} alt="" />
@@ -365,7 +365,7 @@ const AiModelEditPanel = observer(({store: aiModelManagementStore, locale, trans
                                 <Input
                                     value={formValues.name}
                                     onChange={(value) => updateField("name", value)}
-                                    prefix={<Cube size={18} />}
+                                    prefix={<IconCube size={18} />}
                                     suffix={<span className={styles.inputCount} data-ai-model-input-count>{`${String(nameValue).length} / 100`}</span>}
                                     placeholder={tx("例如：默认对话模型")}
                                     maxLength={100}
@@ -376,7 +376,7 @@ const AiModelEditPanel = observer(({store: aiModelManagementStore, locale, trans
                                     value={formValues.provider}
                                     onChange={(value) => updateField("provider", normalizeSelectableProviderId(String(value)))}
                                     className={styles.modalSelect}
-                                    suffixIcon={<Down size={18} />}
+                                    suffixIcon={<IconChevronDown size={18} />}
                                     options={getAiModelProviderOptions().map((option) => ({
                                         ...option,
                                         label: tx(option.label),
@@ -395,7 +395,7 @@ const AiModelEditPanel = observer(({store: aiModelManagementStore, locale, trans
                             <Input
                                 value={formValues.baseUrl}
                                 onChange={(value) => updateField("baseUrl", value)}
-                                suffix={<LinkOne size={18} />}
+                                suffix={<IconLink size={18} />}
                                 placeholder={tx(providerMeta.baseUrlPlaceholder)}
                                 maxLength={300}
                             />
@@ -416,8 +416,8 @@ const AiModelEditPanel = observer(({store: aiModelManagementStore, locale, trans
                                     value={formValues.apiKey}
                                     onChange={(value) => updateField("apiKey", value)}
                                     type="password"
-                                    prefix={<Lock size={18} />}
-                                    suffix={<PreviewClose size={18} />}
+                                    prefix={<IconLock size={18} />}
+                                    suffix={<IconEyeOff size={18} />}
                                     placeholder={buildApiKeyPlaceholder()}
                                     maxLength={300}
                                     autoComplete="off"
@@ -453,7 +453,7 @@ const AiModelEditPanel = observer(({store: aiModelManagementStore, locale, trans
                         {providerMeta.temperatureVisible !== false ? (
                             <Field label={<FieldLabel info>{tx(providerMeta.temperatureLabel)}</FieldLabel>} error={renderErrorMessage(formErrors.temperature)}>
                                 <div className={styles.temperatureBox} data-ai-model-temperature-box>
-                                    <Thermometer size={20} />
+                                    <IconThermometer size={20} />
                                     <span className={styles.temperatureValue} data-ai-model-temperature-value>{Number(temperatureValue).toFixed(1)}</span>
                                     <Slider
                                         value={formValues.temperature}
@@ -474,7 +474,7 @@ const AiModelEditPanel = observer(({store: aiModelManagementStore, locale, trans
                             <NumberInput
                                 value={formValues.maxTokens}
                                 onChange={(value) => updateField("maxTokens", value)}
-                                suffix={<DataServer size={18} />}
+                                suffix={<IconServer size={18} />}
                                 min={1}
                                 max={200000}
                                 precision={0}
@@ -501,13 +501,13 @@ const AiModelEditPanel = observer(({store: aiModelManagementStore, locale, trans
                     <div className={`${styles.statusRow} ${styles.switchGrid}`} data-ai-model-status>
                     <SwitchCard
                         title={tx("启用状态")}
-                        icon={<Check size={24} />}
+                        icon={<IconCheck size={24} />}
                         checked={formValues.enabled}
                         onChange={(value) => updateField("enabled", value)}
                     />
                     <SwitchCard
                         title={tx("默认模型")}
-                        icon={<Star size={24} />}
+                        icon={<IconStar size={24} />}
                         checked={formValues.isDefault}
                         onChange={(value) => updateField("isDefault", value)}
                     />

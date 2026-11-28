@@ -10,7 +10,7 @@ import {useDataVisoolUITranslate} from "@datavisool/ui/basic";
 import {useEffect, useRef, useState} from "react";
 import type {ChangeEvent, DragEvent, KeyboardEvent, MouseEvent} from "react";
 import {observer} from "mobx-react";
-import {Delete, Edit, FontSize, Search, Upload} from "@icon-park/react";
+import {IconTrash, IconPencil, IconFontSize, IconSearch, IconUpload} from "@datavisool/icons";
 import {Button, CheckBox, Dialog, Input, Pagination} from "@datavisool/ui";
 import {FontManagementStore, type IFont} from "./FontManagementStore.ts";
 import styles from "./FontManagement.module.less";
@@ -223,7 +223,7 @@ const FontManagement = observer(({services}: {services: WorkbenchPageServices}) 
             <header className={styles.pageHeader}>
                 <div className={styles.headerTitleArea}>
                     <span className={styles.titleIcon} aria-hidden="true">
-                        <FontSize size={24} fill="#6e8dff" />
+                        <IconFontSize size={24} color="#6e8dff" />
                     </span>
                     <div className={styles.titleText}>
                         <h1>{tx("字体管理")}</h1>
@@ -236,20 +236,20 @@ const FontManagement = observer(({services}: {services: WorkbenchPageServices}) 
                         className={styles.searchInputField}
                         controlClassName={styles.searchInput}
                         placeholder={tx("搜索字体名称 / 预览内容")}
-                        prefix={<Search size={18} fill="#9EABC8" />}
+                        prefix={<IconSearch size={18} color="#9EABC8" />}
                         onPressEnter={(event) => doSearch(event.currentTarget.value)}
                     />
                     <Button
                         className={styles.uploadButton}
                         type="primary"
-                        icon={<Upload size={18} />}
+                        icon={<IconUpload size={18} />}
                         onClick={() => fontManagementStore.setModalVisible(true)}
                     >
                         {tx("上传字体")}
                     </Button>
                     <Button
                         className={styles.batchDeleteButton}
-                        icon={<Delete size={18} />}
+                        icon={<IconTrash size={18} />}
                         onClick={handleBatchDelete}
                     >
                         {tx("删除")}
@@ -267,7 +267,7 @@ const FontManagement = observer(({services}: {services: WorkbenchPageServices}) 
                                 <Button
                                     className={styles.uploadButton}
                                     type="primary"
-                                    icon={<Upload size={16} />}
+                                    icon={<IconUpload size={16} />}
                                     onClick={() => fontManagementStore.setModalVisible(true)}
                                 >
                                     {tx("上传字体")}
@@ -313,11 +313,11 @@ const FontManagement = observer(({services}: {services: WorkbenchPageServices}) 
 
                                         <div className={styles.cardActions}>
                                             <button type="button" onClick={(event) => editFont(event, record)}>
-                                                <Edit size={17} />
+                                                <IconPencil size={17} />
                                                 {tx("编辑")}
                                             </button>
                                             <button type="button" onClick={(event) => deleteFont(event, id)}>
-                                                <Delete size={17} />
+                                                <IconTrash size={17} />
                                                 {tx("删除")}
                                             </button>
                                         </div>
@@ -377,7 +377,7 @@ const FontManagement = observer(({services}: {services: WorkbenchPageServices}) 
                         onClick={(event) => event.stopPropagation()}
                         onChange={handleFileInputChange}
                     />
-                    <Upload fill="#717FA6" size={26} />
+                    <IconUpload color="#717FA6" size={26} />
                     <p className={styles.uploadText}>
                         {fileList.length > 0
                             ? <LocalizedText source="已选择 {count} 个字体文件" values={{count: fileList.length}}/>

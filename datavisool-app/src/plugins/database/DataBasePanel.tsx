@@ -9,20 +9,20 @@ import {useEffect, useRef, useState} from "react";
 import type {ComponentProps, ReactNode} from "react";
 import {Button, Dialog, Input, NumberInput, Select, Switch, TextArea} from "@datavisool/ui";
 import {
-    Attention,
-    CheckOne,
-    ConnectionPoint,
-    DatabaseSetting,
-    Globe,
-    Link,
-    Lock,
-    PreviewClose,
-    PreviewOpen,
-    Puzzle,
-    Shield,
-    TagOne,
-    User,
-} from "@icon-park/react";
+    IconWarning,
+    IconCheckCircle,
+    IconNode,
+    IconDatabaseSettings,
+    IconGlobe,
+    IconLink,
+    IconLock,
+    IconEyeOff,
+    IconEye,
+    IconPuzzle,
+    IconShield,
+    IconTag,
+    IconUser,
+} from "@datavisool/icons";
 import "./DataBasePanel.less";
 import panelTipArt from "./assets/database-panel-tip-art.webp";
 
@@ -87,8 +87,8 @@ const PasswordInput = ({translate: tx, ...props}: DatavisoolInputProps & {transl
                     onClick={() => setPasswordVisible((visible) => !visible)}
                 >
                     {passwordVisible
-                        ? <PreviewOpen size={23} fill="#8791AD"/>
-                        : <PreviewClose size={23} fill="#8791AD"/>
+                        ? <IconEye size={23} color="#8791AD"/>
+                        : <IconEyeOff size={23} color="#8791AD"/>
                     }
                 </button>
             )}
@@ -231,7 +231,7 @@ export default function DataBasePanel(props: UserPanelProps) {
             <div className="datasource-panel-header">
                 <div className="datasource-panel-title">
                     <span className="datasource-panel-title-icon" aria-hidden="true">
-                        <DatabaseSetting size={26} fill="currentColor"/>
+                        <IconDatabaseSettings size={26}/>
                     </span>
                     <div>
                         <h2>{title || tx("创建数据库连接")}</h2>
@@ -243,7 +243,7 @@ export default function DataBasePanel(props: UserPanelProps) {
                         {tx("取消")}
                     </Button>
                     <Button type="primary" onClick={submit} className="submit-btn"
-                            icon={<CheckOne size={20} fill="#FFFFFF"/>}>
+                            icon={<IconCheckCircle size={20} color="#FFFFFF"/>}>
                         {tx("提交")}
                     </Button>
                 </div>
@@ -264,7 +264,7 @@ export default function DataBasePanel(props: UserPanelProps) {
                                 block
                                 controlClassName="datasource-select"
                                 panelClassName="datasource-select-panel"
-                                prefix={fieldIcon(<Puzzle size={25} fill="currentColor"/>)}
+                                prefix={fieldIcon(<IconPuzzle size={25}/>)}
                                 options={databaseTypeOptions}
                             />
                         </Field>
@@ -278,7 +278,7 @@ export default function DataBasePanel(props: UserPanelProps) {
                                 onChange={(value) => updateField("name", value)}
                                 placeholder={tx("请输入数据库显示名称")}
                                 controlClassName="datasource-input"
-                                prefix={fieldIcon(<TagOne size={25} fill="currentColor"/>)}
+                                prefix={fieldIcon(<IconTag size={25}/>)}
                             />
                         </Field>
 
@@ -291,7 +291,7 @@ export default function DataBasePanel(props: UserPanelProps) {
                                 onChange={(value) => updateField("ip", value)}
                                 placeholder={tx("请输入 IP / 域名")}
                                 controlClassName="datasource-input"
-                                prefix={fieldIcon(<Globe size={25} fill="currentColor"/>)}
+                                prefix={fieldIcon(<IconGlobe size={25}/>)}
                             />
                         </Field>
 
@@ -304,7 +304,7 @@ export default function DataBasePanel(props: UserPanelProps) {
                                 onChange={(value) => updateField("port", value)}
                                 placeholder={tx("请输入端口")}
                                 controlClassName="datasource-input datasource-number-input"
-                                prefix={fieldIcon(<ConnectionPoint size={25} fill="currentColor"/>)}
+                                prefix={fieldIcon(<IconNode size={25}/>)}
                                 controls={false}
                                 min={0}
                                 precision={0}
@@ -320,7 +320,7 @@ export default function DataBasePanel(props: UserPanelProps) {
                                 onChange={(value) => updateField("username", value)}
                                 placeholder={tx("请输入用户名")}
                                 controlClassName="datasource-input"
-                                prefix={fieldIcon(<User size={25} fill="currentColor"/>)}
+                                prefix={fieldIcon(<IconUser size={25}/>)}
                             />
                         </Field>
 
@@ -334,7 +334,7 @@ export default function DataBasePanel(props: UserPanelProps) {
                                 onChange={(value) => updateField("password", value)}
                                 placeholder={tx("请输入密码")}
                                 controlClassName="datasource-input"
-                                prefix={fieldIcon(<Lock size={25} fill="currentColor"/>)}
+                                prefix={fieldIcon(<IconLock size={25}/>)}
                             />
                         </Field>
 
@@ -347,7 +347,7 @@ export default function DataBasePanel(props: UserPanelProps) {
                                 onChange={(value) => updateField("databaseName", value)}
                                 placeholder={tx("请输入数据库名称")}
                                 controlClassName="datasource-input"
-                                prefix={fieldIcon(<DatabaseSetting size={25} fill="currentColor"/>)}
+                                prefix={fieldIcon(<IconDatabaseSettings size={25}/>)}
                             />
                         </Field>
 
@@ -357,14 +357,14 @@ export default function DataBasePanel(props: UserPanelProps) {
                                 onChange={(value) => updateField("url", value)}
                                 placeholder={tx("请输入 URL（填写 IP、端口、数据库名称后可不填）")}
                                 controlClassName="datasource-input"
-                                prefix={fieldIcon(<Link size={25} fill="currentColor"/>)}
+                                prefix={fieldIcon(<IconLink size={25}/>)}
                             />
                         </Field>
                     </div>
 
                     <div className="datasource-script-block">
                         <div className="datasource-script-card">
-                            {fieldIcon(<Shield size={26} fill="currentColor"/>)}
+                            {fieldIcon(<IconShield size={26}/>)}
                             <div className="datasource-script-copy">
                                 <div>
                                     {tx("允许执行存储过程、函数和 SQL 脚本")}
@@ -382,7 +382,7 @@ export default function DataBasePanel(props: UserPanelProps) {
                         {allowSqlScript ? (
                             <div className="datasource-script-risk">
                                 <span className="datasource-script-risk-icon">
-                                    <Attention theme="filled" size={18} fill="#FFB84D"/>
+                                    <IconWarning variant="solid" size={18} color="#FFB84D"/>
                                 </span>
                                 <div>
                                     <strong>{tx("高风险操作")}</strong>

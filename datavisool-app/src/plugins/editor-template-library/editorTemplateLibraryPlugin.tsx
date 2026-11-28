@@ -6,7 +6,7 @@ import {designerWorkspaceChangedKey} from '@datavisool/sdk/plugin/contracts/desi
 import {editorTemplateCreatedKey, type EditorTemplatesService} from '@datavisool/sdk/plugin/contracts/editorTemplates';
 import type {} from '@datavisool/sdk/plugin/contracts/editorCanvas';
 import type {} from '@datavisool/sdk/plugin/contracts/editorShell';
-import {PageTemplate} from '@icon-park/react';
+import {IconTemplate} from '@datavisool/icons';
 import TemplateLibraryStore from './TemplateLibraryStore.ts';
 
 export function createEditorTemplateLibraryPlugin(): Plugin {
@@ -106,7 +106,7 @@ export function createEditorTemplateLibraryPlugin(): Plugin {
             };
             context.provide('editorTemplates', templates);
             context.onDispose(editorShell.registerDockPanel({
-                id: 'template-lib', label: '模板库', icon: <PageTemplate theme="outline" size={20}/>, order: 40,
+                id: 'template-lib', label: '模板库', icon: <IconTemplate size={20}/>, order: 40,
                 Panel: lazy(async () => {
                     const {default: TemplateLib} = await import('./TemplateLib.tsx');
                     return {default: props => <TemplateLib {...props} canvas={editorCanvas} store={templateStore} lifecycle={lifecycle} globalModal={globalModal}/>};
