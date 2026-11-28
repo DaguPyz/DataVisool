@@ -52,7 +52,7 @@ vi.mock('@/plugins/editor-canvas/commands/CanvasActions.ts', () => ({doPaste: vi
 vi.mock('@/util/AuthTools.ts', () => ({default: {getUserId: () => 'test-user'}}));
 vi.mock('@datavisool/ui', () => ({Loading: () => <div>加载中</div>}));
 
-import Designer from '@/plugins/editor-shell/Designer.tsx';
+import Designer from '@/plugins/datavisool-editor/Designer.tsx';
 const layout = {layoutId: 'test', View: () => <div>主设计器</div>};
 const shell = {readView: () => undefined, readDockPanels: () => []};
 const empty = () => [];

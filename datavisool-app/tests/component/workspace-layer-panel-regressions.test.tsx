@@ -15,7 +15,7 @@ vi.mock('@/plugins/designer-runtime/internal/designer/loader/DesignerProjectView
 vi.mock('@/plugins/editor-inspector/ConfigContent', () => ({default: () => <div role="region" aria-label="组件属性"/>}));
 
 import LayerItem from '@/plugins/editor-layers/item/LayerItem.tsx';
-import {DesignerDockState} from '@/plugins/editor-shell/dock/DesignerDockState.ts';
+import {DesignerDockState} from '@/plugins/datavisool-editor/dock/DesignerDockState.ts';
 const designerLeftStore = new DesignerDockState(() => 1);
 import DesignerRight from '@/plugins/editor-inspector/DesignerRight.tsx';
 import {createInspectorStore} from '@/plugins/editor-inspector/InspectorStore.ts';

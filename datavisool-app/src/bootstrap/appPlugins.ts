@@ -32,7 +32,7 @@ import {createEditorProjectCoverPlugin} from '@/plugins/editor-project-cover/edi
 import {createEditorProjectReleasePlugin} from '@/plugins/editor-project-release/editorProjectReleasePlugin.tsx';
 import {createEditorProjectImportPlugin} from '@/plugins/editor-project-import/editorProjectImportPlugin.ts';
 import {createEditorProjectExportPlugin} from '@/plugins/editor-project-export/editorProjectExportPlugin.ts';
-import {createEditorShellPlugin} from '@/plugins/editor-shell/editorShellPlugin.tsx';
+import {createDataVisoolEditorPlugin} from '@/plugins/datavisool-editor/dataVisoolEditorPlugin.tsx';
 import {createDocsPlugin} from '@/plugins/docs/docsPlugin.tsx';
 import {createDynamicScriptPlugin} from '@/plugins/dynamic-script/dynamicScriptPlugin.tsx';
 import {createErrorUiPlugin} from '@/plugins/error-ui/errorUiPlugin.ts';
@@ -172,7 +172,7 @@ export function createAppPlugins(layouts: LayoutPreferences = {}): readonly Plug
         createEditorProjectReleasePlugin(),
         createEditorProjectImportPlugin(),
         createEditorProjectExportPlugin(),
-        createEditorShellPlugin(),
+        createDataVisoolEditorPlugin(),
         createEditorProjectIdentityPlugin(),
         createEditorToolbarPlugin(),
         createEditorProjectActionsPlugin(),

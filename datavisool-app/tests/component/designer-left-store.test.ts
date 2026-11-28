@@ -1,6 +1,6 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 import {afterEach, describe, expect, test} from "vitest";
-import {DesignerDockState} from "@/plugins/editor-shell/dock/DesignerDockState.ts";
+import {DesignerDockState} from "@/plugins/datavisool-editor/dock/DesignerDockState.ts";
 const designerLeftStore = new DesignerDockState(() => 1);
 
 describe("DesignerLeftStore panel state", () => {

@@ -3,14 +3,14 @@ import {afterEach, beforeEach, describe, expect, test, vi} from 'vitest';
 import type {EditorLayoutApi} from '@datavisool/sdk/plugin/contracts/editorLayout';
 import {layoutResolvedKey} from '@datavisool/sdk/plugin/contracts/layout';
 import {createInspectorStore} from '@/plugins/editor-inspector/InspectorStore.ts';
-import {createEditorShellPlugin} from '@/plugins/editor-shell/editorShellPlugin.tsx';
+import {createDataVisoolEditorPlugin} from '@/plugins/datavisool-editor/dataVisoolEditorPlugin.tsx';
 
 function createShellHarness(regionRules?: EditorLayoutApi['regionRules']) {
     const disposers: Array<() => void> = [];
     const stops: Array<{pause?(): void; cancel?(): void}> = [];
     let shell: any;
     const routes = {dispose: vi.fn()};
-    createEditorShellPlugin().activate({
+    createDataVisoolEditorPlugin().activate({
         editProjectLoader: {},
         layout: {resolveLayout: () => ({regionRules})},
         router: {registerRoutes: () => routes},
