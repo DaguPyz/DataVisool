@@ -1,17 +1,17 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
-import type {DesignerEditingScene, DesignerEditingWorkspace, DesignerWorkspaceIdentity} from '@datavisool/sdk/plugin/contracts/designerRuntime';
+import type {DesignerComponentDataAccess, DesignerEditingScene, DesignerEditingWorkspace, DesignerWorkspaceIdentity} from '@datavisool/sdk/plugin/contracts/designerRuntime';
 import type {DesignerBlueprintChangeEvent} from '@datavisool/sdk/plugin/contracts/designerBlueprint';
 import type {DesignerLayerModelChangedEvent} from '@datavisool/sdk/plugin/contracts/designerRuntime';
 import {DesignerMode, DesignerScene, type IDesignerManager} from '@datavisool/sdk/types';
 import {runInAction} from 'mobx';
 import {BaseApi} from '@/api/engineering/BaseApi.ts';
-import type DesignerLoader from '@/plugins/designer-runtime/internal/designer/loader/DesignerLoader.ts';
+import type DesignerProjectView from '@/plugins/designer-runtime/internal/designer/loader/DesignerProjectView.ts';
 import DesignerManager from '@/plugins/designer-runtime/internal/designer/manager/DesignerManager.ts';
 import {createEditingScene, disposeEditingScene} from './editingScene.ts';
 
 export function createEditingWorkspace(
-    loader: DesignerLoader,
+    loader: DesignerProjectView,
     ownsEditor: () => boolean,
     onChanged: (workspace: DesignerWorkspaceIdentity) => void,
     onBlueprintChanged: (event: DesignerBlueprintChangeEvent) => void,
@@ -96,9 +96,12 @@ export function createEditingWorkspace(
         }
     };
 
-    const install = (id: string, name: string | undefined, data: IDesignerManager, workspace: DesignerWorkspaceIdentity) => {
+    const install = (id: string, name: string | undefined, data: IDesignerManager, workspace: DesignerWorkspaceIdentity, dataAccess?: DesignerComponentDataAccess) => {
         const scene = id === workspace.rootId ? DesignerScene.DEFAULT : DesignerScene.SUB_PROJECT;
         const manager = new DesignerManager(scene, loader.runtimeContext);
+        manager.projectLoading = dataAccess && loader.strategy
+            ? {strategy: loader.strategy, dataAccess}
+            : loader.designerManager.projectLoading;
         try {
             runInAction(() => manager.init({...data, id, name}, DesignerMode.EDIT));
         } catch (error) {
@@ -191,10 +194,11 @@ export function createEditingWorkspace(
                         return true;
                     }
                 }
-                const baseApi = new BaseApi(loader.runtimeContext.backendRequest);
-                const target = await baseApi.getProjectData(id, {signal});
+                const input = await loader.strategy?.open(id, {signal, referenced: false});
+                if (signal.aborted || !input) return false;
+                const target = await input.readProject();
                 if (signal.aborted || !read() || target?.id !== id || !target.data) return false;
-                return install(id, target.name, target.data, workspace);
+                return install(id, target.name, target.data, workspace, input.dataAccess);
             });
         },
         restore(id, data) {

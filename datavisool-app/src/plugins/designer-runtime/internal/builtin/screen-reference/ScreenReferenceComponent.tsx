@@ -4,7 +4,6 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
-import {useGlobalMessage} from '@/shared/feedback/GlobalMessageContext.ts';
 import {LocalizedText} from '@/i18n/LocalizedText.tsx';
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import React, {ForwardedRef, useEffect, useImperativeHandle, useRef, useState} from 'react';
@@ -13,8 +12,8 @@ import {ComponentInfoType} from "@datavisool/sdk/types";
 import {IFilterConfigType} from "@datavisool/sdk/types";
 import {DesignerMode} from "@datavisool/sdk/types";
 import {Loading} from "@datavisool/ui";
-import type DesignerLoader from "@/plugins/designer-runtime/internal/designer/loader/DesignerLoader.ts";
-import EnvUtil from "@/util/EnvUtil.ts";
+import type DesignerProjectView from "@/plugins/designer-runtime/internal/designer/loader/DesignerProjectView.ts";
+import type {ProjectLoadBinding} from '@datavisool/sdk/plugin/contracts/projectLoading';
 import type DesignerRuntimeContext from '@/plugins/designer-runtime/internal/DesignerRuntimeContext.ts';
 
 export interface ScreenReferenceComponentStyle {
@@ -27,6 +26,7 @@ export interface ScreenReferenceComponentProps {
     filter?: IFilterConfigType;
     /** Runtime-only binding supplied by the owning renderer; never persisted. */
     runtimeContext?: DesignerRuntimeContext;
+    loadingStrategy?: ProjectLoadBinding;
 }
 
 export interface ScreenReferenceComponentRef {
@@ -38,7 +38,6 @@ export interface ScreenReferenceComponentRef {
 
 const ScreenReferenceComponent = React.forwardRef((props: ScreenReferenceComponentProps,
                                                    ref: ForwardedRef<ScreenReferenceComponentRef>) => {
-    const globalMessage = useGlobalMessage();
     const uiTranslate = useDataVisoolUITranslate();
     const [config, setConfig] = useState<ScreenReferenceComponentProps>({...props});
     const [visible, setVisible] = useState(true);
@@ -46,25 +45,10 @@ const ScreenReferenceComponent = React.forwardRef((props: ScreenReferenceCompone
     const eventHandlerMap = useRef<Record<string, Function>>({});
     const [loadedTarget, setLoadedTarget] = useState<{screenId: string; componentId: string} | null>(null);
     const [errorTarget, setErrorTarget] = useState<{screenId: string; componentId: string} | null>(null);
-    const designerLoaderRef = useRef<DesignerLoader | null>(null);
-    const runtimeContextRef = useRef(props.runtimeContext);
+    const designerLoaderRef = useRef<DesignerProjectView | null>(null);
+    const {runtimeContext, loadingStrategy} = props;
     const screenId = config.style?.screenId || '';
     const componentId = config.base?.id ?? '';
-
-    const getLoaderClass = async () => {
-        let currentMode = EnvUtil.getModeByUrl();
-        if (currentMode == null) {
-            console.error('无法识别当前环境')
-            return null;
-        }
-        if (currentMode === DesignerMode.EDIT)
-            currentMode = DesignerMode.PREVIEW
-        if (currentMode === DesignerMode.PREVIEW)
-            return {module: await import('@/plugins/designer-runtime/internal/designer/loader/ViewDesignerLoader.ts'), mode: DesignerMode.PREVIEW};
-        if (currentMode === DesignerMode.RELEASE)
-            return {module: await import('@/plugins/designer-runtime/internal/designer/loader/ReleaseDesignerLoader.ts'), mode: DesignerMode.RELEASE};
-        throw new Error('不支持当前大屏引用模式');
-    }
 
     useImperativeHandle(ref, () => ({
         updateConfig: (newConfig) => setConfig({...newConfig}),
@@ -74,7 +58,7 @@ const ScreenReferenceComponent = React.forwardRef((props: ScreenReferenceCompone
 
     useEffect(() => {
         let disposed = false;
-        let loader: DesignerLoader | null = null;
+        let loader: DesignerProjectView | null = null;
         let cleaned = false;
         const cleanupLoader = () => {
             if (cleaned || !loader) return;
@@ -87,10 +71,11 @@ const ScreenReferenceComponent = React.forwardRef((props: ScreenReferenceCompone
         setErrorTarget(null);
         if (screenId) {
             void (async () => {
-                const selected = await getLoaderClass();
+                const {default: Loader} = await import('../../designer/loader/DesignerProjectView.ts');
                 if (disposed) return;
-                if (!selected) throw new Error('无法识别当前大屏引用模式');
-                loader = new selected.module.default(selected.mode, runtimeContextRef.current) as DesignerLoader;
+                if (!loadingStrategy || !runtimeContext) throw new Error('大屏引用缺少所属项目的加载插件');
+                const mode = loadingStrategy.mode === DesignerMode.EDIT ? DesignerMode.PREVIEW : loadingStrategy.mode;
+                loader = new Loader(mode, runtimeContext, loadingStrategy);
                 designerLoaderRef.current = loader;
                 await loader.simpleLoad(screenId);
                 if (disposed) return;
@@ -100,14 +85,14 @@ const ScreenReferenceComponent = React.forwardRef((props: ScreenReferenceCompone
                 cleanupLoader();
                 console.error(error);
                 setErrorTarget({screenId, componentId});
-                globalMessage.error(<LocalizedText source={"大屏引用失败"}/>);
+                runtimeContext?.globalMessage?.error(<LocalizedText source="大屏引用失败"/>);
             });
         }
         return () => {
             disposed = true;
             cleanupLoader();
         };
-    }, [screenId, componentId]);
+    }, [screenId, componentId, runtimeContext, loadingStrategy]);
 
     if (!visible)
         return null;

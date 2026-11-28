@@ -19,7 +19,7 @@ vi.hoisted(() => {
 
 import {DesignerMode, DesignerScene} from '@datavisool/sdk/types';
 import type {PluginStopParticipant} from '@datavisool/sdk/plugin';
-import DesignerLoader from '@/plugins/designer-runtime/internal/designer/loader/DesignerLoader.ts';
+import DesignerProjectView from '@/plugins/designer-runtime/internal/designer/loader/DesignerProjectView.ts';
 import {BaseTextController} from '@/comps/builtin/base-text/BaseTextController.ts';
 import DesignerManager from '@/plugins/designer-runtime/internal/designer/manager/DesignerManager.ts';
 import managerStore from '@/plugins/designer-runtime/internal/designer/manager/ManagerStore.ts';
@@ -56,7 +56,7 @@ function readText(manager: DesignerManager) {
 }
 
 function createHarness() {
-    const loader = new DesignerLoader(DesignerMode.EDIT);
+    const loader = new DesignerProjectView(DesignerMode.EDIT);
     const context = loader.runtimeContext;
     const managerStore = context.managerStore;
     context.registry.definitions.BaseText = {

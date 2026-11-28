@@ -8,14 +8,14 @@ vi.hoisted(() => {
     }, configurable: true});
 });
 
-import DesignerLoader from '@/plugins/designer-runtime/internal/designer/loader/DesignerLoader';
+import DesignerProjectView from '@/plugins/designer-runtime/internal/designer/loader/DesignerProjectView';
 import DesignerRuntimeContext from '@/plugins/designer-runtime/internal/DesignerRuntimeContext.ts';
 import {DesignerMode} from '@datavisool/sdk/types';
 
 it('registers representative built-in components through the shared definition', () => {
     const runtime = new DesignerRuntimeContext();
     try {
-        new DesignerLoader(DesignerMode.EDIT, runtime).scanComponents();
+        new DesignerProjectView(DesignerMode.EDIT, runtime).scanComponents();
         for (const key of ['BaseText', 'BaseButton', 'AntdPie', 'AMap', 'MapLibreGis']) {
             expect(runtime.registry.definitions[key]?.getBaseInfo().compKey).toBe(key);
         }
@@ -27,7 +27,7 @@ it('registers representative built-in components through the shared definition',
 it('creates chart configs with the registered type and matching name', () => {
     const runtime = new DesignerRuntimeContext();
     try {
-        new DesignerLoader(DesignerMode.EDIT, runtime).scanComponents();
+        new DesignerProjectView(DesignerMode.EDIT, runtime).scanComponents();
         const definitions = runtime.registry.definitions;
         for (const [key, name] of [
             ['AntdGroupRose', 'Antd分组玫瑰图'],

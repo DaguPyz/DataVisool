@@ -10,7 +10,7 @@ import {isEditorRegionName, type EditorLayoutApi, type EditorRegionCandidate, ty
 import type {EditorCanvasContribution, EditorDockPanel, EditorOverlayContribution, EditorProjectContribution, EditorRegionProps, EditorShellService, EditorToolbarItem, EditorViews, EditorSidePanel} from '@datavisool/sdk/plugin/contracts/editorShell';
 import type {ShortcutActionId} from '@datavisool/sdk/plugin/contracts/editorShortcuts';
 import {layoutResolvedKey} from '@datavisool/sdk/plugin/contracts/layout';
-import {DesignerMode} from '@datavisool/sdk/types';
+import type {} from '@datavisool/sdk/plugin/contracts/projectLoading';
 import {DesignerDockState} from './dock/DesignerDockState.ts';
 import type {OpenEditorOverlay} from './OpenEditorOverlay.ts';
 
@@ -72,10 +72,10 @@ export function createEditorShellPlugin(): Plugin {
     return {
         id: 'editor-shell',
         version: '0.1.0',
-        requires: ['designerRuntime', 'layout', 'router'],
+        requires: ['editProjectLoader', 'layout', 'router'],
         provides: ['editorShell'],
         activate(context) {
-            const {designerRuntime, layout, router} = context;
+            const {editProjectLoader, layout, router} = context;
             let active = true;
             let accepting = true;
             let panelOrder = 0;
@@ -161,7 +161,7 @@ export function createEditorShellPlugin(): Plugin {
                     const Editor = lazy(async () => {
                         const [{default: Designer}, createSession, projectFeature] = await Promise.all([
                             import('./Designer.tsx'),
-                            designerRuntime.prepare(DesignerMode.EDIT),
+                            editProjectLoader.prepare(),
                             contribution.prepare(),
                         ]);
                         if (!active || projectEditor.get() !== Editor) throw new Error('The editor project was withdrawn.');

@@ -1,7 +1,8 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 import {afterEach, describe, expect, it, vi} from 'vitest';
+import {projectLoaderStrategy} from './support/projectLoaderFixture.ts';
 import {waitFor} from '@testing-library/react';
-import DesignerLoader from '@/plugins/designer-runtime/internal/designer/loader/DesignerLoader';
+import DesignerProjectView from '@/plugins/designer-runtime/internal/designer/loader/DesignerProjectView';
 import DesignerRuntimeContext from '@/plugins/designer-runtime/internal/DesignerRuntimeContext';
 import {DesignerMode} from '@datavisool/sdk/types';
 
@@ -13,9 +14,9 @@ const {getAllRemoteComponents} = vi.hoisted(() => {
     return {getAllRemoteComponents: vi.fn()};
 });
 
-const loaders = new Set<DesignerLoader>();
-const createLoader = (runtimeContext = new DesignerRuntimeContext(undefined, {} as never)) => {
-    const loader = new DesignerLoader(DesignerMode.EDIT, runtimeContext);
+const loaders = new Set<DesignerProjectView>();
+const createLoader = (runtimeContext = new DesignerRuntimeContext(undefined, {} as never), binding?: Awaited<ReturnType<typeof projectLoaderStrategy>>) => {
+    const loader = new DesignerProjectView(DesignerMode.EDIT, runtimeContext, binding);
     loaders.add(loader);
     return loader;
 };
@@ -23,7 +24,7 @@ const createLoader = (runtimeContext = new DesignerRuntimeContext(undefined, {} 
 vi.mock('@/plugins/designer-runtime/internal/designer/manager/DesignerManager.ts', () => ({default: class DesignerManager {}}));
 vi.mock('@/framework/core/AbstractDesignerDefinition.ts', () => ({default: class AbstractDesignerDefinition {}}));
 vi.mock('@/plugins/designer-runtime/internal/designer/blueprint/util/EventUtil.ts', () => ({default: {}}));
-vi.mock('@/api/engineering/BaseApi.ts', () => ({BaseApi: class {getAllRemoteComponents = getAllRemoteComponents;}}));
+vi.mock('@/api/engineering/BaseApi.ts', () => ({BaseApi: class {getAllRemoteComponents = getAllRemoteComponents; getProjectData = async (id: string) => ({id, data: {}});}}));
 
 describe('remote component registration', () => {
     afterEach(() => {
@@ -178,9 +179,13 @@ describe('remote component registration', () => {
             {id: 'one', url: 'static/components/first/index.js'},
             {id: 'two', url: 'static/components/second/index.js'},
         ]);
-        const loader = createLoader();
+        const runtime = new DesignerRuntimeContext(undefined, {get: async () => []} as never);
+        const loader = createLoader(runtime, await projectLoaderStrategy(DesignerMode.EDIT, runtime.backendRequest));
+        vi.spyOn(loader, 'scanComponents').mockImplementation(() => {});
+        vi.spyOn(loader, 'installProject').mockResolvedValue();
+        vi.spyOn(loader, 'activateProject').mockImplementation(() => {});
         vi.spyOn(loader, 'initDefinition').mockImplementation((entry, callback) => callback?.(new entry()));
-        const load = loader.loadRemoteComponents();
+        const load = loader.load('remote-components-project');
         await waitFor(() => expect(document.querySelectorAll('script[data-id]')).toHaveLength(1));
         const first = document.querySelector('script[data-id]') as HTMLScriptElement;
         expect(first.src).toContain('/static/components/first/index.js');

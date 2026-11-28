@@ -12,7 +12,7 @@ import CanvasRender from '@/plugins/designer-runtime/internal/designer/left/laye
 import LoopContainerController from '@/plugins/designer-runtime/internal/builtin/loop-container/LoopContainerController.ts';
 import LoopContainerDefinition from '@/plugins/designer-runtime/internal/builtin/loop-container/LoopContainerDefinition.ts';
 import {createEditingWorkspace} from '@/plugins/designer-runtime/editingWorkspace.ts';
-import type DesignerLoader from '@/plugins/designer-runtime/internal/designer/loader/DesignerLoader.ts';
+import type DesignerProjectView from '@/plugins/designer-runtime/internal/designer/loader/DesignerProjectView.ts';
 import {useMemoryLocalStorage} from './support/localStorageFixture.ts';
 
 const previousEnvironment = Object.getOwnPropertyDescriptor(window, 'DATAVISOOL_ENV');
@@ -80,7 +80,7 @@ function createFixture() {
         runtimeContext: runtime,
         loaded: true,
         designerManager: rootManager,
-    } as unknown as DesignerLoader;
+    } as unknown as DesignerProjectView;
     workspace = createEditingWorkspace(loader, () => true, () => undefined, () => undefined, () => undefined);
     return {loopId, childId};
 }

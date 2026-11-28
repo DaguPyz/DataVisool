@@ -5,7 +5,7 @@ import {afterEach, expect, it, vi} from 'vitest';
 import {AnchorPointType, DesignerMode, DesignerScene} from '@datavisool/sdk/types';
 
 const state = vi.hoisted(() => ({definitions: {} as Record<string, any>}));
-vi.mock('@/plugins/designer-runtime/internal/designer/loader/DesignerLoader.ts', () => ({default: {definitionMap: state.definitions}}));
+vi.mock('@/plugins/designer-runtime/internal/designer/loader/DesignerProjectView.ts', () => ({default: {definitionMap: state.definitions}}));
 vi.mock('@/plugins/designer-runtime/internal/designer/store/RuntimeStore.ts', () => ({default: {auxiliaryBorder: false}}));
 vi.hoisted(() => {
     if (!URL.createObjectURL) Object.defineProperty(URL, 'createObjectURL', {value: () => 'blob:host-integration', configurable: true});

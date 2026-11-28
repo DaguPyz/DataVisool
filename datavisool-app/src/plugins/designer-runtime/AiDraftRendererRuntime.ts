@@ -792,6 +792,7 @@ export class AiLayerDraftRuntime {
     private buildBatch(source: AiLayerDraftBatchSource, currentManager: DesignerManager): AiLayerDraftBatch {
         const draftLayerData = buildDraftLayerData(source.batchId, source.components, this.catalog);
         const manager = new DesignerManager(currentManager.scene ?? DesignerScene.DEFAULT, currentManager.runtimeContext);
+        manager.projectLoading = currentManager.projectLoading;
         manager.init({
             ...currentManager.getData(),
             layerManager: draftLayerData.layerManager,

@@ -9,6 +9,8 @@ import type {DesignerBlueprintNodeRegistry, DesignerBlueprintNodeMetadataContext
 import type {EditorInspectorChange, EditorInspectorDomain} from './editorInspector.js';
 export type {EditorBlueprintNodeController, EditorBlueprintNodeConfigFacade, DesignerBlueprintNodeDefinition, DesignerBlueprintNodeRegistry, DesignerBlueprintNodeMetadataContext} from './editorBlueprint.js';
 
+export type {DesignerComponentDataAccess, DesignerProjectInput, DesignerProjectLoaderService, DesignerProjectLoadingStrategy, DesignerProjectLoadOptions} from './projectLoading.js';
+
 export type DesignerRuntimeMode = DesignerMode.EDIT | DesignerMode.PREVIEW | DesignerMode.RELEASE;
 
 export interface DesignerProjectCanvas {
@@ -179,6 +181,7 @@ export type DesignerSessionFactory = () => DesignerProjectSession;
 export interface DesignerRuntimeService {
     readEditingScene(): DesignerEditingScene | undefined;
     prepareInspectorDomain(host: DesignerInspectorDomainHost, signal?: AbortSignal): Promise<EditorInspectorDomain>;
+    /** @deprecated Use the scene loader or projectLoading.prepare(mode). */
     prepare(mode: DesignerRuntimeMode): Promise<DesignerSessionFactory>;
     prepareBlueprintNodes(): Promise<DesignerBlueprintNodeRegistry>;
     registerHostConfigPanels(panels: Partial<HostConfigPanels>): () => void;

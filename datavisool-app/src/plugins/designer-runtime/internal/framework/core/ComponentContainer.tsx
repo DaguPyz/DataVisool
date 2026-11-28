@@ -146,6 +146,9 @@ const ComponentContainer = memo((props: ComponentContainerProps) => {
       }
     };
     const initializeComponent = async () => {
+      const liveData = designerManager.projectLoading
+        ? designerManager.projectLoading.strategy.componentData === 'live'
+        : window.DATAVISOOL_ENV.mode !== DesignerMode.EDIT;
       //通过ref创建组件，并将组件实例存入Map中。后续通过Map匹配到具体实例，调用实例的对象方法进行组件的更新操作
       const { elemConfigs, controllers } = layerManager;
       if (componentDefine) {
@@ -229,7 +232,7 @@ const ComponentContainer = memo((props: ComponentContainerProps) => {
 
           //TODO 编辑模式下兼容静态数据（后续要删除）
           if (
-            window.DATAVISOOL_ENV.mode === DesignerMode.EDIT &&
+            !liveData &&
             config?.data?.staticData
           )
             config.data.value = await DataUtil.getStaticDataAsync(
@@ -264,8 +267,8 @@ const ComponentContainer = memo((props: ComponentContainerProps) => {
                   //非编辑模式下使用动态代理对象，执行蓝图事件
                   registerProxy(layer.id!, controller);
                   controller.registerEvent();
-                  controller.loadComponentData();
                 }
+                if (liveData) controller.loadComponentData();
                 //设置组件滤镜效果（todo 考虑是否应该在此处设置？）
                 controller.updateFilter(controller.getConfig()?.filter);
                 //渲染后删除elemConfigs中的映射关系（需要观察是否会造成其他问题）

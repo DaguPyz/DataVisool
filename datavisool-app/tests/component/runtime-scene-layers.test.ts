@@ -7,7 +7,7 @@ import {DesignerMode, DesignerScene, type IDesignerManager, type IThemeItem} fro
 import type {DesignerLayerModelChangedEvent} from '@datavisool/sdk/plugin/contracts/designerRuntime';
 import type {DesignerBlueprintPage} from '@datavisool/sdk/plugin/contracts/designerBlueprint';
 
-vi.mock('@/plugins/designer-runtime/internal/designer/loader/DesignerLoader.ts', () => ({default: {definitionMap: {}}}));
+vi.mock('@/plugins/designer-runtime/internal/designer/loader/DesignerProjectView.ts', () => ({default: {definitionMap: {}}}));
 
 import DesignerRuntimeContext from '@/plugins/designer-runtime/internal/DesignerRuntimeContext.ts';
 import DesignerManager from '@/plugins/designer-runtime/internal/designer/manager/DesignerManager.ts';

@@ -6,8 +6,9 @@ import type {EditorInspectorDomain} from '@datavisool/sdk/plugin/contracts/edito
 import type {DesignerProjectSession, DesignerRuntimeService} from '@datavisool/sdk/plugin/contracts/designerRuntime';
 import {DesignerMode} from '@datavisool/sdk/types';
 import {EditorWorkspaceContext} from '@/shared/designer/EditorWorkspaceContext.ts';
-import DesignerLoader from '@/plugins/designer-runtime/internal/designer/loader/DesignerLoader.ts';
-import EditDesignerLoader from '@/plugins/designer-runtime/internal/designer/loader/EditDesignerLoader.ts';
+import DesignerProjectView from '@/plugins/designer-runtime/internal/designer/loader/DesignerProjectView.ts';
+import {createProjectLoadingPlugin} from '@/plugins/project-loading/projectLoadingPlugin.ts';
+import {createEditProjectLoaderPlugin} from '@/plugins/edit-project-loader/editProjectLoaderPlugin.ts';
 import {createDesignerRuntimePlugin} from '@/plugins/designer-runtime/designerRuntimePlugin.ts';
 import {createInspectorStore} from '@/plugins/editor-inspector/InspectorStore.ts';
 
@@ -63,19 +64,22 @@ describe('Inspector draft across runtime pause', () => {
                     if (index >= 0) cleanupCallbacks.splice(index, 1);
                 };
             },
+            getOptional: (name: string) => services.get(name),
             on: () => () => undefined,
             emit: async () => undefined,
         };
         await createDesignerRuntimePlugin().activate(runtimePluginContext as never);
 
         const runtime = services.get('designerRuntime') as DesignerRuntimeService;
+        await createProjectLoadingPlugin().activate({...runtimePluginContext, designerProjectHost: services.get('designerProjectHost')} as never);
+        await createEditProjectLoaderPlugin().activate({...runtimePluginContext, projectLoading: services.get('projectLoading')} as never);
         const createSession = await runtime.prepare(DesignerMode.EDIT);
         const session = createSession() as DesignerProjectSession;
-        const load = vi.spyOn(DesignerLoader.prototype, 'load').mockImplementation(async function (this: DesignerLoader, id: string) {
+        const load = vi.spyOn(DesignerProjectView.prototype, 'load').mockImplementation(async function (this: DesignerProjectView, id: string) {
             const name = 'Inspector pause project';
             await this.initDesignerManager({id, name, layerManager: {layerConfigs: {}, elemConfigs: {}}} as never);
             this.projectInfo = {id, name};
-            (this as EditDesignerLoader).initializeRuntimeEnv(id, this.designerManager);
+            this.initializeRuntimeEnv(id, this.designerManager);
         });
         const store = createInspectorStore();
         let view: ReturnType<typeof render> | undefined;

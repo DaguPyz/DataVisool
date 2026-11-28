@@ -7,6 +7,10 @@ import {createBackendRequestPlugin} from '@/plugins/backend-request/backendReque
 import {createConsolePlugin} from '@/plugins/console/consolePlugin.tsx';
 import {createDatabasePlugin} from '@/plugins/database/databasePlugin.tsx';
 import {createDesignerRuntimePlugin} from '@/plugins/designer-runtime/designerRuntimePlugin.ts';
+import {createProjectLoadingPlugin} from '@/plugins/project-loading/projectLoadingPlugin.ts';
+import {createEditProjectLoaderPlugin} from '@/plugins/edit-project-loader/editProjectLoaderPlugin.ts';
+import {createPreviewProjectLoaderPlugin} from '@/plugins/preview-project-loader/previewProjectLoaderPlugin.ts';
+import {createReleaseProjectLoaderPlugin} from '@/plugins/release-project-loader/releaseProjectLoaderPlugin.ts';
 import {createEditorCanvasPlugin} from '@/plugins/editor-canvas/editorCanvasPlugin.tsx';
 import {createEditorCanvasRepairPlugin} from '@/plugins/editor-canvas-repair/editorCanvasRepairPlugin.ts';
 import {createEditorCanvasSettingsPlugin} from '@/plugins/editor-canvas-settings/editorCanvasSettingsPlugin.tsx';
@@ -155,6 +159,10 @@ export function createAppPlugins(layouts: LayoutPreferences = {}): readonly Plug
         createAiModelManagementPlugin(),
         createUserManagementPlugin(),
         createDesignerRuntimePlugin(),
+        createProjectLoadingPlugin(),
+        createEditProjectLoaderPlugin(),
+        createPreviewProjectLoaderPlugin(),
+        createReleaseProjectLoaderPlugin(),
         createProjectPreviewPlugin(),
         createReleaseAccessPlugin(),
         createEditorProjectPlugin(),

@@ -18,6 +18,7 @@ export class ScreenReferenceController extends AbstractDesignerController<Screen
         this.instance = await ComponentUtil.createAndRender<ScreenReferenceComponentRef>(container, ScreenReferenceComponent, {
             ...config,
             runtimeContext: this.designerManager?.runtimeContext,
+            loadingStrategy: this.designerManager?.projectLoading?.strategy,
         });
     }
 

@@ -1,35 +1,31 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
-import type {DesignerProjectRenderActions, DesignerProjectSession, DesignerWorkspaceIdentity} from '@datavisool/sdk/plugin/contracts/designerRuntime';
+import type {DesignerEditingWorkspace, DesignerProjectRenderActions, DesignerWorkspaceIdentity} from '@datavisool/sdk/plugin/contracts/designerRuntime';
 import type {DesignerBlueprintChangeEvent} from '@datavisool/sdk/plugin/contracts/designerBlueprint';
 import type {DesignerLayerModelChangedEvent} from '@datavisool/sdk/plugin/contracts/designerRuntime';
+import type {ManagedProjectSession} from '@datavisool/sdk/plugin/contracts/projectLoading';
 import {DesignerMode} from '@datavisool/sdk/types';
 import {Fragment, createElement} from 'react';
 import canvasRender from '@/plugins/designer-runtime/internal/designer/left/layer-list/CanvasRender.ts';
-import DesignerLoader from '@/plugins/designer-runtime/internal/designer/loader/DesignerLoader.ts';
+import DesignerProjectView from '@/plugins/designer-runtime/internal/designer/loader/DesignerProjectView.ts';
 import type DesignerManager from '@/plugins/designer-runtime/internal/designer/manager/DesignerManager.ts';
 import {createEditingWorkspace} from './editingWorkspace.ts';
 
-export interface RuntimeManagedProjectSession extends DesignerProjectSession {
-    pauseForStop(): void;
-    prepareForStop(): Promise<void>;
-    cancelStop(): void;
-}
-
 export function createProjectSession(
-    loader: DesignerLoader,
+    loader: DesignerProjectView,
     options: {
-        setPassword?(password?: string): void;
+        onClose?(workspace: DesignerEditingWorkspace): void;
         workspaceChanged?(workspace: DesignerWorkspaceIdentity): void;
         blueprintChanged?(event: DesignerBlueprintChangeEvent): void;
         layerChanged?(event: DesignerLayerModelChangedEvent): void;
     } = {},
-): RuntimeManagedProjectSession {
+): ManagedProjectSession {
     const {managerStore, registry} = loader.runtimeContext;
     let closed = false;
     let writesPaused = false;
     let hasEnvironmentSnapshot = false;
     let previousEnvironmentDescriptor: PropertyDescriptor | undefined;
+    let pendingEditorEnvironment: Window['DATAVISOOL_ENV'] | undefined;
     const inFlight = new Set<Promise<unknown>>();
     const trackOperation = <T,>(operation: Promise<T>): Promise<T> => {
         const tracked = operation.finally(() => inFlight.delete(tracked));
@@ -61,15 +57,14 @@ export function createProjectSession(
             if (closed) throw new Error('Designer project session is closed.');
             if (!canWrite()) throw Object.assign(new Error('Designer project session is paused.'), {name: 'AbortError'});
             editing?.cancelLoad();
-            options.setPassword?.(password);
             if (!hasEnvironmentSnapshot) {
                 hasEnvironmentSnapshot = true;
                 previousEnvironmentDescriptor = Object.getOwnPropertyDescriptor(window, 'DATAVISOOL_ENV');
             }
             if (loader.mode === DesignerMode.EDIT) {
-                window.DATAVISOOL_ENV = {...window.DATAVISOOL_ENV, editorLoader: loader};
+                pendingEditorEnvironment = window.DATAVISOOL_ENV = {...window.DATAVISOOL_ENV, editorLoader: loader};
             }
-            return trackOperation(loader.load(id));
+            return trackOperation(loader.load(id, password));
         },
         getProjectId() {
             return getPersistableManager()?.id ?? undefined;
@@ -112,13 +107,11 @@ export function createProjectSession(
             if (closed) return;
             closed = true;
             const errors: unknown[] = [];
+            if (editing) options.onClose?.(editing);
             try { editing?.dispose(); } catch (error) { errors.push(error); }
             try { loader.cancelLoad(); } catch (error) { errors.push(error); }
             const environment = window.DATAVISOOL_ENV;
             const managers = new Set([loader.designerManager]);
-            const ownsLegacyEnvironment = Boolean(environment && (
-                environment.editorLoader === loader || managers.has(environment.currentManager as DesignerManager)
-            ));
             if (ownsEditor()) {
                 try {
                     managerStore.managerStack.forEach(manager => managers.add(manager));
@@ -137,12 +130,11 @@ export function createProjectSession(
                     errors.push(error);
                 }
             }
-            if (ownsLegacyEnvironment && hasEnvironmentSnapshot) {
+            if (hasEnvironmentSnapshot) {
                 try {
-                    if (previousEnvironmentDescriptor)
-                        Object.defineProperty(window, 'DATAVISOOL_ENV', previousEnvironmentDescriptor);
-                    else
-                        Reflect.deleteProperty(window, 'DATAVISOOL_ENV');
+                    const ownsEnvironment = !!environment && (environment === pendingEditorEnvironment
+                        || managers.has(environment.currentManager as DesignerManager));
+                    loader.runtimeContext.releaseProjectEnvironment([loader, ...managers], previousEnvironmentDescriptor, ownsEnvironment);
                 } catch (error) {
                     errors.push(error);
                 }

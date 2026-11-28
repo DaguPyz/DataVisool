@@ -18,6 +18,7 @@ import {cloneDeep} from "lodash";
 import EventUtil from "@/plugins/designer-runtime/internal/designer/blueprint/util/EventUtil.ts";
 import {makeObservable, observable} from 'mobx';
 import type DesignerRuntimeContext from '@/plugins/designer-runtime/internal/DesignerRuntimeContext.ts';
+import type {DesignerComponentDataAccess, ProjectLoadBinding} from '@datavisool/sdk/plugin/contracts/projectLoading';
 
 /**
  * 整个设计器的所有数据初始化和数据聚合，统一通过该管理器进行分发和处理
@@ -26,6 +27,7 @@ export default class DesignerManager extends AbstractManager<IDesignerManager> {
     private runtimeGeneration = 0;
     private runtimeActive = true;
     public runtimeContext?: DesignerRuntimeContext;
+    public projectLoading?: {strategy: ProjectLoadBinding; dataAccess: DesignerComponentDataAccess};
 
     constructor(scene: DesignerScene, runtimeContext?: DesignerRuntimeContext) {
         super();
@@ -94,6 +96,7 @@ export default class DesignerManager extends AbstractManager<IDesignerManager> {
             try { cleanup(); } catch (error) { errors.push(error); }
         });
         this.runtimeContext?.unregisterManager(this);
+        this.projectLoading = undefined;
         if (errors.length) throw new AggregateError(errors, 'Failed to destroy designer manager resources.');
     }
 

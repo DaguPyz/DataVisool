@@ -1,4 +1,6 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
+import type {DesignerComponentDataAccess, DesignerProjectInput, ProjectLoadBinding, ProjectLoadOperation, ProjectLoadTarget} from '@datavisool/sdk/plugin/contracts/projectLoading';
+import type {IProject} from '@datavisool/sdk/types';
 import type {ComponentDocumentInfo} from "@/shared/components/ComponentDocumentationTypes.ts";
 /*
  * Copyright © 2023-2026 xiaopujun
@@ -9,7 +11,6 @@ import type {ComponentDocumentInfo} from "@/shared/components/ComponentDocumenta
 import AbstractDesignerDefinition from "@/framework/core/AbstractDesignerDefinition.ts";
 import {ClazzTemplate} from "@datavisool/sdk/types";
 import {DesignerMode, DesignerScene, IDesignerManager} from "@datavisool/sdk/types";
-import {BaseApi} from "@/api/engineering/BaseApi.ts";
 import {ISelectOption} from "@datavisool/ui";
 import DesignerManager from "@/plugins/designer-runtime/internal/designer/manager/DesignerManager.ts";
 import {action, makeObservable, observable} from "mobx";
@@ -21,9 +22,16 @@ import ScreenReferenceDefinition from '@/plugins/designer-runtime/internal/built
 import DesignerRuntimeContext from '@/plugins/designer-runtime/internal/DesignerRuntimeContext.ts';
 import {clearRemoteComponentRegistration, serializeRemoteComponentRegistration} from '@/plugins/designer-runtime/internal/legacy-global/RemoteComponentRegistrationBridge.ts';
 
-export default class DesignerLoader {
-    constructor(mode: DesignerMode, public readonly runtimeContext = new DesignerRuntimeContext()) {
-        this.mode = mode;
+/** Adapts one design canvas to the project-loading plugin and owns its browser resources. */
+export default class DesignerProjectView implements ProjectLoadTarget {
+    private readonly operation?: ProjectLoadOperation;
+
+    constructor(
+        public readonly mode: DesignerMode,
+        public readonly runtimeContext = new DesignerRuntimeContext(),
+        public readonly strategy?: ProjectLoadBinding,
+    ) {
+        this.operation = strategy?.createLoad(this);
         this.designerManager = new DesignerManager(DesignerScene.DEFAULT, runtimeContext);
         makeObservable(this, {
             loaded: observable,
@@ -32,8 +40,6 @@ export default class DesignerLoader {
     }
 
 
-    //设计器所处模式：编辑、预览、发布
-    public mode: DesignerMode = DesignerMode.EDIT;
     //设计器是否已加载完成
     public loaded: boolean = false;
     //字体列表
@@ -43,11 +49,7 @@ export default class DesignerLoader {
     //项目基础信息
     public projectInfo: { id?: string, name?: string } = {};
 
-    /**
-     * 当前加载轮次，用于取消过期的异步加载结果。
-     */
-    protected loadToken = 0;
-    private loadController?: AbortController;
+    private loadSignal?: AbortSignal;
     private readonly dynamicScriptTags = new Set<HTMLScriptElement>();
     private readonly remoteScriptCancelers = new Set<() => void>();
     private readonly remoteBaseUrlOwner = {};
@@ -56,34 +58,21 @@ export default class DesignerLoader {
 
     public setLoaded = (loaded: boolean) => this.loaded = loaded;
 
-    protected beginLoadSession = (): number => {
-        this.loadToken += 1;
-        const errors: unknown[] = [];
-        try { this.loadController?.abort(); } catch (error) { errors.push(error); }
-        try { this.releaseLoadResources(); } catch (error) { errors.push(error); }
-        if (errors.length) throw new AggregateError(errors, 'Failed to replace the previous designer load session.');
-        this.loadController = new AbortController();
-        return this.loadToken;
+    public begin(signal: AbortSignal): void {
+        this.loadSignal = signal;
+        this.setLoaded(false);
+        this.projectInfo = {};
     }
 
-    protected get loadSignal() {
-        return this.loadController?.signal;
+    public cancelLoad(): void {
+        if (this.operation) this.operation.cancel();
+        else this.release();
     }
 
-    protected isLoadSessionActive = (token: number): boolean => token === this.loadToken;
-
-    public cancelLoad() {
-        this.loadToken += 1;
+    public release(): void {
+        this.loadSignal = undefined;
         const errors: unknown[] = [];
-        try { this.loadController?.abort(); } catch (error) { errors.push(error); }
-        this.loadController = undefined;
         try { this.setLoaded(false); } catch (error) { errors.push(error); }
-        try { this.releaseLoadResources(); } catch (error) { errors.push(error); }
-        if (errors.length) throw new AggregateError(errors, 'Failed to release designer load resources.');
-    }
-
-    private releaseLoadResources(): void {
-        const errors: unknown[] = [];
         [...this.remoteScriptCancelers].forEach(cancel => {
             try { cancel(); } catch (error) { errors.push(error); }
         });
@@ -103,30 +92,9 @@ export default class DesignerLoader {
         if (errors.length) throw new AggregateError(errors, 'Failed to release individual designer load resources.');
     }
 
-    /**
-     * 加载服务器组件
-     */
-    public loadRemoteComponents = async () => {
-        const signal = this.loadSignal;
-        const remoteComponentList = await new BaseApi(this.runtimeContext.backendRequest).getAllRemoteComponents({signal});
-        if (signal?.aborted || remoteComponentList.length === 0) return;
-
-        const results = await Promise.allSettled(
-            remoteComponentList.map(script => {
-                    script.id = this.getRemoteScriptId(script.url);
-                    return this.loadScript(script, signal).catch(err => {
-                        console.error(`加载远程组件失败 [${script.id}]:`, err);
-                        throw {script, err}; // 抛出自定义对象用于后续识别
-                    })
-                }
-            )
-        );
-
-        const failed = results.filter(r => r.status === 'rejected') as PromiseRejectedResult[];
-        if (failed.length > 0)
-            console.warn(`有 ${failed.length} 个远程组件加载失败：`, failed.map(f => f.reason.script?.url));
-    };
-
+    public installRemoteComponent(url: string, documentInfo?: ComponentDocumentInfo) {
+        return this.loadScript({id: this.getRemoteScriptId(url), url, documentInfo}, this.loadSignal);
+    }
 
     /**
      * 加载脚本(服务器组件的脚本)
@@ -266,27 +234,12 @@ export default class DesignerLoader {
     };
 
 
-    /**
-     * 加载服务器字体
-     */
-    public loadFonts() {
-        const signal = this.loadSignal;
-        void this.runtimeContext.backendRequest.get<any>("/api/font/list", {signal}).then(response => {
-            if (signal?.aborted) return;
-            if (response !== null) {
-                const options: ISelectOption[] = [{label: "默认字体", value: ""}];
-                response.forEach((item: any) => {
-                    const {name, url} = item;
-                    options.push({label: name, value: name});
-                    this.registerFont(name, url, signal);
-                })
-                this.fonts.push(...options);
-            } else {
-                console.warn("获取服务器字体失败");
-            }
-        }).catch(error => {
-            if (!signal?.aborted) console.error('获取服务器字体失败', error);
-        });
+    public installFonts(fonts: readonly {name: string; url: string}[], listInEditor: boolean): void {
+        if (listInEditor) this.fonts.push({label: "默认字体", value: ""});
+        for (const {name, url} of fonts) {
+            this.registerFont(name, url);
+            if (listInEditor) this.fonts.push({label: name, value: name});
+        }
     }
 
     protected registerFont(name: string, url: string, signal = this.loadSignal): void {
@@ -301,27 +254,7 @@ export default class DesignerLoader {
         });
     }
 
-    /**
-     * 加载动态脚本
-     */
-    public async loadDynamicScript(projectId?: string): Promise<void> {
-        const signal = this.loadSignal;
-        try {
-            const response = await this.runtimeContext.backendRequest.get<{url: string}[] | null>(
-                `/api/dynamicScript/list?projectId=${projectId}`, {signal},
-            );
-            if (signal?.aborted) return;
-            if (!Array.isArray(response)) {
-                console.warn("获取动态脚本列表失败");
-                return;
-            }
-            await Promise.all(response.map(script => this.appendDynamicScript(script?.url)));
-        } catch (error) {
-            if (!signal?.aborted) console.error("动态脚本加载请求失败:", error);
-        }
-    }
-
-    protected appendDynamicScript(url: string): Promise<void> {
+    public appendDynamicScript(url: string): Promise<void> {
         const signal = this.loadSignal;
         return new Promise(resolve => {
             const tag = document.createElement('script');
@@ -399,26 +332,25 @@ export default class DesignerLoader {
     /**
      * 准备已登记的蓝图节点控制器。
      */
-    public async scanBPController(loadToken = this.loadToken): Promise<void> {
-        if (this.mode !== DesignerMode.EDIT && this.isLoadSessionActive(loadToken))
+    public async scanBPController(): Promise<void> {
+        if (this.mode !== DesignerMode.EDIT)
             await this.runtimeContext.blueprintNodes.prepare();
     }
 
-    /**
-     * 获取项目数据
-     * @param id 项目id
-     */
-    public getProjectData(id: string): Promise<IDesignerManager | null> {
-        throw new Error(`Please implement the method in a subclass: ${id}`);
-    }
-
-    /**
-     * 初始化项目运行环境
-     * @param projectId 项目id
-     * @param manager 项目管理器
-     */
-    public initializeRuntimeEnv(projectId: string, manager: DesignerManager): void {
-        throw new Error(`Please implement the method in a subclass: ${projectId} ===> ${manager}`);
+    public initializeRuntimeEnv(projectId: string, manager: DesignerManager, releasePassword?: DesignerProjectInput['releasePassword']): void {
+        const editing = this.mode === DesignerMode.EDIT;
+        window.DATAVISOOL_ENV = {
+            ...window.DATAVISOOL_ENV,
+            projectId,
+            mode: this.mode,
+            controllers: manager.layerManager.controllers,
+            definitions: this.runtimeContext.registry.definitions,
+            currentManager: manager,
+            ...(editing ? {remoteScripts: this.runtimeContext.registry.remoteComponents, fonts: this.fonts, mainManger: manager} : {}),
+            ...(releasePassword !== undefined ? {releasePassword} : {}),
+        };
+        if (editing) this.runtimeContext.managerStore.resetManagerStack(manager, true, DesignerScene.DEFAULT);
+        this.setLoaded(true);
     }
 
     /**
@@ -436,86 +368,28 @@ export default class DesignerLoader {
         this.designerManager.init(designerManager, this.mode);
     }
 
-    /**
-     * 加载整个设计器的所有资源，模板方法模式
-     */
-    public async load(id: string) {
-        const loadToken = this.beginLoadSession();
-        this.setLoaded(false);
-        //加载服务器字体
-        this.loadFonts();
-        if (!this.isLoadSessionActive(loadToken))
-            return;
-        //加载三方扩展脚本
-        await this.loadDynamicScript(id);
-        if (!this.isLoadSessionActive(loadToken))
-            return;
-        //加载服务器组件
-        await this.loadRemoteComponents();
-        if (!this.isLoadSessionActive(loadToken))
-            return;
-        //扫描标准组件
-        this.scanComponents();
-        if (!this.isLoadSessionActive(loadToken))
-            return;
-        //扫描蓝图
-        await this.scanBPController(loadToken);
-        if (!this.isLoadSessionActive(loadToken))
-            return;
-        //加载数据
-        const projectData = await this.getProjectData(id);
-        if (!this.isLoadSessionActive(loadToken))
-            return;
-        //创建designerManager
-        await this.initDesignerManager(projectData ?? undefined)
-        if (!this.isLoadSessionActive(loadToken))
-            return;
-        //初始化运行环境
-        this.initializeRuntimeEnv(id, this.designerManager);
-        if (!this.isLoadSessionActive(loadToken))
-            return;
-        //触发全局事件
+    public async installProject(project: IProject, dataAccess: DesignerComponentDataAccess): Promise<void> {
+        if (!this.strategy) throw new Error('项目缺少加载插件');
+        this.projectInfo = {id: project.id, name: project.name};
+        this.designerManager.projectLoading = {strategy: this.strategy, dataAccess};
+        await this.initDesignerManager(project.data ? {...project.data, ...this.projectInfo} : {});
+    }
+
+    public activateProject(id: string, releasePassword: DesignerProjectInput['releasePassword']): void {
+        this.initializeRuntimeEnv(id, this.designerManager, releasePassword);
+    }
+
+    public notifyLoaded(): void {
         this.triggerGlobalEvent(this.designerManager);
     }
 
-    /**
-     * 精简加载，适用于大屏应用场景下的加载过程，只加载必要字段，
-     * 1. 不需要重复扫描标准组件
-     * 2. 复用已经准备好的蓝图节点控制器
-     * 2. 不做环境变量的初始化操作
-     * @param id 项目id
-     */
+    public async load(id: string, password?: string): Promise<void> {
+        if (!this.operation) throw new Error('项目缺少加载插件');
+        await this.operation.load(id, {password, referenced: false});
+    }
+
     public async simpleLoad(id: string): Promise<void> {
-        const loadToken = this.beginLoadSession();
-        this.setLoaded(false);
-        //加载服务器字体
-        this.loadFonts();
-        if (!this.isLoadSessionActive(loadToken))
-            return;
-        //加载三方扩展脚本
-        await this.loadDynamicScript(id);
-        if (!this.isLoadSessionActive(loadToken))
-            return;
-        //加载服务器组件
-        await this.loadRemoteComponents();
-        if (!this.isLoadSessionActive(loadToken))
-            return;
-        //扫描标准组件
-        this.scanComponents();
-        if (!this.isLoadSessionActive(loadToken))
-            return;
-        await this.scanBPController(loadToken);
-        if (!this.isLoadSessionActive(loadToken))
-            return;
-        //加载数据
-        const projectData = await this.getProjectData(id);
-        if (!this.isLoadSessionActive(loadToken))
-            return;
-        //创建designerManager
-        await this.initDesignerManager(projectData ?? undefined)
-        if (!this.isLoadSessionActive(loadToken))
-            return;
-        //触发全局事件
-        this.triggerGlobalEvent(this.designerManager);
+        if (!this.operation) throw new Error('大屏引用缺少加载插件');
+        await this.operation.load(id, {referenced: true});
     }
 }

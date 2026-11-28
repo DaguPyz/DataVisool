@@ -5,7 +5,6 @@ import {afterEach, expect, it, vi} from 'vitest';
 import {AnchorPointType, DesignerMode, DesignerScene} from '@datavisool/sdk/types';
 
 const state = vi.hoisted(() => ({releaseData: null as any}));
-vi.mock('@/util/EnvUtil.ts', () => ({default: {getModeByUrl: () => DesignerMode.RELEASE}}));
 vi.mock('@datavisool/ui', () => ({
     Loading: () => <div>loading release page</div>,
     DataVisoolUIProvider: ({children}: {children: React.ReactNode}) => children,
@@ -22,7 +21,8 @@ vi.hoisted(() => {
 });
 
 import ScreenReferenceComponent from '@/plugins/designer-runtime/internal/builtin/screen-reference/ScreenReferenceComponent';
-import ReleaseDesignerLoader from '@/plugins/designer-runtime/internal/designer/loader/ReleaseDesignerLoader';
+import DesignerProjectView from '@/plugins/designer-runtime/internal/designer/loader/DesignerProjectView';
+import {projectLoaderStrategy} from './support/projectLoaderFixture.ts';
 import DesignerManager from '@/plugins/designer-runtime/internal/designer/manager/DesignerManager';
 import DesignerRuntimeContext from '@/plugins/designer-runtime/internal/DesignerRuntimeContext';
 import {fixtureGlobalMessage, GlobalMessageFixture} from './support/globalMessageFixture.tsx';
@@ -86,7 +86,8 @@ it('runs a published referenced page with its own global variables and blueprint
         dataJson: JSON.stringify({projectJson: JSON.stringify(pageB), dynamicScripts: [], components: [], fonts: []}),
     };
 
-    const parentLoader = new ReleaseDesignerLoader(DesignerMode.RELEASE, runtimeContext);
+    const strategy = await projectLoaderStrategy(DesignerMode.RELEASE, runtimeContext.backendRequest);
+    const parentLoader = new DesignerProjectView(DesignerMode.RELEASE, runtimeContext, strategy);
     const pageAManager = parentLoader.designerManager;
     pageAManager.init({
         globalVariableManager: {globalVariables: {
@@ -98,7 +99,7 @@ it('runs a published referenced page with its own global variables and blueprint
 
     expect(window.DATAVISOOL_ENV.currentManager).toBe(pageAManager);
     const managerInit = vi.spyOn(DesignerManager.prototype, 'init');
-    render(<ScreenReferenceComponent runtimeContext={runtimeContext} base={{id: 'reference-b'} as any} style={{screenId: 'page-b'}}/>, {
+    render(<ScreenReferenceComponent runtimeContext={runtimeContext} loadingStrategy={strategy} base={{id: 'reference-b'} as any} style={{screenId: 'page-b'}}/>, {
         wrapper: GlobalMessageFixture,
     });
 

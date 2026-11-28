@@ -5,7 +5,7 @@ import {afterEach, expect, it, vi} from 'vitest';
 import {DesignerMode} from '@datavisool/sdk/types';
 
 const state = vi.hoisted(() => ({definitions: {} as Record<string, any>}));
-vi.mock('@/plugins/designer-runtime/internal/designer/loader/DesignerLoader.ts', () => ({default: {definitionMap: state.definitions}}));
+vi.mock('@/plugins/designer-runtime/internal/designer/loader/DesignerProjectView.ts', () => ({default: {definitionMap: state.definitions}}));
 
 import GroupLayer from '@/plugins/designer-runtime/internal/builtin/group-layer/GroupLayer';
 import GroupLayerController from '@/plugins/designer-runtime/internal/builtin/group-layer/GroupLayerController';

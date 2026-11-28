@@ -239,6 +239,7 @@ export default class LoopContainerController extends AbstractDesignerController<
         if (!normalizedConfig.managerData)
             return;
         this.manager.attachRuntimeContext(this.designerManager?.runtimeContext);
+        this.manager.projectLoading = this.designerManager?.projectLoading;
         this.manager.variableOwner = this.designerManager?.variableOwner ?? this.designerManager;
         this.manager.init(normalizedConfig.managerData, window.DATAVISOOL_ENV.mode);
         this.manager.id = normalizedConfig.base.id;

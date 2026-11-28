@@ -11,7 +11,7 @@ function createShellHarness(regionRules?: EditorLayoutApi['regionRules']) {
     let shell: any;
     const routes = {dispose: vi.fn()};
     createEditorShellPlugin().activate({
-        designerRuntime: {},
+        editProjectLoader: {},
         layout: {resolveLayout: () => ({regionRules})},
         router: {registerRoutes: () => routes},
         provide: (id: string, service: unknown) => { if (id === 'editorShell') shell = service; },

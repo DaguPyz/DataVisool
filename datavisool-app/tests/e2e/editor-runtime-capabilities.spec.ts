@@ -27,6 +27,46 @@ test.beforeEach(async ({page}) => {
     });
 });
 
+test('单独停用预览加载插件会关闭它的会话，编辑和发布仍可加载', async ({page}) => {
+    await page.route('**/src/index.tsx', route => route.abort());
+    await page.route('**/api/release/getReleaseData', route => route.fulfill({json: {
+        code: 200, msg: '', data: {name: 'Published', dataJson: JSON.stringify({projectJson: JSON.stringify(projectData)})},
+    }}));
+    await page.goto('/login');
+    const result = await page.evaluate(async () => {
+        const {createAppPlugins} = await import(/* @vite-ignore */ '/src/bootstrap/appPlugins.ts');
+        const {createAppRuntime, mountAppRuntime} = await import(/* @vite-ignore */ '/src/bootstrap/createAppRuntime.ts');
+        const app = await createAppRuntime(createAppPlugins().filter(({id}: {id: string}) => id !== 'project-preview'));
+        await mountAppRuntime(app, document.getElementById('root')!);
+        const runtime = app.get('designerRuntime');
+        const originalEnvironment = window.DATAVISOOL_ENV;
+        const preview = await app.get('previewProjectLoader').prepare();
+        const session = preview();
+        await session.load('preview-before-stop');
+        const wasLoaded = session.loaded;
+        const edit = (await app.get('editProjectLoader').prepare())();
+        await edit.load('editor');
+        await app.stopPlugin('preview-project-loader');
+        let staleFactoryRejected = false;
+        let missingModeRejected = false;
+        try { preview(); } catch { staleFactoryRejected = true; }
+        try { await runtime.prepare('1'); } catch { missingModeRejected = true; }
+        const editorId = edit.getProjectId();
+        edit.close();
+        const restored = window.DATAVISOOL_ENV === originalEnvironment;
+        const release = (await app.get('releaseProjectLoader').prepare())();
+        await release.load('released');
+        const releaseId = release.getProjectId();
+        release.close();
+        await app.stop();
+        return {wasLoaded, closed: !session.loaded, staleFactoryRejected, missingModeRejected, editorId, restored, releaseId};
+    });
+    expect(result).toEqual({
+        wasLoaded: true, closed: true, staleFactoryRejected: true, missingModeRejected: true,
+        editorId: 'editor', restored: true, releaseId: 'released',
+    });
+});
+
 test('运行时和蓝图节点 capability 在应用停用后拒绝迟到调用', async ({page}) => {
     await page.goto('/designer?id=runtime-capabilities');
     await expect(page.locator('#designer-ds-content')).toBeVisible({timeout: projectViewTimeout});

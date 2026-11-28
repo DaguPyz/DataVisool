@@ -211,5 +211,7 @@ describe('runtime project and context cleanup', () => {
         expect(context.managerStore.currentManager).toBe(newer.root);
         expect(older.root.isRuntimeActive()).toBe(false);
         expect(newer.root.isRuntimeActive()).toBe(true);
+        newer.session.close();
+        expect(window.DATAVISOOL_ENV).toBe(previousEnvironment);
     });
 });

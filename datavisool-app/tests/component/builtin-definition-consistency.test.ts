@@ -8,7 +8,7 @@ vi.hoisted(() => {
     }, configurable: true});
 });
 
-import DesignerLoader from '@/plugins/designer-runtime/internal/designer/loader/DesignerLoader';
+import DesignerProjectView from '@/plugins/designer-runtime/internal/designer/loader/DesignerProjectView';
 import AbstractDesignerDefinition from '@/framework/core/AbstractDesignerDefinition';
 import DesignerRuntimeContext from '@/plugins/designer-runtime/internal/DesignerRuntimeContext.ts';
 import {DesignerMode} from '@datavisool/sdk/types';
@@ -16,7 +16,7 @@ import {DesignerMode} from '@datavisool/sdk/types';
 it('registers each built-in definition under its own default component type', () => {
     const runtime = new DesignerRuntimeContext();
     try {
-        new DesignerLoader(DesignerMode.EDIT, runtime).scanComponents();
+        new DesignerProjectView(DesignerMode.EDIT, runtime).scanComponents();
         const definitions = Object.entries(runtime.registry.definitions);
         expect(definitions.length).toBeGreaterThan(40);
         const modules = {

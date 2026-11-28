@@ -14,8 +14,9 @@ vi.hoisted(() => {
     }, configurable: true});
 });
 
-import EditDesignerLoader from '@/plugins/designer-runtime/internal/designer/loader/EditDesignerLoader.ts';
-import DesignerLoader from '@/plugins/designer-runtime/internal/designer/loader/DesignerLoader.ts';
+import {createProjectLoadingPlugin} from '@/plugins/project-loading/projectLoadingPlugin.ts';
+import {createEditProjectLoaderPlugin} from '@/plugins/edit-project-loader/editProjectLoaderPlugin.ts';
+import DesignerProjectView from '@/plugins/designer-runtime/internal/designer/loader/DesignerProjectView.ts';
 import {createDesignerRuntimePlugin} from '@/plugins/designer-runtime/designerRuntimePlugin.ts';
 import {PluginLifecycleError, Visloom} from '@/visloom/index.ts';
 import {fixtureGlobalMessage} from './support/globalMessageFixture.tsx';
@@ -32,7 +33,7 @@ describe('designer runtime stop rollback', () => {
     });
 
     it('keeps the loaded editing scene when a later plugin withdraw rejects stop', async () => {
-        const loadSpy = vi.spyOn(DesignerLoader.prototype, 'load').mockImplementation(async function (this: DesignerLoader, id: string) {
+        const loadSpy = vi.spyOn(DesignerProjectView.prototype, 'load').mockImplementation(async function (this: DesignerProjectView, id: string) {
             const name = 'preserved project';
             await this.initDesignerManager({
                 id,
@@ -40,7 +41,7 @@ describe('designer runtime stop rollback', () => {
                 layerManager: {layerConfigs: {}, elemConfigs: {}},
             } as never);
             this.projectInfo = {id, name};
-            (this as EditDesignerLoader).initializeRuntimeEnv(id, this.designerManager);
+            this.initializeRuntimeEnv(id, this.designerManager);
         });
 
         let failWithdraw = true;
@@ -68,7 +69,7 @@ describe('designer runtime stop rollback', () => {
         let started = false;
         try {
             // Reverse stop order prepares the runtime before the later blocker fails.
-            await runtime.start([blocker, createDesignerRuntimePlugin()]);
+            await runtime.start([blocker, createDesignerRuntimePlugin(), createProjectLoadingPlugin(), createEditProjectLoaderPlugin()]);
             started = true;
             const service = runtime.get('designerRuntime');
             const createSession = await service.prepare(DesignerMode.EDIT);

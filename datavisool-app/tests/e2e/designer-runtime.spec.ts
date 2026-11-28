@@ -118,9 +118,9 @@ test.beforeEach(async ({page}) => {
 });
 
 for (const view of [
-    {plugin: 'project-preview', omit: 'release-access', path: '/preview?id=fixture', routeId: 'legacy:preview',
+    {plugin: 'project-preview', omit: ['release-access', 'release-project-loader'], path: '/preview?id=fixture', routeId: 'legacy:preview',
         request: '**/api/project/getProjectData/fixture', canvas: '.datavisool-project-view', width: '840px'},
-    {plugin: 'release-access', omit: 'project-preview', path: `/release/${Buffer.from('published').toString('base64')}`, routeId: 'legacy:release',
+    {plugin: 'release-access', omit: ['project-preview', 'preview-project-loader'], path: `/release/${Buffer.from('published').toString('base64')}`, routeId: 'legacy:release',
         request: '**/api/release/getReleaseData', canvas: '.datavisool-project-release', width: '960px'},
 ]) {
     test(`${view.plugin} 可单独注册并打开原地址`, async ({page}) => {
@@ -132,7 +132,7 @@ for (const view of [
         const matches = await page.evaluate(async omit => {
             const {createAppPlugins} = await import(/* @vite-ignore */ '/src/bootstrap/appPlugins.ts');
             const {createAppRuntime, mountAppRuntime} = await import(/* @vite-ignore */ '/src/bootstrap/createAppRuntime.ts');
-            const plugins = createAppPlugins().filter(({id}: {id: string}) => id !== omit);
+            const plugins = createAppPlugins().filter(({id}: {id: string}) => !omit.includes(id));
             const runtime = await createAppRuntime(plugins);
             await mountAppRuntime(runtime, document.getElementById('root')!);
             return runtime.get('router').getLocation().matchedRouteIds;
@@ -163,6 +163,51 @@ test('主编辑器、预览和发布沿用各自的数据来源及运行模式',
     expect((await releaseRequest).postDataJSON()).toEqual({id: 'published', password: null});
     await expect(page.locator('.datavisool-project-release')).toHaveCSS('width', '960px', {timeout: projectViewTimeout});
     await expect.poll(() => page.evaluate(() => window.DATAVISOOL_ENV.mode)).toBe('2');
+});
+
+test('引用大屏在编辑时显示保存值，预览和发布通过各自插件读取子屏数据', async ({page}) => {
+    const project = (type: string, config: Record<string, unknown>) => ({
+        ...editingProject,
+        layerManager: {
+            layerHeader: type, layerTail: type,
+            layerConfigs: {[type]: {id: type, name: type, type, width: 240, height: 80, x: 0, y: 0}},
+            elemConfigs: {[type]: {base: {id: type, name: type, type}, ...config}},
+        },
+    });
+    const parent = project('ScreenReference', {style: {screenId: 'child'}});
+    const child = project('BaseText', {data: {
+        sourceType: 'database', value: '保存的文本',
+        database: {targetDb: 'draft-db', runtimeDataSourceId: 'published-source', sql: 'select 1'},
+    }});
+    const queries: unknown[] = [];
+    await page.route('**/api/project/getProjectData/*', route => {
+        const id = new URL(route.request().url()).pathname.split('/').at(-1);
+        return route.fulfill({json: {code: 200, msg: '', data: {id, name: id, dataJson: JSON.stringify(id === 'child' ? child : parent)}}});
+    });
+    await page.route('**/api/release/getReleaseData', route => {
+        const {id} = route.request().postDataJSON();
+        return route.fulfill({json: {code: 200, msg: '', data: {
+            name: id, dataJson: JSON.stringify({projectJson: JSON.stringify(id === 'child' ? child : parent)}),
+        }}});
+    });
+    for (const [path, value] of [['/api/db/executor/execute', '预览查询结果'], ['/api/release/executeDatabase', '发布查询结果']]) {
+        await page.route(`**${path}`, route => {
+            queries.push(route.request().postDataJSON());
+            return route.fulfill({json: {code: 200, msg: '', data: value}});
+        });
+    }
+    const text = page.locator('.base-text-component');
+    await page.goto('/designer?id=parent');
+    await expect(text).toHaveText('保存的文本', {timeout: projectViewTimeout});
+    expect(queries).toEqual([]);
+    await page.goto('/preview?id=parent');
+    await expect(text).toHaveText('预览查询结果', {timeout: projectViewTimeout});
+    await page.goto(`/release/${Buffer.from('published').toString('base64')}`);
+    await expect(text).toHaveText('发布查询结果', {timeout: projectViewTimeout});
+    expect(queries).toEqual([
+        {id: 'draft-db', statement: Buffer.from('select 1').toString('base64')},
+        {releaseId: 'child', runtimeDataSourceId: 'published-source', variables: {}, password: null},
+    ]);
 });
 
 test('旧版序列化蓝图仅在预览和发布执行，运行视图不加载编辑器会话且退出后停止定时器', async ({page}) => {

@@ -2,20 +2,20 @@
 
 import {lazy} from 'react';
 import type {Plugin} from '@datavisool/sdk/plugin';
-import {DesignerMode} from '@datavisool/sdk/types';
+import type {} from '@datavisool/sdk/plugin/contracts/projectLoading';
 
 export function createProjectPreviewPlugin(): Plugin {
     return {
         id: 'project-preview',
         version: '0.1.0',
-        requires: ['designerRuntime', 'router', 'session'],
+        requires: ['previewProjectLoader', 'router', 'session'],
         provides: [],
         activate(context) {
-            const {designerRuntime, router} = context;
+            const {previewProjectLoader, router} = context;
             const Preview = lazy(async () => {
                 const [{default: Page}, createSession] = await Promise.all([
                     import('./DesignerViewPage.tsx'),
-                    designerRuntime.prepare(DesignerMode.PREVIEW),
+                    previewProjectLoader.prepare(),
                 ]);
                 return {default: () => <Page createSession={createSession}/>};
             });

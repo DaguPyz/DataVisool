@@ -11,7 +11,7 @@ const selection = vi.hoisted(() => ({
 
 vi.mock('@/plugins/editor-canvas/state/EventOperateStore', () => ({default: selection}));
 vi.mock('@/plugins/editor-canvas/history/HistoryRecordOperateProxy', () => ({default: {}}));
-vi.mock('@/plugins/designer-runtime/internal/designer/loader/DesignerLoader.ts', () => ({default: {definitionMap: {}}}));
+vi.mock('@/plugins/designer-runtime/internal/designer/loader/DesignerProjectView.ts', () => ({default: {definitionMap: {}}}));
 vi.mock('@/plugins/editor-inspector/ConfigContent', () => ({default: () => <div role="region" aria-label="组件属性"/>}));
 
 import LayerItem from '@/plugins/editor-layers/item/LayerItem.tsx';

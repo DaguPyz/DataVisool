@@ -3,10 +3,11 @@ import {waitFor} from '@testing-library/react';
 import {afterEach, describe, expect, it, vi} from 'vitest';
 import {DesignerMode} from '@datavisool/sdk/types';
 import ComponentDataUpdater from '@/plugins/designer-runtime/internal/framework/core/tools/ComponentDataUpdater';
+import {projectLoaderStrategy} from './support/projectLoaderFixture.ts';
 import type {WebDatabaseConfig} from '@/types/WebDataSourceTypes';
 
 const mocks = vi.hoisted(() => ({post: vi.fn(), parseDatabase: vi.fn()}));
-vi.mock('@/visloom/index.ts', () => ({getContext: () => ({get: () => ({post: mocks.post})})}));
+vi.mock('@/util/HybridCryptoUtil.ts', () => ({HybridCryptoUtil: {encryptRequest: async () => ({encryptedData: 'fixture', encryptedAesKey: 'key', iv: 'iv'})}}));
 vi.mock('@/plugins/designer-runtime/internal/designer/left/global-variable/parse/ComponentDataGvParser.ts', () => ({
     default: {parseDatabase: mocks.parseDatabase}
 }));
@@ -20,16 +21,18 @@ describe('Web database fields alongside shared SDK types', () => {
         const result = [{total: 3}];
         mocks.post.mockResolvedValue(result);
         mocks.parseDatabase.mockImplementation((config) => ({...config, sql: 'select 3'}));
-        window.DATAVISOOL_ENV = {
-            mode: DesignerMode.RELEASE,
-            projectId: 'release-1',
-            releasePassword: 'test-password',
-            currentManager: {isRuntimeEffectActive: () => true, globalVariableManager: {globalVariableInstance: {
-                region: {key: 'region', getGlobalVariable: () => ({value: 'north'})}
-            }}}
-        } as any;
+        const strategy = await projectLoaderStrategy(DesignerMode.RELEASE, {post: mocks.post} as never);
+        mocks.post.mockResolvedValueOnce({name: 'Release', dataJson: JSON.stringify({projectJson: '{}'})});
+        const input = await strategy.open('release-1', {password: 'test-password', referenced: false, signal: new AbortController().signal});
+        const manager = {
+            projectLoading: {strategy, dataAccess: input!.dataAccess},
+            isRuntimeEffectActive: () => true,
+            globalVariableManager: {globalVariableInstance: {
+                region: {key: 'region', getGlobalVariable: () => ({value: 'north'})},
+            }},
+        };
         const success = vi.fn();
-        const updater = new ComponentDataUpdater(success, vi.fn(), window.DATAVISOOL_ENV.currentManager as any);
+        const updater = new ComponentDataUpdater(success, vi.fn(), manager as any);
         const database: WebDatabaseConfig = {
             targetDb: 'source-1', runtimeDataSourceId: 'release-source-1', sql: 'select #{region}'
         };
@@ -37,7 +40,7 @@ describe('Web database fields alongside shared SDK types', () => {
         await waitFor(() => expect(success).toHaveBeenCalledWith(result));
         expect(mocks.post).toHaveBeenCalledWith('/api/release/executeDatabase', {
             releaseId: 'release-1', runtimeDataSourceId: 'release-source-1',
-            variables: {region: 'north'}, password: 'test-password'
+            variables: {region: 'north'}, password: {encryptedData: 'fixture', encryptedAesKey: 'key', iv: 'iv'}
         }, {auth: 'anonymous'});
         updater.destroy();
     });

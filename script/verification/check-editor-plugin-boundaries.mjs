@@ -12,6 +12,10 @@ const ts = require('typescript');
 const entries = new Map([
     ['context-menu', 'contextMenuPlugin.tsx'],
     ['designer-runtime', 'designerRuntimePlugin.ts'],
+    ['project-loading', 'projectLoadingPlugin.ts'],
+    ['edit-project-loader', 'editProjectLoaderPlugin.ts'],
+    ['preview-project-loader', 'previewProjectLoaderPlugin.ts'],
+    ['release-project-loader', 'releaseProjectLoaderPlugin.ts'],
     ['backend-request', 'backendRequestPlugin.ts'],
     ['project-preview', 'projectPreviewPlugin.tsx'],
     ['release-access', 'releaseAccessPlugin.tsx'],

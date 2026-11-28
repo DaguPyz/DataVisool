@@ -14,17 +14,17 @@ vi.hoisted(() => {
     }, configurable: true});
 });
 
-import DesignerLoader from '@/plugins/designer-runtime/internal/designer/loader/DesignerLoader.ts';
+import DesignerProjectView from '@/plugins/designer-runtime/internal/designer/loader/DesignerProjectView.ts';
 import DesignerRuntimeContext from '@/plugins/designer-runtime/internal/DesignerRuntimeContext.ts';
 
 const contexts: DesignerRuntimeContext[] = [];
-const loaders: DesignerLoader[] = [];
+const loaders: DesignerProjectView[] = [];
 let baseUrlMapDescriptor: PropertyDescriptor | undefined;
 let registrationDescriptor: PropertyDescriptor | undefined;
 const previousBaseUrl = '/existing-package-assets/';
 
-function createLoader(context: DesignerRuntimeContext): DesignerLoader {
-    const loader = new DesignerLoader(DesignerMode.EDIT, context);
+function createLoader(context: DesignerRuntimeContext): DesignerProjectView {
+    const loader = new DesignerProjectView(DesignerMode.EDIT, context);
     vi.spyOn(loader, 'initDefinition').mockImplementation((Definition, callback) => {
         callback?.(new Definition() as never);
     });
@@ -32,7 +32,7 @@ function createLoader(context: DesignerRuntimeContext): DesignerLoader {
     return loader;
 }
 
-async function loadRemoteScript(loader: DesignerLoader, id: string, directory: string, compKey: string): Promise<HTMLScriptElement> {
+async function loadRemoteScript(loader: DesignerProjectView, id: string, directory: string, compKey: string): Promise<HTMLScriptElement> {
     const pending = loader.loadScript({id, url: `/static/components/${directory}/index.js`});
     await waitFor(() => expect(document.querySelector(`script[data-id="${id}"]`)).not.toBeNull());
     const script = document.querySelector(`script[data-id="${id}"]`) as HTMLScriptElement;

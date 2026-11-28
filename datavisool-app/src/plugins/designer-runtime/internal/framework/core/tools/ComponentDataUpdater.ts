@@ -13,8 +13,6 @@ import {
   IWebSocketConfig,
 } from "@datavisool/sdk/types";
 import type {WebDatabaseConfig} from "@/types/WebDataSourceTypes.ts";
-import {getContext} from '@/visloom/index.ts';
-import {Base64Util} from "@datavisool/sdk";
 import componentDataGvParser from "@/plugins/designer-runtime/internal/designer/left/global-variable/parse/ComponentDataGvParser.ts";
 import type DesignerManager from "@/plugins/designer-runtime/internal/designer/manager/DesignerManager.ts";
 import mqtt, { IClientOptions, MqttClient } from "mqtt";
@@ -22,7 +20,6 @@ import {ObjectUtil} from "@datavisool/sdk";
 import DataUtil from "@/util/DataUtil.ts";
 import {requestExternalData} from '@/util/requestExternalData.ts';
 import {parseMqttTopics} from "@/util/MqttTopics.ts";
-import { DesignerMode } from "@datavisool/sdk/types";
 import {cloneDeep} from 'lodash';
 
 export default class ComponentDataUpdater {
@@ -46,8 +43,10 @@ export default class ComponentDataUpdater {
     this.failCallback = failCallback;
   }
 
-  private get backendRequest() {
-    return this.designerManager?.runtimeContext?.backendRequest ?? getContext().get('backendRequest');
+  private get dataAccess() {
+    const access = this.designerManager?.projectLoading?.dataAccess;
+    if (!access) throw new Error('当前项目未提供组件数据访问能力');
+    return access;
   }
 
   private isRequestStale(requestVersion: number): boolean {
@@ -137,65 +136,29 @@ export default class ComponentDataUpdater {
     }
   };
 
-  public doCommonApi = (
+  public doCommonApi = async (
     commonApi: ICommonApi,
     singleTrigger: boolean | undefined,
     requestVersion: number
   ) => {
-    const { frequency = 5, autoFlush = false, filter = "" } = commonApi;
-    this.getCommonApiConfig(commonApi?.commonApiId).then((response) => {
+    const {frequency = 5, autoFlush = false, filter = ""} = commonApi;
+    try {
+      const response = await this.dataAccess.getCommonApi(commonApi.commonApiId);
       if (this.isRequestStale(requestVersion)) return;
-      if (response != null) {
-        response = componentDataGvParser.parseCommonApi(response, this.designerManager);
-        const {
-          url = "",
-          method = "get",
-          params = "{}",
-          headers = "{}",
-        } = response as APIConfig;
-        this.doHttpRequest(
-          url,
-          method,
-          headers,
-          params,
-          filter,
-          requestVersion
-        );
-        if (!singleTrigger && autoFlush)
-          this.interval = setInterval(
-            () =>
-              this.doHttpRequest(
-                url,
-                method,
-                headers,
-                params,
-                filter,
-                requestVersion
-              ),
-            frequency * 1000
-          );
-      } else this.failCallback();
-    }).catch((error) => {
+      if (response == null) {
+        this.failCallback();
+        return;
+      }
+      const {url = "", method = "get", params = "{}", headers = "{}"} =
+        componentDataGvParser.parseCommonApi(response, this.designerManager);
+      const request = () => this.doHttpRequest(url, method, headers, params, filter, requestVersion);
+      request();
+      if (!singleTrigger && autoFlush) this.interval = setInterval(request, frequency * 1000);
+    } catch (error) {
       if (this.isRequestStale(requestVersion)) return;
       console.error("公共接口配置加载失败", error);
       this.failCallback();
-    });
-  };
-
-  private getCommonApiConfig = async (
-    commonApiId?: string
-  ): Promise<APIConfig | null> => {
-    if (window.DATAVISOOL_ENV?.mode !== DesignerMode.RELEASE) {
-      return this.backendRequest.get<APIConfig>(
-        `/api/commonApi/getCommonApi/${commonApiId}`
-      );
     }
-
-    return this.backendRequest.post<APIConfig>("/api/release/getCommonApi", {
-      releaseId: window.DATAVISOOL_ENV?.projectId,
-      commonApiId,
-      password: window.DATAVISOOL_ENV?.releasePassword,
-    }, {auth: 'anonymous'});
   };
 
   public doDatabase = (
@@ -206,28 +169,25 @@ export default class ComponentDataUpdater {
     const releaseConfig = config;
     config = componentDataGvParser.parseDatabase(config, this.designerManager);
     const { sql, targetDb, filter, frequency, autoFlush } = config;
-    const request = () => {
-      if (this.isRequestStale(requestVersion)) return;
-      if (!sql || sql === "") return;
-      this.executeDatabase(
-        targetDb,
-        Base64Util.toBase64(sql),
-        releaseConfig?.runtimeDataSourceId,
-        this.collectReleaseSqlVariables(releaseConfig?.sql)
-      ).then(async (res) => {
+    const request = async () => {
+      if (this.isRequestStale(requestVersion) || !sql) return;
+      try {
+        const result = await this.dataAccess.executeDatabase({
+          targetDb, sql, runtimeDataSourceId: releaseConfig.runtimeDataSourceId,
+          readVariables: () => this.readSqlVariables(releaseConfig.sql),
+        });
         if (this.isRequestStale(requestVersion)) return;
-        if (res != null) {
-          res = await DataUtil.applyFilterAsync(res, filter);
-          if (this.isRequestStale(requestVersion)) return;
-          if (res != null) this.successCallback && this.successCallback(res);
-        } else {
-          this.failCallback && this.failCallback();
+        if (result == null) {
+          this.failCallback();
+          return;
         }
-      }).catch((error) => {
+        const filtered = await DataUtil.applyFilterAsync(result, filter);
+        if (!this.isRequestStale(requestVersion) && filtered != null) this.successCallback(filtered);
+      } catch (error) {
         if (this.isRequestStale(requestVersion)) return;
         console.error("数据库数据加载失败", error);
         this.failCallback();
-      });
+      }
     };
 
     request();
@@ -237,30 +197,9 @@ export default class ComponentDataUpdater {
     }
   };
 
-  private executeDatabase = (
-    targetDb: string | undefined,
-    statement: string,
-    runtimeDataSourceId?: string,
-    variables?: Record<string, any>
-  ): Promise<any> => {
-    if (window.DATAVISOOL_ENV?.mode !== DesignerMode.RELEASE) {
-      return this.backendRequest.post(`/api/db/executor/execute`, {
-        id: targetDb,
-        statement,
-      });
-    }
-
-    return this.backendRequest.post("/api/release/executeDatabase", {
-      releaseId: window.DATAVISOOL_ENV?.projectId,
-      runtimeDataSourceId,
-      variables,
-      password: window.DATAVISOOL_ENV?.releasePassword,
-    }, {auth: 'anonymous'});
-  };
-
-  private collectReleaseSqlVariables = (sql?: string): Record<string, any> => {
+  private readSqlVariables = (sql?: string): Record<string, any> => {
     const variables: Record<string, any> = {};
-    if (window.DATAVISOOL_ENV?.mode !== DesignerMode.RELEASE || !sql) return variables;
+    if (!sql) return variables;
     const matched = sql.match(/#\{[-_0-9a-zA-Z]+}/g) ?? [];
     const { globalVariableInstance } =
       this.designerManager.globalVariableManager;

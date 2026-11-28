@@ -1,9 +1,9 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
+import {openSavedProject} from '@/api/engineering/openSavedProject';
 import ComponentDataUpdater from '@/plugins/designer-runtime/internal/framework/core/tools/ComponentDataUpdater';
 
 const mocks = vi.hoisted(() => ({get: vi.fn(), post: vi.fn(), request: vi.fn()}));
-vi.mock('@/visloom/index.ts', () => ({getContext: () => ({get: () => ({get: mocks.get, post: mocks.post})})}));
 vi.mock('@/util/requestExternalData.ts', () => ({requestExternalData: mocks.request}));
 vi.mock('@/plugins/designer-runtime/internal/designer/left/global-variable/parse/ComponentDataGvParser.ts', () => ({
     default: {parseCommonApi: (config: unknown) => config, parseDatabase: (config: unknown) => config},
@@ -18,7 +18,10 @@ describe('shared SDK Web host data refresh', () => {
     const previousEnv = window.DATAVISOOL_ENV;
     beforeEach(() => {
         vi.useFakeTimers();
-        window.DATAVISOOL_ENV = {} as never;
+        const input = openSavedProject({get: mocks.get, post: mocks.post} as never, 'preview', new AbortController().signal);
+        window.DATAVISOOL_ENV = {currentManager: {
+            projectLoading: {dataAccess: input.dataAccess}, isRuntimeEffectActive: () => true,
+        }} as never;
         mocks.get.mockResolvedValue({url: '/test', method: 'get', params: {}, headers: {}});
         mocks.post.mockResolvedValue([{value: 1}]);
         mocks.request.mockResolvedValue([{value: 2}]);

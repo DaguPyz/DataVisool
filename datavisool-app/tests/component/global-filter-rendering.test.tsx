@@ -37,21 +37,11 @@ vi.mock("@/plugins/designer-runtime/internal/designer/left/layer-list/CanvasRend
     }
 }));
 
-vi.mock("@/plugins/designer-runtime/internal/designer/loader/DesignerLoader.ts", () => ({
-    default: class {}
-}));
-
-vi.mock("@/plugins/designer-runtime/internal/designer/loader/ViewDesignerLoader.ts", () => ({
+vi.mock("@/plugins/designer-runtime/internal/designer/loader/DesignerProjectView.ts", () => ({
     default: class {
         designerManager = screenReferenceManager;
         simpleLoad = vi.fn(async () => undefined);
         cancelLoad = vi.fn();
-    }
-}));
-
-vi.mock("@/util/EnvUtil.ts", () => ({
-    default: {
-        getModeByUrl: vi.fn(() => "1")
     }
 }));
 
@@ -103,6 +93,7 @@ describe("global filter rendering", () => {
         (window as any).DATAVISOOL_ENV.mode = DesignerMode.PREVIEW;
         const {container} = render(
             <ScreenReferenceComponent
+                runtimeContext={{} as never} loadingStrategy={{mode: DesignerMode.PREVIEW} as never}
                 base={{id: "reference", type: "ScreenReference"} as any}
                 style={{screenId: "screen-1"}}
             />, {wrapper: GlobalMessageFixture}

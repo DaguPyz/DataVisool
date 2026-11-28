@@ -2,20 +2,20 @@
 
 import {lazy} from 'react';
 import type {Plugin} from '@datavisool/sdk/plugin';
-import {DesignerMode} from '@datavisool/sdk/types';
+import type {} from '@datavisool/sdk/plugin/contracts/projectLoading';
 
 export function createReleaseAccessPlugin(): Plugin {
     return {
         id: 'release-access',
         version: '0.1.0',
-        requires: ['backendRequest', 'designerRuntime', 'globalMessage', 'globalModal', 'router'],
+        requires: ['backendRequest', 'releaseProjectLoader', 'globalMessage', 'globalModal', 'router'],
         provides: [],
         activate(context) {
-            const {designerRuntime, globalModal, router} = context;
+            const {releaseProjectLoader, globalModal, router} = context;
             const Release = lazy(async () => {
                 const [{default: Page}, createSession] = await Promise.all([
                     import('./DesignerReleasePage.tsx'),
-                    designerRuntime.prepare(DesignerMode.RELEASE),
+                    releaseProjectLoader.prepare(),
                 ]);
                 return {default: () => <Page createSession={createSession} globalModal={globalModal}/>};
             });

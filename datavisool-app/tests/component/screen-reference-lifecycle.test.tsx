@@ -5,6 +5,7 @@ import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import {DesignerMode} from '@datavisool/sdk/types';
 import DesignerRuntimeContext from '@/plugins/designer-runtime/internal/DesignerRuntimeContext';
 import {LocalizedText} from '@/i18n/LocalizedText.tsx';
+import {fixtureGlobalMessage} from './support/globalMessageFixture.tsx';
 import type {ScreenReferenceComponentRef} from '@/plugins/designer-runtime/internal/builtin/screen-reference/ScreenReferenceComponent';
 
 const state = vi.hoisted(() => ({
@@ -18,12 +19,11 @@ vi.hoisted(() => {
         addEventListener() {} removeEventListener() {} postMessage() {} terminate() {}
     }, configurable: true});
 });
-vi.mock('@datavisool/ui', () => ({Loading: () => <span>加载中</span>, globalMessage: {messageApi: {error: state.error}}}));
+vi.mock('@datavisool/ui', () => ({Loading: () => <span>加载中</span>}));
 vi.mock('@/plugins/designer-runtime/internal/designer/left/layer-list/CanvasRender.ts', () => ({
     default: {buildCanvasComponents: (manager: any) => <span>{manager.screen}</span>},
 }));
-vi.mock('@/util/EnvUtil.ts', () => ({default: {getModeByUrl: () => DesignerMode.PREVIEW}}));
-vi.mock('@/plugins/designer-runtime/internal/designer/loader/ViewDesignerLoader.ts', () => ({
+vi.mock('@/plugins/designer-runtime/internal/designer/loader/DesignerProjectView.ts', () => ({
     default: class {
         designerManager: any;
         cancelLoad = vi.fn();
@@ -45,11 +45,12 @@ vi.mock('@/plugins/designer-runtime/internal/designer/loader/ViewDesignerLoader.
 import ScreenReferenceComponent from '@/plugins/designer-runtime/internal/builtin/screen-reference/ScreenReferenceComponent';
 
 describe('screen reference lifecycle', () => {
+    const strategy = {mode: DesignerMode.PREVIEW} as const;
     const previousEnv = window.DATAVISOOL_ENV;
     beforeEach(() => {
         state.requests.length = 0;
         state.error.mockReset();
-        state.runtimeContext = new DesignerRuntimeContext();
+        state.runtimeContext = new DesignerRuntimeContext({...fixtureGlobalMessage, error: state.error});
         window.DATAVISOOL_ENV = {managers: {existing: {}}} as any;
     });
     afterEach(() => {
@@ -61,9 +62,9 @@ describe('screen reference lifecycle', () => {
     });
 
     it('keeps multiple references and removes only the one being unmounted', async () => {
-        const first = render(<ScreenReferenceComponent runtimeContext={state.runtimeContext} base={{id: 'first'} as any} style={{screenId: 'screen-a'}}/>);
+        const first = render(<ScreenReferenceComponent runtimeContext={state.runtimeContext} loadingStrategy={strategy as never} base={{id: 'first'} as any} style={{screenId: 'screen-a'}}/>);
         await waitFor(() => expect(state.requests).toHaveLength(1));
-        const second = render(<ScreenReferenceComponent runtimeContext={state.runtimeContext} base={{id: 'second'} as any} style={{screenId: 'screen-b'}}/>);
+        const second = render(<ScreenReferenceComponent runtimeContext={state.runtimeContext} loadingStrategy={strategy as never} base={{id: 'second'} as any} style={{screenId: 'screen-b'}}/>);
         await waitFor(() => expect(state.requests).toHaveLength(2));
         await act(async () => { state.requests.forEach(request => request.resolve()); });
         const firstManager = state.requests[0].loader.designerManager;
@@ -84,7 +85,7 @@ describe('screen reference lifecycle', () => {
 
     it('ignores the old result after switching referenced projects', async () => {
         const ref = createRef<ScreenReferenceComponentRef>();
-        render(<ScreenReferenceComponent ref={ref} runtimeContext={state.runtimeContext} base={{id: 'ref'} as any} style={{screenId: 'old'}}/>);
+        render(<ScreenReferenceComponent ref={ref} runtimeContext={state.runtimeContext} loadingStrategy={strategy as never} base={{id: 'ref'} as any} style={{screenId: 'old'}}/>);
         await waitFor(() => expect(state.requests).toHaveLength(1));
         act(() => ref.current!.updateConfig({base: {id: 'ref'} as any, style: {screenId: 'new'}}));
         await waitFor(() => expect(state.requests).toHaveLength(2));
@@ -100,13 +101,13 @@ describe('screen reference lifecycle', () => {
 
     it('does not publish a result after unmount and reports active failures', async () => {
         vi.spyOn(console, 'error').mockImplementation(() => {});
-        const first = render(<ScreenReferenceComponent runtimeContext={state.runtimeContext} base={{id: 'gone'} as any} style={{screenId: 'late'}}/>);
+        const first = render(<ScreenReferenceComponent runtimeContext={state.runtimeContext} loadingStrategy={strategy as never} base={{id: 'gone'} as any} style={{screenId: 'late'}}/>);
         await waitFor(() => expect(state.requests).toHaveLength(1));
         first.unmount();
         await act(async () => state.requests[0].resolve());
         expect(window.DATAVISOOL_ENV.managers).toEqual({existing: {}});
         expect(state.requests[0].loader.designerManager.destroy).toHaveBeenCalledOnce();
-        render(<ScreenReferenceComponent runtimeContext={state.runtimeContext} base={{id: 'fail'} as any} style={{screenId: 'missing'}}/>);
+        render(<ScreenReferenceComponent runtimeContext={state.runtimeContext} loadingStrategy={strategy as never} base={{id: 'fail'} as any} style={{screenId: 'missing'}}/>);
         await waitFor(() => expect(state.requests).toHaveLength(2));
         await act(async () => state.requests[1].reject(new Error('missing')));
         expect(screen.getByRole('alert')).toHaveTextContent('大屏引用失败');
@@ -115,7 +116,7 @@ describe('screen reference lifecycle', () => {
     });
 
     it('shows a prompt when no project has been selected', () => {
-        render(<ScreenReferenceComponent runtimeContext={state.runtimeContext} base={{id: 'empty'} as any} style={{}}/>);
+        render(<ScreenReferenceComponent runtimeContext={state.runtimeContext} loadingStrategy={strategy as never} base={{id: 'empty'} as any} style={{}}/>);
         expect(screen.getByText('请引用大屏')).toBeInTheDocument();
         expect(state.requests).toHaveLength(0);
     });

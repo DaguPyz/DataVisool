@@ -47,6 +47,10 @@
       "types": "./dist/plugin/contracts/designerRuntime.d.ts",
       "import": "./dist/plugin/contracts/designerRuntime.js"
     },
+    "./plugin/contracts/projectLoading": {
+      "types": "./dist/plugin/contracts/projectLoading.d.ts",
+      "import": "./dist/plugin/contracts/projectLoading.js"
+    },
     "./plugin/contracts/designerCatalog": {
       "types": "./dist/plugin/contracts/designerCatalog.d.ts",
       "import": "./dist/plugin/contracts/designerCatalog.js"
