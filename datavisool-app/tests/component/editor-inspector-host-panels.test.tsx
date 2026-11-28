@@ -20,7 +20,7 @@ describe('editor inspector host panel registration', () => {
                 registerHostConfigPanels,
             },
             editorCanvas: {prepareInspectorDomain: vi.fn()},
-            editorShell: {
+            editorLayout: {
                 nextPanelOpenOrder: () => 1,
                 registerSidePanel: () => () => undefined,
                 registerView: () => () => undefined,

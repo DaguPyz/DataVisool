@@ -2,7 +2,7 @@
 
 import {IconSwatches} from '@datavisool/icons';
 import type {Plugin} from '@datavisool/sdk/plugin';
-import type {} from '@datavisool/sdk/plugin/contracts/editorShell';
+import type {} from '@datavisool/sdk/plugin/contracts/editorLayout';
 import {SHORTCUT_ACTION_IDS} from '@datavisool/sdk/plugin/contracts/editorShortcuts';
 import {registerWorkspaceSetting} from '@/shared/designer/registerWorkspaceSetting.tsx';
 
@@ -10,7 +10,7 @@ export function createEditorThemeSettingsPlugin(): Plugin {
     return {
         id: 'editor-theme-settings',
         version: '0.1.0',
-        requires: ['editorShell'],
+        requires: ['editorLayout'],
         optionalRequires: ['editorShortcuts'],
         provides: [],
         activate(context) {

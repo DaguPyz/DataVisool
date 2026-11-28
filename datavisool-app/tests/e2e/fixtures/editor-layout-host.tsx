@@ -12,14 +12,14 @@ import {startApplication} from '@/bootstrap/startApplication.ts';
 const layoutId = 'editor.columns';
 
 const compactToolbar: Plugin = {
-    id: 'fixture-compact-toolbar', version: '0.1.0', requires: ['editorShell'], provides: [],
+    id: 'fixture-compact-toolbar', version: '0.1.0', requires: ['editorLayout'], provides: [],
     activate(context) {
-        const {editorShell} = context;
+        const {editorLayout} = context;
         const Toolbar = observer(() => {
-            const QuickAdd = editorShell.readToolbarItems().find(item => item.id === 'canvas-quick-add')?.View;
+            const QuickAdd = editorLayout.readToolbarItems().find(item => item.id === 'canvas-quick-add')?.View;
             return <div role="toolbar" aria-label="精简工具栏">{QuickAdd && <Suspense><QuickAdd/></Suspense>}</div>;
         });
-        context.onDispose(editorShell.registerView('toolbar', Toolbar, {
+        context.onDispose(editorLayout.registerView('toolbar', Toolbar, {
             pluginId: this.id, priority: 10, variant: 'compact',
         }));
     },
@@ -46,10 +46,10 @@ function ColumnLayout() {
 }
 
 const columns: Plugin = {
-    id: 'fixture-editor-columns', version: '0.1.0', requires: ['layout'], provides: [],
+    id: 'fixture-editor-columns', version: '0.1.0', requires: ['editorLayout'], provides: [],
     activate(context) {
-        const candidate = context.layout.registerLayout({
-            sceneId: 'editor', layoutId, pluginId: 'fixture-editor-columns', priority: 10,
+        const candidate = context.editorLayout.registerLayout({
+            layoutId, pluginId: 'fixture-editor-columns', priority: 10,
             interfaceVersion: editorLayoutInterfaceVersion,
             create: () => ({api: {
                 layoutId,

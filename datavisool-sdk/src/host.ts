@@ -3,8 +3,8 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 import {createElement, type ComponentType} from 'react';
-import type {IFilterConfigType} from './types';
-import type AbstractDesignerController from './core/AbstractDesignerController';
+import type {IFilterConfigType} from './types.js';
+import type AbstractDesignerController from './core/AbstractDesignerController.js';
 
 export interface ConfigPanelProps {
     controller: AbstractDesignerController;

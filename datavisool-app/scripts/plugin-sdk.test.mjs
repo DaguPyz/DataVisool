@@ -321,8 +321,10 @@ test('the published layout contract keeps each scene and region typed', t => {
     t.after(() => rmSync(root, {recursive: true, force: true}));
     createPluginProject(root);
     writeFileSync(join(root, 'src/layout.ts'), `
+import type {PluginContext} from '@datavisool/sdk/plugin';
 import type {LayoutService} from '@datavisool/sdk/plugin/contracts/layout';
 import {EditorRegion, editorLayoutInterfaceVersion, type EditorLayoutApi} from '@datavisool/sdk/plugin/contracts/editorLayout';
+import type {} from '@datavisool/sdk/plugin/contracts/editorShell';
 import type {WorkbenchRouteViewProps} from '@datavisool/sdk/plugin/contracts/workbenchLayout';
 
 declare module '@datavisool/sdk/plugin/contracts/layout' {
@@ -361,6 +363,15 @@ export function checkContracts(layout: LayoutService) {
         // @ts-expect-error A factory must implement the API of the candidate's scene.
         create: () => ({api: workbench}),
     });
+}
+
+export function registerEditorToolbar(context: PluginContext) {
+    const editor = context.editorLayout;
+    // @ts-expect-error Only the layout owns editor UI registration.
+    context.editorShell.registerView('toolbar', () => null);
+    // @ts-expect-error A view must use a known editor region.
+    editor.registerView('missing', () => null);
+    return editor.registerView('toolbar', ({project}) => project.name ?? null, 'sample-toolbar');
 }
 `);
     execFileSync(process.execPath, [tsc, '-p', 'tsconfig.json'], {cwd: root});

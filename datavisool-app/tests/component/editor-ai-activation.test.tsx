@@ -5,7 +5,7 @@ import {Suspense} from 'react';
 import {act, cleanup, render, waitFor} from '@testing-library/react';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import type {PluginStopParticipant} from '@datavisool/sdk/plugin';
-import type {EditorDockPanel} from '@datavisool/sdk/plugin/contracts/editorShell';
+import type {EditorDockPanel} from '@datavisool/sdk/plugin/contracts/editorLayout';
 import {editorAiDraftChangedKey, type EditorAiEditingSession} from '@datavisool/sdk/plugin/contracts/editorCanvas';
 import {createEditorAiPlugin} from '@/plugins/editor-ai/editorAiPlugin.tsx';
 
@@ -50,7 +50,7 @@ function fixture(catalog: Promise<unknown> = Promise.resolve({})) {
     const context = {
         globalModal: createGlobalModalFixture(),
         designerCatalog: {prepare}, editorCanvas: {readAiWorkspace: () => ({scope: stableScope, sceneVersion: 7})},
-        editorShell: {
+        editorLayout: {
             registerView: (id: string, view: unknown) => { views.set(id, view); return () => { views.delete(id); }; },
             registerDockPanel: (panel: EditorDockPanel) => { panels.set(panel.id, panel); return () => { panels.delete(panel.id); }; },
             openDockPanel: vi.fn(),

@@ -5,7 +5,7 @@ import {observer} from 'mobx-react';
 import {IconTap, IconMagnet, IconRuler} from '@datavisool/icons';
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import type {EditorCanvasControls} from '@datavisool/sdk/plugin/contracts/editorCanvas';
-import {useEditorShell} from '@/shared/designer/EditorShellContext.ts';
+import {useEditorLayout} from '@/shared/designer/EditorLayoutContext.ts';
 import useToolbarMagnification from '@/shared/components/toolbar/useToolbarMagnification.ts';
 import '@/shared/components/toolbar/WorkspaceControls.less';
 import './EditControls.less';
@@ -13,7 +13,7 @@ import './EditControls.less';
 export default observer(function EditControls({controls}: {controls: EditorCanvasControls}) {
     const uiTranslate = useDataVisoolUITranslate();
     const toolbarRef = useToolbarMagnification();
-    const InspectorAction = useEditorShell().readView('inspectorAction');
+    const InspectorAction = useEditorLayout().readView('inspectorAction');
     const {enableEvent, enableAdsorption, editable} = controls;
     const toggleEnableEvent = () => controls.updateOptions({enableEvent: !enableEvent});
     const toggleAdsorption = () => controls.updateOptions({enableAdsorption: !enableAdsorption});

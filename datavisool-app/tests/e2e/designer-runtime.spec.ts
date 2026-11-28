@@ -564,10 +564,10 @@ test('左侧栏按插件声明的分组和顺序排列，撤回最后一个入�
     const unregister = await page.evaluateHandle(async () => {
         const entry = '/src/bootstrap/startApplication.ts';
         const {startApplication} = await import(/* @vite-ignore */ entry);
-        const shell = (await startApplication()).get('editorShell');
+        const editorLayout = (await startApplication()).get('editorLayout');
         const panel = {group: 'tools', icon: null, Panel: () => '工具面板'};
-        const removeAfter = shell.registerDockPanel({...panel, id: 'after', label: '后置工具', order: 80});
-        const removeBefore = shell.registerDockPanel({...panel, id: 'before', label: '前置工具', order: 5});
+        const removeAfter = editorLayout.registerDockPanel({...panel, id: 'after', label: '后置工具', order: 80});
+        const removeBefore = editorLayout.registerDockPanel({...panel, id: 'before', label: '前置工具', order: 5});
         return () => { removeBefore(); removeAfter(); };
     });
     await expect(groups.first().getByRole('button')).toHaveText(['前置工具', 'AI驱动', '后置工具']);

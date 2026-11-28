@@ -2,7 +2,7 @@
 
 import {lazy} from 'react';
 import type {Plugin} from '@datavisool/sdk/plugin';
-import type {} from '@datavisool/sdk/plugin/contracts/editorShell';
+import type {} from '@datavisool/sdk/plugin/contracts/editorLayout';
 import type {} from '@datavisool/sdk/plugin/contracts/designerRuntime';
 import {IconBraces} from '@datavisool/icons';
 
@@ -10,7 +10,7 @@ export function createEditorVariablesPlugin(): Plugin {
     return {
         id: 'editor-variables',
         version: '0.1.0',
-        requires: ['globalMessage', 'globalModal', 'designerRuntime', 'editorShell'],
+        requires: ['globalMessage', 'globalModal', 'designerRuntime', 'editorLayout'],
         provides: [],
         activate(context) {
             let active = true;
@@ -29,7 +29,7 @@ export function createEditorVariablesPlugin(): Plugin {
                 cancel() { if (active) accepting = true; },
             });
             context.onDispose(() => { active = false; accepting = false; });
-            context.onDispose(context.editorShell.registerDockPanel({
+            context.onDispose(context.editorLayout.registerDockPanel({
                 id: 'global-variable', label: '全局变量', icon: <IconBraces size={20}/>, order: 50,
                 Panel: lazy(async () => {
                     const {default: GlobalVariableList} = await import('./GlobalVariableList.tsx');

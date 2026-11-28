@@ -9,8 +9,18 @@ import type {DesignerWorkspaceIdentity, DesignerAiDraftChange, DesignerSceneLaye
 import type {SceneModelChange} from './designerBlueprint.js';
 import type {DesignerAiDraftComponent, DesignerAiDraftRegion, DesignerAiDraftSnapshot, DesignerAiDraftAcceptance} from './designerRuntime.js';
 import type {EditorCanvasRepairService} from './editorCanvasRepair.js';
+import type {EditorRegionProps} from './editorLayout.js';
 
 export type {CanvasRepairAnalysis, CanvasRepairIssue, CanvasRepairIssueType, EditorCanvasRepairService} from './editorCanvasRepair.js';
+
+export interface EditorCanvasProps extends EditorRegionProps {
+    readonly overlay?: ReactNode;
+}
+
+export interface EditorCanvasContribution {
+    readonly Canvas: ComponentType<EditorCanvasProps>;
+    readonly history: Pick<EditorCanvasService, 'undo' | 'redo'>;
+}
 
 export type EditorSelectionSource = 'canvas' | 'layer-list' | 'search' | 'context-menu' | 'system';
 

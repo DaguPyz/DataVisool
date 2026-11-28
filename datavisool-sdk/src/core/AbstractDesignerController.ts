@@ -2,9 +2,9 @@
  * Copyright © 2023–2026 xiaopujun. All rights reserved.
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
-import type {ComponentBaseProps, DataConfigType, IFilterConfigType, IThemeItem} from '../types';
-import AbstractController from './AbstractController';
-import type BPExecutor from './BPExecutor';
+import type {ComponentBaseProps, DataConfigType, IFilterConfigType, IThemeItem} from '../types.js';
+import AbstractController from './AbstractController.js';
+import type BPExecutor from './BPExecutor.js';
 
 export interface ComponentDataUpdater {
     run(config: DataConfigType, singleTrigger?: boolean): void;

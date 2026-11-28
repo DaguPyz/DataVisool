@@ -4,7 +4,7 @@ import {useMemo} from 'react';
 import type {EditorCanvasService} from '@datavisool/sdk/plugin/contracts/editorCanvas';
 import AuthTools from '@/util/AuthTools.ts';
 import {createHotkeyConfigs} from './HotKeyConfig.ts';
-import {useEditorShell} from '@/shared/designer/EditorShellContext.ts';
+import {useEditorLayout} from '@/shared/designer/EditorLayoutContext.ts';
 import {getShortcutDisplayParts, getShortcutPlatform} from '@/plugins/editor-shortcuts/core/HotKeyPlatform.ts';
 import {useShortcuts, useShortcutEffect} from './ShortcutContext.ts';
 import HotKey from './HotKey.tsx';
@@ -15,15 +15,15 @@ export default function KeyboardBindings({canvas, toggleHelp, saveThrottled}: {
     saveThrottled(): void;
 }) {
     const {store: shortcutStore, effects} = useShortcuts();
-    const shell = useEditorShell();
+    const editorLayout = useEditorLayout();
     const bindings = useMemo(() => createHotkeyConfigs(saveThrottled, canvas, toggleHelp,
         operation => effects.run(operation).catch(error => console.error('执行快捷键操作失败', error))),
     [saveThrottled, canvas, toggleHelp, effects]);
 
-    useShortcutEffect(() => shell.registerShortcutHints(id => {
+    useShortcutEffect(() => editorLayout.registerShortcutHints(id => {
         const binding = shortcutStore.getBinding(id);
         return binding ? getShortcutDisplayParts(binding, getShortcutPlatform()) : undefined;
-    }), [shell, shortcutStore]);
+    }), [editorLayout, shortcutStore]);
 
     useShortcutEffect(() => {
         void shortcutStore.initialize(AuthTools.getUserId() ?? 'anonymous').catch(error => {

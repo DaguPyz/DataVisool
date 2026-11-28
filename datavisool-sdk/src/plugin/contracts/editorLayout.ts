@@ -1,6 +1,16 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
-import {createContext, useContext, type ComponentType, type ReactElement} from 'react';
+import {createContext, useContext, type ComponentType, type ReactElement, type ReactNode} from 'react';
+import type {DesignerProjectSession} from './designerRuntime.js';
+import type {
+    EditorBlueprintActionsProps,
+    EditorBlueprintLibraryProps,
+    EditorBlueprintPageTabsProps,
+    EditorBlueprintPageTitleProps,
+    EditorBlueprintZoomProps,
+} from './editorBlueprint.js';
+import type {ShortcutActionId} from './editorShortcuts.js';
+import type {LayoutCandidate, Registration} from './layout.js';
 
 export const editorLayoutInterfaceVersion = 2;
 
@@ -29,7 +39,7 @@ export interface EditorRegionCandidate {
 /** Compute a candidate's priority in this layout. Equal priorities are ordered by plugin ID. */
 export type EditorRegionRule = (candidate: EditorRegionCandidate) => number;
 
-/** The editor entry connects named regions to the active plugins for this project. */
+/** The editor layout host renders the registered view for each named region. */
 export const EditorRegionsContext = createContext<((name: EditorRegionName) => ReactElement | null) | undefined>(undefined);
 
 /** A layout chooses its own regions and their positions. Unregistered regions render nothing. */
@@ -51,5 +61,120 @@ export interface EditorLayoutApi {
 declare module './layout.js' {
     interface LayoutScenes {
         editor: EditorLayoutApi;
+    }
+}
+
+export interface EditorRegionProps {
+    readonly project: DesignerProjectSession;
+    readonly getCanvasInsets?: EditorLayoutApi['getCanvasInsets'];
+}
+
+export interface EditorDockPanelProps {
+    /** Defaults to true for hosts that mount a panel only while it is open. */
+    readonly open?: boolean;
+    onClose(): void;
+}
+
+export interface EditorDockPanel {
+    readonly id: string;
+    readonly label: string;
+    readonly title?: string;
+    readonly icon: ReactNode;
+    /** Items with the same group stay together. The first item's order determines the group's position. */
+    readonly group?: string;
+    readonly order: number;
+    /** Floating panels stay mounted in the editor and receive visibility changes through `open`. */
+    readonly presentation?: 'docked' | 'floating';
+    readonly Panel: ComponentType<EditorDockPanelProps>;
+}
+
+/** Read-only UI visibility registration; the layout coordinates narrow-screen panel exclusion. */
+export interface EditorSidePanel {
+    readonly id: string;
+    readonly side: 'left' | 'right';
+    readState(): {readonly open: boolean; readonly order: number};
+    close(restoreFocus: boolean): void;
+}
+
+export interface EditorOverlayProps {
+    onClose(): void;
+    /** The project session hosting this overlay. */
+    readonly project: DesignerProjectSession;
+}
+
+export interface EditorOverlayContribution {
+    readonly id: string;
+    /** Overlays in the same group replace one another. */
+    readonly group?: string;
+    readonly View: ComponentType<EditorOverlayProps>;
+}
+
+export interface EditorToolbarItem {
+    readonly id: string;
+    readonly group: string;
+    readonly order: number;
+    readonly groupClassName?: string;
+    readonly dividerClassName?: string;
+    readonly View: ComponentType;
+}
+
+export interface EditorShortcutViewProps {
+    saveThrottled(): void;
+}
+
+export interface EditorViews extends Record<EditorRegionName, ComponentType<EditorRegionProps>> {
+    readonly inspectorAction: ComponentType;
+    readonly shortcuts: ComponentType<EditorShortcutViewProps>;
+    readonly layerSearch: ComponentType;
+    readonly canvasDraft: ComponentType;
+    readonly blueprintPageTitle: ComponentType<EditorBlueprintPageTitleProps>;
+    readonly blueprintNodeLibrary: ComponentType<EditorBlueprintLibraryProps>;
+    readonly blueprintActions: ComponentType<EditorBlueprintActionsProps>;
+    readonly blueprintPageTabs: ComponentType<EditorBlueprintPageTabsProps>;
+    readonly blueprintZoomControls: ComponentType<EditorBlueprintZoomProps>;
+}
+
+export interface EditorLayoutHostProps {
+    readonly project: DesignerProjectSession;
+    saveThrottled(): void;
+}
+
+/** Shared registration for editor UI and the view that mounts the selected layout. */
+export interface EditorLayoutService {
+    readonly View: ComponentType<EditorLayoutHostProps>;
+    registerLayout(candidate: Omit<LayoutCandidate<'editor'>, 'sceneId'>): Registration;
+    /** Register the editor fallback declared at application startup. */
+    registerFallback(candidate: Omit<LayoutCandidate<'editor'>, 'sceneId'>): Registration;
+    closeOverlays(): void;
+    readDockState(): {
+        readonly activePanelId: string;
+        readonly open: boolean;
+    };
+    closeDockPanel(): void;
+    consumeDockFocusRestore(): boolean;
+    readDockPanels(): readonly EditorDockPanel[];
+    readToolbarItems(): readonly EditorToolbarItem[];
+    readView<K extends keyof EditorViews>(slot: K): EditorViews[K] | undefined;
+    registerDockPanel(panel: EditorDockPanel): () => void;
+    /** Register a region candidate. A bare plugin ID has priority zero. */
+    registerView<K extends keyof EditorViews>(slot: K, view: EditorViews[K],
+        candidate?: K extends EditorRegionName ? string | EditorRegionCandidate : never): () => void;
+    registerOverlay(overlay: EditorOverlayContribution): () => void;
+    openOverlay(id: string): boolean;
+    closeOverlay(id: string): void;
+    isOverlayOpen(id: string): boolean;
+    registerToolbarItem(item: EditorToolbarItem): () => void;
+    openDockPanel(id: string, options?: {toggle?: boolean}): boolean;
+    hasDockPanel(id: string): boolean;
+    isDockPanelOpen(id: string): boolean;
+    registerSidePanel(panel: EditorSidePanel): () => void;
+    nextPanelOpenOrder(): number;
+    registerShortcutHints(read: (id: ShortcutActionId) => readonly string[] | undefined): () => void;
+    readShortcutHint(id: ShortcutActionId): readonly string[] | undefined;
+}
+
+declare module '../../plugin.js' {
+    interface PluginServices {
+        editorLayout: EditorLayoutService;
     }
 }

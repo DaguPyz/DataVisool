@@ -3,10 +3,10 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
-import AbstractController from "./AbstractController";
-import type {ICategorize, MenuInfo, MenuToConfigMappingType} from "./ComponentTypes";
-import type {BaseInfoType} from "../types";
-import {ClazzTemplate} from "../types";
+import AbstractController from "./AbstractController.js";
+import type {ICategorize, MenuInfo, MenuToConfigMappingType} from "./ComponentTypes.js";
+import type {BaseInfoType} from "../types.js";
+import {ClazzTemplate} from "../types.js";
 
 
 /**

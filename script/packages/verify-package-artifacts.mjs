@@ -87,6 +87,7 @@ import type {EditorCanvasRepairFeature} from '@datavisool/sdk/plugin/contracts/e
 import type {EditorProjectService} from '@datavisool/sdk/plugin/contracts/editorProject';
 import type {EditorProjectActionsService} from '@datavisool/sdk/plugin/contracts/editorProjectActions';
 import type {EditorHistoryService} from '@datavisool/sdk/plugin/contracts/editorHistory';
+import type {EditorLayoutService} from '@datavisool/sdk/plugin/contracts/editorLayout';
 import type {EditorShellService} from '@datavisool/sdk/plugin/contracts/editorShell';
 import type {ContextMenuService} from '@datavisool/sdk/plugin/contracts/contextMenu';
 import type {EditorInspectorDomain} from '@datavisool/sdk/plugin/contracts/editorInspector';
@@ -118,10 +119,11 @@ export const getEditorCanvas = (context: PluginContext): EditorCanvasService => 
 export const getCanvasRepair = (context: PluginContext): EditorCanvasRepairFeature => context.editorCanvasRepair;
 export const getEditorHistory = (context: PluginContext): EditorHistoryService => context.editorHistory;
 export const getEditorProject = (context: PluginContext): EditorProjectService => context.editorProject;
+export const getEditorLayout = (context: PluginContext): EditorLayoutService => context.editorLayout;
 export const getEditorShell = (context: PluginContext): EditorShellService => context.editorShell;
 export const getContextMenu = (context: PluginContext): ContextMenuService => context.contextMenu;
-export const registerToolbar = (shell: EditorShellService, pluginId: string) =>
-    shell.registerView('toolbar', () => null, {pluginId, priority: 10, variant: 'compact'});
+export const registerToolbar = (layout: EditorLayoutService, pluginId: string) =>
+    layout.registerView('toolbar', () => null, {pluginId, priority: 10, variant: 'compact'});
 export const registerProjectMenuItem = (context: PluginContext) => {
     const actions: EditorProjectActionsService = context.editorProjectActions;
     return actions.registerProjectMenuItem({id: 'sample-action', label: 'Sample action', order: 10, onSelect() {}});
@@ -129,11 +131,11 @@ export const registerProjectMenuItem = (context: PluginContext) => {
 export const registerProjectHeaderAction = (context: PluginContext) =>
     context.editorProjectActions.registerProjectHeaderAction({id: 'sample-button', order: 10, View: () => null});
 // @ts-expect-error Shortcuts are a singleton outside the layout regions.
-export const registerNamedShortcuts = (shell: EditorShellService) => shell.registerView('shortcuts', () => null, 'shortcuts');
-export const registerBlueprintPageTitle = (shell: EditorShellService) =>
-    shell.registerView('blueprintPageTitle', ({pageName}) => pageName ?? null);
-export const registerBlueprintZoom = (shell: EditorShellService) =>
-    shell.registerView('blueprintZoomControls', ({scale}) => String(scale));
+export const registerNamedShortcuts = (layout: EditorLayoutService) => layout.registerView('shortcuts', () => null, 'shortcuts');
+export const registerBlueprintPageTitle = (layout: EditorLayoutService) =>
+    layout.registerView('blueprintPageTitle', ({pageName}) => pageName ?? null);
+export const registerBlueprintZoom = (layout: EditorLayoutService) =>
+    layout.registerView('blueprintZoomControls', ({scale}) => String(scale));
 export const canvasToolShortcut: ShortcutActionId = SHORTCUT_ACTION_IDS.CANVAS_TOOL_HAND;
 export const attachShortcutInput = (canvas: EditorCanvasService, query: EditorShortcutInputQuery): (() => void) => canvas.registerShortcutInput(query);
 export const registerCanvasMenuItem = (canvas: EditorCanvasService) =>

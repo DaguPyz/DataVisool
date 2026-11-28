@@ -2,8 +2,8 @@
 
 import {lazy} from 'react';
 import type {Plugin} from '@datavisool/sdk/plugin';
-import type {EditorDockPanelProps} from '@datavisool/sdk/plugin/contracts/editorShell';
-import type {} from '@datavisool/sdk/plugin/contracts/editorShell';
+import type {EditorDockPanelProps} from '@datavisool/sdk/plugin/contracts/editorLayout';
+import type {} from '@datavisool/sdk/plugin/contracts/editorLayout';
 import type {} from '@datavisool/sdk/plugin/contracts/designerCatalog';
 import {IconBox} from '@datavisool/icons';
 import {createResourceLibraryLifecycle} from './ResourceLibraryLifecycle.ts';
@@ -12,10 +12,10 @@ export function createEditorResourceLibraryPlugin(): Plugin {
     return {
         id: 'editor-resource-library',
         version: '0.1.0',
-        requires: ['backendRequest', 'globalMessage', 'globalModal', 'designerCatalog', 'editorCanvas', 'editorShell'],
+        requires: ['backendRequest', 'globalMessage', 'globalModal', 'designerCatalog', 'editorCanvas', 'editorLayout'],
         provides: [],
         activate(context) {
-            const {designerCatalog, editorCanvas, editorShell, globalModal} = context;
+            const {designerCatalog, editorCanvas, editorLayout, globalModal} = context;
             const lifecycle = createResourceLibraryLifecycle();
             context.onStop({
                 pause() { lifecycle.pause(); },
@@ -23,7 +23,7 @@ export function createEditorResourceLibraryPlugin(): Plugin {
                 cancel() { lifecycle.cancel(); },
             });
             context.onDispose(() => lifecycle.dispose());
-            context.onDispose(editorShell.registerDockPanel({
+            context.onDispose(editorLayout.registerDockPanel({
                 id: 'source-list', label: '资源库', icon: <IconBox size={20}/>, order: 20,
                 Panel: lazy(async () => {
                     const [{default: SourceList}, catalog] = await Promise.all([

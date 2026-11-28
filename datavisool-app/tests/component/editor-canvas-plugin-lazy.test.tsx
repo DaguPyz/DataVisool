@@ -26,10 +26,10 @@ describe('editor canvas plugin lazy activation', () => {
         createRuntimeMock.mockReturnValue(runtime);
         let providedService: EditorCanvasService | undefined;
         let stopParticipant: {pause?: () => void; cancel?: () => void} | undefined;
-        const registerCanvas = vi.fn(() => vi.fn());
+        const registerView = vi.fn(() => vi.fn());
         const scene = {identity: {}, version: 1, isActive: () => true};
         const context = {
-            editorShell: {registerCanvas},
+            editorLayout: {registerView},
             designerRuntime: {readEditingScene: () => scene},
             designerCatalog: {},
             provide: (_name: string, next: unknown) => {
@@ -43,7 +43,7 @@ describe('editor canvas plugin lazy activation', () => {
         } as unknown as PluginContext;
 
         createEditorCanvasPlugin().activate(context);
-        expect(registerCanvas).toHaveBeenCalledOnce();
+        expect(registerView).toHaveBeenCalledOnce();
         expect(createRuntimeMock).not.toHaveBeenCalled();
 
         if (!providedService) throw new Error('editorCanvas service was not provided');
@@ -60,7 +60,7 @@ describe('editor canvas plugin lazy activation', () => {
 
         await expect(providedService.prepareInspectorDomain()).resolves.toEqual({kind: 'inspector-domain'});
         expect(createRuntimeMock).toHaveBeenCalledOnce();
-        expect(registerCanvas).toHaveBeenCalledOnce();
+        expect(registerView).toHaveBeenCalledOnce();
         const shortcutBridge = createRuntimeMock.mock.calls[0]?.[1] as {query: EditorShortcutInputQuery};
         expect(shortcutBridge.query.isActive(SHORTCUT_ACTION_IDS.UNDO, {} as KeyboardEvent)).toBe(true);
         const readMenuItems = createRuntimeMock.mock.calls[0]?.[2] as () => unknown[];
@@ -100,7 +100,7 @@ describe('editor canvas plugin lazy activation', () => {
         let providedService: EditorCanvasService | undefined;
         const disposeCallbacks: Array<() => void | Promise<void>> = [];
         const context = {
-            editorShell: {registerCanvas: vi.fn(() => vi.fn())},
+            editorLayout: {registerView: vi.fn(() => vi.fn())},
             designerRuntime: {readEditingScene: () => currentScene},
             designerCatalog: {},
             provide: (_name: string, next: unknown) => { providedService = next as EditorCanvasService; },
@@ -151,12 +151,13 @@ describe('editor canvas plugin lazy activation', () => {
         };
         createRuntimeMock.mockImplementationOnce(() => { throw new Error('temporary runtime failure'); })
             .mockReturnValue(runtime);
-        let contribution: {Canvas: ComponentType<{project: unknown}>} | undefined;
+        let Canvas: ComponentType<{project: unknown}> | undefined;
         const disposeCallbacks: Array<() => void | Promise<void>> = [];
         const context = {
-            editorShell: {
-                registerCanvas: vi.fn((next: {Canvas: ComponentType<{project: unknown}>}) => {
-                    contribution = next;
+            editorLayout: {
+                readView: () => undefined,
+                registerView: vi.fn((_slot: 'canvas', view: ComponentType<{project: unknown}>) => {
+                    Canvas = view;
                     return vi.fn();
                 }),
             },
@@ -168,9 +169,9 @@ describe('editor canvas plugin lazy activation', () => {
             onStop: vi.fn(),
         } as unknown as PluginContext;
         createEditorCanvasPlugin().activate(context);
-        if (!contribution) throw new Error('Canvas contribution was not registered');
+        if (!Canvas) throw new Error('Canvas contribution was not registered');
 
-        const rendered = render(<contribution.Canvas project={{}} />);
+        const rendered = render(<Canvas project={{}} />);
         expect(await screen.findByRole('alert')).toHaveTextContent('画布加载失败');
         fireEvent.click(screen.getByRole('button', {name: '重试'}));
         expect(await screen.findByTestId('loaded-canvas')).toBeInTheDocument();

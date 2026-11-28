@@ -5,7 +5,7 @@ import type {Plugin} from '@datavisool/sdk/plugin';
 import {designerWorkspaceChangedKey} from '@datavisool/sdk/plugin/contracts/designerRuntime';
 import {editorTemplateCreatedKey, type EditorTemplatesService} from '@datavisool/sdk/plugin/contracts/editorTemplates';
 import type {} from '@datavisool/sdk/plugin/contracts/editorCanvas';
-import type {} from '@datavisool/sdk/plugin/contracts/editorShell';
+import type {} from '@datavisool/sdk/plugin/contracts/editorLayout';
 import {IconTemplate} from '@datavisool/icons';
 import TemplateLibraryStore from './TemplateLibraryStore.ts';
 
@@ -13,10 +13,10 @@ export function createEditorTemplateLibraryPlugin(): Plugin {
     return {
         id: 'editor-template-library',
         version: '0.1.0',
-        requires: ['backendRequest', 'globalMessage', 'globalModal', 'designerRuntime', 'editorCanvas', 'editorShell'],
+        requires: ['backendRequest', 'globalMessage', 'globalModal', 'designerRuntime', 'editorCanvas', 'editorLayout'],
         provides: ['editorTemplates'],
         activate(context) {
-            const {editorCanvas, editorShell, globalModal, globalMessage} = context;
+            const {editorCanvas, editorLayout, globalModal, globalMessage} = context;
             const templateStore = new TemplateLibraryStore();
             const drafts = new Set<{sceneVersion: number; cancel(): void}>();
             const pendingTasks = new Set<Promise<unknown>>();
@@ -105,7 +105,7 @@ export function createEditorTemplateLibraryPlugin(): Plugin {
                 },
             };
             context.provide('editorTemplates', templates);
-            context.onDispose(editorShell.registerDockPanel({
+            context.onDispose(editorLayout.registerDockPanel({
                 id: 'template-lib', label: '模板库', icon: <IconTemplate size={20}/>, order: 40,
                 Panel: lazy(async () => {
                     const {default: TemplateLib} = await import('./TemplateLib.tsx');

@@ -6,7 +6,7 @@ import type {Plugin} from '@datavisool/sdk/plugin';
 import type {DesignerProjectSession} from '@datavisool/sdk/plugin/contracts/designerRuntime';
 import type {} from '@datavisool/sdk/plugin/contracts/editorProject';
 import type {} from '@datavisool/sdk/plugin/contracts/editorProjectActions';
-import type {} from '@datavisool/sdk/plugin/contracts/editorShell';
+import type {} from '@datavisool/sdk/plugin/contracts/editorLayout';
 import {startProjectAutoSave} from './projectAutoSaveSession.ts';
 
 const overlayId = 'project.restore';
@@ -15,17 +15,17 @@ export function createEditorProjectAutoSavePlugin(): Plugin {
     return {
         id: 'editor-project-auto-save',
         version: '0.1.0',
-        requires: ['editorProject', 'editorShell', 'editorProjectActions'],
+        requires: ['editorProject', 'editorLayout', 'editorProjectActions'],
         provides: [],
         activate(context) {
-            const {editorProject, editorShell, editorProjectActions} = context;
+            const {editorProject, editorLayout, editorProjectActions} = context;
             const sessions = new Map<DesignerProjectSession, ReturnType<typeof startProjectAutoSave>>();
             let pendingWrites = Promise.resolve();
             let accepting = true;
             const lifecycle = {
                 canEdit: () => accepting,
-                openRecovery: () => { editorShell.openOverlay(overlayId); },
-                closeRecovery: () => editorShell.closeOverlay(overlayId),
+                openRecovery: () => { editorLayout.openOverlay(overlayId); },
+                closeRecovery: () => editorLayout.closeOverlay(overlayId),
                 enqueueWrite(write: () => Promise<void>) {
                     const result = pendingWrites.then(write);
                     pendingWrites = result.catch(() => {});
@@ -48,7 +48,7 @@ export function createEditorProjectAutoSavePlugin(): Plugin {
             });
 
             const RestoreOverlay = lazy(() => import('./RestoreLocalStorage.tsx'));
-            context.onDispose(editorShell.registerOverlay({
+            context.onDispose(editorLayout.registerOverlay({
                 id: overlayId,
                 group: 'workspace',
                 View: ({onClose, project}) => {
@@ -61,7 +61,7 @@ export function createEditorProjectAutoSavePlugin(): Plugin {
                 label: '本地自动存储恢复',
                 order: 20,
                 icon: createElement(IconMemoryCard, {size: 17}),
-                onSelect() { if (accepting) editorShell.openOverlay(overlayId); },
+                onSelect() { if (accepting) editorLayout.openOverlay(overlayId); },
             }));
             context.onDispose(editorProject.registerAutoSave(scope => {
                 const session = startProjectAutoSave(scope, lifecycle);

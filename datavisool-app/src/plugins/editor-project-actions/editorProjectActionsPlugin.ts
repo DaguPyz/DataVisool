@@ -3,7 +3,7 @@
 import {createElement, lazy} from 'react';
 import {observable, runInAction, type ObservableMap} from 'mobx';
 import type {Plugin} from '@datavisool/sdk/plugin';
-import type {} from '@datavisool/sdk/plugin/contracts/editorShell';
+import type {} from '@datavisool/sdk/plugin/contracts/editorLayout';
 import type {EditorProjectHeaderAction, EditorProjectMenuItem} from '@datavisool/sdk/plugin/contracts/editorProjectActions';
 
 /** 显示项目保存状态、预览和已登记的项目操作。 */
@@ -11,7 +11,7 @@ export function createEditorProjectActionsPlugin(): Plugin {
     return {
         id: 'editor-project-actions',
         version: '0.1.0',
-        requires: ['editorShell'],
+        requires: ['editorLayout'],
         provides: ['editorProjectActions'],
         activate(context) {
             const menuItems = observable.map<string, EditorProjectMenuItem>(undefined, {deep: false});
@@ -42,7 +42,7 @@ export function createEditorProjectActionsPlugin(): Plugin {
                 const {default: ProjectHeaderActions} = await import('./ProjectHeaderActions.tsx');
                 return {default: () => createElement(ProjectHeaderActions, {readMenuItems, readHeaderActions})};
             });
-            context.onDispose(context.editorShell.registerView('projectActions', View, this.id));
+            context.onDispose(context.editorLayout.registerView('projectActions', View, this.id));
         },
     };
 }

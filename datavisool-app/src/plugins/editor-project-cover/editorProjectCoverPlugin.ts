@@ -5,7 +5,7 @@ import {IconImage} from '@datavisool/icons';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import type {} from '@datavisool/sdk/plugin/contracts/backendRequest';
 import type {} from '@datavisool/sdk/plugin/contracts/editorProjectActions';
-import type {EditorOverlayProps} from '@datavisool/sdk/plugin/contracts/editorShell';
+import type {EditorOverlayProps} from '@datavisool/sdk/plugin/contracts/editorLayout';
 import type {} from '@datavisool/sdk/plugin/contracts/globalMessage';
 
 const overlayId = 'project.cover';
@@ -14,10 +14,10 @@ export function createEditorProjectCoverPlugin(): Plugin {
     return {
         id: 'editor-project-cover',
         version: '0.1.0',
-        requires: ['editorShell', 'backendRequest', 'globalMessage', 'editorProjectActions'],
+        requires: ['editorLayout', 'backendRequest', 'globalMessage', 'editorProjectActions'],
         provides: [],
         activate(context) {
-            const {editorShell, backendRequest, globalMessage, editorProjectActions} = context;
+            const {editorLayout, backendRequest, globalMessage, editorProjectActions} = context;
             const uploads = new Set<Promise<void>>();
             let accepting = true;
             const canEdit = () => accepting;
@@ -52,13 +52,13 @@ export function createEditorProjectCoverPlugin(): Plugin {
                     },
                 };
             });
-            context.onDispose(editorShell.registerOverlay({id: overlayId, View}));
+            context.onDispose(editorLayout.registerOverlay({id: overlayId, View}));
             context.onDispose(editorProjectActions.registerProjectMenuItem({
                 id: 'project-cover',
                 label: '设置封面快照',
                 order: 30,
                 icon: createElement(IconImage, {size: 17}),
-                onSelect() { if (canEdit()) editorShell.openOverlay(overlayId); },
+                onSelect() { if (canEdit()) editorLayout.openOverlay(overlayId); },
             }));
         },
     };

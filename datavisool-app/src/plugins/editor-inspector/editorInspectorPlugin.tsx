@@ -5,7 +5,7 @@ import type {Plugin} from '@datavisool/sdk/plugin';
 import {editorLayerDoubleClickedKey, editorSelectionChangedKey} from '@datavisool/sdk/plugin/contracts/editorCanvas';
 import {editorInspectorChangedKey, type EditorInspectorDomain} from '@datavisool/sdk/plugin/contracts/editorInspector';
 import {designerWorkspaceChangedKey} from '@datavisool/sdk/plugin/contracts/designerRuntime';
-import type {} from '@datavisool/sdk/plugin/contracts/editorShell';
+import type {} from '@datavisool/sdk/plugin/contracts/editorLayout';
 import {createInspectorStore} from './InspectorStore.ts';
 import {createInspectorConsumerDomain} from './consumer-domain.ts';
 
@@ -33,10 +33,10 @@ export function createEditorInspectorPlugin(): Plugin {
     return {
         id: 'editor-inspector',
         version: '0.1.0',
-        requires: ['globalMessage', 'designerRuntime', 'editorCanvas', 'editorShell'],
+        requires: ['globalMessage', 'designerRuntime', 'editorCanvas', 'editorLayout'],
         provides: [],
         activate(context) {
-            const {designerRuntime, editorCanvas, editorShell} = context;
+            const {designerRuntime, editorCanvas, editorLayout} = context;
             const store = createInspectorStore();
             let active = true;
             let accepting = true;
@@ -141,8 +141,8 @@ export function createEditorInspectorPlugin(): Plugin {
                 DataConfig: lazy(async () => ({default: (await import('./config-panels/DataConfigImpl.tsx')).default})),
                 FilterConfig: lazy(async () => ({default: (await import('./config-panels/FilterConfigImpl.tsx')).default})),
             }));
-            store.setPanelOrderProvider(editorShell.nextPanelOpenOrder);
-            context.onDispose(editorShell.registerSidePanel({
+            store.setPanelOrderProvider(editorLayout.nextPanelOpenOrder);
+            context.onDispose(editorLayout.registerSidePanel({
                 id: 'inspector',
                 side: 'right',
                 readState: () => ({open: store.panelOpen, order: store.panelOpenOrder}),
@@ -207,11 +207,11 @@ export function createEditorInspectorPlugin(): Plugin {
                 disposeCurrentDomain();
                 store.resetForSceneChange();
             }));
-            context.onDispose(context.editorShell.registerView('inspector', lazy(async () => {
+            context.onDispose(context.editorLayout.registerView('inspector', lazy(async () => {
                 const {default: InspectorRoot} = await import('./InspectorRoot.tsx');
                 return {default: () => <InspectorRoot prepareDomain={prepareDomain} closePanel={closePanel} store={store} trackTask={trackTask}/>};
             }), this.id));
-            context.onDispose(context.editorShell.registerView('inspectorAction', lazy(async () => {
+            context.onDispose(context.editorLayout.registerView('inspectorAction', lazy(async () => {
                 const {default: InspectorCodeAction} = await import('./InspectorCodeAction.tsx');
                 return {default: () => <InspectorCodeAction canvas={editorCanvas} prepareDomain={prepareDomain} store={store}/>};
             })));

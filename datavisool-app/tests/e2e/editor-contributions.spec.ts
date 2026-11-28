@@ -12,7 +12,7 @@ async function isOverlayOpen(page: Page, id: string) {
     return page.evaluate(async overlayId => {
         const entry = '/src/bootstrap/startApplication.ts';
         const {startApplication} = await import(/* @vite-ignore */ entry);
-        return (await startApplication()).get('editorShell').isOverlayOpen(overlayId);
+        return (await startApplication()).get('editorLayout').isOverlayOpen(overlayId);
     }, id);
 }
 
@@ -49,6 +49,30 @@ async function stopPlugin(page: Page, id: string) {
         await (await startApplication()).stopPlugin(pluginId);
     }, id);
 }
+
+test('工具栏可在主编辑器缺席时登记，选定布局后沿用同一份登记', async ({page}) => {
+    await page.route('**/src/index.tsx', route => route.abort());
+    await page.goto('/');
+    const result = await page.evaluate(async () => {
+        const {createAppPlugins} = await import(/* @vite-ignore */ '/src/bootstrap/appPlugins.ts');
+        const {createAppRuntime} = await import(/* @vite-ignore */ '/src/bootstrap/createAppRuntime.ts');
+        const ids = new Set(['layout-dispatcher', 'home-layout', 'editor-layout', 'editor-floating-layout', 'editor-toolbar']);
+        const runtime = await createAppRuntime(createAppPlugins().filter(({id}: {id: string}) => ids.has(id)));
+        try {
+            const regions = runtime.get('editorLayout');
+            const layouts = runtime.get('layout');
+            const before = regions.readView('toolbar');
+            await layouts.prepareStartup();
+            const selected = layouts.resolveLayout('editor').layoutId;
+            const sameView = regions.readView('toolbar') === before;
+            await runtime.stopPlugin('editor-toolbar');
+            return {registered: Boolean(before), selected, sameView, withdrawn: regions.readView('toolbar') === undefined};
+        } finally {
+            await runtime.stop();
+        }
+    });
+    expect(result).toEqual({registered: true, selected: 'editor.floating', sameView: true, withdrawn: true});
+});
 
 test('主编辑器默认使用内置悬浮布局，窄屏工具栏与面板各自可用', async ({page}) => {
     await page.setViewportSize({width: 390, height: 844});
@@ -947,22 +971,22 @@ test('重新打开同一个弹窗后旧实例的关闭回调失效', async ({pag
     await expect(page.locator('#designer-ds-content')).toBeVisible({timeout: projectViewTimeout});
     await page.evaluate(async () => {
         const {startApplication} = await import(/* @vite-ignore */ '/src/bootstrap/startApplication.ts');
-        const shell = (await startApplication()).get('editorShell');
+        const editorLayout = (await startApplication()).get('editorLayout');
         const state = {phase: 0, close: [] as Array<() => void>};
         (window as any).__overlayLifecycle = state;
-        (window as any).__removeLifecycleOverlay = shell.registerOverlay({
+        (window as any).__removeLifecycleOverlay = editorLayout.registerOverlay({
             id: 'test-lifecycle',
             View({onClose}: {onClose(): void}) { state.close[state.phase] ??= onClose; return null; },
         });
-        shell.openOverlay('test-lifecycle');
+        editorLayout.openOverlay('test-lifecycle');
     });
     await expect.poll(() => page.evaluate(() => Boolean((window as any).__overlayLifecycle.close[0]))).toBe(true);
     await page.evaluate(async () => {
         const {startApplication} = await import(/* @vite-ignore */ '/src/bootstrap/startApplication.ts');
-        const shell = (await startApplication()).get('editorShell');
-        shell.closeOverlay('test-lifecycle');
+        const editorLayout = (await startApplication()).get('editorLayout');
+        editorLayout.closeOverlay('test-lifecycle');
         (window as any).__overlayLifecycle.phase = 1;
-        shell.openOverlay('test-lifecycle');
+        editorLayout.openOverlay('test-lifecycle');
     });
     await expect.poll(() => page.evaluate(() => Boolean((window as any).__overlayLifecycle.close[1]))).toBe(true);
     await page.evaluate(() => (window as any).__overlayLifecycle.close[0]());

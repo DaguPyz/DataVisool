@@ -1,13 +1,14 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
-import {createElement, useEffect, useState, useSyncExternalStore, type ComponentType} from 'react';
+import {createElement, Suspense, useEffect, useState, useSyncExternalStore, type ComponentType} from 'react';
 import {observable, runInAction} from 'mobx';
+import {observer} from 'mobx-react';
 import type {Plugin} from '@datavisool/sdk/plugin';
-import type {EditorCanvasSelectionMenuItem, EditorCanvasService} from '@datavisool/sdk/plugin/contracts/editorCanvas';
+import type {EditorCanvasProps, EditorCanvasSelectionMenuItem, EditorCanvasService} from '@datavisool/sdk/plugin/contracts/editorCanvas';
 import type {} from '@datavisool/sdk/plugin/contracts/editorCanvasRepair';
 import type {} from '@datavisool/sdk/plugin/contracts/editorProjectActions';
 import {designerWorkspaceChangedKey} from '@datavisool/sdk/plugin/contracts/designerRuntime';
-import type {EditorCanvasProps} from '@datavisool/sdk/plugin/contracts/editorShell';
+import type {EditorRegionProps} from '@datavisool/sdk/plugin/contracts/editorLayout';
 import {tx} from '@/i18n/miniI18n.ts';
 import {getContext} from '@/visloom/index.ts';
 import {createCanvasShortcutInput} from './shortcutInput.ts';
@@ -28,7 +29,7 @@ export function createEditorCanvasPlugin(): Plugin {
     return {
         id: 'editor-canvas',
         version: '0.1.0',
-        requires: ['globalMessage', 'designerRuntime', 'designerCatalog', 'editorShell', 'contextMenu', 'editorHistory', 'editorProjectActions'],
+        requires: ['globalMessage', 'designerRuntime', 'designerCatalog', 'editorLayout', 'contextMenu', 'editorHistory', 'editorProjectActions'],
         deferredOptionalRequires: ['editorTemplates'],
         provides: ['editorCanvas'],
         activate(context) {
@@ -165,10 +166,12 @@ export function createEditorCanvasPlugin(): Plugin {
             };
             context.provide('editorCanvas', canvas);
 
-            const unregisterCanvas = context.editorShell.registerCanvas({
-                Canvas: props => <RuntimeCanvas loader={runtimeLoader} props={props}/>,
-                history: {undo: canvas.undo, redo: canvas.redo},
-            }, this.id);
+            const {editorLayout} = context;
+            const CanvasRegion = observer((props: EditorRegionProps) => {
+                const Draft = editorLayout.readView('canvasDraft');
+                return <RuntimeCanvas loader={runtimeLoader} props={{...props, overlay: Draft && <Suspense><Draft/></Suspense>}}/>;
+            });
+            const unregisterCanvas = editorLayout.registerView('canvas', CanvasRegion, this.id);
             const unregisterWorkspaceListener = context.on(designerWorkspaceChangedKey, () => {
                 if (!pluginActive) return;
                 // Workspace entry is the first real use of canvas runtime; failure is local and retriable.

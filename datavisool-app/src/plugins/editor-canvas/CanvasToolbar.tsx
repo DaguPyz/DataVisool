@@ -10,15 +10,15 @@ import type {EditorCanvasService} from '@datavisool/sdk/plugin/contracts/editorC
 import type {DesignerCatalog} from '@datavisool/sdk/plugin/contracts/designerCatalog';
 import {getContext} from '@/visloom/index.ts';
 import {useEditorScene} from '@/shared/designer/EditorWorkspaceContext.ts';
-import {useEditorShell} from '@/shared/designer/EditorShellContext.ts';
+import {useEditorLayout} from '@/shared/designer/EditorLayoutContext.ts';
 import {useEditorCanvasActivation} from '@/plugins/editor-canvas/EditorCanvasActivationContext.tsx';
 
 export const CanvasToolButtons = observer(() => {
     const uiTranslate = useDataVisoolUITranslate();
     const {viewportStore} = useEditorCanvasActivation();
-    const shell = useEditorShell();
-    const select = shell.readShortcutHint(SHORTCUT_ACTION_IDS.CANVAS_TOOL_SELECT)?.join(' + ') || '已禁用';
-    const hand = shell.readShortcutHint(SHORTCUT_ACTION_IDS.CANVAS_TOOL_HAND)?.join(' + ') || '已禁用';
+    const editorLayout = useEditorLayout();
+    const select = editorLayout.readShortcutHint(SHORTCUT_ACTION_IDS.CANVAS_TOOL_SELECT)?.join(' + ') || '已禁用';
+    const hand = editorLayout.readShortcutHint(SHORTCUT_ACTION_IDS.CANVAS_TOOL_HAND)?.join(' + ') || '已禁用';
     return <>
         <button type="button" className={`workspace-icon-button ${viewportStore.toolMode === 'select' ? 'is-active' : ''}`}
                 aria-label={uiTranslate("选择工具")} aria-pressed={viewportStore.toolMode === 'select'} title={uiTranslate('选择工具 ({shortcut})', {shortcut: uiTranslate(select)})}

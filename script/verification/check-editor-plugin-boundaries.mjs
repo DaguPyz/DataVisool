@@ -19,6 +19,7 @@ const entries = new Map([
     ['backend-request', 'backendRequestPlugin.ts'],
     ['project-preview', 'projectPreviewPlugin.tsx'],
     ['release-access', 'releaseAccessPlugin.tsx'],
+    ['editor-layout', 'editorLayoutPlugin.tsx'],
     ['datavisool-editor', 'dataVisoolEditorPlugin.tsx'],
     ['editor-floating-layout', 'editorFloatingLayoutPlugin.ts'],
     ['editor-project-identity', 'editorProjectIdentityPlugin.ts'],

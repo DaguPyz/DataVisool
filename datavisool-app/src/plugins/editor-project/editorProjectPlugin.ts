@@ -9,6 +9,7 @@ import type {
     EditorProjectPublishRequest, EditorProjectSavePreparation, EditorProjectService,
 } from '@datavisool/sdk/plugin/contracts/editorProject';
 import type {} from '@datavisool/sdk/plugin/contracts/editorProjectActions';
+import type {} from '@datavisool/sdk/plugin/contracts/editorLayout';
 import type {} from '@datavisool/sdk/plugin/contracts/editorShell';
 import {SHORTCUT_ACTION_IDS} from '@datavisool/sdk/plugin/contracts/editorShortcuts';
 import {ProjectManager} from './project/ProjectManager.ts';
@@ -19,11 +20,11 @@ export function createEditorProjectPlugin(): Plugin {
     return {
         id: 'editor-project',
         version: '0.1.0',
-        requires: ['backendRequest', 'globalMessage', 'designerRuntime', 'editorShell', 'editorProjectActions'],
+        requires: ['backendRequest', 'globalMessage', 'designerRuntime', 'editorShell', 'editorLayout', 'editorProjectActions'],
         optionalRequires: ['editorShortcuts'],
         provides: ['editorProject'],
         activate(context) {
-            const {editorShell, globalMessage, editorProjectActions} = context;
+            const {editorLayout, globalMessage, editorProjectActions} = context;
             let active = true;
             let acceptingWrites = true;
             let preparation: Promise<EditorProjectFeature> | undefined;
@@ -89,7 +90,7 @@ export function createEditorProjectPlugin(): Plugin {
             }));
 
             const ProjectSettingsOverlay = lazy(() => import('./project/ProjectHdItemImpl.tsx'));
-            context.onDispose(editorShell.registerOverlay({
+            context.onDispose(editorLayout.registerOverlay({
                 id: 'project.project',
                 group: 'workspace',
                 View: ({onClose}) => createElement(Suspense, {fallback: null},
@@ -98,8 +99,8 @@ export function createEditorProjectPlugin(): Plugin {
 
             const toggleProjectSettings = () => {
                 if (!canEdit()) return;
-                if (editorShell.isOverlayOpen('project.project')) editorShell.closeOverlay('project.project');
-                else editorShell.openOverlay('project.project');
+                if (editorLayout.isOverlayOpen('project.project')) editorLayout.closeOverlay('project.project');
+                else editorLayout.openOverlay('project.project');
             };
             const shortcuts = context.getOptional('editorShortcuts');
             if (shortcuts) context.onDispose(shortcuts.registerHandler(SHORTCUT_ACTION_IDS.TOGGLE_PROJECT_PANEL, toggleProjectSettings));
@@ -151,7 +152,7 @@ export function createEditorProjectPlugin(): Plugin {
                                 readPublish: publications.read,
                             }, {
                                 isActive: canEdit,
-                                close: overlayId => editorShell.closeOverlay(overlayId),
+                                close: overlayId => editorLayout.closeOverlay(overlayId),
                                 registerPauseCleanup(cleanup) {
                                     pauseCleanups.add(cleanup);
                                     return () => { pauseCleanups.delete(cleanup); };
@@ -163,7 +164,7 @@ export function createEditorProjectPlugin(): Plugin {
                 },
             };
             context.provide('editorProject', service);
-            context.onDispose(editorShell.registerProject(service));
+            context.onDispose(context.editorShell.registerProject(service));
         },
     };
 }

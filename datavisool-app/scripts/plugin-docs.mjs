@@ -248,6 +248,7 @@ export function createPluginDocArticles(locale = 'zh-CN', program = compileSourc
         login: 'Provides the workbench sign-in entry point. After sign-in, it stores the session through the session capability and navigates to the host-selected page. On shutdown, it cancels an in-flight sign-in request and removes its route registrations.',
         'layout-dispatcher': 'Selects a layout for each scene, publishes the selection, and validates contributed regions before the UI mounts.',
         'home-layout': 'Registers the built-in `workbench.classic` fallback. It places the sidebar regions and manages the content transition.',
+        'editor-layout': 'Registers editor layouts and feature views, then renders the registered views in the regions of the selected layout.',
         'editor-floating-layout': 'Registers the built-in `editor.floating` fallback. It places the editor controls over the canvas and measures the space covered by open panels.',
         'workbench-route': 'Registers the flat workbench route, resolves the current page key and aliases, and supplies the selected layout with the page view.',
         'workbench-logo': 'Contributes the Logo to the selected workbench layout, refreshes it when the brand images change, and falls back to default images.',

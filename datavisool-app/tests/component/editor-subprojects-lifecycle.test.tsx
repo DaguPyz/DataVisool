@@ -48,7 +48,7 @@ it('waits for an already submitted subproject creation before stopping', async (
         globalModal: createGlobalModalFixture(),
         onStop: (participant: any) => { stop = participant; },
         onDispose: () => () => undefined,
-        editorShell: {registerDockPanel: (panel: any) => { dockPanel = panel; return () => undefined; }},
+        editorLayout: {registerDockPanel: (panel: any) => { dockPanel = panel; return () => undefined; }},
     };
     createEditorSubprojectsPlugin().activate(context as any);
     const Panel = dockPanel.Panel;

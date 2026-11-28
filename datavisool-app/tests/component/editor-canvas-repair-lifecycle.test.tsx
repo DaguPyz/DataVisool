@@ -23,7 +23,7 @@ vi.mock('@/plugins/editor-canvas/DesignerCanvas.tsx', () => ({
 import type {EditorCanvasRepairFeature, EditorCanvasRepairService} from '@datavisool/sdk/plugin/contracts/editorCanvasRepair';
 import type {EditorProjectActions, EditorProjectService} from '@datavisool/sdk/plugin/contracts/editorProject';
 import {designerWorkspaceChangedKey, type DesignerEditingScene, type DesignerProjectSession, type DesignerWorkspaceIdentity} from '@datavisool/sdk/plugin/contracts/designerRuntime';
-import type {EditorCanvasContribution, EditorOverlayProps} from '@datavisool/sdk/plugin/contracts/editorShell';
+import type {EditorRegionProps, EditorOverlayProps} from '@datavisool/sdk/plugin/contracts/editorLayout';
 import type {EditorProjectMenuItem} from '@datavisool/sdk/plugin/contracts/editorProjectActions';
 import {EditorWorkspaceContext} from '@/shared/designer/EditorWorkspaceContext.ts';
 import {createEditorCanvasPlugin} from '@/plugins/editor-canvas/editorCanvasPlugin.tsx';
@@ -57,15 +57,15 @@ const createScene = (label: string, version: number): DesignerEditingScene => {
 
 const createHarness = (initialScene?: DesignerEditingScene) => {
     let activeScene = initialScene;
-    let canvasContribution: EditorCanvasContribution | undefined;
+    let Canvas: ComponentType<EditorRegionProps> | undefined;
     let activeOverlay: string | undefined;
     const stopParticipants: Array<{pause(...args: any[]): void; cancel(...args: any[]): void}> = [];
     const disposers: Array<() => void> = [];
     const overlays = new Map<string, ComponentType<EditorOverlayProps>>();
     const menuItems = new Map<string, EditorProjectMenuItem>();
     const workspaceListeners = new Set<(workspace: DesignerWorkspaceIdentity) => void>();
-    const editorShell = {
-        registerView: () => () => undefined,
+    const editorLayout = {
+        readView: () => undefined,
         registerToolbarItem: () => () => undefined,
         registerDockPanel: () => () => undefined,
         registerOverlay: ({id, View}: {id: string; View: ComponentType<EditorOverlayProps>}) => {
@@ -75,10 +75,9 @@ const createHarness = (initialScene?: DesignerEditingScene) => {
                 overlays.delete(id);
             };
         },
-        registerProject: () => () => undefined,
-        registerCanvas: (contribution: EditorCanvasContribution) => {
-            canvasContribution = contribution;
-            return () => { canvasContribution = undefined; };
+        registerView: (_slot: 'canvas', view: ComponentType<EditorRegionProps>) => {
+            Canvas = view;
+            return () => { Canvas = undefined; };
         },
         openOverlay: (id: string) => { activeOverlay = id; return true; },
         closeOverlay: (id: string) => { if (activeOverlay === id) activeOverlay = undefined; },
@@ -94,7 +93,8 @@ const createHarness = (initialScene?: DesignerEditingScene) => {
     const context: any = {
         editorHistory: createEditorHistoryFixture(),
         globalModal: createGlobalModalFixture(),
-        editorShell,
+        editorShell: {registerProject: () => () => undefined},
+        editorLayout,
         editorProjectActions: {
             registerProjectMenuItem(item: EditorProjectMenuItem) {
                 menuItems.set(item.id, item);
@@ -122,18 +122,17 @@ const createHarness = (initialScene?: DesignerEditingScene) => {
         readScene: () => activeScene,
     });
     const renderNode = () => {
-        const Canvas = canvasContribution?.Canvas;
-        const RepairOverlay = editorShell.isOverlayOpen('project.repair') ? overlays.get('project.repair') : undefined;
+        const RepairOverlay = editorLayout.isOverlayOpen('project.repair') ? overlays.get('project.repair') : undefined;
         return <EditorWorkspaceContext.Provider value={workspaceContext() as any}>
             <Suspense fallback={null}>
                 {Canvas && <Canvas project={project}/>}
-                {RepairOverlay && <RepairOverlay project={project} onClose={() => editorShell.closeOverlay('project.repair')}/>}
+                {RepairOverlay && <RepairOverlay project={project} onClose={() => editorLayout.closeOverlay('project.repair')}/>}
             </Suspense>
         </EditorWorkspaceContext.Provider>;
     };
 
     return {
-        editorShell,
+        editorLayout,
         overlays,
         selectRepairMenuItem: () => menuItems.get('canvas-repair')!.onSelect({
             project: {rootProjectId: 'project-a'} as EditorProjectActions,
@@ -142,7 +141,6 @@ const createHarness = (initialScene?: DesignerEditingScene) => {
         repairService: context.editorCanvasRepair as EditorCanvasRepairFeature,
         project,
         renderNode,
-        getCanvasContribution: () => canvasContribution!,
         getProjectContribution: () => context.editorProject as EditorProjectService,
         getStopParticipants: () => stopParticipants,
         setScene(scene: DesignerEditingScene | undefined) {

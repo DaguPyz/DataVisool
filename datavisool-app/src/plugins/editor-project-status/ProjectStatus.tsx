@@ -2,7 +2,7 @@
 
 import {observer} from 'mobx-react';
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
-import type {EditorRegionProps} from '@datavisool/sdk/plugin/contracts/editorShell';
+import type {EditorRegionProps} from '@datavisool/sdk/plugin/contracts/editorLayout';
 import './ProjectStatus.less';
 
 export default observer(function ProjectStatus({project}: EditorRegionProps) {

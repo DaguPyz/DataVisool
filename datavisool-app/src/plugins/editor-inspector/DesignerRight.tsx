@@ -8,7 +8,7 @@ import {subscribeLocaleChange} from '@/i18n/miniI18n.ts';
 import {useEffect, useRef} from 'react';
 import type {KeyboardEvent} from 'react';
 import type {EditorInspectorDomain} from '@datavisool/sdk/plugin/contracts/editorInspector';
-import type {EditorSidePanel} from '@datavisool/sdk/plugin/contracts/editorShell';
+import type {EditorSidePanel} from '@datavisool/sdk/plugin/contracts/editorLayout';
 import type {InspectorStore} from './InspectorStore.ts';
 
 const DesignerRight = observer(({domain, closePanel, store, trackTask}: {

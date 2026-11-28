@@ -2,7 +2,7 @@
 
 import {action, makeObservable, observable} from 'mobx';
 
-/** The shell owns dock visibility; each activation gets an independent instance. */
+/** The layout owns dock visibility; each activation gets an independent instance. */
 export class DesignerDockState {
     activeModule = '';
     panelOpen = false;

@@ -21,7 +21,7 @@ describe('blueprint editing session ownership', () => {
         const view = render(<StrictMode><EditorBlueprintOverlay
             project={fixture.project as never} history={fixture.history} registry={fixture.registry}
             contextMenus={fixture.contextMenus}
-            shell={{readView: () => undefined}} Layout={LayoutProbe} onClose={() => undefined}
+            editorLayout={{readView: () => undefined}} Layout={LayoutProbe} onClose={() => undefined}
             onSession={next => { if (next) created.push(next); }}/></StrictMode>);
         await screen.findByText('active-session');
         expect(new Set(created).size).toBe(2);

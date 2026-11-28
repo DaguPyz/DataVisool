@@ -9,15 +9,14 @@ import type {PluginContext} from '@datavisool/sdk/plugin';
 import {
     editorAiDraftChangedKey, editorLayerDoubleClickedKey, editorLayerUiEventKey, editorSelectionChangedKey,
     type EditorAiCanvasSnapshot, type EditorAiEditingSession,
-    type EditorCanvasControls, type EditorCanvasSelectionMenuItem, type EditorCanvasService, type EditorLayerDomain,
+    type EditorCanvasContribution, type EditorCanvasControls, type EditorCanvasProps,
+    type EditorCanvasSelectionMenuItem, type EditorCanvasService, type EditorLayerDomain,
     type EditorLayerUiEvent, type EditorSelection,
 } from '@datavisool/sdk/plugin/contracts/editorCanvas';
 import {
     editorInspectorChangedKey, type EditorInspectorChange, type EditorInspectorChangeDetail,
     type EditorInspectorDomain,
 } from '@datavisool/sdk/plugin/contracts/editorInspector';
-import type {EditorCanvasProps} from '@datavisool/sdk/plugin/contracts/editorShell';
-import type {EditorCanvasContribution} from '@datavisool/sdk/plugin/contracts/editorShell';
 import type {} from '@datavisool/sdk/plugin/contracts/designerCatalog';
 import {
     designerLayerModelChangedKey, designerWorkspaceChangedKey,
@@ -657,14 +656,14 @@ function createEditorCanvasRuntimeImpl(
         emitLayerUi({kind: 'refresh', sceneVersion: event.sceneVersion});
     }));
 
-    own(context.editorShell.registerToolbarItem({
+    own(context.editorLayout.registerToolbarItem({
         id: 'canvas-tools', group: 'tools', order: 10,
         View: lazy(async () => {
             const {CanvasToolButtons} = await import('./CanvasToolbar.tsx');
             return {default: () => <EditorCanvasActivationProvider value={activation}><CanvasToolButtons/></EditorCanvasActivationProvider>};
         }),
     }));
-    own(context.editorShell.registerToolbarItem({
+    own(context.editorLayout.registerToolbarItem({
         id: 'canvas-quick-add', group: 'add', order: 21,
         View: lazy(async () => {
             const [{CanvasQuickAddButtons}, catalog] = await Promise.all([
@@ -684,7 +683,7 @@ function createEditorCanvasRuntimeImpl(
         isVisible: () => sceneStore.readVersion() >= 0,
         onSelect: addLoopContainer,
     }));
-    own(context.editorShell.registerToolbarItem({
+    own(context.editorLayout.registerToolbarItem({
         id: 'canvas-loop', group: 'scene', order: 30,
         groupClassName: 'workspace-toolbar-secondary', dividerClassName: 'workspace-toolbar-secondary',
         View: lazy(async () => {
@@ -692,7 +691,7 @@ function createEditorCanvasRuntimeImpl(
             return {default: () => <CanvasLoopButton onCreate={addLoopContainer}/>};
         }),
     }));
-    own(context.editorShell.registerToolbarItem({
+    own(context.editorLayout.registerToolbarItem({
         id: 'canvas-history', group: 'history', order: 50,
         groupClassName: 'workspace-toolbar-history', dividerClassName: 'workspace-toolbar-history-divider',
         View: lazy(async () => {

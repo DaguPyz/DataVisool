@@ -21,7 +21,7 @@ function createPluginHarness(prepareInspectorDomain: () => Promise<EditorInspect
     const context = {
         designerRuntime: {registerHostConfigPanels: () => () => undefined},
         editorCanvas: {prepareInspectorDomain},
-        editorShell: {
+        editorLayout: {
             nextPanelOpenOrder: () => 1,
             registerSidePanel(panel: {id: string; readState(): {open: boolean; order: number}; close(restoreFocus: boolean): void}) {
                 sidePanels.set(panel.id, panel);

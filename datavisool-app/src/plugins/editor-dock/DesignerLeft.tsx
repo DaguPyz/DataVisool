@@ -5,14 +5,14 @@
  */
 
 import {observer} from "mobx-react";
-import {useEditorShell} from '@/shared/designer/EditorShellContext.ts';
+import {useEditorLayout} from '@/shared/designer/EditorLayoutContext.ts';
 import './DesignerLeft.less';
 import {Suspense, type KeyboardEvent} from 'react';
 import LeftMenus from "./LeftMenus.tsx";
 export const DesignerLeft = observer(() => {
-    const shell = useEditorShell();
-    const panels = shell.readDockPanels();
-    const {activePanelId, open} = shell.readDockState();
+    const editorLayout = useEditorLayout();
+    const panels = editorLayout.readDockPanels();
+    const {activePanelId, open} = editorLayout.readDockState();
     const Panel = open && panels.find(panel => panel.id === activePanelId && panel.presentation !== 'floating')?.Panel;
 
     const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -23,7 +23,7 @@ export const DesignerLeft = observer(() => {
             return;
         event.preventDefault();
         event.stopPropagation();
-        shell.closeDockPanel();
+        editorLayout.closeDockPanel();
     };
 
     return (
@@ -33,7 +33,7 @@ export const DesignerLeft = observer(() => {
             {Panel && <div className="designer-left-panel" data-workspace-occlusion="left" data-viewport-ui="">
                 <Suspense key={activePanelId}>
                     <Panel open onClose={() => {
-                        if (shell.isDockPanelOpen(activePanelId)) shell.closeDockPanel();
+                        if (editorLayout.isDockPanelOpen(activePanelId)) editorLayout.closeDockPanel();
                     }}/>
                 </Suspense>
             </div>}

@@ -141,9 +141,9 @@ test('登录、预览和发布不加载Canvas实现，首次设计器进入只�
     await page.getByRole('button', {name: '打开蓝图编辑器', exact: true}).click();
     await blueprintPanelRequested;
     expect(moduleRequestCounts(requests)[editorPanelPaths[4]]).toBe(1);
-    await page.evaluate(() => (window as any).__canvasLazyApplication.get('editorShell').closeOverlay('blueprint'));
+    await page.evaluate(() => (window as any).__canvasLazyApplication.get('editorLayout').closeOverlay('blueprint'));
     await expect.poll(() => page.evaluate(() =>
-        (window as any).__canvasLazyApplication.get('editorShell').isOverlayOpen('blueprint'))).toBe(false);
+        (window as any).__canvasLazyApplication.get('editorLayout').isOverlayOpen('blueprint'))).toBe(false);
     await page.getByRole('button', {name: '添加基础文本'}).click();
     const layer = page.locator('#designer-ds-content [data-layer-transform]').first();
     await expect(layer).toHaveAttribute('data-layer-transform', /.+/);

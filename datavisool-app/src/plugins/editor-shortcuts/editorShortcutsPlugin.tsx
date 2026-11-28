@@ -7,7 +7,7 @@ import {observable, reaction, runInAction} from 'mobx';
 import {observer} from 'mobx-react';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import type {} from '@datavisool/sdk/plugin/contracts/editorProjectActions';
-import type {EditorShortcutViewProps} from '@datavisool/sdk/plugin/contracts/editorShell';
+import type {EditorShortcutViewProps} from '@datavisool/sdk/plugin/contracts/editorLayout';
 import type {} from '@datavisool/sdk/plugin/contracts/editorShortcuts';
 import {ShortcutStore} from './core/ShortcutStore.ts';
 import {ShortcutContext} from './ShortcutContext.ts';
@@ -17,10 +17,10 @@ export function createEditorShortcutsPlugin(): Plugin {
     return {
         id: 'editor-shortcuts',
         version: '0.1.0',
-        requires: ['editorCanvas', 'editorShell', 'editorHistory', 'editorProjectActions'],
+        requires: ['editorCanvas', 'editorLayout', 'editorHistory', 'editorProjectActions'],
         provides: ['editorShortcuts'],
         activate(context) {
-            const {editorCanvas, editorShell, editorProjectActions} = context;
+            const {editorCanvas, editorLayout, editorProjectActions} = context;
             const store = new ShortcutStore();
             const effects = createShortcutEffects();
             const value = {store, effects, readCanvasInput: () => editorCanvas.readInputContext()};
@@ -59,7 +59,7 @@ export function createEditorShortcutsPlugin(): Plugin {
                 ),
             })));
             const ShortcutHelp = lazy(() => import('./ShortcutHelp.tsx'));
-            context.onDispose(editorShell.registerView('shortcuts', lazy(async () => {
+            context.onDispose(editorLayout.registerView('shortcuts', lazy(async () => {
                 const {default: KeyboardBindings} = await import('./KeyboardBindings.tsx');
                 const ShortcutsView = observer(({saveThrottled}: EditorShortcutViewProps) => {
                     useEffect(() => closeHelp, []);
@@ -85,7 +85,7 @@ export function createEditorShortcutsPlugin(): Plugin {
                 <IconHelp size={18}/>
             </button>;
             };
-            context.onDispose(editorShell.registerToolbarItem({
+            context.onDispose(editorLayout.registerToolbarItem({
                 id: 'shortcut-help',
                 group: 'history',
                 order: 51,

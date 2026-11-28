@@ -3,7 +3,7 @@
 import {lazy, Suspense, type ComponentType, type ReactNode} from 'react';
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import type {PluginContext} from '@datavisool/sdk/plugin';
-import type {} from '@datavisool/sdk/plugin/contracts/editorShell';
+import type {} from '@datavisool/sdk/plugin/contracts/editorLayout';
 
 interface WorkspaceSetting {
     readonly id: string;
@@ -14,10 +14,10 @@ interface WorkspaceSetting {
 }
 
 export function registerWorkspaceSetting(
-    context: Pick<PluginContext, 'editorShell' | 'onStop' | 'onDispose'>,
+    context: Pick<PluginContext, 'editorLayout' | 'onStop' | 'onDispose'>,
     {id, label, order, icon, load}: WorkspaceSetting,
 ) {
-    const {editorShell} = context;
+    const {editorLayout} = context;
     let accepting = true;
     const canEdit = () => accepting;
     context.onStop({
@@ -27,17 +27,17 @@ export function registerWorkspaceSetting(
     context.onDispose(() => { accepting = false; });
 
     const Dialog = lazy(load);
-    context.onDispose(editorShell.registerOverlay({
+    context.onDispose(editorLayout.registerOverlay({
         id,
         group: 'workspace',
         View: ({onClose}) => <Suspense fallback={null}><Dialog onClose={onClose} canEdit={canEdit}/></Suspense>,
     }));
     const toggle = () => {
         if (!canEdit()) return;
-        if (editorShell.isOverlayOpen(id)) editorShell.closeOverlay(id);
-        else editorShell.openOverlay(id);
+        if (editorLayout.isOverlayOpen(id)) editorLayout.closeOverlay(id);
+        else editorLayout.openOverlay(id);
     };
-    context.onDispose(editorShell.registerToolbarItem({
+    context.onDispose(editorLayout.registerToolbarItem({
         id,
         group: 'settings',
         order,

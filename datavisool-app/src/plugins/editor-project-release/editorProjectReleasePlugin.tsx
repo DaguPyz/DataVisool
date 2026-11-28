@@ -7,7 +7,7 @@ import type {Plugin} from '@datavisool/sdk/plugin';
 import type {} from '@datavisool/sdk/plugin/contracts/backendRequest';
 import type {} from '@datavisool/sdk/plugin/contracts/editorProject';
 import type {EditorProjectHeaderActionProps} from '@datavisool/sdk/plugin/contracts/editorProjectActions';
-import type {} from '@datavisool/sdk/plugin/contracts/editorShell';
+import type {} from '@datavisool/sdk/plugin/contracts/editorLayout';
 import type {} from '@datavisool/sdk/plugin/contracts/globalMessage';
 import './ReleaseButton.less';
 
@@ -17,10 +17,10 @@ export function createEditorProjectReleasePlugin(): Plugin {
     return {
         id: 'editor-project-release',
         version: '0.1.0',
-        requires: ['editorProject', 'editorProjectActions', 'editorShell', 'backendRequest', 'globalMessage'],
+        requires: ['editorProject', 'editorProjectActions', 'editorLayout', 'backendRequest', 'globalMessage'],
         provides: [],
         activate(context) {
-            const {editorProject, editorProjectActions, editorShell, backendRequest, globalMessage} = context;
+            const {editorProject, editorProjectActions, editorLayout, backendRequest, globalMessage} = context;
             let accepting = true;
             const canPublish = () => accepting;
             context.onDispose(() => { accepting = false; });
@@ -37,7 +37,7 @@ export function createEditorProjectReleasePlugin(): Plugin {
             context.onDispose(registration.dispose);
 
             const ReleaseDialog = lazy(() => import('./ReleaseHdConfigImpl.tsx'));
-            context.onDispose(editorShell.registerOverlay({
+            context.onDispose(editorLayout.registerOverlay({
                 id: overlayId,
                 group: 'workspace',
                 View: ({onClose}) => <ReleaseDialog onClose={onClose} canEdit={canPublish} globalMessage={globalMessage}/>,
@@ -47,7 +47,7 @@ export function createEditorProjectReleasePlugin(): Plugin {
                 const uiTranslate = useDataVisoolUITranslate();
                 return <button type="button" className="workspace-publish-button"
                                aria-label={uiTranslate('发布项目')} title={uiTranslate('发布')}
-                               onClick={() => { if (canPublish() && canEdit()) editorShell.openOverlay(overlayId); }}>
+                               onClick={() => { if (canPublish() && canEdit()) editorLayout.openOverlay(overlayId); }}>
                     <IconSend size={17}/><span>{uiTranslate('发布')}</span>
                 </button>;
             };

@@ -18,7 +18,7 @@ vi.mock('@/plugins/editor-shortcuts/HotKey', () => ({default: () => null}));
 vi.mock('@/plugins/editor-layers/search-layer/SearchLayer.tsx', () => ({default: () => null}));
 
 vi.mock('@/shared/designer/EditorProjectContext.ts', () => ({useEditorProject: () => ({saveThrottled() {}})}));
-vi.mock('@/shared/designer/EditorShellContext.ts', () => ({useEditorShell: () => ({readShortcutHint: () => undefined})}));
+vi.mock('@/shared/designer/EditorLayoutContext.ts', () => ({useEditorLayout: () => ({readShortcutHint: () => undefined})}));
 
 import DesignerCanvas from '@/plugins/editor-canvas/DesignerCanvas.tsx';
 import {EditorCanvasActivationProvider} from '@/plugins/editor-canvas/EditorCanvasActivationContext.tsx';

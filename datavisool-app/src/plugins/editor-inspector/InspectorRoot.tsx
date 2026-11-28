@@ -3,7 +3,7 @@
 import {lazy, Suspense, useEffect, useState} from 'react';
 import {observer} from 'mobx-react';
 import type {EditorInspectorDomain} from '@datavisool/sdk/plugin/contracts/editorInspector';
-import type {EditorSidePanel} from '@datavisool/sdk/plugin/contracts/editorShell';
+import type {EditorSidePanel} from '@datavisool/sdk/plugin/contracts/editorLayout';
 import {useEditorScene} from '@/shared/designer/EditorWorkspaceContext.ts';
 import type {InspectorStore} from './InspectorStore.ts';
 

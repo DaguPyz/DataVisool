@@ -31,7 +31,7 @@ describe('editor canvas runtime initialization cleanup', () => {
         });
         const context = {
             editorHistory: createEditorHistoryFixture(),
-            editorShell: {registerToolbarItem},
+            editorLayout: {registerToolbarItem},
             editorProjectActions: {
                 registerProjectMenuItem(item: {id: string}) {
                     activeMenuItems.add(item.id);

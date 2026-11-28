@@ -15,11 +15,10 @@ export function createEditorFloatingLayoutPlugin(): Plugin {
     return {
         id: 'editor-floating-layout',
         version: '0.1.0',
-        requires: ['layout'],
+        requires: ['editorLayout'],
         provides: [],
         activate(context) {
-            const fallback = context.layout.registerFallback({
-                sceneId: 'editor',
+            const fallback = context.editorLayout.registerFallback({
                 layoutId,
                 pluginId: 'editor-floating-layout',
                 interfaceVersion: editorLayoutInterfaceVersion,

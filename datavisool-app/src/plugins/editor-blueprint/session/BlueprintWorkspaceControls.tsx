@@ -2,18 +2,18 @@
 
 import {observer} from 'mobx-react';
 import type {EditorBlueprintHeaderLayoutProps, EditorBlueprintLibraryLayoutProps} from '@datavisool/sdk/plugin/contracts/editorBlueprintLayout';
-import type {EditorShellService, EditorViews} from '@datavisool/sdk/plugin/contracts/editorShell';
+import type {EditorLayoutService, EditorViews} from '@datavisool/sdk/plugin/contracts/editorLayout';
 import {useBlueprintFunctionNodes} from '../node/BlueprintNodeRegistryContext.tsx';
 import {useEditorBlueprintSession} from './EditorBlueprintSessionContext.tsx';
 
-type ViewSource = {readonly shell: Pick<EditorShellService, 'readView'>};
+type ViewSource = {readonly editorLayout: Pick<EditorLayoutService, 'readView'>};
 
 export const BlueprintHeaderControls = observer(({
-    shell, onClose, ...layout
+    editorLayout, onClose, ...layout
 }: ViewSource & EditorBlueprintHeaderLayoutProps & {onClose(): void}) => {
     const session = useEditorBlueprintSession();
-    const Title = shell.readView('blueprintPageTitle');
-    const Actions = shell.readView('blueprintActions');
+    const Title = editorLayout.readView('blueprintPageTitle');
+    const Actions = editorLayout.readView('blueprintActions');
     if (!Title && !Actions) return null;
 
     const page = session.currentPageManager;
@@ -32,10 +32,10 @@ export const BlueprintHeaderControls = observer(({
     </div>;
 });
 
-export const BlueprintLibrary = observer(({shell, ...layout}: ViewSource & EditorBlueprintLibraryLayoutProps) => {
+export const BlueprintLibrary = observer(({editorLayout, ...layout}: ViewSource & EditorBlueprintLibraryLayoutProps) => {
     const session = useEditorBlueprintSession();
     const functionNodes = useBlueprintFunctionNodes();
-    const Library = shell.readView('blueprintNodeLibrary');
+    const Library = editorLayout.readView('blueprintNodeLibrary');
     if (!Library) return null;
 
     const readLayerNodes = () => {
@@ -78,9 +78,9 @@ const BlueprintZoom = observer(({View}: {readonly View: EditorViews['blueprintZo
     return <View scale={session.canvasScale} viewport={viewport}/>;
 });
 
-export const BlueprintFooterControls = observer(({shell}: ViewSource) => {
-    const Tabs = shell.readView('blueprintPageTabs');
-    const Zoom = shell.readView('blueprintZoomControls');
+export const BlueprintFooterControls = observer(({editorLayout}: ViewSource) => {
+    const Tabs = editorLayout.readView('blueprintPageTabs');
+    const Zoom = editorLayout.readView('blueprintZoomControls');
     if (!Tabs && !Zoom) return null;
 
     return <div className="bp-footer" data-bp-ui>

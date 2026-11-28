@@ -6,7 +6,7 @@ import {observer} from 'mobx-react';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import {editorAiDraftChangedKey, type EditorAiEditingSession} from '@datavisool/sdk/plugin/contracts/editorCanvas';
 import {designerWorkspaceChangedKey} from '@datavisool/sdk/plugin/contracts/designerRuntime';
-import type {EditorDockPanelProps} from '@datavisool/sdk/plugin/contracts/editorShell';
+import type {EditorDockPanelProps} from '@datavisool/sdk/plugin/contracts/editorLayout';
 import {SHORTCUT_ACTION_IDS} from '@datavisool/sdk/plugin/contracts/editorShortcuts';
 import type {DesignerWorkspaceIdentity} from '@datavisool/sdk/plugin/contracts/designerRuntime';
 import {IconBrain} from '@datavisool/icons';
@@ -31,7 +31,7 @@ export function createEditorAiPlugin(): Plugin {
     return {
         id: 'editor-ai',
         version: '0.1.0',
-        requires: ['backendRequest', 'globalMessage', 'globalModal', 'designerRuntime', 'editorCanvas', 'designerCatalog', 'editorShell'],
+        requires: ['backendRequest', 'globalMessage', 'globalModal', 'designerRuntime', 'editorCanvas', 'designerCatalog', 'editorLayout'],
         optionalRequires: ['editorShortcuts'],
         provides: [],
         activate(context) {
@@ -141,11 +141,11 @@ export function createEditorAiPlugin(): Plugin {
                 },
             });
             const openAssistant = () => {
-                if (active && accepting) context.editorShell.openDockPanel(panelId);
+                if (active && accepting) context.editorLayout.openDockPanel(panelId);
             };
             const shortcuts = context.getOptional('editorShortcuts');
             if (shortcuts) context.onDispose(shortcuts.registerHandler(SHORTCUT_ACTION_IDS.OPEN_AI_CONSOLE, openAssistant));
-            context.onDispose(context.editorShell.registerDockPanel({
+            context.onDispose(context.editorLayout.registerDockPanel({
                 id: panelId, group: 'tools', order: 70, presentation: 'floating',
                 label: 'AI驱动', title: 'AI驱动（Ctrl + Alt + A / Command + Option + A）',
                 icon: <IconBrain size={20}/>,
@@ -162,7 +162,7 @@ export function createEditorAiPlugin(): Plugin {
                     return <AiLayerDraftCanvas session={state.session} revision={state.revision}/>;
                 })};
             });
-            context.onDispose(context.editorShell.registerView('canvasDraft', DraftCanvas));
+            context.onDispose(context.editorLayout.registerView('canvasDraft', DraftCanvas));
             context.onDispose(() => { active = false; accepting = false; generation++; pendingBridge = undefined; });
         },
     };

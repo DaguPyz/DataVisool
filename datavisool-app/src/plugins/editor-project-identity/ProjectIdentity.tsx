@@ -3,7 +3,7 @@
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import {useState} from 'react';
 import {observer} from 'mobx-react';
-import type {EditorRegionProps} from '@datavisool/sdk/plugin/contracts/editorShell';
+import type {EditorRegionProps} from '@datavisool/sdk/plugin/contracts/editorLayout';
 import editorLogoMark from '@/images/datavisool-logo.webp';
 import './ProjectIdentity.less';
 

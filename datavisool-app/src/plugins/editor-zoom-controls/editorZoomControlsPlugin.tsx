@@ -3,7 +3,7 @@
 import {lazy} from 'react';
 import {observer} from 'mobx-react';
 import type {Plugin} from '@datavisool/sdk/plugin';
-import type {} from '@datavisool/sdk/plugin/contracts/editorShell';
+import type {} from '@datavisool/sdk/plugin/contracts/editorLayout';
 import type {} from '@datavisool/sdk/plugin/contracts/editorCanvas';
 
 /** 提供画布缩放、适配和重置操作。 */
@@ -11,7 +11,7 @@ export function createEditorZoomControlsPlugin(): Plugin {
     return {
         id: 'editor-zoom-controls',
         version: '0.1.0',
-        requires: ['editorShell', 'editorCanvas'],
+        requires: ['editorLayout', 'editorCanvas'],
         provides: [],
         activate(context) {
             const canvas = context.editorCanvas;
@@ -20,7 +20,7 @@ export function createEditorZoomControlsPlugin(): Plugin {
                 const controls = canvas.readControls?.();
                 return controls ? <View controls={controls}/> : null;
             });
-            context.onDispose(context.editorShell.registerView('zoomControls', Region, this.id));
+            context.onDispose(context.editorLayout.registerView('zoomControls', Region, this.id));
         },
     };
 }

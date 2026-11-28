@@ -5,7 +5,7 @@ import type {ReactElement} from 'react';
 import {createContextMenuFixture, startCanvasContextMenuFixture} from './support/contextMenuFixture.ts';
 import {getContext, type Visloom} from '@/visloom/index.ts';
 
-vi.mock('@/shared/designer/EditorShellContext.ts', () => ({useEditorShell: () => ({readShortcutHint: () => undefined})}));
+vi.mock('@/shared/designer/EditorLayoutContext.ts', () => ({useEditorLayout: () => ({readShortcutHint: () => undefined})}));
 vi.mock('@/shared/designer/EditorWorkspaceContext.ts', () => ({useEditorWorkspace: () => undefined}));
 
 import type {EditorCanvasActivation} from '@/plugins/editor-canvas/EditorCanvasActivationContext.tsx';

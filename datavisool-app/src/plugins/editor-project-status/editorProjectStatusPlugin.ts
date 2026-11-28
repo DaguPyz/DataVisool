@@ -2,18 +2,18 @@
 
 import {lazy} from 'react';
 import type {Plugin} from '@datavisool/sdk/plugin';
-import type {} from '@datavisool/sdk/plugin/contracts/editorShell';
+import type {} from '@datavisool/sdk/plugin/contracts/editorLayout';
 
 /** 显示当前项目名称、场景和图层数。 */
 export function createEditorProjectStatusPlugin(): Plugin {
     return {
         id: 'editor-project-status',
         version: '0.1.0',
-        requires: ['editorShell'],
+        requires: ['editorLayout'],
         provides: [],
         activate(context) {
             const View = lazy(() => import('./ProjectStatus.tsx'));
-            context.onDispose(context.editorShell.registerView('projectStatus', View, this.id));
+            context.onDispose(context.editorLayout.registerView('projectStatus', View, this.id));
         },
     };
 }

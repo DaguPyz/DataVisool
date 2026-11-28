@@ -3,8 +3,8 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
-import type {UpdateOptions} from "../types";
-export type {UpdateOptions} from "../types";
+import type {UpdateOptions} from "../types.js";
+export type {UpdateOptions} from "../types.js";
 
 /**
  * 设计器自定义组件控制器的顶级抽象接口，用于控制自定义组件的整个生命周期

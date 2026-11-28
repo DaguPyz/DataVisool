@@ -53,14 +53,11 @@ vi.mock('@/util/AuthTools.ts', () => ({default: {getUserId: () => 'test-user'}})
 vi.mock('@datavisool/ui', () => ({Loading: () => <div>加载中</div>}));
 
 import Designer from '@/plugins/datavisool-editor/Designer.tsx';
-const layout = {layoutId: 'test', View: () => <div>主设计器</div>};
-const shell = {readView: () => undefined, readDockPanels: () => []};
-const empty = () => [];
+const layout = {View: () => <div>主设计器</div>, closeOverlays() {}};
 
 function Editor({id}: {id: string}) {
     const navigate = useNavigate();
     return <Designer key={id} id={id} layout={layout} createSession={createSession} projectFeature={projectFeature}
-                     getOverlays={empty} shell={shell as never}
                      returnHome={async () => navigate('/home')}/>;
 }
 

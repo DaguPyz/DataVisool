@@ -5,16 +5,16 @@ import {Fragment, Suspense} from 'react';
 import {observer} from 'mobx-react';
 import {useNavigate} from 'react-router-dom';
 import {useEditorProject} from '@/shared/designer/EditorProjectContext.ts';
-import {useEditorShell} from '@/shared/designer/EditorShellContext.ts';
+import {useEditorLayout} from '@/shared/designer/EditorLayoutContext.ts';
 import {IconDashboard} from '@datavisool/icons';
-import type {EditorToolbarItem} from '@datavisool/sdk/plugin/contracts/editorShell';
+import type {EditorToolbarItem} from '@datavisool/sdk/plugin/contracts/editorLayout';
 import useToolbarMagnification from '@/shared/components/toolbar/useToolbarMagnification.ts';
 import '@/shared/components/toolbar/WorkspaceControls.less';
 import './WorkspaceToolbar.less';
 
 export default observer(function WorkspaceToolbar() {
     const uiTranslate = useDataVisoolUITranslate();
-    const items = useEditorShell().readToolbarItems();
+    const items = useEditorLayout().readToolbarItems();
     const project = useEditorProject();
     const navigate = useNavigate();
     const toolbarRef = useToolbarMagnification();

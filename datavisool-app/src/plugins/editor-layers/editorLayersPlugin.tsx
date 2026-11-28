@@ -9,7 +9,7 @@ import {
 import {editorInspectorChangedKey} from '@datavisool/sdk/plugin/contracts/editorInspector';
 import {designerWorkspaceChangedKey} from '@datavisool/sdk/plugin/contracts/designerRuntime';
 import type {} from '@datavisool/sdk/plugin/contracts/designerCatalog';
-import type {} from '@datavisool/sdk/plugin/contracts/editorShell';
+import type {} from '@datavisool/sdk/plugin/contracts/editorLayout';
 import {SHORTCUT_ACTION_IDS} from '@datavisool/sdk/plugin/contracts/editorShortcuts';
 import {IconLayers} from '@datavisool/icons';
 import {EditorLayersState} from './EditorLayersState.ts';
@@ -19,11 +19,11 @@ export function createEditorLayersPlugin(): Plugin {
     return {
         id: 'editor-layers',
         version: '0.1.0',
-        requires: ['globalMessage', 'editorCanvas', 'designerCatalog', 'editorShell'],
+        requires: ['globalMessage', 'editorCanvas', 'designerCatalog', 'editorLayout'],
         optionalRequires: ['editorShortcuts'],
         provides: [],
         activate(context) {
-            const {editorCanvas, editorShell, designerCatalog} = context;
+            const {editorCanvas, editorLayout, designerCatalog} = context;
             let active = true;
             const state = new EditorLayersState();
             const consumer = createLayerConsumer(editorCanvas, state);
@@ -50,14 +50,14 @@ export function createEditorLayersPlugin(): Plugin {
                 if (event.sceneVersion === state.readSceneVersion()
                     && (event.kind === 'layers-updated' || event.kind === 'targets-deleted')) state.refresh();
             }));
-            context.onDispose(editorShell.registerDockPanel({
+            context.onDispose(editorLayout.registerDockPanel({
                 id: 'layer-list', label: '图层', icon: <IconLayers size={20}/>, order: 30,
                 Panel: lazy(async () => {
                     const {default: LayerList} = await import('./LayerList.tsx');
                     return {default: props => <LayerList {...props} canvas={consumer.canvas} state={state} prepareLayerDomain={prepareLayerDomain}/>};
                 }),
             }));
-            context.onDispose(editorShell.registerView('layerSearch', lazy(async () => {
+            context.onDispose(editorLayout.registerView('layerSearch', lazy(async () => {
                 const [{default: SearchLayer}, catalog] = await Promise.all([
                     import('./search-layer/SearchLayer.tsx'), designerCatalog.prepare(),
                 ]);

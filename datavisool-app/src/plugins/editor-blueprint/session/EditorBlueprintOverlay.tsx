@@ -5,7 +5,7 @@ import {lazy, useEffect, useState} from 'react';
 import type {EditorHistoryService} from '@datavisool/sdk/plugin/contracts/editorHistory';
 import type {DesignerBlueprintNodeRegistry} from '@datavisool/sdk/plugin/contracts/editorBlueprint';
 import type {EditorBlueprintLayoutService} from '@datavisool/sdk/plugin/contracts/editorBlueprintLayout';
-import type {EditorOverlayProps, EditorShellService} from '@datavisool/sdk/plugin/contracts/editorShell';
+import type {EditorOverlayProps, EditorLayoutService} from '@datavisool/sdk/plugin/contracts/editorLayout';
 import type {ContextMenuService} from '@datavisool/sdk/plugin/contracts/contextMenu';
 import {BlueprintFooterControls, BlueprintHeaderControls, BlueprintLibrary} from './BlueprintWorkspaceControls.tsx';
 import {EditorBlueprintSession} from './EditorBlueprintSession.ts';
@@ -16,14 +16,14 @@ const BPRight = lazy(() => import('../right/BPRight.tsx'));
 
 interface Props extends EditorOverlayProps {
     readonly history: Pick<EditorHistoryService, 'recordChange'>;
-    readonly shell: Pick<EditorShellService, 'readView'>;
+    readonly editorLayout: Pick<EditorLayoutService, 'readView'>;
     readonly registry: DesignerBlueprintNodeRegistry;
     readonly contextMenus: ContextMenuService;
     readonly Layout: EditorBlueprintLayoutService['View'];
     readonly onSession: (next: EditorBlueprintSession | undefined, previous?: EditorBlueprintSession) => void;
 }
 
-export function EditorBlueprintOverlay({onClose, project, history, registry, contextMenus, onSession, shell, Layout}: Props) {
+export function EditorBlueprintOverlay({onClose, project, history, registry, contextMenus, onSession, editorLayout, Layout}: Props) {
     const uiTranslate = useDataVisoolUITranslate();
     const scene = project.editing?.readScene();
     const [session, setSession] = useState<EditorBlueprintSession>();
@@ -43,10 +43,10 @@ export function EditorBlueprintOverlay({onClose, project, history, registry, con
     if (!session || session.scene !== scene || !session.isActive()) return null;
     return <EditorBlueprintSessionProvider value={session}>
         <Layout renderCanvas={onOpenConfig => <BPCanvas onOpenConfig={onOpenConfig}/>}
-                renderHeader={props => <BlueprintHeaderControls {...props} shell={shell} onClose={onClose}/>}
-                renderNodeLibrary={props => <BlueprintLibrary {...props} shell={shell}/>}
+                renderHeader={props => <BlueprintHeaderControls {...props} editorLayout={editorLayout} onClose={onClose}/>}
+                renderNodeLibrary={props => <BlueprintLibrary {...props} editorLayout={editorLayout}/>}
                 renderNodeConfig={props => <BPRight {...props}/>}
-                footer={<BlueprintFooterControls shell={shell}/>}
+                footer={<BlueprintFooterControls editorLayout={editorLayout}/>}
                 onModalOpen={session.rightButton.close}/>
     </EditorBlueprintSessionProvider>;
 }

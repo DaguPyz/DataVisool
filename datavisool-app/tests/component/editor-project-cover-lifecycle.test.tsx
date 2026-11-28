@@ -23,7 +23,7 @@ import {createEditorProjectCoverPlugin} from '@/plugins/editor-project-cover/edi
 const createCoverContext = () => {
     let stop: any;
     const overlays = new Map<string, React.ComponentType<any>>();
-    const editorShell = {
+    const editorLayout = {
         registerOverlay: (overlay: {id: string; View: React.ComponentType<any>}) => {
             overlays.set(overlay.id, overlay.View);
             return () => overlays.delete(overlay.id);
@@ -33,7 +33,7 @@ const createCoverContext = () => {
     const context = {
         backendRequest: {upload},
         globalMessage: fixtureGlobalMessage,
-        editorShell,
+        editorLayout,
         editorProjectActions: {registerProjectMenuItem: () => () => undefined},
         onStop: (participant: any) => { stop = participant; },
         onDispose: () => () => undefined,

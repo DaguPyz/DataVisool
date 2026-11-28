@@ -24,6 +24,7 @@ import {createEditorDockPlugin} from '@/plugins/editor-dock/editorDockPlugin.ts'
 import {createEditorEditControlsPlugin} from '@/plugins/editor-edit-controls/editorEditControlsPlugin.tsx';
 import {createEditorZoomControlsPlugin} from '@/plugins/editor-zoom-controls/editorZoomControlsPlugin.tsx';
 import {createEditorProjectStatusPlugin} from '@/plugins/editor-project-status/editorProjectStatusPlugin.ts';
+import {createEditorLayoutPlugin} from '@/plugins/editor-layout/editorLayoutPlugin.tsx';
 import {createEditorFloatingLayoutPlugin} from '@/plugins/editor-floating-layout/editorFloatingLayoutPlugin.ts';
 import {createEditorProjectPlugin} from '@/plugins/editor-project/editorProjectPlugin.ts';
 import {createEditorProjectSavePlugin} from '@/plugins/editor-project-save/editorProjectSavePlugin.ts';
@@ -132,6 +133,7 @@ export function createAppPlugins(layouts: LayoutPreferences = {}): readonly Plug
             },
         }),
         createHomeLayoutPlugin(),
+        createEditorLayoutPlugin(),
         createEditorFloatingLayoutPlugin(),
         createNavigationPlugin(),
         createWorkbenchRoutePlugin({homePage, loginPath}),

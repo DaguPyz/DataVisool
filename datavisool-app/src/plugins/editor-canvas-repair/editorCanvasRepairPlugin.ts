@@ -6,7 +6,7 @@ import type {Plugin} from '@datavisool/sdk/plugin';
 import type {} from '@datavisool/sdk/plugin/contracts/editorCanvas';
 import type {EditorCanvasRepairFeature} from '@datavisool/sdk/plugin/contracts/editorCanvasRepair';
 import type {} from '@datavisool/sdk/plugin/contracts/editorProjectActions';
-import type {} from '@datavisool/sdk/plugin/contracts/editorShell';
+import type {} from '@datavisool/sdk/plugin/contracts/editorLayout';
 
 const overlayId = 'project.repair';
 const unavailable = () => new DOMException('画布修复已暂停或当前场景已切换。', 'AbortError');
@@ -16,10 +16,10 @@ export function createEditorCanvasRepairPlugin(): Plugin {
     return {
         id: 'editor-canvas-repair',
         version: '0.1.0',
-        requires: ['editorCanvas', 'editorShell', 'editorProjectActions'],
+        requires: ['editorCanvas', 'editorLayout', 'editorProjectActions'],
         provides: ['editorCanvasRepair'],
         activate(context) {
-            const {editorCanvas, editorShell, editorProjectActions} = context;
+            const {editorCanvas, editorLayout, editorProjectActions} = context;
             let active = true;
             let accepting = true;
             let generation = 0;
@@ -41,13 +41,13 @@ export function createEditorCanvasRepairPlugin(): Plugin {
                 const {createCanvasRepairOverlay} = await import('./CanvasRepairOverlay.tsx');
                 return {default: createCanvasRepairOverlay(feature, canEdit)};
             });
-            context.onDispose(editorShell.registerOverlay({id: overlayId, group: 'workspace', View}));
+            context.onDispose(editorLayout.registerOverlay({id: overlayId, group: 'workspace', View}));
             context.onDispose(editorProjectActions.registerProjectMenuItem({
                 id: 'canvas-repair',
                 label: '画布修复',
                 order: 10,
                 icon: createElement(IconWrench, {size: 17}),
-                onSelect() { if (canEdit()) editorShell.openOverlay(overlayId); },
+                onSelect() { if (canEdit()) editorLayout.openOverlay(overlayId); },
             }));
             context.onStop({
                 pause() { accepting = false; generation++; },

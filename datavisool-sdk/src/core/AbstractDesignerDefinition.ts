@@ -7,8 +7,8 @@ import {AbstractDefinition} from "./AbstractDefinition.ts";
 import AbstractController from "./AbstractController.ts";
 import AbstractDesignerController from "./AbstractDesignerController.ts";
 import {IconData, IconPalette} from "@datavisool/icons";
-import type {MenuInfo, MenuToConfigMappingType} from "./ComponentTypes";
-import {EventInfo} from "../types";
+import type {MenuInfo, MenuToConfigMappingType} from "./ComponentTypes.js";
+import {EventInfo} from "../types.js";
 
 export interface ActionInfo {
     name: string;

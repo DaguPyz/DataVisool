@@ -7,12 +7,9 @@
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import {Suspense, useEffect, useState} from 'react';
 import type {EditorProjectActions, EditorProjectFeature} from '@datavisool/sdk/plugin/contracts/editorProject';
-import {EditorRegionsContext, type EditorLayoutApi, type EditorRegionName} from '@datavisool/sdk/plugin/contracts/editorLayout';
+import type {EditorLayoutService} from '@datavisool/sdk/plugin/contracts/editorLayout';
 import {EditorProjectContext} from '@/shared/designer/EditorProjectContext.ts';
-import {EditorShellContext, useEditorShell} from '@/shared/designer/EditorShellContext.ts';
 import {EditorWorkspaceContext} from '@/shared/designer/EditorWorkspaceContext.ts';
-import type {EditorRegionProps, EditorShellService} from '@datavisool/sdk/plugin/contracts/editorShell';
-import type {OpenEditorOverlay} from './OpenEditorOverlay.ts';
 import type {DesignerProjectSession, DesignerSessionFactory} from '@datavisool/sdk/plugin/contracts/designerRuntime';
 import './styles/DesignerGlobalStyle.less';
 import {observer} from "mobx-react";
@@ -26,31 +23,13 @@ const doWheelHandler = (e: WheelEvent) => {
 
 interface DesignerProps {
     id: string;
-    layout: EditorLayoutApi;
+    layout: Pick<EditorLayoutService, 'View' | 'closeOverlays'>;
     createSession: DesignerSessionFactory;
     projectFeature: EditorProjectFeature;
     returnHome(): Promise<void>;
-    getOverlays(): readonly OpenEditorOverlay[];
-    shell: EditorShellService;
 }
 
-const RegisteredRegion = observer(({name, ...props}: EditorRegionProps & {name: EditorRegionName}) => {
-    const View = useEditorShell().readView(name);
-    return View ? <Suspense><View {...props}/></Suspense> : null;
-});
-
-const FloatingDockPanels = observer(() => {
-    const shell = useEditorShell();
-    return <>{shell.readDockPanels().filter(panel => panel.presentation === 'floating').map(({id, Panel}) =>
-        <Suspense key={id}>
-            <Panel open={shell.isDockPanelOpen(id)} onClose={() => {
-                if (shell.isDockPanelOpen(id)) shell.closeDockPanel();
-            }}/>
-        </Suspense>
-    )}</>;
-});
-
-const Designer = observer(({id, layout, createSession, projectFeature, returnHome, getOverlays, shell}: DesignerProps) => {
+const Designer = observer(({id, layout, createSession, projectFeature, returnHome}: DesignerProps) => {
     const uiTranslate = useDataVisoolUITranslate();
     const {createActions} = projectFeature;
     const [project, setProject] = useState<{session: DesignerProjectSession; actions: EditorProjectActions}>();
@@ -80,7 +59,7 @@ const Designer = observer(({id, layout, createSession, projectFeature, returnHom
             const errors: unknown[] = [];
             const cleanups = [
                 () => actions.close(),
-                ...getOverlays().map(overlay => overlay.onClose),
+                () => layout.closeOverlays(),
                 () => document.removeEventListener('wheel', doWheelHandler),
                 () => session.close(),
             ];
@@ -89,7 +68,7 @@ const Designer = observer(({id, layout, createSession, projectFeature, returnHom
             }
             if (errors.length) console.error(new AggregateError(errors, '释放编辑器失败'));
         }
-    }, [createSession, createActions, id, reloadAttempt, getOverlays, shell]);
+    }, [createSession, createActions, id, reloadAttempt, layout]);
 
     const loaded = project?.session.loaded;
     if (!loaded && loadFailed)
@@ -111,32 +90,15 @@ const Designer = observer(({id, layout, createSession, projectFeature, returnHom
         );
     if (!project?.session.loaded)
         return <Loading/>;
-    const Shortcuts = shell.readView('shortcuts');
-    const LayerSearch = shell.readView('layerSearch');
     return (
-        <EditorShellContext.Provider value={shell}>
         <EditorWorkspaceContext.Provider value={project.session.editing}>
-        <EditorProjectContext.Provider value={project.actions}>
-            <div className={'datavisool-designer datavisool-designer-main-editor'} style={{height: '100%', overflow: 'hidden'}}>
-                <div className="designer-layout-host">
-                    <Suspense fallback={<Loading/>}>
-                        <EditorRegionsContext.Provider value={name =>
-                            <RegisteredRegion name={name} project={project.session} getCanvasInsets={layout.getCanvasInsets}/>}>
-                            <layout.View project={project.session}/>
-                        </EditorRegionsContext.Provider>
-                    </Suspense>
-                    <FloatingDockPanels/>
-                </div>
-                {getOverlays().map(({instanceId, View, onClose}) => <Suspense key={instanceId} fallback={<Loading/>}>
-                    <View onClose={onClose} project={project.session}/>
-                </Suspense>)}
-                {Shortcuts && <Suspense><Shortcuts saveThrottled={project.actions.saveThrottled}/></Suspense>}
-                {LayerSearch && <Suspense><LayerSearch/></Suspense>}
-            </div>
-        </EditorProjectContext.Provider>
+            <EditorProjectContext.Provider value={project.actions}>
+                <Suspense fallback={<Loading/>}>
+                    <layout.View project={project.session} saveThrottled={project.actions.saveThrottled}/>
+                </Suspense>
+            </EditorProjectContext.Provider>
         </EditorWorkspaceContext.Provider>
-        </EditorShellContext.Provider>
     );
-})
+});
 
 export default Designer;

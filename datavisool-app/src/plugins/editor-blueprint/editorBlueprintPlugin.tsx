@@ -10,7 +10,7 @@ import type {} from '@datavisool/sdk/plugin/contracts/editorBlueprintLayout';
 import type {} from '@datavisool/sdk/plugin/contracts/editorCanvas';
 import type {} from '@datavisool/sdk/plugin/contracts/editorProjectActions';
 import {SHORTCUT_ACTION_IDS} from '@datavisool/sdk/plugin/contracts/editorShortcuts';
-import type {EditorOverlayProps} from '@datavisool/sdk/plugin/contracts/editorShell';
+import type {EditorOverlayProps} from '@datavisool/sdk/plugin/contracts/editorLayout';
 import {designerWorkspaceChangedKey} from '@datavisool/sdk/plugin/contracts/designerRuntime';
 import {designerBlueprintChangedKey} from '@datavisool/sdk/plugin/contracts/designerBlueprint';
 import type {EditorBlueprintSession} from './session/EditorBlueprintSession.ts';
@@ -19,11 +19,11 @@ export function createEditorBlueprintPlugin(): Plugin {
     return {
         id: 'editor-blueprint',
         version: '0.1.0',
-        requires: ['designerRuntime', 'editorCanvas', 'editorShell', 'editorBlueprintLayout', 'contextMenu', 'editorHistory', 'editorProjectActions'],
+        requires: ['designerRuntime', 'editorCanvas', 'editorLayout', 'editorBlueprintLayout', 'contextMenu', 'editorHistory', 'editorProjectActions'],
         optionalRequires: ['editorShortcuts'],
         provides: [],
         activate(context) {
-            const {designerRuntime, editorCanvas, editorShell, contextMenu, editorHistory, editorProjectActions} = context;
+            const {designerRuntime, editorCanvas, editorLayout, contextMenu, editorHistory, editorProjectActions} = context;
             const {View: Layout} = context.editorBlueprintLayout;
             let active = true;
             let accepting = true;
@@ -33,13 +33,13 @@ export function createEditorBlueprintPlugin(): Plugin {
                 if (next) { activeSession = next; if (!accepting) next.pause(); }
                 else if (activeSession === previous) activeSession = undefined;
             };
-            const closeOverlay = () => editorShell.closeOverlay('blueprint');
+            const closeOverlay = () => editorLayout.closeOverlay('blueprint');
             context.onStop({
                 pause() { accepting = false; activeSession?.pause(); },
                 cancel() { if (active) { accepting = true; activeSession?.resume(); } },
                 withdraw() {
                     // Finish unmounting the layout before its provider can be stopped.
-                    if (editorShell.isOverlayOpen('blueprint')) flushSync(closeOverlay);
+                    if (editorLayout.isOverlayOpen('blueprint')) flushSync(closeOverlay);
                 },
             });
             const closeBlueprint = () => {
@@ -48,7 +48,7 @@ export function createEditorBlueprintPlugin(): Plugin {
                 closeOverlay();
                 session?.dispose();
             };
-            const overlay = editorShell.registerOverlay({
+            const overlay = editorLayout.registerOverlay({
                 id: 'blueprint',
                 group: 'workspace',
                 View: lazy(async () => {
@@ -61,7 +61,7 @@ export function createEditorBlueprintPlugin(): Plugin {
                     return {
                         default: (props: EditorOverlayProps) => active ? (
                             <BlueprintNodeRegistryProvider registry={registry}>
-                                <EditorBlueprintOverlay {...props} history={editorHistory} shell={editorShell} contextMenus={contextMenu}
+                                <EditorBlueprintOverlay {...props} history={editorHistory} editorLayout={editorLayout} contextMenus={contextMenu}
                                                         registry={registry} Layout={Layout} onSession={setActiveSession}/>
                             </BlueprintNodeRegistryProvider>
                         ) : null,
@@ -70,7 +70,7 @@ export function createEditorBlueprintPlugin(): Plugin {
             });
             context.onDispose(overlay);
             const openBlueprint = () => {
-                if (!active || !accepting || !editorShell.openOverlay('blueprint')) return;
+                if (!active || !accepting || !editorLayout.openOverlay('blueprint')) return;
                 contextMenu.closeAll();
                 editorCanvas.select([], 'system');
             };
@@ -89,7 +89,7 @@ export function createEditorBlueprintPlugin(): Plugin {
                 <IconNetwork size={19}/>
             </button>;
             };
-            context.onDispose(editorShell.registerToolbarItem({
+            context.onDispose(editorLayout.registerToolbarItem({
                 id: 'blueprint',
                 group: 'scene',
                 order: 31,
@@ -98,7 +98,7 @@ export function createEditorBlueprintPlugin(): Plugin {
                 View: BlueprintToolbarButton,
             }));
             const deleteBlueprintSelection = () => {
-                if (!active || !accepting || !editorShell.isOverlayOpen('blueprint')) return;
+                if (!active || !accepting || !editorLayout.isOverlayOpen('blueprint')) return;
                 const session = activeSession;
                 if (!session || !session.isActive()) return;
                 session.deleteSelection();

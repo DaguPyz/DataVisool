@@ -3,7 +3,7 @@ import React, {useEffect} from 'react';
 import {act, cleanup, fireEvent, render, screen} from '@testing-library/react';
 import {observable, runInAction} from 'mobx';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
-import type {EditorViews} from '@datavisool/sdk/plugin/contracts/editorShell';
+import type {EditorViews} from '@datavisool/sdk/plugin/contracts/editorLayout';
 import {BPRightStore} from '@/plugins/editor-blueprint/state/BPRightStore.ts';
 import {BlueprintNodeRegistryProvider} from '@/plugins/editor-blueprint/node/BlueprintNodeRegistryContext.tsx';
 import {BlueprintHeaderControls} from '@/plugins/editor-blueprint/session/BlueprintWorkspaceControls.tsx';
@@ -156,8 +156,8 @@ describe('blueprint floating workspace UI', () => {
         session = createSession(page);
 
         const views: Partial<EditorViews> = {blueprintPageTitle: BPPageTitle};
-        const shell = {readView: <K extends keyof EditorViews>(slot: K) => views[slot]};
-        render(withSession(<BlueprintHeaderControls shell={shell} onClose={vi.fn()} configVisible={false} onToggleConfig={vi.fn()}/>));
+        const editorLayout = {readView: <K extends keyof EditorViews>(slot: K) => views[slot]};
+        render(withSession(<BlueprintHeaderControls editorLayout={editorLayout} onClose={vi.fn()} configVisible={false} onToggleConfig={vi.fn()}/>));
         expect(screen.getByTitle('Before rename')).toBeInTheDocument();
 
         act(() => runInAction(() => { page.pageName = 'After rename'; }));
