@@ -21,7 +21,8 @@ const editorPanelPaths = [
     '/plugins/editor-inspector/DesignerRight.tsx',
 ] as const;
 
-const trackedModulePaths = [...canvasImplementationPaths, ...editorPanelPaths];
+const designerPagePath = '/plugins/datavisool-editor/Designer.tsx';
+const trackedModulePaths = [designerPagePath, ...canvasImplementationPaths, ...editorPanelPaths];
 const moduleRequestCounts = (requests: readonly string[]) => Object.fromEntries(
     trackedModulePaths.map(path => [path, requests.filter(request => request.includes(path)).length]),
 );
@@ -122,6 +123,7 @@ test('登录、预览和发布不加载Canvas实现，首次设计器进入只�
     });
     await expect(page.locator('#designer-ds-content')).toBeVisible({timeout: projectViewTimeout});
     const designerCounts = moduleRequestCounts(requests);
+    expect(designerCounts[designerPagePath]).toBe(1);
     expect(designerCounts['/plugins/editor-canvas/editorCanvasRuntime.tsx']).toBe(1);
     for (const path of canvasImplementationPaths.slice(1)) expect(designerCounts[path]).toBe(1);
     for (const path of editorPanelPaths) expect(designerCounts[path]).toBe(0);
