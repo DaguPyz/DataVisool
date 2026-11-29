@@ -1,6 +1,9 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
 import type {ComponentType, ReactNode} from 'react';
+import type {} from './layout.js';
+
+export const blueprintLayoutInterfaceVersion = 1;
 
 export interface EditorBlueprintHeaderLayoutProps {
     readonly configVisible: boolean;
@@ -32,7 +35,18 @@ export interface EditorBlueprintLayoutProps {
 }
 
 export interface EditorBlueprintLayoutService {
+    readonly View: ComponentType<EditorBlueprintLayoutProps & {readonly projectId?: string}>;
+}
+
+export interface BlueprintLayoutApi {
+    readonly layoutId: string;
     readonly View: ComponentType<EditorBlueprintLayoutProps>;
+}
+
+declare module './layout.js' {
+    interface LayoutScenes {
+        blueprint: BlueprintLayoutApi;
+    }
 }
 
 declare module '../../plugin.js' {

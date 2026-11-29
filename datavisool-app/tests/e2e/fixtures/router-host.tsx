@@ -3,8 +3,8 @@
 import {createAppPlugins} from '@/bootstrap/appPlugins.ts';
 import {createAppRuntime, mountAppRuntime} from '@/bootstrap/createAppRuntime.ts';
 import {useSyncExternalStore} from 'react';
-import {layoutResolvedKey, type LayoutCandidate} from '@datavisool/sdk/plugin/contracts/layout';
-import {createWorkbenchRegionRegistry, workbenchLayoutInterfaceVersion, type RegionRegistration} from '@datavisool/sdk/plugin/contracts/workbenchLayout';
+import type {LayoutCandidate} from '@datavisool/sdk/plugin/contracts/layout';
+import {createWorkbenchRegionRegistry, registerWorkbenchRegion, workbenchLayoutInterfaceVersion} from '@datavisool/sdk/plugin/contracts/workbenchLayout';
 import type {NavigationProps} from '@datavisool/sdk/plugin/contracts/navigation';
 import {routeChangedKey} from '@datavisool/sdk/plugin/contracts/router';
 import type {Plugin} from '@datavisool/sdk/plugin';
@@ -100,18 +100,8 @@ function createRegionConflictPlugin(): Plugin {
         requires: ['layout'],
         provides: [],
         activate(context) {
-            const registrations: RegionRegistration[] = [];
-            context.onDispose(context.on(layoutResolvedKey, ({sceneId}) => {
-                if (sceneId !== 'workbench') return;
-                const workbench = context.layout.resolveLayout('workbench');
-                registrations.push(workbench.registerRegion('content', {
-                    id: 'fixture-content', View: () => <p>Conflicting content</p>,
-                }));
-                registrations.push(workbench.registerRegion('logo', {
-                    id: 'fixture-logo', View: () => <p>Conflicting logo</p>,
-                }));
-            }));
-            context.onDispose(() => registrations.forEach(registration => registration.dispose()));
+            registerWorkbenchRegion(context, 'content', {id: 'fixture-content', View: () => <p>Conflicting content</p>});
+            registerWorkbenchRegion(context, 'logo', {id: 'fixture-logo', View: () => <p>Conflicting logo</p>});
         },
     };
 }
@@ -141,15 +131,7 @@ function createAlternateNavigationPlugin(): Plugin {
                 </nav>;
             }
             context.provide('navigation', {Navigation});
-            let region: RegionRegistration | undefined;
-            context.onDispose(context.on(layoutResolvedKey, ({sceneId}) => {
-                if (sceneId === 'workbench') {
-                    region = context.layout.resolveLayout('workbench').registerRegion('navigation', {
-                        id: 'fixture-navigation', View: Navigation,
-                    });
-                }
-            }));
-            context.onDispose(() => region?.dispose());
+            registerWorkbenchRegion(context, 'navigation', {id: 'fixture-navigation', View: Navigation});
         },
     };
 }

@@ -22,6 +22,12 @@ export interface LayoutImplementation<S extends LayoutSceneId> {
     dispose?(): void | Promise<void>;
 }
 
+/** One visit to a scene. The page aborts the signal when it leaves. */
+export interface LayoutRequest {
+    readonly projectId?: string;
+    readonly signal: AbortSignal;
+}
+
 export interface LayoutCandidate<S extends LayoutSceneId> {
     readonly sceneId: S;
     readonly layoutId: string;
@@ -29,10 +35,11 @@ export interface LayoutCandidate<S extends LayoutSceneId> {
     readonly interfaceVersion: number;
     readonly priority: number;
     readonly isDefault?: boolean;
-    readonly create: () => LayoutImplementation<S> | Promise<LayoutImplementation<S>>;
+    readonly create: (request: LayoutRequest) => LayoutImplementation<S> | Promise<LayoutImplementation<S>>;
 }
 
-export type LayoutPreferences = Readonly<Partial<Record<LayoutSceneId, string>>>;
+export type LayoutPreferences = Readonly<Partial<Record<LayoutSceneId,
+    string | ((request: LayoutRequest) => string | undefined)>>>;
 
 export type LayoutSelectionReason = 'configured' | 'priority' | 'default' | 'fallback-empty' | 'fallback-tie';
 
@@ -44,6 +51,7 @@ export interface LayoutCandidateSource {
 export type LayoutDiagnostic = {readonly sceneId: string} & (
     | {readonly code: 'invalid-candidate' | 'invalid-fallback' | 'duplicate-layout' | 'reserved-layout' | 'priority-tie';
        readonly candidates: readonly LayoutCandidateSource[]}
+    | {readonly code: 'preference-failed'; readonly cause: unknown}
     | {readonly code: 'unavailable-config'; readonly layoutId: string}
     | {readonly code: 'initialization-failed'; readonly candidate: LayoutCandidateSource; readonly cause: unknown}
     | {readonly code: 'selected'; readonly candidate: LayoutCandidateSource; readonly reason: LayoutSelectionReason}
@@ -55,13 +63,23 @@ export interface LayoutService {
     registerLayout<S extends LayoutSceneId>(candidate: LayoutCandidate<S>): Registration;
     /** Register the built-in implementation declared by the host for this scene. */
     registerFallback<S extends LayoutSceneId>(candidate: LayoutCandidate<S>): Registration;
+    /** Select and create one layout for this visit. Aborting the request releases it. */
+    openLayout<S extends LayoutSceneId>(sceneId: S, request: LayoutRequest): Promise<LayoutScenes[S]>;
+    /** Read the currently announced or most recently opened live instance for this scene. */
     resolveLayout<S extends LayoutSceneId>(sceneId: S): LayoutScenes[S];
     getDiagnostics(): readonly LayoutDiagnostic[];
-    /** Select the layouts, await region contributions, and validate them before UI mount. */
+    /** Validate registrations, including each declared fallback, before UI mount. */
     prepareStartup(): Promise<void>;
 }
 
-export const layoutResolvedKey = createEventKey<{readonly sceneId: LayoutSceneId}>('layout/resolved');
+export type OpenedLayout = {[S in LayoutSceneId]: {
+    readonly sceneId: S;
+    readonly layout: LayoutScenes[S];
+    /** Withdraw instance-specific contributions before the layout is disposed. */
+    onDispose(cleanup: () => void): void;
+}}[LayoutSceneId];
+
+export const layoutResolvedKey = createEventKey<OpenedLayout>('layout/resolved');
 
 declare module '../../plugin.js' {
     interface PluginServices {

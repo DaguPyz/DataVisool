@@ -9,7 +9,7 @@ import {isEditorRegionName, type EditorLayoutApi, type EditorRegionCandidate, ty
     type EditorOverlayContribution, type EditorToolbarItem, type EditorViews, type EditorSidePanel,
 } from '@datavisool/sdk/plugin/contracts/editorLayout';
 import type {ShortcutActionId} from '@datavisool/sdk/plugin/contracts/editorShortcuts';
-import {layoutResolvedKey} from '@datavisool/sdk/plugin/contracts/layout';
+import {SceneLayout} from '@/shared/components/SceneLayout.tsx';
 import {DesignerDockState} from './dock/DesignerDockState.ts';
 import type {OpenEditorOverlay} from './OpenEditorOverlay.ts';
 
@@ -118,10 +118,6 @@ export function createEditorLayoutPlugin(): Plugin {
             window.addEventListener('resize', enforceSidePanels);
             context.onDispose(() => window.removeEventListener('resize', enforceSidePanels));
             const views = observable.box<ViewProviders>({}, {deep: false});
-            const selected = observable.box<EditorLayoutApi | undefined>(undefined, {deep: false});
-            context.onDispose(context.on(layoutResolvedKey, ({sceneId}) => {
-                if (sceneId === 'editor') runInAction(() => selected.set(layout.resolveLayout('editor')));
-            }));
             const overlays = observable.map<string, EditorOverlayContribution>(undefined, {deep: false});
             const openOverlays = observable.map<string, OpenEditorOverlay>(undefined, {deep: false});
             let nextOverlayInstance = 0;
@@ -135,7 +131,6 @@ export function createEditorLayoutPlugin(): Plugin {
                     panels.clear();
                     sidePanels.clear();
                     views.set({});
-                    selected.set(undefined);
                     overlays.clear();
                     openOverlays.clear();
                     toolbar.clear();
@@ -144,9 +139,11 @@ export function createEditorLayoutPlugin(): Plugin {
             });
             const editorLayout: EditorLayoutService = {
                 View: observer((props: EditorLayoutHostProps) => {
-                    const implementation = selected.get();
-                    return implementation ? <LayoutHost {...props} implementation={implementation} service={editorLayout}
-                                                        overlays={[...openOverlays.values()]}/> : null;
+                    const overlays = [...openOverlays.values()];
+                    const render = (implementation: EditorLayoutApi) =>
+                        <LayoutHost {...props} implementation={implementation} service={editorLayout} overlays={overlays}/>;
+                    return props.implementation ? render(props.implementation) :
+                        <SceneLayout service={layout} sceneId="editor" projectId={props.project.getProjectId()}>{render}</SceneLayout>;
                 }),
                 registerLayout(candidate) {
                     assertAccepting();
@@ -165,11 +162,15 @@ export function createEditorLayoutPlugin(): Plugin {
                 consumeDockFocusRestore: designerLeftStore.consumeDockFocusRestore,
                 readDockPanels: () => [...panels.values()].sort((a, b) => a.order - b.order),
                 readToolbarItems: () => [...toolbar.values()].sort((a, b) => a.order - b.order),
-                readView<K extends keyof EditorViews>(slot: K): EditorViews[K] | undefined {
+                readView<K extends keyof EditorViews>(slot: K, implementation?: EditorLayoutApi): EditorViews[K] | undefined {
                     const providers = views.get()[slot];
                     if (!providers?.size) return undefined;
                     if (!isEditorRegionName(slot)) return providers.get(undefined)?.view;
-                    return selectRegionView(providers.values(), selected.get()?.regionRules?.[slot]);
+                    if (!implementation) {
+                        // Standalone contributors can also inspect their slots before an editor is open.
+                        try { implementation = layout.resolveLayout('editor'); } catch { /* Use declared priorities. */ }
+                    }
+                    return selectRegionView(providers.values(), implementation?.regionRules?.[slot]);
                 },
                 registerDockPanel(panel) {
                     assertAccepting();

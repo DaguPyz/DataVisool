@@ -1,7 +1,6 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 import {afterEach, beforeEach, describe, expect, test, vi} from 'vitest';
 import type {EditorLayoutApi} from '@datavisool/sdk/plugin/contracts/editorLayout';
-import {layoutResolvedKey} from '@datavisool/sdk/plugin/contracts/layout';
 import {createInspectorStore} from '@/plugins/editor-inspector/InspectorStore.ts';
 import {createEditorLayoutPlugin} from '@/plugins/editor-layout/editorLayoutPlugin.tsx';
 
@@ -12,10 +11,6 @@ function createLayoutHarness(regionRules?: EditorLayoutApi['regionRules']) {
     createEditorLayoutPlugin().activate({
         layout: {resolveLayout: () => ({regionRules})},
         provide: (id: string, service: unknown) => { if (id === 'editorLayout') editorLayout = service; },
-        on: (key: unknown, listener: (event: {sceneId: 'editor'}) => void) => {
-            if (key === layoutResolvedKey) listener({sceneId: 'editor'});
-            return () => {};
-        },
         onDispose: (dispose: () => void) => { disposers.push(dispose); },
         onStop: (stop: {pause?(): void; cancel?(): void}) => { stops.push(stop); },
     } as never);

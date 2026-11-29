@@ -3,8 +3,7 @@
 import {lazy, useSyncExternalStore} from 'react';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import {brandLogoChangedKey} from '@datavisool/sdk/plugin/contracts/brand';
-import {layoutResolvedKey} from '@datavisool/sdk/plugin/contracts/layout';
-import type {RegionRegistration, WorkbenchRegionProps} from '@datavisool/sdk/plugin/contracts/workbenchLayout';
+import {registerWorkbenchRegion, type WorkbenchRegionProps} from '@datavisool/sdk/plugin/contracts/workbenchLayout';
 import type {LogoRevisions} from './WorkbenchLogo.tsx';
 
 /**
@@ -20,10 +19,8 @@ export function createWorkbenchLogoPlugin(): Plugin {
         requires: ['layout'],
         provides: [],
         activate(context) {
-            const {layout} = context;
             const listeners = new Set<() => void>();
             let logoRevisions: LogoRevisions = {};
-            let region: RegionRegistration | undefined;
 
             const getLogoRevisions = () => logoRevisions;
             const subscribe = (listener: () => void) => {
@@ -41,11 +38,7 @@ export function createWorkbenchLogoPlugin(): Plugin {
                 logoRevisions = {...logoRevisions, [logo]: revision};
                 for (const listener of listeners) listener();
             }));
-            context.onDispose(context.on(layoutResolvedKey, ({sceneId}) => {
-                if (sceneId !== 'workbench') return;
-                region = layout.resolveLayout('workbench').registerRegion('logo', {id: 'workbench-logo', View: LogoRegion});
-            }));
-            context.onDispose(() => region?.dispose());
+            registerWorkbenchRegion(context, 'logo', {id: 'workbench-logo', View: LogoRegion});
             context.onDispose(() => listeners.clear());
         },
     };

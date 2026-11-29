@@ -8,6 +8,8 @@ import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import {Suspense, useEffect, useState} from 'react';
 import type {EditorProjectActions, EditorProjectFeature} from '@datavisool/sdk/plugin/contracts/editorProject';
 import type {EditorLayoutService} from '@datavisool/sdk/plugin/contracts/editorLayout';
+import type {LayoutService} from '@datavisool/sdk/plugin/contracts/layout';
+import {SceneLayout} from '@/shared/components/SceneLayout.tsx';
 import {EditorProjectContext} from '@/shared/designer/EditorProjectContext.ts';
 import {EditorWorkspaceContext} from '@/shared/designer/EditorWorkspaceContext.ts';
 import type {DesignerProjectSession, DesignerSessionFactory} from '@datavisool/sdk/plugin/contracts/designerRuntime';
@@ -24,12 +26,13 @@ const doWheelHandler = (e: WheelEvent) => {
 interface DesignerProps {
     id: string;
     layout: Pick<EditorLayoutService, 'View' | 'closeOverlays'>;
+    layouts: Pick<LayoutService, 'openLayout'>;
     createSession: DesignerSessionFactory;
     projectFeature: EditorProjectFeature;
     returnHome(): Promise<void>;
 }
 
-const Designer = observer(({id, layout, createSession, projectFeature, returnHome}: DesignerProps) => {
+const Designer = observer(({id, layout, layouts, createSession, projectFeature, returnHome}: DesignerProps) => {
     const uiTranslate = useDataVisoolUITranslate();
     const {createActions} = projectFeature;
     const [project, setProject] = useState<{session: DesignerProjectSession; actions: EditorProjectActions}>();
@@ -94,7 +97,10 @@ const Designer = observer(({id, layout, createSession, projectFeature, returnHom
         <EditorWorkspaceContext.Provider value={project.session.editing}>
             <EditorProjectContext.Provider value={project.actions}>
                 <Suspense fallback={<Loading/>}>
-                    <layout.View project={project.session} saveThrottled={project.actions.saveThrottled}/>
+                    <SceneLayout service={layouts} sceneId="editor" projectId={id}>
+                        {implementation => <layout.View project={project.session} implementation={implementation}
+                                                        saveThrottled={project.actions.saveThrottled}/>}
+                    </SceneLayout>
                 </Suspense>
             </EditorProjectContext.Provider>
         </EditorWorkspaceContext.Provider>

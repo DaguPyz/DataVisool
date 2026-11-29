@@ -1,9 +1,8 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
 import {lazy, useSyncExternalStore} from 'react';
-import {layoutResolvedKey} from '@datavisool/sdk/plugin/contracts/layout';
 import {sessionChangedKey} from '@datavisool/sdk/plugin/contracts/session';
-import type {RegionRegistration, WorkbenchRegionProps} from '@datavisool/sdk/plugin/contracts/workbenchLayout';
+import {registerWorkbenchRegion, type WorkbenchRegionProps} from '@datavisool/sdk/plugin/contracts/workbenchLayout';
 import type {WorkbenchAccountEntry} from '@datavisool/sdk/plugin/contracts/workbenchSidebar';
 import type {Plugin} from '@datavisool/sdk/plugin';
 
@@ -24,13 +23,12 @@ export function createWorkbenchAccountPlugin({loginPath}: WorkbenchAccountOption
         requires: ['backendRequest', 'globalMessage', 'layout', 'router', 'session', 'workbenchPages'],
         provides: ['workbenchSidebar'],
         activate(context) {
-            const {router, session, layout, workbenchPages} = context;
+            const {router, session, workbenchPages} = context;
             const accountGroups = new Set<readonly WorkbenchAccountEntry[]>();
             const listeners = new Set<() => void>();
             const requests = new AbortController();
             let revision = 0;
             let accepting = true;
-            let region: RegionRegistration | undefined;
 
             const canOperate = () => accepting;
             const getRevision = () => revision;
@@ -51,16 +49,12 @@ export function createWorkbenchAccountPlugin({loginPath}: WorkbenchAccountOption
             }
 
             context.onDispose(context.on(sessionChangedKey, notify));
-            context.onDispose(context.on(layoutResolvedKey, ({sceneId}) => {
-                if (sceneId !== 'workbench') return;
-                region = layout.resolveLayout('workbench').registerRegion('account', {id: 'workbench-account', View: AccountRegion});
-            }));
+            registerWorkbenchRegion(context, 'account', {id: 'workbench-account', View: AccountRegion});
 
             context.onStop({
                 pause() { accepting = false; },
                 cancel() { accepting = true; },
             });
-            context.onDispose(() => region?.dispose());
             context.onDispose(() => {
                 accepting = false;
                 requests.abort();

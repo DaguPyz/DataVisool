@@ -322,7 +322,8 @@ test('the published layout contract keeps each scene and region typed', t => {
     createPluginProject(root);
     writeFileSync(join(root, 'src/layout.ts'), `
 import type {PluginContext} from '@datavisool/sdk/plugin';
-import type {LayoutService} from '@datavisool/sdk/plugin/contracts/layout';
+import type {LayoutService, LayoutPreferences} from '@datavisool/sdk/plugin/contracts/layout';
+import type {BlueprintLayoutApi} from '@datavisool/sdk/plugin/contracts/editorBlueprintLayout';
 import {EditorRegion, editorLayoutInterfaceVersion, type EditorLayoutApi} from '@datavisool/sdk/plugin/contracts/editorLayout';
 import type {} from '@datavisool/sdk/plugin/contracts/editorShell';
 import type {WorkbenchRouteViewProps} from '@datavisool/sdk/plugin/contracts/workbenchLayout';
@@ -333,9 +334,13 @@ declare module '@datavisool/sdk/plugin/contracts/layout' {
     }
 }
 
-export function checkContracts(layout: LayoutService) {
+export async function checkContracts(layout: LayoutService, signal: AbortSignal) {
+    const preferences: LayoutPreferences = {editor: ({projectId}) => projectId === 'demo' ? 'editor.columns' : undefined};
+    const blueprint: BlueprintLayoutApi = await layout.openLayout('blueprint', {projectId: 'demo', signal});
     const workbench = layout.resolveLayout('workbench');
-    const editor: EditorLayoutApi = layout.resolveLayout('editor');
+    const editor: EditorLayoutApi = await layout.openLayout('editor', {projectId: 'demo', signal});
+    // @ts-expect-error Blueprint and editor pages render different views.
+    const blueprintView: typeof blueprint.View = editor.View;
     layout.registerLayout({
         sceneId: 'editor', layoutId: 'editor.columns', pluginId: 'columns', priority: 0, interfaceVersion: editorLayoutInterfaceVersion,
         create: () => ({api: {layoutId: 'editor.columns', regionRules: {

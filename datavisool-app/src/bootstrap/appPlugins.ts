@@ -97,6 +97,7 @@ import {createEditorAiPlugin} from '@/plugins/editor-ai/editorAiPlugin.tsx';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import type {LayoutPreferences} from '@datavisool/sdk/plugin/contracts/layout';
 import {editorLayoutInterfaceVersion} from '@datavisool/sdk/plugin/contracts/editorLayout';
+import {blueprintLayoutInterfaceVersion} from '@datavisool/sdk/plugin/contracts/editorBlueprintLayout';
 import {workbenchLayoutInterfaceVersion} from '@datavisool/sdk/plugin/contracts/workbenchLayout';
 import {AppProviders} from './AppProviders.tsx';
 
@@ -129,6 +130,10 @@ export function createAppPlugins(layouts: LayoutPreferences = {}): readonly Plug
                 editor: {
                     interfaceVersion: editorLayoutInterfaceVersion,
                     fallback: {layoutId: 'editor.floating', pluginId: 'editor-floating-layout'},
+                },
+                blueprint: {
+                    interfaceVersion: blueprintLayoutInterfaceVersion,
+                    fallback: {layoutId: 'blueprint.workspace', pluginId: 'editor-blueprint-layout'},
                 },
             },
         }),

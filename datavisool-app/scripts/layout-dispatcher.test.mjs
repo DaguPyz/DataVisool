@@ -25,7 +25,7 @@ function registerCandidate({sceneId = 'workbench', layoutId, pluginId, interface
     };
 }
 
-test('selects scenes independently, awaiting contributions to the same instances', async t => {
+test('startup validates registrations, each scene opens only when requested and waits for its contributions', async t => {
     t.mock.method(console, 'warn', () => {});
     const contributed = [];
     const startup = await createAppRuntime([
@@ -58,6 +58,12 @@ test('selects scenes independently, awaiting contributions to the same instances
     assert.equal(layout.prepareStartup(), pending);
     await pending;
 
+    assert.deepEqual(contributed, []);
+    assert.throws(() => layout.resolveLayout('workbench'), /has not been resolved/);
+    const visit = new AbortController();
+    await layout.openLayout('workbench', {signal: visit.signal});
+    assert.throws(() => layout.resolveLayout('reports'), /has not been resolved/);
+    await layout.openLayout('reports', {signal: visit.signal});
     assert.deepEqual(contributed.map(([sceneId, api]) => [sceneId, api.layoutId]), [
         ['workbench', 'workbench.default'],
         ['reports', 'shared'],
@@ -68,10 +74,23 @@ test('selects scenes independently, awaiting contributions to the same instances
     ]);
 });
 
-test('a failed startup notification withdraws the registered views and selected implementation without mounting UI', async () => {
+test('omitting an entire scene leaves the installed scenes available', async t => {
+    const runtime = await createAppRuntime([
+        createLayoutDispatcherPlugin({scenes: {workbench, reports}}),
+        registerCandidate({...workbench.fallback, fallback: true}),
+    ]);
+    t.after(() => runtime.stop());
+    const layout = runtime.get('layout');
+    await layout.prepareStartup();
+    const {signal} = new AbortController();
+    await assert.rejects(layout.openLayout('reports', {signal}), /requires exactly one built-in layout/);
+    assert.equal((await layout.openLayout('workbench', {signal})).layoutId, workbench.fallback.layoutId);
+});
+
+test('a failed scene notification releases its regions and layout while the mounted application stays available', async () => {
     const actions = [];
     const regions = createWorkbenchRegionRegistry();
-    let contextAfterStop;
+    let fail = true;
     const runtime = await createAppRuntime([
         createLayoutDispatcherPlugin({scenes: {workbench}}),
         registerCandidate({
@@ -91,17 +110,15 @@ test('a failed startup notification withdraws the registered views and selected 
             requires: ['layout'],
             provides: [],
             activate(context) {
-                contextAfterStop = context;
-                let region;
-                context.onDispose(context.on(layoutResolvedKey, async ({sceneId}) => {
-                    region = context.layout.resolveLayout(sceneId).registerRegion('logo', {id: 'brand', View: () => null});
+                context.onDispose(context.on(layoutResolvedKey, async opened => {
+                    const region = opened.layout.registerRegion('logo', {id: 'brand', View: () => null});
+                    opened.onDispose(() => {
+                        region.dispose();
+                        actions.push('region disposed');
+                    });
                     await Promise.resolve();
-                    throw new Error('registration failed');
+                    if (fail) throw new Error('registration failed');
                 }));
-                context.onDispose(() => {
-                    region?.dispose();
-                    actions.push('region disposed');
-                });
             },
         },
         {
@@ -115,11 +132,75 @@ test('a failed startup notification withdraws the registered views and selected 
         },
     ]);
     const layout = runtime.get('layout');
-    await assert.rejects(mountAppRuntime(runtime, {}), /layout\/resolved.*failed/);
-    assert.deepEqual(actions, ['region disposed', 'layout disposed']);
-    assert.throws(() => runtime.get('layout'), /not running/);
+    await mountAppRuntime(runtime, {});
+    assert.deepEqual(actions, ['mounted']);
+    await assert.rejects(layout.openLayout('workbench', {signal: new AbortController().signal}), /layout\/resolved.*failed/);
+    assert.deepEqual(actions, ['mounted', 'region disposed', 'layout disposed']);
     assert.throws(() => layout.resolveLayout('workbench'), /has not been resolved/);
-    await assert.rejects(contextAfterStop.emit(layoutResolvedKey, {sceneId: 'workbench'}), /no longer active/);
+    fail = false;
+    const visit = new AbortController();
+    const opened = await layout.openLayout('workbench', {signal: visit.signal});
+    assert.equal(opened, layout.resolveLayout('workbench'));
+    visit.abort();
+    await runtime.stop();
+    assert.deepEqual(actions.slice(3), ['region disposed', 'layout disposed']);
+});
+
+test('each project uses its own rule, instance and lifetime, including overlapping requests', async t => {
+    t.mock.method(console, 'warn', () => {});
+    const editor = {interfaceVersion: 1, fallback: {layoutId: 'editor.float', pluginId: 'float'}};
+    const projects = [];
+    const disposed = [];
+    let finishSlow;
+    const runtime = await createAppRuntime([
+        createLayoutDispatcherPlugin({scenes: {editor}, layouts: {editor: ({projectId}) =>
+            projectId === 'classic' ? editor.fallback.layoutId : 'editor.columns'}}),
+        registerCandidate({...editor.fallback, sceneId: 'editor', fallback: true}),
+        registerCandidate({sceneId: 'editor', layoutId: 'editor.columns', pluginId: 'columns', async create({projectId}) {
+            projects.push(projectId);
+            if (projectId === 'slow') await new Promise(resolve => { finishSlow = resolve; });
+            return {api: {layoutId: 'editor.columns', projectId}, dispose: () => disposed.push(projectId)};
+        }}),
+    ]);
+    t.after(() => runtime.stop());
+    const layouts = runtime.get('layout');
+    await layouts.prepareStartup();
+    const slow = new AbortController();
+    const pending = layouts.openLayout('editor', {projectId: 'slow', signal: slow.signal});
+    slow.abort();
+    const first = new AbortController();
+    const columns = await layouts.openLayout('editor', {projectId: 'first', signal: first.signal});
+    const classic = new AbortController();
+    const fallback = await layouts.openLayout('editor', {projectId: 'classic', signal: classic.signal});
+    assert.equal(fallback.layoutId, 'editor.float');
+    assert.equal(columns.projectId, 'first');
+    finishSlow();
+    await assert.rejects(pending, {name: 'AbortError'});
+    assert.deepEqual(disposed, ['slow']);
+    classic.abort();
+    assert.equal(layouts.resolveLayout('editor'), columns);
+    await runtime.stopPlugin('columns');
+    const next = await layouts.openLayout('editor', {projectId: 'second', signal: new AbortController().signal});
+    assert.equal(next.layoutId, 'editor.float');
+    first.abort();
+    assert.deepEqual(disposed, ['slow', 'first']);
+    assert.deepEqual(projects, ['slow', 'first']);
+});
+
+test('stopping the application cancels pending layout factories and releases their late result', async () => {
+    let disposed = 0;
+    const runtime = await createAppRuntime([
+        createLayoutDispatcherPlugin({scenes: {workbench}}),
+        registerCandidate({...workbench.fallback, fallback: true, async create({signal}) {
+            await new Promise(resolve => signal.addEventListener('abort', resolve, {once: true}));
+            return {api: {layoutId: workbench.fallback.layoutId}, dispose() { disposed++; }};
+        }}),
+    ]);
+    const pending = runtime.get('layout').openLayout('workbench', {signal: new AbortController().signal});
+    const cancelled = assert.rejects(pending, {name: 'AbortError'});
+    await runtime.stop();
+    await cancelled;
+    assert.equal(disposed, 1);
 });
 
 test('unknown regions and both sides of a single-value conflict can be withdrawn', () => {

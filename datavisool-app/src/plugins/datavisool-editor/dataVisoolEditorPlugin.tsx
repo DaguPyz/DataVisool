@@ -19,10 +19,10 @@ export function createDataVisoolEditorPlugin(): Plugin {
     return {
         id: 'datavisool-editor',
         version: '0.1.0',
-        requires: ['editProjectLoader', 'editorLayout', 'router'],
+        requires: ['editProjectLoader', 'editorLayout', 'layout', 'router'],
         provides: ['editorShell'],
         activate(context) {
-            const {editProjectLoader, editorLayout, router} = context;
+            const {editProjectLoader, editorLayout, layout, router} = context;
             const registeredProject = observable.box<ProjectRegistration | undefined>(undefined, {deep: false});
             let active = true;
             let accepting = true;
@@ -58,7 +58,7 @@ export function createDataVisoolEditorPlugin(): Plugin {
                     if (!active || registeredProject.get() !== registration) throw new Error('The editor project was withdrawn.');
                     return {
                         default: ({id}: {id: string}) =>
-                            <Designer key={id} id={id} layout={editorLayout} createSession={createSession} projectFeature={projectFeature}
+                            <Designer key={id} id={id} layout={editorLayout} layouts={layout} createSession={createSession} projectFeature={projectFeature}
                                       returnHome={() => router.navigate('/home')}/>,
                     };
                 });

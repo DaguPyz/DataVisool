@@ -42,7 +42,7 @@ export function EditorBlueprintOverlay({onClose, project, history, registry, con
     if (!scene) return <div role="alert">{uiTranslate("蓝图编辑器需要一个有效的编辑场景。")}</div>;
     if (!session || session.scene !== scene || !session.isActive()) return null;
     return <EditorBlueprintSessionProvider value={session}>
-        <Layout renderCanvas={onOpenConfig => <BPCanvas onOpenConfig={onOpenConfig}/>}
+        <Layout projectId={project.getProjectId()} renderCanvas={onOpenConfig => <BPCanvas onOpenConfig={onOpenConfig}/>}
                 renderHeader={props => <BlueprintHeaderControls {...props} editorLayout={editorLayout} onClose={onClose}/>}
                 renderNodeLibrary={props => <BlueprintLibrary {...props} editorLayout={editorLayout}/>}
                 renderNodeConfig={props => <BPRight {...props}/>}

@@ -136,6 +136,8 @@ export interface EditorViews extends Record<EditorRegionName, ComponentType<Edit
 
 export interface EditorLayoutHostProps {
     readonly project: DesignerProjectSession;
+    /** A page that has already opened its layout passes the selected implementation here. */
+    readonly implementation?: EditorLayoutApi;
     saveThrottled(): void;
 }
 
@@ -154,7 +156,8 @@ export interface EditorLayoutService {
     consumeDockFocusRestore(): boolean;
     readDockPanels(): readonly EditorDockPanel[];
     readToolbarItems(): readonly EditorToolbarItem[];
-    readView<K extends keyof EditorViews>(slot: K): EditorViews[K] | undefined;
+    /** Read a slot for this layout instance. Without an instance, use the current editor when one is open. */
+    readView<K extends keyof EditorViews>(slot: K, implementation?: EditorLayoutApi): EditorViews[K] | undefined;
     registerDockPanel(panel: EditorDockPanel): () => void;
     /** Register a region candidate. A bare plugin ID has priority zero. */
     registerView<K extends keyof EditorViews>(slot: K, view: EditorViews[K],

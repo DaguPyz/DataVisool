@@ -1,6 +1,6 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
-import {Suspense} from 'react';
+import {Suspense, useMemo} from 'react';
 import {observer} from 'mobx-react';
 import {Loading} from '@datavisool/ui';
 import {EditorRegionsContext, type EditorLayoutApi, type EditorLayoutHostProps, type EditorLayoutService,
@@ -32,10 +32,14 @@ const FloatingDockPanels = observer(() => {
 });
 
 export default observer(function EditorLayoutHost({project, saveThrottled, implementation, service, overlays}: Props) {
+    const scopedService = useMemo((): EditorLayoutService => ({
+        ...service,
+        readView: (slot, current = implementation) => service.readView(slot, current),
+    }), [service, implementation]);
     const Shortcuts = service.readView('shortcuts');
     const LayerSearch = service.readView('layerSearch');
     return (
-        <EditorLayoutContext.Provider value={service}>
+        <EditorLayoutContext.Provider value={scopedService}>
             <div className={'datavisool-designer datavisool-designer-main-editor'} style={{height: '100%', overflow: 'hidden'}}>
                 <div className="designer-layout-host">
                     <Suspense fallback={<Loading/>}>

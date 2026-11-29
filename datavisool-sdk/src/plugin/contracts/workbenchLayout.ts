@@ -1,7 +1,8 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
 import type {ComponentType, ReactNode} from 'react';
-import type {LayoutRegionIssue, Registration} from './layout.js';
+import type {PluginContextApi} from '../../plugin.js';
+import {layoutResolvedKey, type LayoutRegionIssue, type Registration} from './layout.js';
 import type {NavigationProps} from './navigation.js';
 import type {RouteLocation} from './router.js';
 
@@ -48,6 +49,24 @@ declare module './layout.js' {
 }
 
 type WorkbenchRegions = {readonly [K in keyof WorkbenchRegionProps]?: WorkbenchRegionContribution<K>};
+
+/** Attach the contribution to each opened workbench until the page or contributing plugin leaves. */
+export function registerWorkbenchRegion<K extends keyof WorkbenchRegionProps>(context: PluginContextApi, region: K,
+    contribution: WorkbenchRegionContribution<NoInferRegion<K>>) {
+    const registrations = new Set<RegionRegistration>();
+    context.onDispose(context.on(layoutResolvedKey, opened => {
+        if (opened.sceneId !== 'workbench') return;
+        const registration = opened.layout.registerRegion(region, contribution);
+        registrations.add(registration);
+        opened.onDispose(() => {
+            if (registrations.delete(registration)) registration.dispose();
+        });
+    }));
+    context.onDispose(() => {
+        for (const registration of registrations) registration.dispose();
+        registrations.clear();
+    });
+}
 
 /** Create a single-value registry owned by one workbench layout instance. */
 export function createWorkbenchRegionRegistry() {

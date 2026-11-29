@@ -7,6 +7,7 @@ import {Suspense} from 'react';
 import {observer} from 'mobx-react';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import {EditorRegion, editorLayoutInterfaceVersion} from '@datavisool/sdk/plugin/contracts/editorLayout';
+import {blueprintLayoutInterfaceVersion} from '@datavisool/sdk/plugin/contracts/editorBlueprintLayout';
 import {startApplication} from '@/bootstrap/startApplication.ts';
 
 const layoutId = 'editor.columns';
@@ -63,7 +64,22 @@ const columns: Plugin = {
     },
 };
 
+const blueprint: Plugin = {
+    id: 'fixture-blueprint', version: '0.1.0', requires: ['layout'], provides: [],
+    activate(context) {
+        context.onDispose(context.layout.registerLayout({
+            sceneId: 'blueprint', layoutId: 'blueprint.compact', pluginId: this.id, interfaceVersion: blueprintLayoutInterfaceVersion,
+            priority: 0, create: () => ({api: {layoutId: 'blueprint.compact', View: ({renderHeader}) =>
+                <section data-testid="compact-blueprint">{renderHeader({configVisible: false, onToggleConfig() {}})}</section>}}),
+        }).dispose);
+    },
+};
+
 void startApplication({
-    layouts: {editor: new URLSearchParams(location.search).get('layout') ?? undefined},
-    layoutPlugins: [columns, compactToolbar],
+    layouts: {
+        editor: ({projectId}) => projectId === 'floating-project' ? 'editor.floating' :
+            new URLSearchParams(location.search).get('layout') ?? layoutId,
+        blueprint: ({projectId}) => projectId === 'floating-project' ? 'blueprint.compact' : 'blueprint.workspace',
+    },
+    layoutPlugins: [columns, compactToolbar, blueprint],
 });

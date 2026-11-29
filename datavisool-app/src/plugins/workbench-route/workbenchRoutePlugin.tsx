@@ -1,10 +1,10 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
 import {useEffect} from 'react';
-import {layoutResolvedKey} from '@datavisool/sdk/plugin/contracts/layout';
+import {SceneLayout} from '@/shared/components/SceneLayout.tsx';
 import type {} from '@datavisool/sdk/plugin/contracts/notFoundPage';
 import {homeRouteId, type RouterService} from '@datavisool/sdk/plugin/contracts/router';
-import type {WorkbenchRouteViewProps, RegionRegistration} from '@datavisool/sdk/plugin/contracts/workbenchLayout';
+import {registerWorkbenchRegion, type WorkbenchRouteViewProps} from '@datavisool/sdk/plugin/contracts/workbenchLayout';
 import type {WorkbenchPageDefinition, WorkbenchPagesService} from '@datavisool/sdk/plugin/contracts/workbenchPages';
 import type {Plugin} from '@datavisool/sdk/plugin';
 
@@ -102,15 +102,18 @@ export function createWorkbenchRoutePlugin({homePage, loginPath}: WorkbenchRoute
                     id: pageRouteId,
                     path: '/home/:page/:id?',
                     render: ({params: {page: key, id}, location}) => {
+                        // The default page is registered by another plugin during activation.
+                        workbenchPages.pathFor(homePage);
                         const page = findPage(key, id);
                         if (!page) return notFoundPage.render();
                         if (page.key.toLowerCase() !== key?.toLowerCase()) {
                             const to = pagePath(page.key, id) + location.search + location.hash;
                             return <PageRedirect to={to} navigate={router.navigate}/>;
                         }
-                        const {View} = layout.resolveLayout('workbench');
                         const outlet = id === undefined ? page.render?.({location}) : page.renderDetail?.({location, id});
-                        return <View outlet={outlet} location={location}/>;
+                        return <SceneLayout service={layout} sceneId="workbench">
+                            {({View}) => <View outlet={outlet} location={location}/>}
+                        </SceneLayout>;
                     },
                 },
             ], [loginPath]);
@@ -123,15 +126,7 @@ export function createWorkbenchRoutePlugin({homePage, loginPath}: WorkbenchRoute
                 aliases.clear();
             });
 
-            let content: RegionRegistration | undefined;
-            context.onDispose(context.on(layoutResolvedKey, ({sceneId}) => {
-                if (sceneId !== 'workbench') return;
-                workbenchPages.pathFor(homePage);
-                content = layout.resolveLayout('workbench').registerRegion('content', {
-                    id: 'workbench-content', View: WorkbenchContent,
-                });
-            }));
-            context.onDispose(() => content?.dispose());
+            registerWorkbenchRegion(context, 'content', {id: 'workbench-content', View: WorkbenchContent});
         },
     };
 }

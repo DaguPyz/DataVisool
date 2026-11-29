@@ -246,7 +246,7 @@ export function createPluginDocArticles(locale = 'zh-CN', program = compileSourc
         i18n: 'Manages the interface language and translation catalog. Other plugins use `i18n` to translate text and subscribe to language changes.',
         router: 'Assembles pages registered by plugins and provides in-app navigation and the current location. Plugins declare the `router` dependency before using `ctx.router`.',
         login: 'Provides the workbench sign-in entry point. After sign-in, it stores the session through the session capability and navigates to the host-selected page. On shutdown, it cancels an in-flight sign-in request and removes its route registrations.',
-        'layout-dispatcher': 'Selects a layout for each scene, publishes the selection, and validates contributed regions before the UI mounts.',
+        'layout-dispatcher': 'Validates layout registrations at startup. When a page opens, it selects a layout for that visit and releases the instance when the page leaves.',
         'home-layout': 'Registers the built-in `workbench.classic` fallback. It places the sidebar regions and manages the content transition.',
         'editor-layout': 'Registers editor layouts and feature views, then renders the registered views in the regions of the selected layout.',
         'editor-floating-layout': 'Registers the built-in `editor.floating` fallback. It places the editor controls over the canvas and measures the space covered by open panels.',

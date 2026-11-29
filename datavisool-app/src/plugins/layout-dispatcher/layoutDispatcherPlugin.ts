@@ -3,8 +3,8 @@
 import type {Plugin} from '@datavisool/sdk/plugin';
 import {
     layoutResolvedKey, type LayoutCandidate, type LayoutCandidateSource, type LayoutDiagnostic,
-    type LayoutImplementation, type LayoutPreferences, type LayoutSceneId, type LayoutScenes,
-    type LayoutSelectionReason,
+    type LayoutImplementation, type LayoutPreferences, type LayoutRequest, type LayoutSceneId, type LayoutScenes,
+    type LayoutSelectionReason, type OpenedLayout,
 } from '@datavisool/sdk/plugin/contracts/layout';
 
 interface LayoutSceneDeclaration {
@@ -81,16 +81,22 @@ async function selectLayout(
     fallback: Candidate,
     remaining: Map<string, Candidate>,
     preference: string | undefined,
+    request: LayoutRequest,
+    isRegistered: (candidate: Candidate) => boolean,
     report: ReportDiagnostic,
 ) {
     let fallbackAttempted = false;
     let fallbackFailure: unknown;
     const tryCandidate = async (candidate: Candidate, reason: LayoutSelectionReason) => {
+        request.signal.throwIfAborted();
         remaining.delete(candidate.layoutId);
+        if (!isRegistered(candidate)) return;
         if (candidate === fallback) fallbackAttempted = true;
         let implementation: Implementation | undefined;
         try {
-            implementation = await candidate.create();
+            implementation = await candidate.create(request);
+            request.signal.throwIfAborted();
+            if (!isRegistered(candidate)) throw new Error(`Layout '${candidate.layoutId}' was withdrawn.`);
             if (implementation?.api?.layoutId !== candidate.layoutId) {
                 throw new Error(`Layout factory must return the API for '${candidate.layoutId}'.`);
             }
@@ -101,6 +107,7 @@ async function selectLayout(
             } catch (cleanupError) {
                 cause = new AggregateError([cause, cleanupError], 'Layout initialization and cleanup failed.');
             }
+            request.signal.throwIfAborted();
             if (candidate === fallback) fallbackFailure = cause;
             report({code: 'initialization-failed', sceneId, candidate: source(candidate), cause});
             return;
@@ -121,7 +128,8 @@ async function selectLayout(
 
     let fallbackReason: LayoutSelectionReason = 'fallback-empty';
     while (remaining.size) {
-        const candidates = [...remaining.values()];
+        const candidates = [...remaining.values()].filter(isRegistered);
+        if (!candidates.length) break;
         const highestPriority = candidates.reduce((priority, candidate) => Math.max(priority, candidate.priority), -Infinity);
         const highest = candidates.filter(candidate => candidate.priority === highestPriority);
         const defaults = highest.filter(candidate => candidate.isDefault);
@@ -142,8 +150,24 @@ async function selectLayout(
     throw new Error(`The built-in layout '${fallback.layoutId}' for scene '${sceneId}' failed to initialize.`, {cause: fallbackFailure});
 }
 
+interface LiveLayout {
+    readonly implementation: Implementation;
+    dispose(): Promise<void>;
+}
+
+interface Scene {
+    readonly declaration: LayoutSceneDeclaration;
+    readonly candidates: Set<Candidate>;
+    readonly fallbacks: Set<Candidate>;
+    readonly instances: Set<LiveLayout>;
+    validated?: ReturnType<typeof validateCandidates>;
+    validationIssues: LayoutDiagnostic[];
+    visitIssues: LayoutDiagnostic[];
+    notification?: Promise<void>;
+}
+
 /**
- * 按场景选择布局并公布选型结果。应用在挂载前等待业务插件注册区域，再校验区域占用。
+ * 启动时按场景登记布局。页面进入时选出本次使用的实现，离开时释放该实例。
  * @pluginDocs
  */
 export function createLayoutDispatcherPlugin({scenes, layouts = {}}: LayoutDispatcherOptions): Plugin {
@@ -153,91 +177,166 @@ export function createLayoutDispatcherPlugin({scenes, layouts = {}}: LayoutDispa
         requires: [],
         provides: ['layout'],
         activate(context) {
-            const sceneEntries = Object.entries(scenes) as [LayoutSceneId, LayoutSceneDeclaration][];
-            const declarations = new Map(sceneEntries);
+            const groups = new Map<LayoutSceneId, Scene>();
+            for (const [id, declaration] of Object.entries(scenes)) {
+                groups.set(id as LayoutSceneId, {declaration, candidates: new Set(), fallbacks: new Set(),
+                    instances: new Set(), validationIssues: [], visitIssues: []});
+            }
             const preferences = {...layouts};
-            const candidates = new Set<Candidate>();
-            const fallbacks = new Set<Candidate>();
-            const diagnostics: LayoutDiagnostic[] = [];
-            const selected = new Map<LayoutSceneId, {candidate: Candidate; implementation: Implementation}>();
+            const unknownScenes: LayoutDiagnostic[] = [];
+            const pending = new Set<Promise<unknown>>();
+            const visits = new Set<() => void>();
             let active = true;
             let preparation: Promise<void> | undefined;
 
-            const report: ReportDiagnostic = diagnostic => {
-                diagnostics.push(diagnostic);
-                if (diagnostic.code !== 'selected') console.warn('Layout preparation:', diagnostic);
+            function track<T>(task: Promise<T>) {
+                pending.add(task);
+                const done = () => { pending.delete(task); };
+                task.then(done, done);
+                return task;
+            }
+
+            const report = (issues: LayoutDiagnostic[], diagnostic: LayoutDiagnostic) => {
+                issues.push(diagnostic);
+                if (diagnostic.code !== 'selected') console.warn('Layout selection:', diagnostic);
             };
-            const register = (registry: Set<Candidate>, descriptor: Candidate) => {
+            const candidatesFor = (sceneId: LayoutSceneId, scene: Scene) => {
+                if (!scene.validated) {
+                    scene.validationIssues = [];
+                    scene.validated = validateCandidates(sceneId, scene.declaration, [...scene.candidates], [...scene.fallbacks],
+                        issue => report(scene.validationIssues, issue));
+                }
+                return scene.validated;
+            };
+            const register = (kind: 'candidates' | 'fallbacks', descriptor: Candidate) => {
                 if (!active || preparation) throw new Error('Register layouts during plugin activation.');
+                const scene = groups.get(descriptor.sceneId);
+                if (!scene) {
+                    report(unknownScenes, {sceneId: descriptor.sceneId, code: kind === 'fallbacks' ? 'invalid-fallback' : 'invalid-candidate',
+                        candidates: [source(descriptor)]});
+                    return {dispose() {}};
+                }
                 const candidate = {...descriptor};
-                registry.add(candidate);
-                return {dispose() { registry.delete(candidate); }};
+                scene[kind].add(candidate);
+                scene.validated = undefined;
+                return {dispose() { if (scene[kind].delete(candidate)) scene.validated = undefined; }};
             };
 
-            const prepare = async () => {
-                if (!active) throw new Error('Layout dispatcher is not active.');
-                for (const registry of [candidates, fallbacks]) {
-                    for (const candidate of registry) {
-                        if (!declarations.has(candidate.sceneId)) {
-                            report({
-                                sceneId: candidate.sceneId, code: registry === candidates ? 'invalid-candidate' : 'invalid-fallback',
-                                candidates: [source(candidate)],
-                            });
+            async function createLayoutForPage<S extends LayoutSceneId>(sceneId: S, request: LayoutRequest): Promise<LayoutScenes[S]> {
+                const scene = groups.get(sceneId);
+                if (!scene) throw new Error(`Unknown layout scene '${sceneId}'.`);
+                const {fallback, available} = candidatesFor(sceneId, scene);
+                const issues: LayoutDiagnostic[] = [];
+                scene.visitIssues = issues;
+                const configured = preferences[sceneId];
+                let preference: string | undefined;
+                try {
+                    preference = typeof configured === 'function' ? configured(request) : configured;
+                } catch (cause) {
+                    report(issues, {code: 'preference-failed', sceneId, cause});
+                }
+                const registered = (candidate: Candidate) => scene.candidates.has(candidate) || scene.fallbacks.has(candidate);
+                const {candidate, implementation} = await selectLayout(sceneId, fallback, new Map(available), preference,
+                    request, registered, issue => report(issues, issue));
+
+                const cleanups: Array<() => void> = [];
+                let disposed = false;
+                const close = () => {
+                    void track(instance.dispose()).catch(error => console.error('Failed to release layout.', error));
+                };
+                const instance: LiveLayout = {
+                    implementation,
+                    async dispose() {
+                        if (disposed) return;
+                        disposed = true;
+                        request.signal.removeEventListener('abort', close);
+                        scene.instances.delete(instance);
+                        const errors: unknown[] = [];
+                        for (const cleanup of cleanups.reverse()) {
+                            try { cleanup(); } catch (error) { errors.push(error); }
                         }
-                    }
-                }
-
-                for (const [sceneId, scene] of sceneEntries) {
-                    const {fallback, available} = validateCandidates(
-                        sceneId, scene, [...candidates].filter(candidate => candidate.sceneId === sceneId),
-                        [...fallbacks].filter(candidate => candidate.sceneId === sceneId), report,
-                    );
-                    const selection = await selectLayout(sceneId, fallback, available, preferences[sceneId], report);
-                    if (!active) {
-                        await selection.implementation.dispose?.();
-                        throw new Error('Layout dispatcher was stopped during preparation.');
-                    }
-                    selected.set(sceneId, selection);
-                }
-
-                for (const [sceneId, {candidate, implementation}] of selected) {
-                    await context.emit(layoutResolvedKey, {sceneId});
-                    if (!active) throw new Error('Layout dispatcher was stopped during preparation.');
+                        try { await implementation.dispose?.(); } catch (error) { errors.push(error); }
+                        if (errors.length) throw new AggregateError(errors, 'Failed to release layout.');
+                    },
+                };
+                const api = implementation.api as LayoutScenes[S];
+                const notify = async () => {
+                    request.signal.throwIfAborted();
+                    scene.instances.add(instance);
+                    await context.emit(layoutResolvedKey, {
+                        sceneId, layout: api, onDispose(cleanup: () => void) {
+                            if (disposed) cleanup();
+                            else cleanups.push(cleanup);
+                        },
+                    } as OpenedLayout);
+                    request.signal.throwIfAborted();
                     for (const issue of implementation.validateRegions?.() ?? []) {
-                        report({code: 'region', sceneId, candidate: source(candidate), issue});
+                        report(issues, {code: 'region', sceneId, candidate: source(candidate), issue});
                     }
+                };
+                // Existing subscribers can synchronously read the announced instance with resolveLayout().
+                // Serialize only notification for this scene, so factories and other scenes stay independent.
+                const notification = (scene.notification ?? Promise.resolve()).then(notify);
+                scene.notification = notification.catch(() => {});
+                try {
+                    await notification;
+                    request.signal.throwIfAborted();
+                    request.signal.addEventListener('abort', close, {once: true});
+                    return api;
+                } catch (error) {
+                    try { await instance.dispose(); } catch (cleanupError) {
+                        throw new AggregateError([error, cleanupError], 'Layout setup and cleanup failed.');
+                    }
+                    throw error;
                 }
-            };
+            }
 
             context.onDispose(async () => {
                 active = false;
-                candidates.clear();
-                fallbacks.clear();
-                const implementations = [...selected.values()].reverse();
-                selected.clear();
-                const errors: unknown[] = [];
-                for (const {implementation} of implementations) {
-                    try {
-                        await implementation.dispose?.();
-                    } catch (error) {
-                        errors.push(error);
-                    }
-                }
-                if (errors.length) throw new AggregateError(errors, 'Failed to dispose selected layouts.');
+                const releases = [...groups.values()].flatMap(scene => [...scene.instances].reverse().map(instance => instance.dispose()));
+                for (const leave of visits) leave();
+                const results = await Promise.allSettled(releases);
+                await Promise.allSettled([...pending]);
+                groups.clear();
+                const errors = results.flatMap(result => result.status === 'rejected' ? [result.reason] : []);
+                if (errors.length) throw new AggregateError(errors, 'Failed to dispose layouts.');
             });
 
             context.provide('layout', {
-                registerLayout: candidate => register(candidates, candidate),
-                registerFallback: candidate => register(fallbacks, candidate),
-                resolveLayout<S extends LayoutSceneId>(sceneId: S): LayoutScenes[S] {
-                    const selection = selected.get(sceneId);
-                    if (!selection) throw new Error(`Layout for scene '${sceneId}' has not been resolved.`);
-                    // Registration binds each candidate's API type to its scene ID.
-                    return selection.implementation.api as LayoutScenes[S];
+                registerLayout: candidate => register('candidates', candidate),
+                registerFallback: candidate => register('fallbacks', candidate),
+                async openLayout(sceneId, {projectId, signal}) {
+                    if (!active) throw new Error('Layout dispatcher is not active.');
+                    signal.throwIfAborted();
+                    const controller = new AbortController();
+                    const leave = () => {
+                        visits.delete(leave);
+                        signal.removeEventListener('abort', leave);
+                        controller.abort(signal.reason);
+                    };
+                    visits.add(leave);
+                    signal.addEventListener('abort', leave, {once: true});
+                    try {
+                        return await track(createLayoutForPage(sceneId, {projectId, signal: controller.signal}));
+                    } catch (error) {
+                        leave();
+                        throw error;
+                    }
                 },
-                getDiagnostics: () => [...diagnostics],
+                resolveLayout<S extends LayoutSceneId>(sceneId: S): LayoutScenes[S] {
+                    const current = [...(groups.get(sceneId)?.instances ?? [])].at(-1);
+                    if (!current) throw new Error(`Layout for scene '${sceneId}' has not been resolved.`);
+                    return current.implementation.api as LayoutScenes[S];
+                },
+                getDiagnostics: () => [...unknownScenes, ...[...groups.values()].flatMap(scene =>
+                    [...scene.validationIssues, ...scene.visitIssues])],
                 prepareStartup() {
-                    preparation ??= Promise.resolve().then(prepare);
+                    preparation ??= Promise.resolve().then(() => {
+                        if (!active) throw new Error('Layout dispatcher is not active.');
+                        for (const [sceneId, scene] of groups) {
+                            if (scene.candidates.size || scene.fallbacks.size) candidatesFor(sceneId, scene);
+                        }
+                    });
                     return preparation;
                 },
             });

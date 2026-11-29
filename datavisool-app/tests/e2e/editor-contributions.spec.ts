@@ -63,7 +63,7 @@ test('工具栏可在主编辑器缺席时登记，选定布局后沿用同一�
             const layouts = runtime.get('layout');
             const before = regions.readView('toolbar');
             await layouts.prepareStartup();
-            const selected = layouts.resolveLayout('editor').layoutId;
+            const selected = (await layouts.openLayout('editor', {signal: new AbortController().signal})).layoutId;
             const sameView = regions.readView('toolbar') === before;
             await runtime.stopPlugin('editor-toolbar');
             return {registered: Boolean(before), selected, sameView, withdrawn: regions.readView('toolbar') === undefined};
@@ -117,9 +117,13 @@ test('两个布局按各自的规则选出唯一工具栏，停用胜出插件�
     expect(selections).toContainEqual(expect.objectContaining({
         sceneId: 'editor', candidate: {layoutId: 'editor.columns', pluginId: 'fixture-editor-columns'}, reason: 'configured',
     }));
-    expect(selections).toContainEqual(expect.objectContaining({
-        sceneId: 'workbench', candidate: {layoutId: 'workbench.classic', pluginId: 'home-layout'},
-    }));
+    expect(selections.map(selection => selection.sceneId)).toEqual(['editor']);
+    expect(await page.evaluate(async () => {
+        const {startApplication} = await import(/* @vite-ignore */ '/src/bootstrap/startApplication.ts');
+        const runtime = await startApplication();
+        const regions = runtime.get('editorLayout');
+        return regions.readView('toolbar') === regions.readView('toolbar', runtime.get('layout').resolveLayout('editor'));
+    })).toBe(true);
     await columns.getByRole('button', {name: '适配画板'}).click();
     const viewport = (await columns.locator('.designer-ds-container').boundingBox())!;
     // In this wide column the artboard is limited by height, with the canvas's 48px padding at each edge.
@@ -159,6 +163,42 @@ test('两个布局按各自的规则选出唯一工具栏，停用胜出插件�
     await expect(standard).toHaveCount(0);
     await expect(compact).toHaveCount(0);
     await expect(page.getByRole('group', {name: '画布缩放'})).toBeVisible();
+});
+
+test('同一次应用运行中，进入项目和打开蓝图分别按场景及项目选型', async ({page}) => {
+    await page.route(url => url.pathname === '/src/index.tsx', async route => {
+        const url = new URL('/tests/e2e/fixtures/editor-layout-host.tsx', route.request().url());
+        await route.fulfill({response: await route.fetch({url: url.href})});
+    });
+    const navigate = (path: string) => page.evaluate(async path => {
+        const {startApplication} = await import(/* @vite-ignore */ '/src/bootstrap/startApplication.ts');
+        await (await startApplication()).get('router').navigate(path);
+    }, path);
+
+    await page.goto('/home/console');
+    await expect(page.locator('.home-content')).toBeVisible();
+    expect((await selectedLayouts(page)).map(item => item.sceneId)).toEqual(['workbench']);
+    await navigate('/designer?id=columns-project');
+    await expect(page.getByTestId('editor-columns').locator('#designer-ds-content')).toBeVisible({timeout: projectViewTimeout});
+    expect((await selectedLayouts(page)).some(item => item.sceneId === 'blueprint')).toBe(false);
+    await page.getByRole('button', {name: '打开蓝图编辑器', exact: true}).click();
+    await expect(page.locator('.bp-header-title')).toBeVisible();
+    expect(await selectedLayouts(page)).toContainEqual(expect.objectContaining({
+        sceneId: 'blueprint', candidate: {layoutId: 'blueprint.workspace', pluginId: 'editor-blueprint-layout'},
+    }));
+
+    await navigate('/designer?id=floating-project');
+    await expect(page.locator('.designer-workspace-shell #designer-ds-content')).toBeVisible({timeout: projectViewTimeout});
+    await expect(page.getByTestId('editor-columns')).toHaveCount(0);
+    await expect(page.locator('.bp-header-title')).toHaveCount(0);
+    await page.getByRole('button', {name: '更多项目操作'}).click();
+    await page.getByRole('menuitem', {name: '打开蓝图', exact: true}).click();
+    await expect(page.getByTestId('compact-blueprint')).toBeVisible();
+    await navigate('/home/console');
+    await expect(page.locator('.home-content')).toBeVisible();
+    await expect(page.getByRole('button', {name: '账号菜单'})).toBeVisible();
+    await navigate('/designer?id=columns-project&layout=editor.floating');
+    await expect(page.locator('.designer-workspace-shell #designer-ds-content')).toBeVisible({timeout: projectViewTimeout});
 });
 
 test('可停用的编辑器区域退出后，当前项目和其他区域继续工作', async ({page}) => {
