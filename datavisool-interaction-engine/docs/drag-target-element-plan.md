@@ -239,7 +239,7 @@ element.style.transform = `translate(${x}px, ${y}px) rotate(${startBox.rotate}de
 
 ## 6. 架构级优化建议
 
-1. `datavisool-interaction-engine` 保持纯 TS 包，不依赖 React、MobX、Ant Design、Tauri。
+1. `datavisool-interaction-engine` 保持纯 TS 包，不依赖 React、MobX 或 Ant Design。
 2. `InteractionEngine` 只管理事件生命周期和 controller 编排。
 3. `DragController` 只处理拖拽 session，不直接访问业务 store。
 4. `TransformWriter` 统一管理 DOM 写入，后续便于统计、回滚和适配 transform 表达式。

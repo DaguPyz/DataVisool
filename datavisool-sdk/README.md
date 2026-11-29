@@ -14,7 +14,7 @@ import type {ComponentBaseProps, UpdateOptions} from '@datavisool/sdk/types';
 
 数据加载、蓝图执行、内置配置面板由宿主实现。远程组件使用 `datavisool-cli` 构建，CLI 将 SDK 引用映射到宿主的 `DataVisoolSDK`。宿主控制器继承 SDK 控制器并实现数据加载，公共生命周期和默认动作不再重复维护。
 
-独立开发环境可调用 `registerHostConfigPanels` 注入配置面板；脚手架默认在宿主面板位置显示说明，组件自己的样式面板照常使用。SDK 本身不访问用户认证、Tauri 或设计器全局状态。
+独立开发环境可调用 `registerHostConfigPanels` 注入配置面板；脚手架默认在宿主面板位置显示说明，组件自己的样式面板照常使用。SDK 本身不访问用户认证或设计器全局状态。
 
 React 组件渲染失败时，SDK 默认显示简短提示。宿主可通过 `setRenderErrorFallback` 提供自己的错误提示组件，传入 `undefined` 可恢复默认提示。
 

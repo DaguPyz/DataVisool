@@ -3188,28 +3188,6 @@ class ProjectArchiveCompatHelper {
         return index >= 0 ? normalized.substring(index + 1) : normalized;
     }
 
-    private String decodeAssetLikeUrl(String url) {
-        String value = normalizeText(url);
-        if (StringUtils.startsWith(value, "http://asset.localhost/")) {
-            value = value.substring("http://asset.localhost/".length());
-        } else if (StringUtils.startsWith(value, "asset://localhost/")) {
-            value = value.substring("asset://localhost/".length());
-        } else {
-            return value;
-        }
-        return java.net.URLDecoder.decode(value, StandardCharsets.UTF_8);
-    }
-
-    private String extractAfterMarker(String url, String marker) {
-        String decoded = normalizePath(decodeAssetLikeUrl(url));
-        int index = decoded.lastIndexOf(marker);
-        if (index >= 0) {
-            return decoded.substring(index + marker.length()).replaceFirst("^/+", "");
-        }
-        int slashIndex = decoded.lastIndexOf('/');
-        return slashIndex >= 0 ? decoded.substring(slashIndex + 1) : decoded;
-    }
-
     private String defaultString(String value) {
         return value == null ? "" : value;
     }
@@ -3836,11 +3814,10 @@ class ProjectArchiveCompatHelper {
                 return normalized;
             }
             String normalizedPath = normalized.replace('\\', '/');
-            // TODO(legacy-compat): Review old local and Desktop URL handling if their package formats are retired; current Desktop imports also use this mapping.
-            boolean desktopAsset = normalized.startsWith("http://asset.localhost/") || normalized.startsWith("asset://localhost/");
-            boolean externalUrl = normalized.regionMatches(true, 0, "http://", 0, 7)
-                    || normalized.regionMatches(true, 0, "https://", 0, 8) || normalized.startsWith("//");
-            boolean urlPath = desktopAsset || externalUrl || normalizedPath.startsWith("/static/") || normalizedPath.startsWith("static/");
+            boolean nonLocalUrl = normalized.startsWith("//") || (normalized.matches("(?i)^[a-z][a-z0-9+.-]*:.*")
+                    && !normalizedPath.matches("(?i)^[a-z]:/.*"));
+            boolean staticUrl = normalizedPath.startsWith("/static/") || normalizedPath.startsWith("static/");
+            boolean urlPath = nonLocalUrl || staticUrl;
             int query = urlPath ? normalizedPath.indexOf('?') : -1;
             int fragment = urlPath ? normalizedPath.indexOf('#') : -1;
             int suffixStart = query < 0 ? fragment : fragment < 0 ? query : Math.min(query, fragment);
@@ -3849,9 +3826,7 @@ class ProjectArchiveCompatHelper {
             if (exactTarget != null) return exactTarget + suffix;
             // An external URL is not a local asset merely because its filename
             // matches one in the package; only an exact manifest mapping is safe.
-            if (externalUrl && !desktopAsset) return normalized;
-            if (!desktopAsset && normalized.matches("(?i)^[a-z][a-z0-9+.-]*:.*")
-                    && !normalizedPath.matches("(?i)^[a-z]:/.*")) {
+            if (nonLocalUrl) {
                 if (normalized.regionMatches(true, 0, "file:", 0, 5)) recordMissingAsset(location);
                 return normalized;
             }
@@ -3860,15 +3835,13 @@ class ProjectArchiveCompatHelper {
             candidates.add(normalizedPath);
 
             String decoded = normalizedPath;
-            if (desktopAsset) {
-                decoded = java.net.URLDecoder.decode(
-                        normalizedPath
-                                .replaceFirst("^http://asset\\.localhost/", "")
-                                .replaceFirst("^asset://localhost/", "")
-                                .replace("+", "%2B"),
-                        StandardCharsets.UTF_8
-                ).replace('\\', '/');
-                candidates.add(decoded);
+            if (staticUrl && normalizedPath.contains("%")) {
+                try {
+                    decoded = java.net.URLDecoder.decode(normalizedPath.replace("+", "%2B"), StandardCharsets.UTF_8);
+                    candidates.add(decoded);
+                } catch (IllegalArgumentException ignored) {
+                    // A stored filename can contain a literal percent sign.
+                }
             }
 
             String extracted = extractAssetCandidate(normalizedPath, marker);
@@ -3919,7 +3892,7 @@ class ProjectArchiveCompatHelper {
         }
 
         private static String extractAssetCandidate(String value, String marker) {
-            String normalized = value == null ? "" : value.replace('\\', '/');
+            String normalized = value == null ? "" : "/" + value.replace('\\', '/');
             int index = normalized.lastIndexOf(marker);
             if (index >= 0) {
                 return normalized.substring(index + marker.length()).replaceFirst("^/+", "");

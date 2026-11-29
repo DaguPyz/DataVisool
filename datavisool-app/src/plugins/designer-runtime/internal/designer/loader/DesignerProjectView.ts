@@ -214,21 +214,13 @@ export default class DesignerProjectView implements ProjectLoadTarget {
 
     private getRemoteScriptEntryFileName = (url: string): string => {
         const path = url.split("#")[0].split("?")[0];
-        const decoded = AssetUrlUtil.isAssetLikeUrl(path) ? AssetUrlUtil.decodeAssetLikeUrl(path) : path;
-        const normalized = decoded.replace(/\\/g, "/");
+        const normalized = path.replace(/\\/g, "/");
         return normalized.substring(normalized.lastIndexOf("/") + 1);
     };
 
     private getRemoteScriptBaseUrl = (url: string): string => {
         if (!url) return "";
         url = url.split("#")[0].split("?")[0];
-
-        if (AssetUrlUtil.isAssetLikeUrl(url)) {
-            const lower = url.toLowerCase();
-            const encodedSlashIndex = Math.max(lower.lastIndexOf("%2f"), lower.lastIndexOf("%5c"));
-            if (encodedSlashIndex >= 0)
-                return url.slice(0, encodedSlashIndex + 3);
-        }
 
         return url.lastIndexOf("/") >= 0 ? url.slice(0, url.lastIndexOf("/") + 1) : "";
     };

@@ -1,9 +1,5 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
-import {describe, expect, it, vi} from 'vitest';
-
-vi.mock('@tauri-apps/api/core', () => ({
-    convertFileSrc: vi.fn((path: string) => `converted://${path}`)
-}));
+import {describe, expect, it} from 'vitest';
 
 import {act, render, screen, waitFor} from '@testing-library/react';
 import BaseImageComponent from '@/comps/builtin/base-image/BaseImageComponent.tsx';

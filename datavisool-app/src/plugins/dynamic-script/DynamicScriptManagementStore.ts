@@ -102,35 +102,16 @@ export class DynamicScriptManagementStore extends BaseResourceStore<IDynamicScri
         const context = this.captureRequestContext();
         this.saving = true;
         try {
-            const isTauri = typeof window !== 'undefined' && (('__TAURI_INTERNALS__' in window) || ('__TAURI__' in window));
-            let res: unknown;
-            if (isTauri) {
-                const payload: Record<string, unknown> = {id, name: name ?? '', type, url: url?.trim() ?? '', projectId};
-                if (type === 'LOCAL' && scriptFile) {
-                    const bytes = new Uint8Array(await scriptFile.arrayBuffer());
-                    const chunkSize = 0x8000;
-                    let binary = '';
-                    for (let i = 0; i < bytes.length; i += chunkSize) {
-                        binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
-                    }
-                    payload.scriptFileName = scriptFile.name;
-                    payload.scriptDataUrl = `data:text/javascript;base64,${btoa(binary)}`;
-                    payload.url = '';
-                }
-                if (!this.isRequestContextCurrent(context)) return false;
-                res = await this.services.post('/api/dynamicScript/saveOrUpdate', payload);
-            } else {
-                const formData = new FormData();
-                if (scriptFile) formData.append('scriptFile', scriptFile);
-                formData.append('name', name ?? '');
-                formData.append('type', type!);
-                if (url) formData.append('url', url.trim());
-                if (projectId) formData.append('projectId', projectId);
-                if (id) formData.append('id', id);
-                res = await this.services.post('/api/dynamicScript/saveOrUpdate', formData, {
-                    headers: {'Content-Type': 'multipart/form-data'}
-                });
-            }
+            const formData = new FormData();
+            if (scriptFile) formData.append('scriptFile', scriptFile);
+            formData.append('name', name ?? '');
+            formData.append('type', type!);
+            if (url) formData.append('url', url.trim());
+            if (projectId) formData.append('projectId', projectId);
+            if (id) formData.append('id', id);
+            const res = await this.services.post('/api/dynamicScript/saveOrUpdate', formData, {
+                headers: {'Content-Type': 'multipart/form-data'}
+            });
 
             if (!this.isRequestContextCurrent(context)) return false;
             if (res === true) {

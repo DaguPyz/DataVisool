@@ -15,8 +15,6 @@ import {ReleaseStore, type IReleaseProjectItem} from "./ReleaseStore.ts";
 import ReleaseEditPanel from "./ReleaseEditPanel.tsx";
 import {Base64Util} from "@datavisool/sdk";
 import styles from "./ReleaseManagement.module.less";
-import {withDesktopWebviewUserAgent} from "@/util/WebviewUserAgentUtil.ts";
-import {isTauriRuntime, openDesktopWebview} from "@/util/TauriCompatUtil.ts";
 import waveThumb from "./assets/release-thumb-wave.webp";
 import docThumb from "./assets/release-thumb-doc.webp";
 import bottomWave from "./assets/release-bottom-wave.webp";
@@ -100,17 +98,7 @@ const ReleaseManagement = observer(({services}: {services: WorkbenchPageServices
     const handlePreview = (id?: string) => {
         if (!id) return;
         const code = Base64Util.toBase64(id);
-        const isTauri = isTauriRuntime();
-        if (isTauri) {
-            void openDesktopWebview(`release-${id}`, withDesktopWebviewUserAgent({
-                url: `/release/${code}`,
-                title: "DataVisool Release",
-                decorations: false,
-                fullscreen: true
-            }));
-        } else {
-            window.open(`/release/${code}`, "_blank");
-        }
+        window.open(`/release/${code}`, '_blank', 'noopener,noreferrer');
     };
 
     return (

@@ -46,7 +46,7 @@ const createProjectData = (): IDesignerManager => ({
         elemConfigs: {
             image: {
                 base: {id: 'image', type: 'BaseImage'},
-                style: {localUrl: 'asset://localhost/C:/project/static/images/photo.png'},
+                style: {localUrl: '/static/images/photo.png'},
             },
         },
         layerConfigs: {},
@@ -191,7 +191,7 @@ describe('single-artboard V1 persistence regression', () => {
         configs.image.style.localUrl = 'https://cdn.example.test/static/images/external.png';
         configs.image.data = {
             sourceType: 'static',
-            staticData: {value: {data: {url: 'asset://localhost/%2Ftmp%2Fstatic%2Fimages%2Fnested%2Bone.png?version=1#view'}}},
+            staticData: {value: {data: {url: '/static/images/nested%2Bone.png?version=1#view'}}},
             value: {src: '/static/images/cached.png?version=2'},
         };
         configs.other = {base: {id: 'other', type: 'BaseImage'}, style: {localUrl: '//cdn.example.test/static/images/other.png'},

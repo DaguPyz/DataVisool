@@ -14,8 +14,6 @@ import type {I18nBinding} from "@/i18n/i18nBinding.ts";
 import {IconPlus, IconSearch} from "@datavisool/icons";
 import type {BaseApi} from "@/api/engineering/BaseApi.ts";
 import type {IPage, IProjectInfoManager} from "@datavisool/sdk/types";
-import {withDesktopWebviewUserAgent} from "@/util/WebviewUserAgentUtil.ts";
-import {openDesktopWebview} from "@/util/TauriCompatUtil.ts";
 import DelProjectDialog from "./DelProjectDialog.tsx";
 import CloneProjectDialog from "./CloneProjectDialog.tsx";
 import ProjectItem from "./ProjectItem.tsx";
@@ -111,13 +109,7 @@ const ProjectList = memo(({i18n, subscribeLocale, canOperate, openProjectCreatio
                 void navigate(`/designer?id=${id}`);
                 break;
             case 'show':
-                void openDesktopWebview(`preview-${id}`, withDesktopWebviewUserAgent({
-                    url: `/preview?id=${id}`,
-                    title: 'DataVisool Preview',
-                    decorations: false,
-                    width: 1280,
-                    height: 800
-                }));
+                window.open(`/preview?${new URLSearchParams({id})}`, '_blank', 'noopener,noreferrer');
                 break;
             case 'del':
                 delIdRef.current = id;

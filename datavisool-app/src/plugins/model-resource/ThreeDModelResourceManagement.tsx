@@ -52,7 +52,6 @@ const ThreeDModelResourceManagement = observer(({services}: {services: Workbench
 
     const getDisplayName = (item: IThreeDModelResource) => item.name?.trim() || tx("未命名模型");
 
-    const isTauri = AssetUrlUtil.isTauri();
     const {pageData, modalVisible, currentItem} = threeDModelResourceStore;
     const {records, current, size, total} = pageData;
     const [selectedIds, setSelectedIds] = useState<string[]>([]);
@@ -175,66 +174,6 @@ const ThreeDModelResourceManagement = observer(({services}: {services: Workbench
     const uploadAction = (files: File[], id?: string, onProgress?: (percent: number) => void): Promise<boolean> => {
         if (!services.canOperate()) return Promise.resolve(false);
         return new Promise((resolve) => {
-            if (isTauri) {
-                const maxBytes = 500 * 1024 * 1024;
-                const tooLarge = files.find((file) => file.size > maxBytes);
-                if (tooLarge) {
-                    globalMessage.error(<><LocalizedText source="文件过大："/>{tooLarge.name}。<LocalizedText source="请控制在 500MB 以内"/></>);
-                    resolve(false);
-                    return;
-                }
-
-                const arrayBufferToBase64 = (buffer: ArrayBuffer) => {
-                    const bytes = new Uint8Array(buffer);
-                    const chunkSize = 0x8000;
-                    let binary = "";
-                    for (let i = 0; i < bytes.length; i += chunkSize) {
-                        binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
-                    }
-                    return btoa(binary);
-                };
-
-                const inferMime = (file: File) => {
-                    if (file.type) return file.type;
-                    const name = (file.name || "").toLowerCase();
-                    if (name.endsWith(".glb")) return "model/gltf-binary";
-                    if (name.endsWith(".gltf")) return "model/gltf+json";
-                    if (name.endsWith(".fbx")) return "application/octet-stream";
-                    if (name.endsWith(".obj")) return "text/plain";
-                    if (name.endsWith(".zip")) return "application/zip";
-                    return "application/octet-stream";
-                };
-
-                onProgress?.(5);
-                Promise.all(files.map(async (file) => {
-                    const buf = await file.arrayBuffer();
-                    const base64 = arrayBufferToBase64(buf);
-                    const mime = inferMime(file);
-                    return {
-                        fileName: file.name,
-                        mime,
-                        dataUrl: `data:${mime};base64,${base64}`
-                    };
-                })).then(async (payloadFiles) => {
-                    onProgress?.(85);
-                    const res = await services.upload("/api/model/upload", {files: payloadFiles, id}, {
-                        onProgress: percent => onProgress?.(85 + percent * 0.15),
-                    });
-                    if (res === true || (Array.isArray(res) && res.length === files.length)) {
-                        onProgress?.(100);
-                        resolve(true);
-                    } else {
-                        if (res !== null) globalMessage.error(<LocalizedText source="上传失败"/>);
-                        resolve(false);
-                    }
-                }).catch((error) => {
-                    globalMessage.error(<LocalizedText source="上传失败"/>);
-                    console.error(error);
-                    resolve(false);
-                });
-                return;
-            }
-
             const formData = new FormData();
             files.forEach((file) => {
                 formData.append("files", file);

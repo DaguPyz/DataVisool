@@ -9,8 +9,6 @@ import type {
 } from '@datavisool/sdk/plugin/contracts/editorProject';
 import type {GlobalMessageService} from '@datavisool/sdk/plugin/contracts/globalMessage';
 import {LocalizedText} from '@/i18n/LocalizedText.tsx';
-import {isTauriRuntime, openDesktopWebview} from '@/util/TauriCompatUtil.ts';
-import {withDesktopWebviewUserAgent} from '@/util/WebviewUserAgentUtil.ts';
 
 const liveText = (source: string) => createElement(LocalizedText, {source});
 const idleSaveState = Object.freeze({saving: false, saveState: 'idle', latestSaveTime: ''} as const);
@@ -186,23 +184,14 @@ export function createProjectActions(
                 if (!canEdit() || !hasSave()) return;
                 const projectId = project.getProjectId();
                 if (!projectId) return;
-                const isTauri = isTauriRuntime();
                 // Reserve the browser window while the click still has user activation.
-                const previewWindow = isTauri ? null : window.open('about:blank', '_blank');
+                const previewWindow = window.open('about:blank', '_blank');
                 if (!(await save()) || closed || !overlays.isActive()) {
                     previewWindow?.close();
                     return;
                 }
                 const url = `/preview?${new URLSearchParams({id: projectId})}`;
-                if (isTauri) {
-                    void openDesktopWebview(`preview-${projectId}`, withDesktopWebviewUserAgent({
-                        url,
-                        title: 'DataVisool Preview',
-                        decorations: false,
-                        width: 1280,
-                        height: 800,
-                    }));
-                } else if (previewWindow && !previewWindow.closed) {
+                if (previewWindow && !previewWindow.closed) {
                     previewWindow.location.replace(url);
                 }
             })());

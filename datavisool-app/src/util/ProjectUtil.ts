@@ -79,60 +79,29 @@ export default class ProjectUtil {
         'mqtt'
     ]);
 
-    /**
-     * 兼容桌面端两种资源协议，并把 URL 编码后的本地绝对路径还原成可进一步处理的普通字符串。
-     * 如果传入的不是资源协议地址，则原样返回。
-     */
-    private static decodeAssetPath(url: string) {
-        const trimmed = (url || '').trim();
-        if (!trimmed) return '';
-        const prefixes = ['http://asset.localhost/', 'asset://localhost/'];
-        const prefix = prefixes.find((item) => trimmed.startsWith(item));
-        if (prefix) {
-            const encoded = trimmed.substring(prefix.length);
-            try {
-                return decodeURIComponent(encoded);
-            } catch {
-                return encoded;
-            }
+    private static isExternalResource(url: string): boolean {
+        return /^(?:\/\/|[a-z][a-z\d+.-]*:)/i.test(url) && !/^[a-z]:[\\/]/i.test(url);
+    }
+
+    private static extractResourceKey(url: string, marker: string, requireMarker = false): string {
+        const path = url.trim().split(/[?#]/, 1)[0].replace(/\\+/g, '/');
+        ProjectUtil.requireCurrentStaticPath(path);
+        const index = path.lastIndexOf(marker);
+        if (index < 0) return requireMarker ? '' : path.substring(path.lastIndexOf('/') + 1);
+        const key = path.substring(index + marker.length).replace(/^\/+/, '');
+        try {
+            return decodeURIComponent(key);
+        } catch {
+            return key;
         }
-        return trimmed;
     }
 
-    /**
-     * 从绝对资源路径中提取导出依赖使用的相对 key。
-     * 优先截取指定资源目录标记位之后的部分，截不到时退化为文件名。
-     */
-    private static extractAfterMarker(url: string, marker: string) {
-        const raw = ProjectUtil.normalizeAssetPath(url.split(/[?#]/, 1)[0]);
-        const idx = raw.lastIndexOf(marker);
-        if (idx >= 0) {
-            return raw.substring(idx + marker.length).replace(/^\/+/, '');
-        }
-        return raw.substring(raw.lastIndexOf('/') + 1);
-    }
-
-    private static normalizeAssetPath(url: string) {
-        const raw = ProjectUtil.decodeAssetPath(url).replace(/\\+/g, '/');
-        ProjectUtil.requireCurrentStaticPath(raw);
-        return raw;
-    }
-
-    /**
-     * 从图片相关字段中提取静态图片依赖。
-     * 仅对包含 `/static/images/` 标记的本地/资源协议地址生效，避免误把远程图片统计为本地依赖。
-     */
     private static collectImageDependency(images: Set<string>, value: unknown, depth = 0) {
         if (depth > 2 || value == null) return;
         if (typeof value === 'string') {
             const candidate = value.trim();
-            const desktopAsset = candidate.startsWith('http://asset.localhost/') || candidate.startsWith('asset://localhost/');
-            if (!desktopAsset && (/^(?:https?:)?\/\//i.test(candidate)
-                || (/^[a-z][a-z\d+.-]*:/i.test(candidate) && !/^[a-z]:[\\/]/i.test(candidate)))) return;
-            const path = candidate.split(/[?#]/, 1)[0];
-            const raw = ProjectUtil.normalizeAssetPath(path);
-            if (!raw.includes('/static/images/')) return;
-            const filename = ProjectUtil.extractAfterMarker(path, '/static/images/');
+            if (ProjectUtil.isExternalResource(candidate)) return;
+            const filename = ProjectUtil.extractResourceKey(candidate, '/static/images/', true);
             if (filename) images.add(filename);
         } else if (ProjectUtil.isObjectRecord(value)) {
             ['url', 'src', 'data', 'onLineUrl', 'localUrl', 'value'].forEach((key) =>
@@ -693,34 +662,24 @@ export default class ProjectUtil {
                 if (item.base.type === "BaseVideo") {
                     ProjectUtil.collectImageDependency(images, item.style?.poster);
                     const src = item.style?.src;
-                    if (typeof src === 'string') {
-                        if (src.startsWith('http://asset.localhost/') || src.startsWith('asset://localhost/')) {
-                            const filename = ProjectUtil.extractAfterMarker(src, '/static/videos/');
-                            if (filename) videos.add(filename);
-                        } else if (!src.startsWith('http://') && !src.startsWith('https://') && !src.startsWith('data:') && !src.startsWith('blob:')) {
-                            const filename = ProjectUtil.extractAfterMarker(src, '/static/videos/');
-                            if (filename) videos.add(filename);
-                        }
+                    if (typeof src === 'string' && !ProjectUtil.isExternalResource(src.trim())) {
+                        const filename = ProjectUtil.extractResourceKey(src, '/static/videos/');
+                        if (filename) videos.add(filename);
                     }
                 }
 
                 if (item.base.type === "ThreeModel") {
                     const url = item.style?.source?.url;
-                    if (typeof url === 'string') {
-                        if (url.startsWith('http://asset.localhost/') || url.startsWith('asset://localhost/')) {
-                            const key = ProjectUtil.extractAfterMarker(url, '/static/models/');
-                            if (key) models.add(key);
-                        } else if (!url.startsWith('http://') && !url.startsWith('https://') && !url.startsWith('data:') && !url.startsWith('blob:')) {
-                            const key = ProjectUtil.extractAfterMarker(url, '/static/models/');
-                            if (key) models.add(key);
-                        }
+                    if (typeof url === 'string' && !ProjectUtil.isExternalResource(url.trim())) {
+                        const key = ProjectUtil.extractResourceKey(url, '/static/models/');
+                        if (key) models.add(key);
                     }
                 }
 
                 const type = item.base.type;
                 const script = remoteComponentPaths?.[type];
                 if (script) {
-                    const key = ProjectUtil.extractAfterMarker(script, '/static/components/');
+                    const key = ProjectUtil.extractResourceKey(script, '/static/components/');
                     if (key) components.add(key);
                 }
 

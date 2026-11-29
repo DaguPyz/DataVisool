@@ -15,8 +15,6 @@ import {IconCheck, IconInfo, IconLink, IconLock, IconSend, IconClock} from "@dat
 import {Base64Util} from "@datavisool/sdk";
 import {LocalizedText} from '@/i18n/LocalizedText.tsx';
 import {createElement} from 'react';
-import {isTauriRuntime, openDesktopWebview} from "@/util/TauriCompatUtil.ts";
-import {withDesktopWebviewUserAgent} from "@/util/WebviewUserAgentUtil.ts";
 
 const liveText = (source: string) => createElement(LocalizedText, {source});
 
@@ -94,17 +92,7 @@ const ReleaseHdConfigImpl = observer(({onClose, canEdit, globalMessage}: {
     const openRelease = () => {
         if (!canEdit() || !releaseId) return;
         const code = Base64Util.toBase64(releaseId);
-        const isTauri = isTauriRuntime();
-        if (isTauri) {
-            void openDesktopWebview(`release-${releaseId}`, withDesktopWebviewUserAgent({
-                url: `/release/${code}`,
-                title: 'DataVisool Release',
-                decorations: false,
-                fullscreen: true
-            }));
-        } else {
-            window.open(`/release/${code}`, '_blank');
-        }
+        window.open(`/release/${code}`, '_blank', 'noopener,noreferrer');
     }
 
     const updateEncrypt = (checked: boolean) => {

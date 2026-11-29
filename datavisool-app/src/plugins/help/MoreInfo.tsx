@@ -10,7 +10,6 @@ import styles from "./MoreInfo.module.less";
 import {type ReactNode, useState, useSyncExternalStore} from "react";
 import author from "@/images/support-qr-code.webp";
 import ContactAuthorModal from "@/comps/common-component/contact-author/ContactAuthorModal.tsx";
-import {openExternalUrl} from "@/util/TauriCompatUtil.ts";
 import type {I18nBinding} from "@/i18n/i18nBinding.ts";
 import {LocalizedText} from "@/i18n/LocalizedText.tsx";
 
@@ -22,11 +21,13 @@ export default function MoreInfo({i18n, subscribeLocale}: I18nBinding) {
     const guideUrl = (import.meta.env.VITE_USER_GUIDE_URL || '/docs').trim();
     const guideIsExternal = /^https?:\/\//i.test(guideUrl);
 
-    const openInSystemBrowser = (url: string) => {
-        openExternalUrl(url).catch((e: unknown) => {
-            console.error('openInSystemBrowser failed', e);
-            globalMessage.error(<LocalizedText source="无法打开链接，请检查应用权限或系统浏览器设置"/>);
-        });
+    const openExternalLink = (url: string) => {
+        try {
+            window.open(url, '_blank', 'noopener,noreferrer');
+        } catch (error) {
+            console.error('Failed to open the external link', error);
+            globalMessage.error(<LocalizedText source="无法打开链接，请检查浏览器设置"/>);
+        }
     };
 
     const openWechatQr = () => setWechatQrOpen(true);
@@ -42,7 +43,7 @@ export default function MoreInfo({i18n, subscribeLocale}: I18nBinding) {
         {
             content: translate('视频教程'),
             icon: <IconVideoCamera className={styles.icon}/>,
-            onClick: () => openInSystemBrowser('https://www.bilibili.com/video/BV1z1421m7v2/?share_source=copy_web&vd_source=ece0559aa5b8c4f5c0d7307cb2b06aac'),
+            onClick: () => openExternalLink('https://www.bilibili.com/video/BV1z1421m7v2/?share_source=copy_web&vd_source=ece0559aa5b8c4f5c0d7307cb2b06aac'),
             description: translate('观看详细的操作演示视频'),
             tone: styles.blue
         },

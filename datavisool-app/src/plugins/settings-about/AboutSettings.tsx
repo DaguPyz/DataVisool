@@ -9,7 +9,6 @@ import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import packageJson from '@/../package.json';
 import {LocalizedText} from '@/i18n/LocalizedText.tsx';
 import {useGlobalMessage} from '@/shared/feedback/GlobalMessageContext.ts';
-import {openExternalUrl} from '@/util/TauriCompatUtil.ts';
 import aboutVersionBanner from './assets/about-version-banner.webp';
 import styles from './AboutSettings.module.less';
 
@@ -18,10 +17,12 @@ export default function AboutSettings() {
     const globalMessage = useGlobalMessage();
 
     function reportIssue() {
-        void openExternalUrl('https://github.com/DaguPyz/DataVisool/issues').catch(error => {
+        try {
+            window.open('https://github.com/DaguPyz/DataVisool/issues', '_blank', 'noopener,noreferrer');
+        } catch (error) {
             console.error('open issue page failed', error);
-            void globalMessage.error(<LocalizedText source="无法打开链接，请检查应用权限或系统浏览器设置"/>);
-        });
+            void globalMessage.error(<LocalizedText source="无法打开链接，请检查浏览器设置"/>);
+        }
     }
 
     return (

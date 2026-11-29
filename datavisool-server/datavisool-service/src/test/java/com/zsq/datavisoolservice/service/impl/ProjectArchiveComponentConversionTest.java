@@ -511,7 +511,7 @@ class ProjectArchiveComponentConversionTest {
                 Map.of("base", Map.of("type", "BaseImage"), "style", Map.of("localUrl", "/static/images/widget.png")),
                 Map.of("base", Map.of("type", "BaseImage"), "style", Map.of("localUrl", externalUrl)),
                 Map.of("base", Map.of("type", "BaseImage"), "style", Map.of("localUrl", protocolRelativeUrl)),
-                Map.of("base", Map.of("type", "BaseImage"), "style", Map.of("localUrl", "http://asset.localhost/%2Fstatic%2Fimages%2Fwidget.png")))));
+                Map.of("base", Map.of("type", "BaseImage"), "style", Map.of("localUrl", "static/images/widget.png")))));
         String dependencies = JSON.toJSONString(Map.of("projectJson", project));
         byte[] legacy = zip(Map.of("project.lc", dependencies.getBytes(StandardCharsets.UTF_8),
                 "images/widget.png", new byte[]{1, 2, 3}));
@@ -535,15 +535,15 @@ class ProjectArchiveComponentConversionTest {
                 .getJSONArray("layers").getJSONObject(3).getJSONObject("style").getString("localUrl"));
     }
 
-    @Test void importsDesktopImageUrlsWithPlusSignsAndPreservesQueryAndFragment() throws Exception {
+    @Test void importsWebImageUrlsWithPlusSignsAndPreservesQueryAndFragment() throws Exception {
         String external = "https://example.test/static/images/chart+one.png?v=1#view";
         List<String> urls = List.of(
-                "asset://localhost/%2Ftmp%2Fstatic%2Fimages%2Fchart+one.png?v=1#view",
-                "http://asset.localhost/%2Ftmp%2Fstatic%2Fimages%2Fchart%2Bone.png?cache=2",
-                "http://asset.localhost/%2Fanother%2Fstatic%2Fimages%2Fchart+one.png?raw=1",
+                "/static/images/chart+one.png?v=1#view",
+                "/static/images/chart%2Bone.png?cache=2",
+                "static/images/chart+one.png?raw=1",
                 "/static/images/chart+one.png#preview",
                 external,
-                "asset://localhost/%2Ftmp%2Fstatic%2Fimages%2Fmissing.png?v=3");
+                "/static/images/missing.png?v=3");
         String project = JSON.toJSONString(Map.of("layers", urls.stream().map(url ->
                 Map.of("base", Map.of("type", "BaseImage"), "style", Map.of("localUrl", url))).toList()));
         String manifest = JSON.toJSONString(Map.of("format", "datavisool-project", "formatVersion", 2,
@@ -570,9 +570,9 @@ class ProjectArchiveComponentConversionTest {
         assertEquals(urls.get(5), layers.getJSONObject(5).getJSONObject("style").getString("localUrl"));
     }
 
-    @Test void importsDesktopVideoUrlUsingOriginalBlobName() throws Exception {
-        String original = "asset://localhost/%2Fother%2Fstatic%2Fvideos%2Fclip%2Bone.mp4";
-        String projectUrl = "http://asset.localhost/%2Ftmp%2Fstatic%2Fvideos%2Fclip+one.mp4?v=1#t=3";
+    @Test void importsWebVideoUrlUsingOriginalBlobName() throws Exception {
+        String original = "static/videos/clip%2Bone.mp4";
+        String projectUrl = "/static/videos/clip+one.mp4?v=1#t=3";
         String project = JSON.toJSONString(Map.of("layers", List.of(Map.of("base", Map.of("type", "BaseVideo"),
                 "style", Map.of("src", projectUrl)))));
         String manifest = JSON.toJSONString(Map.of("format", "datavisool-project", "formatVersion", 2,
@@ -596,7 +596,7 @@ class ProjectArchiveComponentConversionTest {
     }
 
     @Test void rewritesVideoPostersAndReportsMissingLocalPosters() throws Exception {
-        String local = "asset://localhost/%2Ftmp%2Fstatic%2Fimages%2Fposter.png?v=1";
+        String local = "/static/images/poster.png?v=1";
         String external = "https://example.test/static/images/poster.png";
         String project = JSON.toJSONString(Map.of("layers", List.of(
                 Map.of("base", Map.of("type", "BaseVideo", "id", "first"), "style", Map.of("poster", local)),
@@ -622,7 +622,7 @@ class ProjectArchiveComponentConversionTest {
     }
 
     @Test void rewritesOnlyStaticImageDataSourcesThatReferToImportedImages() throws Exception {
-        String local = "asset://localhost/%2Ftmp%2Fstatic%2Fimages%2Fdata.png";
+        String local = "/static/images/data.png";
         String external = "https://cdn.example.test/static/images/data.png";
         String blob = "blob:https://example.test/data.png";
         String project = JSON.toJSONString(Map.of("layers", List.of(
@@ -688,7 +688,7 @@ class ProjectArchiveComponentConversionTest {
         String project = JSON.toJSONString(Map.of("layers", List.of(
                 Map.of("base", Map.of("type", "BaseImage", "name", "Logo"), "style", Map.of("localUrl", "/static/images/missing.png"),
                         "data", Map.of("sourceType", "static", "staticData", Map.of("value", Map.of("url", "file:///tmp/missing.png")))),
-                Map.of("base", Map.of("type", "BaseVideo", "id", "video-1"), "style", Map.of("src", "asset://localhost/%2Fold%2Fstatic%2Fvideos%2Fmissing.mp4")),
+                Map.of("base", Map.of("type", "BaseVideo", "id", "video-1"), "style", Map.of("src", "/static/videos/missing.mp4")),
                 Map.of("base", Map.of("type", "ThreeModel", "id", "model-1"), "style", Map.of("source", Map.of("url", "models/old/scene.glb"))),
                 Map.of("base", Map.of("type", "BaseImage", "name", "External"), "style", Map.of("localUrl", "https://example.test/image.png"),
                         "data", Map.of("sourceType", "static", "staticData", Map.of("value", "data:image/png;base64,AA=="))))));

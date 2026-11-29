@@ -38,7 +38,7 @@ for (const [dir, manifest] of manifests) {
 for (const dir of ['datavisool-sdk/src/types', 'datavisool-sdk/src', 'datavisool-ui/src', 'datavisool-icons/src']) {
     for await (const file of sources(dir)) {
         const text = await read(file);
-        if (/datavisool-app|@tauri-apps|LC_ENV|DATAVISOOL_ENV|AuthTools/.test(text)) failures.push(`${file}: application dependency in a public package`);
+        if (/datavisool-app|LC_ENV|DATAVISOOL_ENV|AuthTools/.test(text)) failures.push(`${file}: application dependency in a public package`);
         if (dir === 'datavisool-icons/src' && /["']@datavisool\/(?:ui|sdk)(?:["'/])/.test(text)) failures.push(`${file}: icons cannot import SDK or UI`);
         if (dir === 'datavisool-sdk/src/types' && /["'](?:react|react-dom|@datavisool\/(?:sdk|ui|icons))(?:["'/])/.test(text)) {
             failures.push(`${file}: framework dependency in data contracts`);

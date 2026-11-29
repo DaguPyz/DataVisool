@@ -56,6 +56,23 @@ async function operate(page: Page, name: string, operation: string) {
     await page.getByText(operation, {exact: true}).last().click();
 }
 
+test('项目卡片在新标签页预览，双击在当前页进入编辑器', async ({page, context}) => {
+    await mockProjects(page, [{id: '39', name: '导航示例'}]);
+    await context.route('**/api/**', route => route.fulfill({json: {code: 200, data: null}}));
+    await page.goto('/home/server');
+
+    const opened = context.waitForEvent('page');
+    await operate(page, '导航示例', '预览');
+    const preview = await opened;
+    await expect(preview).toHaveURL('/preview?id=39');
+    expect(await preview.evaluate(() => window.opener === null)).toBe(true);
+    await expect(page).toHaveURL('/home/server');
+    await preview.close();
+
+    await card(page, '导航示例').dblclick();
+    await expect(page).toHaveURL('/designer?id=39');
+});
+
 test('工作台打开项目列表，搜索分页和删除后回退到有效页', async ({page}) => {
     await mockProjects(page, Array.from({length: 7}, (_, i) => ({id: String(i + 1), name: `示例项目 ${i + 1}`})));
     await page.goto('/home');

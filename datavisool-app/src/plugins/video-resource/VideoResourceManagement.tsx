@@ -48,7 +48,6 @@ const VideoResourceManagement = observer(({services}: {services: WorkbenchPageSe
 
     const getDisplayName = (item: IVideoResource) => item.name?.trim() || tx("未命名视频");
 
-    const isTauri = AssetUrlUtil.isTauri();
     const {pageData, modalVisible} = videoResourceStore;
     const {records, current, size, total} = pageData;
     const [selectedIds, setSelectedIds] = useState<string[]>([]);
@@ -201,58 +200,9 @@ const VideoResourceManagement = observer(({services}: {services: WorkbenchPageSe
         });
     };
 
-    const uploadAction = (files: File[], id?: string, onProgress?: (percent: number) => void): Promise<boolean> => {
+    const uploadAction = (files: File[], onProgress?: (percent: number) => void): Promise<boolean> => {
         if (!services.canOperate()) return Promise.resolve(false);
         return new Promise((resolve) => {
-            if (isTauri) {
-                const maxBytes = 200 * 1024 * 1024;
-                const tooLarge = files.find((file) => file.size > maxBytes);
-                if (tooLarge) {
-                    globalMessage.error(<><LocalizedText source="文件过大："/>{tooLarge.name}。<LocalizedText source="请控制在 200MB 以内"/></>);
-                    resolve(false);
-                    return;
-                }
-
-                const arrayBufferToBase64 = (buffer: ArrayBuffer) => {
-                    const bytes = new Uint8Array(buffer);
-                    const chunkSize = 0x8000;
-                    let binary = "";
-                    for (let i = 0; i < bytes.length; i += chunkSize) {
-                        binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
-                    }
-                    return btoa(binary);
-                };
-
-                onProgress?.(5);
-                Promise.all(files.map(async (file) => {
-                    const buf = await file.arrayBuffer();
-                    const base64 = arrayBufferToBase64(buf);
-                    const mime = file.type || "video/mp4";
-                    return {
-                        fileName: file.name,
-                        mime,
-                        dataUrl: `data:${mime};base64,${base64}`
-                    };
-                })).then(async (payloadFiles) => {
-                    onProgress?.(85);
-                    const res = await services.upload("/api/video/upload", {files: payloadFiles, id}, {
-                        onProgress: percent => onProgress?.(85 + percent * 0.15),
-                    });
-                    if (res === true || (Array.isArray(res) && res.length === files.length)) {
-                        onProgress?.(100);
-                        resolve(true);
-                    } else {
-                        if (res !== null) globalMessage.error(<LocalizedText source="上传失败"/>);
-                        resolve(false);
-                    }
-                }).catch((error) => {
-                    globalMessage.error(<LocalizedText source="上传失败"/>);
-                    console.error(error);
-                    resolve(false);
-                });
-                return;
-            }
-
             const formData = new FormData();
             files.forEach((file) => {
                 formData.append("files", file);
@@ -277,7 +227,7 @@ const VideoResourceManagement = observer(({services}: {services: WorkbenchPageSe
         setUploading(true);
         setUploadProgress(0);
         const files = fileList.map((file) => file.originFileObj as File).filter(Boolean);
-        uploadAction(files, videoResourceStore.currentItem.id, setUploadProgress).then((res) => {
+        uploadAction(files, setUploadProgress).then((res) => {
             if (res) {
                 globalMessage.success(<LocalizedText source="上传成功"/>);
                 setFileList([]);
