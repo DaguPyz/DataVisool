@@ -4,9 +4,9 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
-import BPTask from "@/plugins/designer-runtime/internal/designer/blueprint/core/BPTask.ts";
+import type BPTask from "./core/BPTask.ts";
 import {AnchorPointType} from "@datavisool/sdk/types";
-import DesignerManager from "@/plugins/designer-runtime/internal/designer/manager/DesignerManager.ts";
+import type {BlueprintRuntimeHost} from '@datavisool/sdk/plugin/contracts/blueprintRuntime';
 import type {BlueprintNodeStartContext} from '@datavisool/sdk/plugin/contracts/editorBlueprint';
 
 export interface IBPTaskInfo {
@@ -18,8 +18,7 @@ export interface IBPTaskInfo {
     anchorType: AnchorPointType;
     //当前任务
     task: BPTask;
-    //当前执行环境的manager
-    designerManager: DesignerManager;
+    host: BlueprintRuntimeHost;
 }
 
 export interface RuntimeBlueprintNodeController {

@@ -12,6 +12,7 @@ const ts = require('typescript');
 const entries = new Map([
     ['context-menu', 'contextMenuPlugin.tsx'],
     ['designer-runtime', 'designerRuntimePlugin.ts'],
+    ['blueprint-runtime', 'blueprintRuntimePlugin.ts'],
     ['group-layer', 'groupLayerPlugin.ts'],
     ['loop-container', 'loopContainerPlugin.ts'],
     ['screen-reference', 'screenReferencePlugin.ts'],

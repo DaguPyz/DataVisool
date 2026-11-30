@@ -14,9 +14,8 @@ import {DesignerMode, DesignerScene, IDesignerManager} from "@datavisool/sdk/typ
 import {ISelectOption} from "@datavisool/ui";
 import DesignerManager from "@/plugins/designer-runtime/internal/designer/manager/DesignerManager.ts";
 import {action, makeObservable, observable} from "mobx";
-import EventUtil from "@/plugins/designer-runtime/internal/designer/blueprint/util/EventUtil.ts";
 import AssetUrlUtil from "@/util/AssetUrlUtil.ts";
-import DesignerRuntimeContext from '@/plugins/designer-runtime/internal/DesignerRuntimeContext.ts';
+import type DesignerRuntimeContext from '@/plugins/designer-runtime/internal/DesignerRuntimeContext.ts';
 import {clearRemoteComponentRegistration, serializeRemoteComponentRegistration} from '@/plugins/designer-runtime/internal/legacy-global/RemoteComponentRegistrationBridge.ts';
 
 /** Adapts one design canvas to the project-loading plugin and owns its browser resources. */
@@ -25,7 +24,7 @@ export default class DesignerProjectView implements ProjectLoadTarget {
 
     constructor(
         public readonly mode: DesignerMode,
-        public readonly runtimeContext = new DesignerRuntimeContext(),
+        public readonly runtimeContext: DesignerRuntimeContext,
         public readonly strategy?: ProjectLoadBinding,
     ) {
         this.operation = strategy?.createLoad(this);
@@ -325,7 +324,7 @@ export default class DesignerProjectView implements ProjectLoadTarget {
      */
     public async scanBPController(): Promise<void> {
         if (this.mode !== DesignerMode.EDIT)
-            await this.runtimeContext.blueprintNodes.prepare();
+            await this.runtimeContext.blueprintRuntime.prepareNodes();
     }
 
     public initializeRuntimeEnv(projectId: string, manager: DesignerManager, releasePassword?: DesignerProjectInput['releasePassword']): void {
@@ -342,15 +341,6 @@ export default class DesignerProjectView implements ProjectLoadTarget {
         };
         if (editing) this.runtimeContext.managerStore.resetManagerStack(manager, true, DesignerScene.DEFAULT);
         this.setLoaded(true);
-    }
-
-    /**
-     * 触发组件加载完成事件、蓝图全局节点加载完成事件、蓝图定时器节点定时出发事件
-     */
-    public triggerGlobalEvent = (manager: DesignerManager) => {
-        if (this.mode === DesignerMode.EDIT)
-            return;
-        EventUtil.triggerGlobalEvent(manager);
     }
 
     public async initDesignerManager(designerManager?: IDesignerManager) {
@@ -371,7 +361,7 @@ export default class DesignerProjectView implements ProjectLoadTarget {
     }
 
     public notifyLoaded(): void {
-        this.triggerGlobalEvent(this.designerManager);
+        this.designerManager.startBlueprintEffects();
     }
 
     public async load(id: string, password?: string): Promise<void> {

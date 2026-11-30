@@ -141,3 +141,56 @@ test('运行时和蓝图节点 capability 在应用停用后拒绝迟到调用',
     expect(result.controllerDestroyed).toBe(true);
     expect(result.afterStop).toEqual(Array.from({length: 4}, () => ({status: 'rejected', name: 'AbortError'})));
 });
+
+test('蓝图运行时独立启动并按各自场景的连线执行旧版蓝图', async ({page}) => {
+    await page.route('**/src/index.tsx', route => route.abort());
+    await page.goto('/login');
+    const result = await page.evaluate(async mode => {
+        const {createAppPlugins} = await import(/* @vite-ignore */ '/src/bootstrap/appPlugins.ts');
+        const {createAppRuntime} = await import(/* @vite-ignore */ '/src/bootstrap/createAppRuntime.ts');
+        const app = await createAppRuntime(createAppPlugins().filter(({id}: {id: string}) => id === 'blueprint-runtime'));
+        const runtime = app.get('blueprintRuntime');
+        const nodes = await runtime.prepareNodes();
+        const operations: unknown[] = [];
+        const createScene = (name: string) => runtime.createScene({
+            isActive: () => true,
+            isEffectActive: () => true,
+            createNodeScene: () => ({readLayers: () => ({}), setLayerVisible() {}, mountLayer: () => () => {}}),
+            beginComponentLoads() {},
+            areComponentsReady: () => true,
+            emitComponentLoads() {},
+            startVariableEffects() {},
+            runLayerAction: (id: string, action: string, value: unknown, index?: number) =>
+                operations.push([name, id, action, value, index]),
+            writeVariable: (id: string, value: unknown) => operations.push([name, id, value]),
+        });
+        const graph = {
+            pageId: 'page',
+            bpNodeLayoutMap: {
+                layer: {id: 'layer', type: 'BPLayerNode'},
+                variable: {id: 'variable', type: 'BPGlobalVariableNode'},
+            },
+            bpAPMap: {'source:click:1': ['layer:show:0', 'variable:set:0']},
+        };
+        const first = createScene('first');
+        const second = createScene('second');
+        first.load(graph, mode);
+        second.load([graph], mode);
+        first.executor.triggerComponentEvent('source', 'click', 'item', 0);
+        first.dispose();
+        first.executor.triggerComponentEvent('source', 'click', 'late');
+        second.executor.triggerComponentEvent('source', 'click', 'next');
+        const pageIds = second.getData().map(({pageId}: {pageId: string}) => pageId);
+        await app.stop();
+        second.executor.triggerComponentEvent('source', 'click', 'after-stop');
+        return {operations, pageIds, registryCleared: nodes.list().length === 0};
+    }, DesignerMode.PREVIEW);
+    expect(result).toEqual({
+        operations: [
+            ['first', 'layer', 'show', 'item', 0], ['first', 'variable', 'item'],
+            ['second', 'layer', 'show', 'next', undefined], ['second', 'variable', 'next'],
+        ],
+        pageIds: ['page'],
+        registryCleared: true,
+    });
+});

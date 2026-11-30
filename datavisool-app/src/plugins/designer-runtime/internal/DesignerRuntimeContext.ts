@@ -2,11 +2,11 @@
 
 import type {GlobalMessageService} from '@datavisool/sdk/plugin/contracts/globalMessage';
 import type {BackendRequestService} from '@datavisool/sdk/plugin/contracts/backendRequest';
+import type {BlueprintRuntimeService} from '@datavisool/sdk/plugin/contracts/blueprintRuntime';
 import {DesignerMode} from '@datavisool/sdk/types';
 import {getContext} from '@/visloom/index.ts';
 import ManagerStore from './designer/manager/ManagerStore.ts';
 import DesignerDefinitionRegistry from './designer/loader/DesignerDefinitionRegistry.ts';
-import {BlueprintNodeRegistry} from './designer/blueprint/node/BlueprintNodeRegistry.ts';
 import {registerLegacyRemoteBaseUrl} from './legacy-global/RemoteComponentRegistrationBridge.ts';
 
 export interface RuntimeManagedManager {
@@ -20,13 +20,13 @@ export default class DesignerRuntimeContext {
     readonly globalMessage?: GlobalMessageService;
     readonly managerStore = new ManagerStore();
     readonly registry = new DesignerDefinitionRegistry();
-    readonly blueprintNodes = new BlueprintNodeRegistry();
     private readonly managers = new Set<RuntimeManagedManager>();
     private readonly remoteBaseUrls = new Map<object, Map<string, () => void>>();
     private readonly retiredEnvironments = new WeakMap<object, PropertyDescriptor | undefined>();
     effectsPaused = false;
 
-    constructor(globalMessage?: GlobalMessageService, private readonly requestService?: BackendRequestService) {
+    constructor(readonly blueprintRuntime: BlueprintRuntimeService, globalMessage?: GlobalMessageService,
+        private readonly requestService?: BackendRequestService) {
         this.globalMessage = globalMessage;
     }
 
@@ -124,7 +124,6 @@ export default class DesignerRuntimeContext {
         this.managers.clear();
         this.managerStore.clear();
         try { this.clearRemoteBaseUrls(); } catch (error) { errors.push(error); }
-        try { this.blueprintNodes.dispose(); } catch (error) { errors.push(error); }
         this.registry.clear();
         if (errors.length) throw new AggregateError(errors, 'Failed to dispose designer runtime activation.');
     }

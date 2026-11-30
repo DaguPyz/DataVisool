@@ -1,6 +1,7 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
 import type {Plugin} from '@datavisool/sdk/plugin';
+import type {} from '@datavisool/sdk/plugin/contracts/blueprintRuntime';
 import {
     designerLayerModelChangedKey, designerWorkspaceChangedKey, type DesignerInspectorDomainHost,
     type DesignerEditingWorkspace, type DesignerLayerModelChangedEvent, type DesignerWorkspaceIdentity,
@@ -8,7 +9,6 @@ import {
 import {designerBlueprintChangedKey, type DesignerBlueprintChangeEvent} from '@datavisool/sdk/plugin/contracts/designerBlueprint';
 import type {DesignerCatalog} from '@datavisool/sdk/plugin/contracts/designerCatalog';
 import type {} from '@datavisool/sdk/plugin/contracts/designerLayerRenderers';
-import type {} from '@datavisool/sdk/plugin/contracts/editorBlueprint';
 import type {HostConfigPanels} from '@datavisool/sdk/host';
 import {registerHostConfigPanels as registerSdkHostConfigPanels} from '@datavisool/sdk/host';
 import {DesignerMode} from '@datavisool/sdk/types';
@@ -29,12 +29,12 @@ export function createDesignerRuntimePlugin(): Plugin {
     return {
         id: 'designer-runtime',
         version: '0.1.0',
-        requires: ['backendRequest', 'globalMessage'],
+        requires: ['backendRequest', 'globalMessage', 'blueprintRuntime'],
         deferredOptionalRequires: ['projectLoading'],
-        provides: ['designerRuntime', 'designerCatalog', 'blueprintNodes', 'designerProjectHost', 'designerLayerRenderers'],
+        provides: ['designerRuntime', 'designerCatalog', 'designerProjectHost', 'designerLayerRenderers'],
         async activate(context) {
             const {default: DesignerRuntimeContext} = await import('./internal/DesignerRuntimeContext.ts');
-            const runtimeContext = new DesignerRuntimeContext(context.globalMessage, context.backendRequest);
+            const runtimeContext = new DesignerRuntimeContext(context.blueprintRuntime, context.globalMessage, context.backendRequest);
             const editingWorkspaces = new Set<DesignerEditingWorkspace>();
             const aiRendererDisposers = new Set<() => void>();
             let catalog: Promise<DesignerCatalog> | undefined;
@@ -83,13 +83,6 @@ export function createDesignerRuntimePlugin(): Plugin {
                 if (!active) return;
                 void context.emit(designerLayerModelChangedKey, event).catch(error => console.error('通知图层模型变化失败', error));
             };
-            context.provide('blueprintNodes', {
-                register(node) {
-                    ensureActive();
-                    if (paused) throw createAbortError();
-                    return runtimeContext.blueprintNodes.register(node);
-                },
-            });
             context.provide('designerLayerRenderers', {
                 register(renderer) {
                     ensureActive();
@@ -209,7 +202,7 @@ export function createDesignerRuntimePlugin(): Plugin {
                     ensureActive();
                     if (paused) throw createAbortError();
                     const requestGeneration = generation;
-                    const registry = await runtimeContext.blueprintNodes.prepare();
+                    const registry = await runtimeContext.blueprintRuntime.prepareNodes();
                     if (!active || paused || generation !== requestGeneration) throw createAbortError();
                     return registry;
                 },

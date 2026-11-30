@@ -67,6 +67,10 @@
       "types": "./dist/plugin/contracts/designerBlueprint.d.ts",
       "import": "./dist/plugin/contracts/designerBlueprint.js"
     },
+    "./plugin/contracts/blueprintRuntime": {
+      "types": "./dist/plugin/contracts/blueprintRuntime.d.ts",
+      "import": "./dist/plugin/contracts/blueprintRuntime.js"
+    },
     "./plugin/contracts/editorCanvas": {
       "types": "./dist/plugin/contracts/editorCanvas.d.ts",
       "import": "./dist/plugin/contracts/editorCanvas.js"

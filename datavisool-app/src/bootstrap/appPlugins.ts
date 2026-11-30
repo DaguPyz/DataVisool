@@ -7,6 +7,7 @@ import {createBackendRequestPlugin} from '@/plugins/backend-request/backendReque
 import {createConsolePlugin} from '@/plugins/console/consolePlugin.tsx';
 import {createDatabasePlugin} from '@/plugins/database/databasePlugin.tsx';
 import {createDesignerRuntimePlugin} from '@/plugins/designer-runtime/designerRuntimePlugin.ts';
+import {createBlueprintRuntimePlugin} from '@/plugins/blueprint-runtime/blueprintRuntimePlugin.ts';
 import {createGroupLayerPlugin} from '@/plugins/group-layer/groupLayerPlugin.ts';
 import {createLoopContainerPlugin} from '@/plugins/loop-container/loopContainerPlugin.ts';
 import {createScreenReferencePlugin} from '@/plugins/screen-reference/screenReferencePlugin.ts';
@@ -168,6 +169,7 @@ export function createAppPlugins(layouts: LayoutPreferences = {}): readonly Plug
         createReleaseManagementPlugin(),
         createAiModelManagementPlugin(),
         createUserManagementPlugin(),
+        createBlueprintRuntimePlugin(),
         createDesignerRuntimePlugin(),
         createGroupLayerPlugin(),
         createLoopContainerPlugin(),

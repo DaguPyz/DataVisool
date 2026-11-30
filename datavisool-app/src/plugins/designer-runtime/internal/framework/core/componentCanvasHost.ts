@@ -5,7 +5,7 @@ import type {AbstractDesignerController} from '@datavisool/sdk/core';
 import type {DesignerComponentCanvasHost} from '@datavisool/sdk/plugin/contracts/designerLayerRenderers';
 import {DesignerMode, DesignerScene} from '@datavisool/sdk/types';
 import DataUtil from '@/util/DataUtil.ts';
-import {componentEmitsLoaded, isComponentReady, onComponentReady} from '../../designer/blueprint/util/ComponentLoadTracker.ts';
+import {componentEmitsLoaded, isComponentReady, onComponentReady} from './ComponentLoadTracker.ts';
 import CanvasRender from '../../designer/left/layer-list/CanvasRender.ts';
 import DesignerManager from '../../designer/manager/DesignerManager.ts';
 

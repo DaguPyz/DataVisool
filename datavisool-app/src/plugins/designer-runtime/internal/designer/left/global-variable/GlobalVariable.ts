@@ -9,7 +9,7 @@ import {DataConfigType} from "@datavisool/sdk/types";
 import {DesignerMode} from "@datavisool/sdk/types";
 import ComponentDataUpdater from "@/plugins/designer-runtime/internal/framework/core/tools/ComponentDataUpdater.ts";
 import type {AbstractDesignerController} from "@datavisool/sdk/core";
-import BPExecutor from "@/plugins/designer-runtime/internal/designer/blueprint/core/BPExecutor.ts";
+import type {BPExecutor} from "@datavisool/sdk/core";
 import DataUtil from "@/util/DataUtil.ts";
 import type DesignerManager from "@/plugins/designer-runtime/internal/designer/manager/DesignerManager.ts";
 import {action, makeObservable, observable} from 'mobx';

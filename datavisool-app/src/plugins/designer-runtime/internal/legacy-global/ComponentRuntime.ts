@@ -11,9 +11,16 @@ import * as CodeEditorUI from "@datavisool/ui/code-editor";
 import * as FeedbackUI from "@datavisool/ui/feedback";
 import AbstractDesignerController from "@/framework/core/AbstractDesignerController";
 import AbstractDesignerDefinition from "@/framework/core/AbstractDesignerDefinition";
-import {AbstractDefinition} from "@datavisool/sdk/core";
+import {AbstractDefinition, type BPExecutor as ComponentEventExecutor} from "@datavisool/sdk/core";
 import ComponentUtil from "@/util/ComponentUtil";
-import BPExecutor from "@/plugins/designer-runtime/internal/designer/blueprint/core/BPExecutor";
+
+class BPExecutor implements ComponentEventExecutor {
+    constructor(private readonly scene: {bpExecutor: ComponentEventExecutor}) {}
+
+    triggerComponentEvent(id: string, event: string, value: unknown, index?: number): void {
+        this.scene.bpExecutor.triggerComponentEvent(id, event, value, index);
+    }
+}
 
 /** The host supplies Web-specific data loading and blueprint execution. */
 export const componentSdk = {...SDK, AbstractDesignerController, AbstractDesignerDefinition, AbstractDefinition, BPExecutor, ComponentUtil} satisfies Omit<typeof SDK, 'ComponentUtil'> & {ComponentUtil: typeof ComponentUtil};

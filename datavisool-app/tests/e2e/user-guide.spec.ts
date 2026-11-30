@@ -265,8 +265,10 @@ test('手机上可按名称和能力查询，原地展开依赖并切换查询�
     const capabilities = page.getByRole('table', {name: '提供的能力'});
     await expect(capabilities.getByRole('columnheader')).toHaveText(['能力标识', '能力说明']);
     await expect(capabilities.getByRole('rowheader')).toHaveText([
-        'designerRuntime', 'designerCatalog', 'blueprintNodes', 'designerProjectHost', 'designerLayerRenderers',
+        'designerRuntime', 'designerCatalog', 'designerProjectHost', 'designerLayerRenderers',
     ]);
+    await expect(page.getByRole('region', {name: '它依赖的插件'}).getByRole('button', {name: /blueprint-runtime/}))
+        .toContainText('blueprintRuntime');
     await expect(capabilities.getByRole('row', {name: /designerCatalog/}).getByRole('cell')).toContainText('初始配置');
     await page.getByRole('button', {name: '切换到英文文档'}).click();
     await expect(page.getByRole('region', {name: 'Selected plugin'})).toContainText('designer-runtime');

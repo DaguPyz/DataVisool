@@ -7,18 +7,17 @@
 import AbstractManager from "./core/AbstractManager.ts";
 import CanvasManager from "../header/items/canvas/CanvasManager.ts";
 import ThemeManager from "../header/items/theme/ThemeManager.ts";
-import BluePrintManager from "../blueprint/manager/BluePrintManager.ts";
 import LayerManager from "./LayerManager.ts";
-import BPExecutor from "../blueprint/core/BPExecutor.ts";
 import GlobalVariableManager from "./GlobalVariableManager.ts";
 import GlobalFilterManger from "./GlobalFilterManger.ts";
 import {DesignerMode, DesignerScene, IDesignerManager} from "@datavisool/sdk/types";
 import {ISelectOption} from "@datavisool/ui";
 import {cloneDeep} from "lodash";
-import EventUtil from "@/plugins/designer-runtime/internal/designer/blueprint/util/EventUtil.ts";
 import {makeObservable, observable} from 'mobx';
 import type DesignerRuntimeContext from '@/plugins/designer-runtime/internal/DesignerRuntimeContext.ts';
 import type {DesignerComponentDataAccess, ProjectLoadBinding} from '@datavisool/sdk/plugin/contracts/projectLoading';
+import type {BlueprintRuntimeSession} from '@datavisool/sdk/plugin/contracts/blueprintRuntime';
+import {createBlueprintSceneHost} from '../../framework/core/createBlueprintSceneHost.ts';
 
 /**
  * 整个设计器的所有数据初始化和数据聚合，统一通过该管理器进行分发和处理
@@ -26,21 +25,15 @@ import type {DesignerComponentDataAccess, ProjectLoadBinding} from '@datavisool/
 export default class DesignerManager extends AbstractManager<IDesignerManager> {
     private runtimeGeneration = 0;
     private runtimeActive = true;
-    public runtimeContext?: DesignerRuntimeContext;
+    private blueprint: BlueprintRuntimeSession;
     public projectLoading?: {strategy: ProjectLoadBinding; dataAccess: DesignerComponentDataAccess};
 
-    constructor(scene: DesignerScene, runtimeContext?: DesignerRuntimeContext) {
+    constructor(scene: DesignerScene, public readonly runtimeContext: DesignerRuntimeContext) {
         super();
         this.scene = scene;
-        this.attachRuntimeContext(runtimeContext);
+        this.blueprint = runtimeContext.blueprintRuntime.createScene(createBlueprintSceneHost(this));
+        runtimeContext.registerManager(this);
         makeObservable(this, {name: observable});
-    }
-
-    public attachRuntimeContext(runtimeContext?: DesignerRuntimeContext): void {
-        if (this.runtimeContext === runtimeContext) return;
-        this.runtimeContext?.unregisterManager(this);
-        this.runtimeContext = runtimeContext;
-        runtimeContext?.registerManager(this);
     }
 
     //项目id
@@ -57,7 +50,9 @@ export default class DesignerManager extends AbstractManager<IDesignerManager> {
     //主题管理器
     public themeManager = new ThemeManager();
     //蓝图管理器
-    public bluePrintManager = new BluePrintManager();
+    public get bluePrintManager(): Pick<BlueprintRuntimeSession, 'getData' | 'replacePages'> {
+        return this.blueprint;
+    }
     //全局滤镜管理器
     public globalFilterManger = new GlobalFilterManger();
     //全局变量管理器
@@ -65,7 +60,11 @@ export default class DesignerManager extends AbstractManager<IDesignerManager> {
     // 循环容器共享其所属页面的变量作用域。
     public variableOwner?: DesignerManager;
     //蓝图事件执行器
-    public bpExecutor: BPExecutor = new BPExecutor(this);
+    public get bpExecutor() { return this.blueprint.executor; }
+
+    public startBlueprintEffects(): void {
+        this.blueprint.start();
+    }
     //字体列表
     public fonts: ISelectOption[] = [];
     //总计需要创建的组件数量
@@ -85,8 +84,7 @@ export default class DesignerManager extends AbstractManager<IDesignerManager> {
         this.runtimeGeneration++;
         const errors: unknown[] = [];
         [
-            () => EventUtil.cancelGlobalEvent(this),
-            () => this.bluePrintManager.destroy(),
+            () => this.blueprint.dispose(),
             () => this.canvasManager.destroy(),
             () => this.layerManager.destroy(),
             () => this.themeManager.destroy(),
@@ -113,7 +111,11 @@ export default class DesignerManager extends AbstractManager<IDesignerManager> {
     }
 
     public init(data: IDesignerManager, mode: DesignerMode): void {
-        EventUtil.cancelGlobalEvent(this);
+        this.blueprint.stop();
+        if (!this.runtimeActive) {
+            this.blueprint = this.runtimeContext.blueprintRuntime.createScene(createBlueprintSceneHost(this));
+            this.runtimeContext.registerManager(this);
+        }
         this.runtimeActive = true;
         this.runtimeGeneration++;
         this.mode = mode;
@@ -125,9 +127,6 @@ export default class DesignerManager extends AbstractManager<IDesignerManager> {
         clonedData.layerManager && this.layerManager.init(clonedData.layerManager!);
         this.globalFilterManger.init(clonedData.globalFilterManger);
         clonedData.globalVariableManager && this.globalVariableManager.init(clonedData.globalVariableManager!);
-        const blueprints = Array.isArray(clonedData?.bluePrintManager)
-            ? clonedData.bluePrintManager
-            : (clonedData.bluePrintManager ? [clonedData.bluePrintManager] : []);
-        this.bluePrintManager.init(blueprints, mode, this.runtimeContext?.blueprintNodes.createRuntimeController);
+        this.blueprint.load(clonedData.bluePrintManager, mode);
     }
 }

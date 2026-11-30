@@ -12,7 +12,6 @@ import type {
     EditorBlueprintNodeController,
 } from '@datavisool/sdk/plugin/contracts/editorBlueprint';
 import type {RuntimeBlueprintNodeController} from '../IBPTyps.ts';
-import {createBlueprintNodeScene} from '../createBlueprintNodeScene.ts';
 import {isBlueprintNodeEnabled} from '../util/BPNodeEnableUtil.ts';
 import BPGlobalVariableNodeController from './core/impl/global-variable/BPGlobalVariableNodeController.ts';
 import BPLayerNodeController from './core/impl/layer/BPLayerNodeController.ts';
@@ -115,16 +114,16 @@ export class BlueprintNodeRegistry implements DesignerBlueprintNodeRegistry, Blu
         const start = controller.start?.bind(controller);
         return {
             isEnabled: () => isCurrent() && isBlueprintNodeEnabled(controller.getConfig()),
-            execute({task, designerManager, nodeId, apId, anchorType}, value) {
-                const isActive = () => isCurrent() && task.isActiveFor(designerManager);
+            execute({task, host, nodeId, apId, anchorType}, value) {
+                const isActive = () => isCurrent() && task.isActive();
                 if (!isActive()) return;
                 controller.execute({
                     anchorId: apId,
                     anchorType,
                     isActive,
-                    scene: createBlueprintNodeScene(designerManager, isActive),
+                    scene: host.createNodeScene(isActive),
                     emit(output, params) {
-                        if (isActive()) task.run(`${nodeId}:${output}:${AnchorPointType.OUTPUT}`, task, designerManager, params);
+                        if (isActive()) task.run(`${nodeId}:${output}:${AnchorPointType.OUTPUT}`, params);
                     },
                 }, value);
             },

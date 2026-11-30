@@ -6,7 +6,7 @@ import {runInAction} from 'mobx';
 import type {DesignerLayerRenderer, DesignerLayerRendererProps} from '@datavisool/sdk/plugin/contracts/designerLayerRenderers';
 import type {ILayerItem} from '@datavisool/sdk/types';
 import type DesignerManager from '../../designer/manager/DesignerManager.ts';
-import {markComponentPending, markComponentReady} from '../../designer/blueprint/util/ComponentLoadTracker.ts';
+import {markComponentPending, markComponentReady} from './ComponentLoadTracker.ts';
 import RenderErrorBoundary from '@/util/RenderErrorBoundary.tsx';
 
 export default function LayerRendererHost({manager, renderer, layer, index, children}: {

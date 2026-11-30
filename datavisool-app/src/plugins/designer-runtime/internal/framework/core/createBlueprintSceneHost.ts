@@ -1,13 +1,49 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
 import {DesignerMode} from '@datavisool/sdk/types';
+import type {BlueprintRuntimeHost} from '@datavisool/sdk/plugin/contracts/blueprintRuntime';
 import type {BlueprintNodeRuntimeScene} from '@datavisool/sdk/plugin/contracts/editorBlueprint';
 import {cloneDeep} from 'lodash';
 import type AbstractDesignerController from '@/framework/core/AbstractDesignerController.ts';
-import type DesignerManager from '../manager/DesignerManager.ts';
+import type DesignerManager from '../../designer/manager/DesignerManager.ts';
+import {beginComponentLoadEvents, dispatchGlobalComponentLoads, isComponentReady} from './ComponentLoadTracker.ts';
+import {createComponentCanvasHost} from './componentCanvasHost.ts';
+
+export function createBlueprintSceneHost(manager: DesignerManager): BlueprintRuntimeHost {
+    return {
+        isActive: manager.isRuntimeActive,
+        isEffectActive: manager.isRuntimeEffectActive,
+        createNodeScene: isActive => createBlueprintNodeScene(manager, isActive),
+        runLayerAction(id, actionId, value, index) {
+            const {controllers, layerConfigs} = manager.layerManager;
+            const controller = controllers[index == null ? id : `${id}_${index}`];
+            const type = layerConfigs[id]?.type;
+            if (!controller || !type) return;
+            const action = manager.runtimeContext.registry.definitions[type]?.getActionList()?.find(action => action.id === actionId);
+            action?.handler(controller, value);
+        },
+        writeVariable(id, value) {
+            const owner = manager.variableOwner ?? manager;
+            owner.globalVariableManager.globalVariableInstance[id]?.setValue(value);
+        },
+        beginComponentLoads: () => beginComponentLoadEvents(manager),
+        areComponentsReady() {
+            const {controllers, layerConfigs} = manager.layerManager;
+            return Object.keys(layerConfigs).every(id => controllers[id])
+                && Object.values(controllers).every(isComponentReady);
+        },
+        emitComponentLoads: () => dispatchGlobalComponentLoads(manager),
+        startVariableEffects(isEnabled, isActive) {
+            for (const variable of Object.values(manager.globalVariableManager.globalVariableInstance)) {
+                if (!isActive()) return;
+                if (isEnabled(variable.id)) variable.start({controllers: manager.layerManager.controllers, manager}, manager.bpExecutor);
+            }
+        },
+    };
+}
 
 /** Give a node access to the layers of its own runtime scene. */
-export function createBlueprintNodeScene(manager: DesignerManager, isActive: () => boolean): BlueprintNodeRuntimeScene {
+function createBlueprintNodeScene(manager: DesignerManager, isActive: () => boolean): BlueprintNodeRuntimeScene {
     return {
         readLayers() {
             return isActive() ? cloneDeep(manager.layerManager.layerConfigs) : {};
@@ -19,13 +55,15 @@ export function createBlueprintNodeScene(manager: DesignerManager, isActive: () 
             if (!isActive()) return () => {};
             const layer = manager.layerManager.layerConfigs[id];
             const source = manager.layerManager.controllers[id];
-            const Controller = layer?.type && manager.runtimeContext?.registry.definitions[layer.type]?.getController();
+            const registry = manager.runtimeContext.registry;
+            const Controller = layer?.type && registry.definitions[layer.type]?.getController();
             if (!layer || !source || !Controller) return () => {};
             const controller = new Controller() as AbstractDesignerController | null;
             if (!controller) return () => {};
             const config = source.config;
             const executor = manager.bpExecutor;
-            controller.designerManager = manager;
+            const hosted = registry.hostedComponents.get(layer.type!);
+            if (!hosted) controller.designerManager = manager;
             controller.bpExecutor = executor;
             let cancelled = false;
             let settled = false;
@@ -39,7 +77,9 @@ export function createBlueprintNodeScene(manager: DesignerManager, isActive: () 
             const isMounted = () => !cancelled && isActive();
 
             void Promise.resolve().then(() => {
-                if (isMounted()) return controller.create(container, config, executor);
+                if (!isMounted()) return;
+                hosted?.bindCanvas(controller, createComponentCanvasHost(manager, controller));
+                return controller.create(container, config, executor);
             }).then(() => {
                 settled = true;
                 if (!isMounted()) { destroy(); return; }

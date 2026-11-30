@@ -4,8 +4,12 @@
     "en-US": "Sends GET and POST requests or uploads files to the application backend, with methods that throw on request failure."
   },
   "blueprintNodes": {
-    "zh-CN": "向设计器注册蓝图节点定义，并返回注销函数。",
-    "en-US": "Registers blueprint node definitions with the designer and returns a function to unregister them."
+    "zh-CN": "向蓝图运行时注册节点定义，并返回注销函数。",
+    "en-US": "Registers node definitions with the blueprint runtime and returns a function to unregister them."
+  },
+  "blueprintRuntime": {
+    "zh-CN": "为每个场景管理蓝图页面和连线，按事件执行节点，关闭场景时清理执行任务。",
+    "en-US": "Manages each scene's blueprint pages and connections, runs nodes in response to events, and cleans up when the scene closes."
   },
   "contextMenu": {
     "zh-CN": "为界面绑定右键菜单，支持按范围管理或统一关闭菜单。",

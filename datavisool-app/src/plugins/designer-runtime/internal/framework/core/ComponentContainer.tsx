@@ -17,7 +17,7 @@ import DataUtil from "@/util/DataUtil.ts";
 import RenderErrorBoundary from "@/util/RenderErrorBoundary.tsx";
 import RenderFaultPanel from "@/util/RenderFaultPanel.tsx";
 import { buildLayerTransformStyle } from "@/util/LayerTransformUtil.ts";
-import {markComponentPending, markComponentReady} from "@/plugins/designer-runtime/internal/designer/blueprint/util/ComponentLoadTracker";
+import {markComponentPending, markComponentReady} from "./ComponentLoadTracker.ts";
 import ComponentDataUpdater from '@/plugins/designer-runtime/internal/framework/core/tools/ComponentDataUpdater.ts';
 import {createComponentCanvasHost} from './componentCanvasHost.ts';
 
