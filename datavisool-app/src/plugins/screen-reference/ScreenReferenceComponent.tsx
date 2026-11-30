@@ -7,14 +7,11 @@
 import {LocalizedText} from '@/i18n/LocalizedText.tsx';
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import React, {ForwardedRef, useEffect, useImperativeHandle, useRef, useState} from 'react';
-import canvasRender from "@/plugins/designer-runtime/internal/designer/left/layer-list/CanvasRender.ts";
 import {ComponentInfoType} from "@datavisool/sdk/types";
 import {IFilterConfigType} from "@datavisool/sdk/types";
-import {DesignerMode} from "@datavisool/sdk/types";
 import {Loading} from "@datavisool/ui";
-import type DesignerProjectView from "@/plugins/designer-runtime/internal/designer/loader/DesignerProjectView.ts";
-import type {ProjectLoadBinding} from '@datavisool/sdk/plugin/contracts/projectLoading';
-import type DesignerRuntimeContext from '@/plugins/designer-runtime/internal/DesignerRuntimeContext.ts';
+import type {DesignerComponentCanvas, DesignerComponentCanvasHost} from '@datavisool/sdk/plugin/contracts/designerLayerRenderers';
+import type {GlobalMessageService} from '@datavisool/sdk/plugin/contracts/globalMessage';
 
 export interface ScreenReferenceComponentStyle {
     screenId?: string;
@@ -24,9 +21,6 @@ export interface ScreenReferenceComponentProps {
     base?: ComponentInfoType;
     style?: ScreenReferenceComponentStyle;
     filter?: IFilterConfigType;
-    /** Runtime-only binding supplied by the owning renderer; never persisted. */
-    runtimeContext?: DesignerRuntimeContext;
-    loadingStrategy?: ProjectLoadBinding;
 }
 
 export interface ScreenReferenceComponentRef {
@@ -36,17 +30,20 @@ export interface ScreenReferenceComponentRef {
     changeVisible: (visible: boolean) => void;
 }
 
-const ScreenReferenceComponent = React.forwardRef((props: ScreenReferenceComponentProps,
+interface ScreenReferenceViewProps extends ScreenReferenceComponentProps {
+    openCanvas: DesignerComponentCanvasHost['openReferencedCanvas'];
+    messages: GlobalMessageService;
+}
+
+const ScreenReferenceComponent = React.forwardRef(({openCanvas, messages, ...props}: ScreenReferenceViewProps,
                                                    ref: ForwardedRef<ScreenReferenceComponentRef>) => {
     const uiTranslate = useDataVisoolUITranslate();
     const [config, setConfig] = useState<ScreenReferenceComponentProps>({...props});
     const [visible, setVisible] = useState(true);
     // eslint-disable-next-line @typescript-eslint/ban-types
     const eventHandlerMap = useRef<Record<string, Function>>({});
-    const [loadedTarget, setLoadedTarget] = useState<{screenId: string; componentId: string} | null>(null);
+    const [loadedTarget, setLoadedTarget] = useState<{screenId: string; componentId: string; canvas: DesignerComponentCanvas} | null>(null);
     const [errorTarget, setErrorTarget] = useState<{screenId: string; componentId: string} | null>(null);
-    const designerLoaderRef = useRef<DesignerProjectView | null>(null);
-    const {runtimeContext, loadingStrategy} = props;
     const screenId = config.style?.screenId || '';
     const componentId = config.base?.id ?? '';
 
@@ -57,42 +54,21 @@ const ScreenReferenceComponent = React.forwardRef((props: ScreenReferenceCompone
     }));
 
     useEffect(() => {
-        let disposed = false;
-        let loader: DesignerProjectView | null = null;
-        let cleaned = false;
-        const cleanupLoader = () => {
-            if (cleaned || !loader) return;
-            cleaned = true;
-            loader.cancelLoad();
-            loader.designerManager.destroy();
-            if (designerLoaderRef.current === loader) designerLoaderRef.current = null;
-        };
+        const request = new AbortController();
         setLoadedTarget(null);
         setErrorTarget(null);
         if (screenId) {
-            void (async () => {
-                const {default: Loader} = await import('../../designer/loader/DesignerProjectView.ts');
-                if (disposed) return;
-                if (!loadingStrategy || !runtimeContext) throw new Error('大屏引用缺少所属项目的加载插件');
-                const mode = loadingStrategy.mode === DesignerMode.EDIT ? DesignerMode.PREVIEW : loadingStrategy.mode;
-                loader = new Loader(mode, runtimeContext, loadingStrategy);
-                designerLoaderRef.current = loader;
-                await loader.simpleLoad(screenId);
-                if (disposed) return;
-                setLoadedTarget({screenId, componentId});
-            })().catch(error => {
-                if (disposed) return;
-                cleanupLoader();
+            void openCanvas(screenId, request.signal).then(canvas => {
+                if (!request.signal.aborted) setLoadedTarget({screenId, componentId, canvas});
+            }).catch(error => {
+                if (request.signal.aborted) return;
                 console.error(error);
                 setErrorTarget({screenId, componentId});
-                runtimeContext?.globalMessage?.error(<LocalizedText source="大屏引用失败"/>);
+                messages.error(<LocalizedText source="大屏引用失败"/>);
             });
         }
-        return () => {
-            disposed = true;
-            cleanupLoader();
-        };
-    }, [screenId, componentId, runtimeContext, loadingStrategy]);
+        return () => request.abort();
+    }, [screenId, componentId, openCanvas, messages]);
 
     if (!visible)
         return null;
@@ -103,14 +79,14 @@ const ScreenReferenceComponent = React.forwardRef((props: ScreenReferenceCompone
     if (!loadedTarget || loadedTarget.screenId !== screenId || loadedTarget.componentId !== componentId)
         return <Loading/>;
 
-    const referencedManager = designerLoaderRef.current!.designerManager;
-    const {width, height} = referencedManager.canvasManager.canvasConfig;
-    const globalFilter = referencedManager.globalFilterManger.getFilterStyle();
+    const {canvas} = loadedTarget;
+    const {width, height} = canvas.readSize();
+    const globalFilter = canvas.readFilterStyle();
     return (
         <>
             {visible && <div style={{...{height: '100%', overflow: 'hidden'}}}>
                 <div style={{width, height, background: 'rgba(28,28,28,0)', overflow: 'hidden', position: "relative", ...globalFilter}}>
-                    {canvasRender.buildCanvasComponents(referencedManager, "screen-reference")}
+                    {canvas.render()}
                 </div>
             </div>}
         </>

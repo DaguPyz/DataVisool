@@ -20,7 +20,8 @@ vi.hoisted(() => {
     }, configurable: true});
 });
 
-import ScreenReferenceComponent from '@/plugins/designer-runtime/internal/builtin/screen-reference/ScreenReferenceComponent';
+import {createComponentCanvasHost} from "@/plugins/designer-runtime/internal/framework/core/componentCanvasHost.ts";
+import ScreenReferenceComponent from '@/plugins/screen-reference/ScreenReferenceComponent';
 import DesignerProjectView from '@/plugins/designer-runtime/internal/designer/loader/DesignerProjectView';
 import {projectLoaderStrategy} from './support/projectLoaderFixture.ts';
 import DesignerManager from '@/plugins/designer-runtime/internal/designer/manager/DesignerManager';
@@ -95,11 +96,13 @@ it('runs a published referenced page with its own global variables and blueprint
             result: {id: 'result', key: 'result', value: 'A result initial', bindTarget: [], reRender: false},
         }},
     } as any, DesignerMode.RELEASE);
+    pageAManager.projectLoading = {strategy, dataAccess: {} as never};
     parentLoader.initializeRuntimeEnv('page-a', pageAManager);
 
     expect(window.DATAVISOOL_ENV.currentManager).toBe(pageAManager);
     const managerInit = vi.spyOn(DesignerManager.prototype, 'init');
-    render(<ScreenReferenceComponent runtimeContext={runtimeContext} loadingStrategy={strategy} base={{id: 'reference-b'} as any} style={{screenId: 'page-b'}}/>, {
+    const host = createComponentCanvasHost(pageAManager, {} as never);
+    render(<ScreenReferenceComponent openCanvas={host.openReferencedCanvas} messages={fixtureGlobalMessage} base={{id: 'reference-b'} as any} style={{screenId: 'page-b'}}/>, {
         wrapper: GlobalMessageFixture,
     });
 

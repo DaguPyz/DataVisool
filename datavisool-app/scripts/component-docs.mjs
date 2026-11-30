@@ -10,8 +10,8 @@ export const docsRoot = process.env.DATAVISOOL_COMPONENT_DOCS_ROOT
 export const sha256 = value => createHash('sha256').update(value).digest('hex');
 const MAX_DOCUMENT_BYTES = 256 * 1024;
 const defaultComponentSource = join(appRoot, 'src/comps');
-const runtimeComponentSource = join(appRoot, 'src/plugins/designer-runtime/internal/builtin');
-export const componentSourceRoots = Object.freeze([defaultComponentSource, runtimeComponentSource]);
+export const componentSourceRoots = Object.freeze([defaultComponentSource,
+    ...['group-layer', 'loop-container', 'screen-reference'].map(plugin => join(appRoot, 'src/plugins', plugin))]);
 const excluded = new Set(['G2PlotCustom', 'ECharts', 'AMap', 'MapLibreGis', 'LoopContainer']);
 const walk = dir => readdirSync(dir, {withFileTypes: true}).flatMap(entry =>
     entry.isDirectory() ? walk(join(dir, entry.name)) : [join(dir, entry.name)]);
@@ -98,7 +98,7 @@ function atomicWrite(path, value) {
 }
 
 export function generateComponentDocs({sourceRoot = defaultComponentSource,
-    additionalSourceRoots = resolve(sourceRoot) === defaultComponentSource ? [runtimeComponentSource] : [], outputRoot = docsRoot,
+    additionalSourceRoots = resolve(sourceRoot) === defaultComponentSource ? componentSourceRoots.slice(1) : [], outputRoot = docsRoot,
     summaryFile = join(appRoot, 'src/plugins/designer-runtime/internal/catalog/generated/component-document-index.json'),
     fragmentFile = join(appRoot, 'src/plugins/editor-ai/frontend-effect/component-docs/G2Plot公共配置分块说明.md')} = {}) {
     const fileRoots = new Map();

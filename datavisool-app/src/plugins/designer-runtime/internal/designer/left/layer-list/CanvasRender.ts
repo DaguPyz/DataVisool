@@ -5,7 +5,7 @@
  */
 
 import DesignerRender, {LayerOrder} from "./DesignerRender.ts";
-import GroupLayer from "@/plugins/designer-runtime/internal/builtin/group-layer/GroupLayer.tsx";
+import LayerRendererHost from "../../../framework/core/LayerRendererHost.tsx";
 import ComponentContainer from "@/plugins/designer-runtime/internal/framework/core/ComponentContainer.tsx";
 import {createElement, Fragment, ReactElement} from "react";
 import {ILayerItem} from "@datavisool/sdk/types";
@@ -67,8 +67,8 @@ class CanvasRender extends DesignerRender {
         const targetLayer = designerManager.layerManager.layerConfigs[layer.id!];
         const renderKey = designerManager.layerManager.getRenderKey?.(layer.id!) ?? layer.id;
         let component;
-        if (type === 'group') {
-            //先生成子元素再包裹groupItem
+        const renderer = type && designerManager.runtimeContext?.registry.layerRenderers.get(type);
+        if (renderer || type === 'group') {
             const childDomArr: ReactElement[] = [];
             children?.forEach((item: ILayerItem) => {
                 if (item?.id && nextRenderPath.has(item.id)) {
@@ -77,7 +77,9 @@ class CanvasRender extends DesignerRender {
                 }
                 childDomArr.push(this.buildComponents(item, designerManager, triggerSource, index, nextRenderPath, actions));
             });
-            component = createElement(GroupLayer, {layer, designerManager, key: renderKey, index}, ...childDomArr)
+            component = renderer
+                ? createElement(LayerRendererHost, {layer, manager: designerManager, renderer, key: renderKey, index, children: childDomArr})
+                : createElement(Fragment, {key: renderKey}, layer.hide ? null : childDomArr);
         } else {
             component = createElement(ComponentContainer, {
                 index,

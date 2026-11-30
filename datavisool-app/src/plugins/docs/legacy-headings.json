@@ -1,4 +1,10 @@
 {
+  "develop/plugins": {
+    "默认启用的插件": "plugin-dependencies",
+    "default-plugins": "plugin-dependencies",
+    "实现插件": "plugin-design-rules",
+    "implement-a-plugin": "plugin-design-rules"
+  },
   "index": {
     "light-chaser-pro-文档": "datavisool-web-使用指南",
     "前言": "开始使用",

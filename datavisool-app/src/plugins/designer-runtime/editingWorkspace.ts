@@ -8,6 +8,7 @@ import {runInAction} from 'mobx';
 import {BaseApi} from '@/api/engineering/BaseApi.ts';
 import type DesignerProjectView from '@/plugins/designer-runtime/internal/designer/loader/DesignerProjectView.ts';
 import DesignerManager from '@/plugins/designer-runtime/internal/designer/manager/DesignerManager.ts';
+import {readRepeatedCanvasManager} from './internal/framework/core/componentCanvasHost.ts';
 import {createEditingScene, disposeEditingScene} from './editingScene.ts';
 
 export function createEditingWorkspace(
@@ -43,7 +44,7 @@ export function createEditingWorkspace(
                 const parent = stack[index - 1];
                 const child = stack[index];
                 const layerId = Object.entries(parent?.layerManager.controllers ?? {})
-                    .find(([, controller]) => (controller as {manager?: DesignerManager} | undefined)?.manager === child)?.[0];
+                    .find(([, controller]) => readRepeatedCanvasManager(controller) === child)?.[0];
                 if (!layerId) return;
                 loopPath.push(layerId);
             }
@@ -152,8 +153,8 @@ export function createEditingWorkspace(
             if (!canWrite() || !read()) return false;
             const layerManager = managerStore.currentManager?.layerManager;
             if (layerManager?.layerConfigs[layerId]?.type !== 'LoopContainer') return false;
-            const controller = layerManager.controllers[layerId] as {manager?: DesignerManager; seedEditSampleData?(): void} | undefined;
-            const nested = controller?.manager;
+            const controller = layerManager.controllers[layerId] as ({seedEditSampleData?(): void} & object) | undefined;
+            const nested = readRepeatedCanvasManager(controller);
             if (!nested || managerStore.managerStack.includes(nested)) return false;
             cancelLoad();
             controller?.seedEditSampleData?.();

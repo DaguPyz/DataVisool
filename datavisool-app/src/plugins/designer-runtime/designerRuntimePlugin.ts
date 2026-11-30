@@ -7,6 +7,7 @@ import {
 } from '@datavisool/sdk/plugin/contracts/designerRuntime';
 import {designerBlueprintChangedKey, type DesignerBlueprintChangeEvent} from '@datavisool/sdk/plugin/contracts/designerBlueprint';
 import type {DesignerCatalog} from '@datavisool/sdk/plugin/contracts/designerCatalog';
+import type {} from '@datavisool/sdk/plugin/contracts/designerLayerRenderers';
 import type {} from '@datavisool/sdk/plugin/contracts/editorBlueprint';
 import type {HostConfigPanels} from '@datavisool/sdk/host';
 import {registerHostConfigPanels as registerSdkHostConfigPanels} from '@datavisool/sdk/host';
@@ -30,7 +31,7 @@ export function createDesignerRuntimePlugin(): Plugin {
         version: '0.1.0',
         requires: ['backendRequest', 'globalMessage'],
         deferredOptionalRequires: ['projectLoading'],
-        provides: ['designerRuntime', 'designerCatalog', 'blueprintNodes', 'designerProjectHost'],
+        provides: ['designerRuntime', 'designerCatalog', 'blueprintNodes', 'designerProjectHost', 'designerLayerRenderers'],
         async activate(context) {
             const {default: DesignerRuntimeContext} = await import('./internal/DesignerRuntimeContext.ts');
             const runtimeContext = new DesignerRuntimeContext(context.globalMessage, context.backendRequest);
@@ -87,6 +88,34 @@ export function createDesignerRuntimePlugin(): Plugin {
                     ensureActive();
                     if (paused) throw createAbortError();
                     return runtimeContext.blueprintNodes.register(node);
+                },
+            });
+            context.provide('designerLayerRenderers', {
+                register(renderer) {
+                    ensureActive();
+                    if (paused) throw createAbortError();
+                    return runtimeContext.registry.registerLayerRenderer(renderer);
+                },
+                registerComponent(component) {
+                    ensureActive();
+                    if (paused) throw createAbortError();
+                    const unregister = runtimeContext.registry.registerComponent(component);
+                    const {compKey} = component.definition.getBaseInfo();
+                    return () => {
+                        const {managerStack} = runtimeContext.managerStore;
+                        for (const workspace of editingWorkspaces) {
+                            const path = workspace.read()?.loopPath;
+                            if (!path?.length) continue;
+                            const firstParent = managerStack.length - path.length - 1;
+                            const firstRemoved = path.findIndex((id, index) =>
+                                managerStack[firstParent + index]?.layerManager.layerConfigs[id]?.type === compKey);
+                            if (firstRemoved < 0) continue;
+                            while ((workspace.read()?.loopPath?.length ?? 0) > firstRemoved && workspace.leaveLoopContainer()) {
+                                // Commit nested edits back to the owning layer before unmounting its renderer.
+                            }
+                        }
+                        unregister();
+                    };
                 },
             });
             context.provide('designerProjectHost', {

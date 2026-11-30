@@ -91,6 +91,11 @@ html:has(.dv-docs dialog[open]) { overflow: hidden; }
   display: grid; grid-template-columns: minmax(0,760px) 170px; justify-content: center; align-items: start;
   gap: clamp(32px,4.6vw,72px); padding: 49px clamp(28px,3.2vw,52px) 88px;
 }
+.dv-docs .dv-docs-reading--plugins {
+  grid-template-columns: minmax(0, 1080px);
+  h1 { font-size: clamp(26px, 3vw, 34px); margin-bottom: 10px; }
+  #plugin-dependencies, #plugin-design-rules { scroll-margin-top: calc(var(--header) + 20px); }
+}
 .dv-docs-main {
   min-width: 0; scroll-margin-top: 78px;
   h1,h2,h3,h4 { color: var(--ink); font-weight: 650; }

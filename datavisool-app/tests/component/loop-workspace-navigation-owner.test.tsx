@@ -9,8 +9,9 @@ import {DesignerMode, DesignerScene} from '@datavisool/sdk/types';
 import DesignerRuntimeContext from '@/plugins/designer-runtime/internal/DesignerRuntimeContext.ts';
 import DesignerManager from '@/plugins/designer-runtime/internal/designer/manager/DesignerManager.ts';
 import CanvasRender from '@/plugins/designer-runtime/internal/designer/left/layer-list/CanvasRender.ts';
-import LoopContainerController from '@/plugins/designer-runtime/internal/builtin/loop-container/LoopContainerController.ts';
-import LoopContainerDefinition from '@/plugins/designer-runtime/internal/builtin/loop-container/LoopContainerDefinition.ts';
+import LoopContainerController from '@/plugins/loop-container/LoopContainerController.ts';
+import LoopContainerDefinition from '@/plugins/loop-container/LoopContainerDefinition.ts';
+import {createComponentCanvasHost, readRepeatedCanvasManager} from "@/plugins/designer-runtime/internal/framework/core/componentCanvasHost.ts";
 import {createEditingWorkspace} from '@/plugins/designer-runtime/editingWorkspace.ts';
 import type DesignerProjectView from '@/plugins/designer-runtime/internal/designer/loader/DesignerProjectView.ts';
 import {useMemoryLocalStorage} from './support/localStorageFixture.ts';
@@ -38,7 +39,11 @@ function createFixture() {
     rootManager.id = 'root-project';
     rootManager.name = 'Root project';
     const definition = new LoopContainerDefinition();
-    runtime.registry.definitions.LoopContainer = definition;
+    runtime.registry.registerComponent({
+        definition,
+        emitsLoaded: true,
+        bindCanvas(controller, canvas) { controller.bindCanvas(canvas); },
+    });
 
     const loopId = 'loop-owner';
     const childId = 'nested-child';
@@ -110,7 +115,7 @@ describe('LoopContainer workspace navigation owner', () => {
         });
 
         const firstController = rootManager!.layerManager.controllers[loopId] as LoopContainerController;
-        const firstNestedManager = firstController.manager;
+        const firstNestedManager = readRepeatedCanvasManager(firstController)!;
         const firstControllerDestroy = vi.spyOn(firstController, 'destroy');
         const firstManagerDestroy = vi.spyOn(firstNestedManager, 'destroy');
 
@@ -135,14 +140,14 @@ describe('LoopContainer workspace navigation owner', () => {
             const nextController = rootManager!.layerManager.controllers[loopId] as LoopContainerController;
             expect(nextController).toBeInstanceOf(LoopContainerController);
             expect(nextController).not.toBe(firstController);
-            expect(nextController.manager.layerManager.layerConfigs[childId]?.name).toBe('Edited child');
+            expect(readRepeatedCanvasManager(nextController)?.layerManager.layerConfigs[childId]?.name).toBe('Edited child');
         });
         expect(firstControllerDestroy).toHaveBeenCalledTimes(1);
         expect(firstManagerDestroy).toHaveBeenCalledTimes(1);
         expect(firstNestedManager.isRuntimeActive()).toBe(false);
 
         const secondController = rootManager!.layerManager.controllers[loopId] as LoopContainerController;
-        const secondNestedManager = secondController.manager;
+        const secondNestedManager = readRepeatedCanvasManager(secondController)!;
         const secondControllerDestroy = vi.spyOn(secondController, 'destroy');
         const secondManagerDestroy = vi.spyOn(secondNestedManager, 'destroy');
         act(() => { expect(workspace!.enterLoopContainer(loopId)).toBe(true); });
@@ -158,7 +163,8 @@ describe('LoopContainer workspace navigation owner', () => {
     it('does not retain a LoopContainer controller when its nested manager is not on the editing stack', () => {
         const {loopId} = createFixture();
         const controller = new LoopContainerController();
-        controller.manager.attachRuntimeContext(runtime);
+        const canvas = createComponentCanvasHost(rootManager!, controller).createRepeatedCanvas({}, {id: loopId, name: 'Loop'});
+        (controller as any).canvas = canvas;
         controller.config = {base: {id: loopId, type: 'LoopContainer'}} as any;
         rootManager!.layerManager.controllers[loopId] = controller;
         rootManager!.layerManager.layerConfigs[loopId] = {id: loopId, type: 'LoopContainer'} as any;

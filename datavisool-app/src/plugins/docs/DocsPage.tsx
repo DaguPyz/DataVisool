@@ -1,5 +1,5 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
-import {useCallback, useEffect, useLayoutEffect, useState, useSyncExternalStore} from 'react';
+import {lazy, Suspense, useCallback, useEffect, useLayoutEffect, useState, useSyncExternalStore} from 'react';
 import {IconArrowLeft, IconArrowRight, IconX, IconMenu, IconList, IconMoon, IconChevronRight, IconSearch, IconDaylight} from '@datavisool/icons';
 import type {RouteLocation, RouterService} from '@datavisool/sdk/plugin/contracts/router';
 import type {I18nBinding} from '@/i18n/i18nBinding.ts';
@@ -14,6 +14,7 @@ import './docs.less';
 
 const guideHome = '/docs/zh-cn';
 const themeKey = 'datavisool-docs-theme';
+const PluginExplorer = lazy(() => import('./PluginExplorer'));
 
 function savedTheme() {
     try { return localStorage.getItem(themeKey) === 'light' ? 'light' : 'dark'; }
@@ -53,6 +54,8 @@ export default function DocsPage({workbenchPath, location, router, i18n}: {
     const openImage = useCallback((src: string, alt: string, source: string) => setImage({src, alt, source, locale}), [locale]);
     const [theme, setTheme] = useState(savedTheme);
     const article = loaded?.locale === locale && loaded.article.id === page?.id ? loaded.article : undefined;
+    const scrollKey = article?.plugins ? article.id : locationKey;
+    const anchorPath = hash ? path + location.search : '';
     const imageAlt = image && (image.locale === locale ? image.alt : article?.imageAlt[image.source]) || '';
     const close = () => setOverlay(null);
 
@@ -104,13 +107,13 @@ export default function DocsPage({workbenchPath, location, router, i18n}: {
         const currentChineseAnchor = aliases[article.id]?.[anchor] ?? anchor;
         const localizedAnchor = article.localizedHeadingAliases?.[currentChineseAnchor] ?? currentChineseAnchor;
         if (localizedAnchor !== anchor && document.getElementById(localizedAnchor)) {
-            void navigate(article.path + '#' + encodeURIComponent(localizedAnchor), {replace: true});
+            void navigate(anchorPath + '#' + encodeURIComponent(localizedAnchor), {replace: true});
             return;
         }
         const target = anchor && (document.getElementById(localizedAnchor) || document.getElementById(anchor));
         if (target) target.scrollIntoView();
         else window.scrollTo(0, 0);
-    }, [article, hash, locationKey, navigate]);
+    }, [article, hash, scrollKey, navigate, anchorPath]);
 
     useEffect(() => {
         if (!article) return;
@@ -177,7 +180,7 @@ export default function DocsPage({workbenchPath, location, router, i18n}: {
             <button className="dv-docs-menu-trigger" aria-label={tx('打开目录')} onClick={() => setOverlay('menu')}>
                 <IconMenu size={17}/>{tx('目录')}<span>{page?.title}</span>
             </button>
-            <div className="dv-docs-reading">
+            <div className={page?.id === 'develop/plugins' ? 'dv-docs-reading dv-docs-reading--plugins' : 'dv-docs-reading'}>
                 <main id="guide-content" tabIndex={-1} className="dv-docs-main">
                     <nav aria-label={tx('当前位置')} className="dv-docs-crumbs"><Link to={guideHome}>{tx('文档')}</Link><IconChevronRight size={12}/><span>{page?.title || tx('未找到文档')}</span></nav>
                     {!page ? <><h1>{tx('未找到文档')}</h1><p>{tx('这个地址没有对应的文章。')}</p><Link to={guideHome}>{tx('返回文档首页')}</Link></>
@@ -189,7 +192,12 @@ export default function DocsPage({workbenchPath, location, router, i18n}: {
                         : <>
                             <h1 id={article.titleId}>{article.title}</h1>
                             <MarkdownArticle article={article} onImageClick={openImage} Link={Link} translate={tx}/>
-                            <nav aria-label={tx('翻页')} className="dv-docs-pager">
+                            {article.plugins && <div id="plugin-dependencies">
+                                <Suspense fallback={<p role="status">{tx('正在加载文档…')}</p>}>
+                                    <PluginExplorer plugins={article.plugins} path={article.path} search={location.search} router={router} translate={tx}/>
+                                </Suspense>
+                            </div>}
+                            <nav aria-label={tx('翻页')} className="dv-docs-pager" id={article.plugins ? 'plugin-design-rules' : undefined}>
                                 {previous && <Link to={previous.path} rel="prev"><IconArrowLeft size={18}/>
                                     <span><small>{tx('上一篇')}</small><strong>{previous.title}</strong></span></Link>}
                                 {next && <Link to={next.path} rel="next">
@@ -197,7 +205,7 @@ export default function DocsPage({workbenchPath, location, router, i18n}: {
                             </nav>
                         </>}
                 </main>
-                {article && <aside className="dv-docs-page-nav"><PageToc article={article} active={active} Link={Link} translate={tx}/></aside>}
+                {!!article?.headings.length && <aside className="dv-docs-page-nav"><PageToc article={article} active={active} Link={Link} translate={tx}/></aside>}
             </div>
         </div>
         {overlay === 'search' && <DocsSearch onClose={close} router={router} translate={tx} locale={locale}/>}

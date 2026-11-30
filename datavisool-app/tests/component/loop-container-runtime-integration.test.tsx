@@ -35,8 +35,9 @@ vi.mock('@/plugins/designer-runtime/internal/designer/left/layer-list/CanvasRend
     };
 });
 
-import LoopContainer from '@/plugins/designer-runtime/internal/builtin/loop-container/LoopContainer';
-import LoopContainerController from '@/plugins/designer-runtime/internal/builtin/loop-container/LoopContainerController';
+import {createComponentCanvasHost} from "@/plugins/designer-runtime/internal/framework/core/componentCanvasHost.ts";
+import LoopContainer from '@/plugins/loop-container/LoopContainer';
+import LoopContainerController from '@/plugins/loop-container/LoopContainerController';
 
 const originalEnv = Object.getOwnPropertyDescriptor(window, 'DATAVISOOL_ENV');
 
@@ -77,7 +78,11 @@ describe('loop container runtime integration', () => {
             data: {sourceType: 'static', value: [{id: 'a'}, {id: 'b'}, {id: 'c'}]},
         } as any;
         const executor = {triggerComponentEvent: vi.fn()};
-        const view = render(<LoopContainer ref={ref} {...config} manager={(controller as any).manager}/>);
+        const host = createComponentCanvasHost({} as never, controller);
+        controller.bindCanvas(host);
+        const canvas = host.createRepeatedCanvas(config.managerData, config.base);
+        (controller as any).canvas = canvas;
+        const view = render(<LoopContainer ref={ref} {...config} canvas={canvas}/>);
 
         Object.assign(controller, {
             config,

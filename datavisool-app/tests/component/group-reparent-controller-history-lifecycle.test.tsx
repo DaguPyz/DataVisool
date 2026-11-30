@@ -7,7 +7,8 @@ import {DesignerMode, DesignerScene} from '@datavisool/sdk/types';
 import DesignerRuntimeContext from '@/plugins/designer-runtime/internal/DesignerRuntimeContext.ts';
 import DesignerManager from '@/plugins/designer-runtime/internal/designer/manager/DesignerManager.ts';
 import CanvasRender from '@/plugins/designer-runtime/internal/designer/left/layer-list/CanvasRender.ts';
-import GroupLayerDefinition from '@/plugins/designer-runtime/internal/builtin/group-layer/GroupLayerDefinition.ts';
+import GroupLayer from '@/plugins/group-layer/GroupLayer.tsx';
+import GroupLayerDefinition from '@/plugins/group-layer/GroupLayerDefinition.ts';
 import {createEditingScene, disposeEditingScene} from '@/plugins/designer-runtime/editingScene.ts';
 import {createSceneHistoryFixture} from './support/editorHistoryFixture.ts';
 import {canvasHistoryOperations} from '@/plugins/editor-canvas/history/sceneHistory.ts';
@@ -60,7 +61,7 @@ function createFixture() {
         getMenuToConfigContentMap: () => ({}),
         getActionList: () => [],
     } as never;
-    runtime.registry.definitions.group = new GroupLayerDefinition();
+    runtime.registry.registerLayerRenderer({definition: new GroupLayerDefinition(), View: GroupLayer});
     runtime.managerStore.resetManagerStack(manager, true, DesignerScene.DEFAULT);
     scene = createEditingScene(manager, runtime.managerStore.sceneVersion, () => manager!.isRuntimeActive());
     const history = createSceneHistoryFixture(() => scene);

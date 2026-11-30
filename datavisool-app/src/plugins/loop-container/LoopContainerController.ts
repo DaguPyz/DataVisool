@@ -4,10 +4,11 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
-import LoopContainer, {ILoopContainerStyle, LoopContainerInstance} from "./LoopContainer.tsx";
+import type {ILoopContainerStyle, LoopContainerInstance} from "./LoopContainer.tsx";
 import AbstractDesignerController from "@/framework/core/AbstractDesignerController";
 import {ComponentInfoType} from "@datavisool/sdk/types";
-import {DesignerMode, DesignerScene, IDesignerManager} from "@datavisool/sdk/types";
+import {DesignerMode, IDesignerManager} from "@datavisool/sdk/types";
+import type {DesignerComponentCanvasHost, DesignerRepeatedCanvas} from "@datavisool/sdk/plugin/contracts/designerLayerRenderers";
 import {IFilterConfigType} from "@datavisool/sdk/types";
 import type {BPExecutor} from "@datavisool/sdk/core";
 import {DataConfigType} from "@datavisool/sdk/types";
@@ -15,8 +16,6 @@ import type {UpdateOptions} from "@datavisool/sdk/types";
 import {cloneDeep} from "lodash";
 import {ObjectUtil} from "@datavisool/sdk";
 import ComponentUtil from "@/util/ComponentUtil.ts";
-import DesignerManager from "@/plugins/designer-runtime/internal/designer/manager/DesignerManager.ts";
-import DataUtil from "@/util/DataUtil.ts";
 
 type CarouselDirection = 'row' | 'column';
 
@@ -35,27 +34,7 @@ export interface LoopContainerProps {
     style?: ILoopContainerStyle;
     data?: DataConfigType;
     managerData?: IDesignerManager;
-    manager?: DesignerManager;
 }
-
-const safeChangeData = (
-    controller: AbstractDesignerController<any, any>,
-    data: any,
-    context: string
-) => {
-    try {
-        controller.changeData(data);
-        return true;
-    } catch (error) {
-        const base = controller?.config?.base;
-        console.error(`[LoopContainerController] ${context} changeData failed`, {
-            componentId: base?.id,
-            componentType: base?.type,
-            error,
-        });
-        return false;
-    }
-};
 
 const resolveLoopContainerGaps = (style?: ILoopContainerStyle | null) => {
     const horizontalGap = Number(style?.horizontalGap ?? 0) || 0;
@@ -75,11 +54,11 @@ const normalizeLoopContainerStyle = (style?: ILoopContainerStyle | null): ILoopC
 
 export default class LoopContainerController extends AbstractDesignerController<LoopContainerInstance, LoopContainerProps> {
 
-    public manager: DesignerManager = new DesignerManager(DesignerScene.LOOP_CONTAINER);
+    private canvasHost?: DesignerComponentCanvasHost;
+    private canvas?: DesignerRepeatedCanvas;
     //循环容器是否已经完整初始化完毕（此属性帮助循环容器在首次渲染时正确的获取初始化配置）
     private initialized = false;
     private viewReleasedForNestedEditing = false;
-    private nestedManagerDestroyed = false;
     //当前循环容器是否可见
     private isVisible = true;
     //轮播控制定时器
@@ -90,6 +69,10 @@ export default class LoopContainerController extends AbstractDesignerController<
     private dataSyncVersion = 0;
     private editSampleData?: unknown;
     private hasEditSampleData = false;
+
+    bindCanvas(host: DesignerComponentCanvasHost): void {
+        this.canvasHost = host;
+    }
 
     private clearCarouselTimers() {
         if (this.carouselTimer != null) {
@@ -114,14 +97,14 @@ export default class LoopContainerController extends AbstractDesignerController<
         const dataLength = Array.isArray(data) ? data.length : 0;
         const direction = (style.carouselDirection ?? style.flexDirection ?? 'column') as CarouselDirection;
         const {horizontalGap, verticalGap} = resolveLoopContainerGaps(style);
-        const {width = 0, height = 0} = this.manager?.canvasManager?.canvasConfig ?? {};
+        const {width = 0, height = 0} = this.canvas?.readSize() ?? {};
         const step = direction === 'row' ? width + horizontalGap : height + verticalGap;
         const speed = Number(style.carouselSpeed ?? 3);
         const durationMs = speed > 0 ? Math.max(120, Math.round(1000 / speed)) : 0;
         const pauseSeconds = Number(style.carouselPauseSeconds ?? 0.08);
         const pauseMs = Math.max(0, Math.round((Number.isFinite(pauseSeconds) ? pauseSeconds : 0) * 1000));
-        const enabled = this.manager.isRuntimeEffectActive()
-            && window.DATAVISOOL_ENV.mode !== DesignerMode.EDIT
+        const enabled = Boolean(this.canvas?.isEffectActive())
+            && this.canvasHost?.mode !== DesignerMode.EDIT
             && this.isVisible
             && Boolean(style.enableCarousel)
             && dataLength > 1
@@ -130,56 +113,16 @@ export default class LoopContainerController extends AbstractDesignerController<
         return {enabled, direction, step, durationMs, pauseMs, dataLength};
     }
 
-    private getSyncableLayerIds() {
-        return Object.values(this.manager?.layerManager?.layerConfigs ?? {})
-            .filter((layer) => layer?.id && layer.type !== 'group')
-            .map((layer) => layer.id!);
-    }
-
-    private async syncControllersWithData(data: any[], startIndex = 0, syncVersion = this.dataSyncVersion) {
-        if (!this.manager || !Array.isArray(data) || data.length === 0)
-            return true;
-        const {controllers} = this.manager.layerManager;
-        const layerIds = this.getSyncableLayerIds();
-        let pendingController = false;
-        for (let slotIndex = 0; slotIndex < data.length; slotIndex++) {
-            if (syncVersion !== this.dataSyncVersion || !this.initialized || !this.manager.isRuntimeEffectActive())
-                return false;
-            const sourceIndex = (startIndex + slotIndex) % data.length;
-            const sourceItem = cloneDeep(data[sourceIndex]);
-            const slotKeys = layerIds.map((layerId) => `${layerId}_${slotIndex}`);
-            for (const key of slotKeys) {
-                if (syncVersion !== this.dataSyncVersion || !this.initialized || !this.manager.isRuntimeEffectActive())
-                    return false;
-                const controller = controllers[key] as any;
-                if (!controller) {
-                    pendingController = true;
-                    continue;
-                }
-                if (!controller?.config?.data || typeof controller.changeData !== 'function')
-                    continue;
-                if (controller instanceof LoopContainerController) {
-                    if (controller.config.data.staticData)
-                        controller.config.data.staticData.value = cloneDeep(sourceItem);
-                    else
-                        controller.config.data.staticData = {value: cloneDeep(sourceItem)};
-                    const itemVal = await DataUtil.getStaticDataAsync(controller.config.data?.staticData);
-                    if (syncVersion !== this.dataSyncVersion || !this.initialized || !this.manager.isRuntimeEffectActive())
-                        return false;
-                    safeChangeData(controller, itemVal, `syncControllersWithData[${slotIndex}]`);
-                    continue;
-                }
-                if (controller.config.data.staticData)
-                    controller.config.data.staticData.value = cloneDeep(sourceItem);
-                else
-                    controller.config.data.staticData = {value: cloneDeep(sourceItem)};
-                const itemVal = await DataUtil.getStaticDataAsync(controller.config.data?.staticData);
-                if (syncVersion !== this.dataSyncVersion || !this.initialized || !this.manager.isRuntimeEffectActive())
-                    return false;
-                safeChangeData(controller, itemVal, `syncControllersWithData[${slotIndex}]`);
-            }
+    private async syncControllersWithData(data: unknown[], syncVersion: number) {
+        const canvas = this.canvas;
+        if (!canvas || data.length === 0) return true;
+        const isCurrent = () => syncVersion === this.dataSyncVersion && this.initialized && canvas.isEffectActive();
+        let complete = true;
+        for (let index = 0; index < data.length; index++) {
+            if (!isCurrent()) return false;
+            if (!await canvas.updateItemData(index, data[index], isCurrent)) complete = false;
         }
-        return !pendingController;
+        return complete;
     }
 
     private refreshCarouselRuntime() {
@@ -238,19 +181,18 @@ export default class LoopContainerController extends AbstractDesignerController<
         await super.create(container, normalizedConfig, bpExecutor, index);
         if (!normalizedConfig.managerData)
             return;
-        this.manager.attachRuntimeContext(this.designerManager?.runtimeContext);
-        this.manager.projectLoading = this.designerManager?.projectLoading;
-        this.manager.variableOwner = this.designerManager?.variableOwner ?? this.designerManager;
-        this.manager.init(normalizedConfig.managerData, window.DATAVISOOL_ENV.mode);
-        this.manager.id = normalizedConfig.base.id;
-        this.manager.name = normalizedConfig.base.name;
-        this.instance = await ComponentUtil.createAndRender<LoopContainerInstance>(container, LoopContainer, {...normalizedConfig, manager: this.manager});
+        const {default: LoopContainer} = await import('./LoopContainer.tsx');
+        if (this.container !== container) return;
+        const host = this.canvasHost;
+        if (!host) throw new Error('循环容器缺少子画布宿主');
+        this.canvas = host.createRepeatedCanvas(normalizedConfig.managerData, normalizedConfig.base);
+        this.instance = await ComponentUtil.createAndRender<LoopContainerInstance>(container, LoopContainer, {...normalizedConfig, canvas: this.canvas});
         if (!this.instance || this.container !== container) return;
         this.registerEvent();
         this.initialized = true;
         if (this.config?.data?.value)
             this.changeData(this.config?.data?.value)
-        if (window.DATAVISOOL_ENV.mode !== DesignerMode.EDIT)
+        if (host.mode !== DesignerMode.EDIT)
             bpExecutor.triggerComponentEvent(normalizedConfig.base.id, "loaded", normalizedConfig, index);
     }
 
@@ -258,7 +200,7 @@ export default class LoopContainerController extends AbstractDesignerController<
         if (this.config?.style)
             this.config.style = normalizeLoopContainerStyle(this.config.style);
         if (this.initialized || this.viewReleasedForNestedEditing)
-            this.config!.managerData = this.manager?.getData();
+            this.config!.managerData = this.canvas?.snapshot();
         return this.config;
     }
 
@@ -309,7 +251,7 @@ export default class LoopContainerController extends AbstractDesignerController<
     }
 
     changeData(data: any) {
-        if (!this.manager.isRuntimeEffectActive()) return;
+        if (!this.canvas?.isEffectActive()) return;
         if (!Array.isArray(data)) {
             console.warn('循环容器的数据源必须是数组: ', data);
             return;
@@ -328,9 +270,9 @@ export default class LoopContainerController extends AbstractDesignerController<
             const timerId = window.setTimeout(async () => {
                 if (this.dataSyncTimer === timerId)
                     this.dataSyncTimer = null;
-                if (!this.manager || !this.manager.isRuntimeEffectActive())
+                if (!this.canvas?.isEffectActive())
                     return;
-                const completed = await this.syncControllersWithData(data, 0, syncVersion);
+                const completed = await this.syncControllersWithData(data, syncVersion);
                 if (syncVersion !== this.dataSyncVersion || !this.initialized)
                     return;
                 if (!completed && attempt < 20) {
@@ -360,7 +302,7 @@ export default class LoopContainerController extends AbstractDesignerController<
         if (!this.initialized || !Array.isArray(data)) return;
         const syncVersion = ++this.dataSyncVersion;
         this.refreshCarouselRuntime();
-        void this.syncControllersWithData(data, 0, syncVersion);
+        void this.syncControllersWithData(data, syncVersion);
     }
 
     /** Release the parent canvas view while the editor navigates into this nested manager. */
@@ -393,10 +335,8 @@ export default class LoopContainerController extends AbstractDesignerController<
         this.editSampleData = undefined;
         this.hasEditSampleData = false;
         this.initialized = false;
-        if (!this.nestedManagerDestroyed) {
-            try { this.manager.destroy(); } catch (error) { errors.push(error); }
-            finally { this.nestedManagerDestroyed = true; }
-        }
+        try { this.canvas?.dispose(); } catch (error) { errors.push(error); }
+        finally { this.canvas = undefined; }
         // The nested-edit detach already released its React root and host updaters.
         if (this.viewReleasedForNestedEditing) this.container = null;
         try { super.destroy(); } catch (error) { errors.push(error); }

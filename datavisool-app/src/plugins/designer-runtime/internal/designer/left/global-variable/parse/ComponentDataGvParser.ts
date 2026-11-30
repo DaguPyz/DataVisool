@@ -10,7 +10,7 @@ import {cloneDeep} from "lodash";
 import type {GlobalMessageService} from '@datavisool/sdk/plugin/contracts/globalMessage';
 import {createElement} from 'react';
 import {LocalizedText} from '@/i18n/LocalizedText.tsx';
-import AbstractDesignerController from "@/framework/core/AbstractDesignerController.ts";
+import type {AbstractDesignerController} from "@datavisool/sdk/core";
 import type DesignerManager from "@/plugins/designer-runtime/internal/designer/manager/DesignerManager.ts";
 
 type MatchGlobalVariable = (config: string, substitute: (expression: string, value: any) => void) => void;

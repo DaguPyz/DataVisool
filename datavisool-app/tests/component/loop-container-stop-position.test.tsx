@@ -24,10 +24,11 @@ vi.mock('@/plugins/designer-runtime/internal/designer/left/layer-list/CanvasRend
     };
 });
 
+import {createComponentCanvasHost} from "@/plugins/designer-runtime/internal/framework/core/componentCanvasHost.ts";
 import DesignerRuntimeContext from '@/plugins/designer-runtime/internal/DesignerRuntimeContext.ts';
 import DesignerManager from '@/plugins/designer-runtime/internal/designer/manager/DesignerManager.ts';
-import LoopContainer from '@/plugins/designer-runtime/internal/builtin/loop-container/LoopContainer.tsx';
-import LoopContainerController from '@/plugins/designer-runtime/internal/builtin/loop-container/LoopContainerController.ts';
+import LoopContainer from '@/plugins/loop-container/LoopContainer.tsx';
+import LoopContainerController from '@/plugins/loop-container/LoopContainerController.ts';
 
 const previousEnvironment = Object.getOwnPropertyDescriptor(window, 'DATAVISOOL_ENV');
 let runtimeContext: DesignerRuntimeContext | undefined;
@@ -60,21 +61,23 @@ it('preserves the active loop carousel slot when runtime stop is canceled', asyn
     rootManager = new DesignerManager(DesignerScene.DEFAULT, runtimeContext);
     rootManager.init({layerManager: {layerConfigs: {}, elemConfigs: {}}} as never, DesignerMode.PREVIEW);
     loopController = new LoopContainerController();
-    loopController.manager.attachRuntimeContext(runtimeContext);
-    loopController.manager.init({canvasManager: {width: 100, height: 80}} as never, DesignerMode.PREVIEW);
 
     const config = {
         base: {id: 'loop-runtime', name: 'Loop', type: 'LoopContainer'},
-        managerData: loopController.manager.getData(),
+        managerData: {canvasManager: {width: 100, height: 80}},
         style: {enableCarousel: true, carouselDirection: 'row', carouselSpeed: 10, carouselPauseSeconds: 0},
         data: {sourceType: 'static', value: [{id: 'a'}, {id: 'b'}, {id: 'c'}]},
     } as any;
+    const host = createComponentCanvasHost(rootManager, loopController);
+    loopController.bindCanvas(host);
+    const canvas = host.createRepeatedCanvas(config.managerData, config.base);
+    (loopController as any).canvas = canvas;
     loopController.config = config;
     (loopController as any).initialized = true;
     rootManager.layerManager.controllers.loop = loopController as never;
 
     const ref = createRef<any>();
-    const view = render(<LoopContainer ref={ref} {...config} manager={loopController.manager}/>);
+    const view = render(<LoopContainer ref={ref} {...config} canvas={canvas}/>);
     loopController.instance = ref.current;
     act(() => (loopController as any).refreshCarouselRuntime());
 

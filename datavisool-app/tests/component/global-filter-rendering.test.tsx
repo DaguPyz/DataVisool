@@ -1,26 +1,22 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 import {beforeEach, describe, expect, it, vi} from "vitest";
 import {render, waitFor} from "@testing-library/react";
-import LoopContainer from "@/plugins/designer-runtime/internal/builtin/loop-container/LoopContainer.tsx";
-import ScreenReferenceComponent from "@/plugins/designer-runtime/internal/builtin/screen-reference/ScreenReferenceComponent.tsx";
+import LoopContainer from "@/plugins/loop-container/LoopContainer.tsx";
+import ScreenReferenceComponent from "@/plugins/screen-reference/ScreenReferenceComponent.tsx";
 import GlobalFilterConfigImpl from "@/plugins/editor-global-filter/GlobalFilterConfigImpl.tsx";
 import {EditorWorkspaceContext} from '@/shared/designer/EditorWorkspaceContext.ts';
 import {DesignerMode} from "@datavisool/sdk/types";
-import {GlobalMessageFixture} from './support/globalMessageFixture.tsx';
+import {fixtureGlobalMessage, GlobalMessageFixture} from './support/globalMessageFixture.tsx';
 
 const filterStyle = {
     filter: "blur(2px) brightness(1.2) contrast(0.8) opacity(0.9) saturate(1.5) hue-rotate(45deg)"
 };
 
-const screenReferenceManager = vi.hoisted(() => ({
-    canvasManager: {canvasConfig: {width: 320, height: 180}},
-    globalFilterManger: {
-        getFilterStyle: vi.fn(() => ({
-            filter: "blur(2px) brightness(1.2) contrast(0.8) opacity(0.9) saturate(1.5) hue-rotate(45deg)"
-        }))
-    },
-    destroy: vi.fn()
-}));
+const canvas = {
+    readSize: () => ({width: 320, height: 180}),
+    readFilterStyle: () => filterStyle,
+    render: () => null,
+};
 
 vi.mock("@datavisool/ui", () => ({
     Button: ({children}: {children: React.ReactNode}) => children,
@@ -29,20 +25,6 @@ vi.mock("@datavisool/ui", () => ({
     Slider: () => null,
     Switch: () => null,
     globalMessage: {messageApi: {error: vi.fn()}}
-}));
-
-vi.mock("@/plugins/designer-runtime/internal/designer/left/layer-list/CanvasRender.ts", () => ({
-    default: {
-        buildCanvasComponents: vi.fn(() => [])
-    }
-}));
-
-vi.mock("@/plugins/designer-runtime/internal/designer/loader/DesignerProjectView.ts", () => ({
-    default: class {
-        designerManager = screenReferenceManager;
-        simpleLoad = vi.fn(async () => undefined);
-        cancelLoad = vi.fn();
-    }
 }));
 
 describe("global filter rendering", () => {
@@ -68,15 +50,9 @@ describe("global filter rendering", () => {
     });
 
     it("applies the nested manager filter to every loop canvas", () => {
-        const manager = {
-            canvasManager: {canvasConfig: {width: 320, height: 180}},
-            globalFilterManger: {getFilterStyle: vi.fn(() => filterStyle)},
-            layerManager: {controllers: {}},
-            bpExecutor: {triggerComponentEvent: vi.fn()}
-        };
         const {container} = render(
             <LoopContainer
-                manager={manager as any}
+                canvas={{...canvas, watchItemLoads: () => () => {}} as never}
                 base={{id: "loop", type: "LoopContainer"} as any}
                 data={{value: [{id: 1}, {id: 2}]} as any}
             />
@@ -93,7 +69,7 @@ describe("global filter rendering", () => {
         (window as any).DATAVISOOL_ENV.mode = DesignerMode.PREVIEW;
         const {container} = render(
             <ScreenReferenceComponent
-                runtimeContext={{} as never} loadingStrategy={{mode: DesignerMode.PREVIEW} as never}
+                openCanvas={async () => canvas} messages={fixtureGlobalMessage}
                 base={{id: "reference", type: "ScreenReference"} as any}
                 style={{screenId: "screen-1"}}
             />, {wrapper: GlobalMessageFixture}

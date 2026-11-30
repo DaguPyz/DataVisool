@@ -1,20 +1,26 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 import type DesignerManager from '@/plugins/designer-runtime/internal/designer/manager/DesignerManager';
-import type AbstractDesignerController from '@/framework/core/AbstractDesignerController';
+import type {AbstractDesignerController} from '@datavisool/sdk/core';
 
 type Controller = AbstractDesignerController;
 type Session = {globalDispatched: boolean; notified: WeakSet<Controller>};
 
 const pending = new WeakSet<Controller>();
+const emitsLoaded = new WeakSet<Controller>();
 const sessions = new WeakMap<DesignerManager, Session>();
 const readinessListeners = new WeakMap<DesignerManager, Set<(controller: Controller) => void>>();
 
-export function markComponentPending(controller: Controller): void {
+export function markComponentPending(controller: Controller, options?: {emitsLoaded?: boolean}): void {
     pending.add(controller);
+    if (options?.emitsLoaded) emitsLoaded.add(controller);
 }
 
 export function isComponentReady(controller: Controller): boolean {
     return !pending.has(controller);
+}
+
+export function componentEmitsLoaded(controller: Controller): boolean {
+    return emitsLoaded.has(controller);
 }
 
 export function beginComponentLoadEvents(manager: DesignerManager): void {
@@ -26,7 +32,7 @@ export function dispatchComponentLoaded(manager: DesignerManager, controller: Co
     const componentId = controller.config?.base?.id;
     const componentType = controller.config?.base?.type;
     // These components emit loaded at their own readiness point.
-    if (componentType === 'group' || componentType === 'LoopContainer') return;
+    if (componentEmitsLoaded(controller)) return;
     // An active MapLibre map emits loaded when its map resources are ready. The
     // configuration placeholder has no map, so it still uses the global event.
     if (componentType === 'MapLibreGis' && (controller as Controller & {hasActiveMap?: () => boolean}).hasActiveMap?.()) return;

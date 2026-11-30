@@ -8,7 +8,7 @@ import {IGlobalVariable} from "@datavisool/sdk/types";
 import {DataConfigType} from "@datavisool/sdk/types";
 import {DesignerMode} from "@datavisool/sdk/types";
 import ComponentDataUpdater from "@/plugins/designer-runtime/internal/framework/core/tools/ComponentDataUpdater.ts";
-import AbstractDesignerController from "@/framework/core/AbstractDesignerController.ts";
+import type {AbstractDesignerController} from "@datavisool/sdk/core";
 import BPExecutor from "@/plugins/designer-runtime/internal/designer/blueprint/core/BPExecutor.ts";
 import DataUtil from "@/util/DataUtil.ts";
 import type DesignerManager from "@/plugins/designer-runtime/internal/designer/manager/DesignerManager.ts";

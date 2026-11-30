@@ -7,6 +7,9 @@ import {createBackendRequestPlugin} from '@/plugins/backend-request/backendReque
 import {createConsolePlugin} from '@/plugins/console/consolePlugin.tsx';
 import {createDatabasePlugin} from '@/plugins/database/databasePlugin.tsx';
 import {createDesignerRuntimePlugin} from '@/plugins/designer-runtime/designerRuntimePlugin.ts';
+import {createGroupLayerPlugin} from '@/plugins/group-layer/groupLayerPlugin.ts';
+import {createLoopContainerPlugin} from '@/plugins/loop-container/loopContainerPlugin.ts';
+import {createScreenReferencePlugin} from '@/plugins/screen-reference/screenReferencePlugin.ts';
 import {createProjectLoadingPlugin} from '@/plugins/project-loading/projectLoadingPlugin.ts';
 import {createEditProjectLoaderPlugin} from '@/plugins/edit-project-loader/editProjectLoaderPlugin.ts';
 import {createPreviewProjectLoaderPlugin} from '@/plugins/preview-project-loader/previewProjectLoaderPlugin.ts';
@@ -166,6 +169,9 @@ export function createAppPlugins(layouts: LayoutPreferences = {}): readonly Plug
         createAiModelManagementPlugin(),
         createUserManagementPlugin(),
         createDesignerRuntimePlugin(),
+        createGroupLayerPlugin(),
+        createLoopContainerPlugin(),
+        createScreenReferencePlugin(),
         createProjectLoadingPlugin(),
         createEditProjectLoaderPlugin(),
         createPreviewProjectLoaderPlugin(),

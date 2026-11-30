@@ -4,9 +4,10 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
+import {readRepeatedCanvasManager} from '../../framework/core/componentCanvasHost.ts';
 import {action, makeObservable, observable, runInAction, toJS} from "mobx";
 import {isEqual} from "lodash";
-import AbstractDesignerController from "@/framework/core/AbstractDesignerController.ts";
+import type {AbstractDesignerController} from "@datavisool/sdk/core";
 import {ObjectUtil} from "@datavisool/sdk";
 import AbstractManager from "./core/AbstractManager.ts";
 import {
@@ -170,14 +171,14 @@ class LayerManager extends AbstractManager<ILayerManager> {
         layerId: string,
         managerStack: readonly unknown[],
     ): boolean {
-        const candidate = controller as AbstractDesignerController & {manager?: object; config?: {base?: {id?: string; type?: string}}};
+        const nested = readRepeatedCanvasManager(controller);
         return Boolean(this.layerConfigs[layerId]
             && this.layerConfigs[layerId].type === 'LoopContainer'
             && this.controllers[layerId] === controller
-            && candidate.config?.base?.id === layerId
-            && candidate.config?.base?.type === 'LoopContainer'
-            && candidate.manager
-            && managerStack.includes(candidate.manager)
+            && controller.config?.base?.id === layerId
+            && controller.config?.base?.type === 'LoopContainer'
+            && nested
+            && managerStack.includes(nested)
             && this.nestedEditingControllers.add(controller));
     }
 

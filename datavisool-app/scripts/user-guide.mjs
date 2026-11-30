@@ -103,7 +103,7 @@ function readGuideArticles(locale, nav, pluginArticles) {
     }
     const startChapter = entries.findIndex(article => article.meta.id === 'start');
     entries.splice(startChapter < 0 ? entries.length : startChapter, 0,
-        ...pluginArticles.map(({meta, markdown}) => readArticle(meta, markdown)));
+        ...pluginArticles.map(({meta, markdown, plugins}) => ({...readArticle(meta, markdown), plugins})));
     return entries;
 }
 
@@ -157,14 +157,19 @@ function createGuide(locale, nav, entries, counterparts, {articles, watchFiles})
                 throw new Error(meta.sourcePath + ' 引用了不存在的章节 ' + url);
             links[decodeURI(url)] = targetMeta.path + (query ?? '') + (fragment ?? '');
         }
-        const data = {...meta, title, markdown, headings, titleLine, titleId, links,
+        const data = {...meta, title, markdown, headings, titleLine, titleId, links, plugins: article.plugins,
             imageAlt: Object.fromEntries(article.imageAlt),
             localizedHeadingAliases: article.localizedHeadingAliases ?? {}};
         modules.set(meta.id, imports.join('\n') + '\nexport default {...' + quote(data) + ', images: {' + images.join(',') + '}}');
     }
-    const index = entries.map(({meta, title, sections}) => ({
-        id: meta.id, title, navTitle: meta.title, path: meta.path, sections,
-    }));
+    const index = entries.flatMap(({meta, title, sections, plugins = []}) => [
+        {id: meta.id, title, navTitle: meta.title, path: meta.path, sections},
+        ...plugins.map(plugin => ({
+            id: meta.id + '?plugin=' + plugin.id, title: plugin.id + ' · ' + plugin.name, navTitle: plugin.name,
+            path: meta.path + '?plugin=' + encodeURIComponent(plugin.id),
+            sections: [{text: [plugin.name, plugin.version, ...plugin.provides.map(c => c.id), ...plugin.dependencies.map(d => d.service)].join(' · ')}],
+        })),
+    ]);
     return {modules, index, navigation: sourceArticles, watchFiles};
 }
 

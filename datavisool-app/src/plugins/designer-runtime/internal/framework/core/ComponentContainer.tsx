@@ -4,7 +4,7 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
-import { memo, Suspense, useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import {AbstractDefinition} from "@datavisool/sdk/core";
 import AbstractDesignerController from "@/framework/core/AbstractDesignerController.ts";
 import DesignerManager from "@/plugins/designer-runtime/internal/designer/manager/DesignerManager.ts";
@@ -12,12 +12,14 @@ import { DesignerMode } from "@datavisool/sdk/types";
 import { ILayerItem } from "@datavisool/sdk/types";
 import {Loading} from "@datavisool/ui";
 import { cloneDeep } from "lodash";
+import {observer} from 'mobx-react';
 import DataUtil from "@/util/DataUtil.ts";
 import RenderErrorBoundary from "@/util/RenderErrorBoundary.tsx";
 import RenderFaultPanel from "@/util/RenderFaultPanel.tsx";
 import { buildLayerTransformStyle } from "@/util/LayerTransformUtil.ts";
 import {markComponentPending, markComponentReady} from "@/plugins/designer-runtime/internal/designer/blueprint/util/ComponentLoadTracker";
 import ComponentDataUpdater from '@/plugins/designer-runtime/internal/framework/core/tools/ComponentDataUpdater.ts';
+import {createComponentCanvasHost} from './componentCanvasHost.ts';
 
 export interface ComponentContainerProps {
   index?: number; //组件索引(用于循环容器子组件渲染标识，非循环容器渲染时不用传递）
@@ -31,7 +33,18 @@ export interface ComponentContainerProps {
   };
 }
 
-const ComponentContainer = memo((props: ComponentContainerProps) => {
+function buildInitConfig(definition: AbstractDefinition, layer: ILayerItem) {
+    const config = cloneDeep(definition.getInitConfig()) as Record<string, any>;
+    config.base = {
+      ...(config.base ?? {}),
+      id: layer.id!,
+      name: config.base?.name ?? layer.name,
+      type: config.base?.type ?? layer.type,
+    };
+    return config;
+}
+
+const ComponentContainer = observer((props: ComponentContainerProps) => {
   const { layer, triggerSource, designerManager, index, runtimeActions } = props;
   const layerManager = designerManager.layerManager!;
   const ref = useRef<HTMLDivElement | null>(null);
@@ -42,7 +55,9 @@ const ComponentContainer = memo((props: ComponentContainerProps) => {
   const initializedRef = useRef(false);
   const [hasRenderError, setHasRenderError] = useState(false);
   const renderKey = layer.id ? layerManager.getRenderKey(layer.id) : undefined;
-  const componentDefine = designerManager.runtimeContext?.registry.definitions[layer.type!];
+  const registry = designerManager.runtimeContext?.registry;
+  const hostedComponent = registry?.hostedComponents.get(layer.type!);
+  const componentDefine = hostedComponent?.definition ?? registry?.definitions[layer.type!];
   const auxiliaryBorder = runtimeActions?.auxiliaryBorder ?? false;
   const enableEvent =
     window.DATAVISOOL_ENV.mode !== DesignerMode.EDIT || layerManager.enableEvent;
@@ -60,17 +75,6 @@ const ComponentContainer = memo((props: ComponentContainerProps) => {
 
   const isUsableConfig = (config: unknown): config is Record<string, any> => {
     return !!config && typeof config === "object" && !Array.isArray(config);
-  };
-
-  const buildInitConfig = (componentDefine: AbstractDefinition) => {
-    const config = cloneDeep(componentDefine.getInitConfig()) as Record<string, any>;
-    config.base = {
-      ...(config.base ?? {}),
-      id: layer.id!,
-      name: config.base?.name ?? layer.name,
-      type: config.base?.type ?? layer.type,
-    };
-    return config;
   };
 
   useEffect(() => {
@@ -151,6 +155,16 @@ const ComponentContainer = memo((props: ComponentContainerProps) => {
         : window.DATAVISOOL_ENV.mode !== DesignerMode.EDIT;
       //通过ref创建组件，并将组件实例存入Map中。后续通过Map匹配到具体实例，调用实例的对象方法进行组件的更新操作
       const { elemConfigs, controllers } = layerManager;
+      const previousController = layer.id ? controllers[layer.id] : undefined;
+      if (layer.id && previousController && layerManager.isNestedEditingController(previousController)) {
+        const saved = previousController.getConfig();
+        if (isUsableConfig(saved)) elemConfigs![layer.id] = cloneDeep(saved);
+        Object.entries(controllers).forEach(([key, value]) => {
+          if (value === previousController) delete controllers[key];
+        });
+        try { layerManager.releaseNestedEditingController(previousController); }
+        catch (releaseError) { console.error('retained loop manager release failed', releaseError); }
+      }
       if (componentDefine) {
         const Controller = componentDefine.getController();
         if (Controller) {
@@ -165,15 +179,7 @@ const ComponentContainer = memo((props: ComponentContainerProps) => {
           } else if (isUsableConfig(elemConfigs?.[layer.id!])) {
             config = elemConfigs![layer.id!];
           } else {
-            config = buildInitConfig(componentDefine);
-          }
-          if (layer.id && previousController && layerManager.isNestedEditingController(previousController)) {
-            if (isUsableConfig(config)) elemConfigs![layer.id] = cloneDeep(config);
-            Object.entries(controllers).forEach(([key, value]) => {
-              if (value === previousController) delete controllers[key];
-            });
-            try { layerManager.releaseNestedEditingController(previousController); }
-            catch (releaseError) { console.error('retained loop manager release failed', releaseError); }
+            config = buildInitConfig(componentDefine, latestLayerRef.current);
           }
           const controller = new Controller()! as AbstractDesignerController;
           const setLayerRenameAction = (controller as AbstractDesignerController & {
@@ -201,7 +207,7 @@ const ComponentContainer = memo((props: ComponentContainerProps) => {
               ),
               isLayerHidden: id => Boolean(layerManager.layerConfigs[id]?.hide),
             });
-          markComponentPending(controller);
+          markComponentPending(controller, {emitsLoaded: hostedComponent?.emitsLoaded});
           /**
            * 此处注意，执行顺序尤为重要！！！
            * 第一步：动态代理绑定在前，
@@ -225,7 +231,7 @@ const ComponentContainer = memo((props: ComponentContainerProps) => {
             config = cloneDeep(config);
           }
           initializingConfig = config;
-          controller.designerManager = designerManager;
+          if (!hostedComponent) controller.designerManager = designerManager;
           controller.config = config;
           controller.bpExecutor = designerManager.bpExecutor!;
           controller.index = index;
@@ -252,6 +258,12 @@ const ComponentContainer = memo((props: ComponentContainerProps) => {
             cleanupInitializingController();
           };
 
+          try {
+            hostedComponent?.bindCanvas(controller, createComponentCanvasHost(designerManager, controller));
+          } catch (error) {
+            failWithCleanup(error);
+            return;
+          }
           controller
             .create(ref.current!, config, designerManager.bpExecutor!, index)
             .then(() => {
@@ -290,7 +302,7 @@ const ComponentContainer = memo((props: ComponentContainerProps) => {
       initializedRef.current = false;
       cleanupInitializingController();
     };
-  }, [componentDefine, designerManager, designerManager.bpExecutor, index, layer.id, layer.type, layerManager, renderKey]);
+  }, [componentDefine, designerManager, designerManager.bpExecutor, hostedComponent, index, layer.id, layer.type, layerManager, renderKey]);
 
   useEffect(() => {
     const controller = layerManager.controllers[layer.id ?? ''];

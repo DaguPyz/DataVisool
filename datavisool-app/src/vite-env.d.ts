@@ -7,8 +7,7 @@
 /// <reference types="vite/client" />
 
 import {DesignerMode} from "@datavisool/sdk/types";
-import AbstractDesignerController from "./framework/core/AbstractDesignerController.ts";
-import {AbstractDefinition} from "@datavisool/sdk/core";
+import type {AbstractDefinition, AbstractDesignerController} from "@datavisool/sdk/core";
 import {ISelectOption} from "@datavisool/ui";
 import DragScaleProvider from "./framework/drag-scale/DragScaleProvider.tsx";
 import type {EditorViewportCompatibility} from '@datavisool/sdk/plugin/contracts/editorCanvas';

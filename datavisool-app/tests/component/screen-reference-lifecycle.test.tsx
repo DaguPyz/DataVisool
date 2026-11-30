@@ -3,10 +3,11 @@ import React, {createRef} from 'react';
 import {act, cleanup, render, screen, waitFor} from '@testing-library/react';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import {DesignerMode} from '@datavisool/sdk/types';
+import {createComponentCanvasHost} from "@/plugins/designer-runtime/internal/framework/core/componentCanvasHost.ts";
 import DesignerRuntimeContext from '@/plugins/designer-runtime/internal/DesignerRuntimeContext';
 import {LocalizedText} from '@/i18n/LocalizedText.tsx';
 import {fixtureGlobalMessage} from './support/globalMessageFixture.tsx';
-import type {ScreenReferenceComponentRef} from '@/plugins/designer-runtime/internal/builtin/screen-reference/ScreenReferenceComponent';
+import type {ScreenReferenceComponentRef} from '@/plugins/screen-reference/ScreenReferenceComponent';
 
 const state = vi.hoisted(() => ({
     requests: [] as Array<{id: string; loader: any; resolve: () => void; reject: (error: Error) => void}>,
@@ -42,10 +43,13 @@ vi.mock('@/plugins/designer-runtime/internal/designer/loader/DesignerProjectView
     },
 }));
 
-import ScreenReferenceComponent from '@/plugins/designer-runtime/internal/builtin/screen-reference/ScreenReferenceComponent';
+import ScreenReferenceComponent from '@/plugins/screen-reference/ScreenReferenceComponent';
 
 describe('screen reference lifecycle', () => {
     const strategy = {mode: DesignerMode.PREVIEW} as const;
+    const openCanvas = (id: string, signal: AbortSignal) => createComponentCanvasHost(
+        {runtimeContext: state.runtimeContext, projectLoading: {strategy}} as never, {} as never,
+    ).openReferencedCanvas(id, signal);
     const previousEnv = window.DATAVISOOL_ENV;
     beforeEach(() => {
         state.requests.length = 0;
@@ -62,9 +66,9 @@ describe('screen reference lifecycle', () => {
     });
 
     it('keeps multiple references and removes only the one being unmounted', async () => {
-        const first = render(<ScreenReferenceComponent runtimeContext={state.runtimeContext} loadingStrategy={strategy as never} base={{id: 'first'} as any} style={{screenId: 'screen-a'}}/>);
+        const first = render(<ScreenReferenceComponent openCanvas={openCanvas} messages={state.runtimeContext.globalMessage} base={{id: 'first'} as any} style={{screenId: 'screen-a'}}/>);
         await waitFor(() => expect(state.requests).toHaveLength(1));
-        const second = render(<ScreenReferenceComponent runtimeContext={state.runtimeContext} loadingStrategy={strategy as never} base={{id: 'second'} as any} style={{screenId: 'screen-b'}}/>);
+        const second = render(<ScreenReferenceComponent openCanvas={openCanvas} messages={state.runtimeContext.globalMessage} base={{id: 'second'} as any} style={{screenId: 'screen-b'}}/>);
         await waitFor(() => expect(state.requests).toHaveLength(2));
         await act(async () => { state.requests.forEach(request => request.resolve()); });
         const firstManager = state.requests[0].loader.designerManager;
@@ -85,7 +89,7 @@ describe('screen reference lifecycle', () => {
 
     it('ignores the old result after switching referenced projects', async () => {
         const ref = createRef<ScreenReferenceComponentRef>();
-        render(<ScreenReferenceComponent ref={ref} runtimeContext={state.runtimeContext} loadingStrategy={strategy as never} base={{id: 'ref'} as any} style={{screenId: 'old'}}/>);
+        render(<ScreenReferenceComponent ref={ref} openCanvas={openCanvas} messages={state.runtimeContext.globalMessage} base={{id: 'ref'} as any} style={{screenId: 'old'}}/>);
         await waitFor(() => expect(state.requests).toHaveLength(1));
         act(() => ref.current!.updateConfig({base: {id: 'ref'} as any, style: {screenId: 'new'}}));
         await waitFor(() => expect(state.requests).toHaveLength(2));
@@ -101,13 +105,13 @@ describe('screen reference lifecycle', () => {
 
     it('does not publish a result after unmount and reports active failures', async () => {
         vi.spyOn(console, 'error').mockImplementation(() => {});
-        const first = render(<ScreenReferenceComponent runtimeContext={state.runtimeContext} loadingStrategy={strategy as never} base={{id: 'gone'} as any} style={{screenId: 'late'}}/>);
+        const first = render(<ScreenReferenceComponent openCanvas={openCanvas} messages={state.runtimeContext.globalMessage} base={{id: 'gone'} as any} style={{screenId: 'late'}}/>);
         await waitFor(() => expect(state.requests).toHaveLength(1));
         first.unmount();
         await act(async () => state.requests[0].resolve());
         expect(window.DATAVISOOL_ENV.managers).toEqual({existing: {}});
         expect(state.requests[0].loader.designerManager.destroy).toHaveBeenCalledOnce();
-        render(<ScreenReferenceComponent runtimeContext={state.runtimeContext} loadingStrategy={strategy as never} base={{id: 'fail'} as any} style={{screenId: 'missing'}}/>);
+        render(<ScreenReferenceComponent openCanvas={openCanvas} messages={state.runtimeContext.globalMessage} base={{id: 'fail'} as any} style={{screenId: 'missing'}}/>);
         await waitFor(() => expect(state.requests).toHaveLength(2));
         await act(async () => state.requests[1].reject(new Error('missing')));
         expect(screen.getByRole('alert')).toHaveTextContent('大屏引用失败');
@@ -116,7 +120,7 @@ describe('screen reference lifecycle', () => {
     });
 
     it('shows a prompt when no project has been selected', () => {
-        render(<ScreenReferenceComponent runtimeContext={state.runtimeContext} loadingStrategy={strategy as never} base={{id: 'empty'} as any} style={{}}/>);
+        render(<ScreenReferenceComponent openCanvas={openCanvas} messages={state.runtimeContext.globalMessage} base={{id: 'empty'} as any} style={{}}/>);
         expect(screen.getByText('请引用大屏')).toBeInTheDocument();
         expect(state.requests).toHaveLength(0);
     });

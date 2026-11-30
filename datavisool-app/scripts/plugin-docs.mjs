@@ -15,6 +15,8 @@ const pluginContractFile = path.join(pluginSource, 'Plugin.ts');
 const serviceContractFile = path.join(sdkSource, 'plugin.ts');
 const pluginContracts = path.join(pluginSource, 'contracts');
 export const pluginOutlineFile = fileURLToPath(new URL('../../datavisool-doc/一切皆插件改造大纲.md', import.meta.url));
+const inventoryFile = fileURLToPath(new URL('../../datavisool-doc/系统内置插件清单.md', import.meta.url));
+const capabilityDescriptionsFile = fileURLToPath(new URL('./plugin-capability-descriptions.json', import.meta.url));
 
 const topic = 'develop/plugins';
 const articlePath = id => '/docs/zh-cn/' + id;
@@ -23,6 +25,10 @@ const link = (title, id) => '[' + title + '](' + articlePath(id) + ')';
 const code = source => ['```ts', source, '```'].join('\n');
 const list = values => values.join('、') || '—';
 const row = (...cells) => '| ' + cells.join(' | ') + ' |';
+const englishTerms = new Map(Object.entries({
+    ai: 'AI', api: 'API', ui: 'UI', i18n: 'Internationalization',
+    mqtt: 'MQTT', websocket: 'WebSocket', datavisool: 'DataVisool',
+}));
 
 function fail(node, message) {
     const source = node?.getSourceFile();
@@ -51,17 +57,29 @@ function returned(factory) {
     return returns[0].expression;
 }
 
-function property(node, name) {
+function property(node, name, optional = false) {
     const object = read(node, ts.isObjectLiteralExpression, '对象声明');
     const property = object.properties.find(prop => ts.isPropertyAssignment(prop)
         && (ts.isIdentifier(prop.name) || ts.isStringLiteralLike(prop.name)) && prop.name.text === name);
-    if (!property) fail(object, '缺少 ' + name + '。');
-    return property.initializer;
+    if (!property && !optional) fail(object, '缺少 ' + name + '。');
+    return property?.initializer;
 }
 
 const literal = node => read(node, ts.isStringLiteralLike, '字符串字面量').text;
 const array = node => read(node, ts.isArrayLiteralExpression, '数组声明').elements;
 const hasTag = (node, tag) => ts.getJSDocTags(node).some(doc => doc.tagName.text === tag);
+
+function inventoryNames() {
+    const rows = readFileSync(inventoryFile, 'utf8').matchAll(/^\| ([^|\r\n]+) \| `([^`]+)` \|/gm);
+    return new Map(Array.from(rows, ([, name, id]) => [id, name.split('（')[0].trim()]));
+}
+
+function englishPluginName(id) {
+    return id.split('-').filter(Boolean).map((word, index) => {
+        if (englishTerms.has(word)) return englishTerms.get(word);
+        return index ? word : word.charAt(0).toUpperCase() + word.slice(1);
+    }).join(' ') || id;
+}
 
 function compileSources() {
     const config = ts.getParsedCommandLineOfConfigFile(configFile, {}, {
@@ -143,7 +161,7 @@ export function createPluginDocArticles(locale = 'zh-CN', program = compileSourc
     const english = locale === 'en-US';
     const checker = program.getTypeChecker();
     const startup = program.getSourceFile(startupFile);
-    const watchFiles = new Set([startupFile, configFile, pluginContractFile, serviceContractFile, pluginOutlineFile]);
+    const watchFiles = new Set([startupFile, configFile, pluginContractFile, serviceContractFile, pluginOutlineFile, inventoryFile, capabilityDescriptionsFile]);
     const createAppPlugins = startup.statements.find(node => ts.isFunctionDeclaration(node) && node.name?.text === 'createAppPlugins');
     if (!createAppPlugins) fail(startup, '缺少 createAppPlugins。');
     const serviceContract = program.getSourceFile(serviceContractFile)?.statements
@@ -167,18 +185,26 @@ export function createPluginDocArticles(locale = 'zh-CN', program = compileSourc
         const factory = read(declaration(checker, call.expression), ts.isFunctionDeclaration, '插件工厂声明');
         const spec = returned(factory);
         watchFiles.add(factory.getSourceFile().fileName);
+        const optionalServices = field => {
+            const value = property(spec, field, true);
+            return value ? array(value).map(literal) : [];
+        };
         return {
             factory,
             id: literal(property(spec, 'id')),
             version: literal(property(spec, 'version')),
             requires: array(property(spec, 'requires')).map(readService),
+            optionalRequires: optionalServices('optionalRequires'),
+            deferredOptionalRequires: optionalServices('deferredOptionalRequires'),
             provides: array(property(spec, 'provides')).map(readService),
         };
     });
-    const pluginList = createPluginList(descriptors.map(({id, version, requires, provides}) => ({
+    const pluginList = createPluginList(descriptors.map(({id, version, requires, optionalRequires, deferredOptionalRequires, provides}) => ({
         id,
         version,
         requires: requires.map(service => service.name),
+        optionalRequires,
+        deferredOptionalRequires,
         provides: provides.map(service => service.name),
         activate() {},
     })));
@@ -188,23 +214,31 @@ export function createPluginDocArticles(locale = 'zh-CN', program = compileSourc
         for (const name of plugin.provides) providers.set(name, plugin.id);
     }
     const pilot = new Map(descriptors.filter(({factory}) => hasTag(factory, 'pluginDocs')).map(spec => [spec.id, spec]));
-    const overviewRows = pluginList.map(plugin => row(
-        pilot.has(plugin.id) ? link(inline(plugin.id), topic + '/' + plugin.id) : inline(plugin.id),
-        inline(plugin.version),
-        list([...plugin.requires].map(inline)),
-        list([...plugin.provides].map(inline)),
-    ));
-    const overview = makeArticle(topic, english ? 'Plugin Development' : '插件开发', 0, [
+    const overview = makeArticle(topic, english ? 'Plugin dependency explorer' : '插件依赖查询', 0, [
         english
-            ? 'The table lists the ' + pluginList.length + ' plugins currently assembled by default, in the startup order verified by Visloom. Linked entries provide replacement notes.'
-            : '下表列出当前默认装配的 ' + pluginList.length + ' 个插件，按 Visloom 校验后的启动顺序排列。带链接的条目提供替换说明。',
-        english ? '## Default Plugins' : '## 默认启用的插件',
-        [row(english ? 'Plugin ID' : '插件 ID', english ? 'Version' : '版本',
-            english ? 'Required Capabilities' : '依赖的能力', english ? 'Provided Capabilities' : '提供的能力'),
-         row('---', '---', '---', '---'), ...overviewRows].join('\n'),
-        english ? '## Implement a Plugin' : '## 实现插件',
-        link(english ? 'Read the Plugin Design Rules' : '查看插件设计规范', topic + '/design'),
+            ? 'Search by plugin ID, name or capability. Drag the canvas to explore. Select a node to expand its branch outward, and select it again to collapse that branch.'
+            : '按插件 ID、名称或能力搜索。拖动画布浏览，点击节点向外展开一层，再次点击可收起该分支。',
     ]);
+    overview.meta.title = english ? 'Plugin Development' : '插件开发';
+    const names = inventoryNames();
+    const capabilityDescriptions = JSON.parse(readFileSync(capabilityDescriptionsFile, 'utf8'));
+    const dependencies = (services, kind) => Array.from(services, service => ({
+        service, kind, provider: providers.get(service),
+    }));
+    overview.plugins = pluginList.map(plugin => ({
+        id: plugin.id,
+        name: english ? englishPluginName(plugin.id) : names.get(plugin.id) ?? plugin.id,
+        version: plugin.version,
+        provides: Array.from(plugin.provides, id => ({
+            id, description: capabilityDescriptions[id]?.[locale],
+        })),
+        dependencies: [
+            ...dependencies(plugin.requires, 'required'),
+            ...dependencies(plugin.optionalRequires, 'optional'),
+            ...dependencies(plugin.deferredOptionalRequires, 'deferred'),
+        ],
+        docPath: pilot.has(plugin.id) ? articlePath(topic + '/' + plugin.id) : undefined,
+    }));
 
     const outline = readFileSync(pluginOutlineFile, 'utf8');
     const pluginContract = program.getSourceFile(pluginContractFile).statements

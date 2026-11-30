@@ -1,0 +1,146 @@
+{
+  "backendRequest": {
+    "zh-CN": "向应用后端发送 GET、POST 请求或上传文件，可选择在请求失败时抛出错误。",
+    "en-US": "Sends GET and POST requests or uploads files to the application backend, with methods that throw on request failure."
+  },
+  "blueprintNodes": {
+    "zh-CN": "向设计器注册蓝图节点定义，并返回注销函数。",
+    "en-US": "Registers blueprint node definitions with the designer and returns a function to unregister them."
+  },
+  "contextMenu": {
+    "zh-CN": "为界面绑定右键菜单，支持按范围管理或统一关闭菜单。",
+    "en-US": "Attaches context menus to views, manages them by scope, and can close all open menus."
+  },
+  "designerCatalog": {
+    "zh-CN": "查询组件分类和组件信息，并按组件类型生成一份初始配置。",
+    "en-US": "Lists component categories and metadata, and creates a fresh default configuration for a component type."
+  },
+  "designerLayerRenderers": {
+    "zh-CN": "按图层类型注册渲染组件，接入图层配置、控制器和蓝图事件，并提供子图层渲染、循环画布和引用画布。",
+    "en-US": "Registers renderers by layer type, connects layer configuration, controllers and blueprint events, and hosts child layers, repeated canvases and referenced canvases."
+  },
+  "designerProjectHost": {
+    "zh-CN": "为项目加载流程创建受管理的设计器会话，将项目数据和资源装载到画布。",
+    "en-US": "Creates managed designer sessions that load project data and resources into a canvas."
+  },
+  "designerRuntime": {
+    "zh-CN": "读取当前编辑场景，供配置面板查看组件属性，并为当前场景准备 AI 草稿渲染。",
+    "en-US": "Reads the active editing scene, gives configuration panels access to component properties, and prepares AI draft rendering for the scene."
+  },
+  "dynamicScripts": {
+    "zh-CN": "提供动态脚本管理界面，可嵌入项目设置或工作台资源库。",
+    "en-US": "Provides the dynamic script manager for project settings or the workbench resource library."
+  },
+  "editProjectLoader": {
+    "zh-CN": "打开已保存的项目并创建编辑会话，载入组件保存时的数据。",
+    "en-US": "Opens a saved project in an editing session and loads the data saved with its components."
+  },
+  "editorBlueprintLayout": {
+    "zh-CN": "提供蓝图编辑器的布局视图，用于承载蓝图编辑界面。",
+    "en-US": "Provides the layout view that hosts the blueprint editor."
+  },
+  "editorCanvas": {
+    "zh-CN": "读取和更新画布选区，执行图层和模板插入、粘贴、撤销与重做等编辑操作。",
+    "en-US": "Reads and updates the canvas selection and supports layer and template insertion, paste, undo, and redo."
+  },
+  "editorCanvasRepair": {
+    "zh-CN": "检查画布图层的顺序和链接，定位或修复脱离渲染顺序的图层。",
+    "en-US": "Checks canvas layer order and links, and locates or repairs layers disconnected from the render order."
+  },
+  "editorHistory": {
+    "zh-CN": "登记编辑操作的撤销和重做处理函数，记录已执行的操作并管理历史。",
+    "en-US": "Registers undo and redo handlers, records completed edits, and manages the editor history."
+  },
+  "editorLayout": {
+    "zh-CN": "提供编辑器布局视图，供插件注册区域视图、工具栏、侧栏面板和浮层。",
+    "en-US": "Hosts the editor layout and lets plugins register region views, toolbar items, side panels, and overlays."
+  },
+  "editorProject": {
+    "zh-CN": "为编辑器准备项目功能，并接入保存、自动保存、导入、导出和发布流程。",
+    "en-US": "Prepares editor project features and accepts handlers for saving, autosaving, importing, exporting, and publishing."
+  },
+  "editorProjectActions": {
+    "zh-CN": "在编辑器中注册项目菜单项和页头操作。",
+    "en-US": "Registers project menu items and header actions in the editor."
+  },
+  "editorShell": {
+    "zh-CN": "将项目功能接入主编辑器，供编辑器在打开项目时使用。",
+    "en-US": "Connects project features to the main editor for use when a project opens."
+  },
+  "editorShortcuts": {
+    "zh-CN": "为编辑器的快捷键动作注册执行函数。",
+    "en-US": "Registers handlers for editor shortcut actions."
+  },
+  "editorTemplates": {
+    "zh-CN": "将选中的画布内容保存为可复用的模板。",
+    "en-US": "Saves the current canvas selection as a reusable template."
+  },
+  "errorUi": {
+    "zh-CN": "提供错误边界和错误页面组件，用于捕获渲染异常和展示错误。",
+    "en-US": "Provides an error boundary and an error page for catching rendering failures and displaying errors."
+  },
+  "globalMessage": {
+    "zh-CN": "显示和关闭全局的成功、提示、警告或错误消息。",
+    "en-US": "Displays and dismisses global success, information, warning, or error messages."
+  },
+  "globalModal": {
+    "zh-CN": "打开确认、提示、成功、警告或错误对话框，并可按标识关闭。",
+    "en-US": "Opens confirmation, information, success, warning, or error dialogs and can close them by ID."
+  },
+  "i18n": {
+    "zh-CN": "查询和切换界面语言，并按当前语言翻译界面文案。",
+    "en-US": "Reads or changes the interface language and translates text for the active locale."
+  },
+  "layout": {
+    "zh-CN": "注册候选布局和默认布局，按场景打开匹配的布局。",
+    "en-US": "Registers candidate and fallback layouts and opens the matching layout for a scene."
+  },
+  "navigation": {
+    "zh-CN": "提供工作台导航视图，用于渲染菜单和页面入口。",
+    "en-US": "Provides the workbench navigation view for menus and page entries."
+  },
+  "notFoundPage": {
+    "zh-CN": "在当前地址渲染页面未找到的界面。",
+    "en-US": "Renders the not-found page at the current address."
+  },
+  "previewProjectLoader": {
+    "zh-CN": "打开已保存的项目并创建预览会话，按组件配置刷新数据。",
+    "en-US": "Opens a saved project in a preview session and refreshes data according to each component’s configuration."
+  },
+  "projectCreation": {
+    "zh-CN": "打开项目创建表单，创建成功后返回新项目的 ID。",
+    "en-US": "Opens the project creation form and returns the new project ID on success."
+  },
+  "projectLoading": {
+    "zh-CN": "注册编辑、预览和发布场景的加载方式，协调项目资源的加载顺序、取消和会话清理。",
+    "en-US": "Registers loaders for editing, preview, and release and coordinates resource loading, cancellation, and session cleanup."
+  },
+  "releaseProjectLoader": {
+    "zh-CN": "从发布快照打开项目，并通过发布接口加载组件所需的数据。",
+    "en-US": "Opens a project from a release snapshot and loads component data through the release APIs."
+  },
+  "router": {
+    "zh-CN": "注册应用路由，按路由标识生成地址，并读取或切换当前页面。",
+    "en-US": "Registers application routes, builds paths from route IDs, and reads or changes the current location."
+  },
+  "session": {
+    "zh-CN": "读取、更新或清除当前登录用户的会话信息。",
+    "en-US": "Reads, updates, or clears the signed-in user’s session details."
+  },
+  "settings": {
+    "zh-CN": "向设置界面注册设置区块，并返回撤回该区块的函数。",
+    "en-US": "Registers a section in the settings interface and returns a function to remove it."
+  },
+  "ui": {
+    "zh-CN": "挂载应用根视图，并登记包裹页面的全局组件和浮层。",
+    "en-US": "Mounts the application root view and registers global UI providers and overlays."
+  },
+  "workbenchPages": {
+    "zh-CN": "注册工作台页面，供导航读取菜单项、识别当前页面和生成页面地址。",
+    "en-US": "Registers workbench pages so navigation can list their menu entries, identify the current page, and build links."
+  },
+  "workbenchSidebar": {
+    "zh-CN": "向工作台侧栏的账户下拉菜单注册入口。",
+    "en-US": "Registers entries in the account dropdown in the workbench sidebar."
+  }
+}

@@ -7,10 +7,8 @@
 import {CSSProperties, ForwardedRef, forwardRef, useEffect, useImperativeHandle, useRef, useState} from "react";
 import {flushSync} from "react-dom";
 import './LoopContainer.less';
-import {LoopContainerProps} from "./LoopContainerController.ts";
-import CanvasRender from "@/plugins/designer-runtime/internal/designer/left/layer-list/CanvasRender.ts";
-import {DesignerMode} from "@datavisool/sdk/types";
-import {isComponentReady, onComponentReady} from "@/plugins/designer-runtime/internal/designer/blueprint/util/ComponentLoadTracker";
+import type {LoopContainerProps} from "./LoopContainerController.ts";
+import type {DesignerRepeatedCanvas} from "@datavisool/sdk/plugin/contracts/designerLayerRenderers";
 
 export interface ILoopContainerStyle {
     overflow?: string;
@@ -51,12 +49,11 @@ const rotateSlotOrder = (order: number[], shift = 1) => {
     return [...order.slice(normalizedShift), ...order.slice(0, normalizedShift)];
 };
 
-const LoopContainer = forwardRef((props: LoopContainerProps, ref: ForwardedRef<LoopContainerInstance>) => {
-    const {manager, ...cfg} = props;
+const LoopContainer = forwardRef((props: LoopContainerProps & {canvas: DesignerRepeatedCanvas}, ref: ForwardedRef<LoopContainerInstance>) => {
+    const {canvas, ...cfg} = props;
     const loopContainerRef = useRef<HTMLDivElement | null>(null);
     const [visible, setVisible] = useState(true);
     const [config, setConfig] = useState<LoopContainerProps>({...cfg ?? {}});
-    const loadedControllerRef = useRef<Set<any>>(new Set());
     const [slotOrder, setSlotOrder] = useState<number[]>(() => createSlotOrder(cfg?.data?.value?.length ?? 0));
     const [carouselState, setCarouselState] = useState<CarouselState>({
         offset: 0,
@@ -99,8 +96,8 @@ const LoopContainer = forwardRef((props: LoopContainerProps, ref: ForwardedRef<L
             eventHandlerMap.current['click']();
     }
 
-    const {width = 0, height = 0} = manager?.canvasManager?.canvasConfig ?? {};
-    const globalFilter = manager?.globalFilterManger.getFilterStyle() ?? {};
+    const {width = 0, height = 0} = canvas.readSize();
+    const globalFilter = canvas.readFilterStyle();
     const {value = []} = config?.data ?? {};
     const {
         overflow,
@@ -131,36 +128,7 @@ const LoopContainer = forwardRef((props: LoopContainerProps, ref: ForwardedRef<L
         setSlotOrder(createSlotOrder(value.length));
     }, [value.length]);
 
-    useEffect(() => {
-        if (!visible || window.DATAVISOOL_ENV.mode === DesignerMode.EDIT || !manager)
-            return;
-        const triggerLoaded = (controller: any) => {
-                const componentId = controller?.config?.base?.id;
-                const type = controller?.config?.base?.type;
-                if (!controller || !componentId || type === 'group' || type === 'LoopContainer' || type === 'MapLibreGis')
-                    return;
-                if (!isComponentReady(controller))
-                    return;
-                if (loadedControllerRef.current.has(controller))
-                    return;
-                loadedControllerRef.current.add(controller);
-                manager.bpExecutor?.triggerComponentEvent(componentId, 'loaded', controller.config, controller.index);
-        };
-        const unsubscribe = onComponentReady(manager, controller => {
-            if (Object.values(manager.layerManager.controllers ?? {}).includes(controller)) triggerLoaded(controller);
-        });
-        let count = 0;
-        const timer = window.setInterval(() => {
-            Object.values(manager.layerManager.controllers ?? {}).forEach(triggerLoaded);
-            count++;
-            if (count > 100)
-                clearInterval(timer);
-        }, 50);
-        return () => {
-            clearInterval(timer);
-            unsubscribe();
-        };
-    }, [manager, visible, value.length]);
+    useEffect(() => visible ? canvas.watchItemLoads() : undefined, [canvas, visible]);
 
     return (
         <>
@@ -183,7 +151,7 @@ const LoopContainer = forwardRef((props: LoopContainerProps, ref: ForwardedRef<L
                         {
                             (slotOrder.length === value.length ? slotOrder : createSlotOrder(value.length)).map((slotIndex: number) => {
                                 return <div key={slotIndex} style={{width, height, ...globalFilter}} className="loop-item">
-                                    {CanvasRender.buildCanvasComponents(manager!, '-loop', slotIndex)}
+                                    {canvas.render(slotIndex)}
                                 </div>
                             })
                         }

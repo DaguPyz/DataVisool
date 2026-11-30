@@ -1,0 +1,21 @@
+/* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
+
+import type {Plugin} from '@datavisool/sdk/plugin';
+import type {} from '@datavisool/sdk/plugin/contracts/designerLayerRenderers';
+
+/** Renders grouped layers and exposes their visibility and events to blueprints. */
+export function createGroupLayerPlugin(): Plugin {
+    return {
+        id: 'group-layer',
+        version: '0.1.0',
+        requires: ['designerLayerRenderers'],
+        provides: [],
+        async activate(context) {
+            const [{default: GroupLayer}, {default: GroupLayerDefinition}] = await Promise.all([
+                import('./GroupLayer.tsx'),
+                import('./GroupLayerDefinition.ts'),
+            ]);
+            context.onDispose(context.designerLayerRenderers.register({definition: new GroupLayerDefinition(), View: GroupLayer}));
+        },
+    };
+}

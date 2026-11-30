@@ -10,8 +10,8 @@ import {useMemoryLocalStorage} from './support/localStorageFixture.ts';
 import DesignerRuntimeContext from '@/plugins/designer-runtime/internal/DesignerRuntimeContext.ts';
 import DesignerManager from '@/plugins/designer-runtime/internal/designer/manager/DesignerManager.ts';
 import CanvasRender from '@/plugins/designer-runtime/internal/designer/left/layer-list/CanvasRender.ts';
-import LoopContainerDefinition from '@/plugins/designer-runtime/internal/builtin/loop-container/LoopContainerDefinition.ts';
-import LoopContainerController from '@/plugins/designer-runtime/internal/builtin/loop-container/LoopContainerController.ts';
+import LoopContainerDefinition from '@/plugins/loop-container/LoopContainerDefinition.ts';
+import LoopContainerController from '@/plugins/loop-container/LoopContainerController.ts';
 import {createEditingScene, disposeEditingScene} from '@/plugins/designer-runtime/editingScene.ts';
 import {createSceneHistoryFixture} from './support/editorHistoryFixture.ts';
 import {canvasHistoryOperations} from '@/plugins/editor-canvas/history/sceneHistory.ts';
@@ -35,7 +35,11 @@ function createFixture() {
         canvasManager: {width: 800, height: 600},
         layerManager: {layerHeader: undefined, layerTail: undefined, layerConfigs: {}, elemConfigs: {}},
     } as any, DesignerMode.EDIT);
-    runtime.registry.definitions.LoopContainer = new LoopContainerDefinition();
+    runtime.registry.registerComponent({
+        definition: new LoopContainerDefinition(),
+        emitsLoaded: true,
+        bindCanvas(controller, canvas) { controller.bindCanvas(canvas); },
+    });
     runtime.managerStore.resetManagerStack(manager, true, DesignerScene.DEFAULT);
     scene = createEditingScene(manager, runtime.managerStore.sceneVersion, () => manager!.isRuntimeActive());
     const history = createSceneHistoryFixture(() => scene);

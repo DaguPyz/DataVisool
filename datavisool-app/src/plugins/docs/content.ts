@@ -3,6 +3,7 @@ import loaders from 'virtual:user-guide/catalog';
 import navigation from 'virtual:user-guide/navigation';
 import englishLoaders from 'virtual:user-guide/catalog-en';
 import englishNavigation from 'virtual:user-guide/navigation-en';
+import type {DocPlugin} from './pluginGraph';
 
 export interface DocHeading {
     id: string;
@@ -29,6 +30,7 @@ export interface DocArticle extends DocArticleMeta {
     titleId: string;
     headings: DocHeading[];
     markdown: string;
+    plugins?: DocPlugin[];
 }
 
 export type DocsLocale = 'zh-CN' | 'en-US';

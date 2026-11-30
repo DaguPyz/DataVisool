@@ -8,7 +8,7 @@ import {cloneDeep} from "lodash";
 import {runInAction} from "mobx";
 import {IdGenerate} from "@datavisool/sdk";
 import {ObjectUtil} from "@datavisool/sdk";
-import AbstractDesignerController from "@/framework/core/AbstractDesignerController.ts";
+import type {AbstractDesignerController} from "@datavisool/sdk/core";
 import componentDataGvParser from "@/plugins/designer-runtime/internal/designer/left/global-variable/parse/ComponentDataGvParser.ts";
 import {retryWithInterval} from "@/util/Tooles.ts";
 import {normalizeLayerTransform} from "@/util/LayerTransformUtil.ts";

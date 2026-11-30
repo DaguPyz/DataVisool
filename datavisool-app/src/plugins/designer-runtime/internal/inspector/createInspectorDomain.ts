@@ -1,5 +1,6 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
+import {readRepeatedCanvasManager} from '../framework/core/componentCanvasHost.ts';
 import {IdGenerate, ObjectUtil} from '@datavisool/sdk';
 import type {DesignerCatalog} from '@datavisool/sdk/plugin/contracts/designerCatalog';
 import type {
@@ -48,7 +49,6 @@ type RuntimeController = {
     updateTheme?(theme: IThemeItem): void;
     updateFilter?(filter: IFilterConfigType | undefined): void;
     readEditSampleData?<T = unknown>(): T | undefined;
-    manager?: DesignerManager;
     abort?(): unknown;
     applyLayers?(...args: any[]): unknown;
     getMap?(...args: any[]): unknown;
@@ -533,7 +533,7 @@ export function createInspectorDomain({
             const parent = stack[index];
             const controller = Object.values(parent.layerManager.controllers).find(candidate => {
                 const loop = candidate as RuntimeController;
-                return loop.manager === childManager && typeof loop.readEditSampleData === 'function';
+                return readRepeatedCanvasManager(candidate) === childManager && typeof loop.readEditSampleData === 'function';
             }) as RuntimeController | undefined;
             const value = controller?.readEditSampleData?.();
             if (value !== undefined) return cloneDeep(value);

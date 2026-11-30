@@ -165,6 +165,90 @@ test('主编辑器、预览和发布沿用各自的数据来源及运行模式',
     await expect.poll(() => page.evaluate(() => window.DATAVISOOL_ENV.mode)).toBe('2');
 });
 
+test('分组插件渲染已有项目的分组，编辑器可解组和撤销', async ({page}) => {
+    const child = blueprintRuntimeProject.layerManager.layerConfigs['graph-target'];
+    const childConfig = blueprintRuntimeProject.layerManager.elemConfigs['graph-target'];
+    const events = ['loaded', 'click'];
+    const project = {
+        ...editingProject,
+        layerManager: {
+            layerHeader: 'saved-group',
+            layerTail: 'saved-group',
+            layerConfigs: {
+                'saved-group': {id: 'saved-group', type: 'group', name: '已有分组', childHeader: child.id, childTail: 'second'},
+                [child.id]: {...child, pid: 'saved-group', next: 'second'},
+                second: {...child, id: 'second', pid: 'saved-group', prev: child.id, x: 330},
+            },
+            elemConfigs: {
+                'saved-group': {
+                    base: {id: 'saved-group', type: 'group', name: '已有分组'},
+                    filter: {...childConfig.filter, enable: true, brightness: 0.8},
+                },
+                [child.id]: childConfig,
+                second: {...childConfig, base: {...childConfig.base, id: 'second'}},
+            },
+        },
+        bluePrintManager: [{
+            pageId: 'group-events',
+            pageName: '分组事件',
+            bpNodeLayoutMap: Object.fromEntries(events.map(event => [event, {
+                id: event, type: 'BPLogicalProcessNode', position: {x: 0, y: 0},
+            }])),
+            bpNodeConfigMap: Object.fromEntries(events.map(event => [event, {
+                id: event,
+                type: 'BPLogicalProcessNode',
+                handler: `() => { globalThis.groupEvents ??= []; globalThis.groupEvents.push('${event}'); return []; }`,
+            }])),
+            bpAPMap: Object.fromEntries(events.map(event => [`saved-group:${event}:1`, [`${event}:execute:0`]])),
+            bpAPLineMap: {},
+            bpLines: {},
+        }],
+    };
+    await page.route('**/api/project/getProjectData/saved-group-project', route =>
+        route.fulfill({json: {code: 200, msg: '', data: {id: 'saved-group-project', name: '分组项目', dataJson: JSON.stringify(project)}}}));
+    await page.route('**/api/release/getReleaseData', route =>
+        route.fulfill({json: {code: 200, msg: '', data: {name: '分组发布版', dataJson: JSON.stringify({
+            projectJson: JSON.stringify(project), fonts: [], dynamicScripts: [], components: [],
+        })}}}));
+
+    await page.goto('/designer?id=saved-group-project');
+    const group = page.locator('.component-group');
+    const children = group.locator('#graph-target, #second');
+    await expect(children).toHaveCount(2, {timeout: projectViewTimeout});
+    await expect(group).toHaveCSS('filter', /brightness\(0\.8\)/);
+
+    await page.getByRole('button', {name: '图层', exact: true}).click();
+    await page.locator('.layer-group .group-header').click();
+    await page.keyboard.press('Meta+Shift+g');
+    await expect(group).toHaveCount(0);
+    await expect(page.locator('#designer-ds-content').locator('#graph-target, #second')).toHaveCount(2);
+    await page.getByRole('toolbar', {name: '画布工具'}).getByRole('button', {name: '撤销', exact: true}).click();
+    await expect(children).toHaveCount(2);
+    await expect(group).toHaveCSS('filter', /brightness\(0\.8\)/);
+
+    const readEvents = () => page.evaluate(() => (window as Window & {groupEvents?: string[]}).groupEvents ?? []);
+    expect(await readEvents()).toEqual([]);
+    await navigate(page, '/preview?id=saved-group-project');
+    const previewChild = page.locator('.datavisool-project-view .component-group #graph-target');
+    await expect(previewChild).toBeVisible();
+    await expect.poll(readEvents).toEqual(['loaded']);
+    await previewChild.click();
+    await expect.poll(readEvents).toEqual(['loaded', 'click']);
+    await navigate(page, `/release/${Buffer.from('published').toString('base64')}`);
+    const releasedChild = page.locator('.datavisool-project-release #graph-target');
+    await expect(page.locator('.datavisool-project-release .component-group #graph-target')).toBeVisible();
+    await expect(group).toHaveCSS('filter', /brightness\(0\.8\)/);
+    await expect.poll(readEvents).toEqual(['loaded', 'click', 'loaded']);
+
+    await page.evaluate(async () => {
+        const entry = '/src/bootstrap/startApplication.ts';
+        const {startApplication} = await import(/* @vite-ignore */ entry);
+        await (await startApplication()).stopPlugin('group-layer');
+    });
+    await expect(group).toHaveCount(0);
+    await expect(releasedChild).toBeVisible();
+});
+
 test('引用大屏在编辑时显示保存值，预览和发布通过各自插件读取子屏数据', async ({page}) => {
     const project = (type: string, config: Record<string, unknown>) => ({
         ...editingProject,
@@ -208,6 +292,81 @@ test('引用大屏在编辑时显示保存值，预览和发布通过各自插�
         {id: 'draft-db', statement: Buffer.from('select 1').toString('base64')},
         {releaseId: 'child', runtimeDataSourceId: 'published-source', variables: {}, password: null},
     ]);
+    await page.evaluate(async () => {
+        const {startApplication} = await import(/* @vite-ignore */ '/src/bootstrap/startApplication.ts');
+        await (await startApplication()).stopPlugin('screen-reference');
+    });
+    await expect(text).toHaveCount(0);
+    await expect(page.locator('.datavisool-project-release')).toBeVisible();
+});
+
+test('循环容器插件渲染旧项目中的循环项，停用时退出嵌套编辑并保留画布数据', async ({page}) => {
+    const layer = (id: string, type: string, width: number, height: number) => ({
+        id, type, name: id, x: 0, y: 0, width, height,
+    });
+    const rows = ['第一项', '第二项'];
+    const nested = {
+        canvasManager: {width: 120, height: 40},
+        layerManager: {
+            layerHeader: 'item', layerTail: 'item',
+            layerConfigs: {item: layer('item', 'BaseText', 120, 40)},
+            elemConfigs: {item: {
+                base: {id: 'item', type: 'BaseText', name: 'item'},
+                data: {sourceType: 'static', value: '模板内容', staticData: {value: '模板内容'}},
+            }},
+        },
+    };
+    const project = {
+        ...editingProject,
+        layerManager: {
+            layerHeader: 'loop', layerTail: 'loop',
+            layerConfigs: {loop: {...layer('loop', 'LoopContainer', 260, 150), name: '循环容器'}},
+            elemConfigs: {loop: {
+                base: {id: 'loop', type: 'LoopContainer', name: '循环容器'},
+                data: {sourceType: 'static', value: rows, staticData: {value: rows}},
+                managerData: nested,
+            }},
+        },
+    };
+    await page.route('**/api/project/getProjectData/saved-loop', route =>
+        route.fulfill({json: {code: 200, msg: '', data: {id: 'saved-loop', name: '循环项目', dataJson: JSON.stringify(project)}}}));
+    await page.route('**/api/release/getReleaseData', route =>
+        route.fulfill({json: {code: 200, msg: '', data: {name: '循环项目发布版', dataJson: JSON.stringify({
+            projectJson: JSON.stringify(project), fonts: [], dynamicScripts: [], components: [],
+        })}}}));
+    const slotText = page.locator('.loop-item .base-text-component');
+    await page.goto('/preview?id=saved-loop');
+    await expect(slotText).toHaveText(rows, {timeout: projectViewTimeout});
+    await page.goto(`/release/${Buffer.from('published').toString('base64')}`);
+    await expect(slotText).toHaveText(rows, {timeout: projectViewTimeout});
+    await page.goto('/designer?id=saved-loop');
+    await expect(slotText).toHaveText(rows, {timeout: projectViewTimeout});
+    const canvas = page.locator('#designer-ds-content');
+    await page.getByRole('button', {name: '图层', exact: true}).click();
+    await page.locator('.layer-items .layer-item').filter({hasText: '循环容器'}).click({button: 'right'});
+    await page.locator('.canvas-context-menu .context-menu-item').filter({hasText: '循环容器'}).click();
+    await expect(canvas).toHaveClass(/canvas-transparent/);
+    await expect(canvas.locator('#item')).toBeVisible();
+    const changed = await page.evaluate(async () => {
+        const {startApplication} = await import(/* @vite-ignore */ '/src/bootstrap/startApplication.ts');
+        const app = await startApplication();
+        const scene = app.get('designerRuntime').readEditingScene();
+        const changed = Boolean(scene?.layers.rename('item', '改过的模板'));
+        await app.stopPlugin('loop-container');
+        return changed;
+    });
+    expect(changed).toBe(true);
+    await expect(canvas).not.toHaveClass(/canvas-transparent/);
+    await expect(canvas.locator('#loop')).toHaveCount(1);
+    await expect(slotText).toHaveCount(0);
+
+    const saving = page.waitForRequest('**/api/project/update');
+    await page.getByRole('button', {name: '更多项目操作'}).click();
+    await page.getByRole('menuitem', {name: '保存项目'}).click();
+    const {dataJson} = (await saving).postDataJSON();
+    const persisted = JSON.parse(ProjectDataCodecUtil.decompressIfNeeded(dataJson));
+    expect(persisted.layerManager.elemConfigs.loop.managerData.layerManager.layerConfigs.item.name)
+        .toBe('改过的模板');
 });
 
 test('旧版序列化蓝图仅在预览和发布执行，运行视图不加载编辑器会话且退出后停止定时器', async ({page}) => {

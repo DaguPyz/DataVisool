@@ -1,5 +1,6 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
+import {readRepeatedCanvasManager} from './internal/framework/core/componentCanvasHost.ts';
 import {cloneDeep, isEqual} from 'lodash';
 import type {
     DesignerBlueprintChangeEvent,
@@ -259,10 +260,8 @@ function collectVariableOwnerManagers(owner: DesignerManager): DesignerManager[]
         visited.add(manager);
         if (manager === owner || manager.variableOwner === owner) result.push(manager);
         Object.values(manager.layerManager.controllers).forEach(controller => {
-            const nested = (controller as {manager?: unknown} | undefined)?.manager;
-            if (nested && typeof nested === 'object' && 'bluePrintManager' in nested
-                && 'layerManager' in nested && typeof (nested as DesignerManager).isRuntimeActive === 'function')
-                visit(nested as DesignerManager);
+            const nested = readRepeatedCanvasManager(controller);
+            if (nested) visit(nested);
         });
     };
     visit(owner);

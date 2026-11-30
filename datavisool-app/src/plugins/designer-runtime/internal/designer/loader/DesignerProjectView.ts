@@ -16,9 +16,6 @@ import DesignerManager from "@/plugins/designer-runtime/internal/designer/manage
 import {action, makeObservable, observable} from "mobx";
 import EventUtil from "@/plugins/designer-runtime/internal/designer/blueprint/util/EventUtil.ts";
 import AssetUrlUtil from "@/util/AssetUrlUtil.ts";
-import GroupLayerDefinition from '@/plugins/designer-runtime/internal/builtin/group-layer/GroupLayerDefinition.ts';
-import LoopContainerDefinition from '@/plugins/designer-runtime/internal/builtin/loop-container/LoopContainerDefinition.ts';
-import ScreenReferenceDefinition from '@/plugins/designer-runtime/internal/builtin/screen-reference/ScreenReferenceDefinition.ts';
 import DesignerRuntimeContext from '@/plugins/designer-runtime/internal/DesignerRuntimeContext.ts';
 import {clearRemoteComponentRegistration, serializeRemoteComponentRegistration} from '@/plugins/designer-runtime/internal/legacy-global/RemoteComponentRegistrationBridge.ts';
 
@@ -287,8 +284,11 @@ export default class DesignerProjectView implements ProjectLoadTarget {
         const baseInfo = typeof definition.getBaseInfo === "function" ? definition.getBaseInfo() : undefined;
         const categorize = typeof definition.getCategorize === "function" ? definition.getCategorize() : null;
         const subCategorize = typeof definition.getSubCategorize === "function" ? definition.getSubCategorize() : null;
-        initAfter?.(definition, baseInfo);
         const compKey = baseInfo?.compKey;
+        const {layerRenderers, hostedComponents} = this.runtimeContext.registry;
+        if (compKey && (layerRenderers.has(compKey) || hostedComponents.has(compKey)))
+            throw new Error(`Component key '${compKey}' is owned by a registered layer renderer.`);
+        initAfter?.(definition, baseInfo);
         if (compKey) this.runtimeContext.registry.definitions[compKey] = definition;
         //获取自定义分类
         if (categorize) {
@@ -318,7 +318,6 @@ export default class DesignerProjectView implements ProjectLoadTarget {
                 this.initDefinition(Definition);
             }
         }
-        [GroupLayerDefinition, LoopContainerDefinition, ScreenReferenceDefinition].forEach(definition => this.initDefinition(definition));
     }
 
     /**

@@ -5,15 +5,22 @@ import {beforeEach, describe, expect, it, vi} from 'vitest';
 import {GlobalMessageFixture} from './support/globalMessageFixture.tsx';
 
 const backendRequest = vi.hoisted(() => ({get: vi.fn(async () => [{id: 'other-project', name: '另一个项目'}])}));
-vi.mock('@/visloom/index.ts', () => ({getContext: () => ({get: () => backendRequest})}));
+import {ScreenReferenceController} from '@/plugins/screen-reference/ScreenReferenceController';
 
-import {ScreenReferenceConfig} from '@/plugins/designer-runtime/internal/builtin/screen-reference/ScreenReferenceConfig';
+import {ScreenReferenceConfig} from '@/plugins/screen-reference/ScreenReferenceConfig';
 
 describe('screen reference GUI', () => {
     beforeEach(() => vi.mocked(backendRequest.get).mockClear());
 
+    function fixture(screenId: string) {
+        const controller = new ScreenReferenceController();
+        controller.bindCanvas({} as never, backendRequest as never, {} as never);
+        controller.config = {style: {screenId}};
+        return Object.assign(controller, {update: vi.fn()});
+    }
+
     it('updates the referenced project after selecting a search result', async () => {
-        const controller = {getConfig: () => ({style: {screenId: ''}}), update: vi.fn()};
+        const controller = fixture('');
         render(<ScreenReferenceConfig controller={controller as never}/>, {wrapper: GlobalMessageFixture});
         fireEvent.click(screen.getByRole('combobox'));
         fireEvent.click(await screen.findByText('另一个项目'));
@@ -21,7 +28,7 @@ describe('screen reference GUI', () => {
     });
 
     it('sends special characters in the search as part of the search value', async () => {
-        const controller = {getConfig: () => ({style: {screenId: 'one&two'}}), update: vi.fn()};
+        const controller = fixture('one&two');
         render(<ScreenReferenceConfig controller={controller as never}/>, {wrapper: GlobalMessageFixture});
         const input = screen.getByRole('combobox');
         fireEvent.click(input);

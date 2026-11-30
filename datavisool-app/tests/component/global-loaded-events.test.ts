@@ -125,6 +125,10 @@ it('does not emit global loaded for groups and loop containers that emit it them
         bluePrintManager: {bpPageMangers: []}, bpExecutor: {triggerComponentEvent},
         globalVariableManager: {globalVariableInstance: {}},
     };
+    markComponentPending(group as any, {emitsLoaded: true});
+    markComponentReady(manager as any, group as any);
+    markComponentPending(loop as any, {emitsLoaded: true});
+    markComponentReady(manager as any, loop as any);
     EventUtil.triggerGlobalEvent(manager as any);
     vi.advanceTimersByTime(50);
     expect(triggerComponentEvent.mock.calls).toEqual([['text', 'loaded', normal.config, undefined]]);

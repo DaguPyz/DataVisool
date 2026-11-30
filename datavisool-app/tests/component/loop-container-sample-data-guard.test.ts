@@ -1,8 +1,9 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 import {afterEach, describe, expect, it, vi} from 'vitest';
+import {createComponentCanvasHost, readRepeatedCanvasManager} from "@/plugins/designer-runtime/internal/framework/core/componentCanvasHost.ts";
 import {resolveInitialStaticData} from '@/comps/common-component/data-source-config/StaticDataConfigUtil.ts';
 
-vi.mock('@/plugins/designer-runtime/internal/builtin/loop-container/LoopContainer.tsx', () => ({
+vi.mock('@/plugins/loop-container/LoopContainer.tsx', () => ({
     default: () => null,
 }));
 
@@ -18,7 +19,8 @@ vi.mock('@/plugins/designer-runtime/internal/designer/manager/DesignerManager.ts
             this.scene = scene;
         }
         attachRuntimeContext(runtimeContext: any) { this.runtimeContext = runtimeContext; }
-        isRuntimeEffectActive() { return true; }
+        init() {}
+        isRuntimeEffectActive = () => true;
         getRuntimeGeneration() { return 1; }
         destroy() { this.runtimeContext?.unregisterManager(this); }
     }
@@ -35,7 +37,7 @@ describe('LoopContainer sample data flow', () => {
     });
 
     it('uses current spacing fields and does not interpret the old gap field', async () => {
-        const {default: LoopContainerController} = await import('@/plugins/designer-runtime/internal/builtin/loop-container/LoopContainerController.ts');
+        const {default: LoopContainerController} = await import('@/plugins/loop-container/LoopContainerController.ts');
         const controller = new LoopContainerController();
         controller.config = {style: {gap: 19, horizontalGap: 4, verticalGap: 7}} as any;
         expect(controller.getConfig()?.style).toMatchObject({horizontalGap: 4, verticalGap: 7});
@@ -44,7 +46,7 @@ describe('LoopContainer sample data flow', () => {
     });
 
     it('stores the current loop sample per container without mutating controller data', async () => {
-        const {default: LoopContainerController} = await import('@/plugins/designer-runtime/internal/builtin/loop-container/LoopContainerController.ts');
+        const {default: LoopContainerController} = await import('@/plugins/loop-container/LoopContainerController.ts');
         const controller = new LoopContainerController();
         controller.config = {
             base: {id: 'loop-a', type: 'LoopContainer'},
@@ -62,7 +64,7 @@ describe('LoopContainer sample data flow', () => {
     });
 
     it('keeps nested loop samples isolated by container id', async () => {
-        const {default: LoopContainerController} = await import('@/plugins/designer-runtime/internal/builtin/loop-container/LoopContainerController.ts');
+        const {default: LoopContainerController} = await import('@/plugins/loop-container/LoopContainerController.ts');
 
         const controllerA = new LoopContainerController();
         controllerA.config = {
@@ -95,7 +97,7 @@ describe('LoopContainer sample data flow', () => {
     });
 
     it('clears the stored sample when the loop data is empty', async () => {
-        const {default: LoopContainerController} = await import('@/plugins/designer-runtime/internal/builtin/loop-container/LoopContainerController.ts');
+        const {default: LoopContainerController} = await import('@/plugins/loop-container/LoopContainerController.ts');
         const controller = new LoopContainerController();
         controller.config = {
             base: {id: 'loop-empty', type: 'LoopContainer'},
@@ -155,7 +157,7 @@ describe('LoopContainer sample data flow', () => {
             ...(window as any).DATAVISOOL_ENV,
             mode: '0',
         };
-        const {default: LoopContainerController} = await import('@/plugins/designer-runtime/internal/builtin/loop-container/LoopContainerController.ts');
+        const {default: LoopContainerController} = await import('@/plugins/loop-container/LoopContainerController.ts');
         const controller = new LoopContainerController();
         const changeData = vi.fn();
 
@@ -171,7 +173,11 @@ describe('LoopContainer sample data flow', () => {
             updateConfig: vi.fn(),
             resetCarouselSlots: vi.fn(),
         } as any;
-        controller.manager.layerManager.layerConfigs = {
+        const host = createComponentCanvasHost({} as never, controller);
+        controller.bindCanvas(host);
+        (controller as any).canvas = host.createRepeatedCanvas({}, {id: 'loop-a', name: 'Loop'});
+        const manager = readRepeatedCanvasManager(controller)!;
+        manager.layerManager.layerConfigs = {
             title: {id: 'title', type: 'BaseText'},
         } as any;
 
@@ -180,7 +186,7 @@ describe('LoopContainer sample data flow', () => {
         await vi.advanceTimersByTimeAsync(10);
         expect(changeData).not.toHaveBeenCalled();
 
-        controller.manager.layerManager.controllers.title_0 = {
+        manager.layerManager.controllers.title_0 = {
             config: {
                 base: {id: 'title', type: 'BaseText'},
                 data: {
@@ -197,6 +203,7 @@ describe('LoopContainer sample data flow', () => {
         await vi.advanceTimersByTimeAsync(50);
 
         expect(changeData).toHaveBeenCalledWith('row-1');
+        controller.destroy();
         vi.useRealTimers();
     });
 });

@@ -1,0 +1,158 @@
+/* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
+.dv-plugin-explorer {
+    position: relative;
+    margin-top: 26px;
+    --required: var(--muted);
+    --optional: #82ccab;
+    --deferred: #df9dc3;
+    font-variant-numeric: tabular-nums;
+}
+.dv-docs[data-theme='light'] .dv-plugin-explorer { --optional: #287253; --deferred: #983665; }
+.dv-plugin-select-label, .dv-plugin-graph-head, .dv-plugin-foot-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 20px;
+    flex-wrap: wrap;
+}
+.dv-plugin-select-label { margin-bottom: 7px; font-size: 13px; color: var(--muted); }
+.dv-plugin-select-label label { font-size: 15px; color: var(--ink); font-weight: 600; }
+.dv-plugin-explorer .dv-plugin-select {
+    width: 100%; min-height: 44px; padding-inline: 14px; gap: 10px; border-radius: 6px;
+    background: var(--panel); color: var(--ink); border-color: var(--line); font: inherit; font-size: 15px;
+}
+.dv-plugin-explorer .dv-plugin-select:hover, .dv-plugin-explorer .dv-plugin-select:focus-within { border-color: var(--accent); }
+.dv-plugin-select :is(.ant-select-prefix, .ant-select-suffix, .ant-select-placeholder) { color: var(--muted); }
+.dv-plugin-explorer .dv-plugin-options { background: var(--panel); color: var(--text); border: 1px solid var(--line); padding: 5px; }
+.dv-plugin-options .ant-select-item { color: var(--text); min-height: 36px; font-family: var(--datavisool-font-family); }
+.dv-plugin-options .ant-select-item-option-content { white-space: normal; overflow-wrap: anywhere; }
+.dv-plugin-options .ant-select-item-option-active:not(.ant-select-item-option-disabled) { background: var(--hover); color: var(--ink); }
+.dv-plugin-options .ant-select-item-option-selected:not(.ant-select-item-option-disabled) { background: var(--selected); color: var(--accent); }
+.dv-plugin-options .ant-select-item-empty { color: var(--muted); }
+
+.dv-plugin-graph {
+    container: plugin-graph / inline-size;
+    margin-top: 24px; border: 1px solid var(--line); border-radius: 8px;
+}
+.dv-plugin-graph-head { padding: 14px 22px; border-bottom: 1px solid var(--line); }
+.dv-plugin-graph .dv-plugin-graph-head h2 { margin: 0; padding: 0; border: none; font-size: 18px; }
+.dv-plugin-legend, .dv-plugin-legend span { display: inline-flex; align-items: center; flex-wrap: wrap; }
+.dv-plugin-legend { gap: 6px 16px; margin-inline-start: auto; color: var(--muted); font-size: 13px; }
+.dv-plugin-legend span { gap: 6px; }
+.dv-plugin-legend i { width: 22px; border-top: 2px solid var(--required); }
+.dv-plugin-legend i[data-kind='optional'] { border-top: 2px dashed var(--optional); }
+.dv-plugin-legend i[data-kind='deferred'] { border-top: 2px dotted var(--deferred); }
+.dv-plugin-graph .dv-plugin-reset { padding-inline-start: 14px; border-left: 1px solid var(--line); color: var(--accent); font-size: 13px; }
+.dv-plugin-canvas-bar {
+    display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px 12px;
+    padding: 6px 20px; border-bottom: 1px solid var(--line); font-size: 13px;
+}
+.dv-plugin-side-label { display: inline-flex; align-items: center; gap: 7px; color: var(--text); }
+.dv-plugin-side-label:last-child { justify-self: end; }
+.dv-plugin-side-label :is(svg, span) { color: var(--muted); }
+.dv-plugin-side-label svg { flex: none; }
+.dv-plugin-canvas-tools { display: flex; align-items: center; gap: 2px; color: var(--muted); }
+.dv-plugin-canvas-tools span { width: 40px; text-align: center; }
+.dv-plugin-canvas-bar .dv-plugin-canvas-tools button {
+    display: grid; place-items: center; width: 34px; height: 34px; border-radius: 4px; color: var(--text);
+}
+.dv-plugin-canvas-bar .dv-plugin-canvas-tools button:enabled:hover { background: var(--hover); color: var(--accent); }
+.dv-plugin-canvas-bar .dv-plugin-canvas-tools button:disabled { opacity: 0.45; }
+.dv-plugin-canvas-tools button:last-child { margin-inline-start: 5px; }
+.dv-plugin-viewport {
+    height: clamp(400px, 58vh, 640px);
+    overflow: auto; overscroll-behavior-x: contain; overflow-anchor: none; scrollbar-width: thin;
+    cursor: grab; user-select: none;
+    background-image: radial-gradient(circle, var(--line) 0.8px, transparent 0.9px);
+    background-size: 18px 18px;
+}
+.dv-plugin-viewport[data-dragging='true'] { cursor: grabbing; }
+.dv-plugin-viewport:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.dv-plugin-world { position: relative; overflow: hidden; }
+.dv-plugin-map {
+    --plugin-node-width: 216px;
+    --plugin-branch-gap: 52px;
+    display: flex; align-items: center; width: max-content; gap: var(--plugin-branch-gap);
+    position: absolute; padding: 16px; transform-origin: top left;
+}
+.dv-plugin-branches { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+.dv-plugin-branch { display: flex; align-items: center; gap: var(--plugin-branch-gap); }
+.dv-plugin-branches[data-side='dependents'], [data-side='dependents'] .dv-plugin-branches { align-items: flex-end; }
+[data-side='dependents'] .dv-plugin-branch { flex-direction: row-reverse; }
+.dv-plugin-branches > .dv-plugin-empty { width: var(--plugin-node-width); }
+.dv-plugin-id, .dv-plugin-graph-foot code { font-family: ui-monospace, Menlo, Consolas, monospace; }
+.dv-plugin-focus, .dv-plugin-graph .dv-plugin-neighbor {
+    box-sizing: border-box; position: relative; width: var(--plugin-node-width); flex: none;
+    display: flex; flex-direction: column; align-items: flex-start; gap: 3px;
+    padding: 9px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel);
+    font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; text-decoration: none; color: var(--ink);
+}
+.dv-plugin-graph .dv-plugin-neighbor { text-align: start; }
+.dv-plugin-node-head { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; width: 100%; }
+.dv-plugin-node-head > svg { flex: none; align-self: center; color: var(--muted); }
+.dv-plugin-graph .dv-plugin-neighbor:enabled:hover, .dv-plugin-graph .dv-plugin-neighbor:focus-visible {
+    border-color: var(--accent); color: var(--accent);
+}
+.dv-plugin-graph .dv-plugin-neighbor[aria-expanded='true'] { background: var(--hover); }
+.dv-plugin-neighbor[aria-expanded='true'] .dv-plugin-node-head > svg { color: var(--accent); }
+.dv-plugin-graph .dv-plugin-neighbor:disabled { cursor: default; }
+.dv-plugin-name { color: var(--text); font-size: 13px; }
+.dv-plugin-neighbor small, .dv-plugin-focus small { color: var(--muted); font-size: 12px; }
+.dv-plugin-neighbor small[data-kind='optional'] { color: var(--optional); }
+.dv-plugin-neighbor small[data-kind='deferred'] { color: var(--deferred); }
+.dv-plugin-focus { padding: 14px 16px; background: var(--selected); border-color: var(--accent); }
+.dv-plugin-focus .dv-plugin-focus-label { color: var(--accent); margin: 0 0 2px; }
+.dv-plugin-focus .dv-plugin-id { color: var(--ink); font-size: 18px; }
+.dv-plugin-focus .dv-plugin-name { font-size: 14px; }
+.dv-plugin-focus small { margin-top: 7px; }
+.dv-plugin-lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.dv-plugin-edge, .dv-plugin-arrow { fill: none; stroke-width: 1.55; stroke-linecap: round; stroke-linejoin: round; }
+.dv-plugin-lines [data-kind='required'] { stroke: var(--required); }
+.dv-plugin-lines [data-kind='optional'] { stroke: var(--optional); }
+.dv-plugin-lines [data-kind='deferred'] { stroke: var(--deferred); }
+.dv-plugin-edge[data-kind='optional'] { stroke-dasharray: 6 4; }
+.dv-plugin-edge[data-kind='deferred'] { stroke-dasharray: 1 4; }
+.dv-plugin-edge { pointer-events: visibleStroke; }
+.dv-plugin-edge[data-highlighted='true'] { stroke-width: 2.6; }
+.dv-plugin-graph .dv-plugin-more {
+    display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; margin-top: 6px;
+    font-size: 13px; min-height: 32px; border-radius: 4px; color: var(--accent);
+}
+.dv-plugin-graph .dv-plugin-more:hover { background: var(--hover); }
+.dv-plugin-explorer .dv-plugin-empty { margin: 10px 0; color: var(--muted); font-size: 14px; }
+.dv-plugin-graph-foot {
+    display: grid; gap: 8px; padding: 16px 22px; border-top: 1px solid var(--line); font-size: 13px;
+}
+.dv-plugin-foot-head h3 { margin: 0; font-size: 15px; }
+.dv-plugin-graph-foot .dv-plugin-capabilities { table-layout: fixed; font-size: 13px; line-height: 1.6; }
+.dv-plugin-capabilities thead th:first-child { width: 29%; }
+.dv-plugin-capabilities :is(th, td) {
+    padding: 9px 12px 9px 0; border: 0; border-bottom: 1px solid var(--line);
+    background: transparent; overflow-wrap: anywhere; vertical-align: top;
+}
+.dv-plugin-capabilities thead th { color: var(--muted); font-weight: 600; }
+.dv-plugin-capabilities tbody th { font-weight: 400; }
+.dv-plugin-capabilities tbody tr:last-child > * { border-bottom: 0; }
+.dv-plugin-capabilities :is(th, td):last-child { padding-right: 0; }
+.dv-plugin-unavailable, .dv-plugin-graph-foot a { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 5px 8px; }
+.dv-plugin-unavailable { color: var(--muted); }
+.dv-plugin-graph-foot code { color: var(--text); background: var(--panel); padding: 1px 6px; border-radius: 3px; overflow-wrap: anywhere; }
+.dv-plugin-graph-foot a { text-decoration: none; }
+@container plugin-graph (max-width: 560px) {
+    .dv-plugin-map { --plugin-node-width: 178px; --plugin-branch-gap: 40px; }
+    .dv-plugin-graph-head, .dv-plugin-graph-foot { padding: 12px 16px; }
+    .dv-plugin-capabilities thead th:first-child { width: 47%; }
+    .dv-plugin-capabilities :is(thead, tbody) th:first-child { padding-right: 6px; }
+    .dv-plugin-graph-foot .dv-plugin-capabilities th code { padding-inline: 2px; font-size: 12px; }
+    .dv-plugin-canvas-bar { padding-inline: 10px; gap: 4px 6px; }
+    .dv-plugin-side-label { gap: 4px; font-size: 12px; }
+    .dv-plugin-canvas-bar .dv-plugin-canvas-tools button { width: 30px; height: 36px; }
+}
+@container plugin-graph (max-width: 440px) {
+    .dv-plugin-graph-head { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 8px 12px; }
+    .dv-plugin-graph-head h2 { grid-column: 1; grid-row: 1; }
+    .dv-plugin-graph-head .dv-plugin-legend { grid-column: 1 / -1; grid-row: 2; margin: 0; }
+    .dv-plugin-graph .dv-plugin-reset { grid-column: 2; grid-row: 1; border: 0; padding: 0; }
+    .dv-plugin-canvas-bar { grid-template-columns: 1fr 1fr; padding-block: 4px 8px; }
+    .dv-plugin-canvas-tools { grid-row: 1; grid-column: 1 / -1; justify-self: center; }
+}

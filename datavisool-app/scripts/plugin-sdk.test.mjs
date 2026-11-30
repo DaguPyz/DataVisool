@@ -5,6 +5,7 @@ import {execFileSync} from 'node:child_process';
 import {copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {dirname, join} from 'node:path';
+import process from 'node:process';
 import test from 'node:test';
 import {fileURLToPath, pathToFileURL} from 'node:url';
 import {PluginStopCancelledError} from '@datavisool/sdk/plugin';
@@ -308,12 +309,24 @@ test('a deferred optional dependency can point back to a plugin that requires th
 test('the built-in inventory matches the plugin versions and services read from the startup declarations', () => {
     const {articles: [overview]} = createPluginDocArticles();
     const inventory = readFileSync(new URL('../../datavisool-doc/系统内置插件清单.md', import.meta.url), 'utf8');
-    const declarations = [...overview.markdown.matchAll(/^\| (?:\[)?`([^`]+)`[^|\r\n]* \| `([^`]+)` \| ([^|\r\n]+) \| ([^|\r\n]+) \|$/gm)]
-        .map(([, id, version, requires, provides]) => [id, version, provides, requires]);
+    const format = names => names.map(name => '`' + name + '`').join('、') || '—';
+    const declarations = overview.plugins.map(({id, version, dependencies, provides}) => [
+        id, version, format(provides.map(c => c.id)), format(dependencies.filter(d => d.kind === 'required').map(d => d.service)),
+    ]);
     const documented = [...inventory.matchAll(/^\| [^|\r\n]+ \| `([^`]+)` \| `([^`]+)` \| ([^|\r\n]+) \| ([^|\r\n]+) \|$/gm)]
         .map(([, id, version, provides, requires]) => [id, version, provides, requires]);
     assert.ok(declarations.length > 0);
     assert.deepEqual(documented.sort(), declarations.sort());
+    const plugin = id => overview.plugins.find(p => p.id === id);
+    assert.equal(plugin('project-loading').name, '共用项目加载框架');
+    assert.deepEqual(plugin('project-loading').dependencies, [
+        {service: 'designerProjectHost', kind: 'required', provider: 'designer-runtime'},
+        {service: 'backendRequest', kind: 'required', provider: 'backend-request'},
+    ]);
+    assert.deepEqual(plugin('designer-runtime').dependencies.find(d => d.service === 'projectLoading'),
+        {service: 'projectLoading', kind: 'deferred', provider: 'project-loading'});
+    assert.deepEqual(plugin('editor-canvas-settings').dependencies.find(d => d.service === 'editorShortcuts'),
+        {service: 'editorShortcuts', kind: 'optional', provider: 'editor-shortcuts'});
 });
 
 test('the published layout contract keeps each scene and region typed', t => {

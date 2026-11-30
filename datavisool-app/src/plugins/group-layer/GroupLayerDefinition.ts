@@ -5,18 +5,17 @@
  */
 
 import {BaseInfo} from '@datavisool/sdk/host';
-import GroupLayerController, {GroupLayerProps} from "./GroupLayerController";
-import type {AbstractController} from "@datavisool/sdk/core";
+import type GroupLayerController from "./GroupLayerController";
+import {AbstractDesignerDefinition, type ActionInfo} from "@datavisool/sdk/core";
 import {IconControls} from "@datavisool/icons";
-import {BaseInfoType, ComponentAiFeatureInfo} from "@datavisool/sdk/types";
+import {BaseInfoType, ComponentAiFeatureInfo, ComponentBaseProps} from "@datavisool/sdk/types";
 import type {MenuInfo, MenuToConfigMappingType} from "@datavisool/sdk/core";
 import {ClazzTemplate} from "@datavisool/sdk/types";
-import AbstractDesignerDefinition, {ActionInfo} from "@/framework/core/AbstractDesignerDefinition.ts";
 import {EventInfo} from "@datavisool/sdk/types";
 
 
 
-export default class GroupLayerDefinition extends AbstractDesignerDefinition<GroupLayerController, GroupLayerProps> {
+export default class GroupLayerDefinition extends AbstractDesignerDefinition<GroupLayerController, ComponentBaseProps> {
     getBaseInfo(): BaseInfoType {
         return {
             compName: "分组图层",
@@ -50,7 +49,7 @@ export default class GroupLayerDefinition extends AbstractDesignerDefinition<Gro
         return null;
     }
 
-    getInitConfig(): GroupLayerProps {
+    getInitConfig(): ComponentBaseProps {
         return {
             base: {
                 id: "",
@@ -91,15 +90,15 @@ export default class GroupLayerDefinition extends AbstractDesignerDefinition<Gro
             {
                 name: "显示",
                 id: "show",
-                handler: (controller: AbstractController) => {
-                    (controller as GroupLayerController).setVisible(true);
+                handler: controller => {
+                    controller.setVisible(true);
                 }
             },
             {
                 name: "隐藏",
                 id: "hide",
-                handler: (controller: AbstractController) => {
-                    (controller as GroupLayerController).setVisible(false);
+                handler: controller => {
+                    controller.setVisible(false);
                 }
             }
         ];

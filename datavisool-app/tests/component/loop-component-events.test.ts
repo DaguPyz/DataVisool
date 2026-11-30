@@ -7,7 +7,6 @@ vi.hoisted(() => {
     }, configurable: true});
 });
 import {AnchorPointType, DesignerMode, DesignerScene} from '@datavisool/sdk/types';
-import GroupLayerController from '@/plugins/designer-runtime/internal/builtin/group-layer/GroupLayerController';
 import {SwitchController} from '@/comps/builtin/base-switch/BaseSwitchController';
 import {AntdBaseDesignerController} from '@/comps/antd-common/AntdBaseDesignerController';
 import BPExecutor from '@/plugins/designer-runtime/internal/designer/blueprint/core/BPExecutor';
@@ -22,20 +21,6 @@ afterEach(() => {
 });
 
 describe('events from components in a loop', () => {
-    it('forwards the group index for loaded and click, including zero', async () => {
-        (window as any).DATAVISOOL_ENV = {mode: DesignerMode.PREVIEW};
-        const executor = {triggerComponentEvent: vi.fn()};
-        const instance = {setEventHandler: vi.fn()};
-        const config = {base: {id: 'group'}};
-        const controller = new GroupLayerController();
-        await controller.createGroupLayerInstance(document.createElement('div'), config as any, instance as any, executor as any, 0);
-        instance.setEventHandler.mock.calls[0][0].click();
-        expect(executor.triggerComponentEvent.mock.calls).toEqual([
-            ['group', 'loaded', config, 0],
-            ['group', 'click', config, 0],
-        ]);
-    });
-
     it('forwards switch values and the correct index; outside loops the index stays undefined', () => {
         for (const index of [2, undefined]) {
             const controller = new SwitchController() as any;
