@@ -342,20 +342,35 @@ test('循环容器插件渲染旧项目中的循环项，停用时退出嵌套�
     await page.goto('/designer?id=saved-loop');
     await expect(slotText).toHaveText(rows, {timeout: projectViewTimeout});
     const canvas = page.locator('#designer-ds-content');
-    await page.getByRole('button', {name: '图层', exact: true}).click();
-    await page.locator('.layer-items .layer-item').filter({hasText: '循环容器'}).click({button: 'right'});
-    await page.locator('.canvas-context-menu .context-menu-item').filter({hasText: '循环容器'}).click();
-    await expect(canvas).toHaveClass(/canvas-transparent/);
-    await expect(canvas.locator('#item')).toBeVisible();
-    const changed = await page.evaluate(async () => {
+    const enterLoop = async () => {
+        await canvas.locator('#loop').click({button: 'right'});
+        await page.locator('.canvas-context-menu .context-menu-item').filter({hasText: '循环容器'}).click();
+        await expect(canvas).toHaveClass(/canvas-transparent/);
+        await expect(canvas.locator('#item')).toBeVisible();
+    };
+    await enterLoop();
+    const changedBeforeReturn = await page.evaluate(async () => {
+        const {startApplication} = await import(/* @vite-ignore */ '/src/bootstrap/startApplication.ts');
+        const scene = (await startApplication()).get('designerRuntime').readEditingScene();
+        return Boolean(scene?.layers.rename('item', '返回后保留的模板'));
+    });
+    expect(changedBeforeReturn).toBe(true);
+    await page.getByRole('button', {name: '更多项目操作'}).click();
+    await page.getByRole('menuitem', {name: '返回主项目', exact: true}).click();
+    await expect(canvas).not.toHaveClass(/canvas-transparent/);
+    await expect(slotText).toHaveText(rows);
+    await enterLoop();
+
+    const result = await page.evaluate(async () => {
         const {startApplication} = await import(/* @vite-ignore */ '/src/bootstrap/startApplication.ts');
         const app = await startApplication();
         const scene = app.get('designerRuntime').readEditingScene();
+        const restoredName = scene?.layers.read()?.layers.item?.name;
         const changed = Boolean(scene?.layers.rename('item', '改过的模板'));
         await app.stopPlugin('loop-container');
-        return changed;
+        return {restoredName, changed};
     });
-    expect(changed).toBe(true);
+    expect(result).toEqual({restoredName: '返回后保留的模板', changed: true});
     await expect(canvas).not.toHaveClass(/canvas-transparent/);
     await expect(canvas.locator('#loop')).toHaveCount(1);
     await expect(slotText).toHaveCount(0);
@@ -764,6 +779,82 @@ test('停用模板库插件撤下当前面板和按钮', async ({page}) => {
     await expect(page.locator('.designer-left-panel')).toHaveCount(0);
     await dock.getByRole('button', {name: '组件库', exact: true}).click();
     await expect(page.locator('.designer-left-panel').getByRole('heading', {name: '组件库'})).toBeVisible();
+});
+
+test('画布事件和吸附按编辑场景隔离，预览和发布允许组件接收指针事件', async ({page}) => {
+    await page.setViewportSize({width: 1440, height: 900});
+    const target = blueprintRuntimeProject.layerManager.layerConfigs['graph-target'];
+    const project = {
+        ...editingProject,
+        layerManager: {
+            layerHeader: target.id, layerTail: 'alignment-target',
+            layerConfigs: {
+                [target.id]: {...target, x: 100, y: 200, width: 64, height: 40, next: 'alignment-target'},
+                'alignment-target': {...target, id: 'alignment-target', x: 250, y: 200, width: 64, height: 40, prev: target.id},
+            },
+        },
+    };
+    await page.route('**/api/project/getProjectData/controls-*', route => {
+        const id = new URL(route.request().url()).pathname.split('/').at(-1);
+        return route.fulfill({json: {code: 200, msg: '', data: {id, name: id, dataJson: JSON.stringify(project)}}});
+    });
+    await page.route('**/api/project/getSubProjectList/controls-root', route =>
+        route.fulfill({json: {code: 200, msg: '', data: [{id: 'controls-child', name: '控件子项目'}]}}));
+    await page.route('**/api/project/update', route => route.fulfill({json: {code: 200, msg: '', data: true}}));
+    await page.route('**/api/release/getReleaseData', route => route.fulfill({json: {code: 200, msg: '', data: {
+        name: '控件发布项目',
+        dataJson: JSON.stringify({projectJson: JSON.stringify(project), fonts: [], dynamicScripts: [], components: []}),
+    }}}));
+
+    await page.goto('/designer?id=controls-root');
+    const footer = page.getByRole('group', {name: '编辑辅助操作'});
+    const event = footer.getByRole('button', {name: '允许触发组件原生事件'});
+    const snap = footer.getByRole('button', {name: '开启排版吸附'});
+    const component = page.locator(`[data-layer-transform="${target.id}"]`);
+    await expect(component).toHaveCSS('pointer-events', 'none', {timeout: projectViewTimeout});
+    await expect(event).toHaveAttribute('aria-pressed', 'false');
+    await expect(snap).toHaveAttribute('aria-pressed', 'true');
+    await page.getByRole('button', {name: '重置视图'}).click();
+
+    const move = async (distance: number) => {
+        const {x, y, width, height} = (await component.boundingBox())!;
+        await page.mouse.move(x + width / 2, y + height / 2);
+        await page.mouse.down();
+        await page.mouse.move(x + width / 2 + distance, y + height / 2, {steps: 12});
+        await page.mouse.up();
+    };
+    const targetLayer = page.locator(`#${target.id}`);
+    await move(83);
+    await expect(targetLayer).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 186, 200)');
+    await page.keyboard.press('Meta+z');
+    await expect(targetLayer).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 100, 200)');
+    await snap.click();
+    await move(83);
+    await expect(targetLayer).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 183, 200)');
+
+    await event.click();
+    await expect(component).toHaveCSS('pointer-events', 'auto');
+    await component.evaluate(element => element.addEventListener('click', () => element.setAttribute('data-clicked', 'true')));
+    await component.click();
+    await expect(component).toHaveAttribute('data-clicked', 'true');
+    await page.getByRole('button', {name: '子项目', exact: true}).click();
+    await page.locator('.sub-project-item').filter({hasText: '控件子项目'}).click();
+    await expect(event).toHaveAttribute('aria-pressed', 'false');
+    await expect(snap).toHaveAttribute('aria-pressed', 'true');
+    await expect(component).toHaveCSS('pointer-events', 'none');
+    await page.locator('.sub-project-item.main-project').click();
+    await expect(event).toHaveAttribute('aria-pressed', 'true');
+    await expect(snap).toHaveAttribute('aria-pressed', 'false');
+    await expect(component).toHaveCSS('pointer-events', 'auto');
+
+    await page.reload();
+    await expect(event).toHaveAttribute('aria-pressed', 'false');
+    await expect(snap).toHaveAttribute('aria-pressed', 'true');
+    await expect(component).toHaveCSS('pointer-events', 'none');
+    await navigate(page, '/preview?id=controls-root');
+    await expect(page.locator('.datavisool-project-view').locator(component)).toHaveCSS('pointer-events', 'auto');
+    await navigate(page, `/release/${Buffer.from('published').toString('base64')}`);
+    await expect(page.locator('.datavisool-project-release').locator(component)).toHaveCSS('pointer-events', 'auto');
 });
 
 test('场景能力在切换和关闭后失效，返回主项目保留独立数据', async ({page}) => {

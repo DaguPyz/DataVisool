@@ -2,7 +2,7 @@
 
 import {createEventKey} from '../../plugin.js';
 import type {ComponentType, ReactElement, ReactNode} from 'react';
-import type {ILayerItem} from '../../types.js';
+import type {CanvasContentUpdateMode, ICanvasContentUpdatePayload, ICanvasContentUpdateResult, ILayerItem} from '../../types.js';
 import type {EditorShortcutInputQuery} from './editorShortcuts.js';
 import type {EditorInspectorDomain} from './editorInspector.js';
 import type {DesignerWorkspaceIdentity, DesignerAiDraftChange, DesignerSceneLayerSnapshot} from './designerRuntime.js';
@@ -259,6 +259,8 @@ export interface EditorCanvasLayerEditing {
     canEdit(): boolean;
     select(ids: readonly string[], source?: EditorSelectionSource, interaction?: EditorSelectionInteraction): boolean;
     deleteLayers(ids: readonly string[]): boolean;
+    /** Applies a batch to the bound scene as one undoable edit. Returns undefined if the edit is rejected. */
+    updateCanvasContent(payloads: readonly ICanvasContentUpdatePayload[], mode?: CanvasContentUpdateMode): ICanvasContentUpdateResult | undefined;
     updateLayerLinks(expected: DesignerSceneLayerSnapshot, update: EditorLayerLinkUpdate): boolean;
     focus(): void;
 }

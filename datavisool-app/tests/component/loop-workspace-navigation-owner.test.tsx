@@ -13,6 +13,7 @@ import LoopContainerController from '@/plugins/loop-container/LoopContainerContr
 import LoopContainerDefinition from '@/plugins/loop-container/LoopContainerDefinition.ts';
 import {createComponentCanvasHost, readRepeatedCanvasManager} from "@/plugins/designer-runtime/internal/framework/core/componentCanvasHost.ts";
 import {createEditingWorkspace} from '@/plugins/designer-runtime/editingWorkspace.ts';
+import {shouldRetainLoopController} from '@/plugins/designer-runtime/editingWorkspace/loopControllerRetention.ts';
 import type DesignerProjectView from '@/plugins/designer-runtime/internal/designer/loader/DesignerProjectView.ts';
 import {useMemoryLocalStorage} from './support/localStorageFixture.ts';
 
@@ -169,8 +170,7 @@ describe('LoopContainer workspace navigation owner', () => {
         rootManager!.layerManager.controllers[loopId] = controller;
         rootManager!.layerManager.layerConfigs[loopId] = {id: loopId, type: 'LoopContainer'} as any;
 
-        expect(rootManager!.layerManager.retainNestedEditingController(controller, loopId, [])).toBe(false);
-        expect(rootManager!.layerManager.isNestedEditingController(controller)).toBe(false);
+        expect(shouldRetainLoopController(rootManager!, loopId, controller)).toBe(false);
     });
 
     it('recognizes a destroyed framework controller continuation only when its render binding is unchanged', () => {

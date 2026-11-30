@@ -38,10 +38,9 @@ export type CanvasContentUpdateMode = "replace" | "append" | "patch";
 
 /**
  * 单个画布组件的更新数据。
- * layer 只描述布局和层级信息，真正的组件 id 会在 updater 内部统一生成。
- * 如果需要在同一批次里表达 pid / prev / next 之类的引用关系，
- * layer.id 可以临时作为批次内引用键使用，最终写入画布的 id 仍由 updater 生成。
- * patch 模式下如果只想更新组件配置，可以只传 config，不传 layer。
+ * replace / append 由画布生成图层 ID。传入的 layer.id 可作为批次内的引用键，
+ * layer.pid 引用同批次的父图层，图层顺序沿用入参数组顺序。
+ * patch 用现有的 layer.id 或 config.base.id 定位图层，仅更新配置时可省略 layer。
  */
 export interface ICanvasContentUpdatePayload {
     layer?: ILayerItem;

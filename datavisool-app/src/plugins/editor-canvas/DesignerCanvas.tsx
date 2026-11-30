@@ -46,6 +46,7 @@ const DesignerCanvas = memo(observer(({project, overlay, getCanvasInsets, canvas
         renameLayer: canvas.renameLayer,
         updateBaseTextContent: canvas.updateBaseTextContent,
         auxiliaryBorder: activation.readAuxiliaryBorder(),
+        enableEvent: activation.sceneStore.readOptions().enableEvent,
     });
 
     const updateActive = (e: React.MouseEvent) => {

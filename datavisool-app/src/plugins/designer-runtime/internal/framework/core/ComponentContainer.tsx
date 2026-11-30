@@ -20,6 +20,7 @@ import { buildLayerTransformStyle } from "@/util/LayerTransformUtil.ts";
 import {markComponentPending, markComponentReady} from "./ComponentLoadTracker.ts";
 import ComponentDataUpdater from '@/plugins/designer-runtime/internal/framework/core/tools/ComponentDataUpdater.ts';
 import {createComponentCanvasHost} from './componentCanvasHost.ts';
+import {shouldRetainLoopController} from '../../../editingWorkspace/loopControllerRetention.ts';
 
 export interface ComponentContainerProps {
   index?: number; //组件索引(用于循环容器子组件渲染标识，非循环容器渲染时不用传递）
@@ -28,6 +29,7 @@ export interface ComponentContainerProps {
   designerManager: DesignerManager;
   runtimeActions?: {
     auxiliaryBorder?: boolean;
+    enableEvent?: boolean;
     renameLayer(id: string, name: string): boolean;
     updateBaseTextContent(id: string, value: unknown): boolean;
   };
@@ -60,7 +62,7 @@ const ComponentContainer = observer((props: ComponentContainerProps) => {
   const componentDefine = hostedComponent?.definition ?? registry?.definitions[layer.type!];
   const auxiliaryBorder = runtimeActions?.auxiliaryBorder ?? false;
   const enableEvent =
-    window.DATAVISOOL_ENV.mode !== DesignerMode.EDIT || layerManager.enableEvent;
+    window.DATAVISOOL_ENV.mode !== DesignerMode.EDIT || runtimeActions?.enableEvent === true;
   const editDisplay = !(window.DATAVISOOL_ENV.mode === DesignerMode.EDIT && layer.hide);
   const containerStyle = {
     width: layer.width,
@@ -113,13 +115,8 @@ const ComponentContainer = observer((props: ComponentContainerProps) => {
       const releaseNestedView = (controllerToCleanup as AbstractDesignerController & {
         releaseViewForNestedEditing?: () => void;
       }).releaseViewForNestedEditing;
-      const retainedForNestedEditing = typeof releaseNestedView === 'function'
-        && layerManager.retainNestedEditingController(
-          controllerToCleanup,
-          layerId,
-          designerManager.runtimeContext?.managerStore.managerStack ?? [],
-        );
-      if (retainedForNestedEditing) {
+      if (typeof releaseNestedView === 'function' && shouldRetainLoopController(designerManager, layerId, controllerToCleanup)) {
+        layerManager.retainNestedEditingController(controllerToCleanup);
         if (layerManager.layerConfigs[layerId] && isUsableConfig(config))
           elemConfigs![layerId] = cloneDeep(config);
         try { releaseNestedView.call(controllerToCleanup); }

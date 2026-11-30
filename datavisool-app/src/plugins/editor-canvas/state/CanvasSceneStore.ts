@@ -1,22 +1,12 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
-import {observable, runInAction} from 'mobx';
+import {observable, runInAction, type IObservableValue} from 'mobx';
 import type {ICanvasManager, ILayerItem} from '@datavisool/sdk/types';
-import type {DesignerEditingScene} from '@datavisool/sdk/plugin/contracts/designerRuntime';
+import type {DesignerEditingCanvasOptions, DesignerEditingScene} from '@datavisool/sdk/plugin/contracts/designerRuntime';
+import type {EditorCanvasControls} from '@datavisool/sdk/plugin/contracts/editorCanvas';
 
-export interface EditorCanvasOptionsSnapshot {
-    readonly rasterize?: boolean;
-    readonly dragStep?: number;
-    readonly resizeStep?: number;
-    readonly boxSelectionMode?: ICanvasManager['boxSelectionMode'];
-    readonly enableAdsorption?: boolean;
-    readonly enableEvent?: boolean;
-}
-
-type CanvasSceneWithOptions = DesignerEditingScene & {
-    readCanvasOptions(): EditorCanvasOptionsSnapshot | undefined;
-    updateCanvasOptions(patch: Partial<EditorCanvasOptionsSnapshot>): boolean;
-};
+type CanvasInteractionOptions = Pick<EditorCanvasControls, 'enableAdsorption' | 'enableEvent'>;
+type EditorCanvasOptionsSnapshot = DesignerEditingCanvasOptions & Partial<CanvasInteractionOptions>;
 
 interface EditorCanvasSceneSnapshot {
     readonly scene: DesignerEditingScene;
@@ -24,16 +14,18 @@ interface EditorCanvasSceneSnapshot {
     readonly name?: string;
     readonly layers: Readonly<Record<string, ILayerItem>>;
     readonly canvas: Readonly<ICanvasManager>;
-    readonly options: EditorCanvasOptionsSnapshot;
+    readonly options: DesignerEditingCanvasOptions;
+    readonly interaction: IObservableValue<CanvasInteractionOptions>;
 }
 
 const EMPTY_LAYERS: Readonly<Record<string, ILayerItem>> = Object.freeze({});
 const EMPTY_OPTIONS: EditorCanvasOptionsSnapshot = Object.freeze({});
 
-/** Per-activation observable mirror of detached runtime scene DTOs. */
+/** Mirrors the active scene model and owns per-canvas interaction settings. */
 export class EditorCanvasSceneStore {
     private readonly snapshot = observable.box<EditorCanvasSceneSnapshot | undefined>(undefined, {deep: false});
     private readonly revisionBox = observable.box(0);
+    private interactionByCanvas = new WeakMap<object, IObservableValue<CanvasInteractionOptions>>();
 
     constructor(
         private readonly readScene: () => DesignerEditingScene | undefined,
@@ -54,7 +46,13 @@ export class EditorCanvasSceneStore {
             });
             return;
         }
-        const options = (scene as CanvasSceneWithOptions).readCanvasOptions?.() ?? EMPTY_OPTIONS;
+        const options = scene.readCanvasOptions() ?? EMPTY_OPTIONS;
+        let interaction = this.interactionByCanvas.get(scene.canvasIdentity);
+        if (!interaction) {
+            interaction = observable.box<CanvasInteractionOptions>({enableEvent: false, enableAdsorption: true}, {deep: false});
+            this.interactionByCanvas.set(scene.canvasIdentity, interaction);
+        }
+        const canvasInteraction = interaction;
         runInAction(() => {
             this.snapshot.set(Object.freeze({
                 scene,
@@ -63,12 +61,14 @@ export class EditorCanvasSceneStore {
                 layers: source.layers as Readonly<Record<string, ILayerItem>>,
                 canvas: source.canvas,
                 options: Object.freeze({...options}),
+                interaction: canvasInteraction,
             }));
             this.revisionBox.set(this.revisionBox.get() + 1);
         });
     }
 
     reset(): void {
+        this.interactionByCanvas = new WeakMap();
         runInAction(() => {
             this.snapshot.set(undefined);
             this.revisionBox.set(this.revisionBox.get() + 1);
@@ -87,7 +87,10 @@ export class EditorCanvasSceneStore {
 
     readOptions(): EditorCanvasOptionsSnapshot {
         this.revisionBox.get();
-        return this.snapshot.get()?.options ?? EMPTY_OPTIONS;
+        const active = this.snapshot.get();
+        return active && active.scene === this.readScene()
+            ? {...active.options, ...active.interaction.get()}
+            : EMPTY_OPTIONS;
     }
 
     readName(): string | undefined {
@@ -100,13 +103,16 @@ export class EditorCanvasSceneStore {
         return this.snapshot.get()?.version ?? -1;
     }
 
-    updateOptions(patch: Partial<EditorCanvasOptionsSnapshot>): boolean {
-        if (!this.canEdit()) return false;
-        const scene = this.readScene() as CanvasSceneWithOptions | undefined;
+    updateOptions(patch: Partial<CanvasInteractionOptions>): boolean {
+        if (!this.canEdit() || !patch) return false;
+        const scene = this.readScene();
         const current = this.snapshot.get();
-        if (!scene || !current || current.scene !== scene || current.version !== scene.version
-            || !scene.updateCanvasOptions(patch)) return false;
-        this.refresh();
+        if (!scene || !current || current.scene !== scene || current.version !== scene.version) return false;
+        const previous = current.interaction.get();
+        runInAction(() => current.interaction.set({
+            enableEvent: typeof patch.enableEvent === 'boolean' ? patch.enableEvent : previous.enableEvent,
+            enableAdsorption: typeof patch.enableAdsorption === 'boolean' ? patch.enableAdsorption : previous.enableAdsorption,
+        }));
         return true;
     }
 }

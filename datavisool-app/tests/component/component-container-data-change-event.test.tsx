@@ -41,7 +41,6 @@ it.each([0, 2, undefined])('forwards dataChange with loop index %s', async index
     manager.layerManager.layerConfigs = {component: layer} as any;
     manager.layerManager.elemConfigs = {} as any;
     manager.layerManager.controllers = {} as any;
-    manager.layerManager.enableEvent = false;
     vi.spyOn(manager.bpExecutor, 'triggerComponentEvent').mockImplementation(triggerComponentEvent);
 
     render(<ComponentContainer layer={layer as any} designerManager={manager as any} index={index}/>);

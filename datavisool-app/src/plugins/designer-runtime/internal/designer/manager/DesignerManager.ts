@@ -23,6 +23,7 @@ import {createBlueprintSceneHost} from '../../framework/core/createBlueprintScen
  * 整个设计器的所有数据初始化和数据聚合，统一通过该管理器进行分发和处理
  */
 export default class DesignerManager extends AbstractManager<IDesignerManager> {
+    readonly canvasIdentity = Object.freeze({});
     private runtimeGeneration = 0;
     private runtimeActive = true;
     private blueprint: BlueprintRuntimeSession;

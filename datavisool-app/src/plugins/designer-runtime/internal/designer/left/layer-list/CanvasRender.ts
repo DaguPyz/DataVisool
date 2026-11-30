@@ -6,16 +6,12 @@
 
 import DesignerRender, {LayerOrder} from "./DesignerRender.ts";
 import LayerRendererHost from "../../../framework/core/LayerRendererHost.tsx";
-import ComponentContainer from "@/plugins/designer-runtime/internal/framework/core/ComponentContainer.tsx";
+import ComponentContainer, {type ComponentContainerProps} from "@/plugins/designer-runtime/internal/framework/core/ComponentContainer.tsx";
 import {createElement, Fragment, ReactElement} from "react";
 import {ILayerItem} from "@datavisool/sdk/types";
 import DesignerManager from "@/plugins/designer-runtime/internal/designer/manager/DesignerManager.ts";
 
-interface RuntimeCanvasActions {
-    auxiliaryBorder?: boolean;
-    renameLayer(id: string, name: string): boolean;
-    updateBaseTextContent(id: string, value: unknown): boolean;
-}
+type RuntimeCanvasActions = NonNullable<ComponentContainerProps['runtimeActions']>;
 
 class CanvasRender extends DesignerRender {
 

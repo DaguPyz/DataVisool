@@ -47,7 +47,6 @@ it('does not fire loaded while the component create promise is pending', async (
     manager.layerManager.layerConfigs = {'example-1': layer} as any;
     manager.layerManager.elemConfigs = {} as any;
     manager.layerManager.controllers = {} as any;
-    manager.layerManager.enableEvent = false;
     vi.spyOn(manager.bpExecutor, 'triggerComponentEvent').mockImplementation(triggerComponentEvent);
     render(<ComponentContainer layer={layer as any} designerManager={manager}/>);
     EventUtil.triggerGlobalEvent(manager);

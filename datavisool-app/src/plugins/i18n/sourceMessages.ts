@@ -2878,7 +2878,6 @@ Object.assign(sourceTextEnUS, {
     'WebSocket链接地址不能为空': 'WebSocket URL is required',
     '（复制': ' (Copy',
     '（复制）': ' (Copy)',
-    '[CanvasContentUpdater] 等待组件控制器挂载超时，已跳过全局变量绑定。': '[CanvasContentUpdater] Timed out waiting for the component controller to mount. Global variable binding was skipped.',
     '[CanvasContentUpdater] patch 模式未找到可更新的图层 id，已跳过该条 payload。': '[CanvasContentUpdater] Patch mode found no updatable layer id. This payload was skipped.',
     '安全策略初始化失败': 'Security policy initialization failed',
     '表单验证失败:': 'Form validation failed:',

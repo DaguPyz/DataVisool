@@ -94,6 +94,7 @@ export function createProjectSession(
             const sceneVersion = editing?.readScene()?.version;
             const runtimeActions = actions && sceneVersion !== undefined ? {
                 auxiliaryBorder: actions.auxiliaryBorder,
+                enableEvent: actions.enableEvent,
                 renameLayer: (id: string, name: string) => actions.renameLayer(id, name, sceneVersion),
                 updateBaseTextContent: (id: string, value: unknown) => actions.updateBaseTextContent(id, value, sceneVersion),
             } : undefined;

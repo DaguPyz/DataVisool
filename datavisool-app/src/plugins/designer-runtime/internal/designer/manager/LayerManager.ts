@@ -4,21 +4,12 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
-import {readRepeatedCanvasManager} from '../../framework/core/componentCanvasHost.ts';
 import {action, makeObservable, observable, runInAction, toJS} from "mobx";
 import {isEqual} from "lodash";
 import type {AbstractDesignerController} from "@datavisool/sdk/core";
 import {ObjectUtil} from "@datavisool/sdk";
 import AbstractManager from "./core/AbstractManager.ts";
-import {
-    CanvasContentUpdateMode,
-    ICanvasContentUpdatePayload,
-    ICanvasContentUpdateResult,
-    ILayerItem,
-    ILayerManager
-} from "@datavisool/sdk/types";
-import {IThemeItem} from "@datavisool/sdk/types";
-import canvasContentUpdater from "@/plugins/designer-runtime/internal/designer/manager/util/CanvasContentUpdater.ts";
+import {ILayerItem, ILayerManager, IThemeItem} from "@datavisool/sdk/types";
 
 interface ComponentControllerBinding {
     readonly layerId: string;
@@ -54,8 +45,6 @@ class LayerManager extends AbstractManager<ILayerManager> {
         makeObservable(this, {
             layerConfigs: observable.shallow,
             controllers: observable.shallow,
-            enableAdsorption: observable,
-            setEnableAdsorption: action,
             init: action,
             destroy: action,
             addItem: action,
@@ -90,26 +79,6 @@ class LayerManager extends AbstractManager<ILayerManager> {
      * 图层尾指针
      */
     layerTail: string | undefined = undefined;
-
-    /**
-     * 是否开启图层原有事件
-     */
-    enableEvent: boolean = false;
-
-    /**
-     * 是否开启吸附效果
-     */
-    enableAdsorption: boolean = true;
-
-    setEnableAdsorption = (enable: boolean) => {
-        this.enableAdsorption = enable;
-    }
-
-    setEnableEvent = (enable: boolean) => {
-        this.enableEvent = enable;
-        //重新渲染所有图层
-        this.reRenderLayer();
-    };
 
     /**
      * 添加元素
@@ -165,21 +134,8 @@ class LayerManager extends AbstractManager<ILayerManager> {
         controller.destroy();
     };
 
-    /** Retain only the LoopContainer owner whose manager is still on the active editor path. */
-    retainNestedEditingController(
-        controller: AbstractDesignerController,
-        layerId: string,
-        managerStack: readonly unknown[],
-    ): boolean {
-        const nested = readRepeatedCanvasManager(controller);
-        return Boolean(this.layerConfigs[layerId]
-            && this.layerConfigs[layerId].type === 'LoopContainer'
-            && this.controllers[layerId] === controller
-            && controller.config?.base?.id === layerId
-            && controller.config?.base?.type === 'LoopContainer'
-            && nested
-            && managerStack.includes(nested)
-            && this.nestedEditingControllers.add(controller));
+    retainNestedEditingController(controller: AbstractDesignerController): void {
+        this.nestedEditingControllers.add(controller);
     }
 
     isNestedEditingController(controller: AbstractDesignerController | undefined): boolean {
@@ -281,23 +237,6 @@ class LayerManager extends AbstractManager<ILayerManager> {
             if (!isEqual(oldItem, item))
                 this.layerConfigs[item.id + ""] = reRender ? {...ObjectUtil.merge(oldItem, item)} : ObjectUtil.merge(oldItem, item);
         }
-    };
-
-    /**
-     * 直接更新当前画布内容。
-     * payload 数组的顺序就是最终的链表顺序。
-     * 如果需要在同一批次里表达分组或层级关系，可以把 layer.id 作为批次内引用键使用；
-     * 最终写入画布的 id 仍由 updater 内部统一生成。
-     * replace: 全量替换当前画布内容
-     * append: 以追加方式将新批次插入当前画布前端
-     * patch: 仅更新画布中已存在图层；传 layer 时更新布局，传 config 时合并配置，不调整链表关系
-     */
-    updateCanvasContent  = (
-        payload: ICanvasContentUpdatePayload[],
-        mode: CanvasContentUpdateMode = "replace"
-    ): ICanvasContentUpdateResult => {
-        const result = canvasContentUpdater.updateCanvasContent(this, payload, mode);
-        return result;
     };
 
     reRenderLayer = () => runInAction(() => this.layerConfigs = {...this.layerConfigs});

@@ -44,11 +44,12 @@ const createScene = (label: string, version: number): DesignerEditingScene => {
     });
     return {
         identity,
+        canvasIdentity: identity,
         version,
         name: label,
         isActive: () => true,
         readCanvasConfig: () => snapshot().canvas as any,
-        readCanvasOptions: () => ({enableAdsorption: true, enableEvent: true}),
+        readCanvasOptions: () => ({}),
         updateCanvasOptions: () => true,
         readLayerConfigs: () => layers,
         layers: {read: snapshot} as any,

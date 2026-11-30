@@ -797,7 +797,6 @@ export class AiLayerDraftRuntime {
             ...currentManager.getData(),
             layerManager: draftLayerData.layerManager,
         }, DesignerMode.EDIT);
-        manager.layerManager.setEnableEvent(false);
         return {
             batchId: source.batchId,
             sequence: source.sequence,

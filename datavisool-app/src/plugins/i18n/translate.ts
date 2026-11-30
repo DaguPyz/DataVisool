@@ -254,10 +254,6 @@ const translateByPattern = (source: string): string | null => {
     if (canvasDuplicateRef)
         return `[CanvasContentUpdater] Duplicate in-batch reference key "${canvasDuplicateRef[1]}" detected and automatically renamed to "${canvasDuplicateRef[2]}".`;
 
-    const canvasPatchLayerMissing = source.match(/^\[CanvasContentUpdater]\s+patch 模式未找到图层 "(.+)"，已跳过该条 payload。$/);
-    if (canvasPatchLayerMissing)
-        return `[CanvasContentUpdater] Patch mode could not find layer "${canvasPatchLayerMissing[1]}", so this payload was skipped.`;
-
     const pleaseSelectFirst = source.match(/^请先选择(.+)$/);
     if (pleaseSelectFirst) {
         const target = translateFragmentForSentence(pleaseSelectFirst[1]);

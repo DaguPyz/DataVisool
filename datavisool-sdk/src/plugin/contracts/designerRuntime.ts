@@ -43,6 +43,7 @@ export interface DesignerProjectSession {
 export interface DesignerProjectRenderActions {
     /** Canvas-owned UI state, passed as render data so the runtime does not own canvas controls. */
     readonly auxiliaryBorder?: boolean;
+    readonly enableEvent?: boolean;
     renameLayer(id: string, name: string, sceneVersion: number): boolean;
     updateBaseTextContent(id: string, value: unknown, sceneVersion: number): boolean;
 }
@@ -92,6 +93,8 @@ export interface DesignerSceneVariables {
 export interface DesignerEditingScene {
     /** Opaque, process-local identity unique to this live edit-scene instance. */
     readonly identity: object;
+    /** Stable while the same canvas model is retained across editing scene changes. */
+    readonly canvasIdentity: object;
     readonly version: number;
     readonly name?: string;
     isActive(): boolean;
@@ -114,14 +117,12 @@ export interface DesignerEditingScene {
     readonly blueprintNodeMetadata: DesignerBlueprintNodeMetadataContext;
 }
 
-/** Runtime-owned canvas settings needed by canvas controls, detached from manager state. */
+/** Project canvas settings detached from manager state. */
 export interface DesignerEditingCanvasOptions {
     readonly rasterize?: boolean;
     readonly dragStep?: number;
     readonly resizeStep?: number;
     readonly boxSelectionMode?: ICanvasManager['boxSelectionMode'];
-    readonly enableAdsorption: boolean;
-    readonly enableEvent: boolean;
 }
 
 /** Host callbacks injected by the editor canvas when requesting its runtime-owned inspector adapter. */

@@ -1,7 +1,7 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
 import {readRepeatedCanvasManager} from './internal/framework/core/componentCanvasHost.ts';
-import {cloneDeep, isEqual} from 'lodash';
+import {cloneDeep, isEqual, pick} from 'lodash';
 import type {
     DesignerBlueprintChangeEvent,
     DesignerSceneBlueprints,
@@ -398,6 +398,7 @@ export function createEditingScene(
     });
     const scene: DesignerEditingScene = {
         identity,
+        canvasIdentity: manager.canvasIdentity,
         version,
         get name() { return sceneIsActive() ? manager.name ?? undefined : undefined; },
         isActive: sceneIsActive,
@@ -430,16 +431,12 @@ export function createEditingScene(
                 dragStep: config.dragStep,
                 resizeStep: config.resizeStep,
                 boxSelectionMode: config.boxSelectionMode,
-                enableAdsorption: layerManager.enableAdsorption,
-                enableEvent: layerManager.enableEvent,
             });
         },
         updateCanvasOptions(patch) {
             if (!sceneCanWrite() || !patch || typeof patch !== 'object') return false;
-            const {enableAdsorption, enableEvent, ...canvasPatch} = patch;
+            const canvasPatch = pick(patch, ['rasterize', 'dragStep', 'resizeStep', 'boxSelectionMode']);
             if (Object.keys(canvasPatch).length) canvasManager.updateCanvasConfig(canvasPatch);
-            if (typeof enableAdsorption === 'boolean') layerManager.setEnableAdsorption(enableAdsorption);
-            if (typeof enableEvent === 'boolean') layerManager.setEnableEvent(enableEvent);
             return true;
         },
         readFilterConfig() { return sceneIsActive() ? globalFilterManger.getData().config : undefined; },
