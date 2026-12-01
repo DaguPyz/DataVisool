@@ -14,6 +14,7 @@ import {createBlueprintRuntimePlugin} from '@/plugins/blueprint-runtime/blueprin
 import {createGroupLayerPlugin} from '@/plugins/group-layer/groupLayerPlugin.ts';
 import {createLoopContainerPlugin} from '@/plugins/loop-container/loopContainerPlugin.ts';
 import {createScreenReferencePlugin} from '@/plugins/screen-reference/screenReferencePlugin.ts';
+import {createScreenFitPlugin} from '@/plugins/screen-fit/screenFitPlugin.ts';
 import {createProjectLoadingPlugin} from '@/plugins/project-loading/projectLoadingPlugin.ts';
 import {createEditProjectLoaderPlugin} from '@/plugins/edit-project-loader/editProjectLoaderPlugin.ts';
 import {createPreviewProjectLoaderPlugin} from '@/plugins/preview-project-loader/previewProjectLoaderPlugin.ts';
@@ -185,6 +186,7 @@ export function createAppPlugins(layouts: LayoutPreferences = {}, onInitialLocal
         createEditProjectLoaderPlugin(),
         createPreviewProjectLoaderPlugin(),
         createReleaseProjectLoaderPlugin(),
+        createScreenFitPlugin(),
         createProjectPreviewPlugin(),
         createReleaseAccessPlugin(),
         createEditorProjectPlugin(),

@@ -19,6 +19,7 @@ const entries = new Map([
     ['group-layer', 'groupLayerPlugin.ts'],
     ['loop-container', 'loopContainerPlugin.ts'],
     ['screen-reference', 'screenReferencePlugin.ts'],
+    ['screen-fit', 'screenFitPlugin.ts'],
     ['project-loading', 'projectLoadingPlugin.ts'],
     ['edit-project-loader', 'editProjectLoaderPlugin.ts'],
     ['preview-project-loader', 'previewProjectLoaderPlugin.ts'],
@@ -131,6 +132,8 @@ for (const filename of startupSources) {
         failures.push(`Blueprint plugin implementation must load on demand: ${relative(filename)}`);
     if (plugin === 'editor-canvas-repair' && path.basename(filename) !== entries.get(plugin))
         failures.push(`Canvas repair implementation must load on demand: ${relative(filename)}`);
+    if (plugin === 'screen-fit' && path.basename(filename) !== entries.get(plugin))
+        failures.push(`Screen fit implementation must load on demand: ${relative(filename)}`);
     if (plugin === 'editor-project-cover' && path.basename(filename) !== entries.get(plugin))
         failures.push(`Project cover dialog must load on demand: ${relative(filename)}`);
     if (plugin === 'editor-project-release' && path.basename(filename) !== entries.get(plugin))

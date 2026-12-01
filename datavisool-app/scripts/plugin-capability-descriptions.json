@@ -135,6 +135,10 @@
     "zh-CN": "注册应用路由，按路由标识生成地址，并读取或切换当前页面。",
     "en-US": "Registers application routes, builds paths from route IDs, and reads or changes the current location."
   },
+  "screenFit": {
+    "zh-CN": "提供按视口适配画布的组件，支持等比缩放、拉伸和单轴铺满。",
+    "en-US": "Provides a canvas viewport component with proportional scaling, stretching, and single-axis fitting."
+  },
   "session": {
     "zh-CN": "读取、更新或清除当前登录用户的会话信息。",
     "en-US": "Reads, updates, or clears the signed-in user’s session details."

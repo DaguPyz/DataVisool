@@ -5,8 +5,9 @@
  */
 
 import {useGlobalMessage} from '@/shared/feedback/GlobalMessageContext.ts';
-import {lazy, Suspense, useEffect, useState} from 'react';
+import {Suspense, useEffect, useState} from 'react';
 import type {DesignerProjectSession, DesignerSessionFactory} from '@datavisool/sdk/plugin/contracts/designerRuntime';
+import type {ScreenFitService} from '@datavisool/sdk/plugin/contracts/screenFit';
 import './DesignerRelease.less';
 import {observer} from "mobx-react";
 import ScaleAction from "@/framework/core/ScaleAction.ts";
@@ -16,14 +17,17 @@ import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import {LocalizedText} from '@datavisool/ui/basic';
 import {getContext} from '@/visloom/index.ts';
 
-const ScreenFit = lazy(() => import('@/framework/screen-fit/ScreenFit.tsx'));
-
 function ReleasePasswordInput({onChange}: {onChange: (password: string) => void}) {
     const t = useDataVisoolUITranslate();
     return <Input placeholder={t('请修输入密码')} type="password" onChange={onChange}/>;
 }
 
-const DesignerRelease = observer(({id, createSession, globalModal}: {id: string; createSession: DesignerSessionFactory; globalModal: GlobalModalService}) => {
+const DesignerRelease = observer(({id, createSession, globalModal, ScreenFit}: {
+    id: string;
+    createSession: DesignerSessionFactory;
+    globalModal: GlobalModalService;
+    ScreenFit: ScreenFitService['ScreenFit'];
+}) => {
     const globalMessage = useGlobalMessage();
     const [project, setProject] = useState<DesignerProjectSession>();
 

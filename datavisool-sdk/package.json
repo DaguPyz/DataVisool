@@ -147,6 +147,10 @@
       "types": "./dist/plugin/contracts/router.d.ts",
       "import": "./dist/plugin/contracts/router.js"
     },
+    "./plugin/contracts/screenFit": {
+      "types": "./dist/plugin/contracts/screenFit.d.ts",
+      "import": "./dist/plugin/contracts/screenFit.js"
+    },
     "./plugin/contracts/session": {
       "types": "./dist/plugin/contracts/session.d.ts",
       "import": "./dist/plugin/contracts/session.js"

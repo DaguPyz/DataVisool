@@ -19,6 +19,8 @@ pnpm -F datavisool-app exec playwright install chromium
 
 `pnpm -F datavisool-app test:plugin-sdk` 验证独立插件通过 SDK 共享服务类型、由 Visloom 激活和停用。
 
+画布适配插件的浏览器用例位于 `tests/e2e/screen-fit.spec.ts`，可用 `pnpm -F datavisool-app exec playwright test tests/e2e/screen-fit.spec.ts --workers=1` 运行。用例使用独立插件测试页面，不依赖后端，覆盖四种适配模式、窗口变化、懒加载与停用后的页面恢复。
+
 可用 `DATAVISOOL_E2E_WORKERS` 指定正整数形式的浏览器工作进程数，未设置时沿用 Playwright 默认值。双端共享验证同样读取此配置，例如 `DATAVISOOL_E2E_WORKERS=1 pnpm run verify:shared:both /path/to/DataVisool-Desktop` 会串行执行 Web 浏览器用例。
 
 主编辑器输入的模拟接口检查位于 `editor-clipboard.spec.ts` 和 `editor-input-lifecycle.spec.ts`，覆盖原生复制粘贴、逐次撤销、输入框编辑、切换项目后的监听及按住临时抓手时停用快捷键。插件暂停、取消停用和晚到视图效果的纯生命周期检查可在仓库根目录运行 `node --test datavisool-app/scripts/editor-input-lifecycle.test.mjs`；这部分不需要后端或浏览器。 宿主配置面板的部分登记、乱序撤回和运行时停止检查可在 SDK 构建后运行 `node --test datavisool-app/scripts/host-config-panels.test.mjs`。

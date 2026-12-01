@@ -4,20 +4,10 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
-import {CSSProperties, ReactNode, useEffect, useRef, useState} from 'react'
+import {CSSProperties, useEffect, useRef, useState} from 'react'
 import {debounce} from "lodash";
 import './ScreenFit.less';
-import {AdaptationType} from '@datavisool/sdk/types';
-
-interface ScreenFitProps {
-    children?: ReactNode
-    width: number | string
-    height: number | string,
-    bodyOverflowHidden?: boolean
-    delay?: number
-    mode?: AdaptationType
-    scaleChange?: (xScale: number, yScale: number) => void
-}
+import type {ScreenFitProps} from '@datavisool/sdk/plugin/contracts/screenFit';
 
 const screenFitStyleMap: Record<string, CSSProperties> = {
     'scale': {overflow: 'hidden'},
@@ -153,6 +143,7 @@ export default function ScreenFit(props: ScreenFitProps) {
         return () => {
             observer.disconnect();
             window.removeEventListener('resize', onResize);
+            onResize.cancel();
             if (bodyOverflowHidden)
                 document.body.style.overflow = bodyOverflow;
         }
