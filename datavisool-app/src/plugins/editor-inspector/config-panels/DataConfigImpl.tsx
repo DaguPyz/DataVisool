@@ -1,7 +1,7 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
 import {useGlobalMessage} from '@/shared/feedback/GlobalMessageContext.ts';
-import {LocalizedText} from '@/i18n/LocalizedText.tsx';
+import {LocalizedText} from '@datavisool/ui/basic';
 import {useContext, useEffect, useRef} from 'react';
 import type {ConfigPanelProps} from '@datavisool/sdk/host';
 import type {AbstractDesignerController} from '@datavisool/sdk/core';

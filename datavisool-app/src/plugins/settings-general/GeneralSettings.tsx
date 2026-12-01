@@ -7,7 +7,7 @@
 import {Select} from '@datavisool/ui';
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import type {I18nService} from '@datavisool/sdk/plugin/contracts/i18n';
-import {LocalizedText} from '@/i18n/LocalizedText.tsx';
+import {LocalizedText} from '@datavisool/ui/basic';
 import {useGlobalMessage} from '@/shared/feedback/GlobalMessageContext.ts';
 import generalGlobeArt from './assets/general-globe-art.webp';
 import styles from './GeneralSettings.module.less';

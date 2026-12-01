@@ -4,6 +4,7 @@ import {afterEach, describe, expect, test, vi} from "vitest";
 import {AiDrivenProgressTerminalStore} from "@/plugins/editor-ai/AiDrivenProgressTerminalStore.ts";
 import {runShowPreviewTool} from "@/plugins/editor-ai/frontend-effect/tools/PreviewInteractionTools.ts";
 import type {EditorAiEditingSession} from "@datavisool/sdk/plugin/contracts/editorCanvas";
+import {identityI18n} from './support/i18nFixture.ts';
 
 const mocks = vi.hoisted(() => ({
     confirm: vi.fn(() => "preview-modal"),
@@ -30,7 +31,7 @@ function makeSession() {
 describe("canvas preview confirmation", () => {
     const stores: AiDrivenProgressTerminalStore[] = [];
     const makeTerminal = () => {
-        const terminal = new AiDrivenProgressTerminalStore();
+        const terminal = new AiDrivenProgressTerminalStore(identityI18n);
         stores.push(terminal);
         return terminal;
     };

@@ -13,6 +13,7 @@ export * from './components/Input';
 export * from './components/NumberInput';
 export * from './components/TextArea';
 export * from './components/TextOnly';
+export * from './components/LocalizedText';
 export * from './components/Select';
 export * from './components/CheckBox';
 export * from './components/Radio';

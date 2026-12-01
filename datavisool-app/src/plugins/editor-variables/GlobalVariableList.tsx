@@ -14,7 +14,7 @@ import {Button} from '@datavisool/ui';
 import type {GlobalModalService} from '@datavisool/sdk/plugin/contracts/globalModal';
 import type {GlobalMessageService} from '@datavisool/sdk/plugin/contracts/globalMessage';
 import {useGlobalMessage} from '@/shared/feedback/GlobalMessageContext.ts';
-import {LocalizedText} from '@/i18n/LocalizedText.tsx';
+import {LocalizedText} from '@datavisool/ui/basic';
 import {useEffect, useRef, useState} from 'react';
 import {useEditorScene} from '@/shared/designer/EditorWorkspaceContext.ts';
 import type {DesignerSceneVariables, DesignerVariableWriteResult} from '@datavisool/sdk/plugin/contracts/designerRuntime';

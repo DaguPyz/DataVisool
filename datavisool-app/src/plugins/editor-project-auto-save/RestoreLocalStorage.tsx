@@ -5,7 +5,7 @@
  */
 
 import {useGlobalMessage} from '@/shared/feedback/GlobalMessageContext.ts';
-import {LocalizedText} from '@/i18n/LocalizedText.tsx';
+import {LocalizedText} from '@datavisool/ui/basic';
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import {Button, Dialog, Tag} from "@datavisool/ui";
 import {IconWarning, IconCheckSmall, IconDatabaseHistory, IconHistory, IconSave, IconClock} from "@datavisool/icons";

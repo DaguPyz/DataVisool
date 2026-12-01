@@ -5,7 +5,7 @@ import type {PluginContext} from '@datavisool/sdk/plugin';
 import type {} from '@datavisool/sdk/plugin/contracts/globalModal';
 import type {} from '@datavisool/sdk/plugin/contracts/globalMessage';
 import type {BackendRequestOptions, BackendUploadOptions} from '@datavisool/sdk/plugin/contracts/backendRequest';
-import {createI18nBinding} from '@/i18n/i18nBinding.ts';
+import {createI18nBinding} from '@datavisool/sdk/plugin/contracts/i18n';
 
 export function createWorkbenchRequests(context: Pick<PluginContext, 'backendRequest' | 'onStop' | 'onDispose'>) {
     const {backendRequest} = context;

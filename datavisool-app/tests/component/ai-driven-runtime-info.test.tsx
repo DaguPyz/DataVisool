@@ -2,12 +2,11 @@
 import {act, cleanup, fireEvent, render, screen, waitFor, within} from "@testing-library/react";
 import {afterEach, beforeEach, describe, expect, test, vi} from "vitest";
 import type {IAiDrivenTaskEvent} from "@/plugins/editor-ai/types/AiDrivenTaskSubmitTypes.ts";
-vi.mock("@/i18n/miniI18n.ts", () => ({tx: (value: string) => value}));
-vi.mock("@/i18n/useLocaleVersion.ts", () => ({useLocaleVersion: () => 0}));
 import Terminal from "@/plugins/editor-ai/AiDrivenProgressTerminal.tsx";
 import {AiDrivenProgressTerminalStore} from "@/plugins/editor-ai/AiDrivenProgressTerminalStore.ts";
+import {identityI18n} from './support/i18nFixture.ts';
 
-const store = new AiDrivenProgressTerminalStore();
+const store = new AiDrivenProgressTerminalStore(identityI18n);
 
 const event = (kind: string, payload: Record<string, unknown> = {}): IAiDrivenTaskEvent => ({
     eventId: "event", threadId: "thread", turnId: "turn", runId: "run", projectId: "project", requestId: "request",

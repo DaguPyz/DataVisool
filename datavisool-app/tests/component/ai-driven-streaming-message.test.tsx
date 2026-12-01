@@ -2,14 +2,12 @@
 import {act, cleanup, render, screen} from "@testing-library/react";
 import {afterEach, beforeEach, describe, expect, test, vi} from "vitest";
 
-vi.mock("@/i18n/miniI18n.ts", () => ({tx: (value: string) => value}));
-vi.mock("@/i18n/useLocaleVersion.ts", () => ({useLocaleVersion: () => 0}));
-
 import AiDrivenStreamingMessage from "@/plugins/editor-ai/AiDrivenStreamingMessage.tsx";
 import AiDrivenProgressTerminal from "@/plugins/editor-ai/AiDrivenProgressTerminal.tsx";
 import {AiDrivenProgressTerminalStore} from "@/plugins/editor-ai/AiDrivenProgressTerminalStore.ts";
+import {identityI18n} from './support/i18nFixture.ts';
 
-const terminalStore = new AiDrivenProgressTerminalStore();
+const terminalStore = new AiDrivenProgressTerminalStore(identityI18n);
 
 describe("AI driven streaming message", () => {
     let nextFrameId = 0;

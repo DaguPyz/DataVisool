@@ -102,6 +102,7 @@ import {createEditorInspectorPlugin} from '@/plugins/editor-inspector/editorInsp
 import {createEditorShortcutsPlugin} from '@/plugins/editor-shortcuts/editorShortcutsPlugin.tsx';
 import {createEditorAiPlugin} from '@/plugins/editor-ai/editorAiPlugin.tsx';
 import type {Plugin} from '@datavisool/sdk/plugin';
+import type {LocaleCode} from '@datavisool/sdk/plugin/contracts/i18n';
 import type {LayoutPreferences} from '@datavisool/sdk/plugin/contracts/layout';
 import {editorLayoutInterfaceVersion} from '@datavisool/sdk/plugin/contracts/editorLayout';
 import {blueprintLayoutInterfaceVersion} from '@datavisool/sdk/plugin/contracts/editorBlueprintLayout';
@@ -109,13 +110,13 @@ import {workbenchLayoutInterfaceVersion} from '@datavisool/sdk/plugin/contracts/
 import {AppProviders} from './AppProviders.tsx';
 
 /** Select the built-in plugins for this application. */
-export function createAppPlugins(layouts: LayoutPreferences = {}): readonly Plugin[] {
+export function createAppPlugins(layouts: LayoutPreferences = {}, onInitialLocale?: (locale: LocaleCode) => void): readonly Plugin[] {
     const homePage = 'console';
     const homePath = `/home/${homePage}`;
     const loginPath = '/login';
     return [
         createErrorUiPlugin(),
-        createI18nPlugin(),
+        createI18nPlugin({onInitialLocale}),
         createRouterPlugin({homePath, errorPath: '/error'}),
         createAccessDeniedPlugin({homePath}),
         createNotFoundPlugin({homePath}),

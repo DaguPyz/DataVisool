@@ -16,6 +16,7 @@ const props: ComponentProps<typeof ConsoleDashboard> = {
         getLocale: () => "zh-CN",
         translate: (value) => value,
         setLocale: (value) => value,
+        subscribeLocale: () => () => {},
     },
     subscribeLocale: () => () => {},
     post: mocks.post,

@@ -5,7 +5,7 @@
  */
 
 import {useGlobalMessage} from '@/shared/feedback/GlobalMessageContext.ts';
-import {LocalizedText} from '@/i18n/LocalizedText.tsx';
+import {LocalizedText} from '@datavisool/ui/basic';
 import React from 'react';
 import {ScreenReferenceController} from "./ScreenReferenceController.ts";
 import type {ConfigType} from '@/shared/designer/ComponentConfigProps.ts';

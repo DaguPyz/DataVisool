@@ -9,7 +9,6 @@ import {useEditorScene} from '@/shared/designer/EditorWorkspaceContext.ts';
 import type {EditorCanvasService} from '@datavisool/sdk/plugin/contracts/editorCanvas';
 import type {EditorInspectorDomain} from '@datavisool/sdk/plugin/contracts/editorInspector';
 import type {InspectorStore} from './InspectorStore.ts';
-import {tx} from '@/i18n/miniI18n.ts';
 import ConfigCode from './config-code/ConfigCode.tsx';
 
 const SceneCodeAction = observer(({canvas, prepareDomain, store, accepting}: {canvas: EditorCanvasService; prepareDomain(): Promise<EditorInspectorDomain>; store: InspectorStore; accepting: boolean}) => {
@@ -37,7 +36,7 @@ const SceneCodeAction = observer(({canvas, prepareDomain, store, accepting}: {ca
                 if (generation === request.current && (error as Error)?.name !== 'AbortError') console.error('准备组件代码配置失败', error);
             });
         } else {
-            globalMessage.info(tx('请选择组件后进行操作'));
+            globalMessage.info(uiTranslate('请选择组件后进行操作'));
         }
     };
 

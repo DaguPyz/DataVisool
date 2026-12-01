@@ -7,7 +7,7 @@
 import type {WorkbenchPageServices} from "@/shared/workbench/pageServices.ts";
 import {action, makeObservable, observable, override, runInAction} from "mobx";
 import {createElement} from "react";
-import {LocalizedText} from "@/i18n/LocalizedText.tsx";
+import {LocalizedText} from "@datavisool/ui/basic";
 import {BaseResourceStore} from "@/shared/resources/BaseResourceStore.ts";
 
 const liveText = (source: string) => createElement(LocalizedText, {source});

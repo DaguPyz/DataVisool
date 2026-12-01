@@ -12,7 +12,7 @@ import {DynamicScriptManagementStore, type IDynamicScript} from "./DynamicScript
 import styles from "./DynamicScriptList.module.less";
 import waveBg from "./assets/dynamic-script-wave.webp";
 import {useWorkbenchLocale, type WorkbenchPageServices} from "@/shared/workbench/pageServices.ts";
-import {LocalizedText} from "@/i18n/LocalizedText.tsx";
+import {LocalizedText} from "@datavisool/ui/basic";
 import type {DynamicScriptListProps} from "@datavisool/sdk/plugin/contracts/dynamicScripts";
 import {useDataVisoolUITranslate} from "@datavisool/ui/basic";
 

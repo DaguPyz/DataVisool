@@ -6,7 +6,7 @@
 
 import {BaseResourceStore, IBaseResource} from "@/shared/resources/BaseResourceStore.ts";
 import {createElement} from "react";
-import {LocalizedText} from "@/i18n/LocalizedText.tsx";
+import {LocalizedText} from "@datavisool/ui/basic";
 import AssetUrlUtil from "@/util/AssetUrlUtil.ts";
 
 const liveText = (source: string) => createElement(LocalizedText, {source});

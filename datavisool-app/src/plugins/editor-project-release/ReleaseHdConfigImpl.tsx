@@ -13,7 +13,7 @@ import './ReleaseHdConfigImpl.less';
 import {Button, Dialog, Input, NumberInput, Select, Switch} from "@datavisool/ui";
 import {IconCheck, IconInfo, IconLink, IconLock, IconSend, IconClock} from "@datavisool/icons";
 import {Base64Util} from "@datavisool/sdk";
-import {LocalizedText} from '@/i18n/LocalizedText.tsx';
+import {LocalizedText} from '@datavisool/ui/basic';
 import {createElement} from 'react';
 
 const liveText = (source: string) => createElement(LocalizedText, {source});

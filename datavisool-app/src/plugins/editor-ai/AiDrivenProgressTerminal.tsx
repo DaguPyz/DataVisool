@@ -8,8 +8,6 @@ import {IconCheckSmall, IconChevronDown, IconInfo, IconLoader, IconClock} from "
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import {useCallback, useEffect, useMemo, useRef, useState, type RefObject} from "react";
 import {observer} from "mobx-react";
-import {tx} from "@/i18n/miniI18n.ts";
-import {useLocaleVersion} from "@/i18n/useLocaleVersion.ts";
 import {
     getAiDrivenToolPresentation,
     hiddenLiveToolNames,
@@ -32,7 +30,6 @@ import "./AiDrivenProgressTerminal.less";
 
 /** 渲染面向用户的 Agent 任务时间线。 */
 const AiDrivenProgressTerminal = observer(({store}: {store: AiDrivenProgressTerminalStore}) => {
-    useLocaleVersion();
     const uiTranslate = useDataVisoolUITranslate();
 
     const executionRef = useRef<HTMLElement>(null);
@@ -145,12 +142,12 @@ const AiDrivenProgressTerminal = observer(({store}: {store: AiDrivenProgressTerm
 
     return (
         <section className={`ai-driven-run-panel is-${runState}`}
-                 aria-label={tx("Agent 任务动态")}>
+                 aria-label={uiTranslate("Agent 任务动态")}>
             <header className="ai-driven-run-panel-header">
                 <div className="ai-driven-run-panel-heading">
                     <span className="ai-driven-run-state-indicator" aria-hidden="true"/>
                     <div>
-                        <strong>{tx(runStateTitle(runState))}</strong>
+                        <strong>{uiTranslate(runStateTitle(runState))}</strong>
                         <span>{displayProgressTitle}</span>
                     </div>
                 </div>
@@ -164,8 +161,8 @@ const AiDrivenProgressTerminal = observer(({store}: {store: AiDrivenProgressTerm
                     )}
                     <button type="button"
                             className="ai-driven-run-collapse"
-                            aria-label={tx("收起任务动态")}
-                            title={tx("收起任务动态")}
+                            aria-label={uiTranslate("收起任务动态")}
+                            title={uiTranslate("收起任务动态")}
                             onClick={() => store.setVisible(false)}>
                         <IconChevronDown size={15}/>
                     </button>
@@ -183,8 +180,8 @@ const AiDrivenProgressTerminal = observer(({store}: {store: AiDrivenProgressTerm
                               followLatestRef.current = target.scrollHeight - target.scrollTop - target.clientHeight < 48;
                           }}>
                         <header className="ai-driven-run-timeline-heading">
-                            <strong>{tx("执行过程")}</strong>
-                            <span>{tx("Agent 的操作与反馈")}</span>
+                            <strong>{uiTranslate("执行过程")}</strong>
+                            <span>{uiTranslate("Agent 的操作与反馈")}</span>
                         </header>
                         {runNotice && <RunNotice notice={runNotice}/>}
                         {canvasOperations.length > 0 && (
@@ -217,10 +214,10 @@ const AiDrivenProgressTerminal = observer(({store}: {store: AiDrivenProgressTerm
                                     {runResult.status === "completed" ? <IconCheckSmall size={17}/> : <IconInfo size={16}/>}
                                 </span>
                                 <div>
-                                    <strong>{tx(resultTitle(runResult.status))}</strong>
+                                    <strong>{uiTranslate(resultTitle(runResult.status))}</strong>
                                     <p>{runResult.message}</p>
                                     {runResult.status === "completed" && (
-                                        <small>{tx("真实动作以“画布动作”回执为准；Agent 回复仅用于说明。")}</small>
+                                        <small>{uiTranslate("真实动作以“画布动作”回执为准；Agent 回复仅用于说明。")}</small>
                                     )}
                                 </div>
                             </section>
@@ -229,7 +226,7 @@ const AiDrivenProgressTerminal = observer(({store}: {store: AiDrivenProgressTerm
                         {!hasExecutionContent && (
                             <div className="ai-driven-run-empty">
                                 <span className="ai-driven-run-empty-pulse" aria-hidden="true"/>
-                                <span>{runState === "running" ? tx("Agent 正在理解需求…") : tx("暂无执行动态")}</span>
+                                <span>{runState === "running" ? uiTranslate("Agent 正在理解需求…") : uiTranslate("暂无执行动态")}</span>
                             </div>
                         )}
                     </main>
@@ -246,39 +243,45 @@ const AiDrivenProgressTerminal = observer(({store}: {store: AiDrivenProgressTerm
     );
 });
 
-const RunNotice = ({notice}: {notice: IAiDrivenRunNotice}) => (
-    <section className={`ai-driven-run-notice is-${notice.kind}`} role="status">
-        <IconInfo size={14} aria-hidden="true"/>
-        <span>{tx(notice.message)}</span>
-    </section>
-);
+const RunNotice = ({notice}: {notice: IAiDrivenRunNotice}) => {
+    const uiTranslate = useDataVisoolUITranslate();
+    return (
+        <section className={`ai-driven-run-notice is-${notice.kind}`} role="status">
+            <IconInfo size={14} aria-hidden="true"/>
+            <span>{uiTranslate(notice.message)}</span>
+        </section>
+    );
+};
 
-const CanvasOperations = ({operations}: {operations: IAiDrivenCanvasOperationReceipt[]}) => (
-    <section className="ai-driven-run-operations" aria-label={tx("画布动作回执")}>
-        <header>
-            <strong>{tx("画布动作")}</strong>
-            <span>{tx("真实执行事实")}</span>
-        </header>
-        <ul>
-            {operations.map((operation) => (
-                <li key={operation.operationId} className={`is-${operation.status}`}>
-                    <span className="ai-driven-run-operation-marker" aria-hidden="true"/>
-                    <div>
-                        <strong>{tx(operation.kind === "createComponents" ? "创建组件" : "修改组件")}</strong>
-                        <small>{operationDetail(operation)}</small>
-                    </div>
-                    <b>{tx(operationStatusTitle(operation.status))}</b>
-                </li>
-            ))}
-        </ul>
-    </section>
-);
+const CanvasOperations = ({operations}: {operations: IAiDrivenCanvasOperationReceipt[]}) => {
+    const uiTranslate = useDataVisoolUITranslate();
+    return (
+        <section className="ai-driven-run-operations" aria-label={uiTranslate("画布动作回执")}>
+            <header>
+                <strong>{uiTranslate("画布动作")}</strong>
+                <span>{uiTranslate("真实执行事实")}</span>
+            </header>
+            <ul>
+                {operations.map((operation) => (
+                    <li key={operation.operationId} className={`is-${operation.status}`}>
+                        <span className="ai-driven-run-operation-marker" aria-hidden="true"/>
+                        <div>
+                            <strong>{uiTranslate(operation.kind === "createComponents" ? "创建组件" : "修改组件")}</strong>
+                            <small>{operationDetail(operation, uiTranslate)}</small>
+                        </div>
+                        <b>{uiTranslate(operationStatusTitle(operation.status))}</b>
+                    </li>
+                ))}
+            </ul>
+        </section>
+    );
+};
 
-const operationDetail = (operation: IAiDrivenCanvasOperationReceipt) => {
+const operationDetail = (operation: IAiDrivenCanvasOperationReceipt, translate: (source: string) => string) => {
     const count = operation.componentIds?.length ?? 0;
     if (operation.error?.message)
         return operation.error.message;
-    return count > 0 ? tx(`${count} 个组件`) : tx("等待组件回执");
+    return count > 0 ? translate(`${count} 个组件`) : translate("等待组件回执");
 };
 
 const operationStatusTitle = (status: IAiDrivenCanvasOperationReceipt["status"]) => {
@@ -309,6 +312,7 @@ const TaskProgressPanel = ({
     runState: AiDrivenRunState;
     panelRef: RefObject<HTMLElement>;
 }) => {
+    const uiTranslate = useDataVisoolUITranslate();
     if (steps.length === 0)
         return null;
     const displaySteps: ITaskDisplayItem[] = steps.map((step) => ({
@@ -321,17 +325,17 @@ const TaskProgressPanel = ({
     return (
         <aside ref={panelRef}
                className="ai-driven-run-tasks"
-               aria-label={tx("任务列表与进度")}>
+               aria-label={uiTranslate("任务列表与进度")}>
             <header className="ai-driven-run-tasks-heading">
                 <div>
-                    <strong>{tx("任务列表")}</strong>
-                    <span>{tx("计划步骤与完成情况")}</span>
+                    <strong>{uiTranslate("任务列表")}</strong>
+                    <span>{uiTranslate("计划步骤与完成情况")}</span>
                 </div>
                 <b>{progress}%</b>
             </header>
             <div className="ai-driven-run-tasks-progress"
                  role="progressbar"
-                 aria-label={tx("任务进度")}
+                 aria-label={uiTranslate("任务进度")}
                  aria-valuemin={0}
                  aria-valuemax={100}
                  aria-valuenow={progress}>
@@ -343,7 +347,7 @@ const TaskProgressPanel = ({
                     <li key={`${index}-${item.step}`} className={`is-${item.status}`}>
                         <TaskStatusIcon status={item.status}/>
                         <span>{item.step}</span>
-                        <small>{tx(taskStatusTitle(item.status))}</small>
+                        <small>{uiTranslate(taskStatusTitle(item.status))}</small>
                     </li>
                 ))}
             </ol>
@@ -351,15 +355,18 @@ const TaskProgressPanel = ({
     );
 };
 
-const TaskStatusIcon = ({status}: {status: TaskDisplayStatus}) => (
-    <span className="ai-driven-run-task-status-icon"
-          role="img"
-          aria-label={tx(taskStatusTitle(status))}>
-        {status === "inProgress" && <IconLoader size={13} aria-hidden="true"/>}
-        {status === "completed" && <IconCheckSmall size={12} aria-hidden="true"/>}
-        {(status === "failed" || status === "cancelled" || status === "budgetExhausted") && <IconInfo size={11} aria-hidden="true"/>}
-    </span>
-);
+const TaskStatusIcon = ({status}: {status: TaskDisplayStatus}) => {
+    const uiTranslate = useDataVisoolUITranslate();
+    return (
+        <span className="ai-driven-run-task-status-icon"
+              role="img"
+              aria-label={uiTranslate(taskStatusTitle(status))}>
+            {status === "inProgress" && <IconLoader size={13} aria-hidden="true"/>}
+            {status === "completed" && <IconCheckSmall size={12} aria-hidden="true"/>}
+            {(status === "failed" || status === "cancelled" || status === "budgetExhausted") && <IconInfo size={11} aria-hidden="true"/>}
+        </span>
+    );
+};
 
 const TimelineItem = ({
     item,
@@ -372,6 +379,7 @@ const TimelineItem = ({
     onInitialMessageAnimation: (itemId: string) => void;
     onContentChange: () => void;
 }) => {
+    const uiTranslate = useDataVisoolUITranslate();
     const [messageRevealing, setMessageRevealing] = useState(animateInitialMessage);
     useEffect(() => {
         if (animateInitialMessage)
@@ -388,15 +396,15 @@ const TimelineItem = ({
                 <header>
                     <span className="ai-driven-run-agent-avatar" aria-hidden="true">A</span>
                     <strong>Agent</strong>
-                    {displayStatus === "inProgress" && <span>{tx("正在回复")}</span>}
+                    {displayStatus === "inProgress" && <span>{uiTranslate("正在回复")}</span>}
                 </header>
                 <AiDrivenStreamingMessage content={message}
-                                          fallback={tx("正在生成回复…")}
+                                          fallback={uiTranslate("正在生成回复…")}
                                           active={item.status === "inProgress"}
                                           animateInitial={animateInitialMessage}
                                           onContentChange={onContentChange}
                                           onRevealStateChange={setMessageRevealing}/>
-                {item.payload.truncated === true && <small>{tx("内容过长，已截断")}</small>}
+                {item.payload.truncated === true && <small>{uiTranslate("内容过长，已截断")}</small>}
             </article>
         );
     }
@@ -406,12 +414,12 @@ const TimelineItem = ({
         <article className={`ai-driven-run-activity is-${item.status}`}>
             <span className="ai-driven-run-activity-marker" aria-hidden="true"/>
             <div className="ai-driven-run-activity-copy">
-                <strong>{tx(presentation.title)}</strong>
-                {presentation.detail && <span>{tx(presentation.detail)}</span>}
+                <strong>{uiTranslate(presentation.title)}</strong>
+                {presentation.detail && <span>{uiTranslate(presentation.detail)}</span>}
             </div>
             <div className="ai-driven-run-activity-meta">
                 {durationText(item.payload.durationMs) && <time>{durationText(item.payload.durationMs)}</time>}
-                <span>{tx(itemStatusTitle(item.status))}</span>
+                <span>{uiTranslate(itemStatusTitle(item.status))}</span>
             </div>
         </article>
     );

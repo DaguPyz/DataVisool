@@ -2,7 +2,7 @@
 import {lazy, Suspense, useCallback, useEffect, useLayoutEffect, useState, useSyncExternalStore} from 'react';
 import {IconArrowLeft, IconArrowRight, IconX, IconMenu, IconList, IconMoon, IconChevronRight, IconSearch, IconDaylight} from '@datavisool/icons';
 import type {RouteLocation, RouterService} from '@datavisool/sdk/plugin/contracts/router';
-import type {I18nBinding} from '@/i18n/i18nBinding.ts';
+import type {I18nBinding} from '@datavisool/sdk/plugin/contracts/i18n';
 import {ChapterNav} from './ChapterNav';
 import legacyHeadings from './legacy-headings.json';
 import logo from '@/images/datavisool-logo.webp';

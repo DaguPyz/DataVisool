@@ -7,7 +7,7 @@
 import type {WorkbenchPageServices} from "@/shared/workbench/pageServices.ts";
 import {action, makeObservable, override} from "mobx";
 import {createElement} from "react";
-import {LocalizedText} from "@/i18n/LocalizedText.tsx";
+import {LocalizedText} from "@datavisool/ui/basic";
 import {HybridCryptoUtil, type EncryptResult} from "@/util/HybridCryptoUtil.ts";
 import {BaseResourceStore, IBaseResource} from "@/shared/resources/BaseResourceStore.ts";
 

@@ -5,7 +5,7 @@
  */
 
 import {useGlobalMessage} from '@/shared/feedback/GlobalMessageContext.ts';
-import {LocalizedText} from '@/i18n/LocalizedText.tsx';
+import {LocalizedText} from '@datavisool/ui/basic';
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import {Button, CodeEditor, Dialog} from "@datavisool/ui";
 import {useEffect, useMemo, useState} from "react";

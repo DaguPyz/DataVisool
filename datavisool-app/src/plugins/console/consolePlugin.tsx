@@ -6,7 +6,7 @@ import type {Plugin} from '@datavisool/sdk/plugin';
 import type {} from '@datavisool/sdk/plugin/contracts/projectCreation';
 import type {} from '@datavisool/sdk/plugin/contracts/backendRequest';
 import {registerWorkbenchPage} from '@/shared/workbench/registerWorkbenchPage.ts';
-import {createI18nBinding} from '@/i18n/i18nBinding.ts';
+import {createI18nBinding} from '@datavisool/sdk/plugin/contracts/i18n';
 
 const ConsoleDashboard = lazy(() => import('./ConsoleDashboard.tsx'));
 

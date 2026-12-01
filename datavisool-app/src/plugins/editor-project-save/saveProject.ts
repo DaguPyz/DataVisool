@@ -7,7 +7,7 @@ import type {BackendRequestService} from '@datavisool/sdk/plugin/contracts/backe
 import type {EditorProjectSaveScope, EditorProjectSaveSession} from '@datavisool/sdk/plugin/contracts/editorProject';
 import type {GlobalMessageService} from '@datavisool/sdk/plugin/contracts/globalMessage';
 import {BaseApi} from '@/api/engineering/BaseApi.ts';
-import {LocalizedText} from '@/i18n/LocalizedText.tsx';
+import {LocalizedText} from '@datavisool/ui/basic';
 import {serializeProjectSnapshot} from '@/shared/designer/serializeProjectSnapshot.ts';
 import {createProjectSaveStatusStore} from './projectSaveStatus.ts';
 import 'nprogress/nprogress.css';

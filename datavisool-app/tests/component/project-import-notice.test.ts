@@ -2,7 +2,7 @@
 import {createGlobalModalFixture} from './support/globalModalFixture.ts';
 import {beforeEach, describe, expect, it, vi} from "vitest";
 import {createElement} from "react";
-import {LocalizedText} from "@/i18n/LocalizedText.tsx";
+import {LocalizedText} from "@datavisool/ui/basic";
 import {translateText} from "@/plugins/i18n/translate.ts";
 import type {BackendRequestService} from '@datavisool/sdk/plugin/contracts/backendRequest';
 import {createBackendRequestPlugin} from '@/plugins/backend-request/backendRequestPlugin.ts';

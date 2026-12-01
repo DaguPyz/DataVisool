@@ -9,15 +9,14 @@ import type {DesignerCatalog} from '@datavisool/sdk/plugin/contracts/designerCat
 import {useCallback, useEffect, useRef} from 'react';
 import './CompList.less';
 import {observer} from "mobx-react";
+import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import {IdGenerate} from "@datavisool/sdk";
 import type {ComponentListStore} from '@/plugins/editor-component-library/ComponentListStore.ts';
 import {ILayerItem} from "@datavisool/sdk/types";
-import {tx} from "@/i18n/miniI18n.ts";
-import {useLocaleVersion} from "@/i18n/useLocaleVersion.ts";
 import {useEditorScene} from '@/shared/designer/EditorWorkspaceContext.ts';
 
 const CompList = observer(({canvas, catalog, store}: {canvas: EditorCanvasService; catalog: DesignerCatalog; store: ComponentListStore}) => {
-    useLocaleVersion();
+    const tx = useDataVisoolUITranslate();
     const scene = useEditorScene();
     const dragRef = useRef<{
         compKey: string;

@@ -2,13 +2,11 @@
 import {act, cleanup, render, screen, within} from "@testing-library/react";
 import {afterEach, beforeEach, describe, expect, test, vi} from "vitest";
 
-vi.mock("@/i18n/miniI18n.ts", () => ({tx: (value: string) => value}));
-vi.mock("@/i18n/useLocaleVersion.ts", () => ({useLocaleVersion: () => 0}));
-
 import AiDrivenProgressTerminal from "@/plugins/editor-ai/AiDrivenProgressTerminal.tsx";
 import {AiDrivenProgressTerminalStore, type IAiDrivenPlanStep} from "@/plugins/editor-ai/AiDrivenProgressTerminalStore.ts";
+import {identityI18n} from './support/i18nFixture.ts';
 
-const store = new AiDrivenProgressTerminalStore();
+const store = new AiDrivenProgressTerminalStore(identityI18n);
 
 const applyPlan = (steps: IAiDrivenPlanStep[]) => store.applyTaskEvent({
     eventId: "plan-event",

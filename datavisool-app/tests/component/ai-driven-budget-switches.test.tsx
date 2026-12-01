@@ -4,8 +4,6 @@ import {afterEach, beforeEach, expect, test, vi} from "vitest";
 import {GlobalMessageFixture} from './support/globalMessageFixture.tsx';
 const fetch = vi.hoisted(() => ({getOrThrow: vi.fn(), post: vi.fn()}));
 vi.mock("@/plugins/editor-ai/api/backendRequest.ts", () => ({getEditorAiRequest: () => fetch}));
-vi.mock("@/i18n/miniI18n.ts", () => ({tx: (s: string) => s}));
-vi.mock("@/i18n/useLocaleVersion.ts", () => ({useLocaleVersion: () => 0}));
 vi.mock("@datavisool/ui", () => ({
     Button: ({children, onClick, disabled}: any) => <button onClick={onClick} disabled={disabled}>{children}</button>,
     NumberInput: ({value, onChange}: any) => <input value={value} onChange={e => onChange(Number(e.target.value))}/>,

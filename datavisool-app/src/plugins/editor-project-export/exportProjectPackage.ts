@@ -8,7 +8,7 @@ import type {EditorProjectExportRequest} from '@datavisool/sdk/plugin/contracts/
 import type {GlobalMessageService} from '@datavisool/sdk/plugin/contracts/globalMessage';
 import type {GlobalModalService} from '@datavisool/sdk/plugin/contracts/globalModal';
 import {BaseApi} from '@/api/engineering/BaseApi.ts';
-import {LocalizedText} from '@/i18n/LocalizedText.tsx';
+import {LocalizedText} from '@datavisool/ui/basic';
 import {confirmUntilAborted} from '@/shared/feedback/confirmUntilAborted.ts';
 import {type EncryptResult, HybridCryptoUtil} from '@/util/HybridCryptoUtil.ts';
 import ProjectDataCodecUtil from '@/util/ProjectDataCodecUtil.ts';

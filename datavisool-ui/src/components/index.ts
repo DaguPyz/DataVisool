@@ -11,6 +11,7 @@ export * from './Input';
 export * from './NumberInput';
 export * from './TextArea';
 export * from './TextOnly';
+export * from './LocalizedText';
 export * from './Select';
 export * from './CheckBox';
 export * from './Radio';

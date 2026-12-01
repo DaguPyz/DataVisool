@@ -4,7 +4,6 @@ import {describe, expect, test, vi} from "vitest";
 import type {IAiDrivenTurn} from "@/plugins/editor-ai/thread/AiDrivenThreadTypes.ts";
 import AiDrivenTurnView from "@/plugins/editor-ai/thread/AiDrivenTurnView.tsx";
 
-vi.mock("@/i18n/miniI18n.ts", () => ({tx: (value: string) => value}));
 vi.mock("@/plugins/editor-ai/thread/AiDrivenItemView.tsx", () => ({default: () => null}));
 
 const turn = (status: IAiDrivenTurn["status"], overrides: Partial<IAiDrivenTurn> = {}): IAiDrivenTurn => ({

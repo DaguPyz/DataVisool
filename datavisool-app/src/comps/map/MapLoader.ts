@@ -7,7 +7,7 @@
 import AMapLoader from "@amap/amap-jsapi-loader";
 import type {GlobalMessageService} from '@datavisool/sdk/plugin/contracts/globalMessage';
 import {createElement} from 'react';
-import {LocalizedText} from '@/i18n/LocalizedText.tsx';
+import {LocalizedText} from '@datavisool/ui/basic';
 
 const liveText = (source: string) => createElement(LocalizedText, {source});
 

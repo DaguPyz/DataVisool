@@ -4,7 +4,7 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
-import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
+import {useDataVisoolUI, useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import type {EditorCanvasService} from '@datavisool/sdk/plugin/contracts/editorCanvas';
 import type {DesignerCatalog, DesignerCatalogCategory} from '@datavisool/sdk/plugin/contracts/designerCatalog';
 import './ComponentList.less';
@@ -15,22 +15,20 @@ import {ComponentType, lazy, Suspense, useEffect} from "react";
 import {Loading} from "@datavisool/ui";
 import type {IconProps} from '@datavisool/icons';
 import {IconComponents, IconSearch} from "@datavisool/icons";
-import {subscribeLocaleChange, tx} from "@/i18n/miniI18n.ts";
 import {Input} from "@datavisool/ui";
 
 const CompList = lazy(() => import('./list/CompList'));
 
 function ComponentCatalogInitializer({catalog, store}: {catalog: DesignerCatalog; store: ComponentListStore}) {
+    const {locale} = useDataVisoolUI();
     useEffect(() => {
-        const initialize = () => store.doInit(catalog.listComponents());
-        initialize();
-        const unsubscribe = subscribeLocaleChange(initialize);
-        return unsubscribe;
-    }, [catalog, store]);
+        store.doInit(catalog.listComponents());
+    }, [catalog, locale, store]);
     return null;
 }
 
 export const CategoryList = observer(({items, store}: {items: readonly DesignerCatalogCategory[]; store: ComponentListStore}) => {
+    const tx = useDataVisoolUITranslate();
     const {categories, setCategories, setSubCategories} = store;
     return (
         <>
@@ -55,6 +53,7 @@ export const CategoryList = observer(({items, store}: {items: readonly DesignerC
 });
 
 export const SubCategoryList = observer(({items, store}: {items: readonly DesignerCatalogCategory[]; store: ComponentListStore}) => {
+    const tx = useDataVisoolUITranslate();
     const {categories, subCategories, setSubCategories} = store;
     return (
         <>
@@ -89,7 +88,7 @@ export const ComponentList = observer(({canvas, catalog, onClose, store}: {
         <DesignerPanelHeader title={uiTranslate("组件库")} onClose={onClose}/>
         <div className="dl-cl-toolbar">
             <Input
-                placeholder={tx('搜索组件')}
+                placeholder={uiTranslate('搜索组件')}
                 inputSize="sm"
                 allowClear
                 prefix={<IconSearch size={14}/>}

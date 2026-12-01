@@ -3,7 +3,7 @@
 import {lazy} from 'react';
 import type {RouteRenderContext} from '@datavisool/sdk/plugin/contracts/router';
 import type {Plugin} from '@datavisool/sdk/plugin';
-import {createI18nBinding} from '@/i18n/i18nBinding.ts';
+import {createI18nBinding} from '@datavisool/sdk/plugin/contracts/i18n';
 
 interface DocsPluginOptions {
     readonly workbenchPath?: string;

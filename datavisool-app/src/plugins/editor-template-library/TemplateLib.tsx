@@ -16,7 +16,7 @@ import {getBaseApi} from "@/api/engineering/BaseApi.ts";
 import {useEditorScene} from '@/shared/designer/EditorWorkspaceContext.ts';
 import {Input} from "@datavisool/ui";
 import type {GlobalModalService} from '@datavisool/sdk/plugin/contracts/globalModal';
-import {LocalizedText} from '@/i18n/LocalizedText.tsx';
+import {LocalizedText} from '@datavisool/ui/basic';
 import DesignerPanelHeader from '@/shared/components/panel-header/DesignerPanelHeader';
 
 interface TemplateLibraryLifecycle {

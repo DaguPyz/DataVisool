@@ -2,7 +2,7 @@
 import {cloneDeep} from "lodash";
 import type {GlobalMessageService} from '@datavisool/sdk/plugin/contracts/globalMessage';
 import {createElement} from 'react';
-import {LocalizedText} from '@/i18n/LocalizedText.tsx';
+import {LocalizedText} from '@datavisool/ui/basic';
 import type {ILayerItem} from "@datavisool/sdk/types";
 import type {DesignerEditingScene} from '@datavisool/sdk/plugin/contracts/designerRuntime';
 import type {EventOperateStore, SelectionSource} from "@/plugins/editor-canvas/state/EventOperateStore.ts";

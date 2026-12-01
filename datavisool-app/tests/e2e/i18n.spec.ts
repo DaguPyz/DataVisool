@@ -87,21 +87,23 @@ test('停用应用恢复页面语言标记并保留语言偏好', async ({page})
         const appModule = '/src/bootstrap/startApplication.ts';
         const {startApplication} = await import(/* @vite-ignore */ appModule);
         const runtime = await startApplication();
-        const legacyApi = window.lcI18n!;
-        runtime.get('i18n').setLocale('en-US');
+        const i18n = runtime.get('i18n');
+        i18n.setLocale('en-US');
         await runtime.stop();
 
-        legacyApi.setLocale('zh-CN');
+        const localeAfterStop = i18n.setLocale('zh-CN');
         return {
             lang: document.documentElement.lang,
-            legacyApiRemoved: window.lcI18n === undefined,
+            locale: i18n.getLocale(),
+            localeAfterStop,
             storedLocale: localStorage.getItem('datavisool-i18n-locale'),
         };
     });
 
     expect(state).toEqual({
         lang: 'en',
-        legacyApiRemoved: true,
+        locale: 'en-US',
+        localeAfterStop: 'en-US',
         storedLocale: 'en-US',
     });
 });

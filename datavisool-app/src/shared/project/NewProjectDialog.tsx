@@ -11,7 +11,7 @@ import {IconArrowRight, IconPencil} from '@datavisool/icons';
 import newProjectVisual from './assets/new-project-visual.webp';
 import {Button, Dialog, Input, NumberInput, TextArea, type DataVisoolUITranslate} from "@datavisool/ui";
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
-import {LocalizedText} from '@/i18n/LocalizedText.tsx';
+import {LocalizedText} from '@datavisool/ui/basic';
 import {PROJECT_NAME_MAX_LENGTH} from "./project-name.ts";
 
 export interface INewProjectInfo {

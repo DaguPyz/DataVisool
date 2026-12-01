@@ -2,7 +2,7 @@
 import {useState, type ReactNode} from 'react';
 import {IconX, IconEllipsis} from '@datavisool/icons';
 import {Dropdown, type DropdownMenuItem} from '@datavisool/ui';
-import {tx} from '@/i18n/miniI18n';
+import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import './DesignerPanelHeader.less';
 
 interface DesignerPanelHeaderProps {
@@ -14,6 +14,7 @@ interface DesignerPanelHeaderProps {
 
 export default function DesignerPanelHeader({title, actions, menuItems, onClose}: DesignerPanelHeaderProps) {
     const [menuOpen, setMenuOpen] = useState(false);
+    const tx = useDataVisoolUITranslate();
     const closeLabel = `${tx('关闭')} ${tx(title)}`;
 
     return (

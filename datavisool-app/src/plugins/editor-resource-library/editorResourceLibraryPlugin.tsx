@@ -12,7 +12,7 @@ export function createEditorResourceLibraryPlugin(): Plugin {
     return {
         id: 'editor-resource-library',
         version: '0.1.0',
-        requires: ['backendRequest', 'globalMessage', 'globalModal', 'designerCatalog', 'editorCanvas', 'editorLayout'],
+        requires: ['backendRequest', 'globalMessage', 'globalModal', 'designerCatalog', 'editorCanvas', 'editorLayout', 'i18n'],
         provides: [],
         activate(context) {
             const {designerCatalog, editorCanvas, editorLayout, globalModal} = context;

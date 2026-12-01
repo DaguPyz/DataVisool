@@ -8,6 +8,7 @@ import {getEditorAiRequest} from './api/backendRequest.ts';
 import {action, computed, makeObservable, observable} from "mobx";
 import type {ISelectOption} from "@datavisool/ui";
 import type {GlobalMessageService} from "@datavisool/sdk/plugin/contracts/globalMessage";
+import type {I18nService} from '@datavisool/sdk/plugin/contracts/i18n';
 import {uploadAiDrivenImageAttachment} from "@/plugins/editor-ai/api/AiDrivenAttachmentApi.ts";
 import {cancelAiDrivenTask, steerAiDrivenTask, submitAiDrivenTask} from "@/plugins/editor-ai/api/AiDrivenTaskApi.ts";
 import {
@@ -16,7 +17,6 @@ import {
     type IAiDrivenProviderModelsProvider,
     type IAiModelConfiguredListItem
 } from "@/api/AiModelApi.ts";
-import {tx} from "@/i18n/miniI18n.ts";
 import {
     buildAiDrivenModelConfigOptions,
     buildAiDrivenRuntimeModelOptions,
@@ -85,6 +85,7 @@ class AiDrivenBarStore {
     private readonly globalMessage: GlobalMessageService;
     private readonly canvas: EditorCanvasService;
     private readonly terminal: AiDrivenProgressTerminalStore;
+    private readonly i18n: I18nService;
     private readonly onTaskEvent: (event: IAiDrivenTaskEvent) => Promise<void> | void;
     readonly taskRunMonitor: AiDrivenTaskRunMonitor;
 
@@ -92,11 +93,13 @@ class AiDrivenBarStore {
         globalMessage: GlobalMessageService;
         canvas: EditorCanvasService;
         terminal: AiDrivenProgressTerminalStore;
+        i18n: I18nService;
         onTaskEvent: (event: IAiDrivenTaskEvent) => Promise<void> | void;
     }) {
         this.globalMessage = dependencies.globalMessage;
         this.canvas = dependencies.canvas;
         this.terminal = dependencies.terminal;
+        this.i18n = dependencies.i18n;
         this.onTaskEvent = dependencies.onTaskEvent;
         makeObservable(this, {
             mounted: observable,
@@ -165,7 +168,7 @@ class AiDrivenBarStore {
                 this.startRunningTask(scope.requestId, scope.projectId, scope.threadId, scope.turnId, scope.runId, activeRunState(scope.status));
                 this.acceptRunningTask(scope.requestId, scope.threadId, scope.turnId, scope.runId);
                 this.terminal.setRuntimeSnapshot(result?.runtime);
-                if (restored) this.terminal.appendLog({level: "info", message: tx("已恢复正在执行的任务")});
+                if (restored) this.terminal.appendLog({level: "info", message: this.i18n.translate("已恢复正在执行的任务")});
             },
             onTerminal: (scope, result) => this.finishPersistedTask(scope, result),
             onStopped: scope => this.finishRunningTask(scope.requestId),
@@ -273,7 +276,7 @@ class AiDrivenBarStore {
 
     /** 当前厂商下可选的运行模型下拉框选项。 */
     get runtimeModelOptions() {
-        return buildAiDrivenRuntimeModelOptions(this.selectedProviderModelConfig);
+        return buildAiDrivenRuntimeModelOptions(this.selectedProviderModelConfig, this.i18n);
     }
 
     /** 设置 AI驱动输入面板挂载状态。 */
@@ -322,7 +325,7 @@ class AiDrivenBarStore {
 
     /** 应用模型配置列表并同步默认选中项。 */
     applyModelConfigs = (list: IAiModelConfiguredListItem[]) => {
-        const nextOptions = buildAiDrivenModelConfigOptions(list);
+        const nextOptions = buildAiDrivenModelConfigOptions(list, this.i18n);
         const hasCurrent = nextOptions.some((option) => String(option.value) === this.modelConfigId);
         this.modelConfigs = list;
         this.modelConfigOptions = nextOptions;
@@ -509,7 +512,7 @@ class AiDrivenBarStore {
 
         const projectId = getCurrentProjectId(this.canvas);
         if (!projectId) {
-            this.globalMessage.error(tx("未获取到项目信息，无法上传图片"));
+            this.globalMessage.error(this.i18n.translate("未获取到项目信息，无法上传图片"));
             return;
         }
 
@@ -537,7 +540,7 @@ class AiDrivenBarStore {
 
                     return this.createPromptImageAttachment({
                         attachmentId: attachment.attachmentId,
-                        originalName: attachment.originalName || file.name || tx("粘贴图片"),
+                        originalName: attachment.originalName || file.name || this.i18n.translate("粘贴图片"),
                         previewUrl: attachment.url,
                         uploadRequestId: attachment.uploadRequestId,
                         mimeType: attachment.mimeType,
@@ -556,7 +559,7 @@ class AiDrivenBarStore {
 
         const validAttachments = uploadedAttachments.filter((attachment): attachment is PromptImageAttachment => Boolean(attachment));
         if (validAttachments.length < acceptedImageFiles.length)
-            this.globalMessage.error(tx("部分图片上传失败"));
+            this.globalMessage.error(this.i18n.translate("部分图片上传失败"));
 
         if (!this.componentAlive || this.aiDrivenSessionId !== sessionId || validAttachments.length === 0)
             return;
@@ -600,25 +603,25 @@ class AiDrivenBarStore {
         const submission = resolveAiDrivenShortcutSubmission(this.content);
         const requirement = submission.requirement;
         if (!requirement) {
-            this.globalMessage.warning(submission.shortcut ? tx("请输入快捷指令需求") : tx("请输入需求"));
+            this.globalMessage.warning(submission.shortcut ? this.i18n.translate("请输入快捷指令需求") : this.i18n.translate("请输入需求"));
             return;
         }
         if (this.imageAttachmentUploadingCount > 0) {
-            this.globalMessage.warning(tx("图片仍在上传中，请稍后再试"));
+            this.globalMessage.warning(this.i18n.translate("图片仍在上传中，请稍后再试"));
             return;
         }
 
         const projectId = getCurrentProjectId(this.canvas);
         if (!projectId) {
-            this.globalMessage.error(tx("未获取到项目信息，无法提交任务"));
+            this.globalMessage.error(this.i18n.translate("未获取到项目信息，无法提交任务"));
             return;
         }
         if (!this.modelConfigId) {
-            this.globalMessage.warning(tx("请选择模型配置"));
+            this.globalMessage.warning(this.i18n.translate("请选择模型配置"));
             return;
         }
         if (!this.runtimeModelId) {
-            this.globalMessage.warning(tx("请选择模型型号"));
+            this.globalMessage.warning(this.i18n.translate("请选择模型型号"));
             return;
         }
 
@@ -626,8 +629,8 @@ class AiDrivenBarStore {
         const thread = await this.threadStore.ensureThread();
         if (!thread) {
             const message = this.threadStore.selectedThread?.status === "archived"
-                ? tx("请先恢复已归档对话")
-                : tx("对话创建失败，请稍后重试");
+                ? this.i18n.translate("请先恢复已归档对话")
+                : this.i18n.translate("对话创建失败，请稍后重试");
             this.globalMessage.error(message);
             return;
         }
@@ -644,15 +647,15 @@ class AiDrivenBarStore {
             requirement,
             shortcut: submission.shortcut,
             attachments: this.buildSubmitAttachmentContexts(),
-        }, this.canvas);
+        }, this.canvas, this.i18n);
         if (!payload) {
-            this.globalMessage.error(tx("AI驱动任务上下文构造失败"));
+            this.globalMessage.error(this.i18n.translate("AI驱动任务上下文构造失败"));
             return;
         }
 
         const workspaceScope = payload.canvasSnapshot.workspaceScope;
         if (!workspaceScope) {
-            this.globalMessage.error(tx("AI任务缺少工作空间身份，不能提交"));
+            this.globalMessage.error(this.i18n.translate("AI任务缺少工作空间身份，不能提交"));
             return;
         }
         const pendingScope = {requestId, projectId, threadId: thread.threadId, workspaceScope};
@@ -674,8 +677,8 @@ class AiDrivenBarStore {
             }
             if (!this.isSubmitResultInScope(result, pendingScope)) {
                 clearPendingTaskScope(projectId);
-                this.globalMessage.error(tx("任务作用域校验失败"));
-                this.terminal.finishRun("failed", tx("任务作用域校验失败"));
+                this.globalMessage.error(this.i18n.translate("任务作用域校验失败"));
+                this.terminal.finishRun("failed", this.i18n.translate("任务作用域校验失败"));
                 this.finishRunningTask(requestId);
                 return;
             }
@@ -685,8 +688,8 @@ class AiDrivenBarStore {
             if (result.status === "cancelled") {
                 clearActiveTaskScope(projectId);
                 if (!this.stopping)
-                    this.globalMessage.success(tx("已停止"));
-                this.terminal.finishRun("cancelled", tx("任务已停止，已完成的步骤仍会保留"));
+                    this.globalMessage.success(this.i18n.translate("已停止"));
+                this.terminal.finishRun("cancelled", this.i18n.translate("任务已停止，已完成的步骤仍会保留"));
                 this.finishRunningTask(requestId);
             } else if (result.status === "failed" || result.status === "interrupted") {
                 clearActiveTaskScope(projectId);
@@ -702,9 +705,9 @@ class AiDrivenBarStore {
                     this.terminal.appendLog({level: "warning", message: result.diagnostics.persistenceError.message});
                     this.globalMessage.warning(result.diagnostics.persistenceError.message);
                 } else {
-                    this.globalMessage.success(tx("提交成功"));
+                    this.globalMessage.success(this.i18n.translate("提交成功"));
                 }
-                this.terminal.finishRun("completed", tx("任务已完成，请核对画布动作和最终回复"));
+                this.terminal.finishRun("completed", this.i18n.translate("任务已完成，请核对画布动作和最终回复"));
                 this.finishRunningTask(requestId);
             } else if (isActiveTaskStatus(result.status)) {
                 const acceptedScope: PersistedAiDrivenTaskScope = {
@@ -718,12 +721,12 @@ class AiDrivenBarStore {
                 persistActiveTaskScope(acceptedScope);
                 this.acceptRunningTask(requestId, result.threadId, result.turnId, result.runId);
                 this.resetAfterSubmit();
-                this.terminal.appendLog({level: "info", message: tx("任务仍在执行")});
+                this.terminal.appendLog({level: "info", message: this.i18n.translate("任务仍在执行")});
                 if (this.mounted)
                     this.taskRunMonitor.watch(acceptedScope);
             } else {
-                this.globalMessage.error(tx("提交失败"));
-                this.terminal.finishRun("failed", tx("提交失败"));
+                this.globalMessage.error(this.i18n.translate("提交失败"));
+                this.terminal.finishRun("failed", this.i18n.translate("提交失败"));
                 this.finishRunningTask(requestId);
             }
         } catch (error) {
@@ -737,15 +740,15 @@ class AiDrivenBarStore {
     private steerCurrentTask = async () => {
         const input = this.content.trim();
         if (!input) {
-            this.globalMessage.warning(tx("请输入需要追加的要求"));
+            this.globalMessage.warning(this.i18n.translate("请输入需要追加的要求"));
             return;
         }
         if (Array.from(input).length > 8000) {
-            this.globalMessage.warning(tx("追加要求不能超过 8000 个字符"));
+            this.globalMessage.warning(this.i18n.translate("追加要求不能超过 8000 个字符"));
             return;
         }
         if (this.imageAttachments.length > 0 || this.imageAttachmentUploadingCount > 0) {
-            this.globalMessage.warning(tx("运行中追加暂不支持图片"));
+            this.globalMessage.warning(this.i18n.translate("运行中追加暂不支持图片"));
             return;
         }
         const threadId = this.currentThreadId;
@@ -769,7 +772,7 @@ class AiDrivenBarStore {
             if (!result || this.currentThreadId !== threadId || this.currentTurnId !== turnId)
                 return;
             this.setContent("");
-            this.terminal.appendLog({level: "info", message: tx("追加要求已发送")});
+            this.terminal.appendLog({level: "info", message: this.i18n.translate("追加要求已发送")});
         } catch (error) {
             aiDrivenDevError("Task steer failed:", error);
         } finally {
@@ -792,7 +795,7 @@ class AiDrivenBarStore {
         this.markStoppingTask(requestId);
         this.terminal.appendLog({
             level: "warning",
-            message: tx("正在停止任务"),
+            message: this.i18n.translate("正在停止任务"),
         });
         try {
             const result = await cancelAiDrivenTask({projectId, threadId, turnId, runId}, {
@@ -803,18 +806,18 @@ class AiDrivenBarStore {
                 clearActiveTaskScope(projectId);
                 this.terminal.appendLog({
                     level: "success",
-                    message: tx("任务已停止"),
+                    message: this.i18n.translate("任务已停止"),
                 });
-                this.terminal.finishRun("cancelled", tx("任务已停止，已完成的步骤仍会保留"));
-                this.globalMessage.success(tx("已停止"));
+                this.terminal.finishRun("cancelled", this.i18n.translate("任务已停止，已完成的步骤仍会保留"));
+                this.globalMessage.success(this.i18n.translate("已停止"));
                 return;
             }
             if (result?.status === "completed" || result?.status === "failed" || result?.status === "interrupted" || result?.status === "budgetExhausted") {
                 clearActiveTaskScope(projectId);
                 if (result.status === "completed") {
-                    this.terminal.finishRun("completed", tx("任务已完成，请核对画布动作和最终回复"));
+                    this.terminal.finishRun("completed", this.i18n.translate("任务已完成，请核对画布动作和最终回复"));
                 } else if (result.status === "budgetExhausted") {
-                    this.terminal.finishRun("budgetExhausted", tx("预算已用尽，可从历史记录增加预算后继续"));
+                    this.terminal.finishRun("budgetExhausted", this.i18n.translate("预算已用尽，可从历史记录增加预算后继续"));
                 } else if (result.status === "interrupted") {
                     this.terminal.finishRun("cancelled", taskErrorMessage(result));
                 } else {
@@ -822,14 +825,14 @@ class AiDrivenBarStore {
                 }
             }
             if (!result) {
-                this.terminal.finishRun("cancelled", tx("任务已结束"));
-                this.globalMessage.warning(tx("任务已结束"));
+                this.terminal.finishRun("cancelled", this.i18n.translate("任务已结束"));
+                this.globalMessage.warning(this.i18n.translate("任务已结束"));
             }
         } catch (error) {
             aiDrivenDevError("Task cancel failed:", error);
             if (this.isCurrentRequest(requestId)) {
-                this.terminal.finishRun("failed", tx("停止失败，请检查任务状态"));
-                this.globalMessage.error(tx("停止失败"));
+                this.terminal.finishRun("failed", this.i18n.translate("停止失败，请检查任务状态"));
+                this.globalMessage.error(this.i18n.translate("停止失败"));
             }
         } finally {
             this.finishRunningTask(requestId);
@@ -924,8 +927,8 @@ class AiDrivenBarStore {
         const recovered = await this.taskRunMonitor.restore(projectId);
         if (recovered || !this.isCurrentRequest(requestId))
             return;
-        this.globalMessage.error(tx("提交失败"));
-        this.terminal.finishRun("failed", tx("提交失败"));
+        this.globalMessage.error(this.i18n.translate("提交失败"));
+        this.terminal.finishRun("failed", this.i18n.translate("提交失败"));
         this.finishRunningTask(requestId);
     };
 
@@ -953,14 +956,14 @@ class AiDrivenBarStore {
         this.refreshThreadState(scope.threadId);
 
         if (result.status === "completed") {
-            this.terminal.appendLog({level: "success", message: tx("任务已完成")});
-            this.terminal.finishRun("completed", tx("任务已完成，请核对画布动作和最终回复"));
+            this.terminal.appendLog({level: "success", message: this.i18n.translate("任务已完成")});
+            this.terminal.finishRun("completed", this.i18n.translate("任务已完成，请核对画布动作和最终回复"));
         } else if (result.status === "budgetExhausted") {
-            this.terminal.appendLog({level: "warning", message: tx("预算已用尽，可增加预算后继续")});
-            this.terminal.finishRun("budgetExhausted", tx("预算已用尽，可从历史记录增加预算后继续"));
+            this.terminal.appendLog({level: "warning", message: this.i18n.translate("预算已用尽，可增加预算后继续")});
+            this.terminal.finishRun("budgetExhausted", this.i18n.translate("预算已用尽，可从历史记录增加预算后继续"));
         } else if (result.status === "cancelled" || result.status === "interrupted") {
-            this.terminal.appendLog({level: "warning", message: tx("任务已停止")});
-            this.terminal.finishRun("cancelled", tx("任务已停止，已完成的步骤仍会保留"));
+            this.terminal.appendLog({level: "warning", message: this.i18n.translate("任务已停止")});
+            this.terminal.finishRun("cancelled", this.i18n.translate("任务已停止，已完成的步骤仍会保留"));
         } else {
             const message = taskErrorMessage(result);
             this.terminal.appendLog({level: "error", message});

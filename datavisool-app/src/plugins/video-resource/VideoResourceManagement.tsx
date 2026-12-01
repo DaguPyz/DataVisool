@@ -1,6 +1,6 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 import {useWorkbenchLocale, type WorkbenchPageServices} from "@/shared/workbench/pageServices.ts";
-import {LocalizedText} from "@/i18n/LocalizedText.tsx";
+import {LocalizedText} from "@datavisool/ui/basic";
 import {useDataVisoolUITranslate} from "@datavisool/ui/basic";
 import {useCallback, useEffect, useRef, useState} from "react";
 import type {MouseEvent} from "react";

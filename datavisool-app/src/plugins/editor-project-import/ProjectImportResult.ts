@@ -1,7 +1,7 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 import type {GlobalMessageService} from '@datavisool/sdk/plugin/contracts/globalMessage';
 import type {GlobalModalService} from '@datavisool/sdk/plugin/contracts/globalModal';
-import {LocalizedText} from '@/i18n/LocalizedText.tsx';
+import {LocalizedText} from '@datavisool/ui/basic';
 import {createElement} from 'react';
 
 const liveText = (source: string) => createElement(LocalizedText, {source});

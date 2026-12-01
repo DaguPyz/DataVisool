@@ -2,8 +2,6 @@
 import {fireEvent, render, screen, within} from '@testing-library/react';
 import {describe, expect, test, vi} from 'vitest';
 
-vi.mock('@/i18n/miniI18n.ts', () => ({tx: (value: string) => value}));
-
 import AiDrivenInlineInteraction from '@/plugins/editor-ai/AiDrivenInlineInteraction.tsx';
 import type {IAiDrivenInlineInteraction} from '@/plugins/editor-ai/AiDrivenProgressTerminalStore.ts';
 

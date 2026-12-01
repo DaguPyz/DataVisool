@@ -5,7 +5,7 @@
  */
 
 import {useGlobalMessage} from '@/shared/feedback/GlobalMessageContext.ts';
-import {LocalizedText} from '@/i18n/LocalizedText.tsx';
+import {LocalizedText} from '@datavisool/ui/basic';
 import type {WebDatabaseConfig as IDatabase} from "@/types/WebDataSourceTypes.ts";
 import {type Control, FieldChangeData, ISelectOption, DatavisoolGUI} from "@datavisool/ui";
 import {useEffect, useRef, useState} from "react";

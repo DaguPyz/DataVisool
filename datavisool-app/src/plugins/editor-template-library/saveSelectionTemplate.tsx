@@ -1,6 +1,6 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
-import {LocalizedText} from '@/i18n/LocalizedText.tsx';
+import {LocalizedText} from '@datavisool/ui/basic';
 import {createElement, useState} from 'react';
 import type {ChangeEvent} from 'react';
 import type {EditorSelectionTemplateSnapshot} from '@datavisool/sdk/plugin/contracts/editorCanvas';

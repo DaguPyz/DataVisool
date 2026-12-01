@@ -9,7 +9,7 @@ import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import {IconCheckCircle, IconRemove, IconLayers, IconUnlink, IconLink, IconWrench, IconTarget, IconHierarchy} from "@datavisool/icons";
 import {Button, Dialog, Tag} from "@datavisool/ui";
 import {observer} from "mobx-react";
-import {LocalizedText} from '@/i18n/LocalizedText.tsx';
+import {LocalizedText} from '@datavisool/ui/basic';
 import type {CanvasRepairAnalysis, EditorCanvasRepairService} from '@datavisool/sdk/plugin/contracts/editorCanvasRepair';
 import "./CanvasRepairModal.less";
 

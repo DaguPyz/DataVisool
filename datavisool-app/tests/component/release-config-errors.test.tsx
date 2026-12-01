@@ -3,7 +3,7 @@ import {cleanup, fireEvent, render, screen, waitFor} from '@testing-library/reac
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import type {BackendRequestService} from '@datavisool/sdk/plugin/contracts/backendRequest';
 import type {EditorReleaseOptions} from '@datavisool/sdk/plugin/contracts/editorProject';
-import {LocalizedText} from '@/i18n/LocalizedText.tsx';
+import {LocalizedText} from '@datavisool/ui/basic';
 import {translateText} from '@/plugins/i18n/translate.ts';
 import {fixtureGlobalMessage} from './support/globalMessageFixture.tsx';
 

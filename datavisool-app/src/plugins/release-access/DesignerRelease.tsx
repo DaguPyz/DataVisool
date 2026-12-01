@@ -13,7 +13,7 @@ import ScaleAction from "@/framework/core/ScaleAction.ts";
 import {Button, Input, Loading} from "@datavisool/ui";
 import type {GlobalModalService} from '@datavisool/sdk/plugin/contracts/globalModal';
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
-import {LocalizedText} from '@/i18n/LocalizedText.tsx';
+import {LocalizedText} from '@datavisool/ui/basic';
 import {getContext} from '@/visloom/index.ts';
 
 const ScreenFit = lazy(() => import('@/framework/screen-fit/ScreenFit.tsx'));

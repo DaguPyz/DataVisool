@@ -97,6 +97,7 @@ test('runtime stop withdraws registered panels and a captured capability rejects
     const {createDesignerRuntimePlugin} = await vite.ssrLoadModule('/src/plugins/designer-runtime/designerRuntimePlugin.ts');
     const {createDataSourcePlugin} = await vite.ssrLoadModule('/src/plugins/data-source/dataSourcePlugin.tsx');
     const {createBlueprintRuntimePlugin} = await vite.ssrLoadModule('/src/plugins/blueprint-runtime/blueprintRuntimePlugin.ts');
+    const {createI18nPlugin} = await vite.ssrLoadModule('/src/plugins/i18n/i18nPlugin.ts');
     const application = new Visloom();
     const hostServices = {
         id: 'test-host-services',
@@ -123,7 +124,7 @@ test('runtime stop withdraws registered panels and a captured capability rejects
             });
         },
     };
-    await application.start([hostServices, createBlueprintRuntimePlugin(), createDataSourcePlugin(), createDesignerRuntimePlugin()]);
+    await application.start([hostServices, createI18nPlugin(), createBlueprintRuntimePlugin(), createDataSourcePlugin(), createDesignerRuntimePlugin()]);
     const runtime = application.get('designerRuntime');
     const panel = () => null;
     let unregister;

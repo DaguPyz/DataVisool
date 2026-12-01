@@ -5,7 +5,7 @@
  */
 
 import {useWorkbenchLocale, type WorkbenchPageServices} from "@/shared/workbench/pageServices.ts";
-import {LocalizedText} from "@/i18n/LocalizedText.tsx";
+import {LocalizedText} from "@datavisool/ui/basic";
 import {observer} from "mobx-react";
 import {useEffect, useMemo, useState} from "react";
 import {Button, Empty, Input, Pagination} from "@datavisool/ui";

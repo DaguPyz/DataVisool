@@ -5,7 +5,7 @@
  */
 
 import {useGlobalMessage} from '@/shared/feedback/GlobalMessageContext.ts';
-import {LocalizedText} from "@/i18n/LocalizedText.tsx";
+import {LocalizedText} from "@datavisool/ui/basic";
 import "./ProjectItem.less";
 import {IconCopyDocument, IconServer, IconTrash, IconPencil, IconEditDocument, IconTextFile, IconMap, IconEllipsisCircle, IconEye, IconSettings} from "@datavisool/icons";
 import {type MouseEvent, useEffect, useRef, useState} from "react";

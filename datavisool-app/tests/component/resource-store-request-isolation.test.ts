@@ -1,7 +1,7 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 import {afterEach, beforeEach, describe, expect, test, vi} from "vitest";
 import {createElement} from "react";
-import {LocalizedText} from "@/i18n/LocalizedText.tsx";
+import {LocalizedText} from "@datavisool/ui/basic";
 import {AiModelManagementStore} from "@/plugins/ai-model-management/AiModelManagementStore.ts";
 import {fixtureGlobalMessage} from './support/globalMessageFixture.tsx';
 
@@ -18,7 +18,13 @@ const aiModelStore = new AiModelManagementStore({
         getUserInfo: () => mocks.userId ? {id: mocks.userId, name: '', username: '', token: '', roles: []} : null,
         setUserInfo() {}, removeUser() {},
     },
-    i18n: {availableLocales: ['zh-CN'], getLocale: () => 'zh-CN', setLocale: locale => locale, translate: value => value},
+    i18n: {
+        availableLocales: ['zh-CN'],
+        getLocale: () => 'zh-CN',
+        setLocale: locale => locale,
+        translate: value => value,
+        subscribeLocale: () => () => {},
+    },
     subscribeLocale: () => () => {},
     canOperate: () => true,
     trackWrite: promise => promise,

@@ -13,7 +13,7 @@ export function createEditorTemplateLibraryPlugin(): Plugin {
     return {
         id: 'editor-template-library',
         version: '0.1.0',
-        requires: ['backendRequest', 'globalMessage', 'globalModal', 'designerRuntime', 'editorCanvas', 'editorLayout'],
+        requires: ['backendRequest', 'globalMessage', 'globalModal', 'designerRuntime', 'editorCanvas', 'editorLayout', 'i18n'],
         provides: ['editorTemplates'],
         activate(context) {
             const {editorCanvas, editorLayout, globalModal, globalMessage} = context;

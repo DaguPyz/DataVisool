@@ -3,24 +3,56 @@ import {act, waitFor} from '@testing-library/react';
 import {Component, createElement, forwardRef, memo, useImperativeHandle} from 'react';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import {useDataVisoolUI} from '@datavisool/ui';
-import {LOCALE_STORAGE_KEY} from '@/i18n/localePreference.ts';
+import {LOCALE_STORAGE_KEY} from '@/plugins/i18n/localePreference.ts';
 import {createI18nPlugin} from '@/plugins/i18n/i18nPlugin.ts';
 import ComponentUtil from '@/util/ComponentUtil';
 import {Visloom} from '@/visloom/index.ts';
+import {clearContext, initContext} from '@/visloom/applicationContext.ts';
 import {useMemoryLocalStorage} from './support/localStorageFixture.ts';
 
 useMemoryLocalStorage();
 
 describe('ComponentUtil shared SDK adapter', () => {
     let container: HTMLDivElement;
-    beforeEach(() => {
+    let runtime: Visloom;
+    beforeEach(async () => {
+        localStorage.setItem(LOCALE_STORAGE_KEY, 'zh-CN');
+        runtime = new Visloom();
+        await runtime.start([createI18nPlugin()]);
+        initContext(runtime.context);
         container = document.createElement('div');
         document.body.appendChild(container);
     });
-    afterEach(() => {
+    afterEach(async () => {
         act(() => ComponentUtil.unmount(container));
         container.remove();
+        clearContext(runtime.context);
+        await runtime.stop();
         vi.restoreAllMocks();
+    });
+
+    it('reports the initial locale before activating the language plugin', () => {
+        const onInitialLocale = vi.fn();
+        createI18nPlugin({onInitialLocale});
+        expect(onInitialLocale).toHaveBeenCalledWith('zh-CN');
+    });
+
+    it('stops notifying a locale listener after unsubscribe', async () => {
+        const listener = vi.fn();
+        const i18n = runtime.get('i18n');
+        const unsubscribe = i18n.subscribeLocale(listener);
+
+        await act(async () => {
+            i18n.setLocale('en-US');
+            await waitFor(() => expect(listener).toHaveBeenCalledWith('en-US'));
+        });
+        unsubscribe();
+
+        await act(async () => {
+            i18n.setLocale('zh-CN');
+            await Promise.resolve();
+        });
+        expect(listener).toHaveBeenCalledTimes(1);
     });
 
     it('updates the rendered content when reusing a container', async () => {
@@ -87,17 +119,16 @@ describe('ComponentUtil shared SDK adapter', () => {
         const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
         const MemoFunction = memo(() => createElement('span', null, 'memo function'));
         let result!: Promise<unknown>;
-        await act(async () => { result = ComponentUtil.createAndRender(container, MemoFunction as never); });
+        await act(async () => {
+            result = ComponentUtil.createAndRender(container, MemoFunction as never);
+            await result;
+        });
         await expect(result).resolves.toBeNull();
         expect(container.textContent).toBe('memo function');
         expect(error).not.toHaveBeenCalled();
     });
 
     it('provides and updates the shared UI locale inside a separate component root', async () => {
-        const storedLocale = localStorage.getItem(LOCALE_STORAGE_KEY);
-        localStorage.setItem(LOCALE_STORAGE_KEY, 'zh-CN');
-        const runtime = new Visloom();
-        await runtime.start([createI18nPlugin()]);
         const Consumer = () => {
             const context = useDataVisoolUI();
             return createElement('span', null, `${context.locale}: ${context.translate?.('保存')}`);
@@ -115,9 +146,6 @@ describe('ComponentUtil shared SDK adapter', () => {
             expect(container.textContent).toContain('组件渲染失败');
         } finally {
             act(() => ComponentUtil.unmount(container));
-            await runtime.stop();
-            if (storedLocale === null) localStorage.removeItem(LOCALE_STORAGE_KEY);
-            else localStorage.setItem(LOCALE_STORAGE_KEY, storedLocale);
         }
     });
 

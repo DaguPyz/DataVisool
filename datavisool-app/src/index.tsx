@@ -7,7 +7,6 @@
 import '@datavisool/ui/style.css';
 import './index.less';
 import './theme/default.less';
-import {readInitialLocale} from '@/i18n/localePreference.ts';
 import {showStartupError, startApplication} from './bootstrap/startApplication.ts';
 
-void startApplication().catch(error => showStartupError(error, readInitialLocale()));
+void startApplication().catch(error => showStartupError(error));

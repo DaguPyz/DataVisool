@@ -5,7 +5,7 @@
  */
 
 import {useGlobalMessage} from '@/shared/feedback/GlobalMessageContext.ts';
-import {LocalizedText} from '@/i18n/LocalizedText.tsx';
+import {LocalizedText} from '@datavisool/ui/basic';
 import {FieldChangeData, DatavisoolGUI, type Control} from "@datavisool/ui";
 import {useRef, useState} from "react";
 import {ICommonApi} from "@datavisool/sdk/types";

@@ -6,9 +6,10 @@ import {readAiDrivenTurn} from "@/plugins/editor-ai/api/AiDrivenTurnApi.ts";
 import {AiDrivenProgressTerminalStore} from "@/plugins/editor-ai/AiDrivenProgressTerminalStore.ts";
 import {reduceAiDrivenItemEvent} from "@/plugins/editor-ai/thread/AiDrivenItemEventReducer.ts";
 import type {IAiDrivenItem} from "@/plugins/editor-ai/thread/AiDrivenThreadTypes.ts";
+import {identityI18n} from './support/i18nFixture.ts';
 
 const mocks = vi.hoisted(() => ({post: vi.fn(), postOrThrow: vi.fn()}));
-const terminalStore = new AiDrivenProgressTerminalStore();
+const terminalStore = new AiDrivenProgressTerminalStore(identityI18n);
 vi.mock("@/plugins/editor-ai/api/backendRequest.ts", () => ({getEditorAiRequest: () => mocks}));
 
 describe("Web AI recovery protocol", () => {

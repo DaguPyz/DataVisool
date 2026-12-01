@@ -5,7 +5,7 @@
  */
 
 import {useWorkbenchLocale, type WorkbenchPageServices} from "@/shared/workbench/pageServices.ts";
-import {LocalizedText} from "@/i18n/LocalizedText.tsx";
+import {LocalizedText} from "@datavisool/ui/basic";
 import {useEffect, useState} from "react";
 import type {MouseEvent} from "react";
 import {observer} from "mobx-react";

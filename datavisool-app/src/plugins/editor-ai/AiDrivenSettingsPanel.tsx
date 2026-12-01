@@ -14,8 +14,6 @@ import {
     saveAiDrivenRuntimeSettings,
     type IAiDrivenRuntimeSettings,
 } from "@/plugins/editor-ai/api/AiDrivenSettingsApi.ts";
-import {tx} from "@/i18n/miniI18n.ts";
-import {useLocaleVersion} from "@/i18n/useLocaleVersion.ts";
 import {aiDrivenDevError} from "./AiDrivenDevLogger.ts";
 import "./AiDrivenSettingsPanel.less";
 
@@ -38,12 +36,13 @@ interface SettingsFieldProps {
 }
 
 const SettingsField = ({fieldKey, label, description, value, min, max, step, suffix, onChange}: SettingsFieldProps) => {
+    const uiTranslate = useDataVisoolUITranslate();
     const labelId = `ai-driven-setting-${fieldKey}`;
     return (
         <div className="ai-driven-settings-field" role="group" aria-labelledby={labelId}>
             <div className="ai-driven-settings-field-copy">
-                <strong id={labelId}>{tx(label)}</strong>
-                <span>{tx(description)}</span>
+                <strong id={labelId}>{uiTranslate(label)}</strong>
+                <span>{uiTranslate(description)}</span>
             </div>
             <NumberInput value={value}
                          min={min}
@@ -62,7 +61,6 @@ const SettingsField = ({fieldKey, label, description, value, min, max, step, suf
 const AiDrivenSettingsPanel = ({visible, running, onClose}: AiDrivenSettingsPanelProps) => {
     const globalMessage = useGlobalMessage();
     const uiTranslate = useDataVisoolUITranslate();
-    useLocaleVersion();
 
     const [draft, setDraft] = useState<IAiDrivenRuntimeSettings | null>(null);
     const [defaults, setDefaults] = useState<IAiDrivenRuntimeSettings | null>(null);
@@ -85,8 +83,8 @@ const AiDrivenSettingsPanel = ({visible, running, onClose}: AiDrivenSettingsPane
                 if (!controller.signal.aborted) {
                     aiDrivenDevError("Load runtime settings failed", loadError);
                     setError(loadError instanceof Error && loadError.message.includes("不支持的 AI 运行设置版本")
-                        ? tx("AI 运行设置版本不受支持，仅支持版本 2。")
-                        : tx("读取 AI 运行设置失败，请重试"));
+                        ? uiTranslate("AI 运行设置版本不受支持，仅支持版本 2。")
+                        : uiTranslate("读取 AI 运行设置失败，请重试"));
                 }
             })
             .finally(() => {
@@ -116,7 +114,7 @@ const AiDrivenSettingsPanel = ({visible, running, onClose}: AiDrivenSettingsPane
             return;
         const validationError = validateSettings(draft);
         if (validationError) {
-            setError(tx(validationError));
+            setError(uiTranslate(validationError));
             return;
         }
         setSaving(true);
@@ -124,11 +122,11 @@ const AiDrivenSettingsPanel = ({visible, running, onClose}: AiDrivenSettingsPane
         try {
             const saved = await saveAiDrivenRuntimeSettings(draft, {suppressErrorMessage: true});
             setDraft(cloneSettings(saved));
-            globalMessage.success(tx("AI 运行设置已保存"));
+            globalMessage.success(uiTranslate("AI 运行设置已保存"));
             onClose();
         } catch (saveError) {
             aiDrivenDevError("Save runtime settings failed", saveError);
-            setError(tx("保存失败，请检查配置后重试"));
+            setError(uiTranslate("保存失败，请检查配置后重试"));
         } finally {
             setSaving(false);
         }
@@ -145,35 +143,35 @@ const AiDrivenSettingsPanel = ({visible, running, onClose}: AiDrivenSettingsPane
                         <IconSettings size={17} strokeWidth={1.5}/>
                     </span>
                     <div>
-                        <strong id="ai-driven-settings-title">{tx("AI 运行设置")}</strong>
-                        <span>{tx("控制新任务的上下文、超时与执行边界")}</span>
+                        <strong id="ai-driven-settings-title">{uiTranslate("AI 运行设置")}</strong>
+                        <span>{uiTranslate("控制新任务的上下文、超时与执行边界")}</span>
                     </div>
                 </div>
                 <Button className="ai-driven-settings-close"
                         type="text"
                         size="icon"
                         icon={<IconX size={15}/>}
-                        aria-label={tx("关闭 AI 运行设置")}
-                        title={tx("关闭")}
+                        aria-label={uiTranslate("关闭 AI 运行设置")}
+                        title={uiTranslate("关闭")}
                         onClick={onClose}/>
             </header>
 
             {loading ? (
                 <div className="ai-driven-settings-loading">
                     <Spin size="large"/>
-                    <span>{tx("正在读取设置…")}</span>
+                    <span>{uiTranslate("正在读取设置…")}</span>
                 </div>
             ) : error && !draft ? (
                 <div className="ai-driven-settings-load-error" role="alert">
                     <span>{error}</span>
-                    <Button type="default" size="sm" onClick={() => void loadSettings()}>{tx("重试")}</Button>
+                    <Button type="default" size="sm" onClick={() => void loadSettings()}>{uiTranslate("重试")}</Button>
                 </div>
             ) : draft ? (
                 <>
                     <div className="ai-driven-settings-body">
                         {running && (
                             <div className="ai-driven-settings-notice" role="status">
-                                {tx("当前任务继续使用启动时的配置；本次修改从下一个任务开始生效。")}
+                                {uiTranslate("当前任务继续使用启动时的配置；本次修改从下一个任务开始生效。")}
                             </div>
                         )}
 
@@ -182,10 +180,10 @@ const AiDrivenSettingsPanel = ({visible, running, onClose}: AiDrivenSettingsPane
                                            label={uiTranslate("模型请求超时")}
                                            description={uiTranslate("包括建立连接和完整读取流式响应的总时间。")}
                                            value={draft.modelRequest.timeoutSeconds}
-                                           min={30} max={3600} step={30} suffix={tx("秒")}
+                                           min={30} max={3600} step={30} suffix={uiTranslate("秒")}
                                            onChange={(value) => setDraft({...draft, modelRequest: {timeoutSeconds: value}})}/>
                             <div className="ai-driven-settings-notice" role="status">
-                                {tx("自上次成功压缩以来累计模型 Token 消耗达到模型窗口的")}{draft.context.compactAtPercent}%{tx("时触发压缩；成功后该计数重新开始，任务累计 Token 用量不重置。")}
+                                {uiTranslate("自上次成功压缩以来累计模型 Token 消耗达到模型窗口的")}{draft.context.compactAtPercent}%{uiTranslate("时触发压缩；成功后该计数重新开始，任务累计 Token 用量不重置。")}
                             </div>
                             <SettingsField fieldKey="state-digest-tokens" label={uiTranslate("状态摘要 Token 上限")}
                                            description={uiTranslate("保留真实回执、操作引用和未完成工作的状态摘要上限。")}
@@ -214,19 +212,19 @@ const AiDrivenSettingsPanel = ({visible, running, onClose}: AiDrivenSettingsPane
                                            label={uiTranslate("任务最长时间")}
                                            description={uiTranslate("达到上限后停止尚未完成的 Agent 任务。")}
                                            value={draft.execution.maxDurationSeconds / 60}
-                                           min={1} max={1440} suffix={tx("分钟")}
+                                           min={1} max={1440} suffix={uiTranslate("分钟")}
                                            onChange={(value) => updateExecution("maxDurationSeconds", value * 60)}/>
                             <SettingsField fieldKey="tool-duration"
                                            label={uiTranslate("单次工具最长时间")}
                                            description={uiTranslate("单次工具的超时保护始终生效；启用任务时长预算时不能超过总时长。")}
                                            value={draft.execution.maxToolDurationSeconds / 60}
-                                           min={1} max={240} suffix={tx("分钟")}
+                                           min={1} max={240} suffix={uiTranslate("分钟")}
                                            onChange={(value) => updateExecution("maxToolDurationSeconds", value * 60)}/>
                             <SettingsField fieldKey="frontend-batch-timeout"
                                            label={uiTranslate("前端工具批次超时")}
                                            description={uiTranslate("前端自动执行操作等待结果的最长时间；等待用户确认、选择或补充输入不限时。")}
                                            value={draft.execution.frontendBatchTimeoutSeconds}
-                                           min={1} max={14400} suffix={tx("秒")}
+                                           min={1} max={14400} suffix={uiTranslate("秒")}
                                            onChange={(value) => updateExecution("frontendBatchTimeoutSeconds", value)}/>
                             <SettingsField fieldKey="total-tokens"
                                            label={uiTranslate("累计 Token 上限")}
@@ -238,8 +236,8 @@ const AiDrivenSettingsPanel = ({visible, running, onClose}: AiDrivenSettingsPane
 
                         <details className="ai-driven-settings-advanced">
                             <summary>
-                                <span>{tx("高级限制")}</span>
-                                <small>{tx("调用次数、压缩预算与失控保护")}</small>
+                                <span>{uiTranslate("高级限制")}</span>
+                                <small>{uiTranslate("调用次数、压缩预算与失控保护")}</small>
                             </summary>
                             <div className="ai-driven-settings-advanced-content">
                                 <SettingsField fieldKey="tool-history-tokens" label={uiTranslate("压缩后工具历史 Token 上限")}
@@ -260,37 +258,37 @@ const AiDrivenSettingsPanel = ({visible, running, onClose}: AiDrivenSettingsPane
                                 <SettingsField fieldKey="model-calls" label={uiTranslate("模型调用次数")}
                                                description={uiTranslate("单个任务最多允许调用模型的次数。")}
                                                value={draft.execution.maxModelCalls}
-                                               min={1} max={1000} suffix={tx("次")}
+                                               min={1} max={1000} suffix={uiTranslate("次")}
                                                onChange={(value) => updateExecution("maxModelCalls", value)}/>
                                 <SettingsField fieldKey="tool-calls" label={uiTranslate("工具调用次数")}
                                                description={uiTranslate("单个任务全部工具调用的总上限。")}
                                                value={draft.execution.maxToolCalls}
-                                               min={1} max={5000} suffix={tx("次")}
+                                               min={1} max={5000} suffix={uiTranslate("次")}
                                                onChange={(value) => updateExecution("maxToolCalls", value)}/>
                                 <SettingsField fieldKey="write-calls" label={uiTranslate("写入调用次数")}
                                                description={uiTranslate("写入类工具的调用上限，不能超过工具调用总数。")}
                                                value={draft.execution.maxWriteCalls}
-                                               min={1} max={1000} suffix={tx("次")}
+                                               min={1} max={1000} suffix={uiTranslate("次")}
                                                onChange={(value) => updateExecution("maxWriteCalls", value)}/>
                                 <SettingsField fieldKey="consecutive-failures" label={uiTranslate("连续失败次数")}
                                                description={uiTranslate("工具连续失败达到上限后结束任务。")}
                                                value={draft.execution.maxConsecutiveFailures}
-                                               min={1} max={100} suffix={tx("次")}
+                                               min={1} max={100} suffix={uiTranslate("次")}
                                                onChange={(value) => updateExecution("maxConsecutiveFailures", value)}/>
                                 <SettingsField fieldKey="frontend-interactions" label={uiTranslate("前端交互次数")}
                                                description={uiTranslate("允许 Agent 请求用户或画布交互的总次数。")}
                                                value={draft.execution.maxFrontendInteractions}
-                                               min={1} max={500} suffix={tx("次")}
+                                               min={1} max={500} suffix={uiTranslate("次")}
                                                onChange={(value) => updateExecution("maxFrontendInteractions", value)}/>
                                 <SettingsField fieldKey="same-read-repeats" label={uiTranslate("相同读取重复次数")}
                                                description={uiTranslate("限制重复读取和连续读取没有新业务事实的次数。")}
                                                value={draft.execution.maxSameReadRepeats}
-                                               min={1} max={20} suffix={tx("次")}
+                                               min={1} max={20} suffix={uiTranslate("次")}
                                                onChange={(value) => updateExecution("maxSameReadRepeats", value)}/>
                                 <SettingsField fieldKey="completion-continuations" label={uiTranslate("完成续跑次数")}
                                                description={uiTranslate("完成门禁未满足时允许继续执行的次数。")}
                                                value={draft.execution.maxCompletionContinuations}
-                                               min={1} max={100} suffix={tx("次")}
+                                               min={1} max={100} suffix={uiTranslate("次")}
                                                onChange={(value) => updateExecution("maxCompletionContinuations", value)}/>
                             </div>
                         </details>
@@ -299,17 +297,17 @@ const AiDrivenSettingsPanel = ({visible, running, onClose}: AiDrivenSettingsPane
                     </div>
 
                     <footer className="ai-driven-settings-footer">
-                        <span>{tx("设置自动保存到服务端")}</span>
+                        <span>{uiTranslate("设置自动保存到服务端")}</span>
                         <div>
                             <Button type="text"
                                     size="sm"
                                     icon={<IconRefresh size={14}/>}
                                     disabled={!defaults || saving}
                                     onClick={() => defaults && setDraft(cloneSettings(defaults))}>
-                                {tx("恢复默认")}
+                                {uiTranslate("恢复默认")}
                             </Button>
                             <Button type="primary" size="sm" loading={saving} onClick={() => void save()}>
-                                {tx("保存设置")}
+                                {uiTranslate("保存设置")}
                             </Button>
                         </div>
                     </footer>
@@ -319,15 +317,18 @@ const AiDrivenSettingsPanel = ({visible, running, onClose}: AiDrivenSettingsPane
     );
 };
 
-const SettingsSection = ({title, description, children}: {title: string; description: string; children: ReactNode}) => (
-    <section className="ai-driven-settings-section">
-        <header>
-            <strong>{tx(title)}</strong>
-            <span>{tx(description)}</span>
-        </header>
-        <div>{children}</div>
-    </section>
-);
+const SettingsSection = ({title, description, children}: {title: string; description: string; children: ReactNode}) => {
+    const uiTranslate = useDataVisoolUITranslate();
+    return (
+        <section className="ai-driven-settings-section">
+            <header>
+                <strong>{uiTranslate(title)}</strong>
+                <span>{uiTranslate(description)}</span>
+            </header>
+            <div>{children}</div>
+        </section>
+    );
+};
 
 const BudgetSwitchField = ({
     fieldKey,
@@ -342,12 +343,13 @@ const BudgetSwitchField = ({
     value: boolean;
     onChange: (value: boolean) => void;
 }) => {
+    const uiTranslate = useDataVisoolUITranslate();
     const labelId = `ai-driven-setting-${fieldKey}`;
     return (
         <div className="ai-driven-settings-field" role="group" aria-labelledby={labelId}>
             <div className="ai-driven-settings-field-copy">
-                <strong id={labelId}>{tx(label)}</strong>
-                <span>{tx(description)}</span>
+                <strong id={labelId}>{uiTranslate(label)}</strong>
+                <span>{uiTranslate(description)}</span>
             </div>
             <Switch value={value} onChange={onChange}/>
         </div>

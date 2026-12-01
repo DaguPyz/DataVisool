@@ -6,7 +6,7 @@ import type {} from '@datavisool/sdk/plugin/contracts/projectCreation';
 import type {} from '@datavisool/sdk/plugin/contracts/globalMessage';
 import type {} from '@datavisool/sdk/plugin/contracts/ui';
 import {createProject} from '@/api/engineering/createProject.ts';
-import {LocalizedText} from '@/i18n/LocalizedText.tsx';
+import {LocalizedText} from '@datavisool/ui/basic';
 import type {INewProjectInfo} from '@/shared/project/NewProjectDialog.tsx';
 
 const NewProjectDialog = lazy(() => import('@/shared/project/NewProjectDialog.tsx'));

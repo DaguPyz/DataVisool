@@ -10,7 +10,7 @@ export function createEditorSubprojectsPlugin(): Plugin {
     return {
         id: 'editor-subprojects',
         version: '0.1.0',
-        requires: ['backendRequest', 'globalMessage', 'globalModal', 'editorProject', 'editorLayout'],
+        requires: ['backendRequest', 'globalMessage', 'globalModal', 'editorProject', 'editorLayout', 'i18n'],
         provides: [],
         activate(context) {
             let active = true;

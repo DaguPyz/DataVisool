@@ -5,7 +5,7 @@ import {createRoot, type Root} from 'react-dom/client';
 import {Loading} from '@datavisool/ui';
 import type {RootProvidersProps, UiOverlay, UiProvider} from '@datavisool/sdk/plugin/contracts/ui';
 import type {Plugin} from '@datavisool/sdk/plugin';
-import {createI18nBinding, type I18nBinding} from '@/i18n/i18nBinding.ts';
+import {createI18nBinding, type I18nBinding} from '@datavisool/sdk/plugin/contracts/i18n';
 
 interface UiPluginOptions {
     readonly RootProviders: ComponentType<RootProvidersProps & I18nBinding>;

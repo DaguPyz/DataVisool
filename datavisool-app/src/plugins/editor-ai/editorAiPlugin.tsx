@@ -31,7 +31,7 @@ export function createEditorAiPlugin(): Plugin {
     return {
         id: 'editor-ai',
         version: '0.1.0',
-        requires: ['backendRequest', 'globalMessage', 'globalModal', 'designerRuntime', 'editorCanvas', 'designerCatalog', 'editorLayout'],
+        requires: ['backendRequest', 'globalMessage', 'globalModal', 'designerRuntime', 'editorCanvas', 'designerCatalog', 'editorLayout', 'i18n'],
         optionalRequires: ['editorShortcuts'],
         provides: [],
         activate(context) {
@@ -40,7 +40,7 @@ export function createEditorAiPlugin(): Plugin {
             let generation = 0;
             let bridge: ReturnType<typeof createAiDrivenWebEffectBridge> | undefined;
             let pendingBridge: Promise<ReturnType<typeof createAiDrivenWebEffectBridge>> | undefined;
-            const terminal = new AiDrivenProgressTerminalStore();
+            const terminal = new AiDrivenProgressTerminalStore(context.i18n);
             let pausedDraftView: PausedDraftView | undefined;
             const prepareBridge = () => {
                 if (!active || !accepting) return Promise.reject(new DOMException('AI 插件已暂停或停止。', 'AbortError'));
@@ -152,7 +152,7 @@ export function createEditorAiPlugin(): Plugin {
                 Panel: lazy(async () => {
                     const {default: AiDrivenBar} = await import('./AiDrivenBar.tsx');
                     return {default: ({open = true, onClose}: EditorDockPanelProps) =>
-                        <AiDrivenBar open={open} onClose={onClose} canvas={context.editorCanvas} terminal={terminal} onTaskEvent={onTaskEvent}/>};
+                        <AiDrivenBar open={open} onClose={onClose} canvas={context.editorCanvas} terminal={terminal} i18n={context.i18n} onTaskEvent={onTaskEvent}/>};
                 }),
             }));
             const DraftCanvas = lazy(async () => {

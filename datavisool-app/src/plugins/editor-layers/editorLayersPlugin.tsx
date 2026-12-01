@@ -19,7 +19,7 @@ export function createEditorLayersPlugin(): Plugin {
     return {
         id: 'editor-layers',
         version: '0.1.0',
-        requires: ['globalMessage', 'editorCanvas', 'designerCatalog', 'editorLayout'],
+        requires: ['globalMessage', 'editorCanvas', 'designerCatalog', 'editorLayout', 'i18n'],
         optionalRequires: ['editorShortcuts'],
         provides: [],
         activate(context) {

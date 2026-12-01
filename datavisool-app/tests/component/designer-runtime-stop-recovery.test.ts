@@ -22,6 +22,7 @@ import {createDesignerRuntimePlugin} from '@/plugins/designer-runtime/designerRu
 import {createDesignerSessionPlugin} from '@/plugins/designer-session/designerSessionPlugin.ts';
 import {createDesignerModelPlugin} from '@/plugins/designer-model/designerModelPlugin.ts';
 import {createBlueprintRuntimePlugin} from '@/plugins/blueprint-runtime/blueprintRuntimePlugin.ts';
+import {createI18nPlugin} from '@/plugins/i18n/i18nPlugin.ts';
 import {PluginLifecycleError, Visloom} from '@/visloom/index.ts';
 import {fixtureGlobalMessage} from './support/globalMessageFixture.tsx';
 
@@ -75,7 +76,7 @@ describe('designer runtime stop rollback', () => {
         let started = false;
         try {
             // Reverse stop order prepares the runtime before the later blocker fails.
-            await runtime.start([blocker, createBlueprintRuntimePlugin(), createDataSourcePlugin(), createDesignerRuntimePlugin(),
+            await runtime.start([blocker, createI18nPlugin(), createBlueprintRuntimePlugin(), createDataSourcePlugin(), createDesignerRuntimePlugin(),
                 createProjectLoadingPlugin(), createDesignerModelPlugin(), createDesignerSessionPlugin(), createEditProjectLoaderPlugin()]);
             started = true;
             const service = runtime.get('designerSession');
@@ -160,7 +161,7 @@ describe('designer runtime stop rollback', () => {
         };
         const app = new Visloom();
         await app.start([
-            services, createBlueprintRuntimePlugin(), createDataSourcePlugin(),
+            services, createI18nPlugin(), createBlueprintRuntimePlugin(), createDataSourcePlugin(),
             createDesignerRuntimePlugin(), createProjectLoadingPlugin(),
         ]);
         try {

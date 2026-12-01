@@ -5,7 +5,7 @@
  */
 
 import {useGlobalMessage} from '@/shared/feedback/GlobalMessageContext.ts';
-import {LocalizedText} from "@/i18n/LocalizedText.tsx";
+import {LocalizedText} from "@datavisool/ui/basic";
 import {type ReactNode, useRef, useState} from "react";
 import {observer} from "mobx-react";
 import {IconApi, IconCube, IconChevronDown, IconHelp, IconLightbulb, IconLink, IconPlayCircle, IconPlus, IconText} from "@datavisool/icons";

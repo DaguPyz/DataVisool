@@ -7,7 +7,7 @@ import type {} from '@datavisool/sdk/plugin/contracts/router';
 import type {} from '@datavisool/sdk/plugin/contracts/session';
 import axios, {type AxiosResponse} from 'axios';
 import {createElement} from 'react';
-import {LocalizedText} from '@/i18n/LocalizedText.tsx';
+import {LocalizedText} from '@datavisool/ui/basic';
 
 function backendPath(path: string): string {
     if (!path.startsWith('/api/')) throw new TypeError('Backend requests require a relative /api/ path.');

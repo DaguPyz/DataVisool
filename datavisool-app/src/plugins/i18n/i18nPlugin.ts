@@ -4,30 +4,20 @@ import type {Plugin} from '@datavisool/sdk/plugin';
 import {localeChangedKey, type I18nService, type LocaleCode} from '@datavisool/sdk/plugin/contracts/i18n';
 import dayjs from 'dayjs';
 import 'dayjs/locale/zh-cn.js';
-import {AVAILABLE_LOCALES, isLocaleCode, LOCALE_STORAGE_KEY, readInitialLocale} from '../../i18n/localePreference.ts';
-import {createI18nBinding} from '@/i18n/i18nBinding.ts';
-import {bindLegacyI18n} from '@/i18n/miniI18n.ts';
+import {AVAILABLE_LOCALES, isLocaleCode, LOCALE_STORAGE_KEY, readInitialLocale} from './localePreference.ts';
 import {translateText} from './translate.ts';
 
-interface LegacyI18nApi {
-    availableLocales: LocaleCode[];
-    getLocale(): LocaleCode;
-    setLocale(locale: string): LocaleCode;
-    t(key: string, fallback?: string): string;
-    tx(source: string): string;
-}
-
-declare global {
-    interface Window {
-        lcI18n?: LegacyI18nApi;
-    }
+interface I18nPluginOptions {
+    /** Expose the initial locale to the host's startup error screen. */
+    readonly onInitialLocale?: (locale: LocaleCode) => void;
 }
 
 /**
  * 管理界面语言和词典。其他插件通过 `i18n` 翻译文案并监听语言变化。
  * @pluginDocs
  */
-export function createI18nPlugin(): Plugin {
+export function createI18nPlugin({onInitialLocale}: I18nPluginOptions = {}): Plugin {
+    onInitialLocale?.(readInitialLocale());
     return {
         id: 'i18n',
         version: '0.1.0',
@@ -49,6 +39,7 @@ export function createI18nPlugin(): Plugin {
                 availableLocales: AVAILABLE_LOCALES,
                 getLocale: () => locale,
                 translate: source => translateText(locale, source),
+                subscribeLocale: listener => context.on(localeChangedKey, ({locale}) => listener(locale)),
                 setLocale(nextLocale) {
                     if (!active || nextLocale === locale) return locale;
                     if (!isLocaleCode(nextLocale)) {
@@ -67,7 +58,6 @@ export function createI18nPlugin(): Plugin {
                     void context.emit(localeChangedKey, {locale}).catch(error => {
                         console.error('[i18n] locale change notification failed', error);
                     });
-                    browser?.dispatchEvent(new browser.CustomEvent('datavisool-i18n-locale-change', {detail: {locale}}));
                     return locale;
                 },
             };
@@ -85,24 +75,7 @@ export function createI18nPlugin(): Plugin {
             });
             syncLocale();
 
-            if (browser) {
-                const previousApi = browser.lcI18n;
-                const legacyApi: LegacyI18nApi = {
-                    availableLocales: [...service.availableLocales],
-                    getLocale: service.getLocale,
-                    setLocale: value => isLocaleCode(value) ? service.setLocale(value) : service.getLocale(),
-                    t: (key, fallback) => service.translate(fallback ?? key),
-                    tx: service.translate,
-                };
-                context.onDispose(() => {
-                    if (browser.lcI18n !== legacyApi) return;
-                    if (previousApi === undefined) delete browser.lcI18n;
-                    else browser.lcI18n = previousApi;
-                });
-                browser.lcI18n = legacyApi;
-            }
             context.provide('i18n', service);
-            context.onDispose(bindLegacyI18n(createI18nBinding(context)));
         },
     };
 }

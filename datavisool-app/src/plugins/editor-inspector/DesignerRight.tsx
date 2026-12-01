@@ -3,8 +3,8 @@
 import MenuList from './MenuList.tsx';
 import ConfigContent from './ConfigContent.tsx';
 import {observer} from 'mobx-react';
+import {useDataVisoolUI} from '@datavisool/ui/basic';
 import './DesignerRight.less';
-import {subscribeLocaleChange} from '@/i18n/miniI18n.ts';
 import {useEffect, useRef} from 'react';
 import type {KeyboardEvent} from 'react';
 import type {EditorInspectorDomain} from '@datavisool/sdk/plugin/contracts/editorInspector';
@@ -18,14 +18,18 @@ const DesignerRight = observer(({domain, closePanel, store, trackTask}: {
     trackTask<T>(task: Promise<T>): Promise<T>;
 }) => {
     const {activeElem, panelOpen, focusActiveMenuTrigger, consumeMenuFocusRestore} = store;
+    const {locale} = useDataVisoolUI();
+    const previousLocale = useRef(locale);
     const wasPanelOpenRef = useRef(panelOpen);
     const focusRestoreRef = useRef<{kind: 'animation'; id: number} | {kind: 'timeout'; id: number} | undefined>();
 
-    useEffect(() => subscribeLocaleChange(() => {
+    useEffect(() => {
+        if (previousLocale.current === locale) return;
+        previousLocale.current = locale;
         const activeId = store.activeElem.id;
         const target = activeId && domain.readTarget(activeId);
         if (target) store.refreshTarget(target);
-    }), [domain, store]);
+    }, [domain, locale, store]);
 
     const cancelPendingFocusRestore = () => {
         const pending = focusRestoreRef.current;

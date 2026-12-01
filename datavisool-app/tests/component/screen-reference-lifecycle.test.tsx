@@ -6,7 +6,7 @@ import {DesignerMode} from '@datavisool/sdk/types';
 import type {ProjectLoadBinding} from '@datavisool/sdk/plugin/contracts/projectLoading';
 import {createComponentCanvasHost} from "@/plugins/designer-runtime/internal/framework/core/componentCanvasHost.ts";
 import DesignerRuntimeContext from '@/plugins/designer-runtime/internal/DesignerRuntimeContext';
-import {LocalizedText} from '@/i18n/LocalizedText.tsx';
+import {LocalizedText} from '@datavisool/ui/basic';
 import {fixtureGlobalMessage} from './support/globalMessageFixture.tsx';
 import type {ScreenReferenceComponentRef} from '@/plugins/screen-reference/ScreenReferenceComponent';
 

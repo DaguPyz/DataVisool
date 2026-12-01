@@ -16,13 +16,23 @@ import {createWorkspaceRuntime} from '@/plugins/designer-runtime/internal/create
 import {shouldRetainLoopController} from '@/plugins/designer-runtime/editingWorkspace/loopControllerRetention.ts';
 import type DesignerProjectView from '@/plugins/designer-runtime/internal/designer/loader/DesignerProjectView.ts';
 import {useMemoryLocalStorage} from './support/localStorageFixture.ts';
+import {createI18nPlugin} from '@/plugins/i18n/i18nPlugin.ts';
+import {Visloom} from '@/visloom/index.ts';
+import {clearContext, initContext} from '@/visloom/applicationContext.ts';
 
 const previousEnvironment = Object.getOwnPropertyDescriptor(window, 'DATAVISOOL_ENV');
 useMemoryLocalStorage();
 
 let runtime: ReturnType<typeof createRuntimeWithNavigation> | undefined;
+let application: Visloom | undefined;
 let workspace: ReturnType<typeof fixtureEditingWorkspace> | undefined;
 let rootManager: DesignerManager | undefined;
+
+beforeEach(async () => {
+    application = new Visloom();
+    await application.start([createI18nPlugin()]);
+    initContext(application.context);
+});
 
 const CanvasHost = observer(() => {
     const manager = runtime?.managerStore.currentManager;
@@ -101,6 +111,11 @@ afterEach(async () => {
     try { runtime?.dispose(); } catch { /* Keep fixture cleanup independent of owner errors. */ }
     runtime = undefined;
     rootManager = undefined;
+    if (application) {
+        clearContext(application.context);
+        await application.stop();
+        application = undefined;
+    }
     vi.restoreAllMocks();
     if (previousEnvironment) Object.defineProperty(window, 'DATAVISOOL_ENV', previousEnvironment);
     else delete (window as any).DATAVISOOL_ENV;

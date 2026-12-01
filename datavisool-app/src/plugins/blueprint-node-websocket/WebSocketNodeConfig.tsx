@@ -6,7 +6,7 @@
 
 import {GlobalMessageContext} from '@/shared/feedback/GlobalMessageContext.ts';
 import type {GlobalMessageService} from '@datavisool/sdk/plugin/contracts/globalMessage';
-import {LocalizedText} from '@/i18n/LocalizedText.tsx';
+import {LocalizedText} from '@datavisool/ui/basic';
 import React, {Suspense} from "react";
 import {Loading} from "@datavisool/ui";
 import {WebSocketConfig} from "@/comps/common-component/data-source-config/WebSocketConfig.tsx";

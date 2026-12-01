@@ -8,7 +8,7 @@ import type {
     EditorProjectPublishRequest, EditorProjectSaveFactory, EditorProjectSaveStatus, EditorProjectWriteQueue,
 } from '@datavisool/sdk/plugin/contracts/editorProject';
 import type {GlobalMessageService} from '@datavisool/sdk/plugin/contracts/globalMessage';
-import {LocalizedText} from '@/i18n/LocalizedText.tsx';
+import {LocalizedText} from '@datavisool/ui/basic';
 
 const liveText = (source: string) => createElement(LocalizedText, {source});
 const idleSaveState = Object.freeze({saving: false, saveState: 'idle', latestSaveTime: ''} as const);

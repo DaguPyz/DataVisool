@@ -5,11 +5,13 @@ import type {ContextMenuService} from '@datavisool/sdk/plugin/contracts/contextM
 import {createContextMenuPlugin} from '@/plugins/context-menu/contextMenuPlugin.tsx';
 import {Visloom} from '@/visloom/index.ts';
 import {initContext} from '@/visloom/applicationContext.ts';
+import {identityI18n} from './i18nFixture.ts';
 
 export function createContextMenuFixture() {
     let service: ContextMenuService | undefined;
     createContextMenuPlugin().activate({
         globalMessage: {error: async () => undefined},
+        i18n: identityI18n,
         provide: (_: string, value: ContextMenuService) => { service = value; },
         onStop: () => undefined,
         onDispose: () => undefined,

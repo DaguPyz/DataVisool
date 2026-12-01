@@ -7,7 +7,7 @@
 import {Suspense, useEffect, useState, useSyncExternalStore} from 'react';
 import {Card, Loading, Menu} from '@datavisool/ui';
 import type {SettingsSection} from '@datavisool/sdk/plugin/contracts/settings';
-import type {I18nBinding} from '@/i18n/i18nBinding.ts';
+import type {I18nBinding} from '@datavisool/sdk/plugin/contracts/i18n';
 import settingsGearArt from './assets/settings-gear-art.webp';
 import settingsHexBadge from './assets/settings-hex-badge.webp';
 import styles from './Setting.module.less';

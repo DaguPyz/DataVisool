@@ -7,7 +7,7 @@
 import {action, makeObservable, observable, runInAction} from "mobx";
 import {IPage} from "@datavisool/sdk/types";
 import {createElement} from 'react';
-import {LocalizedText} from '@/i18n/LocalizedText.tsx';
+import {LocalizedText} from '@datavisool/ui/basic';
 import type {WorkbenchPageServices} from "@/shared/workbench/pageServices.ts";
 
 export interface IBaseResource {

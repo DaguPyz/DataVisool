@@ -7,7 +7,7 @@ import type {BackendRequestService} from '@datavisool/sdk/plugin/contracts/backe
 import type {EditorProjectImportRequest} from '@datavisool/sdk/plugin/contracts/editorProject';
 import type {GlobalMessageService} from '@datavisool/sdk/plugin/contracts/globalMessage';
 import type {GlobalModalService} from '@datavisool/sdk/plugin/contracts/globalModal';
-import {LocalizedText} from '@/i18n/LocalizedText.tsx';
+import {LocalizedText} from '@datavisool/ui/basic';
 import {confirmUntilAborted} from '@/shared/feedback/confirmUntilAborted.ts';
 import {showProjectImportSuccess} from './ProjectImportResult.ts';
 

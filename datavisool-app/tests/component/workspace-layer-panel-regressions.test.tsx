@@ -3,6 +3,10 @@ import {act, cleanup, fireEvent, render, screen} from '@testing-library/react';
 import {observer} from 'mobx-react';
 import {afterEach, beforeEach, describe, expect, test, vi} from 'vitest';
 import type {EditorLayerNode} from '@datavisool/sdk/plugin/contracts/editorCanvas';
+import {LocalizedUiProvider} from '@/shared/ui/LocalizedUiProvider.tsx';
+import {LOCALE_STORAGE_KEY} from '@/plugins/i18n/localePreference.ts';
+import {createI18nPlugin} from '@/plugins/i18n/i18nPlugin.ts';
+import {Visloom} from '@/visloom/index.ts';
 
 const selection = vi.hoisted(() => ({
     targetIds: [] as string[],
@@ -19,11 +23,13 @@ import {DesignerDockState} from '@/plugins/editor-layout/dock/DesignerDockState.
 const designerLeftStore = new DesignerDockState(() => 1);
 import DesignerRight from '@/plugins/editor-inspector/DesignerRight.tsx';
 import {createInspectorStore} from '@/plugins/editor-inspector/InspectorStore.ts';
-import {tx} from '@/i18n/miniI18n.ts';
 import type {EditorCanvasService} from '@datavisool/sdk/plugin/contracts/editorCanvas';
 import {applySelectionChange} from '@/plugins/editor-inspector/InspectorSelection.ts';
 import {createInspectorTarget, createInspectorTestDomain} from './support/inspectorDomainFixture.ts';
 import {EditorLayersState} from '@/plugins/editor-layers/EditorLayersState.ts';
+import {useMemoryLocalStorage} from './support/localStorageFixture.ts';
+
+useMemoryLocalStorage();
 
 const {domain} = createInspectorTestDomain(['a', 'b'].map(id => createInspectorTarget(id, 'rect', id.toUpperCase())));
 const inspectorStore = createInspectorStore();
@@ -31,6 +37,7 @@ const closePanel = (restoreFocus: boolean) => inspectorStore.setContentVisible(f
 
 let layerState: EditorLayersState;
 let layerNodes: EditorLayerNode[];
+let runtime: Visloom;
 const canvas: Pick<EditorCanvasService, 'readSelection' | 'select' | 'closeContextMenu'> = {
     readSelection: () => ({ids: selection.targetIds, source: 'layer-list'}),
     closeContextMenu() {},
@@ -46,7 +53,10 @@ const LayerPanel = observer(() => designerLeftStore.panelOpen ? <div className="
 </div> : null);
 
 describe('layer selection with responsive panels', () => {
-    beforeEach(() => {
+    beforeEach(async () => {
+        localStorage.setItem(LOCALE_STORAGE_KEY, 'zh-CN');
+        runtime = new Visloom();
+        await runtime.start([createI18nPlugin()]);
         vi.useFakeTimers();
         vi.stubGlobal('innerWidth', 900);
         selection.targetIds = [];
@@ -61,16 +71,22 @@ describe('layer selection with responsive panels', () => {
         designerLeftStore.setActiveModule('layer-list');
     });
 
-    afterEach(() => {
+    afterEach(async () => {
         cleanup();
         layerState.dispose();
         designerLeftStore.closePanel(false);
         inspectorStore.clearTarget();
         vi.useRealTimers();
         vi.unstubAllGlobals();
+        await runtime.stop();
     });
 
-    const mountPanels = () => render(<><LayerPanel/><DesignerRight domain={domain} closePanel={closePanel} store={inspectorStore} trackTask={task => task}/></>);
+    const mountPanels = () => {
+        const i18n = runtime.get('i18n');
+        return render(<LocalizedUiProvider binding={{i18n, subscribeLocale: i18n.subscribeLocale}}>
+            <><LayerPanel/><DesignerRight domain={domain} closePanel={closePanel} store={inspectorStore} trackTask={task => task}/></>
+        </LocalizedUiProvider>);
+    };
     const flushSelection = () => act(() => { vi.runAllTimers(); });
 
     test('keeps the clicked row mounted so a double click can enter rename', () => {
@@ -105,7 +121,7 @@ describe('layer selection with responsive panels', () => {
         mountPanels();
         fireEvent.click(screen.getByTitle('A'));
         flushSelection();
-        fireEvent.click(screen.getByRole('button', {name: tx('基础')}));
+        fireEvent.click(screen.getByRole('button', {name: runtime.get('i18n').translate('基础')}));
 
         expect(screen.getByRole('region', {name: '组件属性'})).toBeInTheDocument();
         expect(inspectorStore.panelOpen).toBe(true);

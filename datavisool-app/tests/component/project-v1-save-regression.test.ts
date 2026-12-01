@@ -2,7 +2,7 @@
 import {fixtureGlobalMessage} from './support/globalMessageFixture.tsx';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import {createElement} from 'react';
-import {LocalizedText} from '@/i18n/LocalizedText.tsx';
+import {LocalizedText} from '@datavisool/ui/basic';
 
 const saveMocks = vi.hoisted(() => ({
     updateProject: vi.fn(),

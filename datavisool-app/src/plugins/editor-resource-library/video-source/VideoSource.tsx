@@ -11,7 +11,7 @@ import { IconX, IconPlay, IconSearch } from "@datavisool/icons";
 import {getBaseApi} from "@/api/engineering/BaseApi.ts";
 import { ILayerItem } from "@datavisool/sdk/types";
 import type {GlobalModalService} from '@datavisool/sdk/plugin/contracts/globalModal';
-import {LocalizedText} from '@/i18n/LocalizedText.tsx';
+import {LocalizedText} from '@datavisool/ui/basic';
 import AssetUrlUtil from "@/util/AssetUrlUtil.ts";
 import type {ResourceLibraryLifecycle} from '../ResourceLibraryLifecycle.ts';
 import {useEditorScene} from '@/shared/designer/EditorWorkspaceContext.ts';

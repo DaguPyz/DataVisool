@@ -13,8 +13,6 @@ vi.mock("@/plugins/editor-ai/AiDrivenUtil.ts", () => ({
     getCurrentProjectId: () => mocks.projectId,
     getCurrentAiDrivenCanvasSnapshot: () => ({width: 1920, height: 1080, managerId: "current-manager", workspaceScope: mocks.workspace}),
 }));
-vi.mock("@datavisool/ui", () => ({globalMessage: {messageApi: {warning: mocks.warning, error: mocks.error}}}));
-vi.mock("@/i18n/miniI18n.ts", () => ({tx: (value: string) => value}));
 vi.mock("@/plugins/editor-ai/AiDrivenProgressTerminalStore.ts", () => ({default: {
     appendLog: mocks.appendLog, finishRun: mocks.finishRun, setRuntimeSnapshot: mocks.snapshot,
 }}));
@@ -38,6 +36,8 @@ function host(): AiDrivenResumeHost {
 
 const canvas = () => ({readAiWorkspace: () => ({scope: mocks.workspace, width: 1920, height: 1080, managerId: "current-manager"})}) as any;
 const terminal = () => ({appendLog: mocks.appendLog, finishRun: mocks.finishRun, setRuntimeSnapshot: mocks.snapshot}) as any;
+const globalMessage = {warning: mocks.warning, error: mocks.error};
+const translate = (source: string) => source;
 
 describe("AI resume lifecycle", () => {
     beforeEach(() => {
@@ -56,7 +56,7 @@ describe("AI resume lifecycle", () => {
 
     test("binds recovery to the latest run, checkpoint and current canvas, then monitors the new run", async () => {
         const value = host();
-        await resumeInterruptedTask(value, "10", recoveredTurn, undefined, canvas(), terminal());
+        await resumeInterruptedTask(value, "10", recoveredTurn, undefined, canvas(), terminal(), globalMessage, translate);
         expect(mocks.resume).toHaveBeenCalledWith(expect.objectContaining({
             previousRunId: "run-1", expectedCheckpointVersion: 4, sessionId: "current-session",
             canvasSnapshot: {width: 1280, height: 720, managerId: "old-manager", workspaceScope: mocks.workspace},
@@ -68,10 +68,10 @@ describe("AI resume lifecycle", () => {
     test("refuses legacy tasks and tasks from a different loop workspace", async () => {
         const value = host();
         const legacy = {...recoveredTurn, request: {canvasSnapshot: {width: 1280, height: 720}}} as IAiDrivenTurn;
-        await resumeInterruptedTask(value, "10", legacy, undefined, canvas(), terminal());
+        await resumeInterruptedTask(value, "10", legacy, undefined, canvas(), terminal(), globalMessage, translate);
         await resumeInterruptedTask(value, "10", recoveredTurn, undefined, {
             readAiWorkspace: () => ({scope: {...mocks.workspace, loopPath: ["other-loop"]}, width: 1920, height: 1080, managerId: "current-manager"}),
-        } as any, terminal());
+        } as any, terminal(), globalMessage, translate);
 
         expect(mocks.resume).not.toHaveBeenCalled();
         expect(mocks.appendLog).toHaveBeenCalledTimes(2);
@@ -80,9 +80,9 @@ describe("AI resume lifecycle", () => {
     test("prevents concurrent recovery and budget continuation without explicit extension", async () => {
         const value = host();
         value.running = true;
-        await resumeInterruptedTask(value, "10", recoveredTurn, undefined, canvas(), terminal());
+        await resumeInterruptedTask(value, "10", recoveredTurn, undefined, canvas(), terminal(), globalMessage, translate);
         value.running = false;
-        await resumeInterruptedTask(value, "10", {...recoveredTurn, status: "budgetExhausted"}, undefined, canvas(), terminal());
+        await resumeInterruptedTask(value, "10", {...recoveredTurn, status: "budgetExhausted"}, undefined, canvas(), terminal(), globalMessage, translate);
         expect(mocks.resume).not.toHaveBeenCalled();
         expect(mocks.warning).toHaveBeenCalledTimes(2);
     });
@@ -91,7 +91,7 @@ describe("AI resume lifecycle", () => {
         let resolve!: (value: typeof result) => void;
         mocks.resume.mockReturnValueOnce(new Promise((done) => {resolve = done;}));
         const value = host();
-        const pending = resumeInterruptedTask(value, "10", recoveredTurn, undefined, canvas(), terminal());
+        const pending = resumeInterruptedTask(value, "10", recoveredTurn, undefined, canvas(), terminal(), globalMessage, translate);
         if (scope === "user") mocks.userId = "3";
         else mocks.projectId = "20";
         resolve(result);
@@ -103,7 +103,7 @@ describe("AI resume lifecycle", () => {
     test("shows budget exhaustion as resumable rather than generic failure", async () => {
         mocks.resume.mockResolvedValueOnce({...result, status: "budgetExhausted"});
         const value = host();
-        await resumeInterruptedTask(value, "10", recoveredTurn, undefined, canvas(), terminal());
+        await resumeInterruptedTask(value, "10", recoveredTurn, undefined, canvas(), terminal(), globalMessage, translate);
         expect(mocks.finishRun).toHaveBeenCalledWith("budgetExhausted", expect.any(String));
         expect(value.finishRunningTask).toHaveBeenCalledWith("request-1");
         expect(mocks.error).not.toHaveBeenCalled();
@@ -113,7 +113,7 @@ describe("AI resume lifecycle", () => {
         vi.spyOn(console, "error").mockImplementation(() => {});
         mocks.resume.mockRejectedValueOnce(new TypeError("network unavailable"));
         const value = host();
-        await resumeInterruptedTask(value, "10", recoveredTurn, undefined, canvas(), terminal());
+        await resumeInterruptedTask(value, "10", recoveredTurn, undefined, canvas(), terminal(), globalMessage, translate);
         expect(value.taskRunMonitor.restore).toHaveBeenCalledWith("10");
         expect(localStorage.getItem("AI_DRIVEN_PENDING_TASK_V1:10")).toContain("request-1");
         vi.restoreAllMocks();

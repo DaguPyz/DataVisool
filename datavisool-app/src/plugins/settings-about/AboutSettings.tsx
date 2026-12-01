@@ -7,7 +7,7 @@
 import {IconMessage, IconChevronRight} from '@datavisool/icons';
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import packageJson from '@/../package.json';
-import {LocalizedText} from '@/i18n/LocalizedText.tsx';
+import {LocalizedText} from '@datavisool/ui/basic';
 import {useGlobalMessage} from '@/shared/feedback/GlobalMessageContext.ts';
 import aboutVersionBanner from './assets/about-version-banner.webp';
 import styles from './AboutSettings.module.less';

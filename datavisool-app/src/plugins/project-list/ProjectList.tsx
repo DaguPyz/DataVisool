@@ -5,12 +5,12 @@
  */
 
 import {useGlobalMessage} from '@/shared/feedback/GlobalMessageContext.ts';
-import {LocalizedText} from "@/i18n/LocalizedText.tsx";
+import {LocalizedText} from "@datavisool/ui/basic";
 import React, {memo, useCallback, useEffect, useRef, useSyncExternalStore} from 'react';
 import {Button, Input, Pagination} from "@datavisool/ui";
 import type {ProjectCreationService} from "@datavisool/sdk/plugin/contracts/projectCreation";
 import type {RouterService} from "@datavisool/sdk/plugin/contracts/router";
-import type {I18nBinding} from "@/i18n/i18nBinding.ts";
+import type {I18nBinding} from "@datavisool/sdk/plugin/contracts/i18n";
 import {IconPlus, IconSearch} from "@datavisool/icons";
 import type {BaseApi} from "@/api/engineering/BaseApi.ts";
 import type {IPage, IProjectInfoManager} from "@datavisool/sdk/types";

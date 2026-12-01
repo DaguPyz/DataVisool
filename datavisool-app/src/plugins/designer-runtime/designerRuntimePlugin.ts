@@ -6,6 +6,7 @@ import type {} from '@datavisool/sdk/plugin/contracts/dataSources';
 import type {DesignerEditingWorkspace, DesignerWorkspaceIdentity} from '@datavisool/sdk/plugin/contracts/designerRuntime';
 import {designerCatalogChangedKey, type DesignerCatalog} from '@datavisool/sdk/plugin/contracts/designerCatalog';
 import type {} from '@datavisool/sdk/plugin/contracts/designerLayerRenderers';
+import type {} from '@datavisool/sdk/plugin/contracts/i18n';
 import type {HostConfigPanels} from '@datavisool/sdk/host';
 import {registerHostConfigPanels as registerSdkHostConfigPanels} from '@datavisool/sdk/host';
 import {DesignerMode} from '@datavisool/sdk/types';
@@ -27,7 +28,7 @@ export function createDesignerRuntimePlugin(): Plugin {
     return {
         id: 'designer-runtime',
         version: '0.1.0',
-        requires: ['backendRequest', 'globalMessage', 'blueprintRuntime', 'dataSources'],
+        requires: ['backendRequest', 'globalMessage', 'blueprintRuntime', 'dataSources', 'i18n'],
         provides: ['designerRuntime', 'designerCatalog', 'designerProjectHost', 'designerLayerRenderers'],
         async activate(context) {
             const {default: DesignerRuntimeContext} = await import('./internal/DesignerRuntimeContext.ts');

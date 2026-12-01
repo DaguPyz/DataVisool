@@ -6,7 +6,7 @@ import {lazy} from 'react';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import {brandLogoChangedKey, type BrandLogo} from '@datavisool/sdk/plugin/contracts/brand';
 import type {} from '@datavisool/sdk/plugin/contracts/settings';
-import {LocalizedText} from '@/i18n/LocalizedText.tsx';
+import {LocalizedText} from '@datavisool/ui/basic';
 import {createWorkbenchRequests} from '@/shared/workbench/pageServices.ts';
 
 const BrandSettings = lazy(() => import('./BrandSettings.tsx'));

@@ -5,7 +5,7 @@
  */
 
 import {useWorkbenchLocale, type WorkbenchPageServices} from "@/shared/workbench/pageServices.ts";
-import {LocalizedText} from "@/i18n/LocalizedText.tsx";
+import {LocalizedText} from "@datavisool/ui/basic";
 import {Button, Empty, Input, Pagination, Switch} from "@datavisool/ui";
 import {IconTrash, IconPencil, IconLock, IconEye, IconSearch, IconSend, IconSort, IconUnlock} from "@datavisool/icons";
 import {useEffect, useState} from "react";

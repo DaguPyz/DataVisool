@@ -1,7 +1,7 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 import {useEffect, useSyncExternalStore} from 'react';
 import type {RouteLocation, RouterService} from '@datavisool/sdk/plugin/contracts/router';
-import type {I18nBinding} from '@/i18n/i18nBinding.ts';
+import type {I18nBinding} from '@datavisool/sdk/plugin/contracts/i18n';
 import navigation from './navigation.json';
 
 const home = '/docs/zh-cn';

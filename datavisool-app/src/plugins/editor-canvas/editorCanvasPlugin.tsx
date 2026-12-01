@@ -3,6 +3,7 @@
 import {createElement, Suspense, useEffect, useState, useSyncExternalStore, type ComponentType} from 'react';
 import {observable, runInAction} from 'mobx';
 import {observer} from 'mobx-react';
+import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import type {} from '@datavisool/sdk/plugin/contracts/designerSession';
 import type {EditorCanvasProps, EditorCanvasSelectionMenuItem, EditorCanvasService} from '@datavisool/sdk/plugin/contracts/editorCanvas';
@@ -10,7 +11,6 @@ import type {} from '@datavisool/sdk/plugin/contracts/editorCanvasRepair';
 import type {} from '@datavisool/sdk/plugin/contracts/editorProjectActions';
 import {designerWorkspaceChangedKey} from '@datavisool/sdk/plugin/contracts/designerRuntime';
 import type {EditorRegionProps} from '@datavisool/sdk/plugin/contracts/editorLayout';
-import {tx} from '@/i18n/miniI18n.ts';
 import {getContext} from '@/visloom/index.ts';
 import {createCanvasShortcutInput} from './shortcutInput.ts';
 import {createLazyCanvasRuntime} from './lazyCanvasRuntime.ts';
@@ -30,7 +30,7 @@ export function createEditorCanvasPlugin(): Plugin {
     return {
         id: 'editor-canvas',
         version: '0.1.0',
-        requires: ['globalMessage', 'designerSession', 'designerCatalog', 'editorLayout', 'contextMenu', 'editorHistory', 'editorProjectActions'],
+        requires: ['globalMessage', 'i18n', 'designerSession', 'designerCatalog', 'editorLayout', 'contextMenu', 'editorHistory', 'editorProjectActions'],
         deferredOptionalRequires: ['editorTemplates'],
         provides: ['editorCanvas'],
         activate(context) {
@@ -216,6 +216,7 @@ function RuntimeCanvas({
     readonly loader: CanvasRuntimeLoader;
     readonly props: EditorCanvasProps;
 }) {
+    const tx = useDataVisoolUITranslate();
     const [attempt, setAttempt] = useState(0);
     const [Component, setComponent] = useState<ComponentType<EditorCanvasProps>>();
     const [error, setError] = useState<unknown>();

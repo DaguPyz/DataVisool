@@ -8,7 +8,7 @@ import {useGlobalMessage} from '@/shared/feedback/GlobalMessageContext.ts';
 import {useEffect, useRef, useState} from 'react';
 import {Menu, type MenuItemType} from '@datavisool/ui';
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
-import {LocalizedText} from '@/i18n/LocalizedText.tsx';
+import {LocalizedText} from '@datavisool/ui/basic';
 import type {NavigationMenuEntry, NavigationProps} from '@datavisool/sdk/plugin/contracts/navigation';
 import './NavigationMenu.less';
 

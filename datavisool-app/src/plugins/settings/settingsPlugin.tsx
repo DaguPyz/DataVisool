@@ -5,7 +5,7 @@ import {lazy, useSyncExternalStore} from 'react';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import {RoleType} from '@datavisool/sdk/plugin/contracts/session';
 import type {SettingsSection} from '@datavisool/sdk/plugin/contracts/settings';
-import {createI18nBinding} from '@/i18n/i18nBinding.ts';
+import {createI18nBinding} from '@datavisool/sdk/plugin/contracts/i18n';
 import {registerWorkbenchPage, workbenchIconProps} from '@/shared/workbench/registerWorkbenchPage.ts';
 
 const Setting = lazy(() => import('./Setting.tsx'));

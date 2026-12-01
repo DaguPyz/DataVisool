@@ -5,7 +5,7 @@ import {createElement} from 'react';
 import type {DataConfigType} from '@datavisool/sdk/types';
 import type {DataSourcesService, RegisteredDataSourceConfig} from '@datavisool/sdk/plugin/contracts/dataSources';
 import type DesignerManager from '../../../designer/manager/DesignerManager.ts';
-import {LocalizedText} from '@/i18n/LocalizedText.tsx';
+import {LocalizedText} from '@datavisool/ui/basic';
 import {getContext} from '@/visloom/index.ts';
 
 interface ActiveRun {

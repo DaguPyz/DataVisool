@@ -5,7 +5,7 @@
  */
 
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
-import {LocalizedText} from '@/i18n/LocalizedText.tsx';
+import {LocalizedText} from '@datavisool/ui/basic';
 import {useLayoutEffect, useRef, useState, type KeyboardEvent} from 'react';
 import './BPPageTabs.less';
 import {Dropdown, Input} from "@datavisool/ui";

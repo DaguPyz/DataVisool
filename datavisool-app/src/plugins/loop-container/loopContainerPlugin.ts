@@ -2,12 +2,13 @@
 
 import type {Plugin} from '@datavisool/sdk/plugin';
 import type {} from '@datavisool/sdk/plugin/contracts/designerLayerRenderers';
+import type {} from '@datavisool/sdk/plugin/contracts/i18n';
 
 export function createLoopContainerPlugin(): Plugin {
     return {
         id: 'loop-container',
         version: '0.1.0',
-        requires: ['designerLayerRenderers'],
+        requires: ['designerLayerRenderers', 'i18n'],
         provides: [],
         async activate(context) {
             const {default: LoopContainerDefinition} = await import('./LoopContainerDefinition.ts');

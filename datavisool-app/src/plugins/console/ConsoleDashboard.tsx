@@ -25,7 +25,7 @@ import {
 } from "@datavisool/icons";
 import {Button} from "@datavisool/ui";
 import type {ProjectCreationService} from "@datavisool/sdk/plugin/contracts/projectCreation";
-import type {I18nBinding} from "@/i18n/i18nBinding.ts";
+import type {I18nBinding} from "@datavisool/sdk/plugin/contracts/i18n";
 import styles from "./ConsoleDashboard.module.less";
 
 interface ConsoleDashboardProps extends I18nBinding {

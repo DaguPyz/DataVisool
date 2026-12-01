@@ -16,7 +16,7 @@ import type {
     IAiDrivenSelectedComponentSnapshot,
     IAiDrivenTaskSubmitPayload,
 } from "@/plugins/editor-ai/types/AiDrivenTaskSubmitTypes.ts";
-import {getLocale, tx} from "@/i18n/miniI18n.ts";
+import type {I18nService} from '@datavisool/sdk/plugin/contracts/i18n';
 import type {EditorCanvasService, EditorAiCanvasSnapshot} from "@datavisool/sdk/plugin/contracts/editorCanvas";
 
 export interface IAiDrivenTaskSubmitBuildOptions {
@@ -126,9 +126,9 @@ export const getPastedImageFileName = (file: File, index: number): string => {
 /**
  * 构造 AI 模型配置下拉框选项。
  */
-export const buildAiDrivenModelConfigOptions = (list: IAiModelConfiguredListItem[]): ISelectOption[] => {
+export const buildAiDrivenModelConfigOptions = (list: IAiModelConfiguredListItem[], i18n: I18nService): ISelectOption[] => {
     return list.map((item) => ({
-        label: item.name?.trim() || item.provider?.trim() || item.id || tx("未命名模型"),
+        label: item.name?.trim() || item.provider?.trim() || item.id || i18n.translate("未命名模型"),
         value: item.id || "",
         description: item.provider,
     })).filter((option) => option.value);
@@ -162,9 +162,10 @@ export const getAiDrivenProviderModelConfig = (
  */
 export const buildAiDrivenRuntimeModelOptions = (
     providerModelConfig: IAiDrivenProviderModelsProvider | undefined,
+    i18n: I18nService,
 ): ISelectOption[] => {
     return (providerModelConfig?.models ?? []).map((model) => ({
-        label: model.label?.trim() || model.modelName || tx("未知模型"),
+        label: model.label?.trim() || model.modelName || i18n.translate("未知模型"),
         value: model.modelName || "",
     })).filter((option) => option.value);
 };
@@ -180,11 +181,6 @@ export const getAiDrivenDefaultRuntimeModelId = (
     const defaultModel = availableModels.find((model) => model.isDefault) ?? availableModels[0];
     return defaultModel?.modelName ?? "";
 };
-
-/**
- * 获取 AI驱动固定进度标题。
- */
-export const getAiDrivenProgressTitle = (): string => `${tx("当前进度")}：${tx("待开始")}`;
 
 /**
  * 构造 AI驱动任务提交 payload，统一收敛画布快照和选中组件快照的采集规则。
@@ -205,6 +201,7 @@ export const getCurrentAiDrivenCanvasSnapshot = (
 export const buildAiDrivenTaskSubmitPayload = (
     options: IAiDrivenTaskSubmitBuildOptions,
     canvas: Pick<EditorCanvasService, "readAiWorkspace" | "readSelection">,
+    i18n: I18nService,
 ): IAiDrivenTaskSubmitPayload | null => {
     const workspace = canvas.readAiWorkspace();
     const projectId = options.projectId.trim();
@@ -235,7 +232,7 @@ export const buildAiDrivenTaskSubmitPayload = (
         },
         selection,
         clientContext: {
-            locale: getLocale(),
+            locale: i18n.getLocale(),
             timezone: getClientTimezone(),
             appVersion: import.meta.env.VITE_APP_VERSION,
         },

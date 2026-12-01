@@ -7,6 +7,7 @@
 import {IconBrain, IconX, IconHistory, IconSend, IconSettings, IconTerminal} from "@datavisool/icons";
 import {Button, Input, Select} from "@datavisool/ui";
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
+import type {I18nService} from '@datavisool/sdk/plugin/contracts/i18n';
 import {
     type ClipboardEvent as ReactClipboardEvent,
     type CSSProperties,
@@ -18,8 +19,6 @@ import {
 } from "react";
 import {observer} from "mobx-react";
 import DraggableProvider from "@/framework/draggable/DraggableProvider.ts";
-import {tx} from "@/i18n/miniI18n.ts";
-import {useLocaleVersion} from "@/i18n/useLocaleVersion.ts";
 import {
     getPastedImageFiles,
     isEditablePasteTarget,
@@ -54,14 +53,14 @@ interface AiDrivenBarProps {
     onClose: () => void;
     canvas: EditorCanvasService;
     terminal: AiDrivenProgressTerminalStore;
+    i18n: I18nService;
     onTaskEvent: (event: IAiDrivenTaskEvent) => Promise<void> | void;
 }
 
 const AiDrivenBar = observer((props: AiDrivenBarProps) => {
-    useLocaleVersion();
     const uiTranslate = useDataVisoolUITranslate();
 
-    const {open, onClose, canvas, terminal, onTaskEvent} = props;
+    const {open, onClose, canvas, terminal, i18n, onTaskEvent} = props;
     const globalMessage = useGlobalMessage();
     const storeRef = useRef<AiDrivenBarStore | null>(null);
     const panelRef = useRef<HTMLDivElement>(null);
@@ -74,7 +73,7 @@ const AiDrivenBar = observer((props: AiDrivenBarProps) => {
     const [shortcutPanelStyle, setShortcutPanelStyle] = useState<CSSProperties | null>(null);
     const [settingsVisible, setSettingsVisible] = useState(false);
     if (!storeRef.current)
-        storeRef.current = new AiDrivenBarStore(open, {canvas, terminal, onTaskEvent, globalMessage});
+        storeRef.current = new AiDrivenBarStore(open, {canvas, terminal, i18n, onTaskEvent, globalMessage});
     const aiDrivenBarStore = storeRef.current;
 
     useEffect(() => {
@@ -333,8 +332,8 @@ const AiDrivenBar = observer((props: AiDrivenBarProps) => {
     const sendButtonStateClassName = aiDrivenBarStore.running ? "is-steering" : "is-idle";
     const sendButtonClassName = `ai-driven-send-button ${sendButtonStateClassName}`;
     const sendButtonText = aiDrivenBarStore.submitting
-        ? (aiDrivenBarStore.running ? tx("正在追加") : tx("正在提交"))
-        : (aiDrivenBarStore.running ? tx("追加要求") : tx("发送"));
+        ? (aiDrivenBarStore.running ? uiTranslate("正在追加") : uiTranslate("正在提交"))
+        : (aiDrivenBarStore.running ? uiTranslate("追加要求") : uiTranslate("发送"));
     const progressConsoleOpen = terminal.visible;
     const aiDrivenProgressTitle = terminal.progressTitle || terminal.runResult?.message || (
         terminal.runState === 'running'
@@ -370,7 +369,7 @@ const AiDrivenBar = observer((props: AiDrivenBarProps) => {
                                       onClose={() => aiDrivenBarStore.setHistoryVisible(false)}
                                       onNewConversation={aiDrivenBarStore.startNewConversation}
                                       onResumeTurn={(turn, budgetExtension) => void resumeInterruptedTask(
-                                          aiDrivenBarStore, aiDrivenBarStore.threadStore.projectId, turn, budgetExtension, canvas, terminal, globalMessage,
+                                          aiDrivenBarStore, aiDrivenBarStore.threadStore.projectId, turn, budgetExtension, canvas, terminal, globalMessage, i18n.translate,
                                       )}
                                       onThreadSelected={aiDrivenBarStore.selectThreadFromHistory}/>
                 <AiDrivenProgressTerminal store={terminal}/>
@@ -386,10 +385,10 @@ const AiDrivenBar = observer((props: AiDrivenBarProps) => {
                                 </div>
                                 <div className="ai-driven-card-copy">
                                     <div className="ai-driven-card-title">
-                                        {tx("AI驱动")}
+                                        {uiTranslate("AI驱动")}
                                     </div>
                                     <div className="ai-driven-card-subtitle">
-                                        {tx(
+                                        {uiTranslate(
                                             "统一整合模型选择、提示输入与图片辅助，组织 AI驱动任务上下文"
                                         )}
                                     </div>
@@ -400,9 +399,9 @@ const AiDrivenBar = observer((props: AiDrivenBarProps) => {
                                         type="text"
                                         size="sm"
                                         icon={<IconSettings size={14} strokeWidth={1.5}/>}
-                                        aria-label={tx("AI 运行设置")}
+                                        aria-label={uiTranslate("AI 运行设置")}
                                         aria-expanded={settingsVisible}
-                                        title={tx("AI 运行设置")}
+                                        title={uiTranslate("AI 运行设置")}
                                         onClick={toggleSettings}/>
                                 <Button className={progressButtonClassName}
                                         type="text"
@@ -417,7 +416,7 @@ const AiDrivenBar = observer((props: AiDrivenBarProps) => {
                                         }}>
                                     {aiDrivenBarStore.running && terminal.runState === "waiting" && (
                                         <span className="ai-driven-card-progress-label">
-                                            {tx("需要操作")}
+                                            {uiTranslate("需要操作")}
                                         </span>
                                     )}
                                 </Button>
@@ -425,9 +424,9 @@ const AiDrivenBar = observer((props: AiDrivenBarProps) => {
                                         type="text"
                                         size="sm"
                                         icon={<IconHistory size={14} strokeWidth={1.5}/>}
-                                        aria-label={tx("AI 历史记录")}
+                                        aria-label={uiTranslate("AI 历史记录")}
                                         aria-expanded={aiDrivenBarStore.historyVisible}
-                                        title={tx("AI 历史记录")}
+                                        title={uiTranslate("AI 历史记录")}
                                         onClick={() => {
                                             setSettingsVisible(false);
                                             aiDrivenBarStore.toggleHistoryVisible();
@@ -436,8 +435,8 @@ const AiDrivenBar = observer((props: AiDrivenBarProps) => {
                                         type="text"
                                         size="sm"
                                         icon={<IconX size={14} strokeWidth={1.5}/>}
-                                        aria-label={tx("关闭")}
-                                        title={tx("关闭")}
+                                        aria-label={uiTranslate("关闭")}
+                                        title={uiTranslate("关闭")}
                                         onClick={onClose}/>
                             </div>
                         </div>
@@ -448,8 +447,8 @@ const AiDrivenBar = observer((props: AiDrivenBarProps) => {
                                     value={aiDrivenBarStore.modelConfigId || undefined}
                                     options={aiDrivenBarStore.modelConfigOptions}
                                     panelClassName="ai-driven-model-popup"
-                                    placeholder={tx("请选择模型配置")}
-                                    emptyText={aiDrivenBarStore.modelConfigLoading ? tx("加载中") : tx("暂无可用配置")}
+                                    placeholder={uiTranslate("请选择模型配置")}
+                                    emptyText={aiDrivenBarStore.modelConfigLoading ? uiTranslate("加载中") : uiTranslate("暂无可用配置")}
                                     onChange={(value) => {
                                         aiDrivenBarStore.selectModelConfigId(
                                             Array.isArray(value)
@@ -462,8 +461,8 @@ const AiDrivenBar = observer((props: AiDrivenBarProps) => {
                                     value={aiDrivenBarStore.runtimeModelId || undefined}
                                     options={aiDrivenBarStore.runtimeModelOptions}
                                     panelClassName="ai-driven-model-popup"
-                                    placeholder={tx("请选择模型型号")}
-                                    emptyText={aiDrivenBarStore.runtimeModelLoading ? tx("加载中") : tx("暂无可用模型")}
+                                    placeholder={uiTranslate("请选择模型型号")}
+                                    emptyText={aiDrivenBarStore.runtimeModelLoading ? uiTranslate("加载中") : uiTranslate("暂无可用模型")}
                                     onChange={(value) =>
                                         aiDrivenBarStore.setRuntimeModelId(
                                             Array.isArray(value)
@@ -476,7 +475,7 @@ const AiDrivenBar = observer((props: AiDrivenBarProps) => {
                                  onPaste={handlePromptPaste}>
                                 <Input inputSize="lg"
                                        value={aiDrivenBarStore.content}
-                                       placeholder={tx("请输入需求")}
+                                       placeholder={uiTranslate("请输入需求")}
                                        onChange={aiDrivenBarStore.setContent}
                                        onFocus={handlePromptFocus}
                                        onBlur={handlePromptBlur}
@@ -501,8 +500,8 @@ const AiDrivenBar = observer((props: AiDrivenBarProps) => {
                                         icon={aiDrivenBarStore.stopping
                                             ? undefined
                                             : <IconX size={14} strokeWidth={1.5}/>}
-                                        aria-label={aiDrivenBarStore.stopping ? tx("正在停止") : tx("停止")}
-                                        title={aiDrivenBarStore.stopping ? tx("正在停止") : tx("停止")}
+                                        aria-label={aiDrivenBarStore.stopping ? uiTranslate("正在停止") : uiTranslate("停止")}
+                                        title={aiDrivenBarStore.stopping ? uiTranslate("正在停止") : uiTranslate("停止")}
                                         onClick={aiDrivenBarStore.stopCurrentTask}/>
                             ) : null}
                         </div>
@@ -515,12 +514,12 @@ const AiDrivenBar = observer((props: AiDrivenBarProps) => {
                                              className="ai-driven-image-thumb"
                                              title={attachment.originalName}>
                                             <img src={attachment.previewUrl}
-                                                 alt={tx("预览图片")}
+                                                 alt={uiTranslate("预览图片")}
                                                  className="ai-driven-image-preview"/>
                                             <button className="ai-driven-image-remove"
                                                     type="button"
-                                                    aria-label={tx("移除")}
-                                                    title={tx("移除")}
+                                                    aria-label={uiTranslate("移除")}
+                                                    title={uiTranslate("移除")}
                                                     onClick={() => aiDrivenBarStore.removeImageAttachment(attachment.id)}>
                                                 <IconX size={10} strokeWidth={1.5}/>
                                             </button>

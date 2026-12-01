@@ -5,7 +5,7 @@
  */
 
 import {useGlobalMessage} from '@/shared/feedback/GlobalMessageContext.ts';
-import {LocalizedText} from "@/i18n/LocalizedText.tsx";
+import {LocalizedText} from "@datavisool/ui/basic";
 import {Button, Dialog, Grid, Input, NumberInput, Switch} from "@datavisool/ui";
 import {observer} from "mobx-react";
 import type {ReleaseStore} from "./ReleaseStore.ts";

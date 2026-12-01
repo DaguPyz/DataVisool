@@ -4,7 +4,7 @@ import {IconHelp} from '@datavisool/icons';
 import {lazy} from 'react';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import {registerWorkbenchPage, workbenchIconProps} from '@/shared/workbench/registerWorkbenchPage.ts';
-import {createI18nBinding} from '@/i18n/i18nBinding.ts';
+import {createI18nBinding} from '@datavisool/sdk/plugin/contracts/i18n';
 
 const MoreInfo = lazy(() => import('./MoreInfo.tsx'));
 

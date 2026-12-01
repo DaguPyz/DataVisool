@@ -1,7 +1,6 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 import type {GlobalMessageService} from '@datavisool/sdk/plugin/contracts/globalMessage';
 import {resumeAiDrivenTask} from "@/plugins/editor-ai/api/AiDrivenTaskApi.ts";
-import {tx} from "@/i18n/miniI18n.ts";
 import type {AiDrivenProgressTerminalStore} from "./AiDrivenProgressTerminalStore.ts";
 import type {EditorCanvasService} from "@datavisool/sdk/plugin/contracts/editorCanvas";
 import type {DesignerWorkspaceIdentity} from "@datavisool/sdk/plugin/contracts/designerRuntime";
@@ -41,16 +40,17 @@ export const resumeInterruptedTask = async (
     canvas: EditorCanvasService,
     terminal: AiDrivenProgressTerminalStore,
     globalMessage: GlobalMessageService,
+    translate: (source: string) => string,
 ) => {
     if (host.running) {
-        globalMessage.warning(tx("请先等待当前任务结束"));
+        globalMessage.warning(translate("请先等待当前任务结束"));
         return;
     }
     if (!projectId || turn.projectId !== projectId || turn.recoverable === false
         || (turn.status !== "interrupted" && turn.status !== "budgetExhausted"))
         return;
     if (turn.status === "budgetExhausted" && !budgetExtension) {
-        globalMessage.warning(tx("请先明确增加至少一项预算后继续"));
+        globalMessage.warning(translate("请先明确增加至少一项预算后继续"));
         return;
     }
 
@@ -61,7 +61,7 @@ export const resumeInterruptedTask = async (
     if (!currentSnapshot || !currentWorkspace || !expectedWorkspace
         || !sameWorkspace(currentWorkspace, expectedWorkspace)
         || getCurrentProjectId(canvas) !== projectId) {
-        terminal.appendLog({level: "warning", message: tx("此历史任务缺少可验证的工作空间身份，不能在当前画布继续")});
+        terminal.appendLog({level: "warning", message: translate("此历史任务缺少可验证的工作空间身份，不能在当前画布继续")});
         return;
     }
     const canvasSnapshot = {
@@ -84,7 +84,7 @@ export const resumeInterruptedTask = async (
     host.startRunningTask(turn.requestId, projectId, turn.threadId, turn.turnId);
     terminal.appendLog({
         level: "info",
-        message: turn.status === "budgetExhausted" ? tx("正在使用新增预算继续任务") : tx("正在恢复中断任务"),
+        message: turn.status === "budgetExhausted" ? translate("正在使用新增预算继续任务") : translate("正在恢复中断任务"),
     });
     try {
         const result = await resumeAiDrivenTask({
@@ -101,13 +101,13 @@ export const resumeInterruptedTask = async (
             return;
         clearPendingTaskScope(projectId);
         if (!result) {
-            globalMessage.error(tx("任务恢复失败"));
+            globalMessage.error(translate("任务恢复失败"));
             host.finishRunningTask(turn.requestId);
             return;
         }
         if (result.projectId !== projectId || result.threadId !== turn.threadId || result.turnId !== turn.turnId
             || result.requestId !== turn.requestId) {
-            terminal.finishRun("failed", tx("任务作用域校验失败"));
+            terminal.finishRun("failed", translate("任务作用域校验失败"));
             host.finishRunningTask(turn.requestId);
             return;
         }
@@ -128,9 +128,9 @@ export const resumeInterruptedTask = async (
         }
         const message = taskErrorMessage(result);
         if (result.status === "budgetExhausted") {
-            terminal.appendLog({level: "warning", message: tx("预算仍已用尽，请增加新的累计上限")});
+            terminal.appendLog({level: "warning", message: translate("预算仍已用尽，请增加新的累计上限")});
             terminal.finishRun("budgetExhausted", message === "提交失败"
-                ? tx("预算已用尽，可增加预算后继续")
+                ? translate("预算已用尽，可增加预算后继续")
                 : message);
         } else {
             globalMessage.error(message);
@@ -142,7 +142,7 @@ export const resumeInterruptedTask = async (
         if (!isCurrent()) return;
         const hasServerRejection = error !== null && typeof error === "object" && "code" in error;
         if (hasServerRejection) clearPendingTaskScope(projectId);
-        const message = error instanceof Error ? error.message : tx("任务恢复失败");
+        const message = error instanceof Error ? error.message : translate("任务恢复失败");
         terminal.finishRun("failed", message);
         host.finishRunningTask(turn.requestId);
         // 网络响应丢失时，服务端可能已接受恢复；保留 pending 并查询真实运行，避免重复发起。

@@ -9,6 +9,7 @@ import {createAppRuntime, mountAppRuntime} from './createAppRuntime.ts';
 import type {Visloom} from '../visloom/index.ts';
 
 let startup: Promise<Visloom> | undefined;
+let startupLocale = 'zh-CN';
 
 interface ApplicationOptions {
     readonly layouts?: LayoutPreferences;
@@ -18,18 +19,19 @@ interface ApplicationOptions {
 /** Start the browser application once and mount the view after its plugins are ready. */
 export function startApplication({layouts, layoutPlugins = []}: ApplicationOptions = {}): Promise<Visloom> {
     startup ??= Promise.resolve().then(async () => {
+        const plugins = createAppPlugins(layouts, locale => { startupLocale = locale; });
         const container = document.getElementById('root');
         if (!container) throw new Error("Application root '#root' was not found.");
 
         setFavicon('/static/logo/logo.png', logo);
-        const runtime = await createAppRuntime([...createAppPlugins(layouts), ...layoutPlugins]);
+        const runtime = await createAppRuntime([...plugins, ...layoutPlugins]);
         await mountAppRuntime(runtime, container);
         return runtime;
     });
     return startup;
 }
 
-export function showStartupError(error: unknown, locale: string): void {
+export function showStartupError(error: unknown, locale = startupLocale): void {
     console.error('DataVisool failed to start.', error);
     const isChinese = locale === 'zh-CN';
     const notice = document.createElement('main');

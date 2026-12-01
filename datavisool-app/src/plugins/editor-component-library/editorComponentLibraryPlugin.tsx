@@ -24,7 +24,7 @@ export function createEditorComponentLibraryPlugin(): Plugin {
     return {
         id: 'editor-component-library',
         version: '0.1.0',
-        requires: ['designerCatalog', 'designerSession', 'editorCanvas', 'editorLayout'],
+        requires: ['designerCatalog', 'designerSession', 'editorCanvas', 'editorLayout', 'i18n'],
         provides: [],
         activate(context) {
             const {designerCatalog, designerSession, editorCanvas, editorLayout} = context;

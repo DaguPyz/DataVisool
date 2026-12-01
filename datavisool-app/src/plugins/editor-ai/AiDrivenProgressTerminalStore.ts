@@ -6,7 +6,7 @@
 
 import {action, computed, makeObservable, observable} from "mobx";
 import {aiDrivenTaskNoticeKind, describeAiDrivenTaskEvent, type AiDrivenTaskNoticeKind} from "./AiDrivenTaskEventStream.ts";
-import {tx} from "@/i18n/miniI18n.ts";
+import type {I18nService} from '@datavisool/sdk/plugin/contracts/i18n';
 import type {
     AiDrivenTaskSubmitStatus,
     IAiDrivenCanvasOperationReceipt,
@@ -137,7 +137,7 @@ const createAiDrivenProgressLogTimeText = () => {
 };
 
 export class AiDrivenProgressTerminalStore {
-    constructor() {
+    constructor(private readonly i18n: I18nService) {
         makeObservable(this, {
             visible: observable,
             progressTitle: observable,
@@ -187,10 +187,10 @@ export class AiDrivenProgressTerminalStore {
         if (this.runResult?.message)
             return this.runResult.message;
         if (this.runState === "running")
-            return tx("Agent 正在处理当前任务");
+            return this.i18n.translate("Agent 正在处理当前任务");
         if (this.runState === "waiting")
-            return tx("等待你的操作后继续");
-        return `${tx("当前进度")}：${tx("待开始")}`;
+            return this.i18n.translate("等待你的操作后继续");
+        return `${this.i18n.translate("当前进度")}：${this.i18n.translate("待开始")}`;
     }
 
     /** 当前终端日志列表，供外部前端工具持续追加。 */

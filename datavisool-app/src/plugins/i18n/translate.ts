@@ -1,7 +1,7 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
 import type {LocaleCode} from '@datavisool/sdk/plugin/contracts/i18n';
-import {DEFAULT_LOCALE} from '../../i18n/localePreference.ts';
+import {DEFAULT_LOCALE} from './localePreference.ts';
 import {sourceTermEnUS, sourceTextEnUS} from './sourceMessages.ts';
 import {apiPrefixesEnUS, apiTextEnUS, translateProjectImportMessage} from './apiMessages.ts';
 

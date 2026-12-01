@@ -5,7 +5,7 @@
  */
 
 import type {GlobalMessageService} from '@datavisool/sdk/plugin/contracts/globalMessage';
-import {LocalizedText} from '@/i18n/LocalizedText.tsx';
+import {LocalizedText} from '@datavisool/ui/basic';
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import './CoverConfig.less';
 import {useEffect, useRef, useState} from "react";

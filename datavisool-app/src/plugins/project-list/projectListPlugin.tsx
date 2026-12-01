@@ -7,7 +7,7 @@ import type {} from '@datavisool/sdk/plugin/contracts/projectCreation';
 import type {RouterService} from '@datavisool/sdk/plugin/contracts/router';
 import {BaseApi} from '@/api/engineering/BaseApi.ts';
 import {registerWorkbenchPage} from '@/shared/workbench/registerWorkbenchPage.ts';
-import {createI18nBinding} from '@/i18n/i18nBinding.ts';
+import {createI18nBinding} from '@datavisool/sdk/plugin/contracts/i18n';
 
 const ProjectList = lazy(() => import('./ProjectList.tsx'));
 

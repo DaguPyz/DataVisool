@@ -2,7 +2,7 @@
 import type {IAiModel} from "@/api/AiModelApi.ts";
 import { BaseResourceStore } from "@/shared/resources/BaseResourceStore.ts";
 import {createElement} from "react";
-import {LocalizedText} from "@/i18n/LocalizedText.tsx";
+import {LocalizedText} from "@datavisool/ui/basic";
 import {runInAction} from "mobx";
 
 const liveText = (source: string) => createElement(LocalizedText, {source});

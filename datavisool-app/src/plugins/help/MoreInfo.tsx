@@ -10,8 +10,8 @@ import styles from "./MoreInfo.module.less";
 import {type ReactNode, useState, useSyncExternalStore} from "react";
 import author from "@/images/support-qr-code.webp";
 import ContactAuthorModal from "@/comps/common-component/contact-author/ContactAuthorModal.tsx";
-import type {I18nBinding} from "@/i18n/i18nBinding.ts";
-import {LocalizedText} from "@/i18n/LocalizedText.tsx";
+import type {I18nBinding} from "@datavisool/sdk/plugin/contracts/i18n";
+import {LocalizedText} from "@datavisool/ui/basic";
 
 export default function MoreInfo({i18n, subscribeLocale}: I18nBinding) {
     const globalMessage = useGlobalMessage();

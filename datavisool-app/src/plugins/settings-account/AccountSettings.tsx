@@ -11,7 +11,7 @@ import {Avatar, Button, Input, Tag} from '@datavisool/ui';
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import {IconCheck, IconX, IconPencil, IconPhone, IconMail, IconShield, IconUser} from '@datavisool/icons';
 import type {IUserInfo, SessionService} from '@datavisool/sdk/plugin/contracts/session';
-import {LocalizedText} from '@/i18n/LocalizedText.tsx';
+import {LocalizedText} from '@datavisool/ui/basic';
 import {useGlobalMessage} from '@/shared/feedback/GlobalMessageContext.ts';
 import type {WorkbenchRequests} from '@/shared/workbench/pageServices.ts';
 import {HybridCryptoUtil} from '@/util/HybridCryptoUtil.ts';
