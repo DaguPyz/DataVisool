@@ -6,7 +6,6 @@
 
 import '@datavisool/ui/style.css';
 import './index.less';
-import './theme/default.less';
 import {showStartupError, startApplication} from './bootstrap/startApplication.ts';
 
 void startApplication().catch(error => showStartupError(error));

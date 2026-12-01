@@ -63,7 +63,6 @@ test('登录、预览和发布不加载Canvas实现，首次设计器进入只�
             import(/* @vite-ignore */ '/src/bootstrap/createAppRuntime.ts'),
             import(/* @vite-ignore */ '/src/bootstrap/appPlugins.ts'),
             import(/* @vite-ignore */ '/src/index.less'),
-            import(/* @vite-ignore */ '/src/theme/default.less'),
             import(/* @vite-ignore */ '/node_modules/@datavisool/ui/dist/style.css'),
         ]);
         let vetoNextStop = true;

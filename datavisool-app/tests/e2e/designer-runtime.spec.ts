@@ -1049,7 +1049,6 @@ test('数据源插件可登记配置、试跑和取数，API 保留旧项目字�
     await page.goto('/designer?id=' + id);
     await page.evaluate(async () => {
         await import(/* @vite-ignore */ '/src/index.less');
-        await import(/* @vite-ignore */ '/src/theme/default.less');
         const {createAppPlugins} = await import(/* @vite-ignore */ '/src/bootstrap/appPlugins.ts');
         const {createAppRuntime, mountAppRuntime} = await import(/* @vite-ignore */ '/src/bootstrap/createAppRuntime.ts');
         const extension = {

@@ -2,7 +2,6 @@
 
 import '@datavisool/ui/style.css';
 import '@/index.less';
-import '@/theme/default.less';
 import {Suspense} from 'react';
 import {observer} from 'mobx-react';
 import type {Plugin} from '@datavisool/sdk/plugin';

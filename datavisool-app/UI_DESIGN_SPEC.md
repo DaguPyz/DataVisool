@@ -1,7 +1,7 @@
 <!-- Licensed under the DataVisool License. See the LICENSE file distributed with this software. -->
 # DataVisool Web UI 风格规范
 
-本规范基于 `设计稿/` 目录中的项目列表、控制台、资源管理、设置页与新建弹框视觉稿制定。后续新增页面优先复用 `datavisool-app/src/style/AppTheme.less` 中的 `--datavisool-*` token。基础组件来自工作区包 `@datavisool/ui`，同一主题文件将应用 token 映射到组件库的 `--datavisool-ui-*` 变量。
+本规范基于 `设计稿/` 目录中的项目列表、控制台、资源管理、设置页与新建弹框视觉稿制定。后续新增页面优先复用 `datavisool-app/src/AppTheme.less` 中的 `--datavisool-*` token。基础组件来自工作区包 `@datavisool/ui`，同一主题文件将应用 token 映射到组件库的 `--datavisool-ui-*` 变量。
 
 ## 1. 风格定位
 
@@ -14,7 +14,7 @@ DataVisool Web 是面向桌面端的可视化设计与资源管理工具，界�
 
 ## 2. 颜色 Token
 
-核心变量定义在 `datavisool-app/src/style/AppTheme.less`。
+核心变量定义在 `datavisool-app/src/AppTheme.less`。
 
 | 用途 | Token | 色值/效果 |
 | --- | --- | --- |
