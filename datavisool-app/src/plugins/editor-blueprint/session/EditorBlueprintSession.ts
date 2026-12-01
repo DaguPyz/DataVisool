@@ -20,7 +20,7 @@ import {
 import type {Application, Graphics} from 'pixi.js';
 import {BPRightStore} from '@/plugins/editor-blueprint/state/BPRightStore.ts';
 import type {ContextMenuScope, ContextMenuService} from '@datavisool/sdk/plugin/contracts/contextMenu';
-import {createRightButtonGesture} from '@/framework/drag-scale/rightButtonGesture.ts';
+import {createRightButtonGesture} from '@/shared/designer/rightButtonGesture.ts';
 import {normalizeBlueprintNodeConfig} from '@/plugins/editor-blueprint/util/BlueprintNodeUIUtil.ts';
 import BpCanvasUtil from '@/plugins/editor-blueprint/util/BpCanvasUtil.ts';
 import {isBPCanvasPointAvailable} from '../workspace/BPCanvasHitTest.ts';

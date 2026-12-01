@@ -18,7 +18,7 @@ import {
     useState,
 } from "react";
 import {observer} from "mobx-react";
-import DraggableProvider from "@/framework/draggable/DraggableProvider.ts";
+import DraggableProvider from "./DraggableProvider.ts";
 import {
     getPastedImageFiles,
     isEditablePasteTarget,

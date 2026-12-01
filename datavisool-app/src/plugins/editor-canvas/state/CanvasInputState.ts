@@ -2,7 +2,7 @@
 
 import {action, makeObservable, observable} from 'mobx';
 import type {ContextMenuScope} from '@datavisool/sdk/plugin/contracts/contextMenu';
-import {createRightButtonGesture} from '@/framework/drag-scale/rightButtonGesture.ts';
+import {createRightButtonGesture} from '@/shared/designer/rightButtonGesture.ts';
 import {getContext} from '@/visloom/index.ts';
 
 export interface CanvasMenuCandidate {

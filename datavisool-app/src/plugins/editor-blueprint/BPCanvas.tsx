@@ -2,7 +2,7 @@
 
 import React, {Suspense, useCallback, useEffect, useLayoutEffect, useRef} from 'react';
 import {Loading} from '@datavisool/ui';
-import DragScaleProvider from '@/framework/drag-scale/DragScaleProvider.tsx';
+import DragScaleProvider from './workspace/DragScaleProvider.ts';
 import BpCanvasUtil from '@/plugins/editor-blueprint/util/BpCanvasUtil.ts';
 import {syncBPCanvasGrid} from '@/plugins/editor-blueprint/workspace/BPCanvasGrid.ts';
 import {useBPCanvasMetrics} from '@/plugins/editor-blueprint/workspace/useBPCanvasMetrics.ts';

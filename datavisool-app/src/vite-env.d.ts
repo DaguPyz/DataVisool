@@ -9,7 +9,6 @@
 import {DesignerMode} from "@datavisool/sdk/types";
 import type {AbstractDefinition, AbstractDesignerController} from "@datavisool/sdk/core";
 import {ISelectOption} from "@datavisool/ui";
-import DragScaleProvider from "./framework/drag-scale/DragScaleProvider.tsx";
 import type {EditorViewportCompatibility} from '@datavisool/sdk/plugin/contracts/editorCanvas';
 
 declare global {
@@ -36,7 +35,7 @@ declare global {
             currentManager: any;
             mainManger: any;
             //仅在编辑模式下存在的属性
-            dragScaleProvider?: DragScaleProvider | EditorViewportCompatibility;
+            dragScaleProvider?: EditorViewportCompatibility;
             [key: string]: any;
         };
 

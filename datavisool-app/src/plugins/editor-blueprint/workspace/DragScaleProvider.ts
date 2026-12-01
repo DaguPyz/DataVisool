@@ -4,7 +4,7 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
-import {ScaleCore} from "@/framework/drag-scale/ScaleCore";
+import {ScaleCore} from "./ScaleCore.ts";
 import {IPoint} from "@datavisool/sdk/types";
 
 export interface DragScaleData {
@@ -33,7 +33,7 @@ export interface DragScaleProviderConfig {
  * 2.缩放画布统一操作方式alt+鼠标滚轮
  * 上述两种操作的相关事件均在此组件内部完成（除缩放逻辑外，缩放逻辑调用外部方法获取scale比例）
  *
- * 主编辑器、蓝图编辑器均使用该类提供拖拽缩放功能
+ * 为蓝图编辑器提供画布拖拽缩放功能。
  */
 export default class DragScaleProvider {
     private readonly config: DragScaleProviderConfig;

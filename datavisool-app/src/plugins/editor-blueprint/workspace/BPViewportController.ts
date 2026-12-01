@@ -1,5 +1,5 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
-import type DragScaleProvider from '@/framework/drag-scale/DragScaleProvider';
+import type DragScaleProvider from './DragScaleProvider.ts';
 import type {EditorBlueprintSession} from '@/plugins/editor-blueprint/session/EditorBlueprintSession.ts';
 
 interface Bounds { x: number; y: number; width: number; height: number }
