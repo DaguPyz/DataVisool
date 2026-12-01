@@ -1,6 +1,7 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
-import type {APIConfig, IProject} from '../../types.js';
+import type {AbstractDesignerDefinition} from '../../core.js';
+import type {APIConfig, ClazzTemplate, IProject} from '../../types.js';
 import type {DesignerCatalogComponent} from './designerCatalog.js';
 import type {DesignerProjectSession, DesignerRuntimeMode, DesignerSessionFactory} from './designerRuntime.js';
 
@@ -49,15 +50,21 @@ export interface ProjectLoadingService {
     prepare(mode: DesignerRuntimeMode): Promise<DesignerSessionFactory>;
 }
 
-/** The renderer applies resources and project data to one canvas. The framework orders and cancels the work. */
+export type ProjectComponentDefinition = ClazzTemplate<AbstractDesignerDefinition>;
+
+export interface RemoteProjectComponent {
+    readonly id: string;
+    readonly url: string;
+    readonly documentInfo?: DesignerCatalogComponent['aiDocumentation'];
+}
+
+/** The renderer receives loaded data and component definitions for one canvas. */
 export interface ProjectLoadTarget {
-    begin(signal: AbortSignal): void;
+    begin(): void;
     release(): void;
-    installFonts(fonts: readonly {name: string; url: string}[], listInEditor: boolean): void;
-    appendDynamicScript(url: string): Promise<void>;
-    installRemoteComponent(url: string, documentation?: DesignerCatalogComponent['aiDocumentation']): Promise<unknown>;
-    scanComponents(): void;
-    scanBPController(): Promise<void>;
+    setEditorFontNames(names: readonly string[]): void;
+    registerBuiltinComponent(definition: ProjectComponentDefinition): void;
+    registerRemoteComponent(definition: ProjectComponentDefinition, resource: RemoteProjectComponent): void;
     installProject(project: IProject, access: DesignerComponentDataAccess): Promise<void>;
     activateProject(id: string, password: DesignerProjectInput['releasePassword']): void;
     notifyLoaded(): void;
@@ -73,7 +80,11 @@ export interface ProjectLoadBinding extends DesignerProjectLoadingStrategy {
     createLoad(target: ProjectLoadTarget): ProjectLoadOperation;
 }
 
-export interface ManagedProjectSession extends DesignerProjectSession {
+/** Runtime-owned canvas session to which project-loading attaches the public load operation. */
+export interface ManagedProjectSession extends Omit<DesignerProjectSession, 'load'> {
+    readonly loadTarget: ProjectLoadTarget;
+    beforeProjectLoad(): void;
+    afterProjectLoad(): void;
     pauseForStop(): void;
     prepareForStop(): Promise<void>;
     cancelStop(): void;

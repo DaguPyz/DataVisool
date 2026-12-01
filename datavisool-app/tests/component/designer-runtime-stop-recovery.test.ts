@@ -2,7 +2,6 @@
 
 import {afterEach, describe, expect, it, vi} from 'vitest';
 import type {Plugin} from '@datavisool/sdk/plugin';
-import {DesignerMode} from '@datavisool/sdk/types';
 
 vi.hoisted(() => {
     if (!URL.createObjectURL) Object.defineProperty(URL, 'createObjectURL', {value: () => 'blob:test', configurable: true});
@@ -18,10 +17,12 @@ import {createProjectLoadingPlugin} from '@/plugins/project-loading/projectLoadi
 import {createEditProjectLoaderPlugin} from '@/plugins/edit-project-loader/editProjectLoaderPlugin.ts';
 import DesignerProjectView from '@/plugins/designer-runtime/internal/designer/loader/DesignerProjectView.ts';
 import {createDataSourcePlugin} from '@/plugins/data-source/dataSourcePlugin.tsx';
-import {createBlueprintRuntimePlugin} from '@/plugins/blueprint-runtime/blueprintRuntimePlugin.ts';
 import {createDesignerRuntimePlugin} from '@/plugins/designer-runtime/designerRuntimePlugin.ts';
+import {createBlueprintRuntimePlugin} from '@/plugins/blueprint-runtime/blueprintRuntimePlugin.ts';
 import {PluginLifecycleError, Visloom} from '@/visloom/index.ts';
 import {fixtureGlobalMessage} from './support/globalMessageFixture.tsx';
+
+vi.mock('@/plugins/project-loading/builtinProjectComponents.ts', () => ({builtinProjectComponents: []}));
 
 describe('designer runtime stop rollback', () => {
     const originalEnvironmentDescriptor = Object.getOwnPropertyDescriptor(window, 'DATAVISOOL_ENV');
@@ -35,16 +36,7 @@ describe('designer runtime stop rollback', () => {
     });
 
     it('keeps the loaded editing scene when a later plugin withdraw rejects stop', async () => {
-        const loadSpy = vi.spyOn(DesignerProjectView.prototype, 'load').mockImplementation(async function (this: DesignerProjectView, id: string) {
-            const name = 'preserved project';
-            await this.initDesignerManager({
-                id,
-                name,
-                layerManager: {layerConfigs: {}, elemConfigs: {}},
-            } as never);
-            this.projectInfo = {id, name};
-            this.initializeRuntimeEnv(id, this.designerManager);
-        });
+        const install = vi.spyOn(DesignerProjectView.prototype, 'installProject');
 
         let failWithdraw = true;
         const withdrawFailure = new Error('later plugin withdraw failed');
@@ -54,7 +46,9 @@ describe('designer runtime stop rollback', () => {
             requires: [],
             provides: ['backendRequest', 'globalMessage'],
             activate(context) {
-                context.provide('backendRequest', {get: async () => null} as never);
+                context.provide('backendRequest', {get: async (path: string) => path.startsWith('/api/project/getProjectData/')
+                    ? {id: path.split('/').at(-1), name: 'preserved project', dataJson: '{}'}
+                    : []} as never);
                 context.provide('globalMessage', fixtureGlobalMessage);
                 context.onStop({
                     withdraw() {
@@ -75,10 +69,10 @@ describe('designer runtime stop rollback', () => {
                 createProjectLoadingPlugin(), createEditProjectLoaderPlugin()]);
             started = true;
             const service = runtime.get('designerRuntime');
-            const createSession = await service.prepare(DesignerMode.EDIT);
+            const createSession = await runtime.get('editProjectLoader').prepare();
             const session = createSession();
             await session.load('project-before-stop');
-            expect(loadSpy).toHaveBeenCalledOnce();
+            expect(install).toHaveBeenCalledOnce();
             expect(session.getSnapshot()?.id).toBe('project-before-stop');
             expect(service.readEditingScene()?.isActive()).toBe(true);
 

@@ -3,8 +3,8 @@ import {act, cleanup, fireEvent, render, screen} from '@testing-library/react';
 import {afterEach, describe, expect, it, vi} from 'vitest';
 import type {PluginStopParticipant} from '@datavisool/sdk/plugin';
 import type {EditorInspectorDomain} from '@datavisool/sdk/plugin/contracts/editorInspector';
-import type {DesignerProjectSession, DesignerRuntimeService} from '@datavisool/sdk/plugin/contracts/designerRuntime';
-import {DesignerMode} from '@datavisool/sdk/types';
+import type {DesignerRuntimeService} from '@datavisool/sdk/plugin/contracts/designerRuntime';
+import type {DesignerProjectLoaderService} from '@datavisool/sdk/plugin/contracts/projectLoading';
 import {EditorWorkspaceContext} from '@/shared/designer/EditorWorkspaceContext.ts';
 import DesignerProjectView from '@/plugins/designer-runtime/internal/designer/loader/DesignerProjectView.ts';
 import {createProjectLoadingPlugin} from '@/plugins/project-loading/projectLoadingPlugin.ts';
@@ -13,6 +13,8 @@ import {createDesignerRuntimePlugin} from '@/plugins/designer-runtime/designerRu
 import {createBlueprintRuntime} from '@/plugins/blueprint-runtime/internal/createBlueprintRuntime.ts';
 import {createDataSourceFixture} from './support/dataSourceFixture.ts';
 import {createInspectorStore} from '@/plugins/editor-inspector/InspectorStore.ts';
+
+vi.mock('@/plugins/project-loading/builtinProjectComponents.ts', () => ({builtinProjectComponents: []}));
 
 vi.hoisted(() => {
     if (!URL.createObjectURL) Object.defineProperty(URL, 'createObjectURL', {value: () => 'blob:test', configurable: true});
@@ -56,7 +58,9 @@ describe('Inspector draft across runtime pause', () => {
         const stopParticipants: PluginStopParticipant[] = [];
         const services = new Map<string, unknown>();
         const runtimePluginContext = {
-            backendRequest: {get: async () => null},
+            backendRequest: {get: async (path: string) => path.startsWith('/api/project/getProjectData/')
+                ? {id: path.split('/').at(-1), name: 'Inspector pause project', dataJson: '{}'}
+                : []},
             dataSources: createDataSourceFixture(),
             blueprintRuntime: createBlueprintRuntime().runtime,
             provide(name: string, service: unknown) { services.set(name, service); },
@@ -77,20 +81,15 @@ describe('Inspector draft across runtime pause', () => {
         const runtime = services.get('designerRuntime') as DesignerRuntimeService;
         await createProjectLoadingPlugin().activate({...runtimePluginContext, designerProjectHost: services.get('designerProjectHost')} as never);
         await createEditProjectLoaderPlugin().activate({...runtimePluginContext, projectLoading: services.get('projectLoading')} as never);
-        const createSession = await runtime.prepare(DesignerMode.EDIT);
-        const session = createSession() as DesignerProjectSession;
-        const load = vi.spyOn(DesignerProjectView.prototype, 'load').mockImplementation(async function (this: DesignerProjectView, id: string) {
-            const name = 'Inspector pause project';
-            await this.initDesignerManager({id, name, layerManager: {layerConfigs: {}, elemConfigs: {}}} as never);
-            this.projectInfo = {id, name};
-            this.initializeRuntimeEnv(id, this.designerManager);
-        });
+        const createSession = await (services.get('editProjectLoader') as DesignerProjectLoaderService).prepare();
+        const session = createSession();
+        const install = vi.spyOn(DesignerProjectView.prototype, 'installProject');
         const store = createInspectorStore();
         let view: ReturnType<typeof render> | undefined;
 
         try {
             await session.load('inspector-pause-project');
-            expect(load).toHaveBeenCalledOnce();
+            expect(install).toHaveBeenCalledOnce();
             const ownerScene = runtime.readEditingScene();
             expect(ownerScene?.isActive()).toBe(true);
 

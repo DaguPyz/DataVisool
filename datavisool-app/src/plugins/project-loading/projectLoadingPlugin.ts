@@ -1,32 +1,79 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 import type {Plugin} from '@datavisool/sdk/plugin';
-import type {DesignerRuntimeMode, DesignerSessionFactory} from '@datavisool/sdk/plugin/contracts/designerRuntime';
-import type {ManagedProjectSession, ProjectLoadingService} from '@datavisool/sdk/plugin/contracts/projectLoading';
+import type {} from '@datavisool/sdk/plugin/contracts/blueprintRuntime';
+import type {DesignerProjectSession, DesignerRuntimeMode, DesignerSessionFactory} from '@datavisool/sdk/plugin/contracts/designerRuntime';
+import type {
+    ManagedProjectSession, ProjectLoadBinding, ProjectLoadingService, ProjectLoadOperation,
+} from '@datavisool/sdk/plugin/contracts/projectLoading';
+
+interface SessionEntry {
+    readonly mode: DesignerRuntimeMode;
+    readonly pendingLoads: Set<Promise<void>>;
+    close(): void;
+}
 
 export function createProjectLoadingPlugin(): Plugin {
     return {
         id: 'project-loading',
         version: '0.1.0',
-        requires: ['designerProjectHost', 'backendRequest'],
+        requires: ['designerProjectHost', 'backendRequest', 'blueprintRuntime'],
         provides: ['projectLoading'],
         activate(context) {
-            const {designerProjectHost, backendRequest} = context;
+            const {designerProjectHost, backendRequest, blueprintRuntime} = context;
             const loaders = new Map<DesignerRuntimeMode, ReturnType<ProjectLoadingService['registerProjectLoader']>>();
-            const sessions = new Map<ManagedProjectSession, DesignerRuntimeMode>();
+            const sessions = new Map<ManagedProjectSession, SessionEntry>();
             let accepting = true;
             const unavailable = () => Object.assign(new Error('项目加载插件已暂停或停用'), {name: 'AbortError'});
             const closeMode = (mode: DesignerRuntimeMode, activeLoads: Set<() => void>) => {
                 const errors: unknown[] = [];
-                for (const [session, owner] of [...sessions].reverse()) {
-                    if (mode !== owner) continue;
-                    sessions.delete(session);
-                    try { session.close(); } catch (error) { errors.push(error); }
+                for (const entry of [...sessions.values()].reverse()) {
+                    if (mode !== entry.mode) continue;
+                    try { entry.close(); } catch (error) { errors.push(error); }
                 }
                 // Embedded canvases can outlive their parent's session until React unmounts them.
                 for (const cancel of activeLoads) {
                     try { cancel(); } catch (error) { errors.push(error); }
                 }
                 if (errors.length) throw new AggregateError(errors, '关闭项目加载会话失败');
+            };
+            const attachLoad = (session: ManagedProjectSession, binding: ProjectLoadBinding): DesignerProjectSession => {
+                let operation: ProjectLoadOperation | undefined;
+                let latestLoad: Promise<void> | undefined;
+                const pendingLoads = new Set<Promise<void>>();
+                const close = () => {
+                    if (!sessions.delete(session)) return;
+                    const errors: unknown[] = [];
+                    try { operation?.cancel(); } catch (error) { errors.push(error); }
+                    try { session.close(); } catch (error) { errors.push(error); }
+                    if (errors.length) throw new AggregateError(errors, '关闭项目会话失败');
+                };
+                sessions.set(session, {mode: binding.mode, pendingLoads, close});
+                return {
+                    get loaded() { return session.loaded; },
+                    get name() { return session.name; },
+                    editing: session.editing,
+                    getProjectId: () => session.getProjectId(),
+                    getSnapshot: scope => session.getSnapshot(scope),
+                    readRemoteComponentPaths: () => session.readRemoteComponentPaths(),
+                    renderCanvas: actions => session.renderCanvas(actions),
+                    load(id, password) {
+                        if (!sessions.has(session)) throw new Error('Designer project session is closed.');
+                        if (!accepting) throw unavailable();
+                        operation ??= binding.createLoad(session.loadTarget);
+                        session.beforeProjectLoad();
+                        const pending = operation.load(id, {password, referenced: false}).then(() => {
+                            if (latestLoad === pending && sessions.has(session) && session.loaded)
+                                session.afterProjectLoad();
+                        }).finally(() => {
+                            pendingLoads.delete(pending);
+                            if (latestLoad === pending) latestLoad = undefined;
+                        });
+                        latestLoad = pending;
+                        pendingLoads.add(pending);
+                        return pending;
+                    },
+                    close,
+                };
             };
             context.provide('projectLoading', {
                 registerProjectLoader(strategy) {
@@ -41,22 +88,12 @@ export function createProjectLoadingPlugin(): Plugin {
                     const prepareFactory = async (): Promise<DesignerSessionFactory> => {
                         const {bindProjectLoader} = await import('./loadProject.ts');
                         ensureRegistered();
-                        const binding = bindProjectLoader(strategy, backendRequest, ensureRegistered, activeLoads);
+                        const binding = bindProjectLoader(strategy, backendRequest, blueprintRuntime, ensureRegistered, activeLoads);
                         const create = await designerProjectHost.prepare(binding);
                         ensureRegistered();
                         return () => {
                             ensureRegistered();
-                            const session = create();
-                            sessions.set(session, mode);
-                            return {
-                                ...session,
-                                get loaded() { return session.loaded; },
-                                get name() { return session.name; },
-                                close() {
-                                    sessions.delete(session);
-                                    session.close();
-                                },
-                            };
+                            return attachLoad(create(), binding);
                         };
                     };
                     const registration = {
@@ -97,7 +134,8 @@ export function createProjectLoadingPlugin(): Plugin {
                     updateSessions(session => session.pauseForStop());
                 },
                 async prepare() {
-                    await Promise.all(Array.from(sessions.keys(), session => session.prepareForStop()));
+                    await Promise.all([...sessions].flatMap(([session, {pendingLoads}]) =>
+                        [session.prepareForStop(), Promise.allSettled(pendingLoads)]));
                 },
                 cancel() {
                     accepting = true;

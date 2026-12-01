@@ -11,12 +11,14 @@ vi.hoisted(() => {
 import DesignerProjectView from '@/plugins/designer-runtime/internal/designer/loader/DesignerProjectView';
 import AbstractDesignerDefinition from '@/framework/core/AbstractDesignerDefinition';
 import DesignerRuntimeContext from '@/plugins/designer-runtime/internal/DesignerRuntimeContext.ts';
+import {builtinProjectComponents} from '@/plugins/project-loading/builtinProjectComponents.ts';
 import {DesignerMode} from '@datavisool/sdk/types';
 
 it('registers each built-in definition under its own default component type', () => {
     const runtime = new DesignerRuntimeContext();
     try {
-        new DesignerProjectView(DesignerMode.EDIT, runtime).scanComponents();
+        const target = new DesignerProjectView(DesignerMode.EDIT, runtime);
+        builtinProjectComponents.forEach(definition => target.registerBuiltinComponent(definition));
         const definitions = Object.entries(runtime.registry.definitions);
         expect(definitions.length).toBeGreaterThan(40);
         const modules = {

@@ -3,6 +3,7 @@
 import {cloneDeep} from 'lodash';
 import type {AbstractDesignerController} from '@datavisool/sdk/core';
 import type {DesignerComponentCanvasHost} from '@datavisool/sdk/plugin/contracts/designerLayerRenderers';
+import type {ProjectLoadOperation} from '@datavisool/sdk/plugin/contracts/projectLoading';
 import {DesignerMode, DesignerScene} from '@datavisool/sdk/types';
 import DataUtil from '@/util/DataUtil.ts';
 import {componentEmitsLoaded, isComponentReady, onComponentReady} from './ComponentLoadTracker.ts';
@@ -105,16 +106,18 @@ export function createComponentCanvasHost(owner: DesignerManager, controller: Ab
             const mode = strategy.mode === DesignerMode.EDIT ? DesignerMode.PREVIEW : strategy.mode;
             const view = new DesignerProjectView(mode, context, strategy);
             const manager = view.designerManager;
+            let load: ProjectLoadOperation | undefined;
             const dispose = () => {
                 signal.removeEventListener('abort', disposeOnAbort);
-                try { view.cancelLoad(); } finally { manager.destroy(); }
+                try { load?.cancel(); } finally { manager.destroy(); }
             };
             const disposeOnAbort = () => {
                 try { dispose(); } catch (error) { console.error('释放引用大屏失败', error); }
             };
             signal.addEventListener('abort', disposeOnAbort, {once: true});
             try {
-                await view.simpleLoad(projectId);
+                load = strategy.createLoad(view);
+                await load.load(projectId, {referenced: true});
                 signal.throwIfAborted();
                 return {
                     readSize: () => readCanvasSize(manager),

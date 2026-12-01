@@ -5,6 +5,7 @@ import {DesignerMode, DesignerScene} from '@datavisool/sdk/types';
 import DesignerRuntimeContext from '@/plugins/designer-runtime/internal/DesignerRuntimeContext.ts';
 import DesignerManager from '@/plugins/designer-runtime/internal/designer/manager/DesignerManager.ts';
 import {createProjectSession} from '@/plugins/designer-runtime/createProjectSession.ts';
+import {createBlueprintRuntime} from '@/plugins/blueprint-runtime/internal/createBlueprintRuntime.ts';
 
 interface SessionFixture {
     context: DesignerRuntimeContext;
@@ -16,9 +17,8 @@ interface SessionFixture {
         loaded: boolean;
         projectInfo: {id?: string; name?: string};
         designerManager: DesignerManager;
-        load(id: string): Promise<void>;
-        cancelLoad(): void;
     };
+    load(id: string): void;
     session: ReturnType<typeof createProjectSession>;
 }
 
@@ -57,31 +57,32 @@ function createSessionFixture(
         loaded: false,
         projectInfo: {id, name: id},
         designerManager: root,
-        cancelLoad() {},
-        async load(projectId) {
-            this.loaded = true;
-            context.managerStore.resetManagerStack(root, true, DesignerScene.DEFAULT);
-            let currentManager = root;
-            if (nested) {
-                context.managerStore.pushManager(nested);
-                context.managerStore.setCurrentManager(nested, false, DesignerScene.LOOP_CONTAINER);
-                currentManager = nested;
-            }
-            window.DATAVISOOL_ENV = {
-                ...window.DATAVISOOL_ENV,
-                projectId,
-                mode: DesignerMode.EDIT,
-                editorLoader: loader,
-                currentManager,
-                mainManger: root,
-                controllers: currentManager.layerManager.controllers,
-            } as never;
-        },
     };
     const session = createProjectSession(loader as never, {workspaceChanged: () => undefined});
+    const load = (projectId: string) => {
+        session.beforeProjectLoad();
+        loader.loaded = true;
+        context.managerStore.resetManagerStack(root, true, DesignerScene.DEFAULT);
+        let currentManager = root;
+        if (nested) {
+            context.managerStore.pushManager(nested);
+            context.managerStore.setCurrentManager(nested, false, DesignerScene.LOOP_CONTAINER);
+            currentManager = nested;
+        }
+        window.DATAVISOOL_ENV = {
+            ...window.DATAVISOOL_ENV,
+            projectId,
+            mode: DesignerMode.EDIT,
+            editorLoader: loader,
+            currentManager,
+            mainManger: root,
+            controllers: currentManager.layerManager.controllers,
+        } as never;
+        session.afterProjectLoad();
+    };
     contexts.push(context);
     sessions.push(session);
-    return {context, root, nested, loader, session};
+    return {context, root, nested, loader, session, load};
 }
 
 function collectErrors(error: unknown): unknown[] {
@@ -110,11 +111,11 @@ afterEach(() => {
 });
 
 describe('runtime project and context cleanup', () => {
-    it('continues editing, loader, manager, and compatibility-environment cleanup after failures', async () => {
-        const context = new DesignerRuntimeContext();
+    it('continues editing, manager, and compatibility-environment cleanup after failures', async () => {
+        const context = new DesignerRuntimeContext(createBlueprintRuntime().runtime);
         const fixture = createSessionFixture(context, 'project-a', {nested: true});
         const baselineDescriptor = Object.getOwnPropertyDescriptor(window, 'DATAVISOOL_ENV');
-        await fixture.session.load('project-a');
+        fixture.load('project-a');
         fixture.session.editing?.readScene();
 
         const editing = fixture.session.editing as unknown as {dispose(): void};
@@ -123,13 +124,6 @@ describe('runtime project and context cleanup', () => {
         vi.spyOn(editing, 'dispose').mockImplementation(() => {
             actualEditingDispose();
             throw editingFailure;
-        });
-
-        const cancelFailure = new Error('loader cancel failed');
-        const actualCancelLoad = fixture.loader.cancelLoad;
-        const cancelLoad = vi.spyOn(fixture.loader, 'cancelLoad').mockImplementation(() => {
-            actualCancelLoad();
-            throw cancelFailure;
         });
 
         const rootFailure = new Error('root manager destroy failed');
@@ -143,11 +137,9 @@ describe('runtime project and context cleanup', () => {
         let caught: unknown;
         try { fixture.session.close(); } catch (error) { caught = error; }
 
-        expect(cancelLoad).toHaveBeenCalledOnce();
         expect(caught).toBeInstanceOf(AggregateError);
         const errors = collectErrors(caught);
         expect(errors).toContain(editingFailure);
-        expect(errors).toContain(cancelFailure);
         expect(errors).toContain(rootFailure);
         expect(rootDestroy).toHaveBeenCalledOnce();
         expect(nestedDestroy).toHaveBeenCalledOnce();
@@ -159,7 +151,7 @@ describe('runtime project and context cleanup', () => {
     });
 
     it('clears the manager store and runtime registry even when one real manager destroy throws', () => {
-        const context = new DesignerRuntimeContext();
+        const context = new DesignerRuntimeContext(createBlueprintRuntime().runtime);
         contexts.push(context);
         const first = new DesignerManager(DesignerScene.DEFAULT, context);
         const second = new DesignerManager(DesignerScene.SUB_PROJECT, context);
@@ -196,12 +188,12 @@ describe('runtime project and context cleanup', () => {
     });
 
     it('does not let an older session close the newer session compatibility environment', async () => {
-        const context = new DesignerRuntimeContext();
+        const context = new DesignerRuntimeContext(createBlueprintRuntime().runtime);
         const older = createSessionFixture(context, 'older');
         const newer = createSessionFixture(context, 'newer');
-        await older.session.load('older');
+        older.load('older');
         older.session.editing?.readScene();
-        await newer.session.load('newer');
+        newer.load('newer');
         newer.session.editing?.readScene();
 
         older.session.close();

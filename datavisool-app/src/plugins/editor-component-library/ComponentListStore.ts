@@ -5,7 +5,7 @@
  */
 
 import {action, makeObservable, observable} from "mobx";
-import type {DesignerCatalogComponent} from '@datavisool/sdk/plugin/contracts/designerCatalog';
+import type {DesignerCatalogCategories, DesignerCatalogComponent} from '@datavisool/sdk/plugin/contracts/designerCatalog';
 
 export class ComponentListStore {
     private accepting = true;
@@ -17,7 +17,10 @@ export class ComponentListStore {
             categories: observable,
             subCategories: observable,
             search: observable,
+            categoryLists: observable.ref,
             compInfoArr: observable.ref,
+            setCategoryLists: action,
+            updateComponents: action,
             setCategories: action,
             setSubCategories: action,
             setSearch: action,
@@ -25,10 +28,8 @@ export class ComponentListStore {
         })
     }
 
-    /**
-     * 组件基础信息数组。设计器左侧组件列表的展示过滤依赖于此数组。
-     * 该数组会在设计器加载时进行初始化，后续不再修改。若其他。 场景或组件需要。 操作该数组的数据。 应该操作他的备份。 而不是直接操作该数组。
-     */
+    categoryLists: DesignerCatalogCategories | undefined = undefined;
+
     compInfoArr: readonly DesignerCatalogComponent[] = [];
 
     categories: string = "all";
@@ -73,9 +74,22 @@ export class ComponentListStore {
 
     setSearch = (search: string) => { if (this.isAccepting) this.search = search; };
 
-    doInit = (components: readonly DesignerCatalogComponent[]) => {
+    setCategoryLists = (lists: DesignerCatalogCategories) => {
+        if (!this.isAccepting) return;
+        this.categoryLists = lists;
+        if (!lists.categories.some(({key}) => key === this.categories)) this.categories = 'all';
+        if (!lists.subCategories.some(({key, parentKey}) => key === this.subCategories
+            && (this.categories === 'all' || key === 'all' || parentKey === this.categories))) this.subCategories = 'all';
+    };
+
+    updateComponents = (components: readonly DesignerCatalogComponent[]) => {
         if (!this.isAccepting) return;
         this.compInfoArr = components.filter(({baseInfo}) => !['LoopContainer', 'group'].includes(baseInfo.compKey));
+    };
+
+    doInit = (components: readonly DesignerCatalogComponent[]) => {
+        if (!this.isAccepting) return;
+        this.updateComponents(components);
         this.search = "";
     }
 

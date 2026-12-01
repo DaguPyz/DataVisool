@@ -2,8 +2,17 @@
 
 import type {BaseInfoType} from '../../types.js';
 import type {ICategorize} from '../../core/ComponentTypes.js';
+import {createEventKey} from '../../plugin.js';
 
 export type DesignerCatalogCategory = Readonly<ICategorize>;
+
+export interface DesignerCatalogCategories {
+    readonly categories: readonly DesignerCatalogCategory[];
+    readonly subCategories: readonly DesignerCatalogCategory[];
+}
+
+/** Registered components changed or an editor project finished registering its components. */
+export const designerCatalogChangedKey = createEventKey<void>('app/designer/catalog-changed');
 
 /** Public, immutable component data needed to list and place a component. */
 export interface DesignerCatalogComponent {
@@ -35,8 +44,8 @@ export type DesignerCatalogInitialConfig = Record<string, unknown>;
 
 /** Read-only access to component metadata and factory-created configuration data. */
 export interface DesignerCatalog {
-    listCategories(): readonly DesignerCatalogCategory[];
-    listSubCategories(): readonly DesignerCatalogCategory[];
+    /** Read component-declared categories on demand. The component library supplies its defaults. */
+    listCustomCategories(): DesignerCatalogCategories;
     listComponents(): readonly DesignerCatalogComponent[];
     getComponent(key: string): DesignerCatalogComponent | undefined;
     createInitialConfig(key: string): DesignerCatalogInitialConfig | undefined;

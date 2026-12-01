@@ -5,16 +5,9 @@
  */
 
 import {IconGrid, IconBrowser, IconCube, IconMap, IconMonitor, IconShapes, IconPieChart, IconPalette, IconText} from "@datavisool/icons";
-import type {ComponentType} from "react";
+import type {DesignerCatalogCategory, DesignerCatalogCategories} from '@datavisool/sdk/plugin/contracts/designerCatalog';
 
-export interface ICategorize {
-    key: string;
-    name: string;
-    icon?: ComponentType;
-    parentKey?: string;
-}
-
-const baseComponentCategorize: ICategorize[] = [
+const baseComponentCategorize: readonly DesignerCatalogCategory[] = [
     {
         key: "all",
         name: "所有",
@@ -62,7 +55,7 @@ const baseComponentCategorize: ICategorize[] = [
     }
 ];
 
-const baseComponentSubCategorize: ICategorize[] = [
+const baseComponentSubCategorize: readonly DesignerCatalogCategory[] = [
     {
         key: "all",
         name: "所有",
@@ -129,10 +122,23 @@ const baseComponentSubCategorize: ICategorize[] = [
     },
 ];
 
-export function createComponentCategories(): ICategorize[] {
-    return baseComponentCategorize.map(item => ({...item}));
+function mergeCategories(
+    defaults: readonly DesignerCatalogCategory[],
+    custom: readonly DesignerCatalogCategory[],
+    keyOf: (category: DesignerCatalogCategory) => string,
+): readonly DesignerCatalogCategory[] {
+    const categories = new Map(defaults.map(category => [keyOf(category), category]));
+    for (const category of custom) {
+        const key = keyOf(category);
+        if (!categories.has(key)) categories.set(key, category);
+    }
+    return [...categories.values()];
 }
 
-export function createComponentSubCategories(): ICategorize[] {
-    return baseComponentSubCategorize.map(item => ({...item}));
+export function createComponentCategories(custom: DesignerCatalogCategories): DesignerCatalogCategories {
+    return {
+        categories: mergeCategories(baseComponentCategorize, custom.categories, category => category.key),
+        subCategories: mergeCategories(baseComponentSubCategorize, custom.subCategories,
+            category => JSON.stringify([category.parentKey, category.key])),
+    };
 }

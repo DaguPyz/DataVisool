@@ -3,7 +3,6 @@
 import type {AbstractDesignerController, AbstractDesignerDefinition} from '@datavisool/sdk/core';
 import type {DesignerHostedComponent, DesignerLayerRenderer} from '@datavisool/sdk/plugin/contracts/designerLayerRenderers';
 import {action, observable} from 'mobx';
-import {createComponentCategories, createComponentSubCategories, type ICategorize} from './ComponentCategorize.ts';
 import type {ComponentDocumentInfo} from '@/shared/components/ComponentDocumentationTypes.ts';
 
 export interface RuntimeRemoteComponent {
@@ -18,8 +17,13 @@ export default class DesignerDefinitionRegistry {
     readonly layerRenderers = observable.map<string, DesignerLayerRenderer>(undefined, {deep: false});
     readonly hostedComponents = observable.map<string, DesignerHostedComponent>(undefined, {deep: false});
     readonly remoteComponents: Record<string, RuntimeRemoteComponent> = {};
-    readonly categories: ICategorize[] = createComponentCategories();
-    readonly subCategories: ICategorize[] = createComponentSubCategories();
+
+    constructor(private readonly onDefinitionsChanged?: () => void) {}
+
+    registerProjectDefinition(compKey: string, definition: AbstractDesignerDefinition): void {
+        this.definitions[compKey] = definition;
+        this.onDefinitionsChanged?.();
+    }
 
     private registerDefinition<T extends {definition: AbstractDesignerDefinition}>(
         registrations: Map<string, T>, registration: T,
@@ -30,10 +34,12 @@ export default class DesignerDefinitionRegistry {
             throw new Error(`Layer renderer '${compKey}' needs a unique component key.`);
         this.definitions[compKey] = definition;
         registrations.set(compKey, registration);
+        this.onDefinitionsChanged?.();
         return action(() => {
             if (registrations.get(compKey) !== registration) return;
             if (this.definitions[compKey] === definition) delete this.definitions[compKey];
             registrations.delete(compKey);
+            this.onDefinitionsChanged?.();
         });
     }
 
@@ -52,7 +58,5 @@ export default class DesignerDefinitionRegistry {
         this.hostedComponents.clear();
         Object.keys(this.definitions).forEach(key => delete this.definitions[key]);
         Object.keys(this.remoteComponents).forEach(key => delete this.remoteComponents[key]);
-        this.categories.splice(0, this.categories.length, ...createComponentCategories());
-        this.subCategories.splice(0, this.subCategories.length, ...createComponentSubCategories());
     });
 }

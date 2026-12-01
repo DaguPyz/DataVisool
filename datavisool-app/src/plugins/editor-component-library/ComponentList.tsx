@@ -74,7 +74,7 @@ export const SubCategoryList = observer(({items, store}: {items: readonly Design
 });
 
 
-export const ComponentList = ({canvas, catalog, onClose, store}: {
+export const ComponentList = observer(({canvas, catalog, onClose, store}: {
     canvas: EditorCanvasService;
     catalog: DesignerCatalog;
     store: ComponentListStore;
@@ -96,14 +96,14 @@ export const ComponentList = ({canvas, catalog, onClose, store}: {
                 suffix={<span className="dl-cl-search-kbd">⌘ F</span>}
                 onChange={searchChart}
             />
-            <div className={'main-categories'}><CategoryList items={catalog.listCategories()} store={store}/></div>
+            <div className={'main-categories'}><CategoryList items={store.categoryLists?.categories ?? []} store={store}/></div>
         </div>
         <div className={'dl-cl-body'}>
             <Suspense fallback={<Loading/>}>
                 <ComponentCatalogInitializer catalog={catalog} store={store}/>
-                <div className={'sub-categories'}><SubCategoryList items={catalog.listSubCategories()} store={store}/></div>
+                <div className={'sub-categories'}><SubCategoryList items={store.categoryLists?.subCategories ?? []} store={store}/></div>
                 <div className={'component-list'}><CompList canvas={canvas} catalog={catalog} store={store}/></div>
             </Suspense>
         </div>
     </div>;
-}
+});

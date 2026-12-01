@@ -10,12 +10,14 @@ vi.hoisted(() => {
 
 import DesignerProjectView from '@/plugins/designer-runtime/internal/designer/loader/DesignerProjectView';
 import DesignerRuntimeContext from '@/plugins/designer-runtime/internal/DesignerRuntimeContext.ts';
+import {builtinProjectComponents} from '@/plugins/project-loading/builtinProjectComponents.ts';
 import {DesignerMode} from '@datavisool/sdk/types';
 
 it('registers representative built-in components through the shared definition', () => {
     const runtime = new DesignerRuntimeContext();
     try {
-        new DesignerProjectView(DesignerMode.EDIT, runtime).scanComponents();
+        const target = new DesignerProjectView(DesignerMode.EDIT, runtime);
+        builtinProjectComponents.forEach(definition => target.registerBuiltinComponent(definition));
         for (const key of ['BaseText', 'BaseButton', 'AntdPie', 'AMap', 'MapLibreGis']) {
             expect(runtime.registry.definitions[key]?.getBaseInfo().compKey).toBe(key);
         }
@@ -27,7 +29,8 @@ it('registers representative built-in components through the shared definition',
 it('creates chart configs with the registered type and matching name', () => {
     const runtime = new DesignerRuntimeContext();
     try {
-        new DesignerProjectView(DesignerMode.EDIT, runtime).scanComponents();
+        const target = new DesignerProjectView(DesignerMode.EDIT, runtime);
+        builtinProjectComponents.forEach(definition => target.registerBuiltinComponent(definition));
         const definitions = runtime.registry.definitions;
         for (const [key, name] of [
             ['AntdGroupRose', 'Antd分组玫瑰图'],

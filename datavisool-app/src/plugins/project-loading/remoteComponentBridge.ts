@@ -1,7 +1,7 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
 // Legacy remote bundles publish their constructor through one window slot, so their
-// script evaluation must be serialized even though each runtime owns a separate registry.
+// script evaluation must be serialized across project loads.
 let registrationQueue: Promise<void> = Promise.resolve();
 let activeRegistration: object | undefined;
 
@@ -12,8 +12,7 @@ interface BaseUrlOwners {
     appliedValue: string;
 }
 
-// Ownership for the existing legacy browser slot must span overlapping activations.
-// Project definitions and business state remain in each runtime context.
+// Legacy resource URLs can be shared by overlapping project loads.
 const baseUrlOwners = new WeakMap<Record<string, string>, Map<string, BaseUrlOwners>>();
 
 export function registerLegacyRemoteBaseUrl(owner: object, key: string, value: string): () => void {

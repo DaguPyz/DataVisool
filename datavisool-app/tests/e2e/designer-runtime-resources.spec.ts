@@ -103,3 +103,44 @@ for (const mode of ['edit', 'preview', 'release'] as const) {
         expect(await page.evaluate(() => (globalThis as any).__migrationResourceScriptRuns)).toBe(1);
     });
 }
+
+test('并行会话共用远程脚本，最后一个会话关闭时释放脚本和资源地址', async ({page}) => {
+    await page.route(url => url.pathname.startsWith('/api/'), route => {
+        const {pathname} = new URL(route.request().url());
+        let data: unknown = [];
+        if (pathname.startsWith('/api/project/getProjectData/'))
+            data = {id: pathname.split('/').at(-1), name: '共享资源项目', dataJson: JSON.stringify({canvasManager: {width: 840, height: 480}})};
+        else if (pathname === '/api/remote/component/list')
+            data = [{id: 'remote-resource-fixture', url: remoteUrl}];
+        return route.fulfill({json: {code: 200, msg: '', data}});
+    });
+    await page.route(`**${remoteUrl}`, route => route.fulfill({
+        contentType: 'text/javascript',
+        body: `window.__sharedRemoteScriptRuns = (window.__sharedRemoteScriptRuns || 0) + 1; ${remoteScript}`,
+    }));
+    await page.goto('/login');
+    const result = await page.evaluate(async type => {
+        const {startApplication} = await import(/* @vite-ignore */ '/src/bootstrap/startApplication.ts');
+        const application = await startApplication();
+        application.get('session').setUserInfo({
+            id: 'shared-resource-fixture', username: 'tester', token: 'fixture-token', roles: ['ROLE_USER'],
+        });
+        const create = await application.get('previewProjectLoader').prepare();
+        const first = create();
+        const second = create();
+        await Promise.all([first.load('first-remote-owner'), second.load('second-remote-owner')]);
+        const paths = [first.readRemoteComponentPaths()[type], second.readRemoteComponentPaths()[type]];
+        const script = document.querySelector('script[data-datavisool-remote-base-url]');
+        const base = () => window.__DATAVISOOL_REMOTE_COMPONENT_BASE_URL_MAP__?.['migration-remote.js'];
+        const initialBase = base();
+        first.close();
+        const surviving = script?.isConnected && base() === initialBase;
+        second.close();
+        return {paths, surviving, removed: !script?.isConnected && base() === undefined,
+            runs: (window as Window & {__sharedRemoteScriptRuns?: number}).__sharedRemoteScriptRuns};
+    }, remoteType);
+    expect(result.paths).toEqual([remoteUrl, remoteUrl]);
+    expect(result.surviving).toBe(true);
+    expect(result.removed).toBe(true);
+    expect(result.runs).toBe(1);
+});

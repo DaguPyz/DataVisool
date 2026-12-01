@@ -1,8 +1,7 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
-import {waitFor} from '@testing-library/react';
-import {DesignerMode} from '@datavisool/sdk/types';
+import ProjectBrowserResources from '@/plugins/project-loading/ProjectBrowserResources.ts';
 
 vi.hoisted(() => {
     if (!URL.createObjectURL) Object.defineProperty(URL, 'createObjectURL', {value: () => 'blob:test', configurable: true});
@@ -14,37 +13,35 @@ vi.hoisted(() => {
     }, configurable: true});
 });
 
-import DesignerProjectView from '@/plugins/designer-runtime/internal/designer/loader/DesignerProjectView.ts';
-import DesignerRuntimeContext from '@/plugins/designer-runtime/internal/DesignerRuntimeContext.ts';
-
-const contexts: DesignerRuntimeContext[] = [];
-const loaders: DesignerProjectView[] = [];
+const loads: (() => void)[] = [];
 let baseUrlMapDescriptor: PropertyDescriptor | undefined;
 let registrationDescriptor: PropertyDescriptor | undefined;
 const previousBaseUrl = '/existing-package-assets/';
 
-function createLoader(context: DesignerRuntimeContext): DesignerProjectView {
-    const loader = new DesignerProjectView(DesignerMode.EDIT, context);
-    vi.spyOn(loader, 'initDefinition').mockImplementation((Definition, callback) => {
-        callback?.(new Definition() as never);
-    });
-    loaders.push(loader);
-    return loader;
+function createLoad() {
+    const controller = new AbortController();
+    const resources = new ProjectBrowserResources(controller.signal);
+    const dispose = () => {
+        controller.abort();
+        resources.dispose();
+    };
+    loads.push(dispose);
+    return {resources, dispose};
 }
 
-async function loadRemoteScript(loader: DesignerProjectView, id: string, directory: string, compKey: string): Promise<HTMLScriptElement> {
-    const pending = loader.loadScript({id, url: `/static/components/${directory}/index.js`});
-    await waitFor(() => expect(document.querySelector(`script[data-id="${id}"]`)).not.toBeNull());
+async function loadRemoteScript(load: ReturnType<typeof createLoad>, id: string, directory: string): Promise<HTMLScriptElement> {
+    const pending = load.resources.loadRemoteComponent(
+        {id, url: `/static/components/${directory}/index.js`}, {registerRemoteComponent: vi.fn()},
+    );
+    await vi.waitFor(() => expect(document.querySelector(`script[data-id="${id}"]`)).not.toBeNull());
     const script = document.querySelector(`script[data-id="${id}"]`) as HTMLScriptElement;
-    window.__DATAVISOOL_REMOTE_COMPONENT_TEMP__ = class {
-        getBaseInfo() { return {compKey}; }
-    } as never;
+    window.__DATAVISOOL_REMOTE_COMPONENT_TEMP__ = class {};
     script.dispatchEvent(new Event('load'));
-    await expect(pending).resolves.toBeNull();
+    await expect(pending).resolves.toBeUndefined();
     return script;
 }
 
-describe('runtime remote resource mapping ownership', () => {
+describe('project load resource mapping ownership', () => {
     beforeEach(() => {
         baseUrlMapDescriptor = Object.getOwnPropertyDescriptor(window, '__DATAVISOOL_REMOTE_COMPONENT_BASE_URL_MAP__');
         registrationDescriptor = Object.getOwnPropertyDescriptor(window, '__DATAVISOOL_REMOTE_COMPONENT_TEMP__');
@@ -53,12 +50,7 @@ describe('runtime remote resource mapping ownership', () => {
     });
 
     afterEach(() => {
-        loaders.splice(0).reverse().forEach(loader => {
-            try { loader.cancelLoad(); } catch { /* Preserve the test assertion and clean remaining owners. */ }
-        });
-        contexts.splice(0).reverse().forEach(context => {
-            try { context.dispose(); } catch { /* Keep cleanup independent across test activations. */ }
-        });
+        loads.splice(0).reverse().forEach(dispose => dispose());
         document.querySelectorAll('script[data-id]').forEach(script => script.remove());
         if (baseUrlMapDescriptor)
             Object.defineProperty(window, '__DATAVISOOL_REMOTE_COMPONENT_BASE_URL_MAP__', baseUrlMapDescriptor);
@@ -72,35 +64,35 @@ describe('runtime remote resource mapping ownership', () => {
     });
 
     it('keeps the surviving loader mapping and restores the preexisting value in either cancel order', async () => {
-        const context = new DesignerRuntimeContext();
-        contexts.push(context);
-        const first = createLoader(context);
-        const second = createLoader(context);
+        const first = createLoad();
+        const second = createLoad();
 
-        const firstScript = await loadRemoteScript(first, 'resource-first-a', 'first-a', 'ResourceFirstA');
-        const secondScript = await loadRemoteScript(second, 'resource-second-a', 'second-a', 'ResourceSecondA');
+        const firstScript = await loadRemoteScript(first, 'resource-first-a', 'first-a');
+        const secondScript = await loadRemoteScript(second, 'resource-second-a', 'second-a');
         const firstBase = new URL('./', firstScript.src).href;
         const secondBase = new URL('./', secondScript.src).href;
         expect(window.__DATAVISOOL_REMOTE_COMPONENT_BASE_URL_MAP__?.['index.js']).toBe(secondBase);
 
-        first.cancelLoad();
+        first.dispose();
         expect(window.__DATAVISOOL_REMOTE_COMPONENT_BASE_URL_MAP__?.['index.js']).toBe(secondBase);
-        second.cancelLoad();
+        second.dispose();
         expect(window.__DATAVISOOL_REMOTE_COMPONENT_BASE_URL_MAP__?.['index.js']).toBe(previousBaseUrl);
 
-        const firstScriptAgain = await loadRemoteScript(first, 'resource-first-b', 'first-b', 'ResourceFirstB');
-        const secondScriptAgain = await loadRemoteScript(second, 'resource-second-b', 'second-b', 'ResourceSecondB');
+        const firstAgain = createLoad();
+        const secondAgain = createLoad();
+        const firstScriptAgain = await loadRemoteScript(firstAgain, 'resource-first-b', 'first-b');
+        const secondScriptAgain = await loadRemoteScript(secondAgain, 'resource-second-b', 'second-b');
         const firstBaseAgain = new URL('./', firstScriptAgain.src).href;
         const secondBaseAgain = new URL('./', secondScriptAgain.src).href;
         expect(window.__DATAVISOOL_REMOTE_COMPONENT_BASE_URL_MAP__?.['index.js']).toBe(secondBaseAgain);
 
-        second.cancelLoad();
+        secondAgain.dispose();
         expect(window.__DATAVISOOL_REMOTE_COMPONENT_BASE_URL_MAP__?.['index.js']).toBe(firstBaseAgain);
         const activeBase = window.__DATAVISOOL_REMOTE_COMPONENT_BASE_URL_MAP__?.['index.js'];
         expect(activeBase).toBeDefined();
         expect(new URL('chart.png', activeBase!).href)
             .toBe(new URL('./chart.png', firstScriptAgain.src).href);
-        first.cancelLoad();
+        firstAgain.dispose();
         expect(window.__DATAVISOOL_REMOTE_COMPONENT_BASE_URL_MAP__?.['index.js']).toBe(previousBaseUrl);
 
         // Keep both resolved bases in the assertion set so the fixtures prove different directories.

@@ -1,10 +1,19 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 import {afterEach, describe, expect, it, vi} from 'vitest';
 import {projectLoaderStrategy} from './support/projectLoaderFixture.ts';
-import {waitFor} from '@testing-library/react';
 import DesignerProjectView from '@/plugins/designer-runtime/internal/designer/loader/DesignerProjectView';
 import DesignerRuntimeContext from '@/plugins/designer-runtime/internal/DesignerRuntimeContext';
 import {DesignerMode} from '@datavisool/sdk/types';
+import ProjectBrowserResources, {getRemoteScriptId} from '@/plugins/project-loading/ProjectBrowserResources.ts';
+import type {ProjectLoadOperation, RemoteProjectComponent} from '@datavisool/sdk/plugin/contracts/projectLoading';
+
+const browserLoads = new Map<DesignerProjectView, {controller: AbortController; resources: ProjectBrowserResources}>();
+
+function loadRemoteScript(target: DesignerProjectView, resource: RemoteProjectComponent) {
+    const load = browserLoads.get(target);
+    if (!load) throw new Error('Missing browser load for test');
+    return load.resources.loadRemoteComponent(resource, target);
+}
 
 const {getAllRemoteComponents} = vi.hoisted(() => {
     if (!URL.createObjectURL) Object.defineProperty(URL, 'createObjectURL', {value: () => 'blob:test', configurable: true});
@@ -15,23 +24,30 @@ const {getAllRemoteComponents} = vi.hoisted(() => {
 });
 
 const loaders = new Set<DesignerProjectView>();
+const operations = new Set<ProjectLoadOperation>();
 const createLoader = (runtimeContext = new DesignerRuntimeContext(undefined, {} as never), binding?: Awaited<ReturnType<typeof projectLoaderStrategy>>) => {
     const loader = new DesignerProjectView(DesignerMode.EDIT, runtimeContext, binding);
     loaders.add(loader);
+    const controller = new AbortController();
+    browserLoads.set(loader, {controller, resources: new ProjectBrowserResources(controller.signal)});
     return loader;
 };
 
 vi.mock('@/plugins/designer-runtime/internal/designer/manager/DesignerManager.ts', () => ({default: class DesignerManager {}}));
-vi.mock('@/framework/core/AbstractDesignerDefinition.ts', () => ({default: class AbstractDesignerDefinition {}}));
+vi.mock('@/plugins/project-loading/builtinProjectComponents.ts', () => ({builtinProjectComponents: []}));
 vi.mock('@/plugins/designer-runtime/internal/designer/blueprint/util/EventUtil.ts', () => ({default: {}}));
 vi.mock('@/api/engineering/BaseApi.ts', () => ({BaseApi: class {getAllRemoteComponents = getAllRemoteComponents; getProjectData = async (id: string) => ({id, data: {}});}}));
 
 describe('remote component registration', () => {
     afterEach(() => {
-        for (const loader of loaders) {
-            loader.cancelLoad();
-            loader.runtimeContext.dispose();
+        for (const {controller, resources} of browserLoads.values()) {
+            controller.abort();
+            resources.dispose();
         }
+        browserLoads.clear();
+        for (const operation of operations) operation.cancel();
+        operations.clear();
+        for (const loader of loaders) loader.runtimeContext.dispose();
         loaders.clear();
         document.querySelectorAll('script[data-id]').forEach(script => script.remove());
         delete window.__DATAVISOOL_REMOTE_COMPONENT_BASE_URL_MAP__;
@@ -43,20 +59,19 @@ describe('remote component registration', () => {
     it('loads a current component and maps its resource base', async () => {
         const format = 'current';
         const loader = createLoader();
-        const definition = {getBaseInfo: () => ({compKey: 'Example'})};
-        const init = vi.spyOn(loader, 'initDefinition').mockImplementation((_entry, callback) => callback?.(definition as any));
-        const promise = loader.loadScript({id: format, url: '/static/components/example/index.js'});
-        await waitFor(() => expect(document.querySelector(`script[data-id="${format}"]`)).not.toBeNull());
+        const register = vi.spyOn(loader, 'registerRemoteComponent');
+        const promise = loadRemoteScript(loader, {id: format, url: '/static/components/example/index.js'});
+        await vi.waitFor(() => expect(document.querySelector(`script[data-id="${format}"]`)).not.toBeNull());
         const script = document.querySelector(`script[data-id="${format}"]`) as HTMLScriptElement;
         expect(script).not.toBeNull();
         const baseUrl = new URL('./', script.src).href;
         expect(window.__DATAVISOOL_REMOTE_COMPONENT_BASE_URL_MAP__?.['index.js']).toBe(baseUrl);
         expect(script.getAttribute('data-datavisool-remote-base-url')).toBe(baseUrl);
-        const Entry = class {};
+        const Entry = class {getBaseInfo() {return {compKey: 'Example'};}};
         window.__DATAVISOOL_REMOTE_COMPONENT_TEMP__ = Entry;
         script.dispatchEvent(new Event('load'));
-        await expect(promise).resolves.toBeNull();
-        expect(init).toHaveBeenCalledWith(Entry, expect.any(Function));
+        await expect(promise).resolves.toBeUndefined();
+        expect(register).toHaveBeenCalledWith(Entry, expect.objectContaining({id: format}));
         expect(loader.runtimeContext.registry.remoteComponents.Example.id).toBe(format);
         expect(window.__DATAVISOOL_REMOTE_COMPONENT_TEMP__).toBeUndefined();
     });
@@ -69,11 +84,11 @@ describe('remote component registration', () => {
             getCategorize() { return null; }
             getSubCategorize() { return null; }
         }
-        const load = owner.loadScript({id: 'owned', url: '/static/components/owned/index.js'});
-        await waitFor(() => expect(document.querySelector('script[data-id="owned"]')).not.toBeNull());
+        const load = loadRemoteScript(owner, {id: 'owned', url: '/static/components/owned/index.js'});
+        await vi.waitFor(() => expect(document.querySelector('script[data-id="owned"]')).not.toBeNull());
         window.__DATAVISOOL_REMOTE_COMPONENT_TEMP__ = Entry as any;
         document.querySelector('script[data-id="owned"]')!.dispatchEvent(new Event('load'));
-        await expect(load).resolves.toBeNull();
+        await expect(load).resolves.toBeUndefined();
 
         expect(owner.runtimeContext.registry.remoteComponents.Owned.id).toBe('owned');
         expect(owner.runtimeContext.registry.definitions.Owned).toBeInstanceOf(Entry);
@@ -81,10 +96,26 @@ describe('remote component registration', () => {
         expect(other.runtimeContext.registry.definitions).toEqual({});
     });
 
+    it('keeps the registered metadata when another load reuses the script without metadata', async () => {
+        const first = createLoader();
+        const second = createLoader(first.runtimeContext);
+        const url = '/static/components/shared/index.js';
+        const documentInfo = {componentType: 'Shared'} as NonNullable<RemoteProjectComponent['documentInfo']>;
+        const initial = loadRemoteScript(first, {id: 'shared', url, documentInfo});
+        await vi.waitFor(() => expect(document.querySelector('script[data-id="shared"]')).not.toBeNull());
+        window.__DATAVISOOL_REMOTE_COMPONENT_TEMP__ = class {getBaseInfo() {return {compKey: 'Shared'};}};
+        document.querySelector('script[data-id="shared"]')!.dispatchEvent(new Event('load'));
+        await initial;
+
+        await loadRemoteScript(second, {id: 'shared', url: new URL(url, document.baseURI).href});
+        expect(document.querySelectorAll('script[data-id="shared"]')).toHaveLength(1);
+        expect(first.runtimeContext.registry.remoteComponents.Shared).toEqual({id: 'shared', script: url, documentInfo});
+    });
+
     it('rejects a script without a registration and removes it', async () => {
         const loader = createLoader();
-        const promise = loader.loadScript({id: 'missing', url: '/static/components/missing.js'});
-        await waitFor(() => expect(document.querySelector('script[data-id="missing"]')).not.toBeNull());
+        const promise = loadRemoteScript(loader, {id: 'missing', url: '/static/components/missing.js'});
+        await vi.waitFor(() => expect(document.querySelector('script[data-id="missing"]')).not.toBeNull());
         const script = document.querySelector('script[data-id="missing"]') as HTMLScriptElement;
         script.dispatchEvent(new Event('load'));
         await expect(promise).rejects.toThrow('Remote component not found on window.');
@@ -94,9 +125,9 @@ describe('remote component registration', () => {
     it('does not mistake a stale registration for the newly loaded script', async () => {
         const loader = createLoader();
         window.__DATAVISOOL_REMOTE_COMPONENT_TEMP__ = class Stale {} as any;
-        const load = loader.loadScript({id: 'stale', url: '/static/components/stale.js'});
+        const load = loadRemoteScript(loader, {id: 'stale', url: '/static/components/stale.js'});
         const rejection = expect(load).rejects.toThrow('Remote component not found on window.');
-        await waitFor(() => expect(document.querySelector('script[data-id="stale"]')).not.toBeNull());
+        await vi.waitFor(() => expect(document.querySelector('script[data-id="stale"]')).not.toBeNull());
         expect(window.__DATAVISOOL_REMOTE_COMPONENT_TEMP__).toBeUndefined();
         document.querySelector('script[data-id="stale"]')!.dispatchEvent(new Event('load'));
         await rejection;
@@ -106,28 +137,25 @@ describe('remote component registration', () => {
     it('rejects initialization failures without publishing a partial component', async () => {
         vi.spyOn(console, 'error').mockImplementation(() => undefined);
         const loader = createLoader();
-        const load = loader.loadScript({id: 'broken-definition', url: '/static/components/broken.js'});
-        const rejection = expect(load).rejects.toThrow('subcategory failed');
-        await waitFor(() => expect(document.querySelector('script[data-id="broken-definition"]')).not.toBeNull());
+        const load = loadRemoteScript(loader, {id: 'broken-definition', url: '/static/components/broken.js'});
+        const rejection = expect(load).rejects.toThrow('base info failed');
+        await vi.waitFor(() => expect(document.querySelector('script[data-id="broken-definition"]')).not.toBeNull());
         window.__DATAVISOOL_REMOTE_COMPONENT_TEMP__ = class {
-            getBaseInfo() { return {compKey: 'Broken'}; }
-            getCategorize() { return {key: 'example', name: 'Example', icon: () => null}; }
-            getSubCategorize(): never { throw new Error('subcategory failed'); }
+            getBaseInfo(): never { throw new Error('base info failed'); }
         } as any;
         document.querySelector('script[data-id="broken-definition"]')!.dispatchEvent(new Event('load'));
         await rejection;
         expect(loader.runtimeContext.registry.remoteComponents.Broken).toBeUndefined();
         expect(loader.runtimeContext.registry.definitions.Broken).toBeUndefined();
-        expect(loader.runtimeContext.registry.categories.some(item => item.key === 'example')).toBe(false);
         expect(document.querySelector('script[data-id="broken-definition"]')).toBeNull();
     });
 
     it('rejects definitions without a component type', async () => {
         vi.spyOn(console, 'error').mockImplementation(() => undefined);
         const loader = createLoader();
-        const load = loader.loadScript({id: 'no-type', url: '/static/components/no-type.js'});
+        const load = loadRemoteScript(loader, {id: 'no-type', url: '/static/components/no-type.js'});
         const rejection = expect(load).rejects.toThrow('组件缺少类型标识');
-        await waitFor(() => expect(document.querySelector('script[data-id="no-type"]')).not.toBeNull());
+        await vi.waitFor(() => expect(document.querySelector('script[data-id="no-type"]')).not.toBeNull());
         window.__DATAVISOOL_REMOTE_COMPONENT_TEMP__ = class {getBaseInfo() {return {};}} as any;
         document.querySelector('script[data-id="no-type"]')!.dispatchEvent(new Event('load'));
         await rejection;
@@ -137,26 +165,22 @@ describe('remote component registration', () => {
 
     it('ignores query and fragment text when mapping the resource base', async () => {
         const loader = createLoader();
-        vi.spyOn(loader, 'initDefinition').mockImplementation((_entry, callback) => callback?.({getBaseInfo: () => ({compKey: 'Query'})} as any));
-        const load = loader.loadScript({id: 'query', url: '/static/components/example/index.js?version=/v1#section'});
-        await waitFor(() => expect(document.querySelector('script[data-id="query"]')).not.toBeNull());
+        const load = loadRemoteScript(loader, {id: 'query', url: '/static/components/example/index.js?version=/v1#section'});
+        await vi.waitFor(() => expect(document.querySelector('script[data-id="query"]')).not.toBeNull());
         const script = document.querySelector('script[data-id="query"]') as HTMLScriptElement;
         expect(window.__DATAVISOOL_REMOTE_COMPONENT_BASE_URL_MAP__?.['index.js']).toBe(new URL('./', script.src).href);
-        window.__DATAVISOOL_REMOTE_COMPONENT_TEMP__ = class {};
+        window.__DATAVISOOL_REMOTE_COMPONENT_TEMP__ = class {getBaseInfo() {return {compKey: 'Query'};}};
         script.dispatchEvent(new Event('load'));
-        await expect(load).resolves.toBeNull();
+        await expect(load).resolves.toBeUndefined();
     });
 
     it('serializes simultaneous loads across loaders so identical entry names keep their own resource bases', async () => {
         const runtimeContext = new DesignerRuntimeContext(undefined, {} as never);
         const first = createLoader(runtimeContext);
         const second = createLoader(runtimeContext);
-        for (const loader of [first, second]) {
-            vi.spyOn(loader, 'initDefinition').mockImplementation((entry, callback) => callback?.(new entry()));
-        }
-        const firstLoad = first.loadScript({id: 'first', url: '/static/components/first/index.js'});
-        const secondLoad = second.loadScript({id: 'second', url: '/static/components/second/index.js'});
-        await waitFor(() => expect(document.querySelector('script[data-id="first"]')).not.toBeNull());
+        const firstLoad = loadRemoteScript(first, {id: 'first', url: '/static/components/first/index.js'});
+        const secondLoad = loadRemoteScript(second, {id: 'second', url: '/static/components/second/index.js'});
+        await vi.waitFor(() => expect(document.querySelector('script[data-id="first"]')).not.toBeNull());
         expect(document.querySelector('script[data-id="second"]')).toBeNull();
         const firstScript = document.querySelector('script[data-id="first"]') as HTMLScriptElement;
         expect(window.__DATAVISOOL_REMOTE_COMPONENT_BASE_URL_MAP__?.['index.js']).toBe(new URL('./', firstScript.src).href);
@@ -164,7 +188,7 @@ describe('remote component registration', () => {
         firstScript.dispatchEvent(new Event('load'));
         await firstLoad;
 
-        await waitFor(() => expect(document.querySelector('script[data-id="second"]')).not.toBeNull());
+        await vi.waitFor(() => expect(document.querySelector('script[data-id="second"]')).not.toBeNull());
         const secondScript = document.querySelector('script[data-id="second"]') as HTMLScriptElement;
         expect(window.__DATAVISOOL_REMOTE_COMPONENT_BASE_URL_MAP__?.['index.js']).toBe(new URL('./', secondScript.src).href);
         window.__DATAVISOOL_REMOTE_COMPONENT_TEMP__ = class {getBaseInfo() {return {compKey: 'Second'};}} as any;
@@ -179,19 +203,21 @@ describe('remote component registration', () => {
             {id: 'one', url: 'static/components/first/index.js'},
             {id: 'two', url: 'static/components/second/index.js'},
         ]);
-        const runtime = new DesignerRuntimeContext(undefined, {get: async () => []} as never);
-        const loader = createLoader(runtime, await projectLoaderStrategy(DesignerMode.EDIT, runtime.backendRequest));
-        vi.spyOn(loader, 'scanComponents').mockImplementation(() => {});
+        const runtime = new DesignerRuntimeContext(undefined as never, undefined, {get: async () => []} as never);
+        const strategy = await projectLoaderStrategy(DesignerMode.EDIT, runtime.backendRequest);
+        const loader = createLoader(runtime, strategy);
         vi.spyOn(loader, 'installProject').mockResolvedValue();
         vi.spyOn(loader, 'activateProject').mockImplementation(() => {});
-        vi.spyOn(loader, 'initDefinition').mockImplementation((entry, callback) => callback?.(new entry()));
-        const load = loader.load('remote-components-project');
-        await waitFor(() => expect(document.querySelectorAll('script[data-id]')).toHaveLength(1));
+        vi.spyOn(loader, 'notifyLoaded').mockImplementation(() => {});
+        const operation = strategy.createLoad(loader);
+        operations.add(operation);
+        const load = operation.load('remote-components-project', {referenced: false});
+        await vi.waitFor(() => expect(document.querySelectorAll('script[data-id]')).toHaveLength(1));
         const first = document.querySelector('script[data-id]') as HTMLScriptElement;
         expect(first.src).toContain('/static/components/first/index.js');
         window.__DATAVISOOL_REMOTE_COMPONENT_TEMP__ = class {getBaseInfo() {return {compKey: 'First'};}} as any;
         first.dispatchEvent(new Event('load'));
-        await waitFor(() => expect(document.querySelectorAll('script[data-id]')).toHaveLength(2));
+        await vi.waitFor(() => expect(document.querySelectorAll('script[data-id]')).toHaveLength(2));
         const second = document.querySelectorAll('script[data-id]')[1] as HTMLScriptElement;
         expect(second.src).toContain('/static/components/second/index.js');
         expect(second.dataset.id).not.toBe(first.dataset.id);
@@ -202,46 +228,42 @@ describe('remote component registration', () => {
     });
 
     it('normalizes equivalent URLs while distinguishing different external origins', () => {
-        const loader = createLoader();
-        const id = (url: string) => (loader as any).getRemoteScriptId(url);
-        expect(id('static/components/x/index.js?v=1')).toBe(id('/static/components/x/index.js#fragment'));
-        expect(id('https://one.example/static/components/x/index.js')).not.toBe(id('https://two.example/static/components/x/index.js'));
+        expect(getRemoteScriptId('static/components/x/index.js?v=1')).toBe(getRemoteScriptId('/static/components/x/index.js#fragment'));
+        expect(getRemoteScriptId('https://one.example/static/components/x/index.js')).not.toBe(getRemoteScriptId('https://two.example/static/components/x/index.js'));
     });
 
     it('continues the queue after a component fails to load', async () => {
         const loader = createLoader();
-        vi.spyOn(loader, 'initDefinition').mockImplementation((_entry, callback) => callback?.({getBaseInfo: () => ({compKey: 'Next'})} as any));
-        const failed = loader.loadScript({id: 'failed', url: '/static/components/failed.js'});
+        const failed = loadRemoteScript(loader, {id: 'failed', url: '/static/components/failed.js'});
         const failedAssertion = expect(failed).rejects.toThrow('Failed to load script');
-        const next = loader.loadScript({id: 'next', url: '/static/components/next.js'});
-        await waitFor(() => expect(document.querySelector('script[data-id="failed"]')).not.toBeNull());
+        const next = loadRemoteScript(loader, {id: 'next', url: '/static/components/next.js'});
+        await vi.waitFor(() => expect(document.querySelector('script[data-id="failed"]')).not.toBeNull());
         document.querySelector('script[data-id="failed"]')!.dispatchEvent(new Event('error'));
         await failedAssertion;
-        await waitFor(() => expect(document.querySelector('script[data-id="next"]')).not.toBeNull());
-        window.__DATAVISOOL_REMOTE_COMPONENT_TEMP__ = class {};
+        await vi.waitFor(() => expect(document.querySelector('script[data-id="next"]')).not.toBeNull());
+        window.__DATAVISOOL_REMOTE_COMPONENT_TEMP__ = class {getBaseInfo() {return {compKey: 'Next'};}};
         document.querySelector('script[data-id="next"]')!.dispatchEvent(new Event('load'));
-        await expect(next).resolves.toBeNull();
+        await expect(next).resolves.toBeUndefined();
         expect(loader.runtimeContext.registry.remoteComponents.Next.id).toBe('next');
     });
 
     it('retries a simultaneous request for the same component if the first attempt fails', async () => {
         const loader = createLoader();
-        vi.spyOn(loader, 'initDefinition').mockImplementation((_entry, callback) => callback?.({getBaseInfo: () => ({compKey: 'Retried'})} as any));
-        const first = loader.loadScript({id: 'retry', url: '/static/components/retry.js'});
+        const first = loadRemoteScript(loader, {id: 'retry', url: '/static/components/retry.js'});
         const firstAssertion = expect(first).rejects.toThrow('Failed to load script');
-        const second = loader.loadScript({id: 'retry', url: '/static/components/retry.js'});
-        await waitFor(() => expect(document.querySelector('script[data-id="retry"]')).not.toBeNull());
+        const second = loadRemoteScript(loader, {id: 'retry', url: '/static/components/retry.js'});
+        await vi.waitFor(() => expect(document.querySelector('script[data-id="retry"]')).not.toBeNull());
         const failedScript = document.querySelector('script[data-id="retry"]')!;
         failedScript.dispatchEvent(new Event('error'));
         await firstAssertion;
-        await waitFor(() => {
+        await vi.waitFor(() => {
             expect(document.querySelector('script[data-id="retry"]')).not.toBeNull();
             expect(document.querySelector('script[data-id="retry"]')).not.toBe(failedScript);
         });
         const retryScript = document.querySelector('script[data-id="retry"]');
         expect(retryScript).not.toBeNull();
-        window.__DATAVISOOL_REMOTE_COMPONENT_TEMP__ = class {};
+        window.__DATAVISOOL_REMOTE_COMPONENT_TEMP__ = class {getBaseInfo() {return {compKey: 'Retried'};}};
         retryScript!.dispatchEvent(new Event('load'));
-        await expect(second).resolves.toBeNull();
+        await expect(second).resolves.toBeUndefined();
     });
 });

@@ -1,7 +1,7 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
 import {cloneDeep} from 'lodash';
-import type {DesignerCatalog, DesignerCatalogComponent, DesignerCatalogInitialConfig} from '@datavisool/sdk/plugin/contracts/designerCatalog';
+import type {DesignerCatalog, DesignerCatalogCategory, DesignerCatalogComponent, DesignerCatalogInitialConfig} from '@datavisool/sdk/plugin/contracts/designerCatalog';
 import type DesignerDefinitionRegistry from '@/plugins/designer-runtime/internal/designer/loader/DesignerDefinitionRegistry.ts';
 import {componentDocumentIndex} from './internal/catalog/componentDocumentation.ts';
 
@@ -25,11 +25,22 @@ function readComponent(registry: DesignerDefinitionRegistry, key: string): Desig
 /** Translate legacy definitions into detached data without exposing definition instances. */
 export function createDesignerCatalog(registry: DesignerDefinitionRegistry): DesignerCatalog {
     return {
-        listCategories() {
-            return Object.freeze(registry.categories.map(item => Object.freeze({...item})));
-        },
-        listSubCategories() {
-            return Object.freeze(registry.subCategories.map(item => Object.freeze({...item})));
+        listCustomCategories() {
+            const categories: DesignerCatalogCategory[] = [];
+            const subCategories: DesignerCatalogCategory[] = [];
+            for (const [key, definition] of Object.entries(registry.definitions)) {
+                try {
+                    const category = definition.getCategorize?.();
+                    const subCategory = definition.getSubCategorize?.();
+                    if (category?.icon) categories.push(Object.freeze({...category}));
+                    else if (category) console.error('自定义组件的分类必须指定icon');
+                    if (subCategory?.parentKey) subCategories.push(Object.freeze({...subCategory}));
+                    else if (subCategory) console.error('自定义组件的子类型必须指定parentKey');
+                } catch (error) {
+                    console.error(`读取组件 ${key} 的分类失败`, error);
+                }
+            }
+            return Object.freeze({categories: Object.freeze(categories), subCategories: Object.freeze(subCategories)});
         },
         listComponents() {
             return Object.freeze(Object.keys(registry.definitions)

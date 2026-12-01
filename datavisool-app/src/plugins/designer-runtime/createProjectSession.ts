@@ -15,6 +15,7 @@ export function createProjectSession(
     loader: DesignerProjectView,
     options: {
         onClose?(workspace: DesignerEditingWorkspace): void;
+        onEditorLoaded?(): void;
         workspaceChanged?(workspace: DesignerWorkspaceIdentity): void;
         blueprintChanged?(event: DesignerBlueprintChangeEvent): void;
         layerChanged?(event: DesignerLayerModelChangedEvent): void;
@@ -53,7 +54,8 @@ export function createProjectSession(
         get loaded() { return loader.loaded; },
         get name() { return loader.projectInfo.name; },
         editing,
-        load(id, password) {
+        loadTarget: loader,
+        beforeProjectLoad() {
             if (closed) throw new Error('Designer project session is closed.');
             if (!canWrite()) throw Object.assign(new Error('Designer project session is paused.'), {name: 'AbortError'});
             editing?.cancelLoad();
@@ -64,7 +66,9 @@ export function createProjectSession(
             if (loader.mode === DesignerMode.EDIT) {
                 pendingEditorEnvironment = window.DATAVISOOL_ENV = {...window.DATAVISOOL_ENV, editorLoader: loader};
             }
-            return trackOperation(loader.load(id, password));
+        },
+        afterProjectLoad() {
+            if (editing?.read()) options.onEditorLoaded?.();
         },
         getProjectId() {
             return getPersistableManager()?.id ?? undefined;
@@ -110,7 +114,6 @@ export function createProjectSession(
             const errors: unknown[] = [];
             if (editing) options.onClose?.(editing);
             try { editing?.dispose(); } catch (error) { errors.push(error); }
-            try { loader.cancelLoad(); } catch (error) { errors.push(error); }
             const environment = window.DATAVISOOL_ENV;
             const managers = new Set([loader.designerManager]);
             if (ownsEditor()) {

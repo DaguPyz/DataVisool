@@ -322,6 +322,7 @@ test('the built-in inventory matches the plugin versions and services read from 
     assert.deepEqual(plugin('project-loading').dependencies, [
         {service: 'designerProjectHost', kind: 'required', provider: 'designer-runtime'},
         {service: 'backendRequest', kind: 'required', provider: 'backend-request'},
+        {service: 'blueprintRuntime', kind: 'required', provider: 'blueprint-runtime'},
     ]);
     assert.deepEqual(plugin('designer-runtime').dependencies.find(d => d.service === 'projectLoading'),
         {service: 'projectLoading', kind: 'deferred', provider: 'project-loading'});

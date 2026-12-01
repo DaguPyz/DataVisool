@@ -11,10 +11,7 @@ vi.hoisted(() => {
 });
 vi.mock('@/util/HybridCryptoUtil.ts', () => ({HybridCryptoUtil: {encryptRequest: vi.fn()}}));
 vi.mock('@/plugins/designer-runtime/internal/designer/manager/DesignerManager.ts', () => ({default: class DesignerManager {}}));
-vi.mock('@/plugins/designer-runtime/internal/designer/loader/ComponentCategorize.ts', () => ({
-    createComponentCategories: () => [],
-    createComponentSubCategories: () => [],
-}));
+vi.mock('@/plugins/project-loading/builtinProjectComponents.ts', () => ({builtinProjectComponents: []}));
 vi.mock('@/framework/core/AbstractDesignerDefinition.ts', () => ({default: class AbstractDesignerDefinition {}}));
 vi.mock('@/plugins/designer-runtime/internal/designer/blueprint/util/EventUtil.ts', () => ({default: {}}));
 
@@ -26,14 +23,13 @@ const bundle = (name: string, resources: Record<string, unknown> = {}) => ({
     name, dataJson: JSON.stringify({projectJson: JSON.stringify({name}), ...resources}),
 });
 async function createLoader() {
-    const runtime = new DesignerRuntimeContext(undefined, {post} as never);
+    const runtime = new DesignerRuntimeContext(undefined as never, undefined, {post} as never);
     const strategy = await projectLoaderStrategy(DesignerMode.RELEASE, runtime.backendRequest);
     const loader = new DesignerProjectView(DesignerMode.RELEASE, runtime, strategy);
-    vi.spyOn(loader, 'scanComponents').mockImplementation(() => {});
     vi.spyOn(loader, 'initDesignerManager').mockResolvedValue();
-    vi.spyOn(loader, 'triggerGlobalEvent').mockImplementation(() => {});
+    vi.spyOn(loader, 'notifyLoaded').mockImplementation(() => {});
     vi.spyOn(loader, 'initializeRuntimeEnv').mockImplementation(() => loader.setLoaded(true));
-    return loader;
+    return {target: loader, operation: strategy.createLoad(loader)};
 }
 const deferred = <T,>() => {
     let resolve!: (value: T) => void;
@@ -49,21 +45,21 @@ describe('released project loading', () => {
     });
 
     it('accepts absent or null optional script lists and rejects invalid ones', async () => {
-        const loader = await createLoader();
+        const {operation} = await createLoader();
         for (const resources of [{}, {dynamicScripts: null}, {dynamicScripts: []}]) {
             post.mockResolvedValueOnce(bundle('Release', resources));
-            await expect(loader.load('release')).resolves.toBeUndefined();
+            await expect(operation.load('release', {referenced: false})).resolves.toBeUndefined();
         }
         post.mockResolvedValueOnce(bundle('Release', {dynamicScripts: {value: 'invalid'}}));
-        await expect(loader.load('release')).rejects.toThrow('动态脚本配置无效');
-        loader.cancelLoad();
+        await expect(operation.load('release', {referenced: false})).rejects.toThrow('动态脚本配置无效');
+        operation.cancel();
     });
 
     it('waits for a listed script before continuing', async () => {
-        const loader = await createLoader();
+        const {operation} = await createLoader();
         post.mockResolvedValueOnce(bundle('Release', {dynamicScripts: [{value: '/static/scripts/synthetic-release-script.js'}]}));
         let finished = false;
-        const loading = loader.load('release').then(() => { finished = true; });
+        const loading = operation.load('release', {referenced: false}).then(() => { finished = true; });
         await vi.waitFor(() => expect(document.querySelector('script[src*="synthetic-release-script"]')).not.toBeNull());
         const script = document.querySelector('script[src*="synthetic-release-script"]')!;
         expect(script).not.toBeNull();
@@ -71,33 +67,33 @@ describe('released project loading', () => {
         script.dispatchEvent(new Event('load'));
         await loading;
         expect(finished).toBe(true);
-        loader.cancelLoad();
+        operation.cancel();
     });
 
     it('rejects a missing referenced release and retains the identity of a successful one', async () => {
-        const loader = await createLoader();
+        const {target, operation} = await createLoader();
         post.mockResolvedValueOnce(null).mockResolvedValueOnce(bundle('Child'));
-        await expect(loader.simpleLoad('missing')).rejects.toThrow('未获取到引用的发布项目数据');
-        expect(loader.initDesignerManager).not.toHaveBeenCalled();
-        await loader.simpleLoad('child-42');
-        expect(loader.initDesignerManager).toHaveBeenCalledExactlyOnceWith({id: 'child-42', name: 'Child'});
+        await expect(operation.load('missing', {referenced: true})).rejects.toThrow('未获取到引用的发布项目数据');
+        expect(target.initDesignerManager).not.toHaveBeenCalled();
+        await operation.load('child-42', {referenced: true});
+        expect(target.initDesignerManager).toHaveBeenCalledExactlyOnceWith({id: 'child-42', name: 'Child'});
         expect(post).toHaveBeenLastCalledWith('/api/release/getReleaseData', {id: 'child-42'}, expect.objectContaining({auth: 'anonymous'}));
-        loader.cancelLoad();
+        operation.cancel();
     });
 
     it('ignores an older response after a different release starts loading', async () => {
         const first = deferred<any>(), second = deferred<any>();
         post.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
-        const loader = await createLoader();
-        const oldLoad = loader.load('old');
+        const {target, operation} = await createLoader();
+        const oldLoad = operation.load('old', {referenced: false});
         await vi.waitFor(() => expect(post).toHaveBeenCalledOnce());
-        const newLoad = loader.load('new');
+        const newLoad = operation.load('new', {referenced: false});
         second.resolve(bundle('New'));
         await newLoad;
         first.resolve(bundle('Old'));
         await oldLoad;
-        expect(loader.initDesignerManager).toHaveBeenCalledExactlyOnceWith({id: 'new', name: 'New'});
-        expect(loader.projectInfo).toEqual({id: 'new', name: 'New'});
-        loader.cancelLoad();
+        expect(target.initDesignerManager).toHaveBeenCalledExactlyOnceWith({id: 'new', name: 'New'});
+        expect(target.projectInfo).toEqual({id: 'new', name: 'New'});
+        operation.cancel();
     });
 });

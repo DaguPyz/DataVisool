@@ -3,6 +3,16 @@
 import {expect, test, type Page} from '@playwright/test';
 
 const projectData = {canvasManager: {width: 840, height: 480, adaptationType: 'none'}};
+const remoteUrl = '/fixture-assets/catalog-category.js';
+const remoteScript = `window.__DATAVISOOL_REMOTE_COMPONENT_TEMP__ = class extends window.DataVisoolSDK.AbstractDesignerDefinition {
+    getBaseInfo() { return {compName: '分类测试组件', compKey: 'CatalogCategoryFixture', categorize: 'fixture', subCategorize: 'fixture-child'}; }
+    getChartImg() { return null; }
+    getCategorize() {
+        window.__catalogCategoryReads = (window.__catalogCategoryReads || 0) + 1;
+        return {key: 'fixture', name: '测试分类', icon: () => null};
+    }
+    getSubCategorize() { return {key: 'fixture-child', name: '测试子分类', parentKey: 'fixture'}; }
+};`;
 
 test.beforeEach(async ({page}) => {
     await page.addInitScript(() => {
@@ -11,11 +21,15 @@ test.beforeEach(async ({page}) => {
             id: 'catalog-fixture', username: 'tester', name: 'Test User', token: 'fixture-token', roles: ['ROLE_USER'],
         }));
     });
+    await page.route(`**${remoteUrl}`, route => route.fulfill({contentType: 'text/javascript', body: remoteScript}));
     await page.route(url => url.pathname.startsWith('/api/'), route => {
         const {pathname} = new URL(route.request().url());
-        const data = pathname.startsWith('/api/project/getProjectData/')
-            ? {id: pathname.split('/').at(-1), name: '组件目录项目', dataJson: JSON.stringify(projectData)}
-            : [];
+        let data: unknown = [];
+        if (pathname.startsWith('/api/project/getProjectData/')) {
+            data = {id: pathname.split('/').at(-1), name: '组件目录项目', dataJson: JSON.stringify(projectData)};
+        } else if (pathname === '/api/remote/component/list') {
+            data = [{id: 'catalog-category', url: remoteUrl}];
+        }
         return route.fulfill({json: {code: 200, msg: '', data}});
     });
 });
@@ -32,8 +46,7 @@ test('公开运行时目录只提供元数据，配置工厂每次返回独立�
         const {startApplication} = await import(/* @vite-ignore */ '/src/bootstrap/startApplication.ts');
         const application = await startApplication();
         const catalog = await application.get('designerCatalog').prepare();
-        const categories = catalog.listCategories();
-        const subCategories = catalog.listSubCategories();
+        const {categories, subCategories} = catalog.listCustomCategories();
         const oldCategoryName = categories[0]?.name;
         const categoryChanged = Reflect.set(categories[0], 'name', '被外部改写');
         const image = catalog.getComponent('BaseImage');
@@ -58,9 +71,9 @@ test('公开运行时目录只提供元数据，配置工厂每次返回独立�
         return {
             count: catalog.listComponents().length,
             categoryChanged,
-            categoryNamePreserved: catalog.listCategories()[0]?.name === oldCategoryName,
-            categoryCount: categories.length,
-            subCategoryCount: subCategories.length,
+            categoryNamePreserved: catalog.listCustomCategories().categories[0]?.name === oldCategoryName,
+            categoryKeys: categories.map(({key}: {key: string}) => key),
+            subCategoryKeys: subCategories.map(({key}: {key: string}) => key),
             metadataKeys,
             documentationChanged,
             documentInfoChanged,
@@ -75,8 +88,8 @@ test('公开运行时目录只提供元数据，配置工厂每次返回独立�
     });
 
     expect(result.count).toBeGreaterThan(0);
-    expect(result.categoryCount).toBeGreaterThan(0);
-    expect(result.subCategoryCount).toBeGreaterThan(0);
+    expect(result.categoryKeys).toEqual(['fixture']);
+    expect(result.subCategoryKeys).toEqual(['fixture-child']);
     expect(result.categoryChanged).toBe(false);
     expect(result.categoryNamePreserved).toBe(true);
     expect(result.metadataKeys).toEqual(['aiDocumentation', 'baseInfo', 'chartImage', 'key']);
@@ -89,4 +102,59 @@ test('公开运行时目录只提供元数据，配置工厂每次返回独立�
     expect(result.rereadName).toBe('基础图片');
     expect(result.initialConfigsAreIndependent).toBe(true);
     expect(result.hasDefinitionMethods).toBe(false);
+});
+
+test('分类只在编辑器计算，组件库合并默认和自定义分类并响应登记变化', async ({page}) => {
+    const classificationRequests: string[] = [];
+    page.on('request', request => {
+        const path = new URL(request.url()).pathname;
+        if (path.endsWith('/editor-component-library/ComponentCategorize.ts')) classificationRequests.push(path);
+    });
+    const categoryReads = () => page.evaluate(() => (window as Window & {__catalogCategoryReads?: number}).__catalogCategoryReads ?? 0);
+
+    await page.goto('/home/console');
+    await expect(page.getByRole('button', {name: '组件库', exact: true})).toHaveCount(0);
+    await page.goto('/preview?id=catalog-fixture');
+    await expect(page.locator('.datavisool-project-view')).toBeVisible({timeout: 20_000});
+    await expect(page.locator(`script[src$="${remoteUrl}"]`)).toHaveCount(1);
+    expect(await categoryReads()).toBe(0);
+    expect(classificationRequests).toHaveLength(0);
+
+    await openEditor(page);
+    await expect.poll(categoryReads).toBeGreaterThan(0);
+    expect(classificationRequests).toHaveLength(1);
+    const panel = page.locator('.dl-component-list');
+    await expect(panel).toHaveCount(0);
+    await page.getByRole('button', {name: '组件库', exact: true}).click();
+    await expect(panel.getByRole('button', {name: '图表', exact: true})).toBeVisible();
+    await panel.getByRole('button', {name: '测试分类', exact: true}).click();
+    await panel.getByRole('button', {name: '测试子分类', exact: true}).click();
+    await expect(panel.locator('[data-type="CatalogCategoryFixture"]')).toBeVisible();
+
+    await page.evaluate(async () => {
+        const {startApplication} = await import(/* @vite-ignore */ '/src/bootstrap/startApplication.ts');
+        const renderers = (await startApplication()).get('designerLayerRenderers');
+        const register = (key: string, name: string) => renderers.register({
+            definition: {
+                getBaseInfo: () => ({compKey: key, compName: name, categorize: key}),
+                getChartImg: () => null,
+                getCategorize: () => ({key, name, icon: () => null}),
+            },
+            View: () => null,
+        });
+        const unregisterDynamic = register('dynamic-category', '动态分类');
+        const unregisterDuplicate = register('chart', '重复的图表分类');
+        Object.assign(window, {withdrawCatalogTestComponents: () => {
+            unregisterDynamic();
+            unregisterDuplicate();
+        }});
+    });
+    const dynamic = panel.getByRole('button', {name: '动态分类', exact: true});
+    await dynamic.click();
+    await expect(panel.locator('[data-type="dynamic-category"]')).toBeVisible();
+    await expect(panel.getByRole('button', {name: '重复的图表分类', exact: true})).toHaveCount(0);
+    await page.evaluate(() => (window as Window & {withdrawCatalogTestComponents(): void}).withdrawCatalogTestComponents());
+    await expect(dynamic).toHaveCount(0);
+    await expect(panel.locator('[data-type="dynamic-category"]')).toHaveCount(0);
+    await expect(panel.locator('.main-categories').getByRole('button', {name: '所有', exact: true})).toHaveAttribute('aria-pressed', 'true');
 });

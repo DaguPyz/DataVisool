@@ -1,6 +1,7 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 import {afterEach, describe, expect, it, vi} from 'vitest';
 import {DesignerMode} from '@datavisool/sdk/types';
+import type {ProjectLoadOperation} from '@datavisool/sdk/plugin/contracts/projectLoading';
 
 const api = vi.hoisted(() => ({
     getProjectData: vi.fn(),
@@ -22,6 +23,7 @@ vi.mock('@/api/engineering/BaseApi.ts', () => ({
 }));
 
 import DesignerRuntimeContext from '@/plugins/designer-runtime/internal/DesignerRuntimeContext.ts';
+import ProjectBrowserResources from '@/plugins/project-loading/ProjectBrowserResources.ts';
 import DesignerProjectView from '@/plugins/designer-runtime/internal/designer/loader/DesignerProjectView.ts';
 import {BaseTextController} from '@/comps/builtin/base-text/BaseTextController.ts';
 import {Visloom} from '@/visloom/index.ts';
@@ -31,14 +33,20 @@ import {createBlueprintTimerNodePlugin} from '@/plugins/blueprint-node-timer/blu
 import {projectLoaderStrategy} from './support/projectLoaderFixture.ts';
 
 const initialEnvironment = Object.getOwnPropertyDescriptor(window, 'DATAVISOOL_ENV');
-const activeLoaders: DesignerProjectView[] = [];
+const activeLoaders: Array<{target: DesignerProjectView; operation: ProjectLoadOperation}> = [];
 const activePluginRuntimes: Visloom[] = [];
+
+function createLoad(target: DesignerProjectView) {
+    const operation = target.strategy!.createLoad(target);
+    activeLoaders.push({target, operation});
+    return operation;
+}
 
 afterEach(async () => {
     for (const runtime of activePluginRuntimes.splice(0)) await runtime.stop();
-    activeLoaders.splice(0).reverse().forEach(loader => {
-        try { loader.cancelLoad(); } catch { /* Keep cleanup independent between loader fixtures. */ }
-        try { loader.runtimeContext.dispose(); } catch { /* Keep cleanup independent between loader fixtures. */ }
+    activeLoaders.splice(0).reverse().forEach(({target, operation}) => {
+        try { operation.cancel(); } catch { /* Keep cleanup independent between loader fixtures. */ }
+        try { target.runtimeContext.dispose(); } catch { /* Keep cleanup independent between loader fixtures. */ }
     });
     vi.useRealTimers();
     if (initialEnvironment) Object.defineProperty(window, 'DATAVISOOL_ENV', initialEnvironment);
@@ -92,7 +100,7 @@ async function installReadyRuntimeFixtures(loader: DesignerProjectView) {
         activate(context) { context.provide('blueprintNodes', loader.runtimeContext.blueprintNodes); },
     }, createBlueprintGlobalNodePlugin(), createBlueprintTimerNodePlugin()]);
     activePluginRuntimes.push(runtime);
-    vi.spyOn(loader, 'scanComponents').mockImplementation(() => undefined);
+    vi.spyOn(loader, 'registerBuiltinComponent').mockImplementation(() => undefined);
     vi.spyOn(loader, 'initializeRuntimeEnv').mockImplementation((projectId, manager) => {
         initializeRuntimeEnv(projectId, manager);
         const controller = new BaseTextController();
@@ -130,12 +138,12 @@ describe('runtime mode effects through project loaders', () => {
             post: api.releasePost,
         } as never);
         const loader = new DesignerProjectView(DesignerMode.EDIT, runtime, await projectLoaderStrategy(DesignerMode.EDIT, runtime.backendRequest));
-        const addScript = vi.spyOn(loader, 'appendDynamicScript').mockResolvedValue();
-        activeLoaders.push(loader);
+        const addScript = vi.spyOn(ProjectBrowserResources.prototype, 'appendDynamicScript').mockResolvedValue();
+        const load = createLoad(loader);
         const {triggerComponentEvent, startAutomaticVariable} = await installReadyRuntimeFixtures(loader);
         configureProjectSource(loader);
 
-        await loader.load('project-id');
+        await load.load('project-id', {referenced: false});
         await vi.advanceTimersByTimeAsync(200);
 
         expect(api.getProjectData).toHaveBeenCalledOnce();
@@ -152,11 +160,11 @@ describe('runtime mode effects through project loaders', () => {
         window.DATAVISOOL_ENV = {} as never;
         const runtime = new DesignerRuntimeContext(undefined, {get: async () => [], post: api.releasePost} as never);
         const loader = new DesignerProjectView(DesignerMode.PREVIEW, runtime, await projectLoaderStrategy(DesignerMode.PREVIEW, runtime.backendRequest));
-        activeLoaders.push(loader);
+        const load = createLoad(loader);
         const {triggerComponentEvent, startAutomaticVariable} = await installReadyRuntimeFixtures(loader);
         configureProjectSource(loader);
 
-        await loader.load('project-id');
+        await load.load('project-id', {referenced: false});
         await vi.advanceTimersByTimeAsync(50);
 
         expect(api.getProjectData).toHaveBeenCalledOnce();
@@ -174,11 +182,11 @@ describe('runtime mode effects through project loaders', () => {
         window.DATAVISOOL_ENV = {} as never;
         const runtime = new DesignerRuntimeContext(undefined, {get: async () => [], post: api.releasePost} as never);
         const loader = new DesignerProjectView(DesignerMode.RELEASE, runtime, await projectLoaderStrategy(DesignerMode.RELEASE, runtime.backendRequest));
-        activeLoaders.push(loader);
+        const load = createLoad(loader);
         const {triggerComponentEvent, startAutomaticVariable} = await installReadyRuntimeFixtures(loader);
         configureProjectSource(loader);
 
-        await loader.load('release-id');
+        await load.load('release-id', {referenced: false});
         await vi.advanceTimersByTimeAsync(50);
 
         expect(api.releasePost).toHaveBeenCalledOnce();

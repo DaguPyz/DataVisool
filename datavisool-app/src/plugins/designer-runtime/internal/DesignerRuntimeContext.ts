@@ -8,7 +8,6 @@ import {DesignerMode} from '@datavisool/sdk/types';
 import {getContext} from '@/visloom/index.ts';
 import ManagerStore from './designer/manager/ManagerStore.ts';
 import DesignerDefinitionRegistry from './designer/loader/DesignerDefinitionRegistry.ts';
-import {registerLegacyRemoteBaseUrl} from './legacy-global/RemoteComponentRegistrationBridge.ts';
 
 export interface RuntimeManagedManager {
     destroy(): void;
@@ -20,15 +19,15 @@ export interface RuntimeManagedManager {
 export default class DesignerRuntimeContext {
     readonly globalMessage?: GlobalMessageService;
     readonly managerStore = new ManagerStore();
-    readonly registry = new DesignerDefinitionRegistry();
+    readonly registry: DesignerDefinitionRegistry;
     private readonly managers = new Set<RuntimeManagedManager>();
-    private readonly remoteBaseUrls = new Map<object, Map<string, () => void>>();
     private readonly retiredEnvironments = new WeakMap<object, PropertyDescriptor | undefined>();
     effectsPaused = false;
 
     constructor(readonly blueprintRuntime: BlueprintRuntimeService, globalMessage?: GlobalMessageService,
-        private readonly requestService?: BackendRequestService, private readonly dataSourceService?: DataSourcesService) {
+        private readonly requestService?: BackendRequestService, onDefinitionsChanged?: () => void, private readonly dataSourceService?: DataSourcesService) {
         this.globalMessage = globalMessage;
+        this.registry = new DesignerDefinitionRegistry(onDefinitionsChanged);
     }
 
     get backendRequest(): BackendRequestService {
@@ -60,36 +59,6 @@ export default class DesignerRuntimeContext {
         }
         if (descriptor) Object.defineProperty(window, 'DATAVISOOL_ENV', descriptor);
         else Reflect.deleteProperty(window, 'DATAVISOOL_ENV');
-    }
-
-    registerRemoteBaseUrl(owner: object, key: string, value: string): void {
-        if (typeof window === 'undefined' || !key || !value) return;
-        let registrations = this.remoteBaseUrls.get(owner);
-        if (!registrations) {
-            registrations = new Map();
-            this.remoteBaseUrls.set(owner, registrations);
-        }
-        const previous = registrations.get(key);
-        registrations.set(key, registerLegacyRemoteBaseUrl(owner, key, value));
-        previous?.();
-    }
-
-    releaseRemoteBaseUrls(owner: object): void {
-        const registrations = this.remoteBaseUrls.get(owner);
-        this.remoteBaseUrls.delete(owner);
-        const errors: unknown[] = [];
-        registrations?.forEach(unregister => {
-            try { unregister(); } catch (error) { errors.push(error); }
-        });
-        if (errors.length) throw new AggregateError(errors, 'Failed to release remote component base URL mappings.');
-    }
-
-    private clearRemoteBaseUrls(): void {
-        const errors: unknown[] = [];
-        [...this.remoteBaseUrls.keys()].forEach(owner => {
-            try { this.releaseRemoteBaseUrls(owner); } catch (error) { errors.push(error); }
-        });
-        if (errors.length) throw new AggregateError(errors, 'Failed to clear runtime remote component mappings.');
     }
 
     pauseEffects(): void {
@@ -128,7 +97,6 @@ export default class DesignerRuntimeContext {
         });
         this.managers.clear();
         this.managerStore.clear();
-        try { this.clearRemoteBaseUrls(); } catch (error) { errors.push(error); }
         this.registry.clear();
         if (errors.length) throw new AggregateError(errors, 'Failed to dispose designer runtime activation.');
     }

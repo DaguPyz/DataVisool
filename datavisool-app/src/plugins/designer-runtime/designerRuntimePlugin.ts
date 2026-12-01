@@ -8,7 +8,7 @@ import {
     type DesignerEditingWorkspace, type DesignerLayerModelChangedEvent, type DesignerWorkspaceIdentity,
 } from '@datavisool/sdk/plugin/contracts/designerRuntime';
 import {designerBlueprintChangedKey, type DesignerBlueprintChangeEvent} from '@datavisool/sdk/plugin/contracts/designerBlueprint';
-import type {DesignerCatalog} from '@datavisool/sdk/plugin/contracts/designerCatalog';
+import {designerCatalogChangedKey, type DesignerCatalog} from '@datavisool/sdk/plugin/contracts/designerCatalog';
 import type {} from '@datavisool/sdk/plugin/contracts/designerLayerRenderers';
 import type {HostConfigPanels} from '@datavisool/sdk/host';
 import {registerHostConfigPanels as registerSdkHostConfigPanels} from '@datavisool/sdk/host';
@@ -35,9 +35,6 @@ export function createDesignerRuntimePlugin(): Plugin {
         provides: ['designerRuntime', 'designerCatalog', 'designerProjectHost', 'designerLayerRenderers'],
         async activate(context) {
             const {default: DesignerRuntimeContext} = await import('./internal/DesignerRuntimeContext.ts');
-            const runtimeContext = new DesignerRuntimeContext(
-                context.blueprintRuntime, context.globalMessage, context.backendRequest, context.dataSources,
-            );
             const editingWorkspaces = new Set<DesignerEditingWorkspace>();
             const aiRendererDisposers = new Set<() => void>();
             let catalog: Promise<DesignerCatalog> | undefined;
@@ -45,6 +42,19 @@ export function createDesignerRuntimePlugin(): Plugin {
             let generation = 0;
             let active = true;
             let paused = false;
+            let catalogChangePending = false;
+            const catalogChanged = () => {
+                if (catalogChangePending) return;
+                catalogChangePending = true;
+                queueMicrotask(() => {
+                    catalogChangePending = false;
+                    if (!active || paused) return;
+                    void context.emit(designerCatalogChangedKey, undefined).catch(error => console.error('通知组件目录变化失败', error));
+                });
+            };
+            const runtimeContext = new DesignerRuntimeContext(
+                context.blueprintRuntime, context.globalMessage, context.backendRequest, catalogChanged, context.dataSources,
+            );
             const ensureActive = () => {
                 if (!active)
                     throw createAbortError();
@@ -133,6 +143,7 @@ export function createDesignerRuntimePlugin(): Plugin {
                         const view = new DesignerProjectView(binding.mode, runtimeContext, binding);
                         const session = createProjectSession(view, editing ? {
                             workspaceChanged, blueprintChanged, layerChanged,
+                            onEditorLoaded: catalogChanged,
                             onClose: workspace => editingWorkspaces.delete(workspace),
                         } : undefined);
                         if (session.editing) editingWorkspaces.add(session.editing);

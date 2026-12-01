@@ -65,7 +65,7 @@ function createRuntime(options: {
     configs?: Record<string, Record<string, any>>;
 } = {}) {
     const sceneType = options.scene ?? DesignerScene.DEFAULT;
-    const context = new DesignerRuntimeContext(createBlueprintRuntime().runtime, undefined, undefined, createDataSourceFixture());
+    const context = new DesignerRuntimeContext(createBlueprintRuntime().runtime, undefined, undefined, undefined, createDataSourceFixture());
     const manager = new DesignerManager(sceneType, context);
     manager.id = options.managerId ?? 'project-a';
     const layers = options.layers ?? {'component-a': createLayer('component-a')};
@@ -102,8 +102,7 @@ function createDomain(
     const events: unknown[] = [];
     const selections: string[][] = [];
     const catalog = {
-        listCategories: () => [],
-        listSubCategories: () => [],
+        listCustomCategories: () => ({categories: [], subCategories: []}),
         listComponents: () => [],
         getComponent: () => ({key: 'sample', baseInfo: {id: 'sample', compName: 'Sample', type: 'sample', version: '1.0'}, chartImage: null}),
         createInitialConfig: () => cloneDeep(initialConfig),
@@ -455,7 +454,7 @@ describe('runtime-owned inspector domain', () => {
         expect(scene.variables.read(variableId)?.value).toBe('latest-value');
         expect(domain.prepareDataSourceTest('component-a', 'api', input)).toMatchObject({url: 'https://example.test/latest-value'});
 
-        const loopContext = new DesignerRuntimeContext(createBlueprintRuntime().runtime, undefined, undefined, createDataSourceFixture());
+        const loopContext = new DesignerRuntimeContext(createBlueprintRuntime().runtime, undefined, undefined, undefined, createDataSourceFixture());
         contexts.push(loopContext);
         const parent = new DesignerManager(DesignerScene.DEFAULT, loopContext);
         parent.id = 'project-loop-parent';

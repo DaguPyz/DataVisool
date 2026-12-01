@@ -1,6 +1,7 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 import type {PluginContext} from '@datavisool/sdk/plugin';
 import type {BackendRequestService} from '@datavisool/sdk/plugin/contracts/backendRequest';
+import type {BlueprintRuntimeService} from '@datavisool/sdk/plugin/contracts/blueprintRuntime';
 import type {DesignerRuntimeMode} from '@datavisool/sdk/plugin/contracts/designerRuntime';
 import type {ProjectLoadBinding, ProjectLoadingService} from '@datavisool/sdk/plugin/contracts/projectLoading';
 import {createProjectLoadingPlugin} from '@/plugins/project-loading/projectLoadingPlugin.ts';
@@ -10,7 +11,10 @@ import {createPreviewProjectLoaderPlugin} from '@/plugins/preview-project-loader
 import {createReleaseProjectLoaderPlugin} from '@/plugins/release-project-loader/releaseProjectLoaderPlugin.ts';
 
 /** Get the same framework-bound loader a real rendering host would receive. */
-export async function projectLoaderStrategy(mode: DesignerRuntimeMode, backendRequest: BackendRequestService) {
+export async function projectLoaderStrategy(
+    mode: DesignerRuntimeMode, backendRequest: BackendRequestService,
+    blueprintRuntime: Pick<BlueprintRuntimeService, 'prepareNodes'> = {prepareNodes: async () => ({}) as never},
+) {
     const plugins = {
         [DesignerMode.EDIT]: createEditProjectLoaderPlugin,
         [DesignerMode.PREVIEW]: createPreviewProjectLoaderPlugin,
@@ -20,6 +24,7 @@ export async function projectLoaderStrategy(mode: DesignerRuntimeMode, backendRe
     let projectLoading: ProjectLoadingService | undefined;
     await createProjectLoadingPlugin().activate({
         backendRequest,
+        blueprintRuntime,
         designerProjectHost: {async prepare(binding: ProjectLoadBinding) {
             captured = binding;
             return () => { throw new Error('Unexpected session creation'); };

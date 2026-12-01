@@ -36,8 +36,7 @@ const domain: EditorLayerDomain = {
     reorder: () => false,
 };
 const catalog = {
-    listCategories: () => [],
-    listSubCategories: () => [],
+    listCustomCategories: () => ({categories: [], subCategories: []}),
     listComponents: () => [{
         key: 'BaseText',
         baseInfo: {compName: '文本', compKey: 'BaseText', width: 100, height: 40, categorize: '基础', subCategorize: '文本', source: '内置'},

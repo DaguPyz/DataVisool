@@ -6,7 +6,8 @@ import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import type {EditorDockPanelProps} from '@datavisool/sdk/plugin/contracts/editorLayout';
 import type {} from '@datavisool/sdk/plugin/contracts/editorLayout';
-import type {} from '@datavisool/sdk/plugin/contracts/designerCatalog';
+import {designerCatalogChangedKey} from '@datavisool/sdk/plugin/contracts/designerCatalog';
+import type {} from '@datavisool/sdk/plugin/contracts/designerRuntime';
 import {IconPlusCircle, IconComponents} from '@datavisool/icons';
 import {ComponentListStore} from './ComponentListStore.ts';
 
@@ -22,11 +23,26 @@ export function createEditorComponentLibraryPlugin(): Plugin {
     return {
         id: 'editor-component-library',
         version: '0.1.0',
-        requires: ['designerCatalog', 'editorCanvas', 'editorLayout'],
+        requires: ['designerCatalog', 'designerRuntime', 'editorCanvas', 'editorLayout'],
         provides: [],
         activate(context) {
-            const {designerCatalog, editorCanvas, editorLayout} = context;
+            const {designerCatalog, designerRuntime, editorCanvas, editorLayout} = context;
             const componentListStore = new ComponentListStore();
+            const hasEditingScene = () => componentListStore.isAccepting && designerRuntime.readEditingScene()?.isActive();
+            let refreshing: Promise<void> | undefined;
+            const refreshCatalog = () => {
+                if (!hasEditingScene()) return;
+                refreshing ??= Promise.all([import('./ComponentCategorize.ts'), designerCatalog.prepare()])
+                    .then(([{createComponentCategories}, catalog]) => {
+                        if (!hasEditingScene()) return;
+                        componentListStore.setCategoryLists(createComponentCategories(catalog.listCustomCategories()));
+                        if (editorLayout.isDockPanelOpen('components')) componentListStore.updateComponents(catalog.listComponents());
+                    }).finally(() => { refreshing = undefined; });
+                return refreshing;
+            };
+            context.onDispose(context.on(designerCatalogChangedKey, () => {
+                void refreshCatalog()?.catch(error => console.error('刷新组件目录失败', error));
+            }));
             context.onStop({
                 pause() { componentListStore.pause(); },
                 cancel() { componentListStore.resume(); },
@@ -45,6 +61,7 @@ export function createEditorComponentLibraryPlugin(): Plugin {
                         import('./ComponentList.tsx'),
                         designerCatalog.prepare(),
                     ]);
+                    if (!componentListStore.categoryLists) await refreshCatalog();
                     return {default: ({onClose}: EditorDockPanelProps) => <ComponentList canvas={editorCanvas} catalog={catalog} store={componentListStore} onClose={onClose}/>};
                 }),
             }));
