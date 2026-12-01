@@ -3,7 +3,8 @@
  * All rights reserved.
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
-import {PIXEL_BOUNDARY_VALUE} from "../constant/GlobalConstant.ts";
+
+const PIXEL_BOUNDARY_VALUE = 22369618;
 
 // ----------- 重载声明 -----------
 export function convergenceToInterval(value: number): number;

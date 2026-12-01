@@ -6,9 +6,11 @@
 
 import {IDesignerManager, IProject, IProjectMeta} from "@datavisool/sdk/types";
 import {DataConfigType} from "@datavisool/sdk/types";
-import {CONFIG_FUNC_PREFIX} from "@/constant/GlobalConstant.ts";
 import {cloneDeep} from "lodash";
 import {collectFontFamilies} from "@/util/FontFamilyUtil";
+
+// 已保存的项目用此前缀标记函数配置。
+const CONFIG_FUNC_PREFIX = 'CONFIG_FUNC_PREFIX::';
 
 export interface ProjectDataConfigVisitContext {
     path: Array<string | number>;
