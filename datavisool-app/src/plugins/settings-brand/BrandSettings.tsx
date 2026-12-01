@@ -4,8 +4,8 @@ import {IconSettings} from '@datavisool/icons';
 import {observer} from 'mobx-react';
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import type {BrandLogo} from '@datavisool/sdk/plugin/contracts/brand';
-import defaultBrand from '@/images/datavisool-brand.png';
-import defaultLogo from '@/images/datavisool-logo.webp';
+import defaultBrand from './assets/datavisool-brand.png';
+import defaultLogo from '@/shared/assets/datavisool-logo.webp';
 import styles from './BrandSettings.module.less';
 
 const choices = [

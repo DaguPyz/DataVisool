@@ -3,7 +3,7 @@
 import {useState} from 'react';
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import type {BrandLogo} from '@datavisool/sdk/plugin/contracts/brand';
-import defaultLogo from '@/images/datavisool-logo.webp';
+import defaultLogo from '@/shared/assets/datavisool-logo.webp';
 import defaultMainLogo from './assets/default-main-logo.png';
 import './WorkbenchLogo.less';
 

@@ -19,7 +19,7 @@ test.use({trace:'off',screenshot:'off',video:'off'}); test.setTimeout(50_000);
 const passwordHash='$2y$10$o6lrWnPKYbld.LjJjeLuue.4aENI5CUgeW3Aj5UC8IioowLXyemUa';
 const newPassword='Setting-Test-Password9!';
 const logoDir=path.join(resourceRoot,'static/logo');
-const imageBytes=readFileSync(path.resolve('src/images/datavisool-brand.png'));
+const imageBytes=readFileSync(path.resolve('src/plugins/settings-brand/assets/datavisool-brand.png'));
 function sql(query:string) {if(!enabled) throw new Error('只允许访问隔离测试库'); return execFileSync('docker',['exec','-e',`MYSQL_PWD=${dbPassword}`,container,'mysql','-uroot','--default-character-set=utf8mb4','--batch','--skip-column-names',db,'-e',query],{encoding:'utf8'}).trim();}
 const nav=(p:Page)=>p.locator('[class*="navCard"]');
 const body=(p:Page)=>p.locator('[class*="contentCard"]');

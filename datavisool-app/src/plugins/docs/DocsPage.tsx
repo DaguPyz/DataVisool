@@ -5,7 +5,7 @@ import type {RouteLocation, RouterService} from '@datavisool/sdk/plugin/contract
 import type {I18nBinding} from '@datavisool/sdk/plugin/contracts/i18n';
 import {ChapterNav} from './ChapterNav';
 import legacyHeadings from './legacy-headings.json';
-import logo from '@/images/datavisool-logo.webp';
+import logo from '@/shared/assets/datavisool-logo.webp';
 import {getDocArticles, loadDocArticle, type DocArticle, type DocsLocale} from './content';
 import MarkdownArticle from './article';
 import {DocsDialog} from './DocsDialog';

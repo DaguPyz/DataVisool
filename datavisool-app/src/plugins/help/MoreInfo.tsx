@@ -8,7 +8,7 @@ import {useGlobalMessage} from '@/shared/feedback/GlobalMessageContext.ts';
 import {IconBookOpen, IconHeadset, IconUsers, IconChevronRight, IconVideoCamera} from "@datavisool/icons";
 import styles from "./MoreInfo.module.less";
 import {type ReactNode, useState, useSyncExternalStore} from "react";
-import author from "@/images/support-qr-code.webp";
+import author from "@/shared/assets/support-qr-code.webp";
 import ContactAuthorModal from "@/comps/common-component/contact-author/ContactAuthorModal.tsx";
 import type {I18nBinding} from "@datavisool/sdk/plugin/contracts/i18n";
 import {LocalizedText} from "@datavisool/ui/basic";

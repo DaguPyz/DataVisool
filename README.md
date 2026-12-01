@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="datavisool-app/src/images/datavisool-logo.webp" alt="DataVisool logo" width="112" />
+  <img src="datavisool-app/src/shared/assets/datavisool-logo.webp" alt="DataVisool logo" width="112" />
 
   <h1>DataVisool Web</h1>
 

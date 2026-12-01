@@ -1,6 +1,6 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
-import logo from '@/images/datavisool-logo.webp';
+import logo from '@/shared/assets/datavisool-logo.webp';
 import {setFavicon} from '@/util/LogoUtil.ts';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import type {LayoutPreferences} from '@datavisool/sdk/plugin/contracts/layout';

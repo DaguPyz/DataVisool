@@ -10,7 +10,7 @@ import type {BackendRequestService} from '@datavisool/sdk/plugin/contracts/backe
 import type {IUserInfo, SessionService} from "@datavisool/sdk/plugin/contracts/session";
 import {Button, Input} from '@datavisool/ui';
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
-import logo from '../../images/datavisool-logo.webp';
+import logo from '@/shared/assets/datavisool-logo.webp';
 import ServiceTerms from "./ServiceTerms.tsx";
 import {HybridCryptoUtil} from "../../util/HybridCryptoUtil.ts";
 import LoginCircuitBackground from "./LoginCircuitBackground.tsx";
