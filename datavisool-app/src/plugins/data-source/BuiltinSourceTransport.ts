@@ -11,7 +11,7 @@ import {
   IMQTTConfig,
   IWebSocketConfig,
 } from "@datavisool/sdk/types";
-import type {WebDatabaseConfig} from "@/types/WebDataSourceTypes.ts";
+import type {WebDatabaseConfig} from "@/api/DatabaseTypes.ts";
 import type {DataSourceRuntimeContext} from "@datavisool/sdk/plugin/contracts/dataSources";
 import {prepareVariableConfig, variableExpressions} from "./sourceVariables.ts";
 import mqtt, { IClientOptions, MqttClient } from "mqtt";

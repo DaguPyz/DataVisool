@@ -4,7 +4,7 @@ import {afterEach, describe, expect, it, vi} from 'vitest';
 import {DesignerMode} from '@datavisool/sdk/types';
 import {FixtureDataUpdater as ComponentDataUpdater} from './support/dataSourceFixture.ts';
 import {projectLoaderStrategy} from './support/projectLoaderFixture.ts';
-import type {WebDatabaseConfig} from '@/types/WebDataSourceTypes';
+import type {WebDatabaseConfig} from '@/api/DatabaseTypes';
 
 const mocks = vi.hoisted(() => ({post: vi.fn()}));
 vi.mock('@/util/HybridCryptoUtil.ts', () => ({HybridCryptoUtil: {encryptRequest: async () => ({encryptedData: 'fixture', encryptedAesKey: 'key', iv: 'iv'})}}));

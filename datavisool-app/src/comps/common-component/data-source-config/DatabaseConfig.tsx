@@ -6,11 +6,10 @@
 
 import {useGlobalMessage} from '@/shared/feedback/GlobalMessageContext.ts';
 import {LocalizedText} from '@datavisool/ui/basic';
-import type {WebDatabaseConfig as IDatabase} from "@/types/WebDataSourceTypes.ts";
 import {type Control, FieldChangeData, ISelectOption, DatavisoolGUI} from "@datavisool/ui";
 import {useEffect, useRef, useState} from "react";
 import {getContext} from '@/visloom/index.ts';
-import type {IDataSource} from "@/api/DatabaseTypes.ts";
+import type {IDataSource, WebDatabaseConfig as IDatabase} from "@/api/DatabaseTypes.ts";
 import {Base64Util} from "@datavisool/sdk";
 import {ObjectUtil} from "@datavisool/sdk";
 import DataUtil from "@/util/DataUtil.ts";
