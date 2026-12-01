@@ -4,7 +4,7 @@ import {waitFor} from '@testing-library/react';
 import {expect, it, vi} from 'vitest';
 import AbstractDesignerController from '@/framework/core/AbstractDesignerController';
 import BPExecutor from '@/plugins/designer-runtime/internal/designer/blueprint/core/BPExecutor';
-import ComponentDataUpdater from '@/plugins/designer-runtime/internal/framework/core/tools/ComponentDataUpdater';
+import {FixtureDataUpdater as ComponentDataUpdater} from './support/dataSourceFixture.ts';
 
 class Controller extends AbstractDesignerController<unknown, any> {
     changeData = vi.fn();

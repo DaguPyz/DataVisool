@@ -493,12 +493,24 @@ const pruneUnusedBranches = (
   });
 };
 
+function mergeExtensionConfig(base: Record<string, any>, patch: Record<string, any>): DataConfigType | undefined {
+  const sourceType = patch.sourceType ?? base.sourceType;
+  if (typeof sourceType !== "string" || !sourceType || hasOwn(DATA_SOURCE_STRATEGIES, sourceType))
+    return undefined;
+  return ObjectUtil.merge(base.sourceType === sourceType ? base : {}, patch) as DataConfigType;
+}
+
 export const normalizeDataConfig = (
   currentData: Record<string, any> | null | undefined,
   patch: Record<string, any>
 ): DataConfigType => {
-  const base = isPlainObject(currentData) ? cloneDeep(currentData) : {};
   const normalizedPatch = isPlainObject(patch) ? cloneDeep(patch) : {};
+  const switchesFromExtension = currentData?.sourceType && normalizedPatch.sourceType
+    && !hasOwn(DATA_SOURCE_STRATEGIES, currentData.sourceType)
+    && hasOwn(DATA_SOURCE_STRATEGIES, normalizedPatch.sourceType);
+  const base = isPlainObject(currentData) && !switchesFromExtension ? cloneDeep(currentData) : {};
+  const extension = mergeExtensionConfig(base, normalizedPatch);
+  if (extension) return extension;
   const sourceType = inferDataSourceType(normalizedPatch, base);
   const strategy = getDataSourceStrategy(sourceType);
   const next = ObjectUtil.merge(base, { sourceType });
@@ -549,8 +561,13 @@ export const normalizeDataConfigAsync = async (
   currentData: Record<string, any> | null | undefined,
   patch: Record<string, any>
 ): Promise<DataConfigType> => {
-  const base = isPlainObject(currentData) ? cloneDeep(currentData) : {};
   const normalizedPatch = isPlainObject(patch) ? cloneDeep(patch) : {};
+  const switchesFromExtension = currentData?.sourceType && normalizedPatch.sourceType
+    && !hasOwn(DATA_SOURCE_STRATEGIES, currentData.sourceType)
+    && hasOwn(DATA_SOURCE_STRATEGIES, normalizedPatch.sourceType);
+  const base = isPlainObject(currentData) && !switchesFromExtension ? cloneDeep(currentData) : {};
+  const extension = mergeExtensionConfig(base, normalizedPatch);
+  if (extension) return extension;
   const sourceType = inferDataSourceType(normalizedPatch, base);
   const strategy = getDataSourceStrategy(sourceType);
   const next = ObjectUtil.merge(base, { sourceType });

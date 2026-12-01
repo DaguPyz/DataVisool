@@ -1,13 +1,10 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import {openSavedProject} from '@/api/engineering/openSavedProject';
-import ComponentDataUpdater from '@/plugins/designer-runtime/internal/framework/core/tools/ComponentDataUpdater';
+import {FixtureDataUpdater as ComponentDataUpdater} from './support/dataSourceFixture.ts';
 
 const mocks = vi.hoisted(() => ({get: vi.fn(), post: vi.fn(), request: vi.fn()}));
 vi.mock('@/util/requestExternalData.ts', () => ({requestExternalData: mocks.request}));
-vi.mock('@/plugins/designer-runtime/internal/designer/left/global-variable/parse/ComponentDataGvParser.ts', () => ({
-    default: {parseCommonApi: (config: unknown) => config, parseDatabase: (config: unknown) => config},
-}));
 vi.mock('@/util/DataUtil.ts', () => ({default: {
     resolveHeaders: async (value: unknown) => value,
     resolveParams: async (value: unknown) => value,

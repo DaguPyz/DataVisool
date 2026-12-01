@@ -1,5 +1,6 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
+import type {DataSourcesService} from '@datavisool/sdk/plugin/contracts/dataSources';
 import type {GlobalMessageService} from '@datavisool/sdk/plugin/contracts/globalMessage';
 import type {BackendRequestService} from '@datavisool/sdk/plugin/contracts/backendRequest';
 import type {BlueprintRuntimeService} from '@datavisool/sdk/plugin/contracts/blueprintRuntime';
@@ -26,12 +27,16 @@ export default class DesignerRuntimeContext {
     effectsPaused = false;
 
     constructor(readonly blueprintRuntime: BlueprintRuntimeService, globalMessage?: GlobalMessageService,
-        private readonly requestService?: BackendRequestService) {
+        private readonly requestService?: BackendRequestService, private readonly dataSourceService?: DataSourcesService) {
         this.globalMessage = globalMessage;
     }
 
     get backendRequest(): BackendRequestService {
         return this.requestService ?? getContext().get('backendRequest');
+    }
+
+    get dataSources(): DataSourcesService {
+        return this.dataSourceService ?? getContext().get('dataSources');
     }
 
     registerManager(manager: RuntimeManagedManager): void {

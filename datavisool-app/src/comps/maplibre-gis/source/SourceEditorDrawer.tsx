@@ -12,8 +12,6 @@ import {normalizeDataConfigAsync} from '@/util/DataSourceConfigUtil.ts';
 import './SourceEditorDrawer.less';
 import {useEditorScene} from '@/shared/designer/EditorWorkspaceContext.ts';
 
-const passthrough = <T,>(config: T) => config;
-const ignoreTestResult = (_data: unknown) => undefined;
 import {
     MapLibreButton as Button,
     MapLibreDrawer as Drawer,
@@ -294,12 +292,6 @@ const SourceEditorDrawer: React.FC<SourceEditorDrawerProps> = ({open, source, on
                                             }) as DataConfigType}
                                             globalVariableOptions={(scene?.variables.list() ?? []).map(item => ({label: item.key, value: item.id}))}
                                             readGlobalVariableValue={id => scene?.variables.read(id)?.value}
-                                            apiTestBefore={passthrough} apiTestAfter={ignoreTestResult}
-                                            commonApiTestBefore={passthrough} commonApiTestAfter={ignoreTestResult}
-                                            databaseTestBefore={passthrough} databaseTestAfter={ignoreTestResult}
-                                            globalVariableTestBefore={passthrough} globalVariableTestAfter={ignoreTestResult}
-                                            wsTestBefore={passthrough} wsTestAfter={ignoreTestResult}
-                                            mqttTestBefore={passthrough} mqttTestAfter={ignoreTestResult}
                                             onSave={async (cfg) => {
                                                 const currentDataConfig = (draft as any)?.dataConfig ?? {sourceType: 'static'};
                                                 const normalizedConfig = await normalizeDataConfigAsync(currentDataConfig, cfg as Record<string, any>);

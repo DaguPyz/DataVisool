@@ -2,6 +2,7 @@
 
 import type {Plugin} from '@datavisool/sdk/plugin';
 import type {} from '@datavisool/sdk/plugin/contracts/blueprintRuntime';
+import type {} from '@datavisool/sdk/plugin/contracts/dataSources';
 import {
     designerLayerModelChangedKey, designerWorkspaceChangedKey, type DesignerInspectorDomainHost,
     type DesignerEditingWorkspace, type DesignerLayerModelChangedEvent, type DesignerWorkspaceIdentity,
@@ -29,12 +30,14 @@ export function createDesignerRuntimePlugin(): Plugin {
     return {
         id: 'designer-runtime',
         version: '0.1.0',
-        requires: ['backendRequest', 'globalMessage', 'blueprintRuntime'],
+        requires: ['backendRequest', 'globalMessage', 'blueprintRuntime', 'dataSources'],
         deferredOptionalRequires: ['projectLoading'],
         provides: ['designerRuntime', 'designerCatalog', 'designerProjectHost', 'designerLayerRenderers'],
         async activate(context) {
             const {default: DesignerRuntimeContext} = await import('./internal/DesignerRuntimeContext.ts');
-            const runtimeContext = new DesignerRuntimeContext(context.blueprintRuntime, context.globalMessage, context.backendRequest);
+            const runtimeContext = new DesignerRuntimeContext(
+                context.blueprintRuntime, context.globalMessage, context.backendRequest, context.dataSources,
+            );
             const editingWorkspaces = new Set<DesignerEditingWorkspace>();
             const aiRendererDisposers = new Set<() => void>();
             let catalog: Promise<DesignerCatalog> | undefined;

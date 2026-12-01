@@ -1,5 +1,7 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
+import {createDataSourceFixture} from './support/dataSourceFixture.ts';
+import {createBlueprintRuntime} from '@/plugins/blueprint-runtime/internal/createBlueprintRuntime.ts';
 import {afterEach, describe, expect, it, vi} from 'vitest';
 import {ObjectUtil} from '@datavisool/sdk';
 import {cloneDeep} from 'lodash';
@@ -63,7 +65,7 @@ function createRuntime(options: {
     configs?: Record<string, Record<string, any>>;
 } = {}) {
     const sceneType = options.scene ?? DesignerScene.DEFAULT;
-    const context = new DesignerRuntimeContext();
+    const context = new DesignerRuntimeContext(createBlueprintRuntime().runtime, undefined, undefined, createDataSourceFixture());
     const manager = new DesignerManager(sceneType, context);
     manager.id = options.managerId ?? 'project-a';
     const layers = options.layers ?? {'component-a': createLayer('component-a')};
@@ -453,7 +455,7 @@ describe('runtime-owned inspector domain', () => {
         expect(scene.variables.read(variableId)?.value).toBe('latest-value');
         expect(domain.prepareDataSourceTest('component-a', 'api', input)).toMatchObject({url: 'https://example.test/latest-value'});
 
-        const loopContext = new DesignerRuntimeContext();
+        const loopContext = new DesignerRuntimeContext(createBlueprintRuntime().runtime, undefined, undefined, createDataSourceFixture());
         contexts.push(loopContext);
         const parent = new DesignerManager(DesignerScene.DEFAULT, loopContext);
         parent.id = 'project-loop-parent';

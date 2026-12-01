@@ -6,6 +6,7 @@ import {createApiManagementPlugin} from '@/plugins/api-management/apiManagementP
 import {createBackendRequestPlugin} from '@/plugins/backend-request/backendRequestPlugin.ts';
 import {createConsolePlugin} from '@/plugins/console/consolePlugin.tsx';
 import {createDatabasePlugin} from '@/plugins/database/databasePlugin.tsx';
+import {createDataSourcePlugin} from '@/plugins/data-source/dataSourcePlugin.tsx';
 import {createDesignerRuntimePlugin} from '@/plugins/designer-runtime/designerRuntimePlugin.ts';
 import {createBlueprintRuntimePlugin} from '@/plugins/blueprint-runtime/blueprintRuntimePlugin.ts';
 import {createGroupLayerPlugin} from '@/plugins/group-layer/groupLayerPlugin.ts';
@@ -170,6 +171,7 @@ export function createAppPlugins(layouts: LayoutPreferences = {}): readonly Plug
         createAiModelManagementPlugin(),
         createUserManagementPlugin(),
         createBlueprintRuntimePlugin(),
+        createDataSourcePlugin(),
         createDesignerRuntimePlugin(),
         createGroupLayerPlugin(),
         createLoopContainerPlugin(),

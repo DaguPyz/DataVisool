@@ -61,8 +61,8 @@ describe('Inspector datasource panel lifecycle', () => {
         const callbacks = mocks.props;
         view.unmount();
         await act(async () => { resolveNormalization({sourceType: 'static', value: 'after'}); await pending; });
-        callbacks.apiTestAfter('late test result');
-        expect(() => callbacks.apiTestBefore({url: 'https://example.test'})).toThrowError(expect.objectContaining({name: 'AbortError'}));
+        callbacks.publishTestResult('late test result');
+        expect(() => callbacks.prepareTest('api', {url: 'https://example.test'})).toThrowError(expect.objectContaining({name: 'AbortError'}));
         expect(domain.prepareDataSourceTest).not.toHaveBeenCalled();
         expect(controller.update).not.toHaveBeenCalled();
         expect(controller.changeData).not.toHaveBeenCalled();

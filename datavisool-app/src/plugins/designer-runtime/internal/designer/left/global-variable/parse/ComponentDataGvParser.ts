@@ -4,30 +4,11 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
-import type {WebDatabaseConfig as IDatabase} from "@/types/WebDataSourceTypes.ts";
-import {APIConfig, DataConfigType, ICommonApi, IMQTTConfig, IWebSocketConfig} from "@datavisool/sdk/types";
-import {cloneDeep} from "lodash";
-import type {GlobalMessageService} from '@datavisool/sdk/plugin/contracts/globalMessage';
-import {createElement} from 'react';
-import {LocalizedText} from '@/i18n/LocalizedText.tsx';
 import type {AbstractDesignerController} from "@datavisool/sdk/core";
+import type {RegisteredDataSourceConfig} from '@datavisool/sdk/plugin/contracts/dataSources';
 import type DesignerManager from "@/plugins/designer-runtime/internal/designer/manager/DesignerManager.ts";
 
-type MatchGlobalVariable = (config: string, substitute: (expression: string, value: any) => void) => void;
-
-/**
- * 组件数据配置与全局变量的绑定解析器
- * 该类的设计目的为：
- * 1. 计算组件配置并与全局变量绑定
- * 2. 解析数据配置并替换数据配置中的全局变量表达式为全局变量的值
- * 全局变量仅针对api、公共api、数据库配置
- * if 出现 #{} 符号，则认为当前组件的数据配置需要与全局变量绑定。
- * if 没有 #{} 符号，则认为当前组件的数据配置与全局变量无关。如果之前已经绑定，则需要解绑
- */
 class ComponentDataGvParser {
-
-    private static REGX = /#\{[-_0-9a-zA-Z]+}/g;
-
     /** Use an explicitly supplied loop/project owner before the legacy environment fallback. */
     private getManager(manager?: DesignerManager): DesignerManager {
         return manager ?? (window.DATAVISOOL_ENV.currentManager as DesignerManager);
@@ -63,246 +44,37 @@ class ComponentDataGvParser {
 
 
     /**
-     * 通过组件id与全局变量id进行直接绑定，适用于全局变量作为数据源的场景
-     */
-    public directBindByCompIdAndGvId(componentId: string, gvId: string, manager?: DesignerManager): void {
-        const {globalVariableInstance} = this.getManager(manager).globalVariableManager;
-        if (globalVariableInstance && globalVariableInstance[gvId]) {
-            const gvs = Object.values(globalVariableInstance);
-            //清除之前的绑定关系
-            gvs.forEach(gv => {
-                if (gv.bindTarget.includes(componentId))
-                    gv.bindTarget = gv.bindTarget.filter(id => id !== componentId);
-            })
-            if (!globalVariableInstance[gvId].bindTarget.includes(componentId))
-                globalVariableInstance[gvId].bindTarget.push(componentId);
-        }
-    }
-
-    /**
      * 组件数据配置绑定到全局变量
      */
     public bindConfigToGv(controller: AbstractDesignerController, manager?: DesignerManager): string[] {
-        const {globalVariableInstance} = this.getManager(manager).globalVariableManager;
+        const owner = this.getManager(manager);
+        const {globalVariableInstance} = owner.globalVariableManager;
         if (!controller?.getConfig()?.data || !globalVariableInstance)
             return [];
         const {base: {id: componentId}, data: dataConfig} = controller.getConfig();
         const gvs = Object.values(globalVariableInstance);
-        const gvIds = [];
-        //清除之前的绑定关系
-        gvs.forEach(gv => {
-            if (gv.bindTarget.includes(componentId))
-                gv.bindTarget = gv.bindTarget.filter(id => id !== componentId);
-        })
-
-        const {apiData, commonApi, database, webSocket, mqtt, sourceType} = dataConfig as DataConfigType;
-
-        //数据源版本是全局变量则直接绑定，无需单独解析
-        if (sourceType === 'globalVariable') {
-            this.directBindByCompIdAndGvId(componentId, dataConfig.globalVariable.gvId, manager);
-            gvIds.push(dataConfig.globalVariable.gvId);
-            return gvIds;
-        }
-
-        const gvKeyToIdMap = gvs.reduce<Record<string, string>>((acc, cur) => {
-            const id = cur.getGlobalVariable().id;
-            if (id) acc[cur.key] = id;
-            return acc;
-        }, {})
-
-        if (apiData) {
-            //解析api配置
-            const {url, params, headers, filter} = apiData;
-            const allStr = url + JSON.stringify(params) + JSON.stringify(headers) + filter;
-            const matchArray = allStr.match(ComponentDataGvParser.REGX) ?? [];
-            const tempGvIds = this.doBind(matchArray, gvKeyToIdMap, componentId, globalVariableInstance);
-            if (tempGvIds.length > 0)
-                gvIds.push(...tempGvIds);
-        }
-
-        if (commonApi) {
-            //解析公共api配置
-            const {filter} = commonApi;
-            if (!filter)
-                return gvIds;
-            const matchArray = filter.match(ComponentDataGvParser.REGX) ?? [];
-            const tempGvIds = this.doBind(matchArray, gvKeyToIdMap, componentId, globalVariableInstance);
-            if (tempGvIds.length > 0)
-                gvIds.push(...tempGvIds);
-        }
-
-        if (database) {
-            //解析数据库配置
-            const {sql = '', filter = ''} = database;
-            if (filter === '' && sql === '')
-                return gvIds;
-            const matchArray = (sql + filter).match(ComponentDataGvParser.REGX) ?? [];
-            const tempGvIds = this.doBind(matchArray, gvKeyToIdMap, componentId, globalVariableInstance);
-            if (tempGvIds.length > 0)
-                gvIds.push(...tempGvIds);
-        }
-
-        if (webSocket) {
-            const {url = '', filter = ''} = webSocket;
-            if (!url && !filter)
-                return gvIds;
-            const matchArray = (url + filter).match(ComponentDataGvParser.REGX) ?? [];
-            const tempGvIds = this.doBind(matchArray, gvKeyToIdMap, componentId, globalVariableInstance);
-            if (tempGvIds.length > 0)
-                gvIds.push(...tempGvIds);
-        }
-
-        if (mqtt) {
-            const {host = '', filter = '', topics = ''} = mqtt;
-            if (!host && !filter && !topics)
-                return gvIds;
-            const matchArray = (host + filter + topics).match(ComponentDataGvParser.REGX) ?? [];
-            const tempGvIds = this.doBind(matchArray, gvKeyToIdMap, componentId, globalVariableInstance);
-            if (tempGvIds.length > 0)
-                gvIds.push(...tempGvIds);
-        }
-        return gvIds;
-    }
-
-    /**
-     * 提取全局变量表达式中的全局变量key
-     * 全局变量表达式形如 #{key}
-     */
-    private extractGvKey(expression: string): string | null {
-        if (!expression || expression?.length < 3 || !expression?.startsWith('#{') || !expression?.endsWith('}'))
-            return null;
-        const gv = expression.substring(2, expression.length - 1);
-        if (gv.includes('.')) {
-            return gv.split('.')[0];
-        } else
-            return gv;
-    }
-
-    /**
-     * 执行绑定
-     * @param matchExpressions 匹配到的全局变量的表达式
-     * @param gvKeyToIdMap 全局变量key与id的映射
-     * @param compId 组件id
-     * @param globalVariableInstance 全局变量实例映射
-     */
-    private doBind(matchExpressions: string[], gvKeyToIdMap: Record<string, string>, compId: string, globalVariableInstance: Record<string, any>): string[] {
-        const gvIds: string[] = [];
-        if (matchExpressions && matchExpressions.length > 0) {
-            matchExpressions.forEach(expression => {
-                const key = this.extractGvKey(expression);
-                const gvId = gvKeyToIdMap[key!];
-                if (gvId) {
-                    const gv = globalVariableInstance[gvId];
-                    if (!gv.bindTarget.includes(compId))
-                        gv.bindTarget.push(compId);
-                    gvIds.push(gvId);
-                }
-            })
-        }
-        return gvIds;
-    }
-
-    /**
-     * 匹配全局变量
-     * @param configStr
-     * @param gvKeyToIdMap
-     * @param matchCallback
-     * @private
-     */
-    private doMatchGv(configStr: string, gvKeyToIdMap: Record<string, string>, matchCallback: (expression: string, gvValue: any) => void, globalVariableInstance: Record<string, any>, globalMessage?: GlobalMessageService): void {
-        const matched = configStr?.match(ComponentDataGvParser.REGX);
-        if (matched && matched.length > 0 && globalVariableInstance) {
-            matched.forEach(expression => {
-                const key = this.extractGvKey(expression);
-                if (gvKeyToIdMap[key!]) {
-                    const gv = globalVariableInstance![gvKeyToIdMap[key!]];
-                    const gvValue = gv.getGlobalVariable().value;
-                    if (!gvValue)
-                        console.warn(`全局变量${key}的值为空`)
-                    matchCallback(expression, gvValue);
-                } else {
-                    globalMessage?.info(createElement(LocalizedText, {source: '全局变量 {key} 未定义', values: {key: key ?? ''}}))
-                }
-            })
-        }
-    }
-
-    /**
-     * 解析前置操作
-     * @param config
-     * @param configProcess
-     */
-    private parse<T>(config: T, configProcess: (config: T, matchGlobalVariable: MatchGlobalVariable) => T, manager?: DesignerManager): T {
-        const owner = this.getManager(manager);
-        const {globalVariableInstance} = owner.globalVariableManager;
-        if (!config || !globalVariableInstance)
-            return config;
-        config = cloneDeep(config);
-        const gvKeyToIdMap = Object.values(globalVariableInstance).reduce<Record<string, string>>((acc, cur) => {
-            const id = cur.getGlobalVariable().id;
-            if (id) acc[cur.key] = id;
-            return acc;
-        }, {});
-        return configProcess(config, (config, substitute) => {
-            this.doMatchGv(config, gvKeyToIdMap, substitute, globalVariableInstance, owner.runtimeContext?.globalMessage);
+        if (!gvs.length) return [];
+        const config = dataConfig as RegisteredDataSourceConfig;
+        const sources = owner.runtimeContext.dataSources;
+        const source = config.sourceType ? sources.getSource(config.sourceType) : undefined;
+        const candidates = config.sourceType ? (source ? [source] : []) : sources.listSources();
+        const variablesByKey = new Map(gvs.map(variable => [variable.key, variable]));
+        const boundVariables = candidates.flatMap(candidate => {
+            const references = candidate.readVariableReferences?.(config);
+            if (!references) return [];
+            return [
+                ...(references.ids ?? []).map(id => globalVariableInstance[id]),
+                ...(references.keys ?? []).map(key => variablesByKey.get(key)),
+            ].flatMap(variable => {
+                const id = variable?.getGlobalVariable().id;
+                return variable && id ? [{id, variable}] : [];
+            });
         });
-    }
-
-    /**
-     * 将API数据配置中的全局变量表达式替换为全局变量的值
-     * @param config
-     */
-    public parseApiData(config: APIConfig, manager?: DesignerManager): APIConfig {
-        return this.parse(config, (config, matchGlobalVariable) => {
-            const {url, params, headers, filter} = config;
-            matchGlobalVariable(url!, (expression, gvValue) => config.url = config.url?.replace(expression, gvValue));
-            const paramsString: string = typeof params === 'object' && params !== null ? JSON.stringify(params) : String(params || '');
-            matchGlobalVariable(paramsString, (expression, gvValue) => config.params = JSON.parse(paramsString.replace(expression, gvValue)));
-            const headersString: string = typeof headers === 'object' ? JSON.stringify(headers) : String(headers || '');
-            matchGlobalVariable(headersString, (expression, gvValue) => config.headers = JSON.parse(headersString.replace(expression, gvValue)));
-            matchGlobalVariable(filter!, (expression, gvValue) => config.filter = config.filter?.replace(expression, gvValue));
-            return config;
-        }, manager)
-    }
-
-    /**
-     * 将公共API数据配置中的全局变量表达式替换为全局变量的值
-     * @param config
-     */
-    public parseCommonApi(config: ICommonApi, manager?: DesignerManager): ICommonApi {
-        return this.parse(config, (config, matchGlobalVariable) => {
-            const {filter} = config;
-            matchGlobalVariable(filter!, (expression, gvValue) => config.filter = config.filter?.replace(expression, gvValue));
-            return config;
-        }, manager)
-    }
-
-    public parseDatabase(config: IDatabase, manager?: DesignerManager): IDatabase {
-        return this.parse(config, (config, matchGlobalVariable) => {
-            const {filter, sql} = config;
-            matchGlobalVariable(filter!, (expression, gvValue) => config.filter = config.filter?.replace(expression, gvValue));
-            matchGlobalVariable(sql!, (expression, gvValue) => config.sql = config.sql?.replace(expression, gvValue));
-            return config;
-        }, manager)
-    }
-
-    public parseWebSocket(config: IWebSocketConfig, manager?: DesignerManager): IWebSocketConfig {
-        return this.parse(config, (config, matchGlobalVariable) => {
-            const {filter, url} = config;
-            matchGlobalVariable(filter!, (expression, gvValue) => config.filter = config.filter?.replace(expression, gvValue));
-            matchGlobalVariable(url!, (expression, gvValue) => config.url = config.url?.replace(expression, gvValue));
-            return config;
-        }, manager)
-    }
-
-    public parseMqtt(config: IMQTTConfig, manager?: DesignerManager): IMQTTConfig {
-        return this.parse(config, (config, matchGlobalVariable) => {
-            const {filter, host, topics} = config;
-            matchGlobalVariable(filter!, (expression, gvValue) => config.filter = config.filter?.replace(expression, gvValue));
-            matchGlobalVariable(host!, (expression, gvValue) => config.host = config.host?.replace(expression, gvValue));
-            matchGlobalVariable(topics!, (expression, gvValue) => config.topics = config.topics?.replace(expression, gvValue));
-            return config;
-        }, manager)
+        this.unbindFromGv([componentId], owner);
+        for (const {variable} of boundVariables) {
+            if (!variable.bindTarget.includes(componentId)) variable.bindTarget.push(componentId);
+        }
+        return boundVariables.map(({id}) => id);
     }
 }
 

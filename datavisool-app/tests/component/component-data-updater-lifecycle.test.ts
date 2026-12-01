@@ -4,7 +4,7 @@ import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 const mqttConnect = vi.hoisted(() => vi.fn());
 vi.mock('mqtt', () => ({default: {connect: mqttConnect}}));
 
-import ComponentDataUpdater from '@/plugins/designer-runtime/internal/framework/core/tools/ComponentDataUpdater';
+import {FixtureDataUpdater as ComponentDataUpdater} from './support/dataSourceFixture.ts';
 
 class FakeWebSocket {
     onmessage?: (event: MessageEvent) => Promise<void>;

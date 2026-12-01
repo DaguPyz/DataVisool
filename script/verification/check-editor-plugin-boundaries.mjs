@@ -11,6 +11,7 @@ const require = createRequire(path.join(root, 'datavisool-app/package.json'));
 const ts = require('typescript');
 const entries = new Map([
     ['context-menu', 'contextMenuPlugin.tsx'],
+    ['data-source', 'dataSourcePlugin.tsx'],
     ['designer-runtime', 'designerRuntimePlugin.ts'],
     ['blueprint-runtime', 'blueprintRuntimePlugin.ts'],
     ['group-layer', 'groupLayerPlugin.ts'],

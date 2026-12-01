@@ -7,7 +7,6 @@ import type {
     EditorInspectorChange,
     EditorInspectorChangeDetail,
     EditorInspectorController,
-    EditorInspectorDataSourceTestKind,
     EditorInspectorDomain,
     EditorInspectorLayerEdit,
     EditorInspectorStatusChange,
@@ -87,7 +86,6 @@ const COMMON_RESET_CONFIG_KEYS = ['style', 'data', 'filter'];
 const FORWARDED_CONTROLLER_METHODS = new Set([
     'abort', 'applyLayers', 'changeData', 'createHostDataUpdater', 'getMap', 'readCurrentProjection', 'refreshMap', 'update',
 ]);
-const GLOBAL_VARIABLE_EXPRESSION = /#\{[-_0-9a-zA-Z]+}/g;
 
 function getResetKeys(current: Record<string, any>, defaults: Record<string, any>): string[] {
     const keys = new Set<string>();
@@ -552,56 +550,16 @@ export function createInspectorDomain({
         });
     };
 
-    const variableValues = () => {
-        const values = new Map<string, unknown>();
-        scene.variables.list().forEach(item => {
-            const variable = scene.variables.read(item.id);
-            if (variable?.key) values.set(variable.key, variable.value);
-        });
-        return values;
-    };
-
-    const prepareDataSourceTest = (id: string, kind: EditorInspectorDataSourceTestKind, config: unknown) => {
+    const prepareDataSourceTest = (id: string, kind: string, config: unknown) => {
         if (!writable() || !controllerFor(id) || !config || typeof config !== 'object' || Array.isArray(config)) return;
-        const values = variableValues();
-        const replaceExpression = (value: unknown): unknown => typeof value === 'string'
-            ? value.replace(GLOBAL_VARIABLE_EXPRESSION, expression => {
-                const key = expression.slice(2, -1);
-                return values.has(key) ? String(values.get(key) ?? '') : expression;
-            })
-            : value;
-        const replaceJson = (value: unknown) => {
-            const serialized = typeof value === 'object' && value !== null ? JSON.stringify(value) ?? '' : String(value || '');
-            const expressions = serialized.match(GLOBAL_VARIABLE_EXPRESSION) ?? [];
-            if (!expressions.some(expression => values.has(expression.slice(2, -1)))) return cloneDeep(value);
-            return JSON.parse(replaceExpression(serialized) as string);
-        };
-        const result = cloneDeep(config) as Record<string, any>;
-        switch (kind) {
-            case 'api':
-                result.url = replaceExpression(result.url);
-                if (hasOwn(result, 'params')) result.params = replaceJson(result.params);
-                if (hasOwn(result, 'headers')) result.headers = replaceJson(result.headers);
-                result.filter = replaceExpression(result.filter);
-                break;
-            case 'commonApi':
-                result.filter = replaceExpression(result.filter);
-                break;
-            case 'database':
-                result.sql = replaceExpression(result.sql);
-                result.filter = replaceExpression(result.filter);
-                break;
-            case 'webSocket':
-                result.url = replaceExpression(result.url);
-                result.filter = replaceExpression(result.filter);
-                break;
-            case 'mqtt':
-                result.host = replaceExpression(result.host);
-                result.topics = replaceExpression(result.topics);
-                result.filter = replaceExpression(result.filter);
-                break;
+        const source = manager.runtimeContext.dataSources.getSource(kind);
+        if (!source) return;
+        const values = new Map<string, {value: unknown}>();
+        for (const item of scene.variables.list()) {
+            const variable = scene.variables.read(item.id);
+            if (variable?.key) values.set(variable.key, {value: variable.value});
         }
-        return result;
+        return source.prepareTest ? source.prepareTest(config, key => values.get(key)) : cloneDeep(config);
     };
 
     const applyTheme = (id: string, theme: IThemeItem): boolean => {

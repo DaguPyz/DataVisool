@@ -87,7 +87,7 @@ export interface EditorInspectorDomain {
     applyLayerEdit(id: string, edit: EditorInspectorLayerEdit): boolean;
     resetConfig(id: string, statusId?: string | null): boolean;
     readDataSourceContext(id: string): EditorInspectorDataSourceContext | undefined;
-    prepareDataSourceTest(id: string, kind: EditorInspectorDataSourceTestKind, config: unknown): unknown | undefined;
+    prepareDataSourceTest(id: string, kind: string, config: unknown): unknown | undefined;
     applyTheme(id: string, theme: IThemeItem): boolean;
     applyFilter(id: string, filter: IFilterConfigType): boolean;
 }

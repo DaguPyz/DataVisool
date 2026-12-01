@@ -5,7 +5,7 @@ import {act, render, screen, waitFor} from '@testing-library/react';
 import BaseImageComponent from '@/comps/builtin/base-image/BaseImageComponent.tsx';
 import BaseImageController from '@/comps/builtin/base-image/BaseImageController.ts';
 import BPExecutor from '@/plugins/designer-runtime/internal/designer/blueprint/core/BPExecutor';
-import ComponentDataUpdater from '@/plugins/designer-runtime/internal/framework/core/tools/ComponentDataUpdater';
+import {FixtureDataUpdater as ComponentDataUpdater} from './support/dataSourceFixture.ts';
 import DesignerManager from '@/plugins/designer-runtime/internal/designer/manager/DesignerManager';
 import {DesignerScene} from '@datavisool/sdk/types';
 

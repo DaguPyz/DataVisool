@@ -2,15 +2,12 @@
 import {waitFor} from '@testing-library/react';
 import {afterEach, describe, expect, it, vi} from 'vitest';
 import {DesignerMode} from '@datavisool/sdk/types';
-import ComponentDataUpdater from '@/plugins/designer-runtime/internal/framework/core/tools/ComponentDataUpdater';
+import {FixtureDataUpdater as ComponentDataUpdater} from './support/dataSourceFixture.ts';
 import {projectLoaderStrategy} from './support/projectLoaderFixture.ts';
 import type {WebDatabaseConfig} from '@/types/WebDataSourceTypes';
 
-const mocks = vi.hoisted(() => ({post: vi.fn(), parseDatabase: vi.fn()}));
+const mocks = vi.hoisted(() => ({post: vi.fn()}));
 vi.mock('@/util/HybridCryptoUtil.ts', () => ({HybridCryptoUtil: {encryptRequest: async () => ({encryptedData: 'fixture', encryptedAesKey: 'key', iv: 'iv'})}}));
-vi.mock('@/plugins/designer-runtime/internal/designer/left/global-variable/parse/ComponentDataGvParser.ts', () => ({
-    default: {parseDatabase: mocks.parseDatabase}
-}));
 vi.mock('@/util/DataUtil.ts', () => ({default: {applyFilterAsync: (data: unknown) => Promise.resolve(data)}}));
 
 describe('Web database fields alongside shared SDK types', () => {
@@ -20,7 +17,6 @@ describe('Web database fields alongside shared SDK types', () => {
     it('sends the Web release data source and variables after parsing the SQL', async () => {
         const result = [{total: 3}];
         mocks.post.mockResolvedValue(result);
-        mocks.parseDatabase.mockImplementation((config) => ({...config, sql: 'select 3'}));
         const strategy = await projectLoaderStrategy(DesignerMode.RELEASE, {post: mocks.post} as never);
         mocks.post.mockResolvedValueOnce({name: 'Release', dataJson: JSON.stringify({projectJson: '{}'})});
         const input = await strategy.open('release-1', {password: 'test-password', referenced: false, signal: new AbortController().signal});

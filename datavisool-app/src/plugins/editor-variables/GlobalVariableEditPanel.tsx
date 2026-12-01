@@ -18,7 +18,6 @@ const createTestConfig = (canEdit: () => boolean) => <T,>(config: T) => {
     if (!canEdit()) throw new DOMException('全局变量编辑已暂停。', 'AbortError');
     return config;
 };
-const ignoreTestResult = (_data: unknown) => undefined;
 
 const GlobalVariableEditPanel = ({initialValue, onClose, onSave, canEdit, trackTask}: {
     initialValue: IGlobalVariable;
@@ -103,12 +102,7 @@ const GlobalVariableEditPanel = ({initialValue, onClose, onSave, canEdit, trackT
                                   range={['static', 'api', 'database', 'commonApi', 'webSocket', 'mqtt']}
                                   globalVariableOptions={(scene?.variables.list() ?? []).map(item => ({label: item.key, value: item.id}))}
                                   readGlobalVariableValue={id => scene?.variables.read(id)?.value}
-                                  apiTestBefore={testConfig} apiTestAfter={ignoreTestResult}
-                                  commonApiTestBefore={testConfig} commonApiTestAfter={ignoreTestResult}
-                                  databaseTestBefore={testConfig} databaseTestAfter={ignoreTestResult}
-                                  globalVariableTestBefore={testConfig} globalVariableTestAfter={ignoreTestResult}
-                                  wsTestBefore={testConfig} wsTestAfter={ignoreTestResult}
-                                  mqttTestBefore={testConfig} mqttTestAfter={ignoreTestResult}
+                                  prepareTest={(_sourceType, config) => testConfig(config)}
                                   onSave={save}
                 />
                 <p style={{

@@ -10,7 +10,7 @@ export function createEditorVariablesPlugin(): Plugin {
     return {
         id: 'editor-variables',
         version: '0.1.0',
-        requires: ['globalMessage', 'globalModal', 'designerRuntime', 'editorLayout'],
+        requires: ['globalMessage', 'globalModal', 'designerRuntime', 'dataSources', 'editorLayout'],
         provides: [],
         activate(context) {
             let active = true;

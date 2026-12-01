@@ -10,6 +10,8 @@ import DesignerProjectView from '@/plugins/designer-runtime/internal/designer/lo
 import {createProjectLoadingPlugin} from '@/plugins/project-loading/projectLoadingPlugin.ts';
 import {createEditProjectLoaderPlugin} from '@/plugins/edit-project-loader/editProjectLoaderPlugin.ts';
 import {createDesignerRuntimePlugin} from '@/plugins/designer-runtime/designerRuntimePlugin.ts';
+import {createBlueprintRuntime} from '@/plugins/blueprint-runtime/internal/createBlueprintRuntime.ts';
+import {createDataSourceFixture} from './support/dataSourceFixture.ts';
 import {createInspectorStore} from '@/plugins/editor-inspector/InspectorStore.ts';
 
 vi.hoisted(() => {
@@ -55,6 +57,8 @@ describe('Inspector draft across runtime pause', () => {
         const services = new Map<string, unknown>();
         const runtimePluginContext = {
             backendRequest: {get: async () => null},
+            dataSources: createDataSourceFixture(),
+            blueprintRuntime: createBlueprintRuntime().runtime,
             provide(name: string, service: unknown) { services.set(name, service); },
             onStop(participant: PluginStopParticipant) { stopParticipants.push(participant); },
             onDispose(cleanupCallback: () => void | Promise<void>) {

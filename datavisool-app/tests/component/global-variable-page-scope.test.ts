@@ -2,10 +2,9 @@
 import {afterEach, describe, expect, it, vi} from 'vitest';
 import {waitFor} from '@testing-library/react';
 import {DesignerMode} from '@datavisool/sdk/types';
-import ComponentDataUpdater from '@/plugins/designer-runtime/internal/framework/core/tools/ComponentDataUpdater';
+import {createDataSourceFixture, FixtureDataUpdater as ComponentDataUpdater} from './support/dataSourceFixture.ts';
 import AbstractDesignerController from '@/framework/core/AbstractDesignerController';
 import GlobalVariable from '@/plugins/designer-runtime/internal/designer/left/global-variable/GlobalVariable';
-import componentDataGvParser from '@/plugins/designer-runtime/internal/designer/left/global-variable/parse/ComponentDataGvParser';
 
 
 class TestController extends AbstractDesignerController<unknown, any> {
@@ -16,6 +15,7 @@ class TestController extends AbstractDesignerController<unknown, any> {
 const makeManager = (value: unknown, id = 'shared-id') => {
     const variable = new GlobalVariable(id, 'amount', value, true, ['component']);
     return {
+        runtimeContext: {dataSources: createDataSourceFixture()},
         isRuntimeActive: () => true,
         isRuntimeEffectActive: () => true,
         globalVariableManager: {globalVariableInstance: {[id]: variable}},
@@ -45,8 +45,11 @@ describe('page scoped component data', () => {
     it('uses the owning page for API and database variable expressions', () => {
         const outer = makeManager('outer'); const inner = makeManager('inner');
         window.DATAVISOOL_ENV = {mode: DesignerMode.PREVIEW, currentManager: outer} as any;
-        expect(componentDataGvParser.parseApiData({url: '/#{amount}', params: {}, headers: {}} as any, inner as any).url).toBe('/inner');
-        expect(componentDataGvParser.parseDatabase({sql: 'select #{amount}'} as any, inner as any).sql).toBe('select inner');
+        const sources = createDataSourceFixture();
+        const readVariable = (key: string) => key === 'amount'
+            ? {value: inner.globalVariableManager.globalVariableInstance['shared-id'].getGlobalVariable().value} : undefined;
+        expect(sources.getSource('api')?.prepareTest?.({url: '/#{amount}', params: {}, headers: {}}, readVariable)).toMatchObject({url: '/inner'});
+        expect(sources.getSource('database')?.prepareTest?.({sql: 'select #{amount}'}, readVariable)).toMatchObject({sql: 'select inner'});
     });
 
     it('loads data through the host controller and refreshes it when the owning variable changes', async () => {

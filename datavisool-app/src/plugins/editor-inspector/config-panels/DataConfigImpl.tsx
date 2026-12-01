@@ -14,7 +14,7 @@ import {useEditorScene} from '@/shared/designer/EditorWorkspaceContext.ts';
 import {InspectorDomainContext} from '../InspectorDomainContext.ts';
 
 const staleTest = () => new DOMException('The editor scene is no longer active.', 'AbortError');
-const testConfig = <T,>(domain: EditorInspectorDomain, id: string, kind: 'api' | 'commonApi' | 'database' | 'webSocket' | 'mqtt', config: T, isCurrent: () => boolean): T => {
+const testConfig = <T,>(domain: EditorInspectorDomain, id: string, kind: string, config: T, isCurrent: () => boolean): T => {
     if (!isCurrent()) throw staleTest();
     const prepared = domain.prepareDataSourceTest(id, kind, config);
     if (prepared === undefined || !isCurrent()) throw staleTest();
@@ -58,24 +58,14 @@ export default function DataConfigImpl(props: ConfigPanelProps) {
     return (
         <DataSourceConfig
             data={dataSource}
-            range={dataContext.sourceTypes ? [...dataContext.sourceTypes] : undefined}
+            range={dataContext.sourceTypes?.filter(type => type !== undefined)}
             staticDataDraftValue={dataContext.staticDataDraftValue}
             staticDataSeedKey={dataContext.staticDataSeedKey}
             globalVariableOptions={globalVariableOptions}
             readGlobalVariableValue={readGlobalVariableValue}
             onSave={onSave}
-            apiTestBefore={config => testConfig(context.domain, componentId, 'api', config, isCurrent)}
-            apiTestAfter={changeComponentData}
-            commonApiTestBefore={config => testConfig(context.domain, componentId, 'commonApi', config, isCurrent)}
-            commonApiTestAfter={changeComponentData}
-            databaseTestBefore={config => testConfig(context.domain, componentId, 'database', config, isCurrent)}
-            databaseTestAfter={changeComponentData}
-            globalVariableTestBefore={config => config}
-            globalVariableTestAfter={changeComponentData}
-            wsTestBefore={config => testConfig(context.domain, componentId, 'webSocket', config, isCurrent)}
-            wsTestAfter={changeComponentData}
-            mqttTestBefore={config => testConfig(context.domain, componentId, 'mqtt', config, isCurrent)}
-            mqttTestAfter={changeComponentData}
+            prepareTest={(kind, config) => testConfig(context.domain, componentId, kind, config, isCurrent)}
+            publishTestResult={changeComponentData}
         />
     );
 }

@@ -43,6 +43,10 @@
       "types": "./dist/plugin/contracts/brand.d.ts",
       "import": "./dist/plugin/contracts/brand.js"
     },
+    "./plugin/contracts/dataSources": {
+      "types": "./dist/plugin/contracts/dataSources.d.ts",
+      "import": "./dist/plugin/contracts/dataSources.js"
+    },
     "./plugin/contracts/designerRuntime": {
       "types": "./dist/plugin/contracts/designerRuntime.d.ts",
       "import": "./dist/plugin/contracts/designerRuntime.js"

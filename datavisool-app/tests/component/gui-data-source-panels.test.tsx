@@ -4,7 +4,7 @@ import {act, fireEvent, render as renderView, screen, waitFor} from '@testing-li
 import {afterAll, afterEach, beforeAll, describe, expect, it, vi} from 'vitest';
 
 const backendRequest = vi.hoisted(() => ({get: vi.fn(async () => [{id: 'item-1', name: '测试数据源'}])}));
-vi.mock('@/visloom/index.ts', () => ({getContext: () => ({get: () => backendRequest})}));
+vi.mock('@/visloom/index.ts', () => ({getContext: () => ({get: (name: string) => name === 'dataSources' ? dataSources : backendRequest})}));
 
 import {MQTTConfig} from '@/comps/common-component/data-source-config/MQTTConfig';
 import {DatabaseDataConfig} from '@/comps/common-component/data-source-config/DatabaseConfig';
@@ -18,6 +18,9 @@ import {AxisConfig} from '@/comps/antd-common/config/axis/AxisConfig';
 import {AntdLegend} from '@/comps/antd-common/config/legend/AntdLegend';
 import {GlobalMessageFixture} from './support/globalMessageFixture.tsx';
 
+import {createDataSourceFixture} from './support/dataSourceFixture.ts';
+
+const dataSources = createDataSourceFixture();
 const render = (element: React.ReactElement) => renderView(element, {wrapper: GlobalMessageFixture});
 
 describe('shared GUI data source and blueprint panels', () => {
@@ -93,8 +96,8 @@ describe('shared GUI data source and blueprint panels', () => {
     });
 
     it('switches the data source configuration from static data to API', async () => {
-        render(<DataSourceConfig data={{sourceType: 'static'} as never} onSave={vi.fn()}/>);
-        fireEvent.click(screen.getByRole('combobox'));
+        render(<DataSourceConfig data={{sourceType: 'static'}} globalVariableOptions={[]} readGlobalVariableValue={() => undefined} onSave={vi.fn()}/>);
+        fireEvent.click(await screen.findByRole('combobox'));
         fireEvent.click(await screen.findByText('接口(API)'));
         expect(await screen.findByText('接口地址')).toBeInTheDocument();
     });

@@ -45,12 +45,12 @@ describe('Inspector data panel asynchronous ownership', () => {
         await act(async () => {
             resolve({sourceType: 'static', value: 'after'});
             await saving;
-            callbacks.apiTestAfter('late response');
+            callbacks.publishTestResult('late response');
             callbacks.globalVariableTestAfter('late variable');
         });
         expect(controller.update).not.toHaveBeenCalled();
         expect(controller.changeData).not.toHaveBeenCalled();
-        expect(() => callbacks.apiTestBefore({url: 'https://example.test'})).toThrow(/no longer active/);
+        expect(() => callbacks.prepareTest('api', {url: 'https://example.test'})).toThrow(/no longer active/);
     });
 
     it('still saves from the active mount after StrictMode replays its effects', async () => {

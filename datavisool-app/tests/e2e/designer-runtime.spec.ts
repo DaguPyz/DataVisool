@@ -1014,3 +1014,108 @@ test('撤销项目插件的编辑器登记后卸载画布并释放会话', async
     await navigate(page, '/preview?id=unregister-project');
     await expect(page.locator('.datavisool-project-view')).toHaveCSS('width', '840px', {timeout: projectViewTimeout});
 });
+
+test('数据源插件可登记配置、试跑和取数，API 保留旧项目字段', async ({page}) => {
+    await page.setViewportSize({width: 1440, height: 900});
+    const id = 'data-source-fixture';
+    const apiData = {url: '/source-fixture/#{city}', method: 'get', params: {city: '#{city}'}};
+    const project = {
+        ...editingProject,
+        layerManager: {
+            layerHeader: id, layerTail: id,
+            layerConfigs: {[id]: {id, name: id, type: 'BaseText', width: 240, height: 80, x: 280, y: 150}},
+            elemConfigs: {[id]: {base: {id, name: id, type: 'BaseText'}, data: {sourceType: 'api', apiData, value: '已保存'}}},
+        },
+        globalVariableManager: {globalVariables: {city: {id: 'city', key: 'city', value: 'hangzhou'}}},
+    };
+    let extensionConfig: object | undefined;
+    await page.route('**/api/project/getProjectData/*', route => {
+        const projectId = new URL(route.request().url()).pathname.split('/').at(-1);
+        const data = structuredClone(project);
+        if (projectId === 'extension' && extensionConfig) {
+            Object.assign(data.layerManager.elemConfigs[id], {data: extensionConfig});
+        }
+        return route.fulfill({json: {code: 200, msg: '', data: {id: projectId, name: id, dataJson: JSON.stringify(data)}}});
+    });
+    await page.route('**/api/release/getReleaseData', route => route.fulfill({
+        json: {code: 200, msg: '', data: {name: id, dataJson: JSON.stringify({projectJson: JSON.stringify(project)})}},
+    }));
+    const requests: string[] = [];
+    await page.route('**/source-fixture/**', route => {
+        requests.push(new URL(route.request().url()).pathname + new URL(route.request().url()).search);
+        return route.fulfill({json: '来自 API'});
+    });
+    await page.route('**/src/index.tsx', route => route.abort());
+    await page.goto('/designer?id=' + id);
+    await page.evaluate(async () => {
+        await import(/* @vite-ignore */ '/src/index.less');
+        await import(/* @vite-ignore */ '/src/theme/default.less');
+        const {createAppPlugins} = await import(/* @vite-ignore */ '/src/bootstrap/appPlugins.ts');
+        const {createAppRuntime, mountAppRuntime} = await import(/* @vite-ignore */ '/src/bootstrap/createAppRuntime.ts');
+        const extension = {
+            id: 'test-data-source',
+            version: '0.1.0',
+            requires: ['dataSources'],
+            provides: [],
+            activate(context) {
+                context.onDispose(context.dataSources.registerSource({
+                    sourceType: 'fixture',
+                    label: '测试数据源',
+                    Editor: ({save, prepareTest, publishTestResult}) => window.React.createElement(
+                        'button', {type: 'button', onClick: () => {
+                            const result = prepareTest({value: 'city'});
+                            publishTestResult(result);
+                            save({sourceType: 'fixture', fixtureData: {value: result}, value: '已保存扩展配置'}, result);
+                        }}, '试跑并保存测试数据源',
+                    ),
+                    prepareTest: (config, readVariable) => readVariable(config.value)?.value,
+                    start: (config, context) => {
+                        Object.assign(window, {testDataSourceStarted: true});
+                        context.publish(config.fixtureData.value);
+                        return () => Object.assign(window, {testDataSourceAborted: context.signal.aborted});
+                    },
+                }));
+            },
+        };
+        const runtime = await createAppRuntime([...createAppPlugins(), extension]);
+        await mountAppRuntime(runtime, document.getElementById('root')!);
+        Object.assign(window, {
+            testDataSourceInspect: (id: string) => runtime.get('editorCanvas').select([id], 'context-menu', {kind: 'inspect', id}),
+            testDataSourceSnapshot: () => window.DATAVISOOL_ENV.currentManager.getData().layerManager.elemConfigs['data-source-fixture'].data,
+            testDataSourceStop: () => runtime.stopPlugin('test-data-source'),
+            testDataSourceNavigate: (path: string) => runtime.get('router').navigate(path),
+        });
+    });
+    const text = page.locator('.base-text-component');
+    await expect(text).toHaveText('已保存', {timeout: projectViewTimeout});
+    expect(requests).toEqual([]);
+    await page.evaluate(id => (window as any).testDataSourceInspect(id), id);
+    await page.getByRole('button', {name: '数据', exact: true}).click();
+    await page.getByRole('button', {name: '测试', exact: true}).click();
+    await expect.poll(() => requests.length).toBe(1);
+    await expect(text).toHaveText('来自 API');
+    const readSnapshot = () => page.evaluate(() => (window as any).testDataSourceSnapshot());
+    expect(await readSnapshot()).toMatchObject({sourceType: 'api', apiData});
+
+    await page.locator('#datavisool-config-panel .data-config').getByRole('combobox').first().click();
+    await page.getByRole('option', {name: '测试数据源', exact: true}).click();
+    await page.getByRole('button', {name: '试跑并保存测试数据源'}).click();
+    await expect.poll(readSnapshot).toMatchObject({sourceType: 'fixture', fixtureData: {value: 'hangzhou'}});
+    extensionConfig = await readSnapshot();
+    await page.evaluate(() => (window as any).testDataSourceNavigate('/preview?id=extension'));
+    await expect(page.locator('.datavisool-project-view').locator(text)).toHaveText('hangzhou', {timeout: projectViewTimeout});
+    expect(await page.evaluate(() => (window as any).testDataSourceStarted)).toBe(true);
+    await page.evaluate(() => (window as any).testDataSourceStop());
+    expect(await page.evaluate(() => (window as any).testDataSourceAborted)).toBe(true);
+    expect(await readSnapshot()).toMatchObject({sourceType: 'fixture', fixtureData: {value: 'hangzhou'}});
+
+    const views = [
+        {path: '/preview?id=' + id, selector: '.datavisool-project-view'},
+        {path: '/release/' + Buffer.from('published').toString('base64'), selector: '.datavisool-project-release'},
+    ];
+    for (const {path, selector} of views) {
+        await page.evaluate(to => (window as any).testDataSourceNavigate(to), path);
+        await expect(page.locator(selector).locator(text)).toHaveText('来自 API', {timeout: projectViewTimeout});
+    }
+    expect(requests).toEqual(Array(3).fill('/source-fixture/hangzhou?city=hangzhou'));
+});
