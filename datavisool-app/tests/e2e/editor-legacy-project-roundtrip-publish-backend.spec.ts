@@ -166,7 +166,7 @@ test('旧 V1 项目经真实编辑保存重开，并从子项目发布主项目�
     await expect(page.locator(`.layer-list .layer-item[data-id="${legacyTextId}"]`)).toContainText(editedLayerName);
     const runtimeVariable = await page.evaluate(async key => {
         const {startApplication} = await import(/* @vite-ignore */ '/src/bootstrap/startApplication.ts');
-        const scene = (await startApplication()).get('designerRuntime').readEditingScene();
+        const scene = (await startApplication()).get('designerSession').readEditingScene();
         const summary = scene?.variables.list().find(variable => variable.key === key);
         return summary ? scene?.variables.read(summary.id) : undefined;
     }, legacyVariableKey);

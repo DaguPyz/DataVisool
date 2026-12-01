@@ -6,19 +6,20 @@
 
 import {action, makeObservable, observable, runInAction, toJS} from "mobx";
 import AbstractManager from "@/plugins/designer-runtime/internal/designer/manager/core/AbstractManager.ts";
+import type {DesignerSceneModel} from '@datavisool/sdk/plugin/contracts/designerModel';
 import {ICanvasManager} from "@datavisool/sdk/types";
 
 class CanvasManager extends AbstractManager<ICanvasManager> {
 
-    constructor() {
+    constructor(private readonly readModel?: () => DesignerSceneModel | undefined) {
         super();
-        makeObservable(this, {
-            canvasConfig: observable,
+        makeObservable<this, "localCanvasConfig">(this, {
+            localCanvasConfig: observable,
             updateCanvasConfig: action,
         })
     }
 
-    canvasConfig: ICanvasManager = {
+    private localCanvasConfig: ICanvasManager = {
         rasterize: false, //是否栅格化
         dragStep: 1, //栅格化拖拽步长
         resizeStep: 1, //栅格化缩放步长
@@ -27,6 +28,16 @@ class CanvasManager extends AbstractManager<ICanvasManager> {
         adaptationType: 'scale', //屏幕适配
         boxSelectionMode: 'intersect' //框选命中模式
     };
+
+    get canvasConfig(): ICanvasManager {
+        return this.readModel?.()?.read('canvas') ?? this.localCanvasConfig;
+    }
+
+    private set canvasConfig(config: ICanvasManager) {
+        const model = this.readModel?.();
+        if (model) model.write('canvas', config);
+        else this.localCanvasConfig = config;
+    }
 
     updateCanvasConfig = (data: ICanvasManager) => this.canvasConfig = {...this.canvasConfig, ...data};
 

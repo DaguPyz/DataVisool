@@ -38,7 +38,7 @@ describe('editor canvas runtime initialization cleanup', () => {
                     return () => { activeMenuItems.delete(item.id); };
                 },
             },
-            designerRuntime: {},
+            designerSession: {},
             designerCatalog: {},
             on: vi.fn(() => {
                 listenerCalls += 1;

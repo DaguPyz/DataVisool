@@ -76,7 +76,7 @@ export function createProjectLoadingPlugin(): Plugin {
                 };
             };
             context.provide('projectLoading', {
-                registerProjectLoader(strategy) {
+                registerProjectLoader(strategy, host = designerProjectHost) {
                     if (!accepting) throw unavailable();
                     const {mode} = strategy;
                     if (loaders.has(mode)) throw new Error(`项目加载模式 ${mode} 已有插件注册`);
@@ -89,7 +89,7 @@ export function createProjectLoadingPlugin(): Plugin {
                         const {bindProjectLoader} = await import('./loadProject.ts');
                         ensureRegistered();
                         const binding = bindProjectLoader(strategy, backendRequest, blueprintRuntime, ensureRegistered, activeLoads);
-                        const create = await designerProjectHost.prepare(binding);
+                        const create = await host.prepare(binding);
                         ensureRegistered();
                         return () => {
                             ensureRegistered();

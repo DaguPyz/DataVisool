@@ -5,14 +5,14 @@
  */
 
 import {action, makeObservable, observable} from "mobx";
-import type DesignerManager from "./DesignerManager.ts";
+import type {DesignerNavigationScene, DesignerSceneNavigation} from '@datavisool/sdk/plugin/contracts/designerSession';
 import {DesignerScene} from "@datavisool/sdk/types";
 
 /**
  * 记录当前编辑器中正在使用的项目管理器
  */
-export default class ManagerStore {
-    constructor() {
+export default class SceneNavigation<Scene extends DesignerNavigationScene> implements DesignerSceneNavigation<Scene> {
+    constructor(private readonly nextVersion: () => number) {
         makeObservable(this, {
             pushManager: action,
             popManager: action,
@@ -31,7 +31,7 @@ export default class ManagerStore {
     /**
      * 用于存储多层级管理器，用于循环组件的嵌套场景
      */
-    managerStack: DesignerManager[] = [];
+    managerStack: Scene[] = [];
 
     /**
      * 当前管理器是否是主项目管理器
@@ -42,7 +42,7 @@ export default class ManagerStore {
      * 当前管理器
      * 用于切换当前编辑的项目内容
      */
-    currentManager: DesignerManager | null = null;
+    currentManager: Scene | null = null;
     sceneVersion = 0;
 
     /**
@@ -53,16 +53,16 @@ export default class ManagerStore {
      * 此属性的目的是保留当前的可独立保存的manager
      * 针对在子项目或循环容器中继续嵌套循环容器的时候，可以通过该属性精准获取到可独立保存的manager
      */
-    currentFinalManager: DesignerManager | null = null;
+    currentFinalManager: Scene | null = null;
 
     setCurrentManager(
-        manager: DesignerManager,
+        manager: Scene,
         isMainManager?: boolean,
         designerScene?: DesignerScene
     ) {
         const nextIsMainManager = isMainManager ?? manager.scene === DesignerScene.DEFAULT;
         const nextDesignerScene = designerScene ?? manager.scene ?? this.designerScene;
-        if (this.currentManager !== manager) this.sceneVersion += 1;
+        if (this.currentManager !== manager) this.sceneVersion = this.nextVersion();
         this.currentManager = manager;
         this.isMainManager = nextIsMainManager;
         this.designerScene = nextDesignerScene;
@@ -75,7 +75,7 @@ export default class ManagerStore {
      * 用于主项目、子项目之间切换时，避免历史 manager 残留污染后续进入的循环容器路径。
      */
     resetManagerStack(
-        manager: DesignerManager,
+        manager: Scene,
         isMainManager?: boolean,
         designerScene?: DesignerScene
     ) {
@@ -84,7 +84,7 @@ export default class ManagerStore {
     }
 
     clear() {
-        if (this.currentManager) this.sceneVersion += 1;
+        if (this.currentManager) this.sceneVersion = this.nextVersion();
         this.managerStack = [];
         this.currentManager = null;
         this.currentFinalManager = null;
@@ -97,7 +97,7 @@ export default class ManagerStore {
      * 用于循环容器的嵌套场景
      * @param manager
      */
-    pushManager(manager: DesignerManager) {
+    pushManager(manager: Scene) {
         const lastManager = this.managerStack[this.managerStack.length - 1];
         if (lastManager === manager)
             return;

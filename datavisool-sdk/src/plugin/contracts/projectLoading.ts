@@ -3,7 +3,13 @@
 import type {AbstractDesignerDefinition} from '../../core.js';
 import type {APIConfig, ClazzTemplate, IProject} from '../../types.js';
 import type {DesignerCatalogComponent} from './designerCatalog.js';
-import type {DesignerProjectSession, DesignerRuntimeMode, DesignerSessionFactory} from './designerRuntime.js';
+import type {
+    DesignerEditingWorkspace, DesignerProjectSession, DesignerRuntimeMode, DesignerSessionFactory,
+} from './designerRuntime.js';
+import type {DesignerProjectModel} from './designerModel.js';
+import type {
+    DesignerManagedEditingWorkspace, DesignerNavigationScene, DesignerSceneNavigation, DesignerWorkspaceCanvas, DesignerWorkspaceRuntime,
+} from './designerSession.js';
 
 export interface DesignerProjectLoaderService {
     prepare(): Promise<DesignerSessionFactory>;
@@ -46,7 +52,10 @@ export interface DesignerProjectLoadingStrategy {
 }
 
 export interface ProjectLoadingService {
-    registerProjectLoader(strategy: DesignerProjectLoadingStrategy): DesignerProjectLoaderService & {dispose(): void};
+    registerProjectLoader(
+        strategy: DesignerProjectLoadingStrategy,
+        host?: DesignerProjectHostService,
+    ): DesignerProjectLoaderService & {dispose(): void};
     prepare(mode: DesignerRuntimeMode): Promise<DesignerSessionFactory>;
 }
 
@@ -94,10 +103,24 @@ export interface DesignerProjectHostService {
     prepare(binding: ProjectLoadBinding): Promise<() => ManagedProjectSession>;
 }
 
+export interface DesignerProjectEditOptions {
+    createModel(): DesignerProjectModel;
+    createNavigation<Scene extends DesignerNavigationScene>(): DesignerSceneNavigation<Scene>;
+    createWorkspace<Canvas extends DesignerWorkspaceCanvas>(host: DesignerWorkspaceRuntime<Canvas>): DesignerManagedEditingWorkspace;
+    onClose(workspace: DesignerEditingWorkspace): void;
+}
+
+export interface DesignerRuntimeProjectHostService extends DesignerProjectHostService {
+    prepareEditing(
+        binding: ProjectLoadBinding,
+        options: DesignerProjectEditOptions,
+    ): Promise<() => ManagedProjectSession>;
+}
+
 declare module '../../plugin.js' {
     interface PluginServices {
         projectLoading: ProjectLoadingService;
-        designerProjectHost: DesignerProjectHostService;
+        designerProjectHost: DesignerRuntimeProjectHostService;
         editProjectLoader: DesignerProjectLoaderService;
         previewProjectLoader: DesignerProjectLoaderService;
         releaseProjectLoader: DesignerProjectLoaderService;

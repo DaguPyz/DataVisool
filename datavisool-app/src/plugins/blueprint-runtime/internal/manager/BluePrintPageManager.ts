@@ -5,7 +5,7 @@
  */
 
 import type {BPNodeLayoutType, IBluePrintManager, IBPLine} from "@datavisool/sdk/types";
-import {IdGenerate as idGenerate} from "@datavisool/sdk";
+import {normalizeBlueprintPage} from '@/shared/designer/blueprintPages.ts';
 import type {RuntimeBlueprintNodeController} from '../IBPTyps.ts';
 import type {DesignerBlueprintPage} from '@datavisool/sdk/plugin/contracts/designerBlueprint';
 
@@ -46,16 +46,14 @@ class BluePrintPageManger {
     }
 
     public init(data: IBluePrintManager): void {
-        let pageId = data?.pageId;
-        if (!pageId)
-            pageId = idGenerate.generateId();
-        this.pageId = pageId;
-        this.pageName = data?.pageName || '新建页面';
-        this.bpAPMap = data.bpAPMap || {};
-        this.bpLines = data.bpLines || {};
-        this.bpAPLineMap = data.bpAPLineMap || {};
-        this.bpNodeConfigMap = data.bpNodeConfigMap || {};
-        this.bpNodeLayoutMap = data.bpNodeLayoutMap || {};
+        const page = normalizeBlueprintPage(data);
+        this.pageId = page.pageId;
+        this.pageName = page.pageName;
+        this.bpAPMap = page.bpAPMap;
+        this.bpLines = page.bpLines;
+        this.bpAPLineMap = page.bpAPLineMap;
+        this.bpNodeConfigMap = page.bpNodeConfigMap;
+        this.bpNodeLayoutMap = page.bpNodeLayoutMap;
     }
 
     public getData(): DesignerBlueprintPage {

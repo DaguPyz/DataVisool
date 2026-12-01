@@ -6,13 +6,14 @@
 
 import {action, makeObservable, observable} from "mobx";
 import AbstractManager from "@/plugins/designer-runtime/internal/designer/manager/core/AbstractManager.ts";
+import type {DesignerSceneModel} from '@datavisool/sdk/plugin/contracts/designerModel';
 import {IThemeItem} from "@datavisool/sdk/types";
 
 class ThemeManager extends AbstractManager<Array<IThemeItem>> {
-    constructor() {
+    constructor(private readonly readModel?: () => DesignerSceneModel | undefined) {
         super();
-        makeObservable(this, {
-            themeConfig: observable,
+        makeObservable<this, "localThemeConfig">(this, {
+            localThemeConfig: observable,
             updateThemeConfig: action,
         })
     }
@@ -20,7 +21,7 @@ class ThemeManager extends AbstractManager<Array<IThemeItem>> {
     /**
      * 主题
      */
-    themeConfig: Array<IThemeItem> | null = [
+    private localThemeConfig: Array<IThemeItem> | null = [
         {
             id: "0",
             name: "科技风格(默认主题)",
@@ -57,6 +58,17 @@ class ThemeManager extends AbstractManager<Array<IThemeItem>> {
             colors: { main: "#722ED1", mainText: "#F9F0FF", subText: "#B391D9", background: "#121226", supplementFirst: "#23234D", supplementSecond: "#343473" }
         }
     ];
+
+    get themeConfig(): IThemeItem[] | null {
+        const value = this.readModel?.()?.read('themes');
+        return value === undefined ? this.localThemeConfig : value;
+    }
+
+    set themeConfig(config: IThemeItem[] | null) {
+        const model = this.readModel?.();
+        if (model) model.write('themes', config);
+        else this.localThemeConfig = config;
+    }
 
     updateThemeConfig = (data: Array<IThemeItem>) => this.themeConfig = data;
 

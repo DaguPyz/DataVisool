@@ -8,7 +8,8 @@ import {cloneDeep} from 'lodash';
 import type {DesignerCatalog} from '@datavisool/sdk/plugin/contracts/designerCatalog';
 import type {SceneModelChange} from '@datavisool/sdk/plugin/contracts/designerBlueprint';
 import {DesignerMode, DesignerScene, type ILayerItem} from '@datavisool/sdk/types';
-import DesignerRuntimeContext from '@/plugins/designer-runtime/internal/DesignerRuntimeContext.ts';
+import {createComponentCanvasHost, readRepeatedCanvasManager} from '@/plugins/designer-runtime/internal/framework/core/componentCanvasHost.ts';
+import {createRuntimeWithNavigation} from './support/sceneNavigationFixture.ts';
 import DesignerManager from '@/plugins/designer-runtime/internal/designer/manager/DesignerManager.ts';
 import {BaseTextController} from '@/comps/builtin/base-text/BaseTextController.ts';
 import {createEditingScene} from '@/plugins/designer-runtime/editingScene.ts';
@@ -65,8 +66,8 @@ function createRuntime(options: {
     configs?: Record<string, Record<string, any>>;
 } = {}) {
     const sceneType = options.scene ?? DesignerScene.DEFAULT;
-    const context = new DesignerRuntimeContext(createBlueprintRuntime().runtime, undefined, undefined, undefined, createDataSourceFixture());
-    const manager = new DesignerManager(sceneType, context);
+    const context = createRuntimeWithNavigation(createBlueprintRuntime().runtime, undefined, undefined, undefined, createDataSourceFixture());
+    const manager = new DesignerManager(sceneType, context, undefined, context.managerStore);
     manager.id = options.managerId ?? 'project-a';
     const layers = options.layers ?? {'component-a': createLayer('component-a')};
     const configs = options.configs ?? {'component-a': cloneDeep(initialConfig)};
@@ -96,7 +97,7 @@ function createDomain(
     acceptChange: (change: SceneModelChange) => boolean = () => true,
     canWrite = () => true,
 ) {
-    const sceneVersion = manager.runtimeContext!.managerStore.sceneVersion;
+    const sceneVersion = manager.navigation!.sceneVersion;
     const scene = createEditingScene(manager, sceneVersion, () => manager.isRuntimeActive(), undefined, undefined, canWrite);
     const changes: SceneModelChange[] = [];
     const events: unknown[] = [];
@@ -123,7 +124,7 @@ function createDomain(
 }
 
 describe('runtime-owned inspector domain', () => {
-    const contexts: DesignerRuntimeContext[] = [];
+    const contexts: ReturnType<typeof createRuntimeWithNavigation>[] = [];
     afterEach(() => {
         contexts.splice(0).forEach(context => context.dispose());
     });
@@ -454,20 +455,19 @@ describe('runtime-owned inspector domain', () => {
         expect(scene.variables.read(variableId)?.value).toBe('latest-value');
         expect(domain.prepareDataSourceTest('component-a', 'api', input)).toMatchObject({url: 'https://example.test/latest-value'});
 
-        const loopContext = new DesignerRuntimeContext(createBlueprintRuntime().runtime, undefined, undefined, undefined, createDataSourceFixture());
+        const loopContext = createRuntimeWithNavigation(createBlueprintRuntime().runtime, undefined, undefined, undefined, createDataSourceFixture());
         contexts.push(loopContext);
-        const parent = new DesignerManager(DesignerScene.DEFAULT, loopContext);
+        const parent = new DesignerManager(DesignerScene.DEFAULT, loopContext, undefined, loopContext.managerStore);
         parent.id = 'project-loop-parent';
         parent.init({layerManager: {layerConfigs: {loop: createLayer('loop', {type: 'LoopContainer'})}, elemConfigs: {loop: {}}}} as never, DesignerMode.EDIT);
-        const nested = new DesignerManager(DesignerScene.LOOP_CONTAINER, loopContext);
-        nested.id = 'loop';
-        nested.variableOwner = parent;
-        nested.init({layerManager: {layerConfigs: {'component-a': createLayer('component-a')}, elemConfigs: {'component-a': cloneDeep(initialConfig)}}} as never, DesignerMode.EDIT);
-        nested.layerManager.controllers['component-a'] = new TestController(initialConfig) as never;
         const loopController = Object.assign(new TestController({}), {
-            manager: nested,
             readEditSampleData: () => ({rows: [{value: 1}]}),
         });
+        const child = createComponentCanvasHost(parent, loopController as never).createRepeatedCanvas({
+            layerManager: {layerConfigs: {'component-a': createLayer('component-a')}, elemConfigs: {'component-a': cloneDeep(initialConfig)}},
+        }, {id: 'loop', name: 'Loop'});
+        const nested = readRepeatedCanvasManager(loopController)!;
+        nested.layerManager.controllers['component-a'] = new TestController(initialConfig) as never;
         parent.layerManager.controllers.loop = loopController as never;
         loopContext.managerStore.resetManagerStack(parent, true, DesignerScene.DEFAULT);
         loopContext.managerStore.pushManager(nested);
@@ -478,6 +478,7 @@ describe('runtime-owned inspector domain', () => {
         expect(sourceContext.staticDataSeedKey).toBe('loop:component-a');
         (sourceContext.staticDataDraftValue as {rows: Array<{value: number}>}).rows[0].value = 99;
         expect((loopDomain.readDataSourceContext('component-a')?.staticDataDraftValue as any).rows[0].value).toBe(1);
+        child.dispose();
     });
 
     it('refuses late facade and component writes after abort or scene replacement', () => {
@@ -496,7 +497,7 @@ describe('runtime-owned inspector domain', () => {
         expect((runtime.manager.layerManager.controllers['component-a'] as TestController).config.style.color).toBe('#111111');
 
         const sceneBound = createDomain(runtime.manager).domain;
-        const replacement = new DesignerManager(DesignerScene.DEFAULT, runtime.context);
+        const replacement = new DesignerManager(DesignerScene.DEFAULT, runtime.context, undefined, runtime.context.managerStore);
         replacement.init({layerManager: {layerConfigs: {}, elemConfigs: {}}} as never, DesignerMode.EDIT);
         runtime.context.managerStore.setCurrentManager(replacement, true, DesignerScene.DEFAULT);
         expect(sceneBound.isActive()).toBe(false);

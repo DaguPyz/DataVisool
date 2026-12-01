@@ -4,6 +4,7 @@ import {lazy} from 'react';
 import {observer} from 'mobx-react';
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import type {Plugin} from '@datavisool/sdk/plugin';
+import type {} from '@datavisool/sdk/plugin/contracts/designerSession';
 import type {EditorDockPanelProps} from '@datavisool/sdk/plugin/contracts/editorLayout';
 import type {} from '@datavisool/sdk/plugin/contracts/editorLayout';
 import {designerCatalogChangedKey} from '@datavisool/sdk/plugin/contracts/designerCatalog';
@@ -23,12 +24,12 @@ export function createEditorComponentLibraryPlugin(): Plugin {
     return {
         id: 'editor-component-library',
         version: '0.1.0',
-        requires: ['designerCatalog', 'designerRuntime', 'editorCanvas', 'editorLayout'],
+        requires: ['designerCatalog', 'designerSession', 'editorCanvas', 'editorLayout'],
         provides: [],
         activate(context) {
-            const {designerCatalog, designerRuntime, editorCanvas, editorLayout} = context;
+            const {designerCatalog, designerSession, editorCanvas, editorLayout} = context;
             const componentListStore = new ComponentListStore();
-            const hasEditingScene = () => componentListStore.isAccepting && designerRuntime.readEditingScene()?.isActive();
+            const hasEditingScene = () => componentListStore.isAccepting && designerSession.readEditingScene()?.isActive();
             let refreshing: Promise<void> | undefined;
             const refreshCatalog = () => {
                 if (!hasEditingScene()) return;

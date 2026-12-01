@@ -5,7 +5,7 @@ import {runInAction} from 'mobx';
 import type {DesignerSceneLayerPatch, DesignerSceneLayerSnapshot, DesignerSceneLayers, DesignerLayerModelChangedEvent} from '@datavisool/sdk/plugin/contracts/designerRuntime';
 import type {DesignerSceneBlueprints, DesignerSceneChangeStep, DesignerSceneChangeTarget, SceneModelChange} from '@datavisool/sdk/plugin/contracts/designerBlueprint';
 import type {ILayerItem, IThemeItem} from '@datavisool/sdk/types';
-import {buildLayerTree} from '@/shared/designer/buildLayerTree.ts';
+import {buildLayerTree, withLayerRenderOrder} from '@/shared/designer/buildLayerTree.ts';
 import type DesignerManager from '@/plugins/designer-runtime/internal/designer/manager/DesignerManager.ts';
 import componentDataGvParser from '@/plugins/designer-runtime/internal/designer/left/global-variable/parse/ComponentDataGvParser.ts';
 import type {LayerControllerIdentity} from './internal/designer/manager/LayerManager.ts';
@@ -244,7 +244,7 @@ export function createSceneLayers(options: {
     emitChanged(event: DesignerLayerModelChangedEvent): void;
 }) {
     const {manager, sceneIdentity, sceneVersion, blueprints, applyBlueprintChange, emitChanged} = options;
-    const managerStore = manager.runtimeContext?.managerStore;
+    const managerStore = manager.navigation;
     const layerManager = manager.layerManager;
     const variableOwner = manager.variableOwner ?? manager;
     let bindGeneration = 0;
@@ -357,10 +357,12 @@ export function createSceneLayers(options: {
                 componentDataGvParser.unbindFromGv([...new Set([...configIds, ...removeOrReplace])], variableOwner);
             runInAction(() => {
                 if (removeOrReplace.length) layerManager.delItem(removeOrReplace);
-                layerManager.layerConfigs = cloneDeep(validated.layers) as typeof layerManager.layerConfigs;
-                layerManager.elemConfigs = cloneDeep(validated.configs) as typeof layerManager.elemConfigs;
-                layerManager.layerHeader = validated.layerHeader;
-                layerManager.layerTail = validated.layerTail;
+                layerManager.replaceLayout({
+                    layers: cloneDeep(validated.layers),
+                    header: validated.layerHeader,
+                    tail: validated.layerTail,
+                });
+                layerManager.replaceComponentConfigs(cloneDeep(validated.configs) as Record<string, RecordValue>);
                 const addOrReplace = ids.filter(id => Boolean(validated.layers[id]) && (!current.layers[id]
                     || current.layers[id].type !== validated.layers[id].type));
                 addOrReplace.forEach(id => layerManager.addItem(cloneDeep(validated.layers[id]) as any));
@@ -411,10 +413,12 @@ export function createSceneLayers(options: {
                 || current.layers[id].type !== layerManager.layerConfigs[id]?.type);
             restore(() => runInAction(() => {
                 restoreIds.forEach(id => restore(() => layerManager.delItem([id])));
-                layerManager.layerConfigs = cloneDeep(current.layers) as typeof layerManager.layerConfigs;
-                layerManager.elemConfigs = cloneDeep(current.configs) as typeof layerManager.elemConfigs;
-                layerManager.layerHeader = current.layerHeader;
-                layerManager.layerTail = current.layerTail;
+                layerManager.replaceLayout({
+                    layers: cloneDeep(current.layers),
+                    header: current.layerHeader,
+                    tail: current.layerTail,
+                });
+                layerManager.replaceComponentConfigs(cloneDeep(current.configs) as Record<string, RecordValue>);
                 restoreIds.forEach(id => {
                     if (current.layers[id]) restore(() => layerManager.addItem(cloneDeep(current.layers[id]) as any));
                 });
@@ -476,6 +480,11 @@ export function createSceneLayers(options: {
         removeBlueprintNodes: readonly string[] = [],
         applyOptions: {readonly reRender?: boolean} = {},
     ): SceneModelChange | undefined => {
+        if (layerManager.usesEditableLayout()) {
+            const layers = withLayerRenderOrder(after.layers, after.layerHeader);
+            after = {...after, layers};
+            affectedIds = [...affectedIds, ...changedIds(before, after)];
+        }
         if (!isActive() || !options.canWrite() || isEqual(before, after)) return;
         const ids = Object.freeze([...new Set(affectedIds)]);
         const beforeIdentities = captureIdentities(ids, before);

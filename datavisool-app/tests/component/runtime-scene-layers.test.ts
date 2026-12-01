@@ -9,14 +9,14 @@ import type {DesignerBlueprintPage} from '@datavisool/sdk/plugin/contracts/desig
 
 vi.mock('@/plugins/designer-runtime/internal/designer/loader/DesignerProjectView.ts', () => ({default: {definitionMap: {}}}));
 
-import DesignerRuntimeContext from '@/plugins/designer-runtime/internal/DesignerRuntimeContext.ts';
+import {createRuntimeWithNavigation} from './support/sceneNavigationFixture.ts';
 import DesignerManager from '@/plugins/designer-runtime/internal/designer/manager/DesignerManager.ts';
 import {createEditingScene, disposeEditingScene} from '@/plugins/designer-runtime/editingScene.ts';
 import {BaseTextController} from '@/comps/builtin/base-text/BaseTextController.ts';
 
 const release: Array<() => void> = [];
 const contexts = new Set<DesignerRuntimeContext>();
-let managerStore: DesignerRuntimeContext['managerStore'];
+let managerStore: ReturnType<typeof createRuntimeWithNavigation>['managerStore'];
 afterEach(() => {
     release.splice(0).reverse().forEach(cleanup => cleanup());
     contexts.clear();
@@ -41,10 +41,10 @@ function fixture(input: IDesignerManager = {layerManager: {
     layerHeader: 'text', layerTail: 'other',
     layerConfigs: {text: layer('text', {next: 'other'}), other: layer('other', {prev: 'text'})},
     elemConfigs: {text: config('text'), other: config('other')},
-}}, context = new DesignerRuntimeContext()) {
+}}, context = createRuntimeWithNavigation()) {
     contexts.add(context);
     managerStore = context.managerStore;
-    const manager = new DesignerManager(DesignerScene.DEFAULT, context);
+    const manager = new DesignerManager(DesignerScene.DEFAULT, context, undefined, context.managerStore);
     manager.init(input, DesignerMode.EDIT);
     Object.entries(manager.layerManager.elemConfigs ?? {}).forEach(([id, current]) => {
         if (manager.layerManager.layerConfigs[id]?.type === 'group') return;
@@ -185,9 +185,9 @@ describe('runtime-owned scene layers', () => {
         original.destroy();
         expect(scene.applyChanges(change.steps, 'before')).toBe(false);
         expect(scene.layers.read()!.layers.text.name).toBe('changed');
-        const nextManager = new DesignerManager(DesignerScene.DEFAULT, manager.runtimeContext);
+        const nextManager = new DesignerManager(DesignerScene.DEFAULT, manager.runtimeContext, undefined, manager.navigation);
         release.push(() => nextManager.destroy());
-        manager.runtimeContext!.managerStore.setCurrentManager(nextManager);
+        manager.navigation!.setCurrentManager(nextManager);
         expect(scene.layers.read()).toBeUndefined();
         expect(scene.layers.rename('text', 'late')).toBeUndefined();
         expect(scene.applyChanges(change.steps, 'before')).toBe(false);
@@ -226,9 +226,9 @@ describe('runtime-owned scene layers', () => {
 
     it('uses the owner variables for loop controllers and cancels pending binding timers on scene disposal', () => {
         vi.useFakeTimers();
-        const context = new DesignerRuntimeContext();
+        const context = createRuntimeWithNavigation();
         contexts.add(context);
-        const owner = new DesignerManager(DesignerScene.DEFAULT, context);
+        const owner = new DesignerManager(DesignerScene.DEFAULT, context, undefined, context.managerStore);
         owner.globalVariableManager.init({globalVariables: {shared: {
             id: 'shared', key: 'shared', value: 7, bindTarget: [], reRender: false,
         }}});
@@ -256,13 +256,13 @@ describe('runtime-owned scene layers', () => {
     });
 
     it('reads and edits loop variables in the owner and removes their blueprint references in both scenes', () => {
-        const context = new DesignerRuntimeContext();
+        const context = createRuntimeWithNavigation();
         contexts.add(context);
-        const owner = new DesignerManager(DesignerScene.DEFAULT, context);
+        const owner = new DesignerManager(DesignerScene.DEFAULT, context, undefined, context.managerStore);
         owner.globalVariableManager.init({globalVariables: {shared: {
             id: 'shared', key: 'shared', value: 7, bindTarget: [], reRender: false,
         }}});
-        owner.bluePrintManager.init([variablePage('owner')], DesignerMode.EDIT);
+        owner.bluePrintManager.replacePages([variablePage('owner')]);
         release.push(() => owner.destroy());
         const {manager, scene} = fixture(undefined, context);
         disposeEditingScene(scene);

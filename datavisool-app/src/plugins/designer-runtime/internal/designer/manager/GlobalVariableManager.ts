@@ -9,13 +9,13 @@ import AbstractManager from "./core/AbstractManager.ts";
 import {IGlobalVariable, IGlobalVariableManager} from "@datavisool/sdk/types";
 import GlobalVariable from "../left/global-variable/GlobalVariable.ts";
 import type {DesignerVariableWriteResult} from '@datavisool/sdk/plugin/contracts/designerRuntime';
-import {IdGenerate as idGenerate} from "@datavisool/sdk";
-import DataUtil from "@/util/DataUtil.ts";
-import {cloneDeep} from "lodash";
+import type {DesignerSceneModel} from '@datavisool/sdk/plugin/contracts/designerModel';
+import {applyVariableDefinition} from '@/shared/designer/variableDefinitions.ts';
+import {cloneDeep, isEqual} from 'lodash';
 
 class GlobalVariableManager extends AbstractManager<IGlobalVariableManager> {
 
-    constructor() {
+    constructor(private readonly readModel?: () => DesignerSceneModel | undefined) {
         super();
         makeObservable(this, {
             globalVariableInstance: observable,
@@ -23,34 +23,26 @@ class GlobalVariableManager extends AbstractManager<IGlobalVariableManager> {
             copyGlobalVariable: action,
             deleteGlobalVariable: action,
             init: action,
+            updateComponentBindings: action,
         });
     }
 
     globalVariableInstance: Record<string, GlobalVariable> = {};
 
     saveGlobalVariable = (data: IGlobalVariable): DesignerVariableWriteResult => {
-        const key = data.key?.trim();
-        if (!key) return 'missing-name';
-        const {id, value, reRender, triggerSource} = cloneDeep(data);
-        if (Object.values(this.globalVariableInstance).some(variable => variable.id !== id && variable.key === key))
-            return 'duplicate-name';
-
-        if (id) {
-            const variable = this.globalVariableInstance[id];
-            if (!variable) return 'missing-variable';
-            variable.update({id, key, value, reRender, triggerSource});
-        } else {
-            const newId = idGenerate.generateId();
-            const initialValue = triggerSource?.sourceType === 'static' && value === undefined
-                ? DataUtil.getStaticData(triggerSource.staticData) : value;
-            this.globalVariableInstance[newId] = new GlobalVariable(newId, key, initialValue, Boolean(reRender), [], triggerSource);
-        }
+        const model = this.readModel?.();
+        const change = model ? model.saveVariable(data) : applyVariableDefinition(data, this.readRuntimeDefinitions());
+        if (change.result !== 'saved') return change.result;
+        const definition = change.variable;
+        const existing = this.globalVariableInstance[definition.id];
+        if (existing) existing.update(definition);
+        else this.globalVariableInstance[definition.id] = this.createRuntimeVariable(definition);
         return 'saved';
     };
 
     copyGlobalVariable = (id: string): DesignerVariableWriteResult => {
-        const variable = this.globalVariableInstance[id];
-        if (!variable) return 'missing-variable';
+        const variable = this.readVariableDefinition(id);
+        if (!variable?.key) return 'missing-variable';
         return this.saveGlobalVariable({
             key: variable.key + '-副本',
             value: variable.value,
@@ -63,26 +55,52 @@ class GlobalVariableManager extends AbstractManager<IGlobalVariableManager> {
         const variable = this.globalVariableInstance[id];
         if (!variable) return false;
         variable.stop();
+        this.readModel?.()?.removeVariable(id);
         delete this.globalVariableInstance[id];
         return true;
     };
 
+    private createRuntimeVariable(item: IGlobalVariable): GlobalVariable {
+        const {id, key, value, bindTarget, reRender = false, triggerSource} = cloneDeep(item);
+        return new GlobalVariable(id!, key!, value, reRender, bindTarget, triggerSource);
+    }
+
     public init = (data: IGlobalVariableManager): void => {
-        if (!data || !data.globalVariables)
-            return;
-        Object.values(data.globalVariables).forEach((item) => {
-            const {id, key, value, bindTarget, reRender = false, triggerSource} = item;
-            this.globalVariableInstance[id!] = new GlobalVariable(id!, key!, value, reRender, bindTarget, triggerSource);
-        })
+        if (!data?.globalVariables) return;
+        const model = this.readModel?.();
+        const definitions = model?.loadVariables(data) ?? data;
+        Object.values(definitions.globalVariables).forEach(item => {
+            this.globalVariableInstance[item.id!] = this.createRuntimeVariable(item);
+        });
+    };
+
+    private readRuntimeDefinitions(): Record<string, IGlobalVariable> {
+        return Object.fromEntries(Object.values(this.globalVariableInstance).map(variable =>
+            [variable.id, variable.getGlobalVariable()]));
+    }
+
+    public readVariableDefinition(id: string): IGlobalVariable | undefined {
+        const model = this.readModel?.();
+        return model ? model.readVariable(id) : this.globalVariableInstance[id]?.getGlobalVariable();
     }
 
     public getData = (): IGlobalVariableManager => {
-        const globalVariables = Object.values(this.globalVariableInstance).reduce((pre: Record<string, IGlobalVariable> = {}, cur) => {
-            const gv = cur.getGlobalVariable();
-            pre[gv.id!] = gv;
-            return pre;
-        }, {});
-        return {globalVariables};
+        const model = this.readModel?.();
+        return model ? model.read('variables') ?? {globalVariables: {}} : {globalVariables: this.readRuntimeDefinitions()};
+    };
+
+    public updateComponentBindings(componentIds: readonly string[], boundVariables: ReadonlySet<string> = new Set()): void {
+        const components = new Set(componentIds);
+        if (!components.size) return;
+        const bindings: Record<string, string[]> = {};
+        for (const variable of Object.values(this.globalVariableInstance)) {
+            const targets = variable.bindTarget.filter(id => !components.has(id));
+            if (boundVariables.has(variable.id)) targets.push(...components);
+            if (isEqual(variable.bindTarget, targets)) continue;
+            variable.bindTarget = targets;
+            bindings[variable.id] = targets;
+        }
+        if (Object.keys(bindings).length) this.readModel?.()?.setVariableBindings(bindings);
     }
 
     public pauseRuntimeEffects = (): void => {

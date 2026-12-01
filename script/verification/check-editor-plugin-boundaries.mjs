@@ -13,6 +13,8 @@ const entries = new Map([
     ['context-menu', 'contextMenuPlugin.tsx'],
     ['data-source', 'dataSourcePlugin.tsx'],
     ['designer-runtime', 'designerRuntimePlugin.ts'],
+    ['designer-model', 'designerModelPlugin.ts'],
+    ['designer-session', 'designerSessionPlugin.ts'],
     ['blueprint-runtime', 'blueprintRuntimePlugin.ts'],
     ['group-layer', 'groupLayerPlugin.ts'],
     ['loop-container', 'loopContainerPlugin.ts'],

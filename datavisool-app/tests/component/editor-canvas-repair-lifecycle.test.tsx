@@ -103,7 +103,7 @@ const createHarness = (initialScene?: DesignerEditingScene) => {
             },
         },
         getOptional: () => undefined,
-        designerRuntime: {readEditingScene: () => activeScene, prepareInspectorDomain: vi.fn()},
+        designerSession: {readEditingScene: () => activeScene, prepareInspectorDomain: vi.fn()},
         designerCatalog: {prepare: vi.fn(async () => ({getComponent: () => undefined}))},
         onStop: (participant: any) => stopParticipants.push(participant),
         onDispose: (dispose: () => void) => { disposers.push(dispose); },

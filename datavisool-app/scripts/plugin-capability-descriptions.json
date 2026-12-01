@@ -23,13 +23,21 @@
     "zh-CN": "按图层类型注册渲染组件，接入图层配置、控制器和蓝图事件，并提供子图层渲染、循环画布和引用画布。",
     "en-US": "Registers renderers by layer type, connects layer configuration, controllers and blueprint events, and hosts child layers, repeated canvases and referenced canvases."
   },
+  "designerModel": {
+    "zh-CN": "为每个编辑项目创建独立的数据模型，管理场景持久配置和循环容器的嵌套快照。",
+    "en-US": "Creates an independent editing model for each project, with persistent scene configuration and nested loop snapshots."
+  },
   "designerProjectHost": {
     "zh-CN": "为项目加载流程创建受管理的设计器会话，将项目数据和资源装载到画布。",
     "en-US": "Creates managed designer sessions that load project data and resources into a canvas."
   },
   "designerRuntime": {
-    "zh-CN": "读取当前编辑场景，供配置面板查看组件属性，并为当前场景准备 AI 草稿渲染。",
-    "en-US": "Reads the active editing scene, gives configuration panels access to component properties, and prepares AI draft rendering for the scene."
+    "zh-CN": "为明确指定的场景提供运行时组件属性、AI 草稿渲染、蓝图节点和组件配置面板。",
+    "en-US": "Provides runtime component properties, AI draft rendering, blueprint nodes and host configuration panels for a specified scene."
+  },
+  "designerSession": {
+    "zh-CN": "打开项目编辑会话，选择当前编辑场景，并检查属性面板和 AI 草稿操作是否有效。",
+    "en-US": "Opens project editing sessions, selects the current scene, and checks whether inspector and AI draft operations are still valid."
   },
   "dynamicScripts": {
     "zh-CN": "提供动态脚本管理界面，可嵌入项目设置或工作台资源库。",

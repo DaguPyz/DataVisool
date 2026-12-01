@@ -5,6 +5,7 @@ import {DesignerMode, DesignerScene} from '@datavisool/sdk/types';
 import DesignerRuntimeContext from '@/plugins/designer-runtime/internal/DesignerRuntimeContext.ts';
 import DesignerManager from '@/plugins/designer-runtime/internal/designer/manager/DesignerManager.ts';
 import {createProjectSession} from '@/plugins/designer-runtime/createProjectSession.ts';
+import {createSceneNavigationFixture, fixtureEditingWorkspace} from './support/sceneNavigationFixture.ts';
 import {createBlueprintRuntime} from '@/plugins/blueprint-runtime/internal/createBlueprintRuntime.ts';
 
 interface SessionFixture {
@@ -17,6 +18,7 @@ interface SessionFixture {
         loaded: boolean;
         projectInfo: {id?: string; name?: string};
         designerManager: DesignerManager;
+        navigation: ReturnType<typeof createSceneNavigationFixture>;
     };
     load(id: string): void;
     session: ReturnType<typeof createProjectSession>;
@@ -38,11 +40,12 @@ function createSessionFixture(
     id: string,
     options: {nested?: boolean} = {},
 ): SessionFixture {
-    const root = new DesignerManager(DesignerScene.DEFAULT, context);
+    const navigation = createSceneNavigationFixture();
+    const root = new DesignerManager(DesignerScene.DEFAULT, context, undefined, navigation);
     initManager(root, id);
     let nested: DesignerManager | undefined;
     if (options.nested) {
-        nested = new DesignerManager(DesignerScene.LOOP_CONTAINER, context);
+        nested = new DesignerManager(DesignerScene.LOOP_CONTAINER, context, undefined, navigation);
         initManager(nested, `${id}-loop`);
         root.layerManager.layerConfigs.loop = {id: 'loop', name: 'Loop', type: 'LoopContainer'};
         root.layerManager.controllers.loop = {
@@ -57,16 +60,17 @@ function createSessionFixture(
         loaded: false,
         projectInfo: {id, name: id},
         designerManager: root,
+        navigation,
     };
-    const session = createProjectSession(loader as never, {workspaceChanged: () => undefined});
+    const session = createProjectSession(loader as never, {createWorkspace: fixtureEditingWorkspace});
     const load = (projectId: string) => {
         session.beforeProjectLoad();
         loader.loaded = true;
-        context.managerStore.resetManagerStack(root, true, DesignerScene.DEFAULT);
+        navigation.resetManagerStack(root, true, DesignerScene.DEFAULT);
         let currentManager = root;
         if (nested) {
-            context.managerStore.pushManager(nested);
-            context.managerStore.setCurrentManager(nested, false, DesignerScene.LOOP_CONTAINER);
+            navigation.pushManager(nested);
+            navigation.setCurrentManager(nested, false, DesignerScene.LOOP_CONTAINER);
             currentManager = nested;
         }
         window.DATAVISOOL_ENV = {
@@ -145,21 +149,18 @@ describe('runtime project and context cleanup', () => {
         expect(nestedDestroy).toHaveBeenCalledOnce();
         expect(fixture.root.isRuntimeActive()).toBe(false);
         expect(fixture.nested?.isRuntimeActive()).toBe(false);
-        expect(fixture.context.managerStore.currentManager).toBeNull();
+        expect(fixture.loader.navigation.currentManager).toBeNull();
         expect(window.DATAVISOOL_ENV).toBe(previousEnvironment);
         expect(Object.getOwnPropertyDescriptor(window, 'DATAVISOOL_ENV')).toEqual(baselineDescriptor);
     });
 
-    it('clears the manager store and runtime registry even when one real manager destroy throws', () => {
+    it('clears the runtime registry even when one real manager destroy throws', () => {
         const context = new DesignerRuntimeContext(createBlueprintRuntime().runtime);
         contexts.push(context);
         const first = new DesignerManager(DesignerScene.DEFAULT, context);
         const second = new DesignerManager(DesignerScene.SUB_PROJECT, context);
         initManager(first, 'first');
         initManager(second, 'second');
-        context.managerStore.resetManagerStack(first, true, DesignerScene.DEFAULT);
-        context.managerStore.pushManager(second);
-        context.managerStore.setCurrentManager(second, false, DesignerScene.SUB_PROJECT);
         context.registry.definitions['TemporaryDefinition'] = {} as never;
         context.registry.remoteComponents['RemoteChart'] = {id: 'remote-chart', script: '/remote.js'};
 
@@ -180,9 +181,6 @@ describe('runtime project and context cleanup', () => {
         expect(firstDestroy).toHaveBeenCalledOnce();
         expect(first.isRuntimeActive()).toBe(false);
         expect(second.isRuntimeActive()).toBe(false);
-        expect(context.managerStore.currentManager).toBeNull();
-        expect(context.managerStore.managerStack).toEqual([]);
-        expect(context.managerStore.currentFinalManager).toBeNull();
         expect(context.registry.definitions).toEqual({});
         expect(context.registry.remoteComponents).toEqual({});
     });
@@ -200,7 +198,8 @@ describe('runtime project and context cleanup', () => {
 
         expect(window.DATAVISOOL_ENV.editorLoader).toBe(newer.loader);
         expect(window.DATAVISOOL_ENV.currentManager).toBe(newer.root);
-        expect(context.managerStore.currentManager).toBe(newer.root);
+        expect(newer.loader.navigation.currentManager).toBe(newer.root);
+        expect(older.loader.navigation.currentManager).toBeNull();
         expect(older.root.isRuntimeActive()).toBe(false);
         expect(newer.root.isRuntimeActive()).toBe(true);
         newer.session.close();

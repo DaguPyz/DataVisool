@@ -6,6 +6,7 @@
 
 import {action, makeObservable, observable, runInAction, toJS} from "mobx";
 import AbstractManager from "./core/AbstractManager.ts";
+import type {DesignerSceneModel} from '@datavisool/sdk/plugin/contracts/designerModel';
 import {IFilterConfigType, IGlobalFilterManger} from "@datavisool/sdk/types";
 
 const defaultConfig: Required<IFilterConfigType> = {
@@ -20,16 +21,26 @@ const defaultConfig: Required<IFilterConfigType> = {
 
 export default class GlobalFilterManger extends AbstractManager<IGlobalFilterManger> {
 
-    constructor() {
+    constructor(private readonly readModel?: () => DesignerSceneModel | undefined) {
         super();
-        makeObservable(this, {
-            config: observable,
+        makeObservable<this, "localConfig">(this, {
+            localConfig: observable,
             setConfig: action,
             updateConfig: action,
         });
     }
 
-    public config: IFilterConfigType = {...defaultConfig};
+    private localConfig: IFilterConfigType = {...defaultConfig};
+
+    get config(): IFilterConfigType {
+        return this.readModel?.()?.read('filter') ?? this.localConfig;
+    }
+
+    set config(value: IFilterConfigType) {
+        const model = this.readModel?.();
+        if (model) model.write('filter', value);
+        else this.localConfig = value;
+    }
 
     public setConfig = (config: IFilterConfigType) => this.config = config;
 

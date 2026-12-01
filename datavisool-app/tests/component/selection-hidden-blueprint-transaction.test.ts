@@ -3,7 +3,7 @@ import {afterEach, describe, expect, it, vi} from 'vitest';
 import {AnchorPointType, DesignerMode, DesignerScene} from '@datavisool/sdk/types';
 import type {IBluePrintManager} from '@datavisool/sdk/types';
 import type {EventOperateStore} from '@/plugins/editor-canvas/state/EventOperateStore.ts';
-import DesignerRuntimeContext from '@/plugins/designer-runtime/internal/DesignerRuntimeContext.ts';
+import {createRuntimeWithNavigation} from './support/sceneNavigationFixture.ts';
 import DesignerManager from '@/plugins/designer-runtime/internal/designer/manager/DesignerManager.ts';
 import {createEditingScene, disposeEditingScene} from '@/plugins/designer-runtime/editingScene.ts';
 import {createSceneHistoryFixture} from './support/editorHistoryFixture.ts';
@@ -29,9 +29,9 @@ function createFixture(options: {
 } = {}) {
     const canWrite = options.canWrite ?? (() => true);
     const canRecord = options.canRecord ?? (() => true);
-    const runtimeContext = new DesignerRuntimeContext();
+    const runtimeContext = createRuntimeWithNavigation();
     contexts.add(runtimeContext);
-    const manager = new DesignerManager(DesignerScene.DEFAULT, runtimeContext);
+    const manager = new DesignerManager(DesignerScene.DEFAULT, runtimeContext, undefined, runtimeContext.managerStore);
     manager.init({
         layerManager: {
             layerHeader: 'hidden-group',

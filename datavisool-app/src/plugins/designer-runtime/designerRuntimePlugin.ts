@@ -3,17 +3,14 @@
 import type {Plugin} from '@datavisool/sdk/plugin';
 import type {} from '@datavisool/sdk/plugin/contracts/blueprintRuntime';
 import type {} from '@datavisool/sdk/plugin/contracts/dataSources';
-import {
-    designerLayerModelChangedKey, designerWorkspaceChangedKey, type DesignerInspectorDomainHost,
-    type DesignerEditingWorkspace, type DesignerLayerModelChangedEvent, type DesignerWorkspaceIdentity,
-} from '@datavisool/sdk/plugin/contracts/designerRuntime';
-import {designerBlueprintChangedKey, type DesignerBlueprintChangeEvent} from '@datavisool/sdk/plugin/contracts/designerBlueprint';
+import type {DesignerEditingWorkspace, DesignerWorkspaceIdentity} from '@datavisool/sdk/plugin/contracts/designerRuntime';
 import {designerCatalogChangedKey, type DesignerCatalog} from '@datavisool/sdk/plugin/contracts/designerCatalog';
 import type {} from '@datavisool/sdk/plugin/contracts/designerLayerRenderers';
 import type {HostConfigPanels} from '@datavisool/sdk/host';
 import {registerHostConfigPanels as registerSdkHostConfigPanels} from '@datavisool/sdk/host';
 import {DesignerMode} from '@datavisool/sdk/types';
-import type {} from '@datavisool/sdk/plugin/contracts/projectLoading';
+import type {DesignerProjectEditOptions, ProjectLoadBinding} from '@datavisool/sdk/plugin/contracts/projectLoading';
+import type DesignerProjectView from './internal/designer/loader/DesignerProjectView.ts';
 
 function sameWorkspace(left: DesignerWorkspaceIdentity | undefined, right: DesignerWorkspaceIdentity): boolean {
     return Boolean(left && left.rootId === right.rootId && left.activeId === right.activeId
@@ -31,11 +28,10 @@ export function createDesignerRuntimePlugin(): Plugin {
         id: 'designer-runtime',
         version: '0.1.0',
         requires: ['backendRequest', 'globalMessage', 'blueprintRuntime', 'dataSources'],
-        deferredOptionalRequires: ['projectLoading'],
         provides: ['designerRuntime', 'designerCatalog', 'designerProjectHost', 'designerLayerRenderers'],
         async activate(context) {
             const {default: DesignerRuntimeContext} = await import('./internal/DesignerRuntimeContext.ts');
-            const editingWorkspaces = new Set<DesignerEditingWorkspace>();
+            const editingWorkspaces = new Map<DesignerEditingWorkspace, DesignerProjectView>();
             const aiRendererDisposers = new Set<() => void>();
             let catalog: Promise<DesignerCatalog> | undefined;
             const hostPanelDisposers = new Set<() => void>();
@@ -85,17 +81,6 @@ export function createDesignerRuntimePlugin(): Plugin {
                 });
                 return catalog;
             };
-            const workspaceChanged = (workspace: DesignerWorkspaceIdentity) => {
-                void context.emit(designerWorkspaceChangedKey, workspace).catch(error => console.error('通知工作空间变化失败', error));
-            };
-            const blueprintChanged = (event: DesignerBlueprintChangeEvent) => {
-                if (!active) return;
-                void context.emit(designerBlueprintChangedKey, event).catch(error => console.error('通知蓝图场景变化失败', error));
-            };
-            const layerChanged = (event: DesignerLayerModelChangedEvent) => {
-                if (!active) return;
-                void context.emit(designerLayerModelChangedKey, event).catch(error => console.error('通知图层模型变化失败', error));
-            };
             context.provide('designerLayerRenderers', {
                 register(renderer) {
                     ensureActive();
@@ -108,8 +93,8 @@ export function createDesignerRuntimePlugin(): Plugin {
                     const unregister = runtimeContext.registry.registerComponent(component);
                     const {compKey} = component.definition.getBaseInfo();
                     return () => {
-                        const {managerStack} = runtimeContext.managerStore;
-                        for (const workspace of editingWorkspaces) {
+                        for (const [workspace, view] of editingWorkspaces) {
+                            const managerStack = view.navigation?.managerStack ?? [];
                             const path = workspace.read()?.loopPath;
                             if (!path?.length) continue;
                             const firstParent = managerStack.length - path.length - 1;
@@ -124,55 +109,57 @@ export function createDesignerRuntimePlugin(): Plugin {
                     };
                 },
             });
-            context.provide('designerProjectHost', {
-                async prepare(binding) {
-                    const ensureReady = () => {
-                        if (!active || paused) throw createAbortError();
-                    };
+            const prepareProject = async (binding: ProjectLoadBinding, options?: DesignerProjectEditOptions) => {
+                const ensureReady = () => {
+                    if (!active || paused) throw createAbortError();
+                };
+                ensureReady();
+                const editing = binding.mode === DesignerMode.EDIT;
+                if (editing !== Boolean(options)) throw new Error('编辑项目必须通过设计器编辑会话打开。');
+                const [{createProjectSession}, {default: DesignerProjectView}] = await Promise.all([
+                    import('./createProjectSession.ts'),
+                    import('./internal/designer/loader/DesignerProjectView.ts'),
+                    editing ? import('./internal/legacy-global/ExportEditGlobalMember.ts')
+                        : import('./internal/legacy-global/ExportViewGlobalMember.ts'),
+                ]);
+                ensureReady();
+                return () => {
                     ensureReady();
-                    const editing = binding.mode === DesignerMode.EDIT;
-                    const [{createProjectSession}, {default: DesignerProjectView}] = await Promise.all([
-                        import('./createProjectSession.ts'),
-                        import('./internal/designer/loader/DesignerProjectView.ts'),
-                        editing ? import('./internal/legacy-global/ExportEditGlobalMember.ts')
-                            : import('./internal/legacy-global/ExportViewGlobalMember.ts'),
-                    ]);
-                    ensureReady();
-                    return () => {
-                        ensureReady();
-                        const view = new DesignerProjectView(binding.mode, runtimeContext, binding);
-                        const session = createProjectSession(view, editing ? {
-                            workspaceChanged, blueprintChanged, layerChanged,
+                    const model = options?.createModel();
+                    try {
+                        const view = new DesignerProjectView(binding.mode, runtimeContext, binding, model, options?.createNavigation());
+                        const session = createProjectSession(view, options && {
+                            ...options,
                             onEditorLoaded: catalogChanged,
-                            onClose: workspace => editingWorkspaces.delete(workspace),
-                        } : undefined);
-                        if (session.editing) editingWorkspaces.add(session.editing);
+                            onClose: workspace => {
+                                editingWorkspaces.delete(workspace);
+                                options.onClose(workspace);
+                            },
+                        });
+                        if (session.editing) editingWorkspaces.set(session.editing, view);
                         return session;
-                    };
-                },
+                    } catch (error) {
+                        model?.dispose();
+                        throw error;
+                    }
+                };
+            };
+            context.provide('designerProjectHost', {
+                prepare: binding => prepareProject(binding),
+                prepareEditing: prepareProject,
             });
             context.provide('designerRuntime', {
-                readEditingScene() {
-                    if (!active) return;
-                    for (const workspace of editingWorkspaces) {
-                        const scene = workspace.readScene();
-                        if (scene?.isActive()) return scene;
-                    }
-                },
-                async prepareInspectorDomain(host: DesignerInspectorDomainHost, signal?: AbortSignal) {
+                async prepareInspectorDomain(editing, host, signal) {
                     ensureActive();
-                    if (paused || signal?.aborted) throw createAbortError();
+                    const navigation = editingWorkspaces.get(editing)?.navigation;
+                    if (paused || signal?.aborted || !navigation) throw createAbortError();
                     const requestGeneration = generation;
-                    const manager = runtimeContext.managerStore.currentManager;
+                    const manager = navigation.currentManager;
                     const managerGeneration = manager?.getRuntimeGeneration();
-                    const sceneVersion = runtimeContext.managerStore.sceneVersion;
-                    const editing = [...editingWorkspaces].find(candidate => {
-                        const candidateScene = candidate.readScene();
-                        return Boolean(candidateScene?.isActive() && candidateScene.version === sceneVersion);
-                    });
-                    const scene = editing?.readScene();
-                    const workspace = editing?.read();
-                    if (!editing || !manager || !scene || !workspace || sceneVersion === undefined
+                    const sceneVersion = navigation.sceneVersion;
+                    const scene = editing.readScene();
+                    const workspace = editing.read();
+                    if (!manager || !scene || !workspace
                         || manager.runtimeContext !== runtimeContext
                         || scene.version !== sceneVersion
                         || !scene.isActive())
@@ -180,8 +167,8 @@ export function createDesignerRuntimePlugin(): Plugin {
 
                     const isActive = () => active && generation === requestGeneration
                         && !signal?.aborted && editingWorkspaces.has(editing)
-                        && runtimeContext.managerStore.currentManager === manager
-                        && runtimeContext.managerStore.sceneVersion === sceneVersion
+                        && navigation.currentManager === manager
+                        && navigation.sceneVersion === sceneVersion
                         && managerGeneration !== undefined
                         && manager.isRuntimeActive(managerGeneration)
                         && scene.version === sceneVersion && scene.isActive()
@@ -206,12 +193,6 @@ export function createDesignerRuntimePlugin(): Plugin {
                         select: host.select,
                     });
                 },
-                async prepare(mode) {
-                    if (!active || paused) throw createAbortError();
-                    const loading = context.getOptional('projectLoading');
-                    if (!loading) throw new Error('项目加载框架未启用');
-                    return loading.prepare(mode);
-                },
                 async prepareBlueprintNodes() {
                     ensureActive();
                     if (paused) throw createAbortError();
@@ -220,20 +201,12 @@ export function createDesignerRuntimePlugin(): Plugin {
                     if (!active || paused || generation !== requestGeneration) throw createAbortError();
                     return registry;
                 },
-                async prepareAiDraftRenderer(scope, sceneVersion, signal, onDraftChanged) {
-                    ensureActive();
-                    if (paused || signal.aborted) throw createAbortError();
-                    const {managerStore} = runtimeContext;
-                    ensureActive();
-                    if (paused || signal.aborted) throw createAbortError();
-                    const editing = [...editingWorkspaces].find(candidate => {
-                        const candidateScene = candidate.readScene();
-                        return candidateScene?.version === sceneVersion && candidateScene.isActive()
-                            && sameWorkspace(candidate.read(), scope);
-                    });
-                    const scene = editing?.readScene();
-                    const manager = managerStore.currentManager;
-                    if (!editing || !scene || !manager || scene.version !== sceneVersion
+                async prepareAiDraftRenderer(editing, scope, sceneVersion, signal, onDraftChanged) {
+                    const navigation = editingWorkspaces.get(editing)?.navigation;
+                    if (paused || signal.aborted || !navigation) throw createAbortError();
+                    const scene = editing.readScene();
+                    const manager = navigation.currentManager;
+                    if (!scene || !manager || scene.version !== sceneVersion
                         || !sameWorkspace(editing.read(), scope) || !scene.isActive())
                         throw createAbortError();
                     const requestGeneration = generation;
@@ -244,8 +217,8 @@ export function createDesignerRuntimePlugin(): Plugin {
                     if (paused || signal.aborted) throw createAbortError();
                     const isActive = () => active && !paused && generation === requestGeneration && !signal.aborted
                         && editingWorkspaces.has(editing)
-                        && managerStore.currentManager === manager
-                        && managerStore.sceneVersion === sceneVersion
+                        && navigation.currentManager === manager
+                        && navigation.sceneVersion === sceneVersion
                         && scene.isActive()
                         && sameWorkspace(editing.read(), scope);
                     if (!isActive()) throw createAbortError();

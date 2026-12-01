@@ -6,7 +6,7 @@ import {runInAction} from 'mobx';
 import {DesignerMode, DesignerScene, type ILayerItem} from '@datavisool/sdk/types';
 import type {DesignerAiDraftAcceptance, DesignerAiDraftRenderer, DesignerAiDraftSnapshot} from '@datavisool/sdk/plugin/contracts/designerRuntime';
 import DataUtil from '@/util/DataUtil.ts';
-import DesignerRuntimeContext from '@/plugins/designer-runtime/internal/DesignerRuntimeContext.ts';
+import {createRuntimeWithNavigation} from './support/sceneNavigationFixture.ts';
 import DesignerManager from '@/plugins/designer-runtime/internal/designer/manager/DesignerManager.ts';
 import {BaseTextController} from '@/comps/builtin/base-text/BaseTextController.ts';
 import {createSceneHistoryFixture} from './support/editorHistoryFixture.ts';
@@ -26,8 +26,8 @@ afterEach(() => {
 });
 
 function fixture(options: {record?: boolean; insertTemplateAtomically?: AtomicInsert} = {}) {
-    const context = new DesignerRuntimeContext();
-    const manager = new DesignerManager(DesignerScene.DEFAULT, context);
+    const context = createRuntimeWithNavigation();
+    const manager = new DesignerManager(DesignerScene.DEFAULT, context, undefined, context.managerStore);
     manager.id = 'project';
     const initialConfig = {
         base: {id: 'text', type: 'BaseText', name: 'Text'}, style: {color: '#123456'},

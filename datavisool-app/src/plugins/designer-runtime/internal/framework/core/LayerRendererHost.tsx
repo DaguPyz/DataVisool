@@ -27,8 +27,11 @@ export default function LayerRendererHost({manager, renderer, layer, index, chil
         if (!id || !manager.isRuntimeActive()) return () => {};
         const {controllers, elemConfigs} = layerManager;
         const instanceKey = index == null ? id : `${id}_${index}`;
-        const config = cloneDeep(controllers[instanceKey]?.getConfig() ?? elemConfigs?.[id] ?? definition.getInitConfig());
+        const editable = layerManager.usesEditableLayout();
+        const previous = editable ? undefined : controllers[instanceKey]?.getConfig();
+        const config = cloneDeep(previous ?? layerManager.readComponentConfig(id) ?? definition.getInitConfig());
         config.base = {...config.base, id, name: config.base?.name ?? layerRef.current.name, type: config.base?.type ?? type};
+        layerManager.rememberMountedComponentConfig(id, config);
         const abort = new AbortController();
         const generation = manager.getRuntimeGeneration();
         const isCurrent = () => !abort.signal.aborted && controllers[instanceKey] === controller
@@ -50,7 +53,7 @@ export default function LayerRendererHost({manager, renderer, layer, index, chil
                 if (controllers[id] === controller) delete controllers[id];
                 if (controllers[instanceKey] === controller) delete controllers[instanceKey];
             });
-            if (elemConfigs && !controllers[id] && layerManager.layerConfigs[id]
+            if (!editable && elemConfigs && !controllers[id] && layerManager.layerConfigs[id]
                 && layerManager.getRenderKey(id) === renderKey && !(id in elemConfigs)) {
                 elemConfigs[id] = cloneDeep(controller.getConfig() ?? config);
             }
@@ -68,7 +71,7 @@ export default function LayerRendererHost({manager, renderer, layer, index, chil
                     },
                 });
                 if (!isCurrent()) return;
-                if (elemConfigs && controllers[id] === controller) delete elemConfigs[id];
+                if (!editable && elemConfigs && controllers[id] === controller) delete elemConfigs[id];
                 markComponentReady(manager, controller);
             } catch (error) {
                 if (abort.signal.aborted) return;

@@ -6,7 +6,7 @@ import {afterEach, describe, expect, it, vi} from 'vitest';
 import {DesignerMode, DesignerScene} from '@datavisool/sdk/types';
 import type {ILayerItem} from '@datavisool/sdk/types';
 import {useMemoryLocalStorage} from './support/localStorageFixture.ts';
-import DesignerRuntimeContext from '@/plugins/designer-runtime/internal/DesignerRuntimeContext.ts';
+import {createRuntimeWithNavigation} from './support/sceneNavigationFixture.ts';
 import DesignerManager from '@/plugins/designer-runtime/internal/designer/manager/DesignerManager.ts';
 import CanvasRender from '@/plugins/designer-runtime/internal/designer/left/layer-list/CanvasRender.ts';
 import {createEditingScene, disposeEditingScene} from '@/plugins/designer-runtime/editingScene.ts';
@@ -19,7 +19,7 @@ import {createCanvasRepairService} from '@/plugins/editor-canvas-repair/canvasRe
 useMemoryLocalStorage();
 
 const originalEnv = Object.getOwnPropertyDescriptor(window, 'DATAVISOOL_ENV');
-let runtime: DesignerRuntimeContext | undefined;
+let runtime: ReturnType<typeof createRuntimeWithNavigation> | undefined;
 let manager: DesignerManager | undefined;
 let scene: ReturnType<typeof createEditingScene> | undefined;
 
@@ -39,8 +39,8 @@ class FixtureController {
 
 function createFixture() {
     (window as any).DATAVISOOL_ENV = {mode: DesignerMode.EDIT};
-    runtime = new DesignerRuntimeContext();
-    manager = new DesignerManager(DesignerScene.DEFAULT, runtime);
+    runtime = createRuntimeWithNavigation();
+    manager = new DesignerManager(DesignerScene.DEFAULT, runtime, undefined, runtime.managerStore);
     const first: ILayerItem = {
         id: 'first', type: 'fixture', name: 'First', x: 0, y: 0, width: 100, height: 40,
         rotate: 0, transform: {}, next: undefined,

@@ -6,7 +6,6 @@ import type {BackendRequestService} from '@datavisool/sdk/plugin/contracts/backe
 import type {BlueprintRuntimeService} from '@datavisool/sdk/plugin/contracts/blueprintRuntime';
 import {DesignerMode} from '@datavisool/sdk/types';
 import {getContext} from '@/visloom/index.ts';
-import ManagerStore from './designer/manager/ManagerStore.ts';
 import DesignerDefinitionRegistry from './designer/loader/DesignerDefinitionRegistry.ts';
 
 export interface RuntimeManagedManager {
@@ -15,10 +14,9 @@ export interface RuntimeManagedManager {
     readonly globalVariableManager?: {pauseRuntimeEffects?(): void; resumeRuntimeEffects?(): void};
 }
 
-/** Per-plugin-activation owner for manager navigation and runtime registries. */
+/** Per-plugin-activation owner for runtime instances and component registries. */
 export default class DesignerRuntimeContext {
     readonly globalMessage?: GlobalMessageService;
-    readonly managerStore = new ManagerStore();
     readonly registry: DesignerDefinitionRegistry;
     private readonly managers = new Set<RuntimeManagedManager>();
     private readonly retiredEnvironments = new WeakMap<object, PropertyDescriptor | undefined>();
@@ -96,7 +94,6 @@ export default class DesignerRuntimeContext {
             try { manager.destroy(); } catch (error) { errors.push(error); }
         });
         this.managers.clear();
-        this.managerStore.clear();
         this.registry.clear();
         if (errors.length) throw new AggregateError(errors, 'Failed to dispose designer runtime activation.');
     }

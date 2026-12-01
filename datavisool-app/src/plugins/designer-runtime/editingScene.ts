@@ -147,7 +147,7 @@ function createSceneBlueprints(
     canWrite: () => boolean,
     emitChanged: (event: DesignerBlueprintChangeEvent) => void,
 ) {
-    const managerStore = manager.runtimeContext?.managerStore;
+    const managerStore = manager.navigation;
     let revision = 0;
     const active = () => isActive()
         && managerStore?.currentManager === manager
@@ -349,7 +349,7 @@ export function createEditingScene(
     emitLayerChanged: (event: DesignerLayerModelChangedEvent) => void = () => undefined,
     canWrite: () => boolean = () => true,
 ): DesignerEditingScene {
-    const managerStore = manager.runtimeContext?.managerStore;
+    const managerStore = manager.navigation;
     const {canvasManager, themeManager, layerManager, globalFilterManger} = manager;
     const identity = Object.freeze({});
     const sceneIsActive = () => isActive() && managerStore?.currentManager === manager && managerStore.sceneVersion === version;
@@ -467,8 +467,8 @@ export function createEditingScene(
             },
             read(id) {
                 if (!sceneIsActive()) return;
-                const variable = readVariableManager().globalVariableInstance[id];
-                if (variable) return cloneValue(variable.getGlobalVariable());
+                const variable = readVariableManager().readVariableDefinition(id);
+                if (variable) return cloneValue(variable);
             },
             save(variable) { return sceneCanWrite() ? readVariableManager().saveGlobalVariable(variable) : 'inactive-scene'; },
             copy(id) { return sceneCanWrite() ? readVariableManager().copyGlobalVariable(id) : 'inactive-scene'; },

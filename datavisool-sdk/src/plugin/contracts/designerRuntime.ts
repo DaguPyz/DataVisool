@@ -180,13 +180,15 @@ export const designerLayerModelChangedKey = createEventKey<DesignerLayerModelCha
 export type DesignerSessionFactory = () => DesignerProjectSession;
 
 export interface DesignerRuntimeService {
-    readEditingScene(): DesignerEditingScene | undefined;
-    prepareInspectorDomain(host: DesignerInspectorDomainHost, signal?: AbortSignal): Promise<EditorInspectorDomain>;
-    /** @deprecated Use the scene loader or projectLoading.prepare(mode). */
-    prepare(mode: DesignerRuntimeMode): Promise<DesignerSessionFactory>;
+    prepareInspectorDomain(
+        workspace: DesignerEditingWorkspace,
+        host: DesignerInspectorDomainHost,
+        signal?: AbortSignal,
+    ): Promise<EditorInspectorDomain>;
     prepareBlueprintNodes(): Promise<DesignerBlueprintNodeRegistry>;
     registerHostConfigPanels(panels: Partial<HostConfigPanels>): () => void;
     prepareAiDraftRenderer(
+        workspace: DesignerEditingWorkspace,
         scope: DesignerWorkspaceIdentity,
         sceneVersion: number,
         signal: AbortSignal,

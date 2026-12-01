@@ -1,48 +1,12 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
 import {cloneDeep} from 'lodash';
-import {IdGenerate as idGenerate} from '@datavisool/sdk';
+import {loadBlueprintPages} from '@/shared/designer/blueprintPages.ts';
 import {DesignerMode} from '@datavisool/sdk/types';
 import type {IBluePrintManager, NodeInfoType} from '@datavisool/sdk/types';
 import type {RuntimeBlueprintNodeController} from '../IBPTyps.ts';
 import type {DesignerBlueprintPage} from '@datavisool/sdk/plugin/contracts/designerBlueprint';
 import BluePrintPageManager from './BluePrintPageManager.ts';
-
-export const MAX_BLUEPRINT_PAGE_COUNT = 2048;
-
-export const sanitizeBluePrintPages = (data?: Array<IBluePrintManager | null | undefined>) => {
-    if (!Array.isArray(data) || data.length === 0) return [];
-    const sanitized: IBluePrintManager[] = [];
-    const seenPageIds = new Set<string>();
-    let duplicateCount = 0;
-    let invalidCount = 0;
-    let truncatedCount = 0;
-
-    for (const item of data) {
-        if (!item || typeof item !== 'object') {
-            invalidCount++;
-            continue;
-        }
-        const pageId = typeof item.pageId === 'string' ? item.pageId.trim() : '';
-        if (pageId) {
-            if (seenPageIds.has(pageId)) {
-                duplicateCount++;
-                continue;
-            }
-            seenPageIds.add(pageId);
-        }
-        if (sanitized.length >= MAX_BLUEPRINT_PAGE_COUNT) {
-            truncatedCount++;
-            continue;
-        }
-        sanitized.push(item);
-    }
-
-    if (duplicateCount > 0 || invalidCount > 0 || truncatedCount > 0) {
-        console.warn(`[BluePrintManager] sanitized blueprint pages: kept=${sanitized.length}, duplicates=${duplicateCount}, invalid=${invalidCount}, truncated=${truncatedCount}`);
-    }
-    return sanitized;
-};
 
 export type CreateRuntimeBlueprintController = (type: string, config?: NodeInfoType) => RuntimeBlueprintNodeController | undefined;
 
@@ -52,16 +16,7 @@ export default class BluePrintManager {
 
     public init(data: IBluePrintManager[], mode: DesignerMode, createController?: CreateRuntimeBlueprintController): void {
         this.destroy();
-        const pages = sanitizeBluePrintPages(data);
-        if (pages.length === 0) {
-            const page = new BluePrintPageManager();
-            page.pageId = idGenerate.generateId();
-            page.pageName = '默认页面';
-            this.bpPageMangers = [page];
-            return;
-        }
-
-        this.bpPageMangers = pages.map(pageData => {
+        this.bpPageMangers = loadBlueprintPages(data).map(pageData => {
             const page = new BluePrintPageManager();
             page.init(cloneDeep(pageData));
             return page;

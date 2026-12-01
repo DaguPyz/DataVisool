@@ -87,7 +87,7 @@ class CanvasRender extends DesignerRender {
             });
         }
         //给每个图层重新设置排序编号,用于在图层移动的过程中提供更好的体验
-        if (targetLayer)
+        if (targetLayer && !designerManager.layerManager.usesEditableLayout())
             targetLayer.order = this.order++;
         return component;
     }

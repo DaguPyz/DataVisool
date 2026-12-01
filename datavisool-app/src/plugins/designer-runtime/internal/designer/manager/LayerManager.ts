@@ -5,10 +5,11 @@
  */
 
 import {action, makeObservable, observable, runInAction, toJS} from "mobx";
-import {isEqual} from "lodash";
+import {cloneDeep, isEqual} from "lodash";
 import type {AbstractDesignerController} from "@datavisool/sdk/core";
 import {ObjectUtil} from "@datavisool/sdk";
 import AbstractManager from "./core/AbstractManager.ts";
+import type {DesignerComponentConfigs, DesignerLayerLayout, DesignerSceneModel} from '@datavisool/sdk/plugin/contracts/designerModel';
 import {ILayerItem, ILayerManager, IThemeItem} from "@datavisool/sdk/types";
 
 interface ComponentControllerBinding {
@@ -40,16 +41,17 @@ class LayerManager extends AbstractManager<ILayerManager> {
     private readonly bindingTokens = new WeakMap<object, object>();
     private readonly layerEntityTokens = new Map<string, LayerEntityToken>();
 
-    constructor() {
+    constructor(private readonly readModel?: () => DesignerSceneModel | undefined) {
         super();
-        makeObservable(this, {
-            layerConfigs: observable.shallow,
+        makeObservable<this, 'localLayerConfigs'>(this, {
+            localLayerConfigs: observable.shallow,
             controllers: observable.shallow,
             init: action,
             destroy: action,
             addItem: action,
             delItem: action,
             updateLayer: action,
+            replaceLayout: action,
             flashGlobalTheme: action,
             delLayout: action,
         });
@@ -65,20 +67,50 @@ class LayerManager extends AbstractManager<ILayerManager> {
      */
     controllers: Record<string, AbstractDesignerController> = {};
 
-    /**
-     * 布局配置
-     */
-    layerConfigs: Record<string, ILayerItem> = {};
+    private localLayerConfigs: Record<string, ILayerItem> = {};
+    private localLayerHeader: string | undefined;
+    private localLayerTail: string | undefined;
 
-    /**
-     * 图层头指针
-     */
-    layerHeader: string | undefined = undefined;
+    get layerConfigs(): Readonly<Record<string, ILayerItem>> {
+        return this.readModel?.()?.readLayerLayout().layers ?? this.localLayerConfigs;
+    }
 
-    /**
-     * 图层尾指针
-     */
-    layerTail: string | undefined = undefined;
+    set layerConfigs(layers: Record<string, ILayerItem>) {
+        this.replaceLayout({layers, header: this.layerHeader, tail: this.layerTail});
+    }
+
+    get layerHeader(): string | undefined {
+        const model = this.readModel?.();
+        return model ? model.readLayerLayout().header : this.localLayerHeader;
+    }
+
+    set layerHeader(header: string | undefined) {
+        this.replaceLayout({layers: this.layerConfigs, header, tail: this.layerTail});
+    }
+
+    get layerTail(): string | undefined {
+        const model = this.readModel?.();
+        return model ? model.readLayerLayout().tail : this.localLayerTail;
+    }
+
+    set layerTail(tail: string | undefined) {
+        this.replaceLayout({layers: this.layerConfigs, header: this.layerHeader, tail});
+    }
+
+    usesEditableLayout(): boolean {
+        return Boolean(this.readModel?.());
+    }
+
+    replaceLayout(layout: DesignerLayerLayout): void {
+        const model = this.readModel?.();
+        if (model) {
+            model.replaceLayerLayout(layout);
+        } else {
+            this.localLayerConfigs = layout.layers;
+            this.localLayerHeader = layout.header;
+            this.localLayerTail = layout.tail;
+        }
+    }
 
     /**
      * 添加元素
@@ -87,7 +119,11 @@ class LayerManager extends AbstractManager<ILayerManager> {
         const id = String(layer.id);
         const renderGeneration = ++this.nextRenderGeneration;
         this.renderGenerations.set(id, renderGeneration);
-        this.layerConfigs[id] = layer;
+        if (this.readModel?.()) {
+            if (!isEqual(this.layerConfigs[id], layer)) this.layerConfigs = {...this.layerConfigs, [id]: layer};
+        } else {
+            this.localLayerConfigs[id] = layer;
+        }
         this.layerEntityTokens.set(id, {renderGeneration, token: {}});
         return layer;
     };
@@ -222,24 +258,43 @@ class LayerManager extends AbstractManager<ILayerManager> {
             const controllers = new Set(controllerEntries.map(([, controller]) => controller));
             controllers.forEach((controller) => this.destroyController(controller));
             controllerEntries.forEach(([key]) => delete this.controllers[key]);
-            delete this.layerConfigs[id];
+            this.readModel?.()?.removeComponentConfig(id);
+            this.deleteLayerLayout(id);
             this.renderGenerations.delete(id);
             this.layerEntityTokens.delete(id);
         }
     };
 
+    private deleteLayerLayout(id: string): void {
+        if (this.readModel?.()) {
+            const layers = {...this.layerConfigs};
+            delete layers[id];
+            this.layerConfigs = layers;
+        } else {
+            delete this.localLayerConfigs[id];
+        }
+    }
+
     /**
      * 更新布局
      */
     updateLayer = (items: ILayerItem[], reRender: boolean = true) => {
+        const model = this.readModel?.();
+        const layers = model ? {...this.layerConfigs} : this.localLayerConfigs;
         for (const item of items) {
-            const oldItem = this.layerConfigs[item.id + ""];
-            if (!isEqual(oldItem, item))
-                this.layerConfigs[item.id + ""] = reRender ? {...ObjectUtil.merge(oldItem, item)} : ObjectUtil.merge(oldItem, item);
+            const id = String(item.id);
+            const oldItem = layers[id];
+            if (isEqual(oldItem, item)) continue;
+            const merged = ObjectUtil.merge(model ? cloneDeep(oldItem) : oldItem, item);
+            layers[id] = reRender ? {...merged} : merged;
         }
+        if (model) this.layerConfigs = layers;
     };
 
-    reRenderLayer = () => runInAction(() => this.layerConfigs = {...this.layerConfigs});
+    reRenderLayer = () => {
+        // An editable layout is already replaced when an edit is committed.
+        if (!this.readModel?.()) runInAction(() => this.layerConfigs = {...this.layerConfigs});
+    };
 
     /**
      * 直接删除只能删除type = group的图层数据，要同时删除组件布局数据，需要调用delItem
@@ -248,7 +303,7 @@ class LayerManager extends AbstractManager<ILayerManager> {
     delLayout = (ids: string[]) => {
         for (const id of ids) {
             if (this.layerConfigs[id] && this.layerConfigs[id].type === "group") {
-                delete this.layerConfigs[id];
+                this.deleteLayerLayout(id);
                 this.renderGenerations.delete(id);
                 this.layerEntityTokens.delete(id);
             }
@@ -258,8 +313,17 @@ class LayerManager extends AbstractManager<ILayerManager> {
     flashGlobalTheme = (newTheme: IThemeItem) => {
         this.controllers && Object.keys(this.controllers).forEach((key: string) => {
             const instance = this.controllers[key];
-            if (instance)
-                instance.updateTheme(newTheme);
+            if (!instance) return;
+            instance.updateTheme(newTheme);
+            const model = this.readModel?.();
+            const saved = model?.readComponentConfig(key);
+            if (model && saved && Object.hasOwn(this.layerConfigs, key)) {
+                const next = model.readLayerData().elemConfigs ?? {};
+                const themed = instance.getConfig();
+                if (themed && Object.hasOwn(themed, 'style')) saved.style = cloneDeep(themed.style);
+                else delete saved.style;
+                model.replaceComponentConfigs({...next, [key]: saved});
+            }
         });
     };
 
@@ -267,11 +331,28 @@ class LayerManager extends AbstractManager<ILayerManager> {
     /**
      * 获取store数据
      */
+    readComponentConfig(id: string): DesignerComponentConfigs[string] | undefined {
+        const model = this.readModel?.();
+        return model ? model.readComponentConfig(id) : this.elemConfigs?.[id];
+    }
+
+    rememberMountedComponentConfig(id: string, config: DesignerComponentConfigs[string] | null): void {
+        if (config) this.readModel?.()?.rememberComponentConfig(id, config);
+    }
+
+    replaceComponentConfigs(configs: DesignerComponentConfigs): void {
+        const model = this.readModel?.();
+        if (model) model.replaceComponentConfigs(configs);
+        else this.elemConfigs = configs;
+    }
+
     getData(): ILayerManager {
+        const model = this.readModel?.();
+        if (model) return model.readLayerData();
         return {
             layerHeader: this.layerHeader,
             layerTail: this.layerTail,
-            layerConfigs: toJS(this.layerConfigs),
+            layerConfigs: cloneDeep(toJS(this.layerConfigs)),
             elemConfigs: Object.keys(this.layerConfigs).reduce((pre, key) => {
                 const controllerConfig = this.controllers[key]?.getConfig?.();
                 if (controllerConfig != null) {
@@ -288,10 +369,12 @@ class LayerManager extends AbstractManager<ILayerManager> {
 
     public init(data: ILayerManager): void {
         this.layerEntityTokens.clear();
-        this.elemConfigs = data.elemConfigs || this.elemConfigs;
-        this.layerConfigs = data.layerConfigs || this.layerConfigs;
-        this.layerHeader = data.layerHeader || this.layerHeader;
-        this.layerTail = data.layerTail || this.layerTail;
+        if (data.elemConfigs) this.replaceComponentConfigs(data.elemConfigs);
+        this.replaceLayout({
+            layers: data.layerConfigs || this.layerConfigs,
+            header: data.layerHeader || this.layerHeader,
+            tail: data.layerTail || this.layerTail,
+        });
     }
 
     public destroy(): void {
@@ -301,11 +384,9 @@ class LayerManager extends AbstractManager<ILayerManager> {
         });
         this.controllers = {};
         this.elemConfigs = {};
-        this.layerConfigs = {};
+        this.replaceLayout({layers: {}});
         this.renderGenerations.clear();
         this.layerEntityTokens.clear();
-        this.layerHeader = undefined;
-        this.layerTail = undefined;
         if (errors.length) throw new AggregateError(errors, 'Failed to destroy layer controllers.');
     }
 }

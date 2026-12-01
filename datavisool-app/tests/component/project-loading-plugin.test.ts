@@ -1,6 +1,7 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 import {describe, expect, it, vi} from 'vitest';
 import type {Plugin} from '@datavisool/sdk/plugin';
+import type {} from '@datavisool/sdk/plugin/contracts/designerSession';
 import type {
     DesignerProjectLoadOptions, ManagedProjectSession, ProjectLoadBinding, ProjectLoadTarget,
 } from '@datavisool/sdk/plugin/contracts/projectLoading';
@@ -15,17 +16,17 @@ vi.mock('@/plugins/project-loading/builtinProjectComponents.ts', () => ({builtin
 
 function renderingHost(create: () => ManagedProjectSession = () => { throw new Error('This fixture only prepares the renderer'); }) {
     const bindings = new Map<DesignerMode, ProjectLoadBinding>();
+    const prepare = async (binding: ProjectLoadBinding) => {
+        bindings.set(binding.mode, binding);
+        return create;
+    };
     const plugin: Plugin = {
-        id: 'test-renderer', version: '0.1.0', requires: [], provides: ['designerProjectHost', 'backendRequest', 'blueprintRuntime'],
+        id: 'test-renderer', version: '0.1.0', requires: [], provides: ['designerProjectHost', 'designerSession', 'backendRequest', 'blueprintRuntime'],
         activate(context) {
             context.provide('backendRequest', {get: vi.fn().mockResolvedValue([]), post: vi.fn()} as never);
             context.provide('blueprintRuntime', {prepareNodes: vi.fn()} as never);
-            context.provide('designerProjectHost', {
-                async prepare(binding) {
-                    bindings.set(binding.mode, binding);
-                    return create;
-                },
-            });
+            context.provide('designerProjectHost', {prepare, prepareEditing: prepare});
+            context.provide('designerSession', {prepareProject: prepare} as never);
         },
     };
     return {plugin, bindings};

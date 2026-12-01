@@ -111,7 +111,8 @@ const ComponentContainer = observer((props: ComponentContainerProps) => {
         }
         return;
       }
-      const config = controllerToCleanup.getConfig?.() ?? initializingConfig;
+      const editable = layerManager.usesEditableLayout();
+      const config = editable ? undefined : controllerToCleanup.getConfig?.() ?? initializingConfig;
       const releaseNestedView = (controllerToCleanup as AbstractDesignerController & {
         releaseViewForNestedEditing?: () => void;
       }).releaseViewForNestedEditing;
@@ -133,7 +134,7 @@ const ComponentContainer = observer((props: ComponentContainerProps) => {
       );
       if (layerManager.layerConfigs[layerId] && !hasOtherController && isUsableConfig(config))
         elemConfigs![layerId] = cloneDeep(config);
-      else if (!layerManager.layerConfigs[layerId] && !hasOtherController)
+      else if (!editable && !layerManager.layerConfigs[layerId] && !hasOtherController)
         delete elemConfigs![layerId];
       controllerKeys.forEach(key => { delete controllers[key]; });
       try {
@@ -154,8 +155,10 @@ const ComponentContainer = observer((props: ComponentContainerProps) => {
       const { elemConfigs, controllers } = layerManager;
       const previousController = layer.id ? controllers[layer.id] : undefined;
       if (layer.id && previousController && layerManager.isNestedEditingController(previousController)) {
-        const saved = previousController.getConfig();
-        if (isUsableConfig(saved)) elemConfigs![layer.id] = cloneDeep(saved);
+        if (!layerManager.usesEditableLayout()) {
+          const saved = previousController.getConfig();
+          if (isUsableConfig(saved)) elemConfigs![layer.id] = cloneDeep(saved);
+        }
         Object.entries(controllers).forEach(([key, value]) => {
           if (value === previousController) delete controllers[key];
         });
@@ -166,18 +169,12 @@ const ComponentContainer = observer((props: ComponentContainerProps) => {
         const Controller = componentDefine.getController();
         if (Controller) {
           const previousController = layer.id ? controllers[layer.id] : undefined;
-          let config;
-          if (
-            previousController &&
-            isUsableConfig(previousController.getConfig?.())
-          ) {
-            //重新编组后，被编组组件会重新渲染，需从之前的实例中获取原有数据
-            config = cloneDeep(previousController.getConfig());
-          } else if (isUsableConfig(elemConfigs?.[layer.id!])) {
-            config = elemConfigs![layer.id!];
-          } else {
-            config = buildInitConfig(componentDefine, latestLayerRef.current);
-          }
+          const persisted = layerManager.readComponentConfig(layer.id!);
+          const previous = !layerManager.usesEditableLayout() && previousController?.getConfig?.();
+          const source = isUsableConfig(previous) ? cloneDeep(previous) : persisted;
+          let config = isUsableConfig(source) ? source : buildInitConfig(componentDefine, latestLayerRef.current);
+          if (layer.id && layerManager.usesEditableLayout())
+            layerManager.rememberMountedComponentConfig(layer.id, config);
           const controller = new Controller()! as AbstractDesignerController;
           const setLayerRenameAction = (controller as AbstractDesignerController & {
             setLayerRenameAction?: (action: ((name: string) => boolean) | undefined) => void;
@@ -280,8 +277,7 @@ const ComponentContainer = observer((props: ComponentContainerProps) => {
                 if (liveData) controller.loadComponentData();
                 //设置组件滤镜效果（todo 考虑是否应该在此处设置？）
                 controller.updateFilter(controller.getConfig()?.filter);
-                //渲染后删除elemConfigs中的映射关系（需要观察是否会造成其他问题）
-                delete elemConfigs![layer.id!];
+                if (!layerManager.usesEditableLayout()) delete elemConfigs![layer.id!];
                 markComponentReady(designerManager, controller);
               } catch (error) {
                 failWithCleanup(error);

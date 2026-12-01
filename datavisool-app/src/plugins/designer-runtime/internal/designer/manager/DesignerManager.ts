@@ -16,6 +16,8 @@ import {cloneDeep} from "lodash";
 import {makeObservable, observable} from 'mobx';
 import type DesignerRuntimeContext from '@/plugins/designer-runtime/internal/DesignerRuntimeContext.ts';
 import type {DesignerComponentDataAccess, ProjectLoadBinding} from '@datavisool/sdk/plugin/contracts/projectLoading';
+import type {DesignerProjectModel, DesignerSceneModel} from '@datavisool/sdk/plugin/contracts/designerModel';
+import type {DesignerSceneNavigation} from '@datavisool/sdk/plugin/contracts/designerSession';
 import type {BlueprintRuntimeSession} from '@datavisool/sdk/plugin/contracts/blueprintRuntime';
 import {createBlueprintSceneHost} from '../../framework/core/createBlueprintSceneHost.ts';
 
@@ -27,37 +29,69 @@ export default class DesignerManager extends AbstractManager<IDesignerManager> {
     private runtimeGeneration = 0;
     private runtimeActive = true;
     private blueprint: BlueprintRuntimeSession;
+    private model?: DesignerSceneModel;
+    private readModel = () => this.model;
     public projectLoading?: {strategy: ProjectLoadBinding; dataAccess: DesignerComponentDataAccess};
 
-    constructor(scene: DesignerScene, public readonly runtimeContext: DesignerRuntimeContext) {
+    constructor(
+        scene: DesignerScene,
+        public readonly runtimeContext: DesignerRuntimeContext,
+        public readonly projectModel?: DesignerProjectModel,
+        public readonly navigation?: DesignerSceneNavigation<DesignerManager>,
+    ) {
         super();
         this.scene = scene;
+        this.model = this.createSceneModel();
         this.blueprint = runtimeContext.blueprintRuntime.createScene(createBlueprintSceneHost(this));
         runtimeContext.registerManager(this);
-        makeObservable(this, {name: observable});
+        makeObservable<this, 'localName'>(this, {localName: observable});
     }
 
-    //项目id
-    public id: string | null = null;
-    //项目名称
-    public name: string | null = null;
+    private localId: string | null = null;
+    private localName: string | null = null;
+
+    get id(): string | null { return this.model?.read('identity')?.id ?? this.localId; }
+    set id(id: string | null) {
+        if (this.model) this.model.write('identity', {id, name: this.name});
+        else this.localId = id;
+    }
+
+    get name(): string | null { return this.model?.read('identity')?.name ?? this.localName; }
+    set name(name: string | null) {
+        if (this.model) this.model.write('identity', {id: this.id, name});
+        else this.localName = name;
+    }
     //场景
     public scene: DesignerScene | null = null;
     public mode = DesignerMode.EDIT;
     //画布管理器
-    public canvasManager = new CanvasManager();
+    public canvasManager = new CanvasManager(this.readModel);
     //图层管理器
-    public layerManager = new LayerManager();
+    public layerManager = new LayerManager(this.readModel);
     //主题管理器
-    public themeManager = new ThemeManager();
+    public themeManager = new ThemeManager(this.readModel);
     //蓝图管理器
-    public get bluePrintManager(): Pick<BlueprintRuntimeSession, 'getData' | 'replacePages'> {
-        return this.blueprint;
-    }
+    public readonly bluePrintManager: Pick<BlueprintRuntimeSession, 'getData' | 'replacePages'> = {
+        getData: () => this.model?.read('blueprints') ?? this.blueprint.getData(),
+        replacePages: pages => {
+            if (!this.model) {
+                this.blueprint.replacePages(pages);
+                return;
+            }
+            const previous = this.model.read('blueprints');
+            const next = this.model.replaceBlueprints(pages);
+            try {
+                this.blueprint.replacePages(next);
+            } catch (error) {
+                this.model.write('blueprints', previous ?? []);
+                throw error;
+            }
+        },
+    };
     //全局滤镜管理器
-    public globalFilterManger = new GlobalFilterManger();
+    public globalFilterManger = new GlobalFilterManger(this.readModel);
     //全局变量管理器
-    public globalVariableManager = new GlobalVariableManager();
+    public globalVariableManager = new GlobalVariableManager(this.readModel);
     // 循环容器共享其所属页面的变量作用域。
     public variableOwner?: DesignerManager;
     //蓝图事件执行器
@@ -91,15 +125,32 @@ export default class DesignerManager extends AbstractManager<IDesignerManager> {
             () => this.themeManager.destroy(),
             () => this.globalFilterManger.destroy(),
             () => this.globalVariableManager.destroy(),
+            () => this.model?.dispose(),
         ].forEach(cleanup => {
             try { cleanup(); } catch (error) { errors.push(error); }
         });
+        this.model = undefined;
         this.runtimeContext?.unregisterManager(this);
         this.projectLoading = undefined;
         if (errors.length) throw new AggregateError(errors, 'Failed to destroy designer manager resources.');
     }
 
+    readSceneModel(): DesignerSceneModel | undefined {
+        return this.model;
+    }
+
+    private createSceneModel(): DesignerSceneModel | undefined {
+        const model = this.projectModel?.createScene();
+        if (model) {
+            model.write('canvas', this.canvasManager.getData());
+            model.write('themes', this.themeManager.getData());
+            model.write('filter', this.globalFilterManger.config);
+        }
+        return model;
+    }
+
     public getData = (): IDesignerManager => {
+        if (this.model) return this.model.snapshot();
         const data = {
             canvasManager: this.canvasManager.getData(),
             themeManager: this.themeManager.getData(),
@@ -114,6 +165,7 @@ export default class DesignerManager extends AbstractManager<IDesignerManager> {
     public init(data: IDesignerManager, mode: DesignerMode): void {
         this.blueprint.stop();
         if (!this.runtimeActive) {
+            this.model = this.createSceneModel();
             this.blueprint = this.runtimeContext.blueprintRuntime.createScene(createBlueprintSceneHost(this));
             this.runtimeContext.registerManager(this);
         }
@@ -128,6 +180,7 @@ export default class DesignerManager extends AbstractManager<IDesignerManager> {
         clonedData.layerManager && this.layerManager.init(clonedData.layerManager!);
         this.globalFilterManger.init(clonedData.globalFilterManger);
         clonedData.globalVariableManager && this.globalVariableManager.init(clonedData.globalVariableManager!);
-        this.blueprint.load(clonedData.bluePrintManager, mode);
+        const blueprints = this.model ? this.model.loadBlueprints(clonedData.bluePrintManager) : clonedData.bluePrintManager;
+        this.blueprint.load(blueprints, mode);
     }
 }

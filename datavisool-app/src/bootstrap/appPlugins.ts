@@ -8,6 +8,8 @@ import {createConsolePlugin} from '@/plugins/console/consolePlugin.tsx';
 import {createDatabasePlugin} from '@/plugins/database/databasePlugin.tsx';
 import {createDataSourcePlugin} from '@/plugins/data-source/dataSourcePlugin.tsx';
 import {createDesignerRuntimePlugin} from '@/plugins/designer-runtime/designerRuntimePlugin.ts';
+import {createDesignerModelPlugin} from '@/plugins/designer-model/designerModelPlugin.ts';
+import {createDesignerSessionPlugin} from '@/plugins/designer-session/designerSessionPlugin.ts';
 import {createBlueprintRuntimePlugin} from '@/plugins/blueprint-runtime/blueprintRuntimePlugin.ts';
 import {createGroupLayerPlugin} from '@/plugins/group-layer/groupLayerPlugin.ts';
 import {createLoopContainerPlugin} from '@/plugins/loop-container/loopContainerPlugin.ts';
@@ -173,6 +175,8 @@ export function createAppPlugins(layouts: LayoutPreferences = {}): readonly Plug
         createBlueprintRuntimePlugin(),
         createDataSourcePlugin(),
         createDesignerRuntimePlugin(),
+        createDesignerModelPlugin(),
+        createDesignerSessionPlugin(),
         createGroupLayerPlugin(),
         createLoopContainerPlugin(),
         createScreenReferencePlugin(),

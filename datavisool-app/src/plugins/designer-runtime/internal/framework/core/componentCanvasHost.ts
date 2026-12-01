@@ -28,13 +28,22 @@ export function createComponentCanvasHost(owner: DesignerManager, controller: Ab
         mode,
         createRepeatedCanvas(data, {id, name}) {
             if (repeatedCanvases.has(controller)) throw new Error('This component already owns a repeated canvas.');
-            const manager = new DesignerManager(DesignerScene.LOOP_CONTAINER, owner.runtimeContext);
+            const manager = new DesignerManager(DesignerScene.LOOP_CONTAINER, owner.runtimeContext, owner.projectModel, owner.navigation);
             manager.projectLoading = owner.projectLoading;
             manager.variableOwner = owner.variableOwner ?? owner;
             try {
                 manager.init(data, mode);
                 manager.id = id;
                 manager.name = name;
+            } catch (error) {
+                manager.destroy();
+                throw error;
+            }
+            const parentModel = owner.readSceneModel();
+            const nestedModel = manager.readSceneModel();
+            let detach: (() => void) | undefined;
+            try {
+                if (parentModel && nestedModel) detach = parentModel.attachRepeatedScene(id, nestedModel);
             } catch (error) {
                 manager.destroy();
                 throw error;
@@ -93,7 +102,7 @@ export function createComponentCanvasHost(owner: DesignerManager, controller: Ab
                 },
                 dispose() {
                     repeatedCanvases.delete(controller);
-                    manager.destroy();
+                    try { detach?.(); } finally { manager.destroy(); }
                 },
             };
         },

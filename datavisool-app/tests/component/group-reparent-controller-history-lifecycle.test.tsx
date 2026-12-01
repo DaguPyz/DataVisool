@@ -4,7 +4,7 @@ import {act, cleanup, render, waitFor} from '@testing-library/react';
 import {observer} from 'mobx-react';
 import {afterEach, describe, expect, it, vi} from 'vitest';
 import {DesignerMode, DesignerScene} from '@datavisool/sdk/types';
-import DesignerRuntimeContext from '@/plugins/designer-runtime/internal/DesignerRuntimeContext.ts';
+import {createRuntimeWithNavigation} from './support/sceneNavigationFixture.ts';
 import DesignerManager from '@/plugins/designer-runtime/internal/designer/manager/DesignerManager.ts';
 import CanvasRender from '@/plugins/designer-runtime/internal/designer/left/layer-list/CanvasRender.ts';
 import GroupLayer from '@/plugins/group-layer/GroupLayer.tsx';
@@ -18,7 +18,7 @@ import {useMemoryLocalStorage} from './support/localStorageFixture.ts';
 useMemoryLocalStorage();
 
 const originalEnv = Object.getOwnPropertyDescriptor(window, 'DATAVISOOL_ENV');
-let runtime: DesignerRuntimeContext | undefined;
+let runtime: ReturnType<typeof createRuntimeWithNavigation> | undefined;
 let manager: DesignerManager | undefined;
 let scene: ReturnType<typeof createEditingScene> | undefined;
 let historyProxy: HistoryRecordOperateProxy | undefined;
@@ -39,8 +39,8 @@ class FixtureController {
 
 function createFixture() {
     (window as any).DATAVISOOL_ENV = {mode: DesignerMode.EDIT};
-    runtime = new DesignerRuntimeContext();
-    manager = new DesignerManager(DesignerScene.DEFAULT, runtime);
+    runtime = createRuntimeWithNavigation();
+    manager = new DesignerManager(DesignerScene.DEFAULT, runtime, undefined, runtime.managerStore);
     const first = {id: 'first', type: 'fixture', name: 'First', x: 0, y: 0, width: 100, height: 40, rotate: 0, transform: {}, order: 1, next: 'second'};
     const second = {id: 'second', type: 'fixture', name: 'Second', x: 0, y: 50, width: 100, height: 40, rotate: 0, transform: {}, order: 2, prev: 'first'};
     const config = (id: string) => ({base: {id, type: 'fixture', name: id}, data: {value: id}});

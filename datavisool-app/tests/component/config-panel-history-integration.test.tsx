@@ -13,14 +13,14 @@ import ConfigContent from '@/plugins/editor-inspector/ConfigContent';
 import {createInspectorStore} from '@/plugins/editor-inspector/InspectorStore.ts';
 import {createSceneHistoryFixture} from './support/editorHistoryFixture.ts';
 import {canvasHistoryOperations} from '@/plugins/editor-canvas/history/sceneHistory.ts';
-import DesignerRuntimeContext from '@/plugins/designer-runtime/internal/DesignerRuntimeContext.ts';
+import {createRuntimeWithNavigation} from './support/sceneNavigationFixture.ts';
 import DesignerManager from '@/plugins/designer-runtime/internal/designer/manager/DesignerManager.ts';
 import {createEditingScene} from '@/plugins/designer-runtime/editingScene.ts';
 import {createInspectorTarget} from './support/inspectorDomainFixture.ts';
 import {GlobalMessageFixture} from './support/globalMessageFixture.tsx';
 
 const inspectorStore = createInspectorStore();
-const contexts: DesignerRuntimeContext[] = [];
+const contexts: ReturnType<typeof createRuntimeWithNavigation>[] = [];
 
 describe('configuration panel history with an SDK consumer', () => {
     afterEach(() => {
@@ -37,9 +37,9 @@ describe('configuration panel history with an SDK consumer', () => {
             destroy() {}
         }
         const controller = new Controller();
-        const context = new DesignerRuntimeContext();
+        const context = createRuntimeWithNavigation();
         contexts.push(context);
-        const manager = new DesignerManager(DesignerScene.DEFAULT, context);
+        const manager = new DesignerManager(DesignerScene.DEFAULT, context, undefined, context.managerStore);
         manager.init({
             canvasManager: {width: 800, height: 600},
             layerManager: {

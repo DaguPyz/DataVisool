@@ -20,7 +20,6 @@ vi.mock('@/plugins/designer-runtime/internal/framework/core/tools/ComponentDataU
 
 import GlobalVariable from '@/plugins/designer-runtime/internal/designer/left/global-variable/GlobalVariable';
 import GlobalVariableManager from '@/plugins/designer-runtime/internal/designer/manager/GlobalVariableManager';
-import EventUtil from '@/plugins/designer-runtime/internal/designer/blueprint/util/EventUtil';
 
 const originalEnv = Object.getOwnPropertyDescriptor(window, 'DATAVISOOL_ENV');
 afterEach(() => {
@@ -48,19 +47,16 @@ it('restarting a manager replaces global-variable updaters and manager destructi
         globalVariableManager,
         bpExecutor: firstExecutor,
     } as any;
-    EventUtil.triggerGlobalEvent(manager);
-    vi.advanceTimersByTime(50);
+    variable.start({controllers: manager.layerManager.controllers, manager}, manager.bpExecutor);
     expect(updaterState.instances).toHaveLength(1);
 
     manager.bpExecutor = secondExecutor;
-    EventUtil.triggerGlobalEvent(manager);
-    vi.advanceTimersByTime(50);
+    variable.start({controllers: manager.layerManager.controllers, manager}, manager.bpExecutor);
     expect(updaterState.instances).toHaveLength(2);
     expect(updaterState.instances[0].destroy).toHaveBeenCalledOnce();
     expect(updaterState.instances[1].run).toHaveBeenCalledOnce();
 
     globalVariableManager.destroy();
-    EventUtil.cancelGlobalEvent(manager);
     expect(updaterState.instances[1].destroy).toHaveBeenCalledOnce();
 
     variable.setValue(42);

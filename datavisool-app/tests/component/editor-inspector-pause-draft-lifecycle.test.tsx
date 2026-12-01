@@ -3,13 +3,15 @@ import {act, cleanup, fireEvent, render, screen} from '@testing-library/react';
 import {afterEach, describe, expect, it, vi} from 'vitest';
 import type {PluginStopParticipant} from '@datavisool/sdk/plugin';
 import type {EditorInspectorDomain} from '@datavisool/sdk/plugin/contracts/editorInspector';
-import type {DesignerRuntimeService} from '@datavisool/sdk/plugin/contracts/designerRuntime';
+import type {DesignerSessionService} from '@datavisool/sdk/plugin/contracts/designerSession';
 import type {DesignerProjectLoaderService} from '@datavisool/sdk/plugin/contracts/projectLoading';
 import {EditorWorkspaceContext} from '@/shared/designer/EditorWorkspaceContext.ts';
 import DesignerProjectView from '@/plugins/designer-runtime/internal/designer/loader/DesignerProjectView.ts';
 import {createProjectLoadingPlugin} from '@/plugins/project-loading/projectLoadingPlugin.ts';
 import {createEditProjectLoaderPlugin} from '@/plugins/edit-project-loader/editProjectLoaderPlugin.ts';
 import {createDesignerRuntimePlugin} from '@/plugins/designer-runtime/designerRuntimePlugin.ts';
+import {createDesignerSessionPlugin} from '@/plugins/designer-session/designerSessionPlugin.ts';
+import {createDesignerModelPlugin} from '@/plugins/designer-model/designerModelPlugin.ts';
 import {createBlueprintRuntime} from '@/plugins/blueprint-runtime/internal/createBlueprintRuntime.ts';
 import {createDataSourceFixture} from './support/dataSourceFixture.ts';
 import {createInspectorStore} from '@/plugins/editor-inspector/InspectorStore.ts';
@@ -78,9 +80,17 @@ describe('Inspector draft across runtime pause', () => {
         };
         await createDesignerRuntimePlugin().activate(runtimePluginContext as never);
 
-        const runtime = services.get('designerRuntime') as DesignerRuntimeService;
-        await createProjectLoadingPlugin().activate({...runtimePluginContext, designerProjectHost: services.get('designerProjectHost')} as never);
-        await createEditProjectLoaderPlugin().activate({...runtimePluginContext, projectLoading: services.get('projectLoading')} as never);
+        const designerProjectHost = services.get('designerProjectHost');
+        await createDesignerModelPlugin().activate(runtimePluginContext as never);
+        await createDesignerSessionPlugin().activate({
+            ...runtimePluginContext, designerProjectHost, designerRuntime: services.get('designerRuntime'),
+            designerModel: services.get('designerModel'),
+        } as never);
+        const designerSession = services.get('designerSession') as DesignerSessionService;
+        await createProjectLoadingPlugin().activate({...runtimePluginContext, designerProjectHost} as never);
+        await createEditProjectLoaderPlugin().activate({
+            ...runtimePluginContext, designerSession, projectLoading: services.get('projectLoading'),
+        } as never);
         const createSession = await (services.get('editProjectLoader') as DesignerProjectLoaderService).prepare();
         const session = createSession();
         const install = vi.spyOn(DesignerProjectView.prototype, 'installProject');
@@ -90,12 +100,12 @@ describe('Inspector draft across runtime pause', () => {
         try {
             await session.load('inspector-pause-project');
             expect(install).toHaveBeenCalledOnce();
-            const ownerScene = runtime.readEditingScene();
+            const ownerScene = designerSession.readEditingScene();
             expect(ownerScene?.isActive()).toBe(true);
 
             let ownerDomain: EditorInspectorDomain | undefined;
             const prepareDomain = async () => {
-                ownerDomain = await runtime.prepareInspectorDomain({
+                ownerDomain = await designerSession.prepareInspectorDomain({
                     canWrite: () => store.isAccepting,
                     recordChange: () => true,
                     emit: () => undefined,

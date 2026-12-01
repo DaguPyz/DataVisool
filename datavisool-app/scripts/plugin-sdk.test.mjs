@@ -324,8 +324,14 @@ test('the built-in inventory matches the plugin versions and services read from 
         {service: 'backendRequest', kind: 'required', provider: 'backend-request'},
         {service: 'blueprintRuntime', kind: 'required', provider: 'blueprint-runtime'},
     ]);
-    assert.deepEqual(plugin('designer-runtime').dependencies.find(d => d.service === 'projectLoading'),
-        {service: 'projectLoading', kind: 'deferred', provider: 'project-loading'});
+    const runtimeDependencies = plugin('designer-runtime').dependencies.map(d => d.service);
+    assert.ok(!runtimeDependencies.some(service => ['projectLoading', 'designerModel', 'designerSession'].includes(service)));
+    assert.deepEqual(plugin('designer-session').dependencies, [
+        {service: 'designerRuntime', kind: 'required', provider: 'designer-runtime'},
+        {service: 'designerProjectHost', kind: 'required', provider: 'designer-runtime'},
+        {service: 'designerModel', kind: 'required', provider: 'designer-model'},
+        {service: 'backendRequest', kind: 'required', provider: 'backend-request'},
+    ]);
     assert.deepEqual(plugin('editor-canvas-settings').dependencies.find(d => d.service === 'editorShortcuts'),
         {service: 'editorShortcuts', kind: 'optional', provider: 'editor-shortcuts'});
 });

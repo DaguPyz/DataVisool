@@ -51,6 +51,14 @@
       "types": "./dist/plugin/contracts/designerRuntime.d.ts",
       "import": "./dist/plugin/contracts/designerRuntime.js"
     },
+    "./plugin/contracts/designerModel": {
+      "types": "./dist/plugin/contracts/designerModel.d.ts",
+      "import": "./dist/plugin/contracts/designerModel.js"
+    },
+    "./plugin/contracts/designerSession": {
+      "types": "./dist/plugin/contracts/designerSession.d.ts",
+      "import": "./dist/plugin/contracts/designerSession.js"
+    },
     "./plugin/contracts/designerLayerRenderers": {
       "types": "./dist/plugin/contracts/designerLayerRenderers.d.ts",
       "import": "./dist/plugin/contracts/designerLayerRenderers.js"

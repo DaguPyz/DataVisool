@@ -20,15 +20,7 @@ class ComponentDataGvParser {
      */
     public unbindFromGv(componentIds: string[], manager?: DesignerManager): void {
         const currentManager = this.getManager(manager);
-        const {globalVariableInstance} = currentManager.globalVariableManager
-        if (!componentIds || componentIds?.length === 0 || !globalVariableInstance)
-            return;
-        Object.values(globalVariableInstance).forEach((gv) => {
-            componentIds.forEach((componentId) => {
-                if (gv.bindTarget.includes(componentId))
-                    gv.bindTarget = gv.bindTarget.filter(id => id !== componentId);
-            })
-        })
+        currentManager.globalVariableManager.updateComponentBindings(componentIds);
     }
 
     public bindConfigToGvById(componentIds: string[], manager?: DesignerManager): void {
@@ -70,11 +62,9 @@ class ComponentDataGvParser {
                 return variable && id ? [{id, variable}] : [];
             });
         });
-        this.unbindFromGv([componentId], owner);
-        for (const {variable} of boundVariables) {
-            if (!variable.bindTarget.includes(componentId)) variable.bindTarget.push(componentId);
-        }
-        return boundVariables.map(({id}) => id);
+        const ids = boundVariables.map(({id}) => id);
+        owner.globalVariableManager.updateComponentBindings([componentId], new Set(ids));
+        return ids;
     }
 }
 

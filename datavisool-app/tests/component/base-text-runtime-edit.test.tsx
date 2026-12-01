@@ -23,6 +23,7 @@ import DesignerProjectView from '@/plugins/designer-runtime/internal/designer/lo
 import {BaseTextController} from '@/comps/builtin/base-text/BaseTextController.ts';
 import DesignerManager from '@/plugins/designer-runtime/internal/designer/manager/DesignerManager.ts';
 import managerStore from '@/plugins/designer-runtime/internal/designer/manager/ManagerStore.ts';
+import {createRuntimeWithNavigation, fixtureEditingWorkspace} from './support/sceneNavigationFixture.ts';
 import {createProjectSession} from '@/plugins/designer-runtime/createProjectSession.ts';
 import {createEditorCanvasPlugin} from '@/plugins/editor-canvas/editorCanvasPlugin.tsx';
 import {EditorLayoutContext} from '@/shared/designer/EditorLayoutContext.ts';
@@ -56,9 +57,9 @@ function readText(manager: DesignerManager) {
 }
 
 function createHarness() {
-    const loader = new DesignerProjectView(DesignerMode.EDIT);
-    const context = loader.runtimeContext;
-    const managerStore = context.managerStore;
+    const context = createRuntimeWithNavigation();
+    const {managerStore} = context;
+    const loader = new DesignerProjectView(DesignerMode.EDIT, context, undefined, undefined, managerStore);
     context.registry.definitions.BaseText = {
         getController: () => BaseTextController,
         getInitConfig: () => textConfig('text', '初始文案'),
@@ -77,11 +78,7 @@ function createHarness() {
         controllers: manager.layerManager.controllers,
     };
 
-    const project = createProjectSession(loader, {
-        workspaceChanged: () => undefined,
-        blueprintChanged: () => undefined,
-        layerChanged: () => undefined,
-    });
+    const project = createProjectSession(loader, {createWorkspace: fixtureEditingWorkspace});
     const runtime = {readEditingScene: () => project.editing?.readScene()};
     let canvas: any;
     let canvasContribution: React.ComponentType<any> | undefined;
@@ -90,7 +87,7 @@ function createHarness() {
     const noopRegistration = () => () => undefined;
     createEditorCanvasPlugin().activate({
         editorHistory: createEditorHistoryFixture(),
-        designerRuntime: runtime,
+        designerSession: runtime,
         designerCatalog: {prepare: vi.fn()},
         editorProjectActions: {registerProjectMenuItem: noopRegistration},
         editorLayout: {
@@ -189,7 +186,7 @@ it('records in-place text and layer name as one scene edit, then reopens the sav
 
     const savedSnapshot = harness.project.getSnapshot();
     expect(savedSnapshot).toBeDefined();
-    const reopened = new DesignerManager(DesignerScene.DEFAULT);
+    const reopened = new DesignerManager(DesignerScene.DEFAULT, createRuntimeWithNavigation());
     auxiliaryManagers.push(reopened);
     reopened.init(JSON.parse(JSON.stringify(savedSnapshot!.data)), DesignerMode.EDIT);
     expect(readText(reopened)).toMatchObject({
@@ -228,7 +225,7 @@ it('rejects edits while Canvas pauses and from a callback bound to the previous 
     const previousSceneCallback = (harness.manager.layerManager.controllers.text as any)?.baseTextContentAction as ((value: string) => boolean) | undefined;
     expect(previousSceneCallback).toBeTypeOf('function');
 
-    const child = new DesignerManager(DesignerScene.SUB_PROJECT, harness.loader.runtimeContext);
+    const child = new DesignerManager(DesignerScene.SUB_PROJECT, harness.loader.runtimeContext, undefined, harness.loader.navigation);
     auxiliaryManagers.push(child);
     child.init(projectData('child-project', '子项目原文') as any, DesignerMode.EDIT);
     act(() => {

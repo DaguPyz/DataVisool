@@ -6,6 +6,7 @@ import {observer} from 'mobx-react';
 import {IdGenerate} from '@datavisool/sdk';
 import {cloneDeep} from 'lodash';
 import type {PluginContext} from '@datavisool/sdk/plugin';
+import type {} from '@datavisool/sdk/plugin/contracts/designerSession';
 import {
     editorAiDraftChangedKey, editorLayerDoubleClickedKey, editorLayerUiEventKey, editorSelectionChangedKey,
     type EditorAiCanvasSnapshot, type EditorAiEditingSession,
@@ -311,7 +312,7 @@ function createEditorCanvasRuntimeImpl(
             const domainIsActive = () => !signal?.aborted && isActive()
                 && readScene() === scene && scene.version === sceneVersion;
             const domainCanWrite = () => canEdit() && domainIsActive();
-            const pending = trackTask(context.designerRuntime.prepareInspectorDomain({
+            const pending = trackTask(context.designerSession.prepareInspectorDomain({
                 canWrite: domainCanWrite,
                 recordChange(change) {
                     if (!domainCanWrite() || !isSceneModelChangeForScene(scene, change)
@@ -456,7 +457,7 @@ function createEditorCanvasRuntimeImpl(
                 }
 
                 try {
-                    renderer = await context.designerRuntime.prepareAiDraftRenderer(
+                    renderer = await context.designerSession.prepareAiDraftRenderer(
                         scopeSnapshot,
                         sceneVersion,
                         signal,

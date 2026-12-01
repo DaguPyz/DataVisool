@@ -6,13 +6,13 @@ import {afterEach, describe, expect, it, vi} from 'vitest';
 import {cloneDeep} from 'lodash';
 import {DesignerMode, DesignerScene} from '@datavisool/sdk/types';
 
-import DesignerRuntimeContext from '@/plugins/designer-runtime/internal/DesignerRuntimeContext.ts';
+import {createRuntimeWithNavigation, fixtureEditingWorkspace} from './support/sceneNavigationFixture.ts';
 import DesignerManager from '@/plugins/designer-runtime/internal/designer/manager/DesignerManager.ts';
 import CanvasRender from '@/plugins/designer-runtime/internal/designer/left/layer-list/CanvasRender.ts';
 import LoopContainerController from '@/plugins/loop-container/LoopContainerController.ts';
 import LoopContainerDefinition from '@/plugins/loop-container/LoopContainerDefinition.ts';
 import {createComponentCanvasHost, readRepeatedCanvasManager} from "@/plugins/designer-runtime/internal/framework/core/componentCanvasHost.ts";
-import {createEditingWorkspace} from '@/plugins/designer-runtime/editingWorkspace.ts';
+import {createWorkspaceRuntime} from '@/plugins/designer-runtime/internal/createWorkspaceRuntime.ts';
 import {shouldRetainLoopController} from '@/plugins/designer-runtime/editingWorkspace/loopControllerRetention.ts';
 import type DesignerProjectView from '@/plugins/designer-runtime/internal/designer/loader/DesignerProjectView.ts';
 import {useMemoryLocalStorage} from './support/localStorageFixture.ts';
@@ -20,8 +20,8 @@ import {useMemoryLocalStorage} from './support/localStorageFixture.ts';
 const previousEnvironment = Object.getOwnPropertyDescriptor(window, 'DATAVISOOL_ENV');
 useMemoryLocalStorage();
 
-let runtime: DesignerRuntimeContext | undefined;
-let workspace: ReturnType<typeof createEditingWorkspace> | undefined;
+let runtime: ReturnType<typeof createRuntimeWithNavigation> | undefined;
+let workspace: ReturnType<typeof fixtureEditingWorkspace> | undefined;
 let rootManager: DesignerManager | undefined;
 
 const CanvasHost = observer(() => {
@@ -35,8 +35,8 @@ const CanvasHost = observer(() => {
 
 function createFixture() {
     (window as any).DATAVISOOL_ENV = {mode: DesignerMode.EDIT};
-    runtime = new DesignerRuntimeContext();
-    rootManager = new DesignerManager(DesignerScene.DEFAULT, runtime);
+    runtime = createRuntimeWithNavigation();
+    rootManager = new DesignerManager(DesignerScene.DEFAULT, runtime, undefined, runtime.managerStore);
     rootManager.id = 'root-project';
     rootManager.name = 'Root project';
     const definition = new LoopContainerDefinition();
@@ -87,7 +87,7 @@ function createFixture() {
         loaded: true,
         designerManager: rootManager,
     } as unknown as DesignerProjectView;
-    workspace = createEditingWorkspace(loader, () => true, () => undefined, () => undefined, () => undefined);
+    workspace = fixtureEditingWorkspace(createWorkspaceRuntime(loader, runtime.managerStore, () => true, () => true, operation => operation));
     return {loopId, childId};
 }
 

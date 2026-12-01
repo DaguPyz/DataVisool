@@ -105,3 +105,19 @@ export function buildLayerTree(
     });
     return roots;
 }
+
+/** Derives the canvas stacking position from the layer links without writing during render. */
+export function withLayerRenderOrder(
+    source: Readonly<Record<string, ILayerItem>>,
+    header: string | undefined,
+): Record<string, ILayerItem> {
+    const layers = {...source};
+    let order = 1;
+    const visit = (layer: ILayerItem) => {
+        layer.children?.forEach(visit);
+        const id = layer.id;
+        if (id && layers[id]) layers[id] = {...layers[id], order: order++};
+    };
+    buildLayerTree(source, header, 'asc').forEach(visit);
+    return layers;
+}

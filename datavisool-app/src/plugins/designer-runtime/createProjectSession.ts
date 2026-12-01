@@ -1,27 +1,20 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
-import type {DesignerEditingWorkspace, DesignerProjectRenderActions, DesignerWorkspaceIdentity} from '@datavisool/sdk/plugin/contracts/designerRuntime';
-import type {DesignerBlueprintChangeEvent} from '@datavisool/sdk/plugin/contracts/designerBlueprint';
-import type {DesignerLayerModelChangedEvent} from '@datavisool/sdk/plugin/contracts/designerRuntime';
-import type {ManagedProjectSession} from '@datavisool/sdk/plugin/contracts/projectLoading';
+import type {DesignerProjectRenderActions} from '@datavisool/sdk/plugin/contracts/designerRuntime';
+import type {DesignerProjectEditOptions, ManagedProjectSession} from '@datavisool/sdk/plugin/contracts/projectLoading';
 import {DesignerMode} from '@datavisool/sdk/types';
 import {Fragment, createElement} from 'react';
 import canvasRender from '@/plugins/designer-runtime/internal/designer/left/layer-list/CanvasRender.ts';
 import DesignerProjectView from '@/plugins/designer-runtime/internal/designer/loader/DesignerProjectView.ts';
 import type DesignerManager from '@/plugins/designer-runtime/internal/designer/manager/DesignerManager.ts';
-import {createEditingWorkspace} from './editingWorkspace.ts';
+import {createWorkspaceRuntime} from './internal/createWorkspaceRuntime.ts';
 
 export function createProjectSession(
     loader: DesignerProjectView,
-    options: {
-        onClose?(workspace: DesignerEditingWorkspace): void;
-        onEditorLoaded?(): void;
-        workspaceChanged?(workspace: DesignerWorkspaceIdentity): void;
-        blueprintChanged?(event: DesignerBlueprintChangeEvent): void;
-        layerChanged?(event: DesignerLayerModelChangedEvent): void;
-    } = {},
+    options: Partial<Pick<DesignerProjectEditOptions, 'createWorkspace' | 'onClose'>> & {onEditorLoaded?(): void} = {},
 ): ManagedProjectSession {
-    const {managerStore, registry} = loader.runtimeContext;
+    const {registry} = loader.runtimeContext;
+    const managerStore = loader.navigation;
     let closed = false;
     let writesPaused = false;
     let hasEnvironmentSnapshot = false;
@@ -35,21 +28,13 @@ export function createProjectSession(
     };
     const canWrite = () => !closed && !writesPaused;
     const ownsEditor = () => window.DATAVISOOL_ENV?.editorLoader === loader;
-    const editing = options.workspaceChanged && createEditingWorkspace(
-        loader,
-        () => !closed && ownsEditor(),
-        options.workspaceChanged,
-        options.blueprintChanged ?? (() => undefined),
-        options.layerChanged ?? (() => undefined),
-        () => canWrite() && (loader.mode !== DesignerMode.EDIT || ownsEditor()),
-        trackOperation,
-    );
+    const editing = options.createWorkspace && managerStore && options.createWorkspace(createWorkspaceRuntime(
+        loader, managerStore, () => !closed && ownsEditor(), () => canWrite() && ownsEditor(), trackOperation,
+    ));
+    if (editing) loader.onProjectActivated = editing.activateLoadedRoot;
     const renderKeys = new WeakMap<DesignerManager, number>();
     let nextRenderKey = 0;
-    const getPersistableManager = (scope: 'active' | 'root' = 'active') => {
-        if (closed || !loader.loaded || (editing && !ownsEditor())) return;
-        return editing && scope === 'active' ? managerStore.currentFinalManager : loader.designerManager;
-    };
+    const isProjectAvailable = () => !closed && loader.loaded && (!editing || ownsEditor());
     return {
         get loaded() { return loader.loaded; },
         get name() { return loader.projectInfo.name; },
@@ -71,14 +56,17 @@ export function createProjectSession(
             if (editing?.read()) options.onEditorLoaded?.();
         },
         getProjectId() {
-            return getPersistableManager()?.id ?? undefined;
+            if (!isProjectAvailable()) return;
+            return editing ? editing.getProjectId() : loader.designerManager.id ?? undefined;
         },
         getSnapshot(scope) {
-            const manager = getPersistableManager(scope);
-            if (manager?.id) return {id: manager.id, name: manager.name ?? undefined, data: manager.getData()};
+            if (!isProjectAvailable()) return;
+            if (editing) return editing.getSnapshot(scope);
+            const manager = loader.designerManager;
+            if (manager.id) return {id: manager.id, name: manager.name ?? undefined, data: manager.getData()};
         },
         readRemoteComponentPaths() {
-            if (!getPersistableManager()) return {};
+            if (!isProjectAvailable()) return {};
             const paths: Record<string, string> = {};
             for (const [type, remote] of Object.entries(registry.remoteComponents)) {
                 if (registry.definitions[type]?.getBaseInfo().source === 'remote') paths[type] = remote.script;
@@ -87,7 +75,7 @@ export function createProjectSession(
         },
         renderCanvas(actions?: DesignerProjectRenderActions) {
             const manager = editing && ownsEditor()
-                ? managerStore.currentManager ?? loader.designerManager
+                ? managerStore?.currentManager ?? loader.designerManager
                 : loader.designerManager;
             const {width, height, adaptationType} = manager.canvasManager.canvasConfig;
             let renderKey = renderKeys.get(manager);
@@ -111,12 +99,13 @@ export function createProjectSession(
         close() {
             if (closed) return;
             closed = true;
+            loader.onProjectActivated = undefined;
             const errors: unknown[] = [];
             if (editing) options.onClose?.(editing);
             try { editing?.dispose(); } catch (error) { errors.push(error); }
             const environment = window.DATAVISOOL_ENV;
             const managers = new Set([loader.designerManager]);
-            if (ownsEditor()) {
+            if (managerStore) {
                 try {
                     managerStore.managerStack.forEach(manager => managers.add(manager));
                     if (managerStore.currentManager) managers.add(managerStore.currentManager);
@@ -134,6 +123,7 @@ export function createProjectSession(
                     errors.push(error);
                 }
             }
+            try { loader.model?.dispose(); } catch (error) { errors.push(error); }
             if (hasEnvironmentSnapshot) {
                 try {
                     const ownsEnvironment = !!environment && (environment === pendingEditorEnvironment

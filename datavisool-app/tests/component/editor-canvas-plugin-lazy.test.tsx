@@ -30,7 +30,7 @@ describe('editor canvas plugin lazy activation', () => {
         const scene = {identity: {}, version: 1, isActive: () => true};
         const context = {
             editorLayout: {registerView},
-            designerRuntime: {readEditingScene: () => scene},
+            designerSession: {readEditingScene: () => scene},
             designerCatalog: {},
             provide: (_name: string, next: unknown) => {
                 providedService = next as EditorCanvasService;
@@ -101,7 +101,7 @@ describe('editor canvas plugin lazy activation', () => {
         const disposeCallbacks: Array<() => void | Promise<void>> = [];
         const context = {
             editorLayout: {registerView: vi.fn(() => vi.fn())},
-            designerRuntime: {readEditingScene: () => currentScene},
+            designerSession: {readEditingScene: () => currentScene},
             designerCatalog: {},
             provide: (_name: string, next: unknown) => { providedService = next as EditorCanvasService; },
             on: () => vi.fn(),
@@ -161,7 +161,7 @@ describe('editor canvas plugin lazy activation', () => {
                     return vi.fn();
                 }),
             },
-            designerRuntime: {readEditingScene: () => undefined},
+            designerSession: {readEditingScene: () => undefined},
             designerCatalog: {},
             provide: vi.fn(),
             on: () => vi.fn(),

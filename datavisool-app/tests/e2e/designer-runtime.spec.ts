@@ -351,7 +351,7 @@ test('循环容器插件渲染旧项目中的循环项，停用时退出嵌套�
     await enterLoop();
     const changedBeforeReturn = await page.evaluate(async () => {
         const {startApplication} = await import(/* @vite-ignore */ '/src/bootstrap/startApplication.ts');
-        const scene = (await startApplication()).get('designerRuntime').readEditingScene();
+        const scene = (await startApplication()).get('designerSession').readEditingScene();
         return Boolean(scene?.layers.rename('item', '返回后保留的模板'));
     });
     expect(changedBeforeReturn).toBe(true);
@@ -364,7 +364,7 @@ test('循环容器插件渲染旧项目中的循环项，停用时退出嵌套�
     const result = await page.evaluate(async () => {
         const {startApplication} = await import(/* @vite-ignore */ '/src/bootstrap/startApplication.ts');
         const app = await startApplication();
-        const scene = app.get('designerRuntime').readEditingScene();
+        const scene = app.get('designerSession').readEditingScene();
         const restoredName = scene?.layers.read()?.layers.item?.name;
         const changed = Boolean(scene?.layers.rename('item', '改过的模板'));
         await app.stopPlugin('loop-container');
@@ -863,7 +863,7 @@ test('场景能力在切换和关闭后失效，返回主项目保留独立数�
         const entry = '/src/bootstrap/startApplication.ts';
         const {startApplication} = await import(/* @vite-ignore */ entry);
         const application = await startApplication();
-        const createSession = await application.get('designerRuntime').prepare('0');
+        const createSession = await application.get('editProjectLoader').prepare();
         const session = createSession();
         try {
             await session.load('scene-root');
@@ -949,7 +949,7 @@ test('画布修复能力绑定实际画布，切换项目和关闭后拒绝旧�
     const initiallyAvailable = await page.evaluate(async () => {
         const {startApplication} = await import(/* @vite-ignore */ '/src/bootstrap/startApplication.ts');
         const application = await startApplication();
-        const scene = application.get('designerRuntime').readEditingScene()!;
+        const scene = application.get('designerSession').readEditingScene()!;
         const repair = await application.get('editorCanvasRepair').prepare();
         (window as any).__runtimeRepairProbe = {scene, repair};
         return Boolean(repair.readRepairAnalysis(scene.version));
@@ -963,7 +963,7 @@ test('画布修复能力绑定实际画布，切换项目和关闭后拒绝旧�
         const {startApplication} = await import(/* @vite-ignore */ '/src/bootstrap/startApplication.ts');
         const application = await startApplication();
         const {scene: previous, repair} = (window as any).__runtimeRepairProbe;
-        const current = application.get('designerRuntime').readEditingScene()!;
+        const current = application.get('designerSession').readEditingScene()!;
         const nextRepair = await application.get('editorCanvasRepair').prepare();
         return {
             changedIdentity: current.identity !== previous.identity,

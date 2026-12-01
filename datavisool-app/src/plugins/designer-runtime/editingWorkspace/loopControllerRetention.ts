@@ -17,5 +17,5 @@ export function shouldRetainLoopController(
         && controller.config?.base?.id === layerId
         && controller.config?.base?.type === 'LoopContainer'
         && nested
-        && owner.runtimeContext?.managerStore.managerStack.includes(nested));
+        && owner.navigation?.managerStack.includes(nested));
 }

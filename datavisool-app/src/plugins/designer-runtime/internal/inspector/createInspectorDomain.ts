@@ -186,7 +186,7 @@ export function createInspectorDomain({
     emit,
     select,
 }: InspectorDomainOptions): EditorInspectorDomain {
-    const managerStore = manager.runtimeContext?.managerStore;
+    const managerStore = manager.navigation;
     const managerGeneration = manager.getRuntimeGeneration();
     const sceneIdentity = scene.identity;
     const active = () => Boolean(

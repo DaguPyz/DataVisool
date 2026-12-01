@@ -7,7 +7,7 @@ import {cloneDeep} from 'lodash';
 import {DesignerMode, DesignerScene} from '@datavisool/sdk/types';
 import {useMemoryLocalStorage} from './support/localStorageFixture.ts';
 
-import DesignerRuntimeContext from '@/plugins/designer-runtime/internal/DesignerRuntimeContext.ts';
+import {createRuntimeWithNavigation} from './support/sceneNavigationFixture.ts';
 import DesignerManager from '@/plugins/designer-runtime/internal/designer/manager/DesignerManager.ts';
 import CanvasRender from '@/plugins/designer-runtime/internal/designer/left/layer-list/CanvasRender.ts';
 import LoopContainerDefinition from '@/plugins/loop-container/LoopContainerDefinition.ts';
@@ -19,7 +19,7 @@ import {canvasHistoryOperations} from '@/plugins/editor-canvas/history/sceneHist
 const originalEnv = Object.getOwnPropertyDescriptor(window, 'DATAVISOOL_ENV');
 useMemoryLocalStorage();
 
-let runtime: DesignerRuntimeContext | undefined;
+let runtime: ReturnType<typeof createRuntimeWithNavigation> | undefined;
 let manager: DesignerManager | undefined;
 let scene: ReturnType<typeof createEditingScene> | undefined;
 
@@ -29,8 +29,8 @@ const CanvasHost = observer(({value}: {value: DesignerManager}) => <>
 
 function createFixture() {
     (window as any).DATAVISOOL_ENV = {mode: DesignerMode.EDIT};
-    runtime = new DesignerRuntimeContext();
-    manager = new DesignerManager(DesignerScene.DEFAULT, runtime);
+    runtime = createRuntimeWithNavigation();
+    manager = new DesignerManager(DesignerScene.DEFAULT, runtime, undefined, runtime.managerStore);
     manager.init({
         canvasManager: {width: 800, height: 600},
         layerManager: {layerHeader: undefined, layerTail: undefined, layerConfigs: {}, elemConfigs: {}},

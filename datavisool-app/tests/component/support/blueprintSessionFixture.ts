@@ -3,21 +3,22 @@ import {cloneDeep} from 'lodash';
 import type {DesignerBlueprintNodeRegistry} from '@datavisool/sdk/plugin/contracts/editorBlueprint';
 import type {IBluePrintManager} from '@datavisool/sdk/types';
 import {DesignerMode, DesignerScene} from '@datavisool/sdk/types';
-import BluePrintManager from '@/plugins/designer-runtime/internal/designer/blueprint/manager/BluePrintManager.ts';
-import DesignerRuntimeContext from '@/plugins/designer-runtime/internal/DesignerRuntimeContext.ts';
+import BluePrintManager from '@/plugins/blueprint-runtime/internal/manager/BluePrintManager.ts';
+import {createRuntimeWithNavigation} from './sceneNavigationFixture.ts';
 import {createEditingScene} from '@/plugins/designer-runtime/editingScene.ts';
 import {EditorBlueprintSession} from '@/plugins/editor-blueprint/session/EditorBlueprintSession.ts';
 import {createSceneHistoryFixture} from './editorHistoryFixture.ts';
 import {createContextMenuFixture} from './contextMenuFixture.ts';
 
 export function createBlueprintSessionFixture(pages?: IBluePrintManager[], registry: DesignerBlueprintNodeRegistry = {get: () => undefined, list: () => []}) {
-    const runtimeContext = new DesignerRuntimeContext();
+    const runtimeContext = createRuntimeWithNavigation();
     const managerStore = runtimeContext.managerStore;
     const model = new BluePrintManager();
     model.init(pages ?? [{pageId: 'page-1', pageName: 'Page 1'}], DesignerMode.EDIT);
     const manager = new class {
         id = 'blueprint-fixture';
         runtimeContext = runtimeContext;
+        navigation = managerStore;
         scene = DesignerScene.DEFAULT;
         bluePrintManager = model;
         layerManager = {layerConfigs: {}, controllers: {}, getData() { return {layerConfigs: this.layerConfigs}; }};

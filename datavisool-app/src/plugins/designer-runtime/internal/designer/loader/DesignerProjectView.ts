@@ -4,6 +4,8 @@ import type {
     ProjectLoadTarget, RemoteProjectComponent,
 } from '@datavisool/sdk/plugin/contracts/projectLoading';
 import type {IProject} from '@datavisool/sdk/types';
+import type {DesignerProjectModel} from '@datavisool/sdk/plugin/contracts/designerModel';
+import type {DesignerSceneNavigation} from '@datavisool/sdk/plugin/contracts/designerSession';
 /*
  * Copyright © 2023-2026 xiaopujun
  * All rights reserved.
@@ -22,8 +24,10 @@ export default class DesignerProjectView implements ProjectLoadTarget {
         public readonly mode: DesignerMode,
         public readonly runtimeContext: DesignerRuntimeContext,
         public readonly strategy?: ProjectLoadBinding,
+        public readonly model?: DesignerProjectModel,
+        public readonly navigation?: DesignerSceneNavigation<DesignerManager>,
     ) {
-        this.designerManager = new DesignerManager(DesignerScene.DEFAULT, runtimeContext);
+        this.designerManager = new DesignerManager(DesignerScene.DEFAULT, runtimeContext, model, navigation);
         makeObservable(this, {
             loaded: observable,
             setLoaded: action,
@@ -33,6 +37,7 @@ export default class DesignerProjectView implements ProjectLoadTarget {
 
     //设计器是否已加载完成
     public loaded: boolean = false;
+    public onProjectActivated?: () => void;
     //字体列表
     public fonts: ISelectOption[] = [];
     //当前loader绑定的项目管理器
@@ -103,7 +108,7 @@ export default class DesignerProjectView implements ProjectLoadTarget {
             ...(editing ? {remoteScripts: this.runtimeContext.registry.remoteComponents, fonts: this.fonts, mainManger: manager} : {}),
             ...(releasePassword !== undefined ? {releasePassword} : {}),
         };
-        if (editing) this.runtimeContext.managerStore.resetManagerStack(manager, true, DesignerScene.DEFAULT);
+        this.onProjectActivated?.();
         this.setLoaded(true);
     }
 

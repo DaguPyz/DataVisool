@@ -4,10 +4,10 @@ import {cloneDeep} from 'lodash';
 import type {DesignerBlueprintPage, DesignerSceneChangeStep} from '@datavisool/sdk/plugin/contracts/designerBlueprint';
 import {DesignerScene} from '@datavisool/sdk/types';
 import {createEditingScene} from '@/plugins/designer-runtime/editingScene.ts';
-import ManagerStore from '@/plugins/designer-runtime/internal/designer/manager/ManagerStore.ts';
+import {createSceneNavigationFixture} from './support/sceneNavigationFixture.ts';
 import HistoryOperator from '@/plugins/editor-history/HistoryOperator.ts';
 
-const managerStore = new ManagerStore();
+const managerStore = createSceneNavigationFixture();
 
 const page = (id: string): DesignerBlueprintPage => ({
     pageId: id, pageName: id, bpNodeLayoutMap: {}, bpNodeConfigMap: {}, bpLines: {}, bpAPMap: {}, bpAPLineMap: {},
@@ -26,7 +26,7 @@ function createScene() {
             replacePages: (pages: DesignerBlueprintPage[]) => { this.pages = cloneDeep(pages); },
         };
     };
-    (manager as any).runtimeContext = {managerStore};
+    (manager as any).navigation = managerStore;
     managerStore.setCurrentManager(manager as never);
     let paused = false;
     const scene = createEditingScene(manager as never, managerStore.sceneVersion, () => !manager.closed,
@@ -90,8 +90,8 @@ function createVariableRemovalScene() {
     };
     const loop = createManager('loop', [variablePage('loop')], owner);
     const contextManagerStore = {currentManager: loop, sceneVersion: 1};
-    owner.runtimeContext = {managerStore: contextManagerStore};
-    loop.runtimeContext = {managerStore: contextManagerStore};
+    owner.navigation = contextManagerStore;
+    loop.navigation = contextManagerStore;
     owner.layerManager.controllers.loop = {manager: loop};
     const scene = createEditingScene(loop as never, contextManagerStore.sceneVersion, () => !loop.closed,
         undefined, undefined, () => !paused);
