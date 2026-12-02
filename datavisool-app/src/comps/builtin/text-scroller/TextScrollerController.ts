@@ -5,7 +5,7 @@
  */
 
 import type {UpdateOptions} from "@datavisool/sdk/types";
-import AbstractDesignerController from "../../../framework/core/AbstractDesignerController";
+import {AbstractDesignerController} from "@datavisool/sdk/core";
 import TextScrollerComponent, {TextScrollerComponentProps, TextScrollerComponentRef} from "./TextScrollerComponent.tsx";
 import {ObjectUtil} from "@datavisool/sdk";
 import type {BPExecutor} from "@datavisool/sdk/core";

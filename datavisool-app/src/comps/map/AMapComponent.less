@@ -5,8 +5,11 @@
  */
 
 .a-map {
-  width: 100%;
-  height: 100%;
+  // Match the layer's displayed size while keeping the map's own coordinates unscaled.
+  width: calc(100% * var(--datavisool-canvas-scale-x, 1));
+  height: calc(100% * var(--datavisool-canvas-scale-y, 1));
+  transform-origin: 0 0;
+  transform: scale(calc(1 / var(--datavisool-canvas-scale-x, 1)), calc(1 / var(--datavisool-canvas-scale-y, 1)));
 
   .amap-logo, .amap-copyright {
     display: none !important;

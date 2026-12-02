@@ -33,12 +33,12 @@ test('单独停用预览加载插件会关闭它的会话，编辑和发布仍�
         code: 200, msg: '', data: {name: 'Published', dataJson: JSON.stringify({projectJson: JSON.stringify(projectData)})},
     }}));
     await page.goto('/login');
-    const result = await page.evaluate(async () => {
+    const result = await page.evaluate(async previewMode => {
         const {createAppPlugins} = await import(/* @vite-ignore */ '/src/bootstrap/appPlugins.ts');
         const {createAppRuntime, mountAppRuntime} = await import(/* @vite-ignore */ '/src/bootstrap/createAppRuntime.ts');
         const app = await createAppRuntime(createAppPlugins().filter(({id}: {id: string}) => id !== 'project-preview'));
         await mountAppRuntime(app, document.getElementById('root')!);
-        const runtime = app.get('designerRuntime');
+        const projectLoading = app.get('projectLoading');
         const originalEnvironment = window.DATAVISOOL_ENV;
         const preview = await app.get('previewProjectLoader').prepare();
         const session = preview();
@@ -48,9 +48,11 @@ test('单独停用预览加载插件会关闭它的会话，编辑和发布仍�
         await edit.load('editor');
         await app.stopPlugin('preview-project-loader');
         let staleFactoryRejected = false;
-        let missingModeRejected = false;
         try { preview(); } catch { staleFactoryRejected = true; }
-        try { await runtime.prepare('1'); } catch { missingModeRejected = true; }
+        const missingModeRejected = await projectLoading.prepare(previewMode).then(
+            () => false,
+            (error: unknown) => error instanceof Error && error.message === `未注册项目加载模式 ${previewMode} 的插件`,
+        );
         const editorId = edit.getProjectId();
         edit.close();
         const restored = window.DATAVISOOL_ENV === originalEnvironment;
@@ -60,7 +62,7 @@ test('单独停用预览加载插件会关闭它的会话，编辑和发布仍�
         release.close();
         await app.stop();
         return {wasLoaded, closed: !session.loaded, staleFactoryRejected, missingModeRejected, editorId, restored, releaseId};
-    });
+    }, DesignerMode.PREVIEW);
     expect(result).toEqual({
         wasLoaded: true, closed: true, staleFactoryRejected: true, missingModeRejected: true,
         editorId: 'editor', restored: true, releaseId: 'released',
@@ -75,6 +77,7 @@ test('运行时和蓝图节点 capability 在应用停用后拒绝迟到调用',
         const {startApplication} = await import(/* @vite-ignore */ '/src/bootstrap/startApplication.ts');
         const application = await startApplication();
         const runtime = application.get('designerRuntime');
+        const projectLoading = application.get('projectLoading');
         const registry = await runtime.prepareBlueprintNodes();
         const definition = registry.get('BPGlobalNode');
         if (!definition) throw new Error('BPGlobalNode definition was not registered.');
@@ -96,7 +99,7 @@ test('运行时和蓝图节点 capability 在应用停用后拒绝迟到调用',
         const controllerDestroyed = controller.getConfig() === null;
 
         const persistedTypes = registry.list().map(item => item.type).sort();
-        const factory = await runtime.prepare(editMode);
+        const factory = await projectLoading.prepare(editMode);
         await application.stop();
 
         const errorName = (error: unknown) => error instanceof Error ? error.name : String(error);
@@ -113,7 +116,7 @@ test('运行时和蓝图节点 capability 在应用停用后拒绝迟到调用',
 
         const afterStop = await Promise.all([
             outcome(() => runtime.prepareBlueprintNodes()),
-            outcome(() => runtime.prepare(editMode)),
+            outcome(() => projectLoading.prepare(editMode)),
             outcome(() => factory()),
             outcome(() => definition.createController()),
         ]);

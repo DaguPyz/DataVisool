@@ -165,6 +165,53 @@ test('主编辑器、预览和发布沿用各自的数据来源及运行模式',
     await expect.poll(() => page.evaluate(() => window.DATAVISOOL_ENV.mode)).toBe('2');
 });
 
+test('高德地图随当前画布缩放并在切换到原尺寸时恢复', async ({page}) => {
+    await page.setViewportSize({width: 800, height: 600});
+    await page.addInitScript(() => { Reflect.set(window, 'AMap', {}); });
+    const project = {
+        canvasManager: {width: 1000, height: 800, adaptationType: 'full-screen'},
+        layerManager: {
+            layerHeader: 'amap', layerTail: 'amap',
+            layerConfigs: {amap: {id: 'amap', name: '地图', type: 'AMap', width: 200, height: 100, x: 10, y: 10, order: 1}},
+            elemConfigs: {amap: {
+                base: {id: 'amap', name: '地图', type: 'AMap'},
+                style: {key: 'fixture', securityJsCode: 'fixture', customCode: '() => undefined'},
+            }},
+        },
+    };
+    await page.route('**/api/project/getProjectData/scaled-map', route => route.fulfill({json: {
+        code: 200, msg: '', data: {id: 'scaled-map', name: '地图缩放', dataJson: JSON.stringify(project)},
+    }}));
+    await page.route('**/api/release/getReleaseData', route => route.fulfill({json: {
+        code: 200, msg: '', data: {name: '原尺寸地图', dataJson: JSON.stringify({
+            projectJson: JSON.stringify({...project, canvasManager: {...project.canvasManager, adaptationType: 'none'}}),
+            fonts: [], dynamicScripts: [], components: [],
+        })},
+    }}));
+
+    await page.goto('/designer?id=scaled-map');
+    await expect(page.locator('#designer-ds-content .a-map')).toBeAttached({timeout: projectViewTimeout});
+    const zoom = page.getByRole('textbox', {name: '缩放百分比'});
+    await zoom.focus();
+    await zoom.fill('50');
+    await zoom.press('Enter');
+    await expect(page.locator('#designer-ds-content .a-map')).toHaveCSS('width', '100px');
+
+    await navigate(page, '/preview?id=scaled-map');
+    const previewMap = page.locator('.datavisool-project-view .a-map');
+    await expect(previewMap).toHaveCSS('width', '160px', {timeout: projectViewTimeout});
+    await expect(previewMap).toHaveCSS('height', '75px');
+    await expect.poll(async () => {
+        const bounds = await previewMap.boundingBox();
+        return bounds && {width: Math.round(bounds.width), height: Math.round(bounds.height)};
+    }).toEqual({width: 160, height: 75});
+
+    await navigate(page, `/release/${Buffer.from('published').toString('base64')}`);
+    const releasedMap = page.locator('.datavisool-project-release .a-map');
+    await expect(releasedMap).toHaveCSS('width', '200px', {timeout: projectViewTimeout});
+    await expect(releasedMap).toHaveCSS('height', '100px');
+});
+
 test('分组插件渲染已有项目的分组，编辑器可解组和撤销', async ({page}) => {
     const child = blueprintRuntimeProject.layerManager.layerConfigs['graph-target'];
     const childConfig = blueprintRuntimeProject.layerManager.elemConfigs['graph-target'];

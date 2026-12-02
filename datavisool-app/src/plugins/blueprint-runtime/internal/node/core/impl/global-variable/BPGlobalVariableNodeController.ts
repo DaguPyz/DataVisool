@@ -4,13 +4,13 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
-import {AbstractBPNodeController} from "@/framework/blueprint/AbstractBPNodeController.ts";
 import type {BPGlobalVariableConfig} from '@datavisool/sdk/plugin/contracts/editorBlueprint';
-import {AnchorPointType, NodeInfoType} from "@datavisool/sdk/types";
+import {AnchorPointType, type NodeInfoType} from '@datavisool/sdk/types';
 import type {IBPTaskInfo} from "../../../../IBPTyps.ts";
+import {SceneBPNodeController} from '../../SceneBPNodeController.ts';
 
 
-export default class BPGlobalVariableNodeController extends AbstractBPNodeController<BPGlobalVariableConfig, IBPTaskInfo> {
+export default class BPGlobalVariableNodeController extends SceneBPNodeController<BPGlobalVariableConfig> {
 
 
     execute({nodeId, anchorType, host}: IBPTaskInfo, value: unknown): void {

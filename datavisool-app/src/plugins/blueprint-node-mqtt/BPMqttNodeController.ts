@@ -4,7 +4,7 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
-import {AbstractBPNodeController} from '@/framework/blueprint/AbstractBPNodeController.ts';
+import {AbstractBPNodeController} from '@datavisool/sdk/core';
 import type {BPMqttNodeConfig, BlueprintNodeExecutionContext} from '@datavisool/sdk/plugin/contracts/editorBlueprint';
 import {ObjectUtil} from "@datavisool/sdk";
 import {AnchorPointType, NodeInfoType} from "@datavisool/sdk/types";

@@ -10,7 +10,7 @@ import BaseInputImg from './base-input.webp';
 import {BaseInputController} from "./BaseInputController.ts";
 import {BaseInputComponentProps} from "./BaseInputComponent.tsx";
 import React, {lazy} from "react";
-import AbstractDesignerDefinition from "../../../framework/core/AbstractDesignerDefinition.ts";
+import {AbstractDesignerDefinition} from "@datavisool/sdk/core";
 import {BaseInfoType, ComponentAiFeatureInfo} from "@datavisool/sdk/types";
 import type {MenuToConfigMappingType} from "@datavisool/sdk/core";
 import {ClazzTemplate} from "@datavisool/sdk/types";

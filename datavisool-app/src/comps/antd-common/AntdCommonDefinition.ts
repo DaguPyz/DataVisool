@@ -5,7 +5,7 @@
  */
 
 import type {AbstractController} from "@datavisool/sdk/core";
-import AbstractDesignerDefinition from "@/framework/core/AbstractDesignerDefinition.ts";
+import {AbstractDesignerDefinition} from "@datavisool/sdk/core";
 import {EventInfo} from "@datavisool/sdk/types";
 
 

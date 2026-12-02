@@ -12,7 +12,7 @@ import {observer} from 'mobx-react';
 import {useEditorBlueprintSession} from '../session/EditorBlueprintSessionContext.tsx';
 import {Accordion, Loading} from '@datavisool/ui';
 import {IconX} from '@datavisool/icons';
-import BlueprintNodeEnabledConfig from '@/framework/blueprint/BlueprintNodeEnabledConfig.tsx';
+import BlueprintNodeEnabledConfig from './BlueprintNodeEnabledConfig.tsx';
 import {useBlueprintNodeRegistry} from '../node/BlueprintNodeRegistryContext.tsx';
 
 const BPRight = observer(({visible, onClose}: EditorBlueprintConfigLayoutProps) => {

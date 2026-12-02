@@ -20,20 +20,38 @@ export interface HostDataUpdaterOptions {
     readonly onDispose?: () => void;
 }
 
-/** Shared lifecycle; data access is implemented by the host's subclass. */
+export interface DesignerControllerHost {
+    createDataUpdater(
+        success: (data?: any) => void,
+        fail: () => void,
+        options?: HostDataUpdaterOptions,
+    ): ComponentDataUpdater | null;
+    loadComponentData(setRequestState: (success: boolean) => void): void;
+    dispose(): void;
+}
+
+/** Shared lifecycle. Each mounted controller receives its own host. */
 export default abstract class AbstractDesignerController<I = any, C = any> extends AbstractController<I, C> {
     protected lastReqState = true;
+    #componentHost?: DesignerControllerHost;
     public bpExecutor: BPExecutor | null = null;
     public componentDataUpdater: ComponentDataUpdater | null = null;
     public index?: number;
 
+    /** Attach the application's services before creating this component. */
+    public bindHost(host: DesignerControllerHost): void {
+        if (this.#componentHost === host) return;
+        this.#componentHost?.dispose();
+        this.#componentHost = host;
+    }
+
     /** Create a data updater through the active application host. */
     public createHostDataUpdater(
-        _success: (data?: any) => void,
-        _fail: () => void,
-        _options?: HostDataUpdaterOptions,
+        success: (data?: any) => void,
+        fail: () => void,
+        options?: HostDataUpdaterOptions,
     ): ComponentDataUpdater | null {
-        return null;
+        return this.#componentHost?.createDataUpdater(success, fail, options) ?? null;
     }
 
     public async create(container: HTMLElement, config: C, bpExecutor: BPExecutor, index?: number): Promise<void> {
@@ -49,7 +67,17 @@ export default abstract class AbstractDesignerController<I = any, C = any> exten
     public updateTheme(_newTheme: IThemeItem): void {}
 
     public loadComponentData(): void {
-        throw new Error('Component data loading requires the host runtime. Build remote components with datavisool-cli.');
+        if (!this.#componentHost)
+            throw new Error('Component data loading requires the host runtime. Build remote components with datavisool-cli.');
+        this.#componentHost.loadComponentData(success => { this.lastReqState = success; });
+    }
+
+    public pauseRuntimeEffects(): void {
+        this.componentDataUpdater?.pauseRuntimeEffects?.();
+    }
+
+    public resumeRuntimeEffects(): void {
+        this.componentDataUpdater?.resumeRuntimeEffects?.();
     }
 
     public updateFilter(filter: IFilterConfigType): void {
@@ -66,9 +94,14 @@ export default abstract class AbstractDesignerController<I = any, C = any> exten
     }
 
     public override destroy(): void {
-        this.componentDataUpdater?.destroy();
+        const host = this.#componentHost;
+        this.#componentHost = undefined;
+        const errors: unknown[] = [];
+        try { host?.dispose(); } catch (error) { errors.push(error); }
+        try { this.componentDataUpdater?.destroy(); } catch (error) { errors.push(error); }
         this.componentDataUpdater = null;
         this.bpExecutor = null;
         super.destroy();
+        if (errors.length) throw new AggregateError(errors, 'Failed to release component controller resources.');
     }
 }

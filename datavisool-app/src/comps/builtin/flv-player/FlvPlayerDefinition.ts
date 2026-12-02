@@ -9,7 +9,7 @@ import type {MenuInfo} from "@datavisool/sdk/core";
 import FlvPlayerImg from './flv-player.webp';
 import {FlvPlayerController} from "./FlvPlayerController.ts";
 import {FlvPlayerComponentProps} from "./FlvPlayerComponent.tsx";
-import AbstractDesignerDefinition from "../../../framework/core/AbstractDesignerDefinition.ts";
+import {AbstractDesignerDefinition} from "@datavisool/sdk/core";
 import {lazy} from "react";
 import {BaseInfoType, ComponentAiFeatureInfo} from "@datavisool/sdk/types";
 import type {MenuToConfigMappingType} from "@datavisool/sdk/core";

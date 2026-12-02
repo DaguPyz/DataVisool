@@ -1,7 +1,7 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
 import type {ProjectComponentDefinition} from '@datavisool/sdk/plugin/contracts/projectLoading';
-import AbstractDesignerDefinition from '@/framework/core/AbstractDesignerDefinition.ts';
+import {AbstractDesignerDefinition} from '@datavisool/sdk/core';
 
 const modules = import.meta.glob<{default?: ProjectComponentDefinition}>('/src/comps/**/*.ts', {eager: true});
 

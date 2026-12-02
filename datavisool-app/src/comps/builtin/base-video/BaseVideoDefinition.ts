@@ -13,7 +13,7 @@ import BaseVideoController, {BaseVideoComponentProps} from "./BaseVideoControlle
 import baseVideo from './baseVideo.webp';
 import type {MenuInfo} from "@datavisool/sdk/core";
 import React, {lazy} from "react";
-import AbstractDesignerDefinition from "../../../framework/core/AbstractDesignerDefinition.ts";
+import {AbstractDesignerDefinition} from "@datavisool/sdk/core";
 
 const FilterConfig = React.lazy(() => import("@datavisool/sdk/host").then(({FilterConfig}) => ({default: FilterConfig})));
 const BaseVideoStyleConfig = lazy(() => import("./BaseVideoConfig.tsx").then((module) => ({default: module.BaseVideoStyleConfig})));

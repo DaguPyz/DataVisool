@@ -8,7 +8,7 @@ import {ComponentBaseProps, UpdateOptions} from "@datavisool/sdk/types";
 import * as echarts from 'echarts';
 import {EChartsType} from 'echarts';
 import {ObjectUtil} from "@datavisool/sdk";
-import AbstractDesignerController from "../../framework/core/AbstractDesignerController.ts";
+import {AbstractDesignerController} from "@datavisool/sdk/core";
 import {debounce} from "lodash";
 import type {BPExecutor} from "@datavisool/sdk/core";
 import {SafeEvalUtil} from "@/util/SafeEvalUtil.ts";

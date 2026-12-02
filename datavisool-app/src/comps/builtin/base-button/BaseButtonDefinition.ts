@@ -14,7 +14,7 @@ import BaseButtonImg from './base-button.webp';
 import {BaseButtonController} from "./BaseButtonController.ts";
 import {BaseButtonComponentProps} from "./BaseButtonComponent.tsx";
 import React from "react";
-import AbstractDesignerDefinition from "../../../framework/core/AbstractDesignerDefinition.ts";
+import {AbstractDesignerDefinition} from "@datavisool/sdk/core";
 
 const ThemeConfig = React.lazy(() => import("@datavisool/sdk/host").then(({ThemeConfig}) => ({default: ThemeConfig})));
 const AnimationConfig = React.lazy(() => import("@datavisool/sdk/host").then(({AnimationConfig}) => ({default: AnimationConfig})));

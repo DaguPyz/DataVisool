@@ -8,7 +8,7 @@ import type {MenuInfo} from "@datavisool/sdk/core";
 import DateTimeImg from './date-time.webp';
 import {DateTimeController} from "./DateTimeController.ts";
 import {DateTimeComponentProps, FormatType} from "./DateTimeComponent.tsx";
-import AbstractDesignerDefinition from "../../../framework/core/AbstractDesignerDefinition.ts";
+import {AbstractDesignerDefinition} from "@datavisool/sdk/core";
 import {BaseInfoType, ComponentAiFeatureInfo} from "@datavisool/sdk/types";
 import type {MenuToConfigMappingType} from "@datavisool/sdk/core";
 import {ClazzTemplate} from "@datavisool/sdk/types";

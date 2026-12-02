@@ -7,7 +7,7 @@
 import textScrollerImg from './text-scroller.webp';
 import {TextScrollerController} from "./TextScrollerController.ts";
 import {TextScrollerComponentProps} from "./TextScrollerComponent.tsx";
-import AbstractDesignerDefinition from "../../../framework/core/AbstractDesignerDefinition.ts";
+import {AbstractDesignerDefinition} from "@datavisool/sdk/core";
 import {BaseInfoType, ComponentAiFeatureInfo} from "@datavisool/sdk/types";
 import type {MenuToConfigMappingType} from "@datavisool/sdk/core";
 import {ClazzTemplate} from "@datavisool/sdk/types";

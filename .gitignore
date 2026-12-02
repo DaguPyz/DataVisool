@@ -4,6 +4,7 @@ logs
 **/node_modules
 **/dist
 **/target
+/out/
 **/playwright-report/
 **/test-results/
 backend/release

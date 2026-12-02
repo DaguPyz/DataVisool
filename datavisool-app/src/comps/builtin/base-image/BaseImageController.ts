@@ -4,7 +4,7 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
-import AbstractDesignerController from "../../../framework/core/AbstractDesignerController";
+import {AbstractDesignerController} from "@datavisool/sdk/core";
 import BaseImageComponent, {BaseImageComponentStyle} from "./BaseImageComponent";
 import ComponentUtil from "@/util/ComponentUtil.ts";
 import type {UpdateOptions} from "@datavisool/sdk/types";

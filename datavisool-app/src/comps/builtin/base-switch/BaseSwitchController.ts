@@ -1,7 +1,7 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 import SwitchComponent, {SwitchComponentProps, SwitchComponentRef} from "./BaseSwitchComponent.tsx";
 import type {UpdateOptions} from "@datavisool/sdk/types";
-import AbstractDesignerController from "../../../framework/core/AbstractDesignerController";
+import {AbstractDesignerController} from "@datavisool/sdk/core";
 import ComponentUtil from "@/util/ComponentUtil.ts";
 import {ObjectUtil} from "@datavisool/sdk";
 import type {BPExecutor} from "@datavisool/sdk/core";

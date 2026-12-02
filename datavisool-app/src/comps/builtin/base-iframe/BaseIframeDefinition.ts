@@ -14,7 +14,7 @@ import baseIframeImg from './base-iframe.webp';
 import {BaseIframeController} from "./BaseIframeController";
 import {BaseIframeComponentProps} from "./BaseIframeComponent";
 import React, {lazy} from "react";
-import AbstractDesignerDefinition from "../../../framework/core/AbstractDesignerDefinition.ts";
+import {AbstractDesignerDefinition} from "@datavisool/sdk/core";
 
 const FilterConfig = React.lazy(() => import("@datavisool/sdk/host").then(({FilterConfig}) => ({default: FilterConfig})));
 const BaseIframeStyleConfig = lazy(() => import("./BaseIframeConfig").then((module) => ({default: module.BaseIframeStyleConfig})));

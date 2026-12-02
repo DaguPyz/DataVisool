@@ -9,7 +9,7 @@ import React from "react";
 import echartsImg from './echarts.webp';
 import EChartsController, {EChartsProps} from "./EChartsController.ts";
 import {IconData, IconSliders, IconControls, IconRotate} from "@datavisool/icons";
-import AbstractDesignerDefinition from "../../framework/core/AbstractDesignerDefinition.ts";
+import {AbstractDesignerDefinition} from "@datavisool/sdk/core";
 import {BaseInfoType, ComponentAiFeatureInfo} from "@datavisool/sdk/types";
 import type {MenuInfo, MenuToConfigMappingType} from "@datavisool/sdk/core";
 import {ClazzTemplate} from "@datavisool/sdk/types";

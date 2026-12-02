@@ -11,7 +11,7 @@ import type {MenuToConfigMappingType} from "@datavisool/sdk/core";
 import {DateTimePickerController} from "./DateTimePickerController.ts";
 import {DateTimePickerComponentProps} from "./DateTimePickerComponent.tsx";
 import DateTimePickerImg from './datetime-picker.webp';
-import AbstractDesignerDefinition from "../../../framework/core/AbstractDesignerDefinition.ts";
+import {AbstractDesignerDefinition} from "@datavisool/sdk/core";
 import {ClazzTemplate} from "@datavisool/sdk/types";
 import {EventInfo} from "@datavisool/sdk/types";
 

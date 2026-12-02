@@ -123,7 +123,8 @@ export interface BlueprintNodeEditorPresentation {
     readonly icon: ComponentType<{size?: number}>;
     readonly libraryIcon?: ComponentType<{size?: number}>;
     readonly editableTitle?: boolean;
-    readonly BasicConfigView: ComponentType<BlueprintNodeConfigProps>;
+    /** Omit to use the blueprint editor's default enabled toggle. */
+    readonly BasicConfigView?: ComponentType<BlueprintNodeConfigProps>;
     readonly ConfigView?: ComponentType<BlueprintNodeConfigProps>;
 }
 

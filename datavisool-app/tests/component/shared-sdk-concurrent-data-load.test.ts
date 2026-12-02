@@ -1,7 +1,8 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
+import {ComponentControllerHost} from '@/plugins/designer-runtime/internal/framework/core/ComponentControllerHost.ts';
 import {waitFor} from '@testing-library/react';
 import {expect, it, vi} from 'vitest';
-import AbstractDesignerController from '@/framework/core/AbstractDesignerController';
+import {AbstractDesignerController} from '@datavisool/sdk/core';
 import BPExecutor from '@/plugins/designer-runtime/internal/designer/blueprint/core/BPExecutor';
 import {FixtureDataUpdater as ComponentDataUpdater} from './support/dataSourceFixture.ts';
 
@@ -18,9 +19,9 @@ it('loads data for multiple components that start at the same time', async () =>
     const executor = new BPExecutor({} as any);
     await first.create(document.createElement('div'), {data: {sourceType: 'static', staticData: {value: 'first'}}}, executor);
     await second.create(document.createElement('div'), {data: {sourceType: 'static', staticData: {value: 'second'}}}, executor);
-    const attachUpdater = (controller: Controller) => controller.setRuntimeDataAdapter({
+    const attachUpdater = (controller: Controller) => controller.bindHost(new ComponentControllerHost(controller, {
         createUpdater: (success, fail) => new ComponentDataUpdater(success, fail, manager),
-    });
+    }));
     attachUpdater(first);
     attachUpdater(second);
     try {

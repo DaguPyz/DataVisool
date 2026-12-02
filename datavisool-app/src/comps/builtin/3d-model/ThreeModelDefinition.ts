@@ -1,6 +1,6 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 import { createElement, forwardRef, lazy, Suspense } from 'react';
-import AbstractDesignerDefinition from "../../../framework/core/AbstractDesignerDefinition";
+import {AbstractDesignerDefinition} from "@datavisool/sdk/core";
 import { ThreeModelController } from "./ThreeModelController";
 import {BaseInfoType, ComponentAiFeatureInfo} from "@datavisool/sdk/types";
 import type {MenuToConfigMappingType} from "@datavisool/sdk/core";

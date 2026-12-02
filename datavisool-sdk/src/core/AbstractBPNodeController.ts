@@ -4,9 +4,9 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
-import type {NodeInfoType, UpdateOptions} from "@datavisool/sdk/types";
-import {ObjectUtil} from "@datavisool/sdk";
-import type {BlueprintNodeExecutionContext, DesignerBlueprintNodeMetadataContext} from '@datavisool/sdk/plugin/contracts/editorBlueprint';
+import type {NodeInfoType, UpdateOptions} from '../types.js';
+import type {BlueprintNodeExecutionContext} from '../plugin/contracts/editorBlueprint.js';
+import ObjectUtil from '../utils/ObjectUtil.js';
 
 
 /**
@@ -15,22 +15,14 @@ import type {BlueprintNodeExecutionContext, DesignerBlueprintNodeMetadataContext
 export abstract class AbstractBPNodeController<C extends NodeInfoType = NodeInfoType, Execution = BlueprintNodeExecutionContext> {
     public config: C | null = null;
     private readonly configListeners = new Set<() => void>();
-    private metadataContext?: DesignerBlueprintNodeMetadataContext;
 
     /**
      * 定义统一构造器，子类不需要再定义构造器
      * @param config
      */
-    constructor(config?: C, metadataContext?: DesignerBlueprintNodeMetadataContext) {
+    constructor(config?: C) {
         if (config)
             this.config = config;
-        this.metadataContext = metadataContext;
-    }
-
-    protected readSceneNodeInfo(type: 'BPLayerNode' | 'BPGlobalVariableNode', nodeId: string): NodeInfoType | null {
-        const context = this.metadataContext;
-        if (!context?.isActive()) return null;
-        return context.readNodeInfo(type, nodeId);
     }
 
     /**
@@ -82,12 +74,11 @@ export abstract class AbstractBPNodeController<C extends NodeInfoType = NodeInfo
      * 默认启用，只有 enabled === false 时才视为关闭。
      */
     public isEnabled(): boolean {
-        return (this.config as { enabled?: boolean } | null)?.enabled !== false;
+        return this.config?.enabled !== false;
     }
 
     public destroy(): void {
         this.configListeners.clear();
-        this.metadataContext = undefined;
         this.config = null;
     }
 }

@@ -4,7 +4,6 @@ import {lazy} from 'react';
 import {IconBranch, IconAddChild} from '@datavisool/icons';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import type {BPConditionNodeConfig} from '@datavisool/sdk/plugin/contracts/editorBlueprint';
-import {EnabledConfigView} from '@/framework/blueprint/loadEnabledConfig.ts';
 
 export function createBlueprintConditionNodePlugin(): Plugin {
     return {
@@ -22,7 +21,6 @@ export function createBlueprintConditionNodePlugin(): Plugin {
                     icon: IconBranch,
                     libraryIcon: IconAddChild,
                     editableTitle: true,
-                    BasicConfigView: EnabledConfigView,
                     ConfigView: lazy(() => import('./ConditionNodeConfig.tsx').then(module => ({default: module.ConditionNodeConfig}))),
                 },
                 async loadController() {

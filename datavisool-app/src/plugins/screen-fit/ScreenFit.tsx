@@ -8,6 +8,7 @@ import {CSSProperties, useEffect, useRef, useState} from 'react'
 import {debounce} from "lodash";
 import './ScreenFit.less';
 import type {ScreenFitProps} from '@datavisool/sdk/plugin/contracts/screenFit';
+import {setCanvasDisplayScale} from '@/shared/designer/canvasDisplayScale.ts';
 
 const screenFitStyleMap: Record<string, CSSProperties> = {
     'scale': {overflow: 'hidden'},
@@ -23,6 +24,11 @@ export default function ScreenFit(props: ScreenFitProps) {
     const [size, setSize] = useState({width, height, originalHeight: 0, originalWidth: 0})
 
     let observer: MutationObserver;
+
+    function reportScale(x: number, y: number) {
+        setCanvasDisplayScale(elRef.current!, x, y);
+        scaleChange?.(x, y);
+    }
 
     function updateSize() {
         if (size.width && size.height) {
@@ -50,7 +56,7 @@ export default function ScreenFit(props: ScreenFitProps) {
             case 'full-screen':
                 // 若要铺满全屏，则按照各自比例缩放
                 elRef.current!.style.transform = `scale(${widthScale},${heightScale})`
-                scaleChange && scaleChange(widthScale, heightScale)
+                reportScale(widthScale, heightScale)
                 break;
             case 'full-x': {
                 // 宽度铺满，高度按相同比例缩放（保持宽高比）
@@ -73,7 +79,7 @@ export default function ScreenFit(props: ScreenFitProps) {
                     elRef.current!.style.marginBottom = `0px`
                 }
 
-                scaleChange && scaleChange(widthScale, widthScale)
+                reportScale(widthScale, widthScale)
                 break;
             }
             case 'full-y': {
@@ -93,7 +99,7 @@ export default function ScreenFit(props: ScreenFitProps) {
                     elRef.current!.style.marginRight = `0px`
                 }
 
-                scaleChange && scaleChange(heightScale, heightScale)
+                reportScale(heightScale, heightScale)
                 break;
             }
             default:
@@ -106,7 +112,7 @@ export default function ScreenFit(props: ScreenFitProps) {
                 my = Math.max((currentHeight - domHeight * scale) / 2, 0)
                 elRef.current!.style.margin = `${my}px ${mx}px`
                 elRef.current!.style.marginBottom = `${my}px`
-                scaleChange && scaleChange(scale, scale)
+                reportScale(scale, scale)
                 break;
         }
     }

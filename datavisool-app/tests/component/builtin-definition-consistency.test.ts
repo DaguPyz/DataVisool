@@ -9,7 +9,7 @@ vi.hoisted(() => {
 });
 
 import DesignerProjectView from '@/plugins/designer-runtime/internal/designer/loader/DesignerProjectView';
-import AbstractDesignerDefinition from '@/framework/core/AbstractDesignerDefinition';
+import {AbstractDesignerDefinition} from '@datavisool/sdk/core';
 import DesignerRuntimeContext from '@/plugins/designer-runtime/internal/DesignerRuntimeContext.ts';
 import {builtinProjectComponents} from '@/plugins/project-loading/builtinProjectComponents.ts';
 import {DesignerMode} from '@datavisool/sdk/types';

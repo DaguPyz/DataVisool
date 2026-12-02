@@ -4,7 +4,6 @@ import {lazy} from 'react';
 import {IconLoop, IconWorkflow} from '@datavisool/icons';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import type {BPLogicalProcessNodeConfig} from '@datavisool/sdk/plugin/contracts/editorBlueprint';
-import {EnabledConfigView} from '@/framework/blueprint/loadEnabledConfig.ts';
 
 export function createBlueprintLogicalProcessNodePlugin(): Plugin {
     return {
@@ -22,7 +21,6 @@ export function createBlueprintLogicalProcessNodePlugin(): Plugin {
                     icon: IconLoop,
                     libraryIcon: IconWorkflow,
                     editableTitle: true,
-                    BasicConfigView: EnabledConfigView,
                     ConfigView: lazy(() => import('./LogicalProcessNodeConfig.tsx').then(module => ({default: module.LogicalProcessNodeConfig}))),
                 },
                 async loadController() {

@@ -2,8 +2,6 @@
 import {afterEach, beforeEach, describe, expect, test, vi} from 'vitest';
 import {createEditorCanvasStateFixture} from './support/editorCanvasStateFixture.ts';
 
-vi.mock('@/framework/core/ScaleAction.ts', () => ({default: {doScale: vi.fn()}}));
-
 import ViewportController from '@/plugins/editor-canvas/viewport/ViewportController.ts';
 import {getFloatingCanvasInsets} from '@/plugins/editor-floating-layout/getFloatingCanvasInsets.ts';
 

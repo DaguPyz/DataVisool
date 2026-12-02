@@ -12,7 +12,7 @@ import type {MenuInfo} from "@datavisool/sdk/core";
 import carouselImg from './carousel.webp';
 import {CarouselController} from "./CarouselController.ts";
 import {CarouselComponentProps} from "./CarouselComponent.tsx";
-import AbstractDesignerDefinition from "../../../framework/core/AbstractDesignerDefinition.ts";
+import {AbstractDesignerDefinition} from "@datavisool/sdk/core";
 import {lazy} from "react";
 
 const CarouselConfig = lazy(() => import("./CarouselConfig.tsx").then((module) => ({default: module.CarouselConfig})));

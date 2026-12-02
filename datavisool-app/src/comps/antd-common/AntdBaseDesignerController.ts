@@ -4,7 +4,7 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
-import AbstractDesignerController from "@/framework/core/AbstractDesignerController";
+import {AbstractDesignerController} from "@datavisool/sdk/core";
 import type {UpdateOptions} from "@datavisool/sdk/types";
 import {Options, Plot} from "@antv/g2plot";
 import {ObjectUtil} from "@datavisool/sdk";

@@ -4,13 +4,12 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
-import {useGlobalMessage} from '@/shared/feedback/GlobalMessageContext.ts';
+import type {GlobalMessageService} from '@datavisool/sdk/plugin/contracts/globalMessage';
 import {LocalizedText} from '@datavisool/ui/basic';
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import React, {ForwardedRef, useEffect, useImperativeHandle, useRef, useState} from 'react';
 import "@amap/amap-jsapi-types";
 import "./AMapComponent.less";
-import AMapScaleObserver from "./AMapScaleObserver.ts";
 import mapLoader from "./MapLoader.ts";
 import {ComponentInfoType} from "@datavisool/sdk/types";
 import {IFilterConfigType} from "@datavisool/sdk/types";
@@ -34,8 +33,11 @@ export interface AMapComponentRef {
     setEventHandler: (eventMap: Record<string, Function>) => void;
 }
 
-const AMapComponent = React.forwardRef((props: AMapComponentProps, ref: ForwardedRef<AMapComponentRef>) => {
-    const globalMessage = useGlobalMessage();
+interface AMapViewProps extends AMapComponentProps {
+    globalMessage: GlobalMessageService;
+}
+
+const AMapComponent = React.forwardRef(({globalMessage, ...props}: AMapViewProps, ref: ForwardedRef<AMapComponentRef>) => {
     const uiTranslate = useDataVisoolUITranslate();
     const [config, setConfig] = useState<AMapComponentProps>({...props});
     const mapContainerRef = useRef<HTMLDivElement>(null);
@@ -50,10 +52,6 @@ const AMapComponent = React.forwardRef((props: AMapComponentProps, ref: Forwarde
     }));
 
     useEffect(() => {
-        new AMapScaleObserver(mapContainerRef.current!)
-    }, []);
-
-    useEffect(() => {
         const {key, securityJsCode} = config.style!;
         mapLoader.load(key!, securityJsCode!, globalMessage).then((AMap) => {
             if (!AMap) return;
@@ -65,7 +63,7 @@ const AMapComponent = React.forwardRef((props: AMapComponentProps, ref: Forwarde
                 globalMessage.error(<LocalizedText source={"自定义代码错误,请检查"}/>);
             }
         })
-    }, [config]);
+    }, [config, globalMessage]);
 
     return (
         <div className={'a-map'} ref={mapContainerRef}>

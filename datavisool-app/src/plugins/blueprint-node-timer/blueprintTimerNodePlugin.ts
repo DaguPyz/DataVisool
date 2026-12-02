@@ -4,7 +4,6 @@ import {lazy} from 'react';
 import {IconStopwatch} from '@datavisool/icons';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import type {BPTimerNodeConfig} from '@datavisool/sdk/plugin/contracts/editorBlueprint';
-import {EnabledConfigView} from '@/framework/blueprint/loadEnabledConfig.ts';
 
 export function createBlueprintTimerNodePlugin(): Plugin {
     return {
@@ -21,7 +20,6 @@ export function createBlueprintTimerNodePlugin(): Plugin {
                     color: '#302788',
                     icon: IconStopwatch,
                     editableTitle: true,
-                    BasicConfigView: EnabledConfigView,
                     ConfigView: lazy(() => import('./TimerNodeConfig.tsx').then(module => ({default: module.TimerNodeConfig}))),
                 },
                 async loadController() {

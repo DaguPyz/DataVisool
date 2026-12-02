@@ -12,7 +12,7 @@ import { BaseTabController } from "./BaseTabController.ts";
 import { TabComponentProps } from "./BaseTabComponent.tsx";
 // 假设这里有一个缩略图，实际项目请替换
 import TabImg from './tab.webp';
-import AbstractDesignerDefinition from "../../../framework/core/AbstractDesignerDefinition.ts";
+import {AbstractDesignerDefinition} from "@datavisool/sdk/core";
 import { ClazzTemplate } from "@datavisool/sdk/types";
 import { EventInfo } from "@datavisool/sdk/types";
 

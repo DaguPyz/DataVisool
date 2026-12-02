@@ -1,6 +1,6 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 import {reaction, type IReactionDisposer} from 'mobx';
-import ScaleAction from '@/framework/core/ScaleAction.ts';
+import {setCanvasDisplayScale} from '@/shared/designer/canvasDisplayScale.ts';
 import {SHORTCUT_ACTION_IDS, type EditorShortcutInputQuery} from '@datavisool/sdk/plugin/contracts/editorShortcuts';
 import type {EditorLayoutApi} from '@datavisool/sdk/plugin/contracts/editorLayout';
 import type {EventOperateStore} from '@/plugins/editor-canvas/state/EventOperateStore.ts';
@@ -224,6 +224,7 @@ export default class ViewportController {
         const {translationX, translationY, scale} = this.viewportStore;
         const artboard = this.getArtboardBounds();
         this.artboard.style.transform = `translate3d(${translationX + artboard.x * scale}px, ${translationY + artboard.y * scale}px, 0) scale(${scale})`;
+        setCanvasDisplayScale(this.artboard, scale, scale);
         const gridSize = Math.max(8, 24 * scale);
         this.viewport.style.setProperty('--datavisool-workspace-grid-size', `${gridSize}px`);
         this.viewport.style.setProperty('--datavisool-workspace-grid-x', `${translationX % gridSize}px`);
@@ -233,7 +234,6 @@ export default class ViewportController {
             if (this.viewportStore.canInteract()) {
                 this.eventOperateStore.setRatio(scale / this.lastScale);
                 this.eventOperateStore.setScale(scale);
-                ScaleAction.doScale(scale, scale);
             }
             this.lastScale = scale;
         }

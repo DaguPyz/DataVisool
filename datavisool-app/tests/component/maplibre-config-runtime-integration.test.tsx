@@ -1,4 +1,5 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
+import {ComponentControllerHost} from '@/plugins/designer-runtime/internal/framework/core/ComponentControllerHost.ts';
 import React, {createRef} from 'react';
 import {act, cleanup, fireEvent, render, screen, waitFor} from '@testing-library/react';
 import {afterEach, beforeAll, expect, it, vi} from 'vitest';
@@ -179,11 +180,11 @@ it('saves attribute filters and data-driven styles, restores them, and applies d
     (controller as any).instance = {getMap: () => map};
     (controller as any).container = document.createElement('div');
     controller.update({style} as any);
-    controller.setRuntimeDataAdapter({
+    controller.bindHost(new ComponentControllerHost(controller, {
         createUpdater(success) {
             return {run: vi.fn(() => success(featureCollection)), destroy: vi.fn()};
         },
-    });
+    }));
     act(() => controller.loadComponentData());
     await waitFor(() => {
         const runtimeSource = map.getSource('population-source');

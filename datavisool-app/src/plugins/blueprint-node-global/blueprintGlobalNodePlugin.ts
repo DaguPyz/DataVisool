@@ -3,7 +3,6 @@
 import {IconGlobe} from '@datavisool/icons';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import type {} from '@datavisool/sdk/plugin/contracts/editorBlueprint';
-import {EnabledConfigView} from '@/framework/blueprint/loadEnabledConfig.ts';
 
 export function createBlueprintGlobalNodePlugin(): Plugin {
     return {
@@ -20,7 +19,6 @@ export function createBlueprintGlobalNodePlugin(): Plugin {
                     color: '#2d8e00',
                     icon: IconGlobe,
                     editableTitle: true,
-                    BasicConfigView: EnabledConfigView,
                 },
                 async loadController() {
                     const {default: Controller} = await import('./BPGlobalNodeController.ts');

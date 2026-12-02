@@ -13,7 +13,7 @@ import baseTextImg from './base-text.webp';
 import {BaseTextController} from "./BaseTextController";
 import {BaseTextComponentProps} from "./BaseTextComponent";
 import React, {lazy} from "react";
-import AbstractDesignerDefinition from "../../../framework/core/AbstractDesignerDefinition.ts";
+import {AbstractDesignerDefinition} from "@datavisool/sdk/core";
 
 const ThemeConfig = React.lazy(() => import("@datavisool/sdk/host").then(({ThemeConfig}) => ({default: ThemeConfig})));
 const AnimationConfig = React.lazy(() => import("@datavisool/sdk/host").then(({AnimationConfig}) => ({default: AnimationConfig})));

@@ -1,5 +1,5 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
-import AbstractDesignerController from "@/framework/core/AbstractDesignerController.ts";
+import {AbstractDesignerController} from "@datavisool/sdk/core";
 import MapLibreGisComponent, { MapLibreGisComponentProps, MapLibreGisComponentRef } from "./MapLibreGisComponent.tsx";
 import type {BPExecutor, ComponentDataUpdater} from "@datavisool/sdk/core";
 import ComponentUtil from "@/util/ComponentUtil.ts";

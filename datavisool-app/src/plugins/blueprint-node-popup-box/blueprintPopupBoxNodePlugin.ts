@@ -5,7 +5,6 @@ import {IconChat} from '@datavisool/icons';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import type {BPPopupBoxNodeConfig} from '@datavisool/sdk/plugin/contracts/editorBlueprint';
 import type {} from '@datavisool/sdk/plugin/contracts/globalMessage';
-import {EnabledConfigView} from '@/framework/blueprint/loadEnabledConfig.ts';
 
 export function createBlueprintPopupBoxNodePlugin(): Plugin {
     return {
@@ -23,7 +22,6 @@ export function createBlueprintPopupBoxNodePlugin(): Plugin {
                     color: '#154f73',
                     icon: IconChat,
                     editableTitle: true,
-                    BasicConfigView: EnabledConfigView,
                     ConfigView: lazy(() => import('./PopupBoxNodeConfig.tsx').then(module => ({default: module.PopupBoxNodeConfig}))),
                 },
                 async loadController() {

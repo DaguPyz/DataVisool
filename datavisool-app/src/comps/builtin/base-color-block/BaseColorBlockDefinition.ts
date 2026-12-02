@@ -14,7 +14,7 @@ import baseColorBlockImg from './base-color-block.webp';
 import {BaseColorBlockController} from "./BaseColorBlockController";
 import {BaseColorBlockComponentProps} from "./BaseColorBlockComponent";
 import React, {lazy} from "react";
-import AbstractDesignerDefinition from "../../../framework/core/AbstractDesignerDefinition.ts";
+import {AbstractDesignerDefinition} from "@datavisool/sdk/core";
 
 const ThemeConfig = React.lazy(() => import("@datavisool/sdk/host").then(({ThemeConfig}) => ({default: ThemeConfig})));
 const AnimationConfig = React.lazy(() => import("@datavisool/sdk/host").then(({AnimationConfig}) => ({default: AnimationConfig})));

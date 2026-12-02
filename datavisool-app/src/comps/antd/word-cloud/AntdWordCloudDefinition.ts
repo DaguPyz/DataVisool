@@ -6,7 +6,7 @@
 
 import baseWordCloudImg from "./word-cloud.webp";
 import AntdWordCloudController, {AntdWordCloudProps} from "./AntdWordCloudController.ts";
-import AbstractDesignerDefinition from "@/framework/core/AbstractDesignerDefinition.ts";
+import {AbstractDesignerDefinition} from "@datavisool/sdk/core";
 import {IconLinkTarget} from "@datavisool/icons";
 import {BaseInfoType, ComponentAiFeatureInfo} from "@datavisool/sdk/types";
 import type {MenuInfo, MenuToConfigMappingType} from "@datavisool/sdk/core";

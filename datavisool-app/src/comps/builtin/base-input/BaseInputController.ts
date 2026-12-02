@@ -6,7 +6,7 @@
 
 import {IThemeItem} from "@datavisool/sdk/types";
 import type {UpdateOptions} from "@datavisool/sdk/types";
-import AbstractDesignerController from "../../../framework/core/AbstractDesignerController";
+import {AbstractDesignerController} from "@datavisool/sdk/core";
 import ComponentUtil from "@/util/ComponentUtil.ts";
 import BaseInputComponent, {BaseInputComponentProps, BaseInputComponentRef} from "./BaseInputComponent.tsx";
 import {ObjectUtil} from "@datavisool/sdk";

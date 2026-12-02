@@ -4,10 +4,11 @@ import {DesignerMode} from '@datavisool/sdk/types';
 import type {BlueprintRuntimeHost} from '@datavisool/sdk/plugin/contracts/blueprintRuntime';
 import type {BlueprintNodeRuntimeScene} from '@datavisool/sdk/plugin/contracts/editorBlueprint';
 import {cloneDeep} from 'lodash';
-import type AbstractDesignerController from '@/framework/core/AbstractDesignerController.ts';
+import type {AbstractDesignerController} from '@datavisool/sdk/core';
 import type DesignerManager from '../../designer/manager/DesignerManager.ts';
 import {beginComponentLoadEvents, dispatchGlobalComponentLoads, isComponentReady} from './ComponentLoadTracker.ts';
 import {createComponentCanvasHost} from './componentCanvasHost.ts';
+import {bindComponentControllerHost} from './ComponentControllerHost.ts';
 
 export function createBlueprintSceneHost(manager: DesignerManager): BlueprintRuntimeHost {
     return {
@@ -63,7 +64,6 @@ function createBlueprintNodeScene(manager: DesignerManager, isActive: () => bool
             const config = source.config;
             const executor = manager.bpExecutor;
             const hosted = registry.hostedComponents.get(layer.type!);
-            if (!hosted) controller.designerManager = manager;
             controller.bpExecutor = executor;
             let cancelled = false;
             let settled = false;
@@ -78,6 +78,7 @@ function createBlueprintNodeScene(manager: DesignerManager, isActive: () => bool
 
             void Promise.resolve().then(() => {
                 if (!isMounted()) return;
+                bindComponentControllerHost(controller, manager, !hosted);
                 hosted?.bindCanvas(controller, createComponentCanvasHost(manager, controller));
                 return controller.create(container, config, executor);
             }).then(() => {

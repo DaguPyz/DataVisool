@@ -1,4 +1,5 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
+import {ComponentControllerHost} from '@/plugins/designer-runtime/internal/framework/core/ComponentControllerHost.ts';
 import {describe, expect, it} from 'vitest';
 
 import {act, render, screen, waitFor} from '@testing-library/react';
@@ -72,7 +73,7 @@ describe('BaseImageComponent data source support', () => {
         document.body.appendChild(container);
         const controller = new BaseImageController();
         const manager = new DesignerManager(DesignerScene.DEFAULT);
-        controller.setRuntimeDataAdapter({createUpdater: (success, fail) => new ComponentDataUpdater(success, fail, manager)});
+        controller.bindHost(new ComponentControllerHost(controller, {createUpdater: (success, fail) => new ComponentDataUpdater(success, fail, manager)}));
         const config = {base: {id: 'image'}, data: {sourceType: 'static', staticData: {value: {data: {url: 'images/imported.png'}}}}};
         try {
             let creation!: Promise<void>;

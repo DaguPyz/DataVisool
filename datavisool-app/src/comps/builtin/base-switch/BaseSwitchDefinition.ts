@@ -6,7 +6,7 @@ import type {MenuToConfigMappingType} from "@datavisool/sdk/core";
 import {SwitchController} from "./BaseSwitchController.ts";
 import {SwitchComponentProps} from "./BaseSwitchComponent.tsx";
 import SwitchImg from './base-switch.webp';
-import AbstractDesignerDefinition from "../../../framework/core/AbstractDesignerDefinition.ts";
+import {AbstractDesignerDefinition} from "@datavisool/sdk/core";
 import {ClazzTemplate} from "@datavisool/sdk/types";
 import {EventInfo} from "@datavisool/sdk/types";
 

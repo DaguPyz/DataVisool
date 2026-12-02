@@ -13,7 +13,7 @@ import BaseSelectImg from './base-select.webp';
 import {BaseSelectController} from "./BaseSelectController.ts";
 import {BaseSelectComponentProps} from "./BaseSelectComponent.tsx";
 import React, {lazy} from "react";
-import AbstractDesignerDefinition from "../../../framework/core/AbstractDesignerDefinition.ts";
+import {AbstractDesignerDefinition} from "@datavisool/sdk/core";
 
 const ThemeConfig = React.lazy(() => import("@datavisool/sdk/host").then(({ThemeConfig}) => ({default: ThemeConfig})));
 const AnimationConfig = React.lazy(() => import("@datavisool/sdk/host").then(({AnimationConfig}) => ({default: AnimationConfig})));

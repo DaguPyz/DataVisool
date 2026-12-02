@@ -11,7 +11,7 @@ import React from "react";
 import {BaseInfoType, ComponentAiFeatureInfo} from "@datavisool/sdk/types";
 import type {MenuInfo, MenuToConfigMappingType} from "@datavisool/sdk/core";
 import {ClazzTemplate} from "@datavisool/sdk/types";
-import AbstractDesignerDefinition, {ActionInfo} from "@/framework/core/AbstractDesignerDefinition.ts";
+import {AbstractDesignerDefinition, type ActionInfo} from "@datavisool/sdk/core";
 import {EventInfo} from "@datavisool/sdk/types";
 
 const DataConfig = React.lazy(() => import("@datavisool/sdk/host").then(({DataConfig}) => ({default: DataConfig})));

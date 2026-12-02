@@ -4,7 +4,6 @@ import {lazy} from 'react';
 import {IconEye} from '@datavisool/icons';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import type {BPVisibleNodeConfig} from '@datavisool/sdk/plugin/contracts/editorBlueprint';
-import {EnabledConfigView} from '@/framework/blueprint/loadEnabledConfig.ts';
 
 export function createBlueprintVisibleNodePlugin(): Plugin {
     return {
@@ -21,7 +20,6 @@ export function createBlueprintVisibleNodePlugin(): Plugin {
                     color: '#8c5f5f',
                     icon: IconEye,
                     editableTitle: true,
-                    BasicConfigView: EnabledConfigView,
                     ConfigView: lazy(() => import('./VisibleNodeConfig.tsx').then(module => ({default: module.VisibleNodeConfig}))),
                 },
                 async loadController() {

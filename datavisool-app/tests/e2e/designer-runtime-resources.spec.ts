@@ -21,17 +21,37 @@ const legacyProject = {
             'legacy-remote-text': {
                 base: {id: 'legacy-remote-text', type: remoteType, name: '旧远程文本'},
                 style: {color: '#ffffff', fontSize: 20, fontFamily: fontName, alignItems: 'center', justifyContent: 'center', lineHeight: 1, letterSpacing: 0},
-                data: {sourceType: 'static', value: '旧项目资源兼容'},
+                data: {sourceType: 'static', value: '旧项目资源兼容', staticData: {value: '旧项目资源兼容'}},
             },
         },
     },
 };
-const remoteScript = `window.__DATAVISOOL_REMOTE_COMPONENT_TEMP__ = class extends window.DataVisoolSDK.AbstractDesignerDefinition {
-    getBaseInfo() { return {compName: '旧远程文本', compKey: '${remoteType}', categorize: 'info', width: 240, height: 80, source: 'remote'}; }
-    getController() { return window.DATAVISOOL_ENV.definitions.BaseText.getController(); }
-    getInitConfig() { return window.DATAVISOOL_ENV.definitions.BaseText.getInitConfig(); }
-    getChartImg() { return window.DATAVISOOL_ENV.definitions.BaseText.getChartImg(); }
-};`;
+const remoteScript = `(() => {
+    const {AbstractDesignerController, AbstractDesignerDefinition} = window.DataVisoolSDK;
+    class RemoteTextController extends AbstractDesignerController {
+        async create(container, config, executor, index) {
+            await super.create(container, config, executor, index);
+            if (!this.designerManager) throw new Error('Legacy manager is missing.');
+            const text = this.instance = document.createElement('div');
+            text.className = 'base-text-component';
+            text.style.fontFamily = config.style.fontFamily;
+            text.textContent = config.data.value;
+            container.append(text);
+        }
+        getConfig() { return this.config; }
+        update(config) { this.config = {...this.config, ...config}; }
+        changeData(value) {
+            this.instance.textContent = value;
+            this.instance.dataset.liveData = 'true';
+        }
+    }
+    window.__DATAVISOOL_REMOTE_COMPONENT_TEMP__ = class extends AbstractDesignerDefinition {
+        getBaseInfo() { return {compName: '旧远程文本', compKey: '${remoteType}', categorize: 'info', width: 240, height: 80, source: 'remote'}; }
+        getController() { return RemoteTextController; }
+        getInitConfig() { return window.DATAVISOOL_ENV.definitions.BaseText.getInitConfig(); }
+        getChartImg() { return window.DATAVISOOL_ENV.definitions.BaseText.getChartImg(); }
+    };
+})();`;
 
 test.setTimeout(60_000);
 
@@ -79,6 +99,7 @@ for (const mode of ['edit', 'preview', 'release'] as const) {
             : mode === 'preview' ? '/preview?id=resource-fixture' : `/release/${Buffer.from('resource-fixture').toString('base64')}`;
         await page.goto(path);
         await expect(page.locator('.base-text-component')).toHaveText('旧项目资源兼容', {timeout: 20_000});
+        if (mode !== 'edit') await expect(page.locator('.base-text-component')).toHaveAttribute('data-live-data', 'true');
         await expect.poll(() => page.evaluate(name => Array.from(document.fonts).some(font => font.family.includes(name) && font.status === 'loaded'), fontName)).toBe(true);
         await expect(page.locator('.base-text-component')).toHaveCSS('font-family', fontName);
         await expect.poll(() => page.evaluate(() => (globalThis as any).__migrationResourceScriptRuns)).toBe(1);

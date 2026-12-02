@@ -13,7 +13,7 @@ vi.mock('@datavisool/ui', () => ({
     Accordion: ({children, label}: {children: React.ReactNode; label: string}) => <section aria-label={label}>{children}</section>,
     Loading: () => null,
 }));
-vi.mock('@/framework/blueprint/BlueprintNodeEnabledConfig.tsx', () => ({default: () => <div/>}));
+vi.mock('@/plugins/editor-blueprint/right/BlueprintNodeEnabledConfig.tsx', () => ({default: () => <div/>}));
 
 import BPWorkspaceLayout from '@/plugins/editor-blueprint-layout/BPWorkspaceLayout.tsx';
 import BPRight from '@/plugins/editor-blueprint/right/BPRight';

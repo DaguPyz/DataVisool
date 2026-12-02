@@ -23,7 +23,7 @@ describe('shared component runtime', () => {
     it('exposes the shared SDK, UI and the Web host controller to components', () => {
         exportComponentRuntime();
         expect(window.DataVisoolSDK.AbstractDesignerController.prototype).toBeInstanceOf(SdkController);
-        expect(window.DataVisoolSDK.AbstractDesignerDefinition.prototype).toBeInstanceOf(SdkDefinition);
+        expect(window.DataVisoolSDK.AbstractDesignerDefinition).toBe(SdkDefinition);
         expect(window.DataVisoolSDK.ComponentUtil.createAndRender).toBeTypeOf('function');
         expect(window.DataVisoolUI.DatavisoolGUI).toBeTypeOf('function');
         expect(window.ReactDOM.createRoot).toBeTypeOf('function');
@@ -102,7 +102,7 @@ describe('shared component runtime', () => {
 
     it('exposes every CLI external subentry without replacing unrelated exports', () => {
         exportComponentRuntime();
-        const hostOverrides = new Set(['AbstractDesignerController', 'AbstractDesignerDefinition', 'AbstractDefinition', 'BPExecutor', 'ComponentUtil']);
+        const hostOverrides = new Set(['AbstractDesignerController', 'AbstractDefinition', 'BPExecutor', 'ComponentUtil']);
         for (const sdk of [SdkCore, SdkUtils, SdkReact, SdkHost]) {
             for (const [name, value] of Object.entries(sdk)) {
                 expect(window.DataVisoolSDK, `missing SDK export ${name}`).toHaveProperty(name);

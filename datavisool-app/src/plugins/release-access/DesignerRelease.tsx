@@ -10,7 +10,6 @@ import type {DesignerProjectSession, DesignerSessionFactory} from '@datavisool/s
 import type {ScreenFitService} from '@datavisool/sdk/plugin/contracts/screenFit';
 import './DesignerRelease.less';
 import {observer} from "mobx-react";
-import ScaleAction from "@/framework/core/ScaleAction.ts";
 import {Button, Input, Loading} from "@datavisool/ui";
 import type {GlobalModalService} from '@datavisool/sdk/plugin/contracts/globalModal';
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
@@ -97,10 +96,7 @@ const DesignerRelease = observer(({id, createSession, globalModal, ScreenFit}: {
     return (
         <Suspense fallback={<Loading/>}>
             {adaptationType && adaptationType === 'none' ? canvasDom :
-                <ScreenFit width={width!} height={height!} mode={adaptationType}
-                           scaleChange={(xScale, yScale) => {
-                               ScaleAction.doScale(xScale, yScale)
-                           }}>
+                <ScreenFit width={width!} height={height!} mode={adaptationType}>
                     {canvasDom}
                 </ScreenFit>}
         </Suspense>

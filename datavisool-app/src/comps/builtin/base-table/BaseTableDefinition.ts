@@ -11,7 +11,7 @@ import {EventInfo} from "@datavisool/sdk/types";
 import baseTableImg from './base-table.webp';
 import {BaseTableController} from "./BaseTableController";
 import {BaseTableComponentProps} from "./BaseTableComponent";
-import AbstractDesignerDefinition from "@/framework/core/AbstractDesignerDefinition.ts";
+import {AbstractDesignerDefinition} from "@datavisool/sdk/core";
 import {lazy} from "react";
 
 const BaseTableStyleConfig = lazy(() => import("./BaseTableConfig").then((module) => ({default: module.BaseTableStyleConfig})));

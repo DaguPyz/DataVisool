@@ -10,7 +10,7 @@ import baseColorBlockImg from './screen-reference.webp';
 import {ScreenReferenceController} from "./ScreenReferenceController.ts";
 import {ScreenReferenceComponentProps} from "./ScreenReferenceComponent.tsx";
 import React, {lazy} from "react";
-import AbstractDesignerDefinition from "@/framework/core/AbstractDesignerDefinition.ts";
+import {AbstractDesignerDefinition} from "@datavisool/sdk/core";
 import {BaseInfoType, ComponentAiFeatureInfo} from "@datavisool/sdk/types";
 import type {MenuToConfigMappingType} from "@datavisool/sdk/core";
 import {ClazzTemplate} from "@datavisool/sdk/types";

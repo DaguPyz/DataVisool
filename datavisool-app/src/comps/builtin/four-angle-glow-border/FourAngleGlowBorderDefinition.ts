@@ -9,7 +9,7 @@ import type {MenuInfo} from "@datavisool/sdk/core";
 import fourAngleGlowBorderImg from './four-angle-glow-border.webp';
 import {FourAngleGlowBorderController, FourAngleGlowProps} from "./FourAngleGlowBorderController";
 import React, {lazy} from "react";
-import AbstractDesignerDefinition from "../../../framework/core/AbstractDesignerDefinition.ts";
+import {AbstractDesignerDefinition} from "@datavisool/sdk/core";
 import {BaseInfoType, ComponentAiFeatureInfo} from "@datavisool/sdk/types";
 import type {MenuToConfigMappingType} from "@datavisool/sdk/core";
 import {ClazzTemplate} from "@datavisool/sdk/types";

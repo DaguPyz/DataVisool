@@ -5,8 +5,7 @@
  */
 
 import { Suspense, useEffect, useRef, useState } from "react";
-import {AbstractDefinition} from "@datavisool/sdk/core";
-import AbstractDesignerController from "@/framework/core/AbstractDesignerController.ts";
+import type {AbstractDefinition, AbstractDesignerController} from "@datavisool/sdk/core";
 import DesignerManager from "@/plugins/designer-runtime/internal/designer/manager/DesignerManager.ts";
 import { DesignerMode } from "@datavisool/sdk/types";
 import { ILayerItem } from "@datavisool/sdk/types";
@@ -18,7 +17,7 @@ import RenderErrorBoundary from "@/util/RenderErrorBoundary.tsx";
 import RenderFaultPanel from "@/util/RenderFaultPanel.tsx";
 import { buildLayerTransformStyle } from "@/util/LayerTransformUtil.ts";
 import {markComponentPending, markComponentReady} from "./ComponentLoadTracker.ts";
-import ComponentDataUpdater from '@/plugins/designer-runtime/internal/framework/core/tools/ComponentDataUpdater.ts';
+import {bindComponentControllerHost} from './ComponentControllerHost.ts';
 import {createComponentCanvasHost} from './componentCanvasHost.ts';
 import {shouldRetainLoopController} from '../../../editingWorkspace/loopControllerRetention.ts';
 
@@ -182,25 +181,13 @@ const ComponentContainer = observer((props: ComponentContainerProps) => {
           const setBaseTextContentAction = (controller as AbstractDesignerController & {
             setBaseTextContentAction?: (action: ((value: string) => boolean) | undefined) => void;
           }).setBaseTextContentAction;
-          const setRuntimeDataAdapter = (controller as AbstractDesignerController & {
-            setRuntimeDataAdapter?: (adapter: {
-              createUpdater(success: (data?: any) => void, fail: () => void): any;
-              isLayerHidden?(id: string): boolean;
-            } | undefined) => void;
-          }).setRuntimeDataAdapter;
           if (layer.id && latestRuntimeActionsRef.current && typeof setLayerRenameAction === 'function')
             setLayerRenameAction.call(controller, name => controllers[layer.id!] === controller
               && Boolean(latestRuntimeActionsRef.current?.renameLayer(layer.id!, name)));
           if (layer.id && latestRuntimeActionsRef.current && typeof setBaseTextContentAction === 'function')
             setBaseTextContentAction.call(controller, value => controllers[layer.id!] === controller
               && Boolean(latestRuntimeActionsRef.current?.updateBaseTextContent(layer.id!, value)));
-          if (typeof setRuntimeDataAdapter === 'function')
-            setRuntimeDataAdapter.call(controller, {
-              createUpdater: (success, fail) => new ComponentDataUpdater(
-                success, fail, designerManager.variableOwner ?? designerManager,
-              ),
-              isLayerHidden: id => Boolean(layerManager.layerConfigs[id]?.hide),
-            });
+          bindComponentControllerHost(controller, designerManager, !hostedComponent);
           markComponentPending(controller, {emitsLoaded: hostedComponent?.emitsLoaded});
           /**
            * 此处注意，执行顺序尤为重要！！！
@@ -225,7 +212,6 @@ const ComponentContainer = observer((props: ComponentContainerProps) => {
             config = cloneDeep(config);
           }
           initializingConfig = config;
-          if (!hostedComponent) controller.designerManager = designerManager;
           controller.config = config;
           controller.bpExecutor = designerManager.bpExecutor!;
           controller.index = index;

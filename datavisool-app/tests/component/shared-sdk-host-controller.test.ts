@@ -1,8 +1,9 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
+import {ComponentControllerHost} from '@/plugins/designer-runtime/internal/framework/core/ComponentControllerHost.ts';
 import {act, waitFor} from '@testing-library/react';
 import {Component, createElement} from 'react';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
-import AbstractDesignerController from '@/framework/core/AbstractDesignerController';
+import {AbstractDesignerController} from '@datavisool/sdk/core';
 import BPExecutor from '@/plugins/designer-runtime/internal/designer/blueprint/core/BPExecutor';
 import {BaseButtonController} from '@/comps/builtin/base-button/BaseButtonController';
 import AntdPieController from '@/comps/antd/pie/AntdPieController';
@@ -26,7 +27,7 @@ class HostController extends AbstractDesignerController<unknown, any> {
 }
 
 function installUpdaterFactory(controller: AbstractDesignerController<any, any>) {
-    controller.setRuntimeDataAdapter({
+    controller.bindHost(new ComponentControllerHost(controller, {
         createUpdater(success, failure) {
             const updater = {
                 success,
@@ -40,7 +41,7 @@ function installUpdaterFactory(controller: AbstractDesignerController<any, any>)
         isLayerHidden(id) {
             return Boolean(window.DATAVISOOL_ENV?.currentManager?.layerManager?.layerConfigs?.[id]?.hide);
         },
-    });
+    }));
 }
 
 describe('shared SDK Web host controller', () => {
@@ -198,6 +199,7 @@ describe('shared SDK Web host controller', () => {
         const controller = new HostController();
         const container = document.createElement('div');
         await controller.create(container, {data: {}}, new BPExecutor({} as any));
+        installUpdaterFactory(controller);
         await act(async () => { ComponentUtil.createAndRender(container, Template as never); });
         expect(container.textContent).toBe('component');
         await act(async () => { controller.destroy(); });

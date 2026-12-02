@@ -5,7 +5,6 @@ import {IconLinkedNodes} from '@datavisool/icons';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import type {BPWebSocketNodeConfig, BlueprintNodeConfigProps} from '@datavisool/sdk/plugin/contracts/editorBlueprint';
 import type {} from '@datavisool/sdk/plugin/contracts/globalMessage';
-import {EnabledConfigView} from '@/framework/blueprint/loadEnabledConfig.ts';
 
 export function createBlueprintWebSocketNodePlugin(): Plugin {
     return {
@@ -23,7 +22,6 @@ export function createBlueprintWebSocketNodePlugin(): Plugin {
                     color: '#c86500',
                     icon: IconLinkedNodes,
                     editableTitle: true,
-                    BasicConfigView: EnabledConfigView,
                     ConfigView: lazy(async () => {
                         const {WebSocketNodeConfig} = await import('./WebSocketNodeConfig.tsx');
                         return {

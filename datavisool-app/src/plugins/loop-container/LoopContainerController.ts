@@ -5,7 +5,7 @@
  */
 
 import type {ILoopContainerStyle, LoopContainerInstance} from "./LoopContainer.tsx";
-import AbstractDesignerController from "@/framework/core/AbstractDesignerController";
+import {AbstractDesignerController} from "@datavisool/sdk/core";
 import {ComponentInfoType} from "@datavisool/sdk/types";
 import {DesignerMode, IDesignerManager} from "@datavisool/sdk/types";
 import type {DesignerComponentCanvasHost, DesignerRepeatedCanvas} from "@datavisool/sdk/plugin/contracts/designerLayerRenderers";

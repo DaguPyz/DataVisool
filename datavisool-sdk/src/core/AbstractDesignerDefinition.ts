@@ -8,7 +8,7 @@ import AbstractController from "./AbstractController.ts";
 import AbstractDesignerController from "./AbstractDesignerController.ts";
 import {IconData, IconPalette} from "@datavisool/icons";
 import type {MenuInfo, MenuToConfigMappingType} from "./ComponentTypes.js";
-import {EventInfo} from "../types.js";
+import type {ComponentAiFeatureInfo, EventInfo} from "../types.js";
 
 export interface ActionInfo {
     name: string;
@@ -17,6 +17,37 @@ export interface ActionInfo {
 }
 
 export default abstract class AbstractDesignerDefinition<C extends AbstractController = AbstractDesignerController, P = any> extends AbstractDefinition<C, P> {
+
+    getAiFeatureInfo(): ComponentAiFeatureInfo {
+        const base = this.getBaseInfo();
+        return {
+            compKey: base.compKey,
+            compName: base.compName,
+            summary: `${base.compName}组件。`,
+            featureTags: this.normalizeAiTextList([
+                base.compName, base.categorize, base.subCategorize, base.source,
+                ...this.getMenuList().map(item => item.name),
+            ]),
+            applicableScenes: [],
+            capabilities: this.normalizeAiTextList([
+                ...this.getActionList().map(item => item.name),
+                ...this.getEventList().map(item => item.name),
+            ]),
+            aliases: [],
+            categorize: base.categorize,
+            subCategorize: base.subCategorize,
+            source: base.source,
+            version: base.version,
+        };
+    }
+
+    getAiStylePromptTs(): string {
+        return "";
+    }
+
+    protected normalizeAiTextList(values: Array<string | null | undefined>): string[] {
+        return Array.from(new Set(values.map(item => item?.trim()).filter((item): item is string => Boolean(item))));
+    }
 
     getMenuList(): Array<MenuInfo> {
         return [

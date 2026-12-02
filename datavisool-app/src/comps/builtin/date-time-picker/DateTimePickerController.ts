@@ -6,7 +6,7 @@
 
 import DateTimePickerComponent, {DateTimePickerComponentProps, DateTimePickerComponentRef} from "./DateTimePickerComponent.tsx";
 import type {UpdateOptions} from "@datavisool/sdk/types";
-import AbstractDesignerController from "../../../framework/core/AbstractDesignerController";
+import {AbstractDesignerController} from "@datavisool/sdk/core";
 import ComponentUtil from "@/util/ComponentUtil.ts";
 import {ObjectUtil} from "@datavisool/sdk";
 import type {BPExecutor} from "@datavisool/sdk/core";

@@ -3,8 +3,6 @@ import {afterEach, beforeEach, describe, expect, test, vi} from 'vitest';
 import {InteractionEngine} from '@datavisool/interaction-engine';
 import {createEditorCanvasStateFixture} from './support/editorCanvasStateFixture.ts';
 
-vi.mock('@/framework/core/ScaleAction.ts', () => ({default: {doScale: vi.fn()}}));
-
 import ViewportController from '@/plugins/editor-canvas/viewport/ViewportController.ts';
 
 describe('wheel input during canvas pointer gestures', () => {

@@ -1,9 +1,10 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
+import {ComponentControllerHost} from '@/plugins/designer-runtime/internal/framework/core/ComponentControllerHost.ts';
 import {afterEach, describe, expect, it, vi} from 'vitest';
 import {waitFor} from '@testing-library/react';
 import {DesignerMode} from '@datavisool/sdk/types';
 import {createDataSourceFixture, FixtureDataUpdater as ComponentDataUpdater} from './support/dataSourceFixture.ts';
-import AbstractDesignerController from '@/framework/core/AbstractDesignerController';
+import {AbstractDesignerController} from '@datavisool/sdk/core';
 import GlobalVariable from '@/plugins/designer-runtime/internal/designer/left/global-variable/GlobalVariable';
 
 
@@ -55,12 +56,12 @@ describe('page scoped component data', () => {
     it('loads data through the host controller and refreshes it when the owning variable changes', async () => {
         const outer = makeManager('outer'); const inner = makeManager('inner');
         window.DATAVISOOL_ENV = {mode: DesignerMode.PREVIEW, currentManager: outer} as any;
-        const controller = new TestController(); controller.designerManager = inner as any;
+        const controller = new TestController();
         const executor = {triggerComponentEvent: vi.fn()} as any;
         await controller.create(document.createElement('div'), {base: {id: 'component'}, data: {sourceType: 'globalVariable', globalVariable: {gvId: 'shared-id'}}}, executor);
-        controller.setRuntimeDataAdapter({
+        controller.bindHost(new ComponentControllerHost(controller, {
             createUpdater: (success, fail) => new ComponentDataUpdater(success, fail, inner as any),
-        });
+        }));
         const variable = inner.globalVariableManager.globalVariableInstance['shared-id'];
         variable.start({controllers: {component: controller}, manager: inner as any}, executor);
         try {

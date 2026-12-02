@@ -5,17 +5,21 @@
  */
 
 import AMapComponent, {AMapComponentProps, AMapComponentRef} from "./AMapComponent.tsx";
-import AbstractDesignerController from "../../framework/core/AbstractDesignerController.ts";
+import {AbstractDesignerController} from "@datavisool/sdk/core";
 import {ObjectUtil} from "@datavisool/sdk";
 import type {UpdateOptions} from "@datavisool/sdk/types";
 import type {BPExecutor} from "@datavisool/sdk/core";
 import ComponentUtil from "@/util/ComponentUtil.ts";
+import {getContext} from '@/visloom/index.ts';
 
 export class AMapController extends AbstractDesignerController<AMapComponentRef, AMapComponentProps> {
 
     async create(container: HTMLElement, config: AMapComponentProps, executor: BPExecutor, index?: number): Promise<void> {
         await super.create(container, config, executor, index);
-        this.instance = await ComponentUtil.createAndRender<AMapComponentRef>(container, AMapComponent, config);
+        this.instance = await ComponentUtil.createAndRender<AMapComponentRef>(container, AMapComponent, {
+            ...config,
+            globalMessage: getContext().get('globalMessage'),
+        });
         if (!this.instance || this.container !== container) return;
         if (window.AMap) {
             if (window.AMap_Key)

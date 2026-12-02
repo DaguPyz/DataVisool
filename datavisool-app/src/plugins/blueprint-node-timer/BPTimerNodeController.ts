@@ -5,7 +5,7 @@
  */
 
 import {AnchorPointType, NodeInfoType} from "@datavisool/sdk/types";
-import {AbstractBPNodeController} from '@/framework/blueprint/AbstractBPNodeController.ts';
+import {AbstractBPNodeController} from '@datavisool/sdk/core';
 import type {BPTimerNodeConfig, BlueprintNodeStartContext} from '@datavisool/sdk/plugin/contracts/editorBlueprint';
 
 

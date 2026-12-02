@@ -7,7 +7,7 @@
 import digitalFlipperImg from './digital-flipper.webp';
 import {DigitalFlipperController} from "./DigitalFlipperController";
 import {DigitalFlipperComponentProps} from "./DigitalFlipperComponent";
-import AbstractDesignerDefinition from "../../../framework/core/AbstractDesignerDefinition.ts";
+import {AbstractDesignerDefinition} from "@datavisool/sdk/core";
 import {BaseInfoType, ComponentAiFeatureInfo} from "@datavisool/sdk/types";
 import type {MenuToConfigMappingType} from "@datavisool/sdk/core";
 import {ClazzTemplate} from "@datavisool/sdk/types";

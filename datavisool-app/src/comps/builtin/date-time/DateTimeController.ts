@@ -5,7 +5,7 @@
  */
 
 import type {UpdateOptions} from "@datavisool/sdk/types";
-import AbstractDesignerController from "../../../framework/core/AbstractDesignerController";
+import {AbstractDesignerController} from "@datavisool/sdk/core";
 import ComponentUtil from "@/util/ComponentUtil.ts";
 import DateTimeComponent, {DateTimeComponentProps, DateTimeComponentRef,} from "./DateTimeComponent.tsx";
 import {ObjectUtil} from "@datavisool/sdk";

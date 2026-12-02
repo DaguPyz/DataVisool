@@ -5,7 +5,6 @@ import {IconNetwork} from '@datavisool/icons';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import type {BPMqttNodeConfig, BlueprintNodeConfigProps} from '@datavisool/sdk/plugin/contracts/editorBlueprint';
 import type {} from '@datavisool/sdk/plugin/contracts/globalMessage';
-import {EnabledConfigView} from '@/framework/blueprint/loadEnabledConfig.ts';
 
 export function createBlueprintMqttNodePlugin(): Plugin {
     return {
@@ -23,7 +22,6 @@ export function createBlueprintMqttNodePlugin(): Plugin {
                     color: '#ec00ff',
                     icon: IconNetwork,
                     editableTitle: true,
-                    BasicConfigView: EnabledConfigView,
                     ConfigView: lazy(async () => {
                         const {MqttNodeConfig} = await import('./MqttNodeConfig.tsx');
                         return {

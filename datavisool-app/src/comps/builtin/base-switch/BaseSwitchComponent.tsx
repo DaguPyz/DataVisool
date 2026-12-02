@@ -3,7 +3,7 @@ import {ForwardedRef, forwardRef, useImperativeHandle, useRef, useState} from 'r
 import {ComponentBaseProps} from "@datavisool/sdk/types";
 import './BaseSwitchComponent.less';
 import {Switch, type SwitchProps} from '@datavisool/ui';
-import AbstractDesignerController from "../../../framework/core/AbstractDesignerController.ts";
+import {AbstractDesignerController} from "@datavisool/sdk/core";
 import {getController} from "../../../util/ControllerUtil.ts";
 
 // 组件样式接口定义
