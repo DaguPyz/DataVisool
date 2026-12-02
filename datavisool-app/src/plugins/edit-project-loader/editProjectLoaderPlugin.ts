@@ -1,17 +1,20 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 import type {Plugin} from '@datavisool/sdk/plugin';
-import type {} from '@datavisool/sdk/plugin/contracts/projectLoading';
-import type {} from '@datavisool/sdk/plugin/contracts/designerSession';
+import {editProjectLoaderKey, projectLoadingKey} from '@datavisool/sdk/plugin/contracts/projectLoading';
+import {designerSessionKey} from '@datavisool/sdk/plugin/contracts/designerSession';
 import {DesignerMode} from '@datavisool/sdk/types';
+import {backendRequestKey} from '@datavisool/sdk/plugin/contracts/backendRequest';
 
 export function createEditProjectLoaderPlugin(): Plugin {
     return {
         id: 'edit-project-loader',
         version: '0.1.0',
-        requires: ['projectLoading', 'backendRequest', 'designerSession'],
-        provides: ['editProjectLoader'],
+        requires: [projectLoadingKey, backendRequestKey, designerSessionKey],
+        provides: [editProjectLoaderKey],
         activate(context) {
-            const {backendRequest, designerSession, projectLoading} = context;
+            const backendRequest = context.get(backendRequestKey);
+            const designerSession = context.get(designerSessionKey);
+            const projectLoading = context.get(projectLoadingKey);
             const registration = projectLoading.registerProjectLoader({
                 mode: DesignerMode.EDIT,
                 componentData: 'saved',
@@ -21,7 +24,7 @@ export function createEditProjectLoaderPlugin(): Plugin {
                 },
             }, {prepare: designerSession.prepareProject});
             context.onDispose(registration.dispose);
-            context.provide('editProjectLoader', {prepare: registration.prepare});
+            context.provide(editProjectLoaderKey, {prepare: registration.prepare});
         },
     };
 }

@@ -1,6 +1,7 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
 import type {EventKey, EventListener} from './EventKey.js';
+import type {CapabilityKey} from './ServiceKey.js';
 import type {PluginServices, ServiceType} from '../plugin.js';
 
 type Action = () => void | Promise<void>;
@@ -31,11 +32,11 @@ export interface PluginStopParticipant {
 
 export interface PluginContextApi {
     /** Stage a capability declared in provides. Available during activate. */
-    provide<Name extends string>(name: Name, service: ServiceType<Name>): void;
+    provide<Key extends CapabilityKey>(key: Key, service: ServiceType<Key>): void;
     /** Read a declared dependency or a capability already provided by this plugin. */
-    get<Name extends string>(name: Name): ServiceType<Name>;
+    get<Key extends CapabilityKey>(key: Key): ServiceType<Key>;
     /** Read a service declared in optionalRequires or deferredOptionalRequires. Deferred reads are available after startup. */
-    getOptional<Name extends string>(name: Name): ServiceType<Name> | undefined;
+    getOptional<Key extends CapabilityKey>(key: Key): ServiceType<Key> | undefined;
     /** Subscribe to an event and return an idempotent cancellation function. */
     on<T>(key: EventKey<T>, listener: EventListener<T>): () => void;
     /** Await all listeners in subscription order and report their failures together. */
@@ -56,12 +57,12 @@ export interface Plugin {
     readonly id: string;
     /** Declared release version. */
     readonly version: string;
-    readonly requires: readonly string[];
+    readonly requires: readonly CapabilityKey[];
     /** Available providers activate first, but may be omitted or stopped independently. */
-    readonly optionalRequires?: readonly string[];
+    readonly optionalRequires?: readonly CapabilityKey[];
     /** Services that may be absent and are looked up after startup without affecting activation order. */
-    readonly deferredOptionalRequires?: readonly string[];
-    readonly provides: readonly string[];
+    readonly deferredOptionalRequires?: readonly CapabilityKey[];
+    readonly provides: readonly CapabilityKey[];
     activate(context: PluginContext): void | Promise<void>;
     /** Called on stop and after a failed activate. Registered disposals run afterwards. */
     deactivate?(): void | Promise<void>;

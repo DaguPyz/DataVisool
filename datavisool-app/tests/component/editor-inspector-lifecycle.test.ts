@@ -1,5 +1,6 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 import {afterEach, describe, expect, it, vi} from 'vitest';
+import {withServiceLookup} from './support/pluginContextFixture.ts';
 import type {EditorSelectionChange} from '@datavisool/sdk/plugin/contracts/editorCanvas';
 import {editorSelectionChangedKey} from '@datavisool/sdk/plugin/contracts/editorCanvas';
 import type {EditorInspectorDomain} from '@datavisool/sdk/plugin/contracts/editorInspector';
@@ -39,7 +40,7 @@ function createPluginHarness(prepareInspectorDomain: () => Promise<EditorInspect
         },
         emit: async () => undefined,
     };
-    createEditorInspectorPlugin().activate(context as never);
+    createEditorInspectorPlugin().activate(withServiceLookup(context) as never);
     const harness = {
         sidePanels,
         stop: stops[0],

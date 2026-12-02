@@ -3,16 +3,16 @@
 import {lazy} from 'react';
 import {IconStopwatch} from '@datavisool/icons';
 import type {Plugin} from '@datavisool/sdk/plugin';
-import type {BPTimerNodeConfig} from '@datavisool/sdk/plugin/contracts/editorBlueprint';
+import {blueprintNodesKey, type BPTimerNodeConfig} from '@datavisool/sdk/plugin/contracts/editorBlueprint';
 
 export function createBlueprintTimerNodePlugin(): Plugin {
     return {
         id: 'blueprint-node-timer',
         version: '0.1.0',
-        requires: ['blueprintNodes'],
+        requires: [blueprintNodesKey],
         provides: [],
         activate(context) {
-            const unregister = context.blueprintNodes.register({
+            const unregister = context.get(blueprintNodesKey).register({
                 type: 'BPTimerNode',
                 editor: {
                     name: '定时器',

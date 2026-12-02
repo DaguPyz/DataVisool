@@ -6,21 +6,25 @@ import {IconHelp, IconKeyboard} from '@datavisool/icons';
 import {observable, reaction, runInAction} from 'mobx';
 import {observer} from 'mobx-react';
 import type {Plugin} from '@datavisool/sdk/plugin';
-import type {} from '@datavisool/sdk/plugin/contracts/editorProjectActions';
-import type {EditorShortcutViewProps} from '@datavisool/sdk/plugin/contracts/editorLayout';
-import type {} from '@datavisool/sdk/plugin/contracts/editorShortcuts';
+import {editorProjectActionsKey} from '@datavisool/sdk/plugin/contracts/editorProjectActions';
+import {editorLayoutKey, type EditorShortcutViewProps} from '@datavisool/sdk/plugin/contracts/editorLayout';
+import {editorShortcutsKey} from '@datavisool/sdk/plugin/contracts/editorShortcuts';
 import {ShortcutStore} from './core/ShortcutStore.ts';
 import {ShortcutContext} from './ShortcutContext.ts';
 import {createShortcutEffects} from './shortcutEffects.ts';
+import {editorCanvasKey} from '@datavisool/sdk/plugin/contracts/editorCanvas';
+import {editorHistoryKey} from '@datavisool/sdk/plugin/contracts/editorHistory';
 
 export function createEditorShortcutsPlugin(): Plugin {
     return {
         id: 'editor-shortcuts',
         version: '0.1.0',
-        requires: ['editorCanvas', 'editorLayout', 'editorHistory', 'editorProjectActions'],
-        provides: ['editorShortcuts'],
+        requires: [editorCanvasKey, editorLayoutKey, editorHistoryKey, editorProjectActionsKey],
+        provides: [editorShortcutsKey],
         activate(context) {
-            const {editorCanvas, editorLayout, editorProjectActions} = context;
+            const editorCanvas = context.get(editorCanvasKey);
+            const editorLayout = context.get(editorLayoutKey);
+            const editorProjectActions = context.get(editorProjectActionsKey);
             const store = new ShortcutStore();
             const effects = createShortcutEffects();
             const value = {store, effects, readCanvasInput: () => editorCanvas.readInputContext()};
@@ -30,7 +34,7 @@ export function createEditorShortcutsPlugin(): Plugin {
             const openHelp = () => { if (accepting) setHelpOpen(true); };
             const toggleHelp = () => { if (accepting) setHelpOpen(!helpOpen.get()); };
             const closeHelp = () => setHelpOpen(false);
-            context.provide('editorShortcuts', {
+            context.provide(editorShortcutsKey, {
                 registerHandler(actionId, handler) {
                     if (!accepting) throw new Error('The shortcuts plugin is stopping.');
                     return store.registerHandler(actionId, event =>

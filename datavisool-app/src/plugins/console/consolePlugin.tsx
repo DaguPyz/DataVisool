@@ -3,10 +3,12 @@
 import {IconDashboard} from '@datavisool/icons';
 import {lazy} from 'react';
 import type {Plugin} from '@datavisool/sdk/plugin';
-import type {} from '@datavisool/sdk/plugin/contracts/projectCreation';
-import type {} from '@datavisool/sdk/plugin/contracts/backendRequest';
+import {projectCreationKey} from '@datavisool/sdk/plugin/contracts/projectCreation';
+import {backendRequestKey} from '@datavisool/sdk/plugin/contracts/backendRequest';
 import {registerWorkbenchPage} from '@/shared/workbench/registerWorkbenchPage.ts';
-import {createI18nBinding} from '@datavisool/sdk/plugin/contracts/i18n';
+import {i18nKey, createI18nBinding} from '@datavisool/sdk/plugin/contracts/i18n';
+import {routerKey} from '@datavisool/sdk/plugin/contracts/router';
+import {workbenchPagesKey} from '@datavisool/sdk/plugin/contracts/workbenchPages';
 
 const ConsoleDashboard = lazy(() => import('./ConsoleDashboard.tsx'));
 
@@ -18,11 +20,13 @@ export function createConsolePlugin(): Plugin {
     return {
         id: 'console',
         version: '0.1.0',
-        requires: ['backendRequest', 'i18n', 'projectCreation', 'router', 'workbenchPages'],
+        requires: [backendRequestKey, i18nKey, projectCreationKey, routerKey, workbenchPagesKey],
         provides: [],
         activate(context) {
             const i18n = createI18nBinding(context);
-            const {backendRequest, projectCreation, router} = context;
+            const backendRequest = context.get(backendRequestKey);
+            const projectCreation = context.get(projectCreationKey);
+            const router = context.get(routerKey);
             let acceptingOperations = true;
             const post = <T,>(path: string, data: unknown, signal: AbortSignal): Promise<T | null> =>
                 backendRequest.post<T>(path, data, {signal});

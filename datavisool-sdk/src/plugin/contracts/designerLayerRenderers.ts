@@ -3,6 +3,7 @@
 import type {ComponentType, CSSProperties, ReactNode} from 'react';
 import type {AbstractDesignerController, AbstractDesignerDefinition} from '../../core.js';
 import type {ComponentBaseProps, DesignerMode, IDesignerManager} from '../../types.js';
+import {createServiceKey, type ServiceType} from '../../plugin.js';
 
 export interface DesignerLayerRenderMount {
     readonly config: ComponentBaseProps;
@@ -60,8 +61,10 @@ export interface DesignerLayerRenderersService {
     registerComponent<C extends AbstractDesignerController>(component: DesignerHostedComponent<C>): () => void;
 }
 
+export const designerLayerRenderersKey = createServiceKey<DesignerLayerRenderersService>('designerLayerRenderers');
+
 declare module '../../plugin.js' {
     interface PluginServices {
-        designerLayerRenderers: DesignerLayerRenderersService;
+        designerLayerRenderers: ServiceType<typeof designerLayerRenderersKey>;
     }
 }

@@ -1,10 +1,15 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
 import {lazy, useSyncExternalStore} from 'react';
-import {sessionChangedKey} from '@datavisool/sdk/plugin/contracts/session';
+import {sessionKey, sessionChangedKey} from '@datavisool/sdk/plugin/contracts/session';
 import {registerWorkbenchRegion, type WorkbenchRegionProps} from '@datavisool/sdk/plugin/contracts/workbenchLayout';
-import type {WorkbenchAccountEntry} from '@datavisool/sdk/plugin/contracts/workbenchSidebar';
+import {workbenchSidebarKey, type WorkbenchAccountEntry} from '@datavisool/sdk/plugin/contracts/workbenchSidebar';
 import type {Plugin} from '@datavisool/sdk/plugin';
+import {backendRequestKey} from '@datavisool/sdk/plugin/contracts/backendRequest';
+import {globalMessageKey} from '@datavisool/sdk/plugin/contracts/globalMessage';
+import {layoutKey} from '@datavisool/sdk/plugin/contracts/layout';
+import {routerKey} from '@datavisool/sdk/plugin/contracts/router';
+import {workbenchPagesKey} from '@datavisool/sdk/plugin/contracts/workbenchPages';
 
 interface WorkbenchAccountOptions {
     readonly loginPath: string;
@@ -20,10 +25,12 @@ export function createWorkbenchAccountPlugin({loginPath}: WorkbenchAccountOption
     return {
         id: 'workbench-account',
         version: '0.1.0',
-        requires: ['backendRequest', 'globalMessage', 'layout', 'router', 'session', 'workbenchPages'],
-        provides: ['workbenchSidebar'],
+        requires: [backendRequestKey, globalMessageKey, layoutKey, routerKey, sessionKey, workbenchPagesKey],
+        provides: [workbenchSidebarKey],
         activate(context) {
-            const {router, session, workbenchPages} = context;
+            const router = context.get(routerKey);
+            const session = context.get(sessionKey);
+            const workbenchPages = context.get(workbenchPagesKey);
             const accountGroups = new Set<readonly WorkbenchAccountEntry[]>();
             const listeners = new Set<() => void>();
             const requests = new AbortController();
@@ -44,7 +51,7 @@ export function createWorkbenchAccountPlugin({loginPath}: WorkbenchAccountOption
             function AccountRegion({compact}: WorkbenchRegionProps['account']) {
                 useSyncExternalStore(subscribe, getRevision);
                 return <Account compact={compact} accountEntries={[...accountGroups].flat()} router={router}
-                                pathForPage={workbenchPages.pathFor} session={session} loginPath={loginPath} backendRequest={context.backendRequest}
+                                pathForPage={workbenchPages.pathFor} session={session} loginPath={loginPath} backendRequest={context.get(backendRequestKey)}
                                 signal={requests.signal} canOperate={canOperate}/>;
             }
 
@@ -62,7 +69,7 @@ export function createWorkbenchAccountPlugin({loginPath}: WorkbenchAccountOption
                 accountGroups.clear();
             });
 
-            context.provide('workbenchSidebar', {
+            context.provide(workbenchSidebarKey, {
                 registerAccountEntries(entries) {
                     if (!accepting || router.getLocation()) throw new Error('Register account entries before mounting the UI.');
                     const group = [...entries];

@@ -10,6 +10,7 @@ import type {DesignerProjectModel} from './designerModel.js';
 import type {
     DesignerManagedEditingWorkspace, DesignerNavigationScene, DesignerSceneNavigation, DesignerWorkspaceCanvas, DesignerWorkspaceRuntime,
 } from './designerSession.js';
+import {createServiceKey, type ServiceType} from '../../plugin.js';
 
 export interface DesignerProjectLoaderService {
     prepare(): Promise<DesignerSessionFactory>;
@@ -117,12 +118,18 @@ export interface DesignerRuntimeProjectHostService extends DesignerProjectHostSe
     ): Promise<() => ManagedProjectSession>;
 }
 
+export const projectLoadingKey = createServiceKey<ProjectLoadingService>('projectLoading');
+export const designerProjectHostKey = createServiceKey<DesignerRuntimeProjectHostService>('designerProjectHost');
+export const editProjectLoaderKey = createServiceKey<DesignerProjectLoaderService>('editProjectLoader');
+export const previewProjectLoaderKey = createServiceKey<DesignerProjectLoaderService>('previewProjectLoader');
+export const releaseProjectLoaderKey = createServiceKey<DesignerProjectLoaderService>('releaseProjectLoader');
+
 declare module '../../plugin.js' {
     interface PluginServices {
-        projectLoading: ProjectLoadingService;
-        designerProjectHost: DesignerRuntimeProjectHostService;
-        editProjectLoader: DesignerProjectLoaderService;
-        previewProjectLoader: DesignerProjectLoaderService;
-        releaseProjectLoader: DesignerProjectLoaderService;
+        projectLoading: ServiceType<typeof projectLoadingKey>;
+        designerProjectHost: ServiceType<typeof designerProjectHostKey>;
+        editProjectLoader: ServiceType<typeof editProjectLoaderKey>;
+        previewProjectLoader: ServiceType<typeof previewProjectLoaderKey>;
+        releaseProjectLoader: ServiceType<typeof releaseProjectLoaderKey>;
     }
 }

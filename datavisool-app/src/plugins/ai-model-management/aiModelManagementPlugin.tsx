@@ -5,6 +5,12 @@ import {lazy} from 'react';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import {createWorkbenchPageServices} from '@/shared/workbench/pageServices.ts';
 import {registerWorkbenchPage, workbenchIconProps} from '@/shared/workbench/registerWorkbenchPage.ts';
+import {backendRequestKey} from '@datavisool/sdk/plugin/contracts/backendRequest';
+import {globalMessageKey} from '@datavisool/sdk/plugin/contracts/globalMessage';
+import {globalModalKey} from '@datavisool/sdk/plugin/contracts/globalModal';
+import {i18nKey} from '@datavisool/sdk/plugin/contracts/i18n';
+import {sessionKey} from '@datavisool/sdk/plugin/contracts/session';
+import {workbenchPagesKey} from '@datavisool/sdk/plugin/contracts/workbenchPages';
 
 const AiModelManagement = lazy(() => import('./AiModelManagement.tsx'));
 
@@ -12,7 +18,7 @@ export function createAiModelManagementPlugin(): Plugin {
     return {
         id: 'ai-model-management',
         version: '0.1.0',
-        requires: ['backendRequest', 'globalMessage', 'globalModal', 'i18n', 'session', 'workbenchPages'],
+        requires: [backendRequestKey, globalMessageKey, globalModalKey, i18nKey, sessionKey, workbenchPagesKey],
         provides: [],
         activate(context) {
             const services = createWorkbenchPageServices(context);

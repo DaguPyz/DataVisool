@@ -4,13 +4,15 @@ import {lazy} from 'react';
 import {observer} from 'mobx-react';
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import type {Plugin} from '@datavisool/sdk/plugin';
-import type {} from '@datavisool/sdk/plugin/contracts/designerSession';
-import type {EditorDockPanelProps} from '@datavisool/sdk/plugin/contracts/editorLayout';
+import {designerSessionKey} from '@datavisool/sdk/plugin/contracts/designerSession';
+import {editorLayoutKey, type EditorDockPanelProps} from '@datavisool/sdk/plugin/contracts/editorLayout';
 import type {} from '@datavisool/sdk/plugin/contracts/editorLayout';
-import {designerCatalogChangedKey} from '@datavisool/sdk/plugin/contracts/designerCatalog';
+import {designerCatalogKey, designerCatalogChangedKey} from '@datavisool/sdk/plugin/contracts/designerCatalog';
 import type {} from '@datavisool/sdk/plugin/contracts/designerRuntime';
 import {IconPlusCircle, IconComponents} from '@datavisool/icons';
 import {ComponentListStore} from './ComponentListStore.ts';
+import {editorCanvasKey} from '@datavisool/sdk/plugin/contracts/editorCanvas';
+import {i18nKey} from '@datavisool/sdk/plugin/contracts/i18n';
 
 const ComponentLibraryOpenButton = ({onClick}: {onClick: () => void}) => {
     const uiTranslate = useDataVisoolUITranslate();
@@ -24,10 +26,13 @@ export function createEditorComponentLibraryPlugin(): Plugin {
     return {
         id: 'editor-component-library',
         version: '0.1.0',
-        requires: ['designerCatalog', 'designerSession', 'editorCanvas', 'editorLayout', 'i18n'],
+        requires: [designerCatalogKey, designerSessionKey, editorCanvasKey, editorLayoutKey, i18nKey],
         provides: [],
         activate(context) {
-            const {designerCatalog, designerSession, editorCanvas, editorLayout} = context;
+            const designerCatalog = context.get(designerCatalogKey);
+            const designerSession = context.get(designerSessionKey);
+            const editorCanvas = context.get(editorCanvasKey);
+            const editorLayout = context.get(editorLayoutKey);
             const componentListStore = new ComponentListStore();
             const hasEditingScene = () => componentListStore.isAccepting && designerSession.readEditingScene()?.isActive();
             let refreshing: Promise<void> | undefined;

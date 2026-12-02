@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createRequire} from 'node:module';
+import {createPluginSourceProgram, resolveServiceKey} from '../../datavisool-app/scripts/plugin-source-analysis.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const sourceRoot = path.join(root, 'datavisool-app/src');
@@ -76,6 +77,9 @@ const entries = new Map([
     ['editor-ai', 'editorAiPlugin.tsx'],
 ]);
 const bootstrap = path.join(sourceRoot, 'bootstrap/appPlugins.ts');
+const entryFile = (plugin, entry) => path.join(sourceRoot, 'plugins', plugin, entry);
+const program = createPluginSourceProgram([bootstrap, ...Array.from(entries, ([plugin, entry]) => entryFile(plugin, entry))]);
+const checker = program.getTypeChecker();
 const failures = [];
 const creationNames = new Map();
 const contextMethods = new Set(['provide', 'get', 'getOptional', 'on', 'emit', 'onDispose', 'onStop']);
@@ -147,9 +151,9 @@ for (const filename of startupSources) {
 }
 
 for (const [plugin, entry] of entries) {
-    const filename = path.join(sourceRoot, 'plugins', plugin, entry);
-    if (!fs.existsSync(filename)) { failures.push(`Missing plugin entry: ${relative(filename)}`); continue; }
-    const source = ts.createSourceFile(filename, fs.readFileSync(filename, 'utf8'), ts.ScriptTarget.Latest, true);
+    const filename = entryFile(plugin, entry);
+    const source = program.getSourceFile(filename);
+    if (!source) { failures.push(`Missing plugin entry: ${relative(filename)}`); continue; }
     const exports = source.statements.filter(statement => ts.isExportDeclaration(statement)
         || ts.isExportAssignment(statement)
         || statement.modifiers?.some(modifier => modifier.kind === ts.SyntaxKind.ExportKeyword));
@@ -171,11 +175,16 @@ for (const [plugin, entry] of entries) {
     const declaration = (name, optional = false) => {
         const values = property(name);
         if (!values && optional) return new Set();
-        if (!values || !ts.isArrayLiteralExpression(values) || values.elements.some(item => !ts.isStringLiteral(item))) {
-            failures.push(`${relative(filename)} must declare a literal ${name} list`);
+        if (!values || !ts.isArrayLiteralExpression(values)) {
+            failures.push(`${relative(filename)} must declare ${name} as a service key list`);
             return new Set();
         }
-        const names = values.elements.map(item => item.text);
+        const names = [];
+        for (const item of values.elements) {
+            const service = resolveServiceKey(checker, item);
+            if (service) names.push(service.name);
+            else failures.push(`${relative(filename)} must use an SDK service key in ${name}: ${item.getText(source)}`);
+        }
         if (new Set(names).size !== names.length) failures.push(`${relative(filename)} has duplicate ${name} entries`);
         return new Set(names);
     };
@@ -202,11 +211,11 @@ for (const [plugin, entry] of entries) {
         if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression)
             && ts.isIdentifier(node.expression.expression) && node.expression.expression.text === 'context'
             && ['get', 'getOptional', 'provide'].includes(node.expression.name.text)) {
-            const name = node.arguments[0];
+            const service = resolveServiceKey(checker, node.arguments[0]);
             const method = node.expression.name.text;
             const allowed = method === 'provide' ? provided : method === 'getOptional' ? optional : declared;
-            if (!name || !ts.isStringLiteral(name) || !allowed.has(name.text))
-                failures.push(`${relative(filename)} calls context.${node.expression.name.text} with an undeclared service`);
+            if (!service || !allowed.has(service.name))
+                failures.push(`${relative(filename)} calls context.${node.expression.name.text} without a declared SDK service key`);
         }
     });
 }

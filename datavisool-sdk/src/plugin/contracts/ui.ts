@@ -1,6 +1,7 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
 import type {ComponentType, ReactNode} from 'react';
+import {createServiceKey, type ServiceType} from '../../plugin.js';
 
 export interface RootProvidersProps {
     readonly renderContent: () => ReactNode;
@@ -25,8 +26,10 @@ export interface UiOverlay {
     readonly View: ComponentType;
 }
 
+export const uiKey = createServiceKey<UiService>('ui');
+
 declare module '../../plugin.js' {
     interface PluginServices {
-        ui: UiService;
+        ui: ServiceType<typeof uiKey>;
     }
 }

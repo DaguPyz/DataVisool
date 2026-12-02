@@ -2,14 +2,14 @@
 
 import {IconColorFilter} from '@datavisool/icons';
 import type {Plugin} from '@datavisool/sdk/plugin';
-import type {} from '@datavisool/sdk/plugin/contracts/editorLayout';
+import {editorLayoutKey} from '@datavisool/sdk/plugin/contracts/editorLayout';
 import {registerWorkspaceSetting} from '@/shared/designer/registerWorkspaceSetting.tsx';
 
 export function createEditorGlobalFilterPlugin(): Plugin {
     return {
         id: 'editor-global-filter',
         version: '0.1.0',
-        requires: ['editorLayout'],
+        requires: [editorLayoutKey],
         provides: [],
         activate(context) {
             registerWorkspaceSetting(context, {

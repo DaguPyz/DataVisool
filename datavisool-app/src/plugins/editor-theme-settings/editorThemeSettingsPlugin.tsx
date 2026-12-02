@@ -2,16 +2,16 @@
 
 import {IconSwatches} from '@datavisool/icons';
 import type {Plugin} from '@datavisool/sdk/plugin';
-import type {} from '@datavisool/sdk/plugin/contracts/editorLayout';
-import {SHORTCUT_ACTION_IDS} from '@datavisool/sdk/plugin/contracts/editorShortcuts';
+import {editorLayoutKey} from '@datavisool/sdk/plugin/contracts/editorLayout';
+import {editorShortcutsKey, SHORTCUT_ACTION_IDS} from '@datavisool/sdk/plugin/contracts/editorShortcuts';
 import {registerWorkspaceSetting} from '@/shared/designer/registerWorkspaceSetting.tsx';
 
 export function createEditorThemeSettingsPlugin(): Plugin {
     return {
         id: 'editor-theme-settings',
         version: '0.1.0',
-        requires: ['editorLayout'],
-        optionalRequires: ['editorShortcuts'],
+        requires: [editorLayoutKey],
+        optionalRequires: [editorShortcutsKey],
         provides: [],
         activate(context) {
             const toggle = registerWorkspaceSetting(context, {
@@ -21,7 +21,7 @@ export function createEditorThemeSettingsPlugin(): Plugin {
                 icon: <IconSwatches size={19}/>,
                 load: () => import('./ThemeHdItemImpl.tsx'),
             });
-            const shortcuts = context.getOptional('editorShortcuts');
+            const shortcuts = context.getOptional(editorShortcutsKey);
             if (shortcuts) context.onDispose(shortcuts.registerHandler(SHORTCUT_ACTION_IDS.TOGGLE_THEME_PANEL, toggle));
         },
     };

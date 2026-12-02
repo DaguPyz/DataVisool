@@ -1,5 +1,7 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
+import {createServiceKey, type ServiceType} from '../../plugin.js';
+
 export interface BackendResponse<T = unknown> {
     readonly code: number;
     readonly msg: string;
@@ -37,8 +39,10 @@ export interface BackendRequestService {
     upload<T>(path: string, data: FormData | Readonly<Record<string, unknown>>, options?: BackendUploadOptions): Promise<T | null>;
 }
 
+export const backendRequestKey = createServiceKey<BackendRequestService>('backendRequest');
+
 declare module '../../plugin.js' {
     interface PluginServices {
-        backendRequest: BackendRequestService;
+        backendRequest: ServiceType<typeof backendRequestKey>;
     }
 }

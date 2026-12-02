@@ -12,6 +12,7 @@ import {Control} from "@datavisool/ui";
 import {URLUtil} from "@datavisool/sdk";
 import {IImageData} from "@datavisool/ui";
 import {getContext} from '@/visloom/index.ts';
+import {backendRequestKey} from '@datavisool/sdk/plugin/contracts/backendRequest';
 
 export const BaseImageStyleConfig: React.FC<ConfigType<BaseImageController>> = ({controller}) => {
     const {style} = controller.getConfig()!;
@@ -70,7 +71,7 @@ export const BaseImageStyleConfig: React.FC<ConfigType<BaseImageController>> = (
                         formData.append('file', file);
                         formData.append('projectId', id);
                         formData.append('type', "1");
-                        const res = await getContext().get('backendRequest').upload<string>('/api/image/upload', formData);
+                        const res = await getContext().get(backendRequestKey).upload<string>('/api/image/upload', formData);
                         return res !== null ? {url: res} : false;
                     }
                 }

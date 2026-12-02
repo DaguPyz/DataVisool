@@ -1,6 +1,7 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
-import {sessionChangedKey, type IUserInfo} from '@datavisool/sdk/plugin/contracts/session';
+/* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
+import { sessionKey, sessionChangedKey, type IUserInfo } from '@datavisool/sdk/plugin/contracts/session';
 import {bindLegacySession} from '@/util/AuthTools.ts';
 import type {Plugin} from '@datavisool/sdk/plugin';
 
@@ -11,7 +12,7 @@ export function createSessionPlugin(): Plugin {
         id: 'session',
         version: '0.1.0',
         requires: [],
-        provides: ['session'],
+        provides: [sessionKey],
         activate(context) {
             const notifyChanged = () => {
                 void context.emit(sessionChangedKey, undefined).catch(error => console.error('Session update notification failed.', error));
@@ -26,7 +27,7 @@ export function createSessionPlugin(): Plugin {
                 notifyChanged();
             };
 
-            context.provide('session', {
+            context.provide(sessionKey, {
                 getUserInfo,
                 setUserInfo(userInfo) {
                     localStorage.setItem(USER_INFO_KEY, JSON.stringify(userInfo));
@@ -34,7 +35,7 @@ export function createSessionPlugin(): Plugin {
                 },
                 removeUser,
             });
-            context.onDispose(bindLegacySession(() => context.session));
+            context.onDispose(bindLegacySession(() => context.get(sessionKey)));
         },
     };
 }

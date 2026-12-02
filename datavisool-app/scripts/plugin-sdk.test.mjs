@@ -124,6 +124,59 @@ export default function createConsumer(): Plugin {
     assert.throws(() => client.activeContext.reports, /context is no longer active/);
 });
 
+test('service keys infer values and match across separately loaded contracts', async t => {
+    const root = mkdtempSync(join(tmpdir(), 'datavisool-service-key-'));
+    t.after(() => rmSync(root, {recursive: true, force: true}));
+    createPluginProject(root);
+    const contract = `
+import {createServiceKey} from '@datavisool/sdk/plugin';
+
+export interface ReportService {
+    format(title: string): string;
+}
+
+export const reportsKey = createServiceKey<ReportService>('example/reports');
+`;
+    writeFileSync(join(root, 'src/provider-contract.ts'), contract);
+    writeFileSync(join(root, 'src/consumer-contract.ts'), contract);
+    writeFileSync(join(root, 'src/index.ts'), `
+import type {Plugin, PluginContext} from '@datavisool/sdk/plugin';
+import {reportsKey as providedKey} from './provider-contract.js';
+import {reportsKey as requiredKey} from './consumer-contract.js';
+
+export function checkTypes(context: PluginContext) {
+    // @ts-expect-error The key requires a service matching its interface.
+    context.provide(providedKey, {format: 1});
+    // @ts-expect-error The service method takes a string.
+    context.get(requiredKey).format(123);
+    // @ts-expect-error The service may be absent when accessed through getOptional.
+    context.getOptional(requiredKey).format('title');
+}
+
+export let formatted = '';
+export const provider: Plugin = {
+    id: 'typed-reports-provider', version: '1.0.0', requires: [], provides: [providedKey],
+    activate(context) {
+        context.provide(providedKey, {format: title => title.trim()});
+    },
+};
+export const consumer: Plugin = {
+    id: 'typed-reports-consumer', version: '1.0.0', requires: [requiredKey], provides: [],
+    activate(context) {
+        formatted = context.get(requiredKey).format(' Monthly sales ');
+    },
+};
+`);
+    execFileSync(process.execPath, [tsc, '-p', 'tsconfig.json'], {cwd: root});
+
+    const client = await import(pathToFileURL(join(root, 'dist/index.js')).href);
+    assert.deepEqual(client.provider.provides, ['example/reports']);
+    const runtime = new Visloom();
+    await runtime.start([client.consumer, client.provider]);
+    assert.equal(client.formatted, 'Monthly sales');
+    await runtime.stop();
+});
+
 test('the Web runtime recognizes stop cancellation from the SDK', async () => {
     const runtime = new Visloom();
     const cancelled = new PluginStopCancelledError();

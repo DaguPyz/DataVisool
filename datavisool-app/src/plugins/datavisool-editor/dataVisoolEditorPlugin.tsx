@@ -5,9 +5,11 @@ import {observable, runInAction} from 'mobx';
 import {observer} from 'mobx-react';
 import {Loading} from '@datavisool/ui';
 import type {Plugin} from '@datavisool/sdk/plugin';
-import type {} from '@datavisool/sdk/plugin/contracts/editorLayout';
-import type {EditorProjectContribution} from '@datavisool/sdk/plugin/contracts/editorShell';
-import type {} from '@datavisool/sdk/plugin/contracts/projectLoading';
+import {editorLayoutKey} from '@datavisool/sdk/plugin/contracts/editorLayout';
+import {editorShellKey, type EditorProjectContribution} from '@datavisool/sdk/plugin/contracts/editorShell';
+import {editProjectLoaderKey} from '@datavisool/sdk/plugin/contracts/projectLoading';
+import {layoutKey} from '@datavisool/sdk/plugin/contracts/layout';
+import {routerKey} from '@datavisool/sdk/plugin/contracts/router';
 
 interface ProjectRegistration {
     readonly service: EditorProjectContribution;
@@ -19,10 +21,13 @@ export function createDataVisoolEditorPlugin(): Plugin {
     return {
         id: 'datavisool-editor',
         version: '0.1.0',
-        requires: ['editProjectLoader', 'editorLayout', 'layout', 'router'],
-        provides: ['editorShell'],
+        requires: [editProjectLoaderKey, editorLayoutKey, layoutKey, routerKey],
+        provides: [editorShellKey],
         activate(context) {
-            const {editProjectLoader, editorLayout, layout, router} = context;
+            const editProjectLoader = context.get(editProjectLoaderKey);
+            const editorLayout = context.get(editorLayoutKey);
+            const layout = context.get(layoutKey);
+            const router = context.get(routerKey);
             const registeredProject = observable.box<ProjectRegistration | undefined>(undefined, {deep: false});
             let active = true;
             let accepting = true;
@@ -35,7 +40,7 @@ export function createDataVisoolEditorPlugin(): Plugin {
                 accepting = false;
                 runInAction(() => registeredProject.set(undefined));
             });
-            context.provide('editorShell', {
+            context.provide(editorShellKey, {
                 registerProject(service) {
                     if (!accepting) throw new Error('The editor is stopping.');
                     if (registeredProject.get()) throw new Error('An editor project is already registered.');

@@ -5,6 +5,7 @@ import type {Plugin} from '@datavisool/sdk/plugin';
 import {brandLogoChangedKey} from '@datavisool/sdk/plugin/contracts/brand';
 import {registerWorkbenchRegion, type WorkbenchRegionProps} from '@datavisool/sdk/plugin/contracts/workbenchLayout';
 import type {LogoRevisions} from './WorkbenchLogo.tsx';
+import {layoutKey} from '@datavisool/sdk/plugin/contracts/layout';
 
 /**
  * 向选中的工作台布局登记 Logo，响应品牌图片更新，并在加载失败时显示默认图片。
@@ -16,7 +17,7 @@ export function createWorkbenchLogoPlugin(): Plugin {
     return {
         id: 'workbench-logo',
         version: '0.1.0',
-        requires: ['layout'],
+        requires: [layoutKey],
         provides: [],
         activate(context) {
             const listeners = new Set<() => void>();

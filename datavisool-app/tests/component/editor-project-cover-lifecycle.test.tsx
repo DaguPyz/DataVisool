@@ -1,5 +1,6 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 import {fixtureGlobalMessage} from './support/globalMessageFixture.tsx';
+import {withServiceLookup} from './support/pluginContextFixture.ts';
 import React, {Suspense} from 'react';
 import {act, cleanup, fireEvent, render, screen, waitFor} from '@testing-library/react';
 import {afterEach, expect, it, vi} from 'vitest';
@@ -38,7 +39,7 @@ const createCoverContext = () => {
         onStop: (participant: any) => { stop = participant; },
         onDispose: () => () => undefined,
     };
-    createEditorProjectCoverPlugin().activate(context as any);
+    createEditorProjectCoverPlugin().activate(withServiceLookup(context) as any);
     return {stop, overlays};
 };
 

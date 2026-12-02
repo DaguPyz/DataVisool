@@ -1,6 +1,7 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
-import {createEventKey} from '../../plugin.js';
+/* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
+import { createServiceKey, type ServiceType, createEventKey } from '../../plugin.js';
 import type {ComponentType, ReactElement, ReactNode} from 'react';
 import type {CanvasContentUpdateMode, ICanvasContentUpdatePayload, ICanvasContentUpdateResult, ILayerItem} from '../../types.js';
 import type {EditorShortcutInputQuery} from './editorShortcuts.js';
@@ -310,8 +311,10 @@ export const editorLayerDoubleClickedKey = createEventKey<string | null>('app/ed
 export const editorLayerUiEventKey = createEventKey<EditorLayerUiEvent>('app/editor/layers/ui');
 export const editorAiDraftChangedKey = createEventKey<DesignerAiDraftChange>('app/editor/ai-draft-changed');
 
+export const editorCanvasKey = createServiceKey<EditorCanvasService>('editorCanvas');
+
 declare module '../../plugin.js' {
     interface PluginServices {
-        editorCanvas: EditorCanvasService;
+        editorCanvas: ServiceType<typeof editorCanvasKey>;
     }
 }

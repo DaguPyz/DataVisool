@@ -1,6 +1,7 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
-import type {ErrorUiService} from '@datavisool/sdk/plugin/contracts/errorUi';
+/* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
+import { errorUiKey, type ErrorUiService } from '@datavisool/sdk/plugin/contracts/errorUi';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import AppErrorBoundary from './AppErrorBoundary.tsx';
 import ErrorPage from './ErrorPage.tsx';
@@ -12,9 +13,9 @@ export function createErrorUiPlugin(): Plugin {
         id: 'error-ui',
         version: '0.1.0',
         requires: [],
-        provides: ['errorUi'],
+        provides: [errorUiKey],
         activate(context) {
-            context.provide('errorUi', errorUi);
+            context.provide(errorUiKey, errorUi);
         },
     };
 }

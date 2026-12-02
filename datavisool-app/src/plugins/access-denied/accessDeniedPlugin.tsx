@@ -2,7 +2,7 @@
 
 import {lazy} from 'react';
 import type {Plugin} from '@datavisool/sdk/plugin';
-import type {} from '@datavisool/sdk/plugin/contracts/router';
+import {routerKey} from '@datavisool/sdk/plugin/contracts/router';
 
 const NoAuth = lazy(() => import('./NoAuth.tsx'));
 
@@ -10,10 +10,10 @@ export function createAccessDeniedPlugin({homePath}: {homePath: string}): Plugin
     return {
         id: 'access-denied',
         version: '0.1.0',
-        requires: ['router'],
+        requires: [routerKey],
         provides: [],
         activate(context) {
-            const {router} = context;
+            const router = context.get(routerKey);
             const routes = router.registerRoutes([{
                 id: 'legacy:no-auth',
                 path: '/noAuth',

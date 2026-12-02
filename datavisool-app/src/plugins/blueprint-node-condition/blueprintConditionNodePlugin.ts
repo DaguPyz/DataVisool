@@ -3,16 +3,16 @@
 import {lazy} from 'react';
 import {IconBranch, IconAddChild} from '@datavisool/icons';
 import type {Plugin} from '@datavisool/sdk/plugin';
-import type {BPConditionNodeConfig} from '@datavisool/sdk/plugin/contracts/editorBlueprint';
+import {blueprintNodesKey, type BPConditionNodeConfig} from '@datavisool/sdk/plugin/contracts/editorBlueprint';
 
 export function createBlueprintConditionNodePlugin(): Plugin {
     return {
         id: 'blueprint-node-condition',
         version: '0.1.0',
-        requires: ['blueprintNodes'],
+        requires: [blueprintNodesKey],
         provides: [],
         activate(context) {
-            const unregister = context.blueprintNodes.register({
+            const unregister = context.get(blueprintNodesKey).register({
                 type: 'BPConditionNode',
                 editor: {
                     name: '条件判断',

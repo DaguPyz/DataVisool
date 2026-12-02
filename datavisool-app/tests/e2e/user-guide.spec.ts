@@ -154,9 +154,8 @@ test('插件专题通过目录和搜索展示生成的能力、路由和规则',
     await expect(page).toHaveURL(topic);
     await expect(article.getByRole('heading', {name: '插件依赖查询'})).toBeVisible();
     await expect(article.getByRole('region', {name: '当前插件'})).toContainText('project-loading');
-    await expect(article.getByRole('region', {name: '依赖它的插件'}).getByRole('button')).toHaveCount(4);
-    await expect(article.getByRole('region', {name: '它依赖的插件'}).getByRole('button')).toHaveCount(2);
-    await expect(article.locator('path[data-from="designer-runtime"][data-to="project-loading"][data-kind="deferred"]')).toHaveCount(1);
+    await expect(article.getByRole('region', {name: '依赖它的插件'}).getByRole('button')).toHaveCount(3);
+    await expect(article.getByRole('region', {name: '它依赖的插件'}).getByRole('button')).toHaveCount(3);
     await expect(article.locator('path[data-from="project-loading"][data-to="designer-runtime"][data-kind="required"]')).toHaveCount(1);
     const versions = await page.evaluate(async () => {
         const runtimePath = '/src/bootstrap/startApplication.ts';
@@ -180,9 +179,13 @@ test('插件专题通过目录和搜索展示生成的能力、路由和规则',
     }
     await picker.click();
     await expect(page.getByRole('option')).toHaveCount(versions.length);
-    await picker.press('Escape');
+    await picker.fill('editor-canvas');
+    await page.getByRole('option', {name: /^editor-canvas ·/}).click();
+    await article.getByRole('region', {name: '它依赖的插件'}).getByRole('button', {name: /再显示 .* 个插件/}).click();
+    await expect(article.locator('path[data-from="editor-canvas"][data-to="editor-template-library"][data-kind="deferred"]')).toHaveCount(1);
     await openPluginDoc('router');
     await expect(page).toHaveURL(topic + '/router');
+    await expect(article.getByText('ctx.get(routerKey)', {exact: true})).toBeVisible();
     await expect(article.getByText('@datavisool/sdk/plugin/contracts/router', {exact: true})).toBeVisible();
     await expect(article.locator('pre code').filter({hasText: 'interface RouterService'})).toContainText('registerRoutes');
 
@@ -280,12 +283,12 @@ test('手机上可按名称和能力查询，原地展开依赖并切换查询�
 
 test('同一插件提供多项能力只画一个节点，文档搜索可直达目标插件', async ({page}) => {
     const topic = '/docs/zh-cn/develop/plugins';
-    await page.goto(topic + '?plugin=editor-canvas');
+    await page.goto(topic + '?plugin=designer-session');
     const providers = page.getByRole('region', {name: '它依赖的插件'});
     const runtime = providers.getByRole('button', {name: /designer-runtime/});
     await expect(runtime).toHaveCount(1);
-    await expect(runtime).toContainText('designerRuntime · designerCatalog');
-    await expect(page.locator('path[data-from="editor-canvas"][data-to="designer-runtime"]')).toHaveCount(1);
+    await expect(runtime).toContainText('designerRuntime · designerProjectHost');
+    await expect(page.locator('path[data-from="designer-session"][data-to="designer-runtime"]')).toHaveCount(1);
     await page.getByRole('button', {name: '切换到浅色模式'}).click();
     await expect(page.locator('.dv-docs')).toHaveAttribute('data-theme', 'light');
     await page.getByRole('button', {name: '搜索文档'}).click();
@@ -313,7 +316,7 @@ test('画布向两侧逐层展开，分支之间独立收起', async ({page}) =>
     await node(runtimeMessage).click();
     await node(runtimeMessage + '/ui').click();
     await expect(node(runtimeMessage + '/ui/error-ui')).toBeDisabled();
-    await expect(edge('dependents/designer-runtime')).toHaveAttribute('data-kind', 'deferred');
+    await expect(edge(loader)).toHaveAttribute('data-kind', 'required');
     await expect(edge(runtime)).toHaveAttribute('data-kind', 'required');
     await expect(graph.locator('.dv-plugin-focus')).toHaveAttribute('data-plugin-id', 'project-loading');
     await expect(page).toHaveURL(topic);

@@ -1,6 +1,7 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
 import {createGlobalModalFixture} from './support/globalModalFixture.ts';
+import {withServiceLookup} from './support/pluginContextFixture.ts';
 import {Suspense} from 'react';
 import {act, cleanup, render, waitFor} from '@testing-library/react';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
@@ -63,7 +64,7 @@ function fixture(catalog: Promise<unknown> = Promise.resolve({})) {
         onDispose: (dispose: () => void | Promise<void>) => { cleanups.push(dispose); return () => {}; },
         onStop: (participant: PluginStopParticipant) => { stop = participant; return () => {}; },
     };
-    createEditorAiPlugin().activate(context as never);
+    createEditorAiPlugin().activate(withServiceLookup(context) as never);
     return {prepare, views, panels, emit: (key: unknown, value: unknown) => listeners.get(key)?.(value), get stop() { return stop; }};
 }
 

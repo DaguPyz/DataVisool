@@ -2,8 +2,9 @@
 
 import {lazy} from 'react';
 import type {Plugin} from '@datavisool/sdk/plugin';
-import type {} from '@datavisool/sdk/plugin/contracts/dynamicScripts';
+import {dynamicScriptsKey} from '@datavisool/sdk/plugin/contracts/dynamicScripts';
 import {registerWorkbenchPage} from '@/shared/workbench/registerWorkbenchPage.ts';
+import {workbenchPagesKey} from '@datavisool/sdk/plugin/contracts/workbenchPages';
 
 const ProjectSetting = lazy(() => import('./ProjectSetting.tsx'));
 
@@ -15,10 +16,10 @@ export function createProjectSettingPlugin(): Plugin {
     return {
         id: 'project-setting',
         version: '0.1.0',
-        requires: ['dynamicScripts', 'workbenchPages'],
+        requires: [dynamicScriptsKey, workbenchPagesKey],
         provides: [],
         activate(context) {
-            const {ScriptList} = context.dynamicScripts;
+            const {ScriptList} = context.get(dynamicScriptsKey);
             registerWorkbenchPage(context, {
                 key: 'projectSetting',
                 renderDetail: ({id}) => <ProjectSetting ScriptList={ScriptList} projectId={id}/>,

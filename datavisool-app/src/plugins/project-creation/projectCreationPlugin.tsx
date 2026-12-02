@@ -2,11 +2,12 @@
 
 import {lazy, useSyncExternalStore} from 'react';
 import type {Plugin} from '@datavisool/sdk/plugin';
-import type {NewProjectFormData} from '@datavisool/sdk/plugin/contracts/projectCreation';
-import type {} from '@datavisool/sdk/plugin/contracts/globalMessage';
-import type {} from '@datavisool/sdk/plugin/contracts/ui';
+import {newProjectDialogKey, projectCreationKey, type NewProjectFormData} from '@datavisool/sdk/plugin/contracts/projectCreation';
+import {globalMessageKey} from '@datavisool/sdk/plugin/contracts/globalMessage';
+import {uiKey} from '@datavisool/sdk/plugin/contracts/ui';
 import {createProject} from '@/api/engineering/createProject.ts';
 import {LocalizedText} from '@datavisool/ui/basic';
+import {backendRequestKey} from '@datavisool/sdk/plugin/contracts/backendRequest';
 
 const NewProjectDialog = lazy(() => import('./NewProjectDialog.tsx'));
 const maxProjectId = '9223372036854775807';
@@ -29,10 +30,12 @@ export function createProjectCreationPlugin(): Plugin {
     return {
         id: 'project-creation',
         version: '0.1.0',
-        requires: ['backendRequest', 'globalMessage', 'ui'],
-        provides: ['projectCreation', 'newProjectDialog'],
+        requires: [backendRequestKey, globalMessageKey, uiKey],
+        provides: [projectCreationKey, newProjectDialogKey],
         activate(context) {
-            const {backendRequest, globalMessage, ui} = context;
+            const backendRequest = context.get(backendRequestKey);
+            const globalMessage = context.get(globalMessageKey);
+            const ui = context.get(uiKey);
             const pending = new Set<Promise<string | null>>();
             const listeners = new Set<() => void>();
             let accepting = true;
@@ -84,8 +87,8 @@ export function createProjectCreationPlugin(): Plugin {
                 cancel() { accepting = true; },
             });
 
-            context.provide('newProjectDialog', NewProjectDialog);
-            context.provide('projectCreation', {
+            context.provide(newProjectDialogKey, NewProjectDialog);
+            context.provide(projectCreationKey, {
                 open(signal) {
                     if (!accepting || dialog || signal?.aborted) return Promise.resolve(null);
                     return new Promise(resolve => {

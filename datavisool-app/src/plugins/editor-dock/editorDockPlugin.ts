@@ -2,18 +2,18 @@
 
 import {lazy} from 'react';
 import type {Plugin} from '@datavisool/sdk/plugin';
-import type {} from '@datavisool/sdk/plugin/contracts/editorLayout';
+import {editorLayoutKey} from '@datavisool/sdk/plugin/contracts/editorLayout';
 
 /** 显示左侧工具菜单及其当前打开的面板。 */
 export function createEditorDockPlugin(): Plugin {
     return {
         id: 'editor-dock',
         version: '0.1.0',
-        requires: ['editorLayout'],
+        requires: [editorLayoutKey],
         provides: [],
         activate(context) {
             const View = lazy(() => import('./DesignerLeft.tsx'));
-            context.onDispose(context.editorLayout.registerView('dock', View, this.id));
+            context.onDispose(context.get(editorLayoutKey).registerView('dock', View, this.id));
         },
     };
 }

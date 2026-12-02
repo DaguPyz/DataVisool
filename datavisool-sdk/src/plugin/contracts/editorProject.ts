@@ -3,6 +3,7 @@
 import type {PluginStopParticipant} from '../Plugin.js';
 import type {IDesignerManager} from '../../types.js';
 import type {DesignerProjectSession, DesignerProjectSnapshot, DesignerWorkspaceIdentity} from './designerRuntime.js';
+import {createServiceKey, type ServiceType} from '../../plugin.js';
 
 export type EditorReleaseType = 'OVERWRITE' | 'INCREMENT';
 export type EditorProjectSaveState = 'idle' | 'saving' | 'saved' | 'failed';
@@ -115,8 +116,10 @@ export interface EditorProjectService {
     registerPublish(transfer: EditorProjectTransfer<EditorProjectPublishRequest, string>): EditorProjectTransferRegistration;
 }
 
+export const editorProjectKey = createServiceKey<EditorProjectService>('editorProject');
+
 declare module '../../plugin.js' {
     interface PluginServices {
-        editorProject: EditorProjectService;
+        editorProject: ServiceType<typeof editorProjectKey>;
     }
 }

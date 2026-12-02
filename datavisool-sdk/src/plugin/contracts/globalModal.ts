@@ -1,6 +1,7 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
 import type {ReactNode} from 'react';
+import {createServiceKey, type ServiceType} from '../../plugin.js';
 
 export interface GlobalModalOptions {
     readonly key?: string;
@@ -33,8 +34,10 @@ export interface GlobalModalService {
     destroy(id: string): void;
 }
 
+export const globalModalKey = createServiceKey<GlobalModalService>('globalModal');
+
 declare module '../../plugin.js' {
     interface PluginServices {
-        globalModal: GlobalModalService;
+        globalModal: ServiceType<typeof globalModalKey>;
     }
 }

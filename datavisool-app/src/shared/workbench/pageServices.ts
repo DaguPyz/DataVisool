@@ -2,13 +2,14 @@
 
 import {useSyncExternalStore} from 'react';
 import type {PluginContext} from '@datavisool/sdk/plugin';
-import type {} from '@datavisool/sdk/plugin/contracts/globalModal';
-import type {} from '@datavisool/sdk/plugin/contracts/globalMessage';
-import type {BackendRequestOptions, BackendUploadOptions} from '@datavisool/sdk/plugin/contracts/backendRequest';
+import {globalModalKey} from '@datavisool/sdk/plugin/contracts/globalModal';
+import {globalMessageKey} from '@datavisool/sdk/plugin/contracts/globalMessage';
+import {backendRequestKey, type BackendRequestOptions, type BackendUploadOptions} from '@datavisool/sdk/plugin/contracts/backendRequest';
 import {createI18nBinding} from '@datavisool/sdk/plugin/contracts/i18n';
+import {sessionKey} from '@datavisool/sdk/plugin/contracts/session';
 
-export function createWorkbenchRequests(context: Pick<PluginContext, 'backendRequest' | 'onStop' | 'onDispose'>) {
-    const {backendRequest} = context;
+export function createWorkbenchRequests(context: Pick<PluginContext, 'get' | 'onStop' | 'onDispose'>) {
+    const backendRequest = context.get(backendRequestKey);
     const pending = new Set<Promise<unknown>>();
     let accepting = true;
     const canOperate = () => accepting;
@@ -47,13 +48,13 @@ export function createWorkbenchRequests(context: Pick<PluginContext, 'backendReq
 
 export type WorkbenchRequests = ReturnType<typeof createWorkbenchRequests>;
 
-export function createWorkbenchPageServices(context: Pick<PluginContext, 'backendRequest' | 'globalModal' | 'globalMessage' | 'i18n' | 'on' | 'session' | 'onStop' | 'onDispose'>) {
+export function createWorkbenchPageServices(context: Pick<PluginContext, 'get' | 'on' | 'onStop' | 'onDispose'>) {
     return {
         ...createWorkbenchRequests(context),
         ...createI18nBinding(context),
-        globalModal: context.globalModal,
-        globalMessage: context.globalMessage,
-        session: context.session,
+        globalModal: context.get(globalModalKey),
+        globalMessage: context.get(globalMessageKey),
+        session: context.get(sessionKey),
     };
 }
 

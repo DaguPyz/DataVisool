@@ -2,22 +2,24 @@
 
 import type {Plugin} from '@datavisool/sdk/plugin';
 import {designerBlueprintChangedKey} from '@datavisool/sdk/plugin/contracts/designerBlueprint';
-import {
-    designerLayerModelChangedKey, designerWorkspaceChangedKey, type DesignerEditingWorkspace,
-} from '@datavisool/sdk/plugin/contracts/designerRuntime';
-import type {DesignerNavigationScene, DesignerWorkspaceCanvas, DesignerWorkspaceRuntime} from '@datavisool/sdk/plugin/contracts/designerSession';
-import type {} from '@datavisool/sdk/plugin/contracts/designerModel';
+import {designerRuntimeKey, designerLayerModelChangedKey, designerWorkspaceChangedKey, type DesignerEditingWorkspace} from '@datavisool/sdk/plugin/contracts/designerRuntime';
+import {designerSessionKey, type DesignerNavigationScene, type DesignerWorkspaceCanvas, type DesignerWorkspaceRuntime} from '@datavisool/sdk/plugin/contracts/designerSession';
+import {designerModelKey} from '@datavisool/sdk/plugin/contracts/designerModel';
 import {BaseApi} from '@/api/engineering/BaseApi.ts';
-import type {ManagedProjectSession} from '@datavisool/sdk/plugin/contracts/projectLoading';
+import {designerProjectHostKey, type ManagedProjectSession} from '@datavisool/sdk/plugin/contracts/projectLoading';
+import {backendRequestKey} from '@datavisool/sdk/plugin/contracts/backendRequest';
 
 export function createDesignerSessionPlugin(): Plugin {
     return {
         id: 'designer-session',
         version: '0.1.0',
-        requires: ['designerRuntime', 'designerProjectHost', 'designerModel', 'backendRequest'],
-        provides: ['designerSession'],
+        requires: [designerRuntimeKey, designerProjectHostKey, designerModelKey, backendRequestKey],
+        provides: [designerSessionKey],
         activate(context) {
-            const {designerRuntime, designerProjectHost, designerModel, backendRequest} = context;
+            const designerRuntime = context.get(designerRuntimeKey);
+            const designerProjectHost = context.get(designerProjectHostKey);
+            const designerModel = context.get(designerModelKey);
+            const backendRequest = context.get(backendRequestKey);
             const baseApi = new BaseApi(backendRequest);
             const readSubproject = async (rootId: string, id: string, signal: AbortSignal) => {
                 const children = await baseApi.getSubProjectList(rootId, {signal});
@@ -41,7 +43,7 @@ export function createDesignerSessionPlugin(): Plugin {
             };
             const reportEventError = (error: unknown) => console.error('发送设计器编辑事件失败', error);
 
-            context.provide('designerSession', {
+            context.provide(designerSessionKey, {
                 async prepareProject(binding) {
                     ensureAvailable();
                     const [{default: SceneNavigation}, {createEditingWorkspace}] = await Promise.all([

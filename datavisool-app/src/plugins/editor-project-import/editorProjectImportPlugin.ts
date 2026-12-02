@@ -3,11 +3,11 @@
 import {createElement} from 'react';
 import {IconImport} from '@datavisool/icons';
 import type {Plugin} from '@datavisool/sdk/plugin';
-import type {} from '@datavisool/sdk/plugin/contracts/backendRequest';
-import type {} from '@datavisool/sdk/plugin/contracts/editorProject';
-import type {} from '@datavisool/sdk/plugin/contracts/editorProjectActions';
-import type {} from '@datavisool/sdk/plugin/contracts/globalMessage';
-import type {} from '@datavisool/sdk/plugin/contracts/globalModal';
+import {backendRequestKey} from '@datavisool/sdk/plugin/contracts/backendRequest';
+import {editorProjectKey} from '@datavisool/sdk/plugin/contracts/editorProject';
+import {editorProjectActionsKey} from '@datavisool/sdk/plugin/contracts/editorProjectActions';
+import {globalMessageKey} from '@datavisool/sdk/plugin/contracts/globalMessage';
+import {globalModalKey} from '@datavisool/sdk/plugin/contracts/globalModal';
 
 function selectProjectPackage(signal: AbortSignal): Promise<File | undefined> {
     if (signal.aborted) return Promise.resolve(undefined);
@@ -42,10 +42,14 @@ export function createEditorProjectImportPlugin(): Plugin {
     return {
         id: 'editor-project-import',
         version: '0.1.0',
-        requires: ['editorProject', 'backendRequest', 'globalMessage', 'globalModal', 'editorProjectActions'],
+        requires: [editorProjectKey, backendRequestKey, globalMessageKey, globalModalKey, editorProjectActionsKey],
         provides: [],
         activate(context) {
-            const {editorProject, backendRequest, globalMessage, globalModal, editorProjectActions} = context;
+            const editorProject = context.get(editorProjectKey);
+            const backendRequest = context.get(backendRequestKey);
+            const globalMessage = context.get(globalMessageKey);
+            const globalModal = context.get(globalModalKey);
+            const editorProjectActions = context.get(editorProjectActionsKey);
             const registration = editorProject.registerImport(async (request, signal) => {
                 const file = await selectProjectPackage(signal);
                 if (!file || signal.aborted) return;

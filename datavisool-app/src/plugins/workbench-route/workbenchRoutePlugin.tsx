@@ -2,11 +2,12 @@
 
 import {useEffect} from 'react';
 import {SceneLayout} from '@/shared/components/SceneLayout.tsx';
-import type {} from '@datavisool/sdk/plugin/contracts/notFoundPage';
-import {homeRouteId, type RouterService} from '@datavisool/sdk/plugin/contracts/router';
+import {notFoundPageKey} from '@datavisool/sdk/plugin/contracts/notFoundPage';
+import {routerKey, homeRouteId, type RouterService} from '@datavisool/sdk/plugin/contracts/router';
 import {registerWorkbenchRegion, type WorkbenchRouteViewProps} from '@datavisool/sdk/plugin/contracts/workbenchLayout';
-import type {WorkbenchPageDefinition, WorkbenchPagesService} from '@datavisool/sdk/plugin/contracts/workbenchPages';
+import {workbenchPagesKey, type WorkbenchPageDefinition, type WorkbenchPagesService} from '@datavisool/sdk/plugin/contracts/workbenchPages';
 import type {Plugin} from '@datavisool/sdk/plugin';
+import {layoutKey} from '@datavisool/sdk/plugin/contracts/layout';
 
 const pageRouteId = 'app:home-page';
 
@@ -36,10 +37,12 @@ export function createWorkbenchRoutePlugin({homePage, loginPath}: WorkbenchRoute
     return {
         id: 'workbench-route',
         version: '0.1.0',
-        requires: ['layout', 'notFoundPage', 'router'],
-        provides: ['workbenchPages'],
+        requires: [layoutKey, notFoundPageKey, routerKey],
+        provides: [workbenchPagesKey],
         activate(context) {
-            const {layout, notFoundPage, router} = context;
+            const layout = context.get(layoutKey);
+            const notFoundPage = context.get(notFoundPageKey);
+            const router = context.get(routerKey);
             const pages = new Map<string, WorkbenchPageDefinition>();
             const aliases = new Map<string, WorkbenchPageDefinition>();
             let active = true;
@@ -94,7 +97,7 @@ export function createWorkbenchRoutePlugin({homePage, loginPath}: WorkbenchRoute
                     return pagePath(page.key, id);
                 },
             };
-            context.provide('workbenchPages', workbenchPages);
+            context.provide(workbenchPagesKey, workbenchPages);
 
             const routes = router.registerRoutes([
                 {id: homeRouteId, path: '/home', redirectTo: pagePath(homePage)},

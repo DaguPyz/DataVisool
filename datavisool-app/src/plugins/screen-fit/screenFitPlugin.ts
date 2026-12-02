@@ -2,7 +2,7 @@
 
 import {lazy} from 'react';
 import type {Plugin} from '@datavisool/sdk/plugin';
-import type {} from '@datavisool/sdk/plugin/contracts/screenFit';
+import {screenFitKey} from '@datavisool/sdk/plugin/contracts/screenFit';
 
 /**
  * 提供预览与发布页面使用的画布适配组件，支持等比缩放、拉伸和单轴铺满。
@@ -14,10 +14,10 @@ export function createScreenFitPlugin(): Plugin {
         id: 'screen-fit',
         version: '0.1.0',
         requires: [],
-        provides: ['screenFit'],
+        provides: [screenFitKey],
         activate(context) {
             const ScreenFit = lazy(() => import('./ScreenFit.tsx'));
-            context.provide('screenFit', {ScreenFit});
+            context.provide(screenFitKey, {ScreenFit});
         },
     };
 }

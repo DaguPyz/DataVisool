@@ -5,9 +5,11 @@ import {observable, runInAction} from 'mobx';
 import {lazy} from 'react';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import {brandLogoChangedKey, type BrandLogo} from '@datavisool/sdk/plugin/contracts/brand';
-import type {} from '@datavisool/sdk/plugin/contracts/settings';
+import {settingsKey} from '@datavisool/sdk/plugin/contracts/settings';
 import {LocalizedText} from '@datavisool/ui/basic';
 import {createWorkbenchRequests} from '@/shared/workbench/pageServices.ts';
+import {backendRequestKey} from '@datavisool/sdk/plugin/contracts/backendRequest';
+import {globalMessageKey} from '@datavisool/sdk/plugin/contracts/globalMessage';
 
 const BrandSettings = lazy(() => import('./BrandSettings.tsx'));
 const logos = {
@@ -19,10 +21,10 @@ export function createSettingsBrandPlugin(): Plugin {
     return {
         id: 'settings-brand',
         version: '0.1.0',
-        requires: ['backendRequest', 'globalMessage', 'settings'],
+        requires: [backendRequestKey, globalMessageKey, settingsKey],
         provides: [],
         activate(context) {
-            const {globalMessage} = context;
+            const globalMessage = context.get(globalMessageKey);
             const requests = createWorkbenchRequests(context);
             const images = observable({main: logos.main.url, icon: logos.icon.url});
 
@@ -44,7 +46,7 @@ export function createSettingsBrandPlugin(): Plugin {
                 return requests.trackWrite(update);
             }
 
-            const withdraw = context.settings.registerSection({
+            const withdraw = context.get(settingsKey).registerSection({
                 id: 'brand', order: 30, title: '品牌', subtitle: '设置系统主界面与登录页展示的品牌图片。', icon: <IconLandscape size={20}/>,
                 View: () => <BrandSettings images={images} upload={upload}/>,
             });

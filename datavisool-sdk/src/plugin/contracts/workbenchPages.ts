@@ -1,7 +1,7 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
 import type {ReactNode} from 'react';
-import type {PluginStopParticipant} from '../../plugin.js';
+import {createServiceKey, type ServiceType, type PluginStopParticipant} from '../../plugin.js';
 import type {NavigationMenuEntry} from './navigation.js';
 import type {RouteLocation} from './router.js';
 
@@ -37,8 +37,10 @@ export interface WorkbenchPagesService {
     pathFor(pageKey: string, id?: string): string;
 }
 
+export const workbenchPagesKey = createServiceKey<WorkbenchPagesService>('workbenchPages');
+
 declare module '../../plugin.js' {
     interface PluginServices {
-        workbenchPages: WorkbenchPagesService;
+        workbenchPages: ServiceType<typeof workbenchPagesKey>;
     }
 }

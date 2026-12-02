@@ -2,6 +2,7 @@
 
 import type {ComponentType, ReactNode} from 'react';
 import type {RoleType} from './session.js';
+import {createServiceKey, type ServiceType} from '../../plugin.js';
 
 export interface NavigationMenuGroup {
     readonly key: string;
@@ -30,8 +31,10 @@ export interface NavigationService {
     readonly Navigation: ComponentType<NavigationProps>;
 }
 
+export const navigationKey = createServiceKey<NavigationService>('navigation');
+
 declare module '../../plugin.js' {
     interface PluginServices {
-        navigation: NavigationService;
+        navigation: ServiceType<typeof navigationKey>;
     }
 }

@@ -3,16 +3,16 @@
 import {createElement, lazy} from 'react';
 import {observable, runInAction, type ObservableMap} from 'mobx';
 import type {Plugin} from '@datavisool/sdk/plugin';
-import type {} from '@datavisool/sdk/plugin/contracts/editorLayout';
-import type {EditorProjectHeaderAction, EditorProjectMenuItem} from '@datavisool/sdk/plugin/contracts/editorProjectActions';
+import {editorLayoutKey} from '@datavisool/sdk/plugin/contracts/editorLayout';
+import {editorProjectActionsKey, type EditorProjectHeaderAction, type EditorProjectMenuItem} from '@datavisool/sdk/plugin/contracts/editorProjectActions';
 
 /** 显示项目保存状态、预览和已登记的项目操作。 */
 export function createEditorProjectActionsPlugin(): Plugin {
     return {
         id: 'editor-project-actions',
         version: '0.1.0',
-        requires: ['editorLayout'],
-        provides: ['editorProjectActions'],
+        requires: [editorLayoutKey],
+        provides: [editorProjectActionsKey],
         activate(context) {
             const menuItems = observable.map<string, EditorProjectMenuItem>(undefined, {deep: false});
             const headerActions = observable.map<string, EditorProjectHeaderAction>(undefined, {deep: false});
@@ -27,7 +27,7 @@ export function createEditorProjectActionsPlugin(): Plugin {
                     if (items.get(item.id) === item) items.delete(item.id);
                 });
             };
-            context.provide('editorProjectActions', {
+            context.provide(editorProjectActionsKey, {
                 registerProjectMenuItem: item => register(menuItems, 'menu item', item),
                 registerProjectHeaderAction: action => register(headerActions, 'header action', action),
             });
@@ -42,7 +42,7 @@ export function createEditorProjectActionsPlugin(): Plugin {
                 const {default: ProjectHeaderActions} = await import('./ProjectHeaderActions.tsx');
                 return {default: () => createElement(ProjectHeaderActions, {readMenuItems, readHeaderActions})};
             });
-            context.onDispose(context.editorLayout.registerView('projectActions', View, this.id));
+            context.onDispose(context.get(editorLayoutKey).registerView('projectActions', View, this.id));
         },
     };
 }

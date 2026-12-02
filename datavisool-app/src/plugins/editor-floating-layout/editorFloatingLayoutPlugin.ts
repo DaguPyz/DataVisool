@@ -2,7 +2,7 @@
 
 import {lazy} from 'react';
 import type {Plugin} from '@datavisool/sdk/plugin';
-import {editorLayoutInterfaceVersion} from '@datavisool/sdk/plugin/contracts/editorLayout';
+import {editorLayoutKey, editorLayoutInterfaceVersion} from '@datavisool/sdk/plugin/contracts/editorLayout';
 import {getFloatingCanvasInsets} from './getFloatingCanvasInsets.ts';
 
 const layoutId = 'editor.floating';
@@ -15,10 +15,10 @@ export function createEditorFloatingLayoutPlugin(): Plugin {
     return {
         id: 'editor-floating-layout',
         version: '0.1.0',
-        requires: ['editorLayout'],
+        requires: [editorLayoutKey],
         provides: [],
         activate(context) {
-            const fallback = context.editorLayout.registerFallback({
+            const fallback = context.get(editorLayoutKey).registerFallback({
                 layoutId,
                 pluginId: 'editor-floating-layout',
                 interfaceVersion: editorLayoutInterfaceVersion,

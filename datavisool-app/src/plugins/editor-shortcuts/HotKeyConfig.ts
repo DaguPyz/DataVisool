@@ -9,6 +9,7 @@ import {
     type ShortcutHandlerRegistration,
     type ShortcutHandlerMap,
 } from '@datavisool/sdk/plugin/contracts/editorShortcuts';
+import {editorHistoryKey} from '@datavisool/sdk/plugin/contracts/editorHistory';
 
 const handlerEntry = (
     actionId: ShortcutActionId,
@@ -24,7 +25,7 @@ export const createHotkeyConfigs = (
     toggleHelp: () => void,
     runOperation: (operation: () => unknown) => unknown,
 ): ShortcutHandlerMap => {
-    const history = getContext().get('editorHistory');
+    const history = getContext().get(editorHistoryKey);
     const entry = (actionId: ShortcutActionId, handler: ShortcutHandler) =>
         handlerEntry(actionId, (event: KeyboardEvent) => runOperation(() => handler(event)));
     const run = (action: Parameters<EditorCanvasService['performAction']>[0]) => () => {

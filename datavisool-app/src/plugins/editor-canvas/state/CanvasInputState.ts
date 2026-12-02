@@ -1,7 +1,7 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
 import {action, makeObservable, observable} from 'mobx';
-import type {ContextMenuScope} from '@datavisool/sdk/plugin/contracts/contextMenu';
+import {contextMenuKey, type ContextMenuScope} from '@datavisool/sdk/plugin/contracts/contextMenu';
 import {createRightButtonGesture} from '@/shared/designer/rightButtonGesture.ts';
 import {getContext} from '@/visloom/index.ts';
 
@@ -21,7 +21,7 @@ export class CanvasInputState {
 
     constructor(
         private readonly canEdit: () => boolean,
-        readonly menu: ContextMenuScope = getContext().get('contextMenu').createScope(),
+        readonly menu: ContextMenuScope = getContext().get(contextMenuKey).createScope(),
     ) {
         this.rightButton = createRightButtonGesture(canEdit, () => menu.close());
         makeObservable(this, {pointerTarget: observable.ref, setPointerTarget: action, reset: action});

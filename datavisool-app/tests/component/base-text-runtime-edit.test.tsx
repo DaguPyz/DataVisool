@@ -1,5 +1,6 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 import {startCanvasContextMenuFixture} from './support/contextMenuFixture.ts';
+import {withServiceLookup} from './support/pluginContextFixture.ts';
 import {createEditorHistoryFixture} from './support/editorHistoryFixture.ts';
 import React from 'react';
 import {act, cleanup, fireEvent, render, screen, waitFor} from '@testing-library/react';
@@ -85,7 +86,7 @@ function createHarness() {
     let stop: PluginStopParticipant | undefined;
     const disposers: Array<() => void> = [];
     const noopRegistration = () => () => undefined;
-    createEditorCanvasPlugin().activate({
+    createEditorCanvasPlugin().activate(withServiceLookup({
         editorHistory: createEditorHistoryFixture(),
         designerSession: runtime,
         designerCatalog: {prepare: vi.fn()},
@@ -103,7 +104,7 @@ function createHarness() {
         onStop: participant => { stop = participant; },
         onDispose: dispose => { disposers.push(dispose); return () => undefined; },
         provide: (_name, service) => { canvas = service; },
-    } as any);
+    }) as any);
 
     return {
         loader,

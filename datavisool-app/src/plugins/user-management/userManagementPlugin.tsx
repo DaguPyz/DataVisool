@@ -3,9 +3,14 @@
 import {IconUser} from '@datavisool/icons';
 import {lazy} from 'react';
 import type {Plugin} from '@datavisool/sdk/plugin';
-import {RoleType} from '@datavisool/sdk/plugin/contracts/session';
+import {sessionKey, RoleType} from '@datavisool/sdk/plugin/contracts/session';
 import {createWorkbenchPageServices} from '@/shared/workbench/pageServices.ts';
 import {registerWorkbenchPage, workbenchIconProps} from '@/shared/workbench/registerWorkbenchPage.ts';
+import {backendRequestKey} from '@datavisool/sdk/plugin/contracts/backendRequest';
+import {globalMessageKey} from '@datavisool/sdk/plugin/contracts/globalMessage';
+import {globalModalKey} from '@datavisool/sdk/plugin/contracts/globalModal';
+import {i18nKey} from '@datavisool/sdk/plugin/contracts/i18n';
+import {workbenchPagesKey} from '@datavisool/sdk/plugin/contracts/workbenchPages';
 
 const UserManagement = lazy(() => import('./UserManagement.tsx'));
 
@@ -13,7 +18,7 @@ export function createUserManagementPlugin(): Plugin {
     return {
         id: 'user-management',
         version: '0.1.0',
-        requires: ['backendRequest', 'globalMessage', 'globalModal', 'i18n', 'session', 'workbenchPages'],
+        requires: [backendRequestKey, globalMessageKey, globalModalKey, i18nKey, sessionKey, workbenchPagesKey],
         provides: [],
         activate(context) {
             const services = createWorkbenchPageServices(context);

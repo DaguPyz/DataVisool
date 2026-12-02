@@ -3,10 +3,10 @@
 import {createElement, lazy} from 'react';
 import {IconImage} from '@datavisool/icons';
 import type {Plugin} from '@datavisool/sdk/plugin';
-import type {} from '@datavisool/sdk/plugin/contracts/backendRequest';
-import type {} from '@datavisool/sdk/plugin/contracts/editorProjectActions';
-import type {EditorOverlayProps} from '@datavisool/sdk/plugin/contracts/editorLayout';
-import type {} from '@datavisool/sdk/plugin/contracts/globalMessage';
+import {backendRequestKey} from '@datavisool/sdk/plugin/contracts/backendRequest';
+import {editorProjectActionsKey} from '@datavisool/sdk/plugin/contracts/editorProjectActions';
+import {editorLayoutKey, type EditorOverlayProps} from '@datavisool/sdk/plugin/contracts/editorLayout';
+import {globalMessageKey} from '@datavisool/sdk/plugin/contracts/globalMessage';
 
 const overlayId = 'project.cover';
 
@@ -14,10 +14,13 @@ export function createEditorProjectCoverPlugin(): Plugin {
     return {
         id: 'editor-project-cover',
         version: '0.1.0',
-        requires: ['editorLayout', 'backendRequest', 'globalMessage', 'editorProjectActions'],
+        requires: [editorLayoutKey, backendRequestKey, globalMessageKey, editorProjectActionsKey],
         provides: [],
         activate(context) {
-            const {editorLayout, backendRequest, globalMessage, editorProjectActions} = context;
+            const editorLayout = context.get(editorLayoutKey);
+            const backendRequest = context.get(backendRequestKey);
+            const globalMessage = context.get(globalMessageKey);
+            const editorProjectActions = context.get(editorProjectActionsKey);
             const uploads = new Set<Promise<void>>();
             let accepting = true;
             const canEdit = () => accepting;

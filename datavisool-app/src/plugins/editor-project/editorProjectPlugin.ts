@@ -4,27 +4,29 @@ import {createElement, lazy, Suspense} from 'react';
 import {IconReturn} from '@datavisool/icons';
 import {observable, runInAction} from 'mobx';
 import type {Plugin} from '@datavisool/sdk/plugin';
-import type {
-    EditorProjectAutoSaveStart, EditorProjectExportRequest, EditorProjectFeature, EditorProjectImportRequest,
-    EditorProjectPublishRequest, EditorProjectSavePreparation, EditorProjectService,
-} from '@datavisool/sdk/plugin/contracts/editorProject';
-import type {} from '@datavisool/sdk/plugin/contracts/editorProjectActions';
-import type {} from '@datavisool/sdk/plugin/contracts/editorLayout';
-import type {} from '@datavisool/sdk/plugin/contracts/editorShell';
-import {SHORTCUT_ACTION_IDS} from '@datavisool/sdk/plugin/contracts/editorShortcuts';
+import {editorProjectKey, type EditorProjectAutoSaveStart, type EditorProjectExportRequest, type EditorProjectFeature, type EditorProjectImportRequest, type EditorProjectPublishRequest, type EditorProjectSavePreparation, type EditorProjectService} from '@datavisool/sdk/plugin/contracts/editorProject';
+import {editorProjectActionsKey} from '@datavisool/sdk/plugin/contracts/editorProjectActions';
+import {editorLayoutKey} from '@datavisool/sdk/plugin/contracts/editorLayout';
+import {editorShellKey} from '@datavisool/sdk/plugin/contracts/editorShell';
+import {editorShortcutsKey, SHORTCUT_ACTION_IDS} from '@datavisool/sdk/plugin/contracts/editorShortcuts';
 import {ProjectManager} from './project/ProjectManager.ts';
 import {createProjectTransferSlot} from './projectTransferSlot.ts';
+import {backendRequestKey} from '@datavisool/sdk/plugin/contracts/backendRequest';
+import {globalMessageKey} from '@datavisool/sdk/plugin/contracts/globalMessage';
+import {designerRuntimeKey} from '@datavisool/sdk/plugin/contracts/designerRuntime';
 
 /** Project editing flows and their UI state belong to this plugin instance. */
 export function createEditorProjectPlugin(): Plugin {
     return {
         id: 'editor-project',
         version: '0.1.0',
-        requires: ['backendRequest', 'globalMessage', 'designerRuntime', 'editorShell', 'editorLayout', 'editorProjectActions'],
-        optionalRequires: ['editorShortcuts'],
-        provides: ['editorProject'],
+        requires: [backendRequestKey, globalMessageKey, designerRuntimeKey, editorShellKey, editorLayoutKey, editorProjectActionsKey],
+        optionalRequires: [editorShortcutsKey],
+        provides: [editorProjectKey],
         activate(context) {
-            const {editorLayout, globalMessage, editorProjectActions} = context;
+            const editorLayout = context.get(editorLayoutKey);
+            const globalMessage = context.get(globalMessageKey);
+            const editorProjectActions = context.get(editorProjectActionsKey);
             let active = true;
             let acceptingWrites = true;
             let preparation: Promise<EditorProjectFeature> | undefined;
@@ -102,7 +104,7 @@ export function createEditorProjectPlugin(): Plugin {
                 if (editorLayout.isOverlayOpen('project.project')) editorLayout.closeOverlay('project.project');
                 else editorLayout.openOverlay('project.project');
             };
-            const shortcuts = context.getOptional('editorShortcuts');
+            const shortcuts = context.getOptional(editorShortcutsKey);
             if (shortcuts) context.onDispose(shortcuts.registerHandler(SHORTCUT_ACTION_IDS.TOGGLE_PROJECT_PANEL, toggleProjectSettings));
 
             const service: EditorProjectService = {
@@ -163,8 +165,8 @@ export function createEditorProjectPlugin(): Plugin {
                     return preparation;
                 },
             };
-            context.provide('editorProject', service);
-            context.onDispose(context.editorShell.registerProject(service));
+            context.provide(editorProjectKey, service);
+            context.onDispose(context.get(editorShellKey).registerProject(service));
         },
     };
 }

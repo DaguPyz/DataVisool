@@ -2,6 +2,9 @@
 
 import {lazy} from 'react';
 import type {Plugin} from '@datavisool/sdk/plugin';
+import {backendRequestKey} from '@datavisool/sdk/plugin/contracts/backendRequest';
+import {routerKey} from '@datavisool/sdk/plugin/contracts/router';
+import {sessionKey} from '@datavisool/sdk/plugin/contracts/session';
 
 interface LoginPluginOptions {
     /** 宿主指定的登录成功跳转地址。 */
@@ -25,15 +28,15 @@ export function createLoginPlugin({successPath}: LoginPluginOptions): Plugin {
     return {
         id: 'login',
         version: '0.1.0',
-        requires: ['backendRequest', 'router', 'session'],
+        requires: [backendRequestKey, routerKey, sessionKey],
         provides: [],
         activate(context) {
             let acceptingLogins = true;
             let requests = new AbortController();
             const getRequestSignal = () => acceptingLogins ? requests.signal : null;
-            const router = context.router;
-            const session = context.session;
-            const renderLogin = () => <Login backendRequest={context.backendRequest} session={session} getRequestSignal={getRequestSignal}
+            const router = context.get(routerKey);
+            const session = context.get(sessionKey);
+            const renderLogin = () => <Login backendRequest={context.get(backendRequestKey)} session={session} getRequestSignal={getRequestSignal}
                                              onLoginSuccess={() => router.navigate(successPath)}/>;
             const registration = router.registerRoutes(
                 loginRoutes.map(route => ({...route, render: renderLogin})),

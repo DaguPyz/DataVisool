@@ -3,6 +3,8 @@
 import type {Plugin} from '@datavisool/sdk/plugin';
 import {Visloom} from '../visloom/index.ts';
 import {clearContext, initContext} from '../visloom/applicationContext.ts';
+import {layoutKey} from '@datavisool/sdk/plugin/contracts/layout';
+import {uiKey} from '@datavisool/sdk/plugin/contracts/ui';
 
 export async function createAppRuntime(
     plugins: readonly Plugin[],
@@ -17,8 +19,8 @@ export async function createAppRuntime(
 export async function mountAppRuntime(runtime: Visloom, container: HTMLElement): Promise<void> {
     initContext(runtime.context);
     try {
-        await runtime.get('layout').prepareStartup();
-        runtime.get('ui').mount(container);
+        await runtime.get(layoutKey).prepareStartup();
+        runtime.get(uiKey).mount(container);
     } catch (error) {
         try {
             await runtime.stop();

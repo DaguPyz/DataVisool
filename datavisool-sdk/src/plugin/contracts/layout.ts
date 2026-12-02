@@ -1,6 +1,7 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
-import {createEventKey} from '../../plugin.js';
+/* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
+import { createServiceKey, type ServiceType, createEventKey } from '../../plugin.js';
 
 /** Extend this map from each scene's public contract. */
 export interface LayoutScenes {}
@@ -81,8 +82,10 @@ export type OpenedLayout = {[S in LayoutSceneId]: {
 
 export const layoutResolvedKey = createEventKey<OpenedLayout>('layout/resolved');
 
+export const layoutKey = createServiceKey<LayoutService>('layout');
+
 declare module '../../plugin.js' {
     interface PluginServices {
-        layout: LayoutService;
+        layout: ServiceType<typeof layoutKey>;
     }
 }

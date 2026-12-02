@@ -3,18 +3,18 @@
 import {createElement, lazy} from 'react';
 import {IconLinkedNodes} from '@datavisool/icons';
 import type {Plugin} from '@datavisool/sdk/plugin';
-import type {BPWebSocketNodeConfig, BlueprintNodeConfigProps} from '@datavisool/sdk/plugin/contracts/editorBlueprint';
-import type {} from '@datavisool/sdk/plugin/contracts/globalMessage';
+import {blueprintNodesKey, type BPWebSocketNodeConfig, type BlueprintNodeConfigProps} from '@datavisool/sdk/plugin/contracts/editorBlueprint';
+import {globalMessageKey} from '@datavisool/sdk/plugin/contracts/globalMessage';
 
 export function createBlueprintWebSocketNodePlugin(): Plugin {
     return {
         id: 'blueprint-node-websocket',
         version: '0.1.0',
-        requires: ['blueprintNodes', 'globalMessage'],
+        requires: [blueprintNodesKey, globalMessageKey],
         provides: [],
         activate(context) {
-            const {globalMessage} = context;
-            const unregister = context.blueprintNodes.register({
+            const globalMessage = context.get(globalMessageKey);
+            const unregister = context.get(blueprintNodesKey).register({
                 type: 'BPWebSocketNode',
                 editor: {
                     name: 'WebSocket',

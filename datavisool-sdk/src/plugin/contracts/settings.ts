@@ -1,6 +1,7 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
 import type {ComponentType, ReactNode} from 'react';
+import {createServiceKey, type ServiceType} from '../../plugin.js';
 
 export interface SettingsSection {
     readonly id: string;
@@ -18,8 +19,10 @@ export interface SettingsService {
     registerSection(section: SettingsSection): () => void;
 }
 
+export const settingsKey = createServiceKey<SettingsService>('settings');
+
 declare module '../../plugin.js' {
     interface PluginServices {
-        settings: SettingsService;
+        settings: ServiceType<typeof settingsKey>;
     }
 }

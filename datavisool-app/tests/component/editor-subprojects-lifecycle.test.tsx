@@ -1,5 +1,6 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 import {createGlobalModalFixture} from './support/globalModalFixture.ts';
+import {withServiceLookup} from './support/pluginContextFixture.ts';
 import {GlobalMessageFixture} from './support/globalMessageFixture.tsx';
 import React, {Suspense} from 'react';
 import {act, cleanup, fireEvent, render, screen, waitFor, within} from '@testing-library/react';
@@ -44,13 +45,13 @@ it('waits for an already submitted subproject creation before stopping', async (
     let stop: any;
     let dockPanel: any;
     const context = {
-        get: () => NewProjectDialog,
+        newProjectDialog: NewProjectDialog,
         globalModal: createGlobalModalFixture(),
         onStop: (participant: any) => { stop = participant; },
         onDispose: () => () => undefined,
         editorLayout: {registerDockPanel: (panel: any) => { dockPanel = panel; return () => undefined; }},
     };
-    createEditorSubprojectsPlugin().activate(context as any);
+    createEditorSubprojectsPlugin().activate(withServiceLookup(context) as any);
     const Panel = dockPanel.Panel;
     render(<Suspense fallback={null}><Panel open onClose={vi.fn()}/></Suspense>, {wrapper: GlobalMessageFixture});
 

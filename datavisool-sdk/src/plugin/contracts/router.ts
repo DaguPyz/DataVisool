@@ -1,7 +1,7 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
 import type {AnchorHTMLAttributes, ComponentType, ReactNode} from 'react';
-import {createEventKey, type PluginStopScope} from '../../plugin.js';
+import {createServiceKey, type ServiceType, createEventKey, type PluginStopScope} from '../../plugin.js';
 
 /** The workbench entry route, which redirects to its default page. */
 export const homeRouteId = 'app:home';
@@ -55,9 +55,11 @@ export interface RouterService {
     navigate(to: string, options?: {readonly replace?: boolean; readonly state?: unknown}): Promise<void>;
 }
 
+export const routerKey = createServiceKey<RouterService>('router');
+
 declare module '../../plugin.js' {
     interface PluginServices {
-        router: RouterService;
+        router: ServiceType<typeof routerKey>;
     }
 }
 export const routeChangedKey = createEventKey<RouteLocation>('app/router/changed');

@@ -6,7 +6,7 @@ import {observer} from 'mobx-react';
 import {IdGenerate} from '@datavisool/sdk';
 import {cloneDeep} from 'lodash';
 import type {PluginContext} from '@datavisool/sdk/plugin';
-import type {} from '@datavisool/sdk/plugin/contracts/designerSession';
+import {designerSessionKey} from '@datavisool/sdk/plugin/contracts/designerSession';
 import {
     editorAiDraftChangedKey, editorLayerDoubleClickedKey, editorLayerUiEventKey, editorSelectionChangedKey,
     type EditorAiCanvasSnapshot, type EditorAiEditingSession,
@@ -18,7 +18,7 @@ import {
     editorInspectorChangedKey, type EditorInspectorChange, type EditorInspectorChangeDetail,
     type EditorInspectorDomain,
 } from '@datavisool/sdk/plugin/contracts/editorInspector';
-import type {} from '@datavisool/sdk/plugin/contracts/designerCatalog';
+import {designerCatalogKey} from '@datavisool/sdk/plugin/contracts/designerCatalog';
 import {
     designerLayerModelChangedKey, designerWorkspaceChangedKey,
     type DesignerAiDraftChange, type DesignerAiDraftRenderer,
@@ -47,6 +47,12 @@ import type {LegacyCanvasCommands} from '@/plugins/editor-canvas/selection/Legac
 import {createCanvasLayerEditing} from './layer-editing.ts';
 import type {EditorCanvasShortcutInput} from './shortcutInput.ts';
 import {EditorCanvasActivationProvider, type EditorCanvasActivation} from './EditorCanvasActivationContext.tsx';
+import {editorHistoryKey} from '@datavisool/sdk/plugin/contracts/editorHistory';
+import {globalMessageKey} from '@datavisool/sdk/plugin/contracts/globalMessage';
+import {editorTemplatesKey} from '@datavisool/sdk/plugin/contracts/editorTemplates';
+import {contextMenuKey} from '@datavisool/sdk/plugin/contracts/contextMenu';
+import {editorLayoutKey} from '@datavisool/sdk/plugin/contracts/editorLayout';
+import {editorProjectActionsKey} from '@datavisool/sdk/plugin/contracts/editorProjectActions';
 
 const deepFreeze = <T,>(value: T, seen = new WeakSet<object>()): T => {
     if (!value || typeof value !== 'object' || seen.has(value as object)) return value;
@@ -182,7 +188,7 @@ function createEditorCanvasRuntimeImpl(
 
     const viewportStore = new ViewportStore(canEdit);
     const inputState = new CanvasInputState(canEdit);
-    const history = context.editorHistory;
+    const history = context.get(editorHistoryKey);
     own(registerSceneHistory(history, () => canEdit() ? readScene() : undefined));
     const eventOperateStore = new EventOperateStore({
         history,
@@ -208,11 +214,11 @@ function createEditorCanvasRuntimeImpl(
         publishInspector: emitInspector,
     });
     const historyProxy = new HistoryRecordOperateProxy({eventOperateStore, history, readScene, isActive: canEdit});
-    const selectionCommands = createSelectionCommands({globalMessage: context.globalMessage, eventOperateStore, historyProxy, readScene, isActive: canEdit, trackTask});
+    const selectionCommands = createSelectionCommands({globalMessage: context.get(globalMessageKey), eventOperateStore, historyProxy, readScene, isActive: canEdit, trackTask});
     const createLoopContainer = () => {
         const scene = readScene();
         if (!canEdit() || !scene) return;
-        const pending = context.designerCatalog.prepare().then(catalog => {
+        const pending = context.get(designerCatalogKey).prepare().then(catalog => {
             if (!canEdit() || readScene() !== scene) return;
             const component = catalog.getComponent('LoopContainer');
             const config = catalog.createInitialConfig('LoopContainer');
@@ -274,7 +280,7 @@ function createEditorCanvasRuntimeImpl(
         eventOperateStore, inputState, viewportStore, historyProxy,
         legacyCommands, selectionCommands, actions, sceneStore,
         isActive, canEdit, readWorkspace, readScene, readSelectionMenuItems, readSelectionTemplate,
-        readTemplateService: () => context.getOptional('editorTemplates'),
+        readTemplateService: () => context.getOptional(editorTemplatesKey),
         readAuxiliaryBorder: () => auxiliaryBorder.get(),
     };
 
@@ -312,7 +318,7 @@ function createEditorCanvasRuntimeImpl(
             const domainIsActive = () => !signal?.aborted && isActive()
                 && readScene() === scene && scene.version === sceneVersion;
             const domainCanWrite = () => canEdit() && domainIsActive();
-            const pending = trackTask(context.designerSession.prepareInspectorDomain({
+            const pending = trackTask(context.get(designerSessionKey).prepareInspectorDomain({
                 canWrite: domainCanWrite,
                 recordChange(change) {
                     if (!domainCanWrite() || !isSceneModelChangeForScene(scene, change)
@@ -353,7 +359,7 @@ function createEditorCanvasRuntimeImpl(
                     ContextMenuRegion: observer(function LayerContextMenu({
                         children, disabled,
                     }: ComponentProps<NonNullable<EditorLayerDomain['ContextMenuRegion']>>) {
-                        const {ContextMenuWrapper} = getContext().get('contextMenu');
+                        const {ContextMenuWrapper} = getContext().get(contextMenuKey);
                         const menuProps = useCanvasContextMenu({
                             activation, surface: 'layers', disabled, isCurrent: domainIsActive,
                         });
@@ -457,7 +463,7 @@ function createEditorCanvasRuntimeImpl(
                 }
 
                 try {
-                    renderer = await context.designerSession.prepareAiDraftRenderer(
+                    renderer = await context.get(designerSessionKey).prepareAiDraftRenderer(
                         scopeSnapshot,
                         sceneVersion,
                         signal,
@@ -657,18 +663,18 @@ function createEditorCanvasRuntimeImpl(
         emitLayerUi({kind: 'refresh', sceneVersion: event.sceneVersion});
     }));
 
-    own(context.editorLayout.registerToolbarItem({
+    own(context.get(editorLayoutKey).registerToolbarItem({
         id: 'canvas-tools', group: 'tools', order: 10,
         View: lazy(async () => {
             const {CanvasToolButtons} = await import('./CanvasToolbar.tsx');
             return {default: () => <EditorCanvasActivationProvider value={activation}><CanvasToolButtons/></EditorCanvasActivationProvider>};
         }),
     }));
-    own(context.editorLayout.registerToolbarItem({
+    own(context.get(editorLayoutKey).registerToolbarItem({
         id: 'canvas-quick-add', group: 'add', order: 21,
         View: lazy(async () => {
             const [{CanvasQuickAddButtons}, catalog] = await Promise.all([
-                import('./CanvasToolbar.tsx'), context.designerCatalog.prepare(),
+                import('./CanvasToolbar.tsx'), context.get(designerCatalogKey).prepare(),
             ]);
             return {default: () => <EditorCanvasActivationProvider value={activation}><CanvasQuickAddButtons canvas={canvas} catalog={catalog}/></EditorCanvasActivationProvider>};
         }),
@@ -676,7 +682,7 @@ function createEditorCanvasRuntimeImpl(
     const addLoopContainer = () => {
         void canvas.performAction('createLoopContainer').catch(error => console.error('新建循环容器失败', error));
     };
-    own(context.editorProjectActions.registerProjectMenuItem({
+    own(context.get(editorProjectActionsKey).registerProjectMenuItem({
         id: 'canvas-create-loop',
         label: '创建循环容器',
         order: 50,
@@ -684,7 +690,7 @@ function createEditorCanvasRuntimeImpl(
         isVisible: () => sceneStore.readVersion() >= 0,
         onSelect: addLoopContainer,
     }));
-    own(context.editorLayout.registerToolbarItem({
+    own(context.get(editorLayoutKey).registerToolbarItem({
         id: 'canvas-loop', group: 'scene', order: 30,
         groupClassName: 'workspace-toolbar-secondary', dividerClassName: 'workspace-toolbar-secondary',
         View: lazy(async () => {
@@ -692,7 +698,7 @@ function createEditorCanvasRuntimeImpl(
             return {default: () => <CanvasLoopButton onCreate={addLoopContainer}/>};
         }),
     }));
-    own(context.editorLayout.registerToolbarItem({
+    own(context.get(editorLayoutKey).registerToolbarItem({
         id: 'canvas-history', group: 'history', order: 50,
         groupClassName: 'workspace-toolbar-history', dividerClassName: 'workspace-toolbar-history-divider',
         View: lazy(async () => {

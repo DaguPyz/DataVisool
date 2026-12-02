@@ -1,6 +1,7 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
-import type {PluginStopParticipant} from '../../plugin.js';
+/* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
+import { createServiceKey, type ServiceType, type PluginStopParticipant } from '../../plugin.js';
 
 export interface WorkbenchAccountEntry {
     readonly pageKey: string;
@@ -12,8 +13,10 @@ export interface WorkbenchSidebarService {
     registerAccountEntries(entries: readonly WorkbenchAccountEntry[]): PluginStopParticipant & {dispose(): void};
 }
 
+export const workbenchSidebarKey = createServiceKey<WorkbenchSidebarService>('workbenchSidebar');
+
 declare module '../../plugin.js' {
     interface PluginServices {
-        workbenchSidebar: WorkbenchSidebarService;
+        workbenchSidebar: ServiceType<typeof workbenchSidebarKey>;
     }
 }

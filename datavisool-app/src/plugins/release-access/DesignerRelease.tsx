@@ -15,6 +15,7 @@ import type {GlobalModalService} from '@datavisool/sdk/plugin/contracts/globalMo
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import {LocalizedText} from '@datavisool/ui/basic';
 import {getContext} from '@/visloom/index.ts';
+import {backendRequestKey} from '@datavisool/sdk/plugin/contracts/backendRequest';
 
 function ReleasePasswordInput({onChange}: {onChange: (password: string) => void}) {
     const t = useDataVisoolUITranslate();
@@ -52,7 +53,7 @@ const DesignerRelease = observer(({id, createSession, globalModal, ScreenFit}: {
             }
         };
 
-        const backendRequest = getContext().get('backendRequest');
+        const backendRequest = getContext().get(backendRequestKey);
         void backendRequest.get<{encrypt: boolean}>(`/api/release/getReleaseInfo/${id}`, {auth: 'anonymous', signal: controller.signal}).then(info => {
             if (controller.signal.aborted || !info) return;
             if (!info.encrypt) {

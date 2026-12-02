@@ -1,6 +1,7 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
 import {beforeEach, describe, expect, it, vi} from 'vitest';
+import {withServiceLookup} from './support/pluginContextFixture.ts';
 import {fireEvent, render, screen} from '@testing-library/react';
 import type {ComponentType} from 'react';
 import type {PluginContext} from '@datavisool/sdk/plugin';
@@ -42,7 +43,7 @@ describe('editor canvas plugin lazy activation', () => {
             },
         } as unknown as PluginContext;
 
-        createEditorCanvasPlugin().activate(context);
+        createEditorCanvasPlugin().activate(withServiceLookup(context));
         expect(registerView).toHaveBeenCalledOnce();
         expect(createRuntimeMock).not.toHaveBeenCalled();
 
@@ -108,7 +109,7 @@ describe('editor canvas plugin lazy activation', () => {
             onDispose: (cleanup: () => void | Promise<void>) => { disposeCallbacks.push(cleanup); return vi.fn(); },
             onStop: vi.fn(),
         } as unknown as PluginContext;
-        createEditorCanvasPlugin().activate(context);
+        createEditorCanvasPlugin().activate(withServiceLookup(context));
         if (!providedService) throw new Error('editorCanvas service was not provided');
 
         const controller = new AbortController();
@@ -168,7 +169,7 @@ describe('editor canvas plugin lazy activation', () => {
             onDispose: (cleanup: () => void | Promise<void>) => { disposeCallbacks.push(cleanup); return vi.fn(); },
             onStop: vi.fn(),
         } as unknown as PluginContext;
-        createEditorCanvasPlugin().activate(context);
+        createEditorCanvasPlugin().activate(withServiceLookup(context));
         if (!Canvas) throw new Error('Canvas contribution was not registered');
 
         const rendered = render(<Canvas project={{}} />);

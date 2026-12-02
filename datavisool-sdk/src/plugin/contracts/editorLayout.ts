@@ -11,6 +11,7 @@ import type {
 } from './editorBlueprint.js';
 import type {ShortcutActionId} from './editorShortcuts.js';
 import type {LayoutCandidate, Registration} from './layout.js';
+import {createServiceKey, type ServiceType} from '../../plugin.js';
 
 export const editorLayoutInterfaceVersion = 2;
 
@@ -176,8 +177,10 @@ export interface EditorLayoutService {
     readShortcutHint(id: ShortcutActionId): readonly string[] | undefined;
 }
 
+export const editorLayoutKey = createServiceKey<EditorLayoutService>('editorLayout');
+
 declare module '../../plugin.js' {
     interface PluginServices {
-        editorLayout: EditorLayoutService;
+        editorLayout: ServiceType<typeof editorLayoutKey>;
     }
 }

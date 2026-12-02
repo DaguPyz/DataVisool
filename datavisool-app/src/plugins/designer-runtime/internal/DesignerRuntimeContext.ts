@@ -1,8 +1,9 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
-import type {DataSourcesService} from '@datavisool/sdk/plugin/contracts/dataSources';
+/* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
+import { dataSourcesKey, type DataSourcesService } from '@datavisool/sdk/plugin/contracts/dataSources';
 import type {GlobalMessageService} from '@datavisool/sdk/plugin/contracts/globalMessage';
-import type {BackendRequestService} from '@datavisool/sdk/plugin/contracts/backendRequest';
+import {backendRequestKey, type BackendRequestService} from '@datavisool/sdk/plugin/contracts/backendRequest';
 import type {BlueprintRuntimeService} from '@datavisool/sdk/plugin/contracts/blueprintRuntime';
 import {DesignerMode} from '@datavisool/sdk/types';
 import {getContext} from '@/visloom/index.ts';
@@ -29,11 +30,11 @@ export default class DesignerRuntimeContext {
     }
 
     get backendRequest(): BackendRequestService {
-        return this.requestService ?? getContext().get('backendRequest');
+        return this.requestService ?? getContext().get(backendRequestKey);
     }
 
     get dataSources(): DataSourcesService {
-        return this.dataSourceService ?? getContext().get('dataSources');
+        return this.dataSourceService ?? getContext().get(dataSourcesKey);
     }
 
     registerManager(manager: RuntimeManagedManager): void {

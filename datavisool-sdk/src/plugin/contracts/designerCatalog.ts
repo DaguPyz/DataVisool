@@ -2,7 +2,7 @@
 
 import type {BaseInfoType} from '../../types.js';
 import type {ICategorize} from '../../core/ComponentTypes.js';
-import {createEventKey} from '../../plugin.js';
+import {createServiceKey, type ServiceType, createEventKey} from '../../plugin.js';
 
 export type DesignerCatalogCategory = Readonly<ICategorize>;
 
@@ -55,8 +55,10 @@ export interface DesignerCatalogAccess {
     prepare(): Promise<DesignerCatalog>;
 }
 
+export const designerCatalogKey = createServiceKey<DesignerCatalogAccess>('designerCatalog');
+
 declare module '../../plugin.js' {
     interface PluginServices {
-        designerCatalog: DesignerCatalogAccess;
+        designerCatalog: ServiceType<typeof designerCatalogKey>;
     }
 }

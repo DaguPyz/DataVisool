@@ -3,16 +3,16 @@
 import {lazy} from 'react';
 import {IconLoop, IconWorkflow} from '@datavisool/icons';
 import type {Plugin} from '@datavisool/sdk/plugin';
-import type {BPLogicalProcessNodeConfig} from '@datavisool/sdk/plugin/contracts/editorBlueprint';
+import {blueprintNodesKey, type BPLogicalProcessNodeConfig} from '@datavisool/sdk/plugin/contracts/editorBlueprint';
 
 export function createBlueprintLogicalProcessNodePlugin(): Plugin {
     return {
         id: 'blueprint-node-logical-process',
         version: '0.1.0',
-        requires: ['blueprintNodes'],
+        requires: [blueprintNodesKey],
         provides: [],
         activate(context) {
-            const unregister = context.blueprintNodes.register({
+            const unregister = context.get(blueprintNodesKey).register({
                 type: 'BPLogicalProcessNode',
                 editor: {
                     name: '逻辑处理',

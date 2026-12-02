@@ -2,10 +2,13 @@
 
 import {lazy, useSyncExternalStore} from 'react';
 import {registerWorkbenchRegion} from '@datavisool/sdk/plugin/contracts/workbenchLayout';
-import type {NavigationMenuEntry, NavigationProps} from '@datavisool/sdk/plugin/contracts/navigation';
-import {routeChangedKey} from '@datavisool/sdk/plugin/contracts/router';
-import {sessionChangedKey, type RoleType} from '@datavisool/sdk/plugin/contracts/session';
+import {navigationKey, type NavigationMenuEntry, type NavigationProps} from '@datavisool/sdk/plugin/contracts/navigation';
+import {routerKey, routeChangedKey} from '@datavisool/sdk/plugin/contracts/router';
+import {sessionKey, sessionChangedKey, type RoleType} from '@datavisool/sdk/plugin/contracts/session';
 import type {Plugin} from '@datavisool/sdk/plugin';
+import {globalMessageKey} from '@datavisool/sdk/plugin/contracts/globalMessage';
+import {layoutKey} from '@datavisool/sdk/plugin/contracts/layout';
+import {workbenchPagesKey} from '@datavisool/sdk/plugin/contracts/workbenchPages';
 
 function isVisible(entry: NavigationMenuEntry, roles: readonly RoleType[]) {
     return !entry.roles || entry.roles.some(role => roles.includes(role));
@@ -21,10 +24,12 @@ export function createNavigationPlugin(): Plugin {
     return {
         id: 'navigation',
         version: '0.1.0',
-        requires: ['globalMessage', 'layout', 'router', 'session', 'workbenchPages'],
-        provides: ['navigation'],
+        requires: [globalMessageKey, layoutKey, routerKey, sessionKey, workbenchPagesKey],
+        provides: [navigationKey],
         activate(context) {
-            const {router, session, workbenchPages} = context;
+            const router = context.get(routerKey);
+            const session = context.get(sessionKey);
+            const workbenchPages = context.get(workbenchPagesKey);
             const listeners = new Set<() => void>();
             let revision = 0;
             let accepting = true;
@@ -72,7 +77,7 @@ export function createNavigationPlugin(): Plugin {
 
             registerWorkbenchRegion(context, 'navigation', {id: 'workbench-navigation', View: Navigation});
 
-            context.provide('navigation', {Navigation});
+            context.provide(navigationKey, {Navigation});
         },
     };
 }

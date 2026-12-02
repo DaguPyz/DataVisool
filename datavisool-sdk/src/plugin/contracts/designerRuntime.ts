@@ -3,7 +3,7 @@
 import type {CSSProperties, ReactNode} from 'react';
 import type {AdaptationType, DesignerMode, ICanvasManager, IDesignerManager, IFilterConfigType, IGlobalVariable, ILayerItem, IThemeItem} from '../../types.js';
 import type {HostConfigPanels} from '../../host.js';
-import {createEventKey} from '../../plugin.js';
+import {createServiceKey, type ServiceType, createEventKey} from '../../plugin.js';
 import type {DesignerSceneBlueprints, DesignerSceneChangeStep, DesignerSceneChangeTarget, SceneModelChange} from './designerBlueprint.js';
 import type {DesignerBlueprintNodeRegistry, DesignerBlueprintNodeMetadataContext} from './editorBlueprint.js';
 import type {EditorInspectorChange, EditorInspectorDomain} from './editorInspector.js';
@@ -274,8 +274,10 @@ export interface DesignerAiDraftAcceptance {
     readonly componentBindings: Readonly<Record<string, string>>;
 }
 
+export const designerRuntimeKey = createServiceKey<DesignerRuntimeService>('designerRuntime');
+
 declare module '../../plugin.js' {
     interface PluginServices {
-        designerRuntime: DesignerRuntimeService;
+        designerRuntime: ServiceType<typeof designerRuntimeKey>;
     }
 }

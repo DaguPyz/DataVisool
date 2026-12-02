@@ -1,10 +1,10 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
 import type {Plugin} from '@datavisool/sdk/plugin';
-import {BackendRequestError, type BackendResponse, type BackendUploadOptions} from '@datavisool/sdk/plugin/contracts/backendRequest';
-import type {} from '@datavisool/sdk/plugin/contracts/globalMessage';
-import type {} from '@datavisool/sdk/plugin/contracts/router';
-import type {} from '@datavisool/sdk/plugin/contracts/session';
+import {backendRequestKey, BackendRequestError, type BackendResponse, type BackendUploadOptions} from '@datavisool/sdk/plugin/contracts/backendRequest';
+import {globalMessageKey} from '@datavisool/sdk/plugin/contracts/globalMessage';
+import {routerKey} from '@datavisool/sdk/plugin/contracts/router';
+import {sessionKey} from '@datavisool/sdk/plugin/contracts/session';
 import axios, {type AxiosResponse} from 'axios';
 import {createElement} from 'react';
 import {LocalizedText} from '@datavisool/ui/basic';
@@ -42,10 +42,12 @@ export function createBackendRequestPlugin({loginPath}: {readonly loginPath: str
     return {
         id: 'backend-request',
         version: '0.1.0',
-        requires: ['globalMessage', 'router', 'session'],
-        provides: ['backendRequest'],
+        requires: [globalMessageKey, routerKey, sessionKey],
+        provides: [backendRequestKey],
         activate(context) {
-            const {globalMessage, router, session} = context;
+            const globalMessage = context.get(globalMessageKey);
+            const router = context.get(routerKey);
+            const session = context.get(sessionKey);
             const requests = new Set<AbortController>();
             let active = true;
 
@@ -124,7 +126,7 @@ export function createBackendRequestPlugin({loginPath}: {readonly loginPath: str
                 }
             }
 
-            context.provide('backendRequest', {
+            context.provide(backendRequestKey, {
                 get: (path, options) => request('GET', path, undefined, options),
                 post: (path, data, options) => request('POST', path, data, options),
                 async getOrThrow<T>(path: string, options?: BackendUploadOptions) {

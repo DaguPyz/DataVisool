@@ -16,6 +16,7 @@ import DesignerInteractionEngine from "@/plugins/editor-canvas/interaction/Desig
 import ArtboardOverlay from './ArtboardOverlay.tsx';
 import {useCanvasContextMenu} from './context-menu/useCanvasContextMenu.tsx';
 import './DesignerCanvas.less';
+import {contextMenuKey} from '@datavisool/sdk/plugin/contracts/contextMenu';
 
 const DesignerRuler = lazy(() => import('./DesignerRuler.tsx'));
 const DesignerDragScaleContainer = lazy(() => import('./DesignerDragScaleContainer.tsx'));
@@ -29,7 +30,7 @@ interface CanvasProps extends EditorCanvasProps {
 
 const DesignerCanvas = memo(observer(({project, overlay, getCanvasInsets, canvas, input, onLayerDoubleClick}: CanvasProps) => {
     const activation = useEditorCanvasActivation();
-    const {ContextMenuWrapper} = getContext().get('contextMenu');
+    const {ContextMenuWrapper} = getContext().get(contextMenuKey);
     const menuProps = useCanvasContextMenu({activation});
     const {inputState} = activation;
     const canEdit = activation.canEdit();

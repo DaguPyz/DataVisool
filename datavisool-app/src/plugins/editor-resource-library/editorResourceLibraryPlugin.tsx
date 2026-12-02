@@ -2,20 +2,28 @@
 
 import {lazy} from 'react';
 import type {Plugin} from '@datavisool/sdk/plugin';
-import type {EditorDockPanelProps} from '@datavisool/sdk/plugin/contracts/editorLayout';
+import {editorLayoutKey, type EditorDockPanelProps} from '@datavisool/sdk/plugin/contracts/editorLayout';
 import type {} from '@datavisool/sdk/plugin/contracts/editorLayout';
-import type {} from '@datavisool/sdk/plugin/contracts/designerCatalog';
+import {designerCatalogKey} from '@datavisool/sdk/plugin/contracts/designerCatalog';
 import {IconBox} from '@datavisool/icons';
 import {createResourceLibraryLifecycle} from './ResourceLibraryLifecycle.ts';
+import {backendRequestKey} from '@datavisool/sdk/plugin/contracts/backendRequest';
+import {globalMessageKey} from '@datavisool/sdk/plugin/contracts/globalMessage';
+import {globalModalKey} from '@datavisool/sdk/plugin/contracts/globalModal';
+import {editorCanvasKey} from '@datavisool/sdk/plugin/contracts/editorCanvas';
+import {i18nKey} from '@datavisool/sdk/plugin/contracts/i18n';
 
 export function createEditorResourceLibraryPlugin(): Plugin {
     return {
         id: 'editor-resource-library',
         version: '0.1.0',
-        requires: ['backendRequest', 'globalMessage', 'globalModal', 'designerCatalog', 'editorCanvas', 'editorLayout', 'i18n'],
+        requires: [backendRequestKey, globalMessageKey, globalModalKey, designerCatalogKey, editorCanvasKey, editorLayoutKey, i18nKey],
         provides: [],
         activate(context) {
-            const {designerCatalog, editorCanvas, editorLayout, globalModal} = context;
+            const designerCatalog = context.get(designerCatalogKey);
+            const editorCanvas = context.get(editorCanvasKey);
+            const editorLayout = context.get(editorLayoutKey);
+            const globalModal = context.get(globalModalKey);
             const lifecycle = createResourceLibraryLifecycle();
             context.onStop({
                 pause() { lifecycle.pause(); },

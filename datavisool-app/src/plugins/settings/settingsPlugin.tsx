@@ -4,9 +4,10 @@ import {IconSettings as SettingsIcon} from '@datavisool/icons';
 import {lazy, useSyncExternalStore} from 'react';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import {RoleType} from '@datavisool/sdk/plugin/contracts/session';
-import type {SettingsSection} from '@datavisool/sdk/plugin/contracts/settings';
-import {createI18nBinding} from '@datavisool/sdk/plugin/contracts/i18n';
+import {settingsKey, type SettingsSection} from '@datavisool/sdk/plugin/contracts/settings';
+import {i18nKey, createI18nBinding} from '@datavisool/sdk/plugin/contracts/i18n';
 import {registerWorkbenchPage, workbenchIconProps} from '@/shared/workbench/registerWorkbenchPage.ts';
+import {workbenchPagesKey} from '@datavisool/sdk/plugin/contracts/workbenchPages';
 
 const Setting = lazy(() => import('./Setting.tsx'));
 
@@ -14,8 +15,8 @@ export function createSettingsPlugin(): Plugin {
     return {
         id: 'settings',
         version: '0.1.0',
-        requires: ['i18n', 'workbenchPages'],
-        provides: ['settings'],
+        requires: [i18nKey, workbenchPagesKey],
+        provides: [settingsKey],
         activate(context) {
             const i18n = createI18nBinding(context);
             const sections = new Map<string, SettingsSection>();
@@ -49,7 +50,7 @@ export function createSettingsPlugin(): Plugin {
                 sections.clear();
                 snapshot = [];
             });
-            context.provide('settings', {
+            context.provide(settingsKey, {
                 registerSection(section) {
                     if (!accepting) throw new Error('The settings plugin is stopping.');
                     if (!section.id.trim() || sections.has(section.id)) {

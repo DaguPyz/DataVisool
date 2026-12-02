@@ -2,16 +2,16 @@
 
 import {IconGlobe} from '@datavisool/icons';
 import type {Plugin} from '@datavisool/sdk/plugin';
-import type {} from '@datavisool/sdk/plugin/contracts/editorBlueprint';
+import {blueprintNodesKey} from '@datavisool/sdk/plugin/contracts/editorBlueprint';
 
 export function createBlueprintGlobalNodePlugin(): Plugin {
     return {
         id: 'blueprint-node-global',
         version: '0.1.0',
-        requires: ['blueprintNodes'],
+        requires: [blueprintNodesKey],
         provides: [],
         activate(context) {
-            const unregister = context.blueprintNodes.register({
+            const unregister = context.get(blueprintNodesKey).register({
                 type: 'BPGlobalNode',
                 editor: {
                     name: '全局节点',

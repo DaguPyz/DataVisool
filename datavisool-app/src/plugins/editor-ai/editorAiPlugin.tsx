@@ -4,15 +4,20 @@ import {lazy} from 'react';
 import {observable, runInAction} from 'mobx';
 import {observer} from 'mobx-react';
 import type {Plugin} from '@datavisool/sdk/plugin';
-import {editorAiDraftChangedKey, type EditorAiEditingSession} from '@datavisool/sdk/plugin/contracts/editorCanvas';
-import {designerWorkspaceChangedKey} from '@datavisool/sdk/plugin/contracts/designerRuntime';
-import type {EditorDockPanelProps} from '@datavisool/sdk/plugin/contracts/editorLayout';
-import {SHORTCUT_ACTION_IDS} from '@datavisool/sdk/plugin/contracts/editorShortcuts';
+import {editorCanvasKey, editorAiDraftChangedKey, type EditorAiEditingSession} from '@datavisool/sdk/plugin/contracts/editorCanvas';
+import {designerRuntimeKey, designerWorkspaceChangedKey} from '@datavisool/sdk/plugin/contracts/designerRuntime';
+import {editorLayoutKey, type EditorDockPanelProps} from '@datavisool/sdk/plugin/contracts/editorLayout';
+import {editorShortcutsKey, SHORTCUT_ACTION_IDS} from '@datavisool/sdk/plugin/contracts/editorShortcuts';
 import type {DesignerWorkspaceIdentity} from '@datavisool/sdk/plugin/contracts/designerRuntime';
 import {IconBrain} from '@datavisool/icons';
 import {AiDrivenProgressTerminalStore} from './AiDrivenProgressTerminalStore.ts';
 import type {createAiDrivenWebEffectBridge} from './AiDrivenWebEffectBridge.ts';
 import type {IAiDrivenTaskEvent} from './types/AiDrivenTaskSubmitTypes.ts';
+import {backendRequestKey} from '@datavisool/sdk/plugin/contracts/backendRequest';
+import {globalMessageKey} from '@datavisool/sdk/plugin/contracts/globalMessage';
+import {globalModalKey} from '@datavisool/sdk/plugin/contracts/globalModal';
+import {designerCatalogKey} from '@datavisool/sdk/plugin/contracts/designerCatalog';
+import {i18nKey} from '@datavisool/sdk/plugin/contracts/i18n';
 
 const panelId = 'assistant';
 
@@ -31,8 +36,8 @@ export function createEditorAiPlugin(): Plugin {
     return {
         id: 'editor-ai',
         version: '0.1.0',
-        requires: ['backendRequest', 'globalMessage', 'globalModal', 'designerRuntime', 'editorCanvas', 'designerCatalog', 'editorLayout', 'i18n'],
-        optionalRequires: ['editorShortcuts'],
+        requires: [backendRequestKey, globalMessageKey, globalModalKey, designerRuntimeKey, editorCanvasKey, designerCatalogKey, editorLayoutKey, i18nKey],
+        optionalRequires: [editorShortcutsKey],
         provides: [],
         activate(context) {
             let active = true;
@@ -40,7 +45,7 @@ export function createEditorAiPlugin(): Plugin {
             let generation = 0;
             let bridge: ReturnType<typeof createAiDrivenWebEffectBridge> | undefined;
             let pendingBridge: Promise<ReturnType<typeof createAiDrivenWebEffectBridge>> | undefined;
-            const terminal = new AiDrivenProgressTerminalStore(context.i18n);
+            const terminal = new AiDrivenProgressTerminalStore(context.get(i18nKey));
             let pausedDraftView: PausedDraftView | undefined;
             const prepareBridge = () => {
                 if (!active || !accepting) return Promise.reject(new DOMException('AI 插件已暂停或停止。', 'AbortError'));
@@ -48,11 +53,11 @@ export function createEditorAiPlugin(): Plugin {
                 if (pendingBridge) return pendingBridge;
                 const requestGeneration = generation;
                 const request = Promise.all([
-                    context.designerCatalog.prepare(), import('./AiDrivenWebEffectBridge.ts'),
+                    context.get(designerCatalogKey).prepare(), import('./AiDrivenWebEffectBridge.ts'),
                 ]).then(([catalog, {createAiDrivenWebEffectBridge}]) => {
                     if (!active || !accepting || generation !== requestGeneration)
                         throw new DOMException('AI 插件的准备请求已失效。', 'AbortError');
-                    return bridge = createAiDrivenWebEffectBridge({canvas: context.editorCanvas, catalog, terminal, globalModal: context.globalModal});
+                    return bridge = createAiDrivenWebEffectBridge({canvas: context.get(editorCanvasKey), catalog, terminal, globalModal: context.get(globalModalKey)});
                 }).finally(() => { if (pendingBridge === request) pendingBridge = undefined; });
                 pendingBridge = request;
                 return request;
@@ -99,7 +104,7 @@ export function createEditorAiPlugin(): Plugin {
                     generation++;
                     pendingBridge = undefined;
                     bridge?.pause();
-                    const workspace = context.editorCanvas.readAiWorkspace();
+                    const workspace = context.get(editorCanvasKey).readAiWorkspace();
                     const currentSession = workspace
                         ? bridge?.readDraftSession(workspace.scope, workspace.sceneVersion)
                         : undefined;
@@ -121,7 +126,7 @@ export function createEditorAiPlugin(): Plugin {
                     terminal.setInlineHostAvailable(true);
                     const paused = pausedDraftView;
                     pausedDraftView = undefined;
-                    const workspace = context.editorCanvas.readAiWorkspace();
+                    const workspace = context.get(editorCanvasKey).readAiWorkspace();
                     const session = workspace
                         ? bridge?.readDraftSession(workspace.scope, workspace.sceneVersion)
                         : undefined;
@@ -141,18 +146,18 @@ export function createEditorAiPlugin(): Plugin {
                 },
             });
             const openAssistant = () => {
-                if (active && accepting) context.editorLayout.openDockPanel(panelId);
+                if (active && accepting) context.get(editorLayoutKey).openDockPanel(panelId);
             };
-            const shortcuts = context.getOptional('editorShortcuts');
+            const shortcuts = context.getOptional(editorShortcutsKey);
             if (shortcuts) context.onDispose(shortcuts.registerHandler(SHORTCUT_ACTION_IDS.OPEN_AI_CONSOLE, openAssistant));
-            context.onDispose(context.editorLayout.registerDockPanel({
+            context.onDispose(context.get(editorLayoutKey).registerDockPanel({
                 id: panelId, group: 'tools', order: 70, presentation: 'floating',
                 label: 'AI驱动', title: 'AI驱动（Ctrl + Alt + A / Command + Option + A）',
                 icon: <IconBrain size={20}/>,
                 Panel: lazy(async () => {
                     const {default: AiDrivenBar} = await import('./AiDrivenBar.tsx');
                     return {default: ({open = true, onClose}: EditorDockPanelProps) =>
-                        <AiDrivenBar open={open} onClose={onClose} canvas={context.editorCanvas} terminal={terminal} i18n={context.i18n} onTaskEvent={onTaskEvent}/>};
+                        <AiDrivenBar open={open} onClose={onClose} canvas={context.get(editorCanvasKey)} terminal={terminal} i18n={context.get(i18nKey)} onTaskEvent={onTaskEvent}/>};
                 }),
             }));
             const DraftCanvas = lazy(async () => {
@@ -162,7 +167,7 @@ export function createEditorAiPlugin(): Plugin {
                     return <AiLayerDraftCanvas session={state.session} revision={state.revision}/>;
                 })};
             });
-            context.onDispose(context.editorLayout.registerView('canvasDraft', DraftCanvas));
+            context.onDispose(context.get(editorLayoutKey).registerView('canvasDraft', DraftCanvas));
             context.onDispose(() => { active = false; accepting = false; generation++; pendingBridge = undefined; });
         },
     };

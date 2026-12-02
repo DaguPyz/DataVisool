@@ -1,9 +1,9 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
 import {lazy} from 'react';
-import type {RouteRenderContext} from '@datavisool/sdk/plugin/contracts/router';
+import {routerKey, type RouteRenderContext} from '@datavisool/sdk/plugin/contracts/router';
 import type {Plugin} from '@datavisool/sdk/plugin';
-import {createI18nBinding} from '@datavisool/sdk/plugin/contracts/i18n';
+import {i18nKey, createI18nBinding} from '@datavisool/sdk/plugin/contracts/i18n';
 
 interface DocsPluginOptions {
     readonly workbenchPath?: string;
@@ -16,10 +16,10 @@ export function createDocsPlugin({workbenchPath}: DocsPluginOptions = {}): Plugi
     return {
         id: 'docs',
         version: '0.1.0',
-        requires: ['i18n', 'router'],
+        requires: [i18nKey, routerKey],
         provides: [],
         activate(context) {
-            const router = context.router;
+            const router = context.get(routerKey);
             const i18n = createI18nBinding(context);
             const redirect = ({location}: RouteRenderContext) => (
                 <LegacyDocsRedirect location={location} navigate={router.navigate} i18n={i18n}/>

@@ -1,10 +1,9 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 import type {Plugin} from '@datavisool/sdk/plugin';
-import type {} from '@datavisool/sdk/plugin/contracts/blueprintRuntime';
+import {blueprintRuntimeKey} from '@datavisool/sdk/plugin/contracts/blueprintRuntime';
 import type {DesignerProjectSession, DesignerRuntimeMode, DesignerSessionFactory} from '@datavisool/sdk/plugin/contracts/designerRuntime';
-import type {
-    ManagedProjectSession, ProjectLoadBinding, ProjectLoadingService, ProjectLoadOperation,
-} from '@datavisool/sdk/plugin/contracts/projectLoading';
+import {designerProjectHostKey, projectLoadingKey, type ManagedProjectSession, type ProjectLoadBinding, type ProjectLoadingService, type ProjectLoadOperation} from '@datavisool/sdk/plugin/contracts/projectLoading';
+import {backendRequestKey} from '@datavisool/sdk/plugin/contracts/backendRequest';
 
 interface SessionEntry {
     readonly mode: DesignerRuntimeMode;
@@ -16,10 +15,12 @@ export function createProjectLoadingPlugin(): Plugin {
     return {
         id: 'project-loading',
         version: '0.1.0',
-        requires: ['designerProjectHost', 'backendRequest', 'blueprintRuntime'],
-        provides: ['projectLoading'],
+        requires: [designerProjectHostKey, backendRequestKey, blueprintRuntimeKey],
+        provides: [projectLoadingKey],
         activate(context) {
-            const {designerProjectHost, backendRequest, blueprintRuntime} = context;
+            const designerProjectHost = context.get(designerProjectHostKey);
+            const backendRequest = context.get(backendRequestKey);
+            const blueprintRuntime = context.get(blueprintRuntimeKey);
             const loaders = new Map<DesignerRuntimeMode, ReturnType<ProjectLoadingService['registerProjectLoader']>>();
             const sessions = new Map<ManagedProjectSession, SessionEntry>();
             let accepting = true;
@@ -75,7 +76,7 @@ export function createProjectLoadingPlugin(): Plugin {
                     close,
                 };
             };
-            context.provide('projectLoading', {
+            context.provide(projectLoadingKey, {
                 registerProjectLoader(strategy, host = designerProjectHost) {
                     if (!accepting) throw unavailable();
                     const {mode} = strategy;

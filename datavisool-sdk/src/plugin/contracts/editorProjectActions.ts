@@ -3,6 +3,7 @@
 import type {ComponentType, ReactNode} from 'react';
 import type {DesignerEditingWorkspace} from './designerRuntime.js';
 import type {EditorProjectActions} from './editorProject.js';
+import {createServiceKey, type ServiceType} from '../../plugin.js';
 
 export interface EditorProjectMenuContext {
     readonly project: EditorProjectActions;
@@ -35,8 +36,10 @@ export interface EditorProjectActionsService {
     registerProjectHeaderAction(action: EditorProjectHeaderAction): () => void;
 }
 
+export const editorProjectActionsKey = createServiceKey<EditorProjectActionsService>('editorProjectActions');
+
 declare module '../../plugin.js' {
     interface PluginServices {
-        editorProjectActions: EditorProjectActionsService;
+        editorProjectActions: ServiceType<typeof editorProjectActionsKey>;
     }
 }

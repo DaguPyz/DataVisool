@@ -2,8 +2,8 @@
 
 import {GlobalModal, globalModal} from '@datavisool/ui';
 import type {Plugin} from '@datavisool/sdk/plugin';
-import type {} from '@datavisool/sdk/plugin/contracts/globalModal';
-import type {} from '@datavisool/sdk/plugin/contracts/ui';
+import {globalModalKey} from '@datavisool/sdk/plugin/contracts/globalModal';
+import {uiKey} from '@datavisool/sdk/plugin/contracts/ui';
 
 /**
  * 挂载全局弹框并提供确认、提示和关闭操作，停用时清理弹框。
@@ -13,13 +13,13 @@ export function createGlobalModalPlugin(): Plugin {
     return {
         id: 'global-modal',
         version: '0.1.0',
-        requires: ['ui'],
-        provides: ['globalModal'],
+        requires: [uiKey],
+        provides: [globalModalKey],
         activate(context) {
-            const overlay = context.ui.registerOverlay({id: 'global-modal', View: GlobalModal});
+            const overlay = context.get(uiKey).registerOverlay({id: 'global-modal', View: GlobalModal});
             context.onDispose(() => globalModal.destroy());
             context.onDispose(overlay.dispose);
-            context.provide('globalModal', globalModal.modalApi);
+            context.provide(globalModalKey, globalModal.modalApi);
         },
     };
 }

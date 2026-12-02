@@ -3,6 +3,7 @@
 import type {ComponentType} from 'react';
 import type {DataConfigType} from '../../types.js';
 import type {DesignerComponentDataAccess} from './projectLoading.js';
+import {createServiceKey, type ServiceType} from '../../plugin.js';
 
 /** Data sources are stored in the existing component data object. */
 export type RegisteredDataSourceConfig = Omit<DataConfigType, 'sourceType'> & {
@@ -70,8 +71,10 @@ export interface DataSourcesService {
     subscribe(listener: () => void): () => void;
 }
 
+export const dataSourcesKey = createServiceKey<DataSourcesService>('dataSources');
+
 declare module '../../plugin.js' {
     interface PluginServices {
-        dataSources: DataSourcesService;
+        dataSources: ServiceType<typeof dataSourcesKey>;
     }
 }

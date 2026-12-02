@@ -3,6 +3,7 @@
 import {createElement, lazy} from 'react';
 import {createWorkbenchRegionRegistry, workbenchLayoutInterfaceVersion} from '@datavisool/sdk/plugin/contracts/workbenchLayout';
 import type {Plugin} from '@datavisool/sdk/plugin';
+import {layoutKey} from '@datavisool/sdk/plugin/contracts/layout';
 
 const classicWorkbenchLayoutId = 'workbench.classic';
 
@@ -15,7 +16,7 @@ export function createHomeLayoutPlugin(): Plugin {
     return {
         id: 'home-layout',
         version: '0.1.0',
-        requires: ['layout'],
+        requires: [layoutKey],
         provides: [],
         activate(context) {
             let accepting = true;
@@ -27,7 +28,7 @@ export function createHomeLayoutPlugin(): Plugin {
                     if (scope === 'plugin') throw new Error('The built-in workbench layout stops with the application.');
                 },
             });
-            const candidate = context.layout.registerFallback({
+            const candidate = context.get(layoutKey).registerFallback({
                 sceneId: 'workbench',
                 layoutId: classicWorkbenchLayoutId,
                 pluginId: 'home-layout',

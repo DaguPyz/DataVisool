@@ -3,18 +3,18 @@
 import {createElement, lazy} from 'react';
 import {IconNetwork} from '@datavisool/icons';
 import type {Plugin} from '@datavisool/sdk/plugin';
-import type {BPMqttNodeConfig, BlueprintNodeConfigProps} from '@datavisool/sdk/plugin/contracts/editorBlueprint';
-import type {} from '@datavisool/sdk/plugin/contracts/globalMessage';
+import {blueprintNodesKey, type BPMqttNodeConfig, type BlueprintNodeConfigProps} from '@datavisool/sdk/plugin/contracts/editorBlueprint';
+import {globalMessageKey} from '@datavisool/sdk/plugin/contracts/globalMessage';
 
 export function createBlueprintMqttNodePlugin(): Plugin {
     return {
         id: 'blueprint-node-mqtt',
         version: '0.1.0',
-        requires: ['blueprintNodes', 'globalMessage'],
+        requires: [blueprintNodesKey, globalMessageKey],
         provides: [],
         activate(context) {
-            const {globalMessage} = context;
-            const unregister = context.blueprintNodes.register({
+            const globalMessage = context.get(globalMessageKey);
+            const unregister = context.get(blueprintNodesKey).register({
                 type: 'BPMqttNode',
                 editor: {
                     name: 'MQTT',

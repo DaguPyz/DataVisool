@@ -2,12 +2,15 @@
 
 import {lazy} from 'react';
 import type {Plugin} from '@datavisool/sdk/plugin';
-import {editorLayerDoubleClickedKey, editorSelectionChangedKey} from '@datavisool/sdk/plugin/contracts/editorCanvas';
+import {editorCanvasKey, editorLayerDoubleClickedKey, editorSelectionChangedKey} from '@datavisool/sdk/plugin/contracts/editorCanvas';
 import {editorInspectorChangedKey, type EditorInspectorDomain} from '@datavisool/sdk/plugin/contracts/editorInspector';
-import {designerWorkspaceChangedKey} from '@datavisool/sdk/plugin/contracts/designerRuntime';
-import type {} from '@datavisool/sdk/plugin/contracts/editorLayout';
+import {designerRuntimeKey, designerWorkspaceChangedKey} from '@datavisool/sdk/plugin/contracts/designerRuntime';
+import {editorLayoutKey} from '@datavisool/sdk/plugin/contracts/editorLayout';
 import {createInspectorStore} from './InspectorStore.ts';
 import {createInspectorConsumerDomain} from './consumer-domain.ts';
+import {globalMessageKey} from '@datavisool/sdk/plugin/contracts/globalMessage';
+import {dataSourcesKey} from '@datavisool/sdk/plugin/contracts/dataSources';
+import {i18nKey} from '@datavisool/sdk/plugin/contracts/i18n';
 
 const aborted = () => new DOMException('属性面板读取已取消。', 'AbortError');
 
@@ -33,10 +36,12 @@ export function createEditorInspectorPlugin(): Plugin {
     return {
         id: 'editor-inspector',
         version: '0.1.0',
-        requires: ['globalMessage', 'designerRuntime', 'dataSources', 'editorCanvas', 'editorLayout', 'i18n'],
+        requires: [globalMessageKey, designerRuntimeKey, dataSourcesKey, editorCanvasKey, editorLayoutKey, i18nKey],
         provides: [],
         activate(context) {
-            const {designerRuntime, editorCanvas, editorLayout} = context;
+            const designerRuntime = context.get(designerRuntimeKey);
+            const editorCanvas = context.get(editorCanvasKey);
+            const editorLayout = context.get(editorLayoutKey);
             const store = createInspectorStore();
             let active = true;
             let accepting = true;
@@ -207,11 +212,11 @@ export function createEditorInspectorPlugin(): Plugin {
                 disposeCurrentDomain();
                 store.resetForSceneChange();
             }));
-            context.onDispose(context.editorLayout.registerView('inspector', lazy(async () => {
+            context.onDispose(context.get(editorLayoutKey).registerView('inspector', lazy(async () => {
                 const {default: InspectorRoot} = await import('./InspectorRoot.tsx');
                 return {default: () => <InspectorRoot prepareDomain={prepareDomain} closePanel={closePanel} store={store} trackTask={trackTask}/>};
             }), this.id));
-            context.onDispose(context.editorLayout.registerView('inspectorAction', lazy(async () => {
+            context.onDispose(context.get(editorLayoutKey).registerView('inspectorAction', lazy(async () => {
                 const {default: InspectorCodeAction} = await import('./InspectorCodeAction.tsx');
                 return {default: () => <InspectorCodeAction canvas={editorCanvas} prepareDomain={prepareDomain} store={store}/>};
             })));

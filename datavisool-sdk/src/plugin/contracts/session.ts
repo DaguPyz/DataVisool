@@ -1,6 +1,7 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
-import {createEventKey} from '../../plugin.js';
+/* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
+import { createServiceKey, type ServiceType, createEventKey } from '../../plugin.js';
 
 export interface IUserInfo {
     id: string;
@@ -25,9 +26,11 @@ export interface SessionService {
     removeUser(): void;
 }
 
+export const sessionKey = createServiceKey<SessionService>('session');
+
 declare module '../../plugin.js' {
     interface PluginServices {
-        session: SessionService;
+        session: ServiceType<typeof sessionKey>;
     }
 }
 export const sessionChangedKey = createEventKey<void>('app/session/changed');

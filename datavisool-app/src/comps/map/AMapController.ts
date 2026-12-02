@@ -11,6 +11,7 @@ import type {UpdateOptions} from "@datavisool/sdk/types";
 import type {BPExecutor} from "@datavisool/sdk/core";
 import ComponentUtil from "@/util/ComponentUtil.ts";
 import {getContext} from '@/visloom/index.ts';
+import {globalMessageKey} from '@datavisool/sdk/plugin/contracts/globalMessage';
 
 export class AMapController extends AbstractDesignerController<AMapComponentRef, AMapComponentProps> {
 
@@ -18,7 +19,7 @@ export class AMapController extends AbstractDesignerController<AMapComponentRef,
         await super.create(container, config, executor, index);
         this.instance = await ComponentUtil.createAndRender<AMapComponentRef>(container, AMapComponent, {
             ...config,
-            globalMessage: getContext().get('globalMessage'),
+            globalMessage: getContext().get(globalMessageKey),
         });
         if (!this.instance || this.container !== container) return;
         if (window.AMap) {

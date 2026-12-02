@@ -10,6 +10,7 @@ import type {IPage} from "@datavisool/sdk/types";
 import {modelResourcePagePath, type IThreeDModelResource} from "@/api/ModelResourceApi.ts";
 import {getContext} from '@/visloom/index.ts';
 import './ThreeModelStyleConfig.less';
+import {backendRequestKey} from '@datavisool/sdk/plugin/contracts/backendRequest';
 
 // 模型选择器弹窗内容组件
 function ModelSelectorContent({onSelect}: {onSelect: (url: string, format: string) => void}) {
@@ -17,7 +18,7 @@ function ModelSelectorContent({onSelect}: {onSelect: (url: string, format: strin
     useEffect(() => {
         const controller = new AbortController();
         const {signal} = controller;
-        getContext().get('backendRequest').post<IPage<IThreeDModelResource>>(modelResourcePagePath, {
+        getContext().get(backendRequestKey).post<IPage<IThreeDModelResource>>(modelResourcePagePath, {
             current: 1, size: 100, searchValue: null,
         }, {signal}).then(result => {
             if (!signal.aborted) setRecords(result?.records ?? []);

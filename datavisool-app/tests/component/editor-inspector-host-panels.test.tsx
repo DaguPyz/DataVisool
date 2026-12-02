@@ -1,5 +1,6 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 import {cleanup, render, screen} from '@testing-library/react';
+import {withServiceLookup} from './support/pluginContextFixture.ts';
 import {Suspense} from 'react';
 import {afterEach, describe, expect, it, vi} from 'vitest';
 import {AnimationConfig, registerHostConfigPanels} from '@datavisool/sdk/host';
@@ -30,7 +31,7 @@ describe('editor inspector host panel registration', () => {
             on: () => () => undefined,
         };
 
-        createEditorInspectorPlugin().activate(context as never);
+        createEditorInspectorPlugin().activate(withServiceLookup(context) as never);
         render(<Suspense fallback="loading"><AnimationConfig controller={{} as never}/></Suspense>);
         expect(await screen.findByText('动画设置')).toBeInTheDocument();
 

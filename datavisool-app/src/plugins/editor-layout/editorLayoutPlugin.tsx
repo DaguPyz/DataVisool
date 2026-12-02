@@ -4,14 +4,12 @@ import {lazy} from 'react';
 import {observable, reaction, runInAction} from 'mobx';
 import {observer} from 'mobx-react';
 import type {Plugin} from '@datavisool/sdk/plugin';
-import {isEditorRegionName, type EditorLayoutApi, type EditorRegionCandidate, type EditorRegionRule,
-    type EditorDockPanel, type EditorLayoutHostProps, type EditorLayoutService,
-    type EditorOverlayContribution, type EditorToolbarItem, type EditorViews, type EditorSidePanel,
-} from '@datavisool/sdk/plugin/contracts/editorLayout';
+import {editorLayoutKey, isEditorRegionName, type EditorLayoutApi, type EditorRegionCandidate, type EditorRegionRule, type EditorDockPanel, type EditorLayoutHostProps, type EditorLayoutService, type EditorOverlayContribution, type EditorToolbarItem, type EditorViews, type EditorSidePanel} from '@datavisool/sdk/plugin/contracts/editorLayout';
 import type {ShortcutActionId} from '@datavisool/sdk/plugin/contracts/editorShortcuts';
 import {SceneLayout} from '@/shared/components/SceneLayout.tsx';
 import {DesignerDockState} from './dock/DesignerDockState.ts';
 import type {OpenEditorOverlay} from './OpenEditorOverlay.ts';
+import {layoutKey} from '@datavisool/sdk/plugin/contracts/layout';
 
 const LayoutHost = lazy(() => import('./EditorLayoutHost.tsx'));
 
@@ -76,10 +74,10 @@ export function createEditorLayoutPlugin(): Plugin {
     return {
         id: 'editor-layout',
         version: '0.1.0',
-        requires: ['layout'],
-        provides: ['editorLayout'],
+        requires: [layoutKey],
+        provides: [editorLayoutKey],
         activate(context) {
-            const {layout} = context;
+            const layout = context.get(layoutKey);
             let active = true;
             let accepting = true;
             let panelOrder = 0;
@@ -286,7 +284,7 @@ export function createEditorLayoutPlugin(): Plugin {
                     return parts && Object.freeze([...parts]);
                 },
             };
-            context.provide('editorLayout', editorLayout);
+            context.provide(editorLayoutKey, editorLayout);
         },
     };
 }

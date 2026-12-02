@@ -1,5 +1,7 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
+import {createServiceKey, type ServiceType} from '../../plugin.js';
+
 export interface EditorHistoryHandlers<Data> {
     undo(data: Data): boolean;
     redo(data: Data): boolean;
@@ -16,8 +18,10 @@ export interface EditorHistoryService {
     reset(): void;
 }
 
+export const editorHistoryKey = createServiceKey<EditorHistoryService>('editorHistory');
+
 declare module '../../plugin.js' {
     interface PluginServices {
-        editorHistory: EditorHistoryService;
+        editorHistory: ServiceType<typeof editorHistoryKey>;
     }
 }

@@ -1,6 +1,7 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
 import type {ComponentType, ReactNode} from 'react';
+import {createServiceKey, type ServiceType} from '../../plugin.js';
 
 export interface AppErrorBoundaryProps {
     children: ReactNode;
@@ -28,8 +29,10 @@ export interface ErrorUiService {
     readonly ErrorPage: ComponentType<ErrorPageProps>;
 }
 
+export const errorUiKey = createServiceKey<ErrorUiService>('errorUi');
+
 declare module '../../plugin.js' {
     interface PluginServices {
-        errorUi: ErrorUiService;
+        errorUi: ServiceType<typeof errorUiKey>;
     }
 }

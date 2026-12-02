@@ -3,10 +3,10 @@
 import {createElement, lazy} from 'react';
 import {IconWrench} from '@datavisool/icons';
 import type {Plugin} from '@datavisool/sdk/plugin';
-import type {} from '@datavisool/sdk/plugin/contracts/editorCanvas';
-import type {EditorCanvasRepairFeature} from '@datavisool/sdk/plugin/contracts/editorCanvasRepair';
-import type {} from '@datavisool/sdk/plugin/contracts/editorProjectActions';
-import type {} from '@datavisool/sdk/plugin/contracts/editorLayout';
+import {editorCanvasKey} from '@datavisool/sdk/plugin/contracts/editorCanvas';
+import {editorCanvasRepairKey, type EditorCanvasRepairFeature} from '@datavisool/sdk/plugin/contracts/editorCanvasRepair';
+import {editorProjectActionsKey} from '@datavisool/sdk/plugin/contracts/editorProjectActions';
+import {editorLayoutKey} from '@datavisool/sdk/plugin/contracts/editorLayout';
 
 const overlayId = 'project.repair';
 const unavailable = () => new DOMException('画布修复已暂停或当前场景已切换。', 'AbortError');
@@ -16,10 +16,12 @@ export function createEditorCanvasRepairPlugin(): Plugin {
     return {
         id: 'editor-canvas-repair',
         version: '0.1.0',
-        requires: ['editorCanvas', 'editorLayout', 'editorProjectActions'],
-        provides: ['editorCanvasRepair'],
+        requires: [editorCanvasKey, editorLayoutKey, editorProjectActionsKey],
+        provides: [editorCanvasRepairKey],
         activate(context) {
-            const {editorCanvas, editorLayout, editorProjectActions} = context;
+            const editorCanvas = context.get(editorCanvasKey);
+            const editorLayout = context.get(editorLayoutKey);
+            const editorProjectActions = context.get(editorProjectActionsKey);
             let active = true;
             let accepting = true;
             let generation = 0;
@@ -35,7 +37,7 @@ export function createEditorCanvasRepairPlugin(): Plugin {
                     return createCanvasRepairService(editing, () => active, canEdit);
                 },
             };
-            context.provide('editorCanvasRepair', feature);
+            context.provide(editorCanvasRepairKey, feature);
 
             const View = lazy(async () => {
                 const {createCanvasRepairOverlay} = await import('./CanvasRepairOverlay.tsx');

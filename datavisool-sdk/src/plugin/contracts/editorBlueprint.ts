@@ -3,6 +3,7 @@
 import type {ComponentType} from 'react';
 import type {AnchorPointType, ILayerItem, IMQTTConfig, IPoint, IWebSocketConfig, NodeInfoType, UpdateOptions} from '../../types.js';
 import type {EditorBlueprintHeaderLayoutProps, EditorBlueprintLibraryLayoutProps} from './editorBlueprintLayout.js';
+import {createServiceKey, type ServiceType} from '../../plugin.js';
 
 /** Shared with the editable scene so closing the blueprint UI keeps these operations replayable. */
 export const blueprintHistoryOperations = {
@@ -190,8 +191,10 @@ export interface BlueprintNodeRegistrationService {
     register(node: BlueprintNodeContribution): () => void;
 }
 
+export const blueprintNodesKey = createServiceKey<BlueprintNodeRegistrationService>('blueprintNodes');
+
 declare module '../../plugin.js' {
     interface PluginServices {
-        blueprintNodes: BlueprintNodeRegistrationService;
+        blueprintNodes: ServiceType<typeof blueprintNodesKey>;
     }
 }

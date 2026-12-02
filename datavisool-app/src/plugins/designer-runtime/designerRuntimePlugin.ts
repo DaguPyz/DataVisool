@@ -1,17 +1,19 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
 import type {Plugin} from '@datavisool/sdk/plugin';
-import type {} from '@datavisool/sdk/plugin/contracts/blueprintRuntime';
-import type {} from '@datavisool/sdk/plugin/contracts/dataSources';
-import type {DesignerEditingWorkspace, DesignerWorkspaceIdentity} from '@datavisool/sdk/plugin/contracts/designerRuntime';
-import {designerCatalogChangedKey, type DesignerCatalog} from '@datavisool/sdk/plugin/contracts/designerCatalog';
-import type {} from '@datavisool/sdk/plugin/contracts/designerLayerRenderers';
-import type {} from '@datavisool/sdk/plugin/contracts/i18n';
+import {blueprintRuntimeKey} from '@datavisool/sdk/plugin/contracts/blueprintRuntime';
+import {dataSourcesKey} from '@datavisool/sdk/plugin/contracts/dataSources';
+import {designerRuntimeKey, type DesignerEditingWorkspace, type DesignerWorkspaceIdentity} from '@datavisool/sdk/plugin/contracts/designerRuntime';
+import {designerCatalogKey, designerCatalogChangedKey, type DesignerCatalog} from '@datavisool/sdk/plugin/contracts/designerCatalog';
+import {designerLayerRenderersKey} from '@datavisool/sdk/plugin/contracts/designerLayerRenderers';
+import {i18nKey} from '@datavisool/sdk/plugin/contracts/i18n';
 import type {HostConfigPanels} from '@datavisool/sdk/host';
 import {registerHostConfigPanels as registerSdkHostConfigPanels} from '@datavisool/sdk/host';
 import {DesignerMode} from '@datavisool/sdk/types';
-import type {DesignerProjectEditOptions, ProjectLoadBinding} from '@datavisool/sdk/plugin/contracts/projectLoading';
+import {designerProjectHostKey, type DesignerProjectEditOptions, type ProjectLoadBinding} from '@datavisool/sdk/plugin/contracts/projectLoading';
 import type DesignerProjectView from './internal/designer/loader/DesignerProjectView.ts';
+import {backendRequestKey} from '@datavisool/sdk/plugin/contracts/backendRequest';
+import {globalMessageKey} from '@datavisool/sdk/plugin/contracts/globalMessage';
 
 function sameWorkspace(left: DesignerWorkspaceIdentity | undefined, right: DesignerWorkspaceIdentity): boolean {
     return Boolean(left && left.rootId === right.rootId && left.activeId === right.activeId
@@ -28,8 +30,8 @@ export function createDesignerRuntimePlugin(): Plugin {
     return {
         id: 'designer-runtime',
         version: '0.1.0',
-        requires: ['backendRequest', 'globalMessage', 'blueprintRuntime', 'dataSources', 'i18n'],
-        provides: ['designerRuntime', 'designerCatalog', 'designerProjectHost', 'designerLayerRenderers'],
+        requires: [backendRequestKey, globalMessageKey, blueprintRuntimeKey, dataSourcesKey, i18nKey],
+        provides: [designerRuntimeKey, designerCatalogKey, designerProjectHostKey, designerLayerRenderersKey],
         async activate(context) {
             const {default: DesignerRuntimeContext} = await import('./internal/DesignerRuntimeContext.ts');
             const editingWorkspaces = new Map<DesignerEditingWorkspace, DesignerProjectView>();
@@ -50,7 +52,7 @@ export function createDesignerRuntimePlugin(): Plugin {
                 });
             };
             const runtimeContext = new DesignerRuntimeContext(
-                context.blueprintRuntime, context.globalMessage, context.backendRequest, catalogChanged, context.dataSources,
+                context.get(blueprintRuntimeKey), context.get(globalMessageKey), context.get(backendRequestKey), catalogChanged, context.get(dataSourcesKey),
             );
             const ensureActive = () => {
                 if (!active)
@@ -82,7 +84,7 @@ export function createDesignerRuntimePlugin(): Plugin {
                 });
                 return catalog;
             };
-            context.provide('designerLayerRenderers', {
+            context.provide(designerLayerRenderersKey, {
                 register(renderer) {
                     ensureActive();
                     if (paused) throw createAbortError();
@@ -145,11 +147,11 @@ export function createDesignerRuntimePlugin(): Plugin {
                     }
                 };
             };
-            context.provide('designerProjectHost', {
+            context.provide(designerProjectHostKey, {
                 prepare: binding => prepareProject(binding),
                 prepareEditing: prepareProject,
             });
-            context.provide('designerRuntime', {
+            context.provide(designerRuntimeKey, {
                 async prepareInspectorDomain(editing, host, signal) {
                     ensureActive();
                     const navigation = editingWorkspaces.get(editing)?.navigation;
@@ -255,7 +257,7 @@ export function createDesignerRuntimePlugin(): Plugin {
                 },
                 registerHostConfigPanels: registerHostPanels,
             });
-            context.provide('designerCatalog', {
+            context.provide(designerCatalogKey, {
                 prepare() {
                     return prepareCatalog();
                 },

@@ -1,11 +1,7 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
 import type {Plugin} from '@datavisool/sdk/plugin';
-import {
-    layoutResolvedKey, type LayoutCandidate, type LayoutCandidateSource, type LayoutDiagnostic,
-    type LayoutImplementation, type LayoutPreferences, type LayoutRequest, type LayoutSceneId, type LayoutScenes,
-    type LayoutSelectionReason, type OpenedLayout,
-} from '@datavisool/sdk/plugin/contracts/layout';
+import {layoutKey, layoutResolvedKey, type LayoutCandidate, type LayoutCandidateSource, type LayoutDiagnostic, type LayoutImplementation, type LayoutPreferences, type LayoutRequest, type LayoutSceneId, type LayoutScenes, type LayoutSelectionReason, type OpenedLayout} from '@datavisool/sdk/plugin/contracts/layout';
 
 interface LayoutSceneDeclaration {
     readonly interfaceVersion: number;
@@ -175,7 +171,7 @@ export function createLayoutDispatcherPlugin({scenes, layouts = {}}: LayoutDispa
         id: 'layout-dispatcher',
         version: '0.1.0',
         requires: [],
-        provides: ['layout'],
+        provides: [layoutKey],
         activate(context) {
             const groups = new Map<LayoutSceneId, Scene>();
             for (const [id, declaration] of Object.entries(scenes)) {
@@ -302,7 +298,7 @@ export function createLayoutDispatcherPlugin({scenes, layouts = {}}: LayoutDispa
                 if (errors.length) throw new AggregateError(errors, 'Failed to dispose layouts.');
             });
 
-            context.provide('layout', {
+            context.provide(layoutKey, {
                 registerLayout: candidate => register('candidates', candidate),
                 registerFallback: candidate => register('fallbacks', candidate),
                 async openLayout(sceneId, {projectId, signal}) {

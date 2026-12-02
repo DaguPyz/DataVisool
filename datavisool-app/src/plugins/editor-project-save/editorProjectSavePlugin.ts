@@ -3,20 +3,23 @@
 import {createElement} from 'react';
 import {IconHardDrive} from '@datavisool/icons';
 import type {Plugin} from '@datavisool/sdk/plugin';
-import type {} from '@datavisool/sdk/plugin/contracts/backendRequest';
-import type {} from '@datavisool/sdk/plugin/contracts/editorProject';
-import type {} from '@datavisool/sdk/plugin/contracts/editorProjectActions';
-import type {} from '@datavisool/sdk/plugin/contracts/globalMessage';
+import {backendRequestKey} from '@datavisool/sdk/plugin/contracts/backendRequest';
+import {editorProjectKey} from '@datavisool/sdk/plugin/contracts/editorProject';
+import {editorProjectActionsKey} from '@datavisool/sdk/plugin/contracts/editorProjectActions';
+import {globalMessageKey} from '@datavisool/sdk/plugin/contracts/globalMessage';
 
 /** 持久化项目并管理保存状态。 */
 export function createEditorProjectSavePlugin(): Plugin {
     return {
         id: 'editor-project-save',
         version: '0.1.0',
-        requires: ['editorProject', 'backendRequest', 'globalMessage', 'editorProjectActions'],
+        requires: [editorProjectKey, backendRequestKey, globalMessageKey, editorProjectActionsKey],
         provides: [],
         activate(context) {
-            const {editorProject, backendRequest, globalMessage, editorProjectActions} = context;
+            const editorProject = context.get(editorProjectKey);
+            const backendRequest = context.get(backendRequestKey);
+            const globalMessage = context.get(globalMessageKey);
+            const editorProjectActions = context.get(editorProjectActionsKey);
             const pending = new Set<Promise<unknown>>();
             const sessions = new Set<() => void>();
             let accepting = true;

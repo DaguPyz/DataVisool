@@ -2,18 +2,21 @@
 
 import {lazy} from 'react';
 import type {Plugin} from '@datavisool/sdk/plugin';
-import type {} from '@datavisool/sdk/plugin/contracts/projectLoading';
-import type {} from '@datavisool/sdk/plugin/contracts/screenFit';
+import {previewProjectLoaderKey} from '@datavisool/sdk/plugin/contracts/projectLoading';
+import {screenFitKey} from '@datavisool/sdk/plugin/contracts/screenFit';
+import {routerKey} from '@datavisool/sdk/plugin/contracts/router';
+import {sessionKey} from '@datavisool/sdk/plugin/contracts/session';
 
 export function createProjectPreviewPlugin(): Plugin {
     return {
         id: 'project-preview',
         version: '0.1.0',
-        requires: ['previewProjectLoader', 'router', 'session', 'screenFit'],
+        requires: [previewProjectLoaderKey, routerKey, sessionKey, screenFitKey],
         provides: [],
         activate(context) {
-            const {previewProjectLoader, router} = context;
-            const {ScreenFit} = context.screenFit;
+            const previewProjectLoader = context.get(previewProjectLoaderKey);
+            const router = context.get(routerKey);
+            const {ScreenFit} = context.get(screenFitKey);
             const Preview = lazy(async () => {
                 const [{default: Page}, createSession] = await Promise.all([
                     import('./DesignerViewPage.tsx'),

@@ -2,18 +2,19 @@
 
 import type {Plugin} from '@datavisool/sdk/plugin';
 import HistoryOperator from './HistoryOperator.ts';
+import {editorHistoryKey} from '@datavisool/sdk/plugin/contracts/editorHistory';
 
 export function createEditorHistoryPlugin(): Plugin {
     return {
         id: 'editor-history',
         version: '0.1.0',
         requires: [],
-        provides: ['editorHistory'],
+        provides: [editorHistoryKey],
         activate(context) {
             let active = true;
             let paused = false;
             const history = new HistoryOperator(() => active && !paused);
-            context.provide('editorHistory', {
+            context.provide(editorHistoryKey, {
                 register: (id, handlers) => history.register(id, handlers),
                 recordChange: (id, data) => history.recordChange(id, data),
                 undo: () => history.undo(),

@@ -8,7 +8,7 @@ import type {ComponentDocumentInfo} from "@/shared/components/ComponentDocumenta
  */
 
 import {IImageData} from "../../comps/builtin/base-image/BaseImageComponent.tsx";
-import type {BackendRequestOptions, BackendRequestService} from '@datavisool/sdk/plugin/contracts/backendRequest';
+import {backendRequestKey, type BackendRequestOptions, type BackendRequestService} from '@datavisool/sdk/plugin/contracts/backendRequest';
 import {getContext} from '@/visloom/index.ts';
 import {IPage, IPageParam, IProject, IProjectInfoManager, IProjectMeta} from "@datavisool/sdk/types";
 import {AbstractApi} from "./AbstractApi.ts";
@@ -154,5 +154,5 @@ export class BaseApi extends AbstractApi {
 }
 
 export function getBaseApi(): BaseApi {
-    return new BaseApi(getContext().get('backendRequest'));
+    return new BaseApi(getContext().get(backendRequestKey));
 }

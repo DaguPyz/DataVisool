@@ -2,8 +2,9 @@
 
 import {createElement, lazy} from 'react';
 import type {Plugin} from '@datavisool/sdk/plugin';
-import {blueprintLayoutInterfaceVersion} from '@datavisool/sdk/plugin/contracts/editorBlueprintLayout';
+import {editorBlueprintLayoutKey, blueprintLayoutInterfaceVersion} from '@datavisool/sdk/plugin/contracts/editorBlueprintLayout';
 import {SceneLayout} from '@/shared/components/SceneLayout.tsx';
+import {layoutKey} from '@datavisool/sdk/plugin/contracts/layout';
 
 const layoutId = 'blueprint.workspace';
 
@@ -11,16 +12,16 @@ export function createEditorBlueprintLayoutPlugin(): Plugin {
     return {
         id: 'editor-blueprint-layout',
         version: '0.1.0',
-        requires: ['layout'],
-        provides: ['editorBlueprintLayout'],
+        requires: [layoutKey],
+        provides: [editorBlueprintLayoutKey],
         activate(context) {
-            const {layout} = context;
+            const layout = context.get(layoutKey);
             const Workspace = lazy(() => import('./BPWorkspaceLayout.tsx'));
             context.onDispose(layout.registerFallback({
                 sceneId: 'blueprint', layoutId, pluginId: this.id, interfaceVersion: blueprintLayoutInterfaceVersion,
                 priority: 0, create: () => ({api: {layoutId, View: Workspace}}),
             }).dispose);
-            context.provide('editorBlueprintLayout', {
+            context.provide(editorBlueprintLayoutKey, {
                 View: ({projectId, ...props}) => createElement(SceneLayout<'blueprint'>, {
                     service: layout, sceneId: 'blueprint', projectId,
                     children: ({View}) => createElement(View, props),

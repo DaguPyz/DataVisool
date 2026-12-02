@@ -1,6 +1,7 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
 import {expect, test, vi} from 'vitest';
+import {withServiceLookup} from './support/pluginContextFixture.ts';
 import type {PluginContext} from '@datavisool/sdk/plugin';
 import {BackendRequestError, type BackendRequestService} from '@datavisool/sdk/plugin/contracts/backendRequest';
 import {createBackendRequestPlugin} from '@/plugins/backend-request/backendRequestPlugin.ts';
@@ -20,13 +21,13 @@ function fixture() {
     const removeUser = vi.fn(() => { owner = null; });
     const navigate = vi.fn(async () => {});
     const error = vi.fn();
-    createBackendRequestPlugin({loginPath: '/login'}).activate({
+    createBackendRequestPlugin({loginPath: '/login'}).activate(withServiceLookup({
         session: {getUserInfo: () => owner, removeUser},
         globalMessage: {error},
         router: {navigate, getLocation: () => ({pathname: '/home/console'})},
         provide: (_: string, service: BackendRequestService) => { request = service; },
         onDispose: (cleanup: () => void) => { dispose = cleanup; },
-    } as unknown as PluginContext);
+    }) as unknown as PluginContext);
     return {request: request!, removeUser, navigate, error, dispose: () => dispose(), setOwner: (next: typeof owner) => { owner = next; }};
 }
 

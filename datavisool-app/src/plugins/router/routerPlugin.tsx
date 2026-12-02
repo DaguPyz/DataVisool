@@ -1,11 +1,10 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
 import {createBrowserRouter, generatePath, Link, matchRoutes, RouterProvider} from 'react-router-dom';
-import {
-    routeChangedKey, type RouteDefinition, type RouteLinkProps, type RouteLocation, type RouterService,
-} from '@datavisool/sdk/plugin/contracts/router';
+import {routerKey, routeChangedKey, type RouteDefinition, type RouteLinkProps, type RouteLocation, type RouterService} from '@datavisool/sdk/plugin/contracts/router';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import {buildRouteTree, createLocationSnapshot} from './buildRouteTree.tsx';
+import {errorUiKey} from '@datavisool/sdk/plugin/contracts/errorUi';
 
 interface RouterPluginOptions {
     readonly homePath: string;
@@ -13,18 +12,17 @@ interface RouterPluginOptions {
 }
 
 /**
- * 组装各插件登记的页面，并提供站内跳转和当前位置。插件声明依赖
- * `router` 后可以使用 `ctx.router`。
+ * 组装各插件登记的页面，并提供站内跳转和当前位置。其他插件通过 `routerKey` 获取路由服务。
  * @pluginDocs
  */
 export function createRouterPlugin({homePath, errorPath}: RouterPluginOptions): Plugin {
     return {
         id: 'router',
         version: '0.1.0',
-        requires: ['errorUi'],
-        provides: ['router'],
+        requires: [errorUiKey],
+        provides: [routerKey],
         activate(context) {
-            const {ErrorPage} = context.errorUi;
+            const {ErrorPage} = context.get(errorUiKey);
             const groups = new Set<{routes: readonly RouteDefinition[]; requiredPaths: readonly string[]}>();
             let active = true;
             let acceptingNavigation = true;
@@ -131,7 +129,7 @@ export function createRouterPlugin({homePath, errorPath}: RouterPluginOptions): 
                     await router.navigate(to, options);
                 },
             };
-            context.provide('router', service);
+            context.provide(routerKey, service);
         },
     };
 }

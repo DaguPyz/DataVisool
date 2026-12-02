@@ -1,5 +1,6 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 import {createGlobalModalFixture} from './support/globalModalFixture.ts';
+import {withServiceLookup} from './support/pluginContextFixture.ts';
 import {beforeEach, describe, expect, it, vi} from "vitest";
 import {createElement} from "react";
 import {LocalizedText} from "@datavisool/ui/basic";
@@ -26,12 +27,12 @@ describe("project import notices", () => {
     beforeEach(() => {
         vi.clearAllMocks();
         request.mockReset();
-        createBackendRequestPlugin({loginPath: '/login'}).activate({
+        createBackendRequestPlugin({loginPath: '/login'}).activate(withServiceLookup({
             globalMessage,
             session: {getUserInfo: () => ({id: 'fixture', token: 'test-token'})},
             provide: (_: string, service: BackendRequestService) => { backendRequest = service; },
             onDispose: () => {},
-        } as never);
+        }) as never);
     });
 
     it("shows the successful import's missing datasource notice before reload", async () => {

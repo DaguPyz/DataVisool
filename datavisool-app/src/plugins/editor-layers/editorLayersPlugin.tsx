@@ -2,28 +2,29 @@
 
 import {lazy} from 'react';
 import type {Plugin} from '@datavisool/sdk/plugin';
-import {
-    editorLayerUiEventKey,
-    editorSelectionChangedKey,
-} from '@datavisool/sdk/plugin/contracts/editorCanvas';
+import {editorCanvasKey, editorLayerUiEventKey, editorSelectionChangedKey} from '@datavisool/sdk/plugin/contracts/editorCanvas';
 import {editorInspectorChangedKey} from '@datavisool/sdk/plugin/contracts/editorInspector';
 import {designerWorkspaceChangedKey} from '@datavisool/sdk/plugin/contracts/designerRuntime';
-import type {} from '@datavisool/sdk/plugin/contracts/designerCatalog';
-import type {} from '@datavisool/sdk/plugin/contracts/editorLayout';
-import {SHORTCUT_ACTION_IDS} from '@datavisool/sdk/plugin/contracts/editorShortcuts';
+import {designerCatalogKey} from '@datavisool/sdk/plugin/contracts/designerCatalog';
+import {editorLayoutKey} from '@datavisool/sdk/plugin/contracts/editorLayout';
+import {editorShortcutsKey, SHORTCUT_ACTION_IDS} from '@datavisool/sdk/plugin/contracts/editorShortcuts';
 import {IconLayers} from '@datavisool/icons';
 import {EditorLayersState} from './EditorLayersState.ts';
 import {createLayerConsumer} from './LayerConsumer.ts';
+import {globalMessageKey} from '@datavisool/sdk/plugin/contracts/globalMessage';
+import {i18nKey} from '@datavisool/sdk/plugin/contracts/i18n';
 
 export function createEditorLayersPlugin(): Plugin {
     return {
         id: 'editor-layers',
         version: '0.1.0',
-        requires: ['globalMessage', 'editorCanvas', 'designerCatalog', 'editorLayout', 'i18n'],
-        optionalRequires: ['editorShortcuts'],
+        requires: [globalMessageKey, editorCanvasKey, designerCatalogKey, editorLayoutKey, i18nKey],
+        optionalRequires: [editorShortcutsKey],
         provides: [],
         activate(context) {
-            const {editorCanvas, editorLayout, designerCatalog} = context;
+            const editorCanvas = context.get(editorCanvasKey);
+            const editorLayout = context.get(editorLayoutKey);
+            const designerCatalog = context.get(designerCatalogKey);
             let active = true;
             const state = new EditorLayersState();
             const consumer = createLayerConsumer(editorCanvas, state);
@@ -41,7 +42,7 @@ export function createEditorLayersPlugin(): Plugin {
             const toggleLayerSearch = () => {
                 if (active && state.isAccepting()) state.toggleSearch();
             };
-            const shortcuts = context.getOptional('editorShortcuts');
+            const shortcuts = context.getOptional(editorShortcutsKey);
             if (shortcuts) context.onDispose(shortcuts.registerHandler(SHORTCUT_ACTION_IDS.SEARCH_LAYER, toggleLayerSearch));
             context.onDispose(context.on(designerWorkspaceChangedKey, () => state.resetScene()));
             context.onDispose(context.on(editorSelectionChangedKey, () => state.refresh()));

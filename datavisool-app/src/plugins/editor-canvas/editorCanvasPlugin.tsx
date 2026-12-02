@@ -5,16 +5,22 @@ import {observable, runInAction} from 'mobx';
 import {observer} from 'mobx-react';
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import type {Plugin} from '@datavisool/sdk/plugin';
-import type {} from '@datavisool/sdk/plugin/contracts/designerSession';
-import type {EditorCanvasProps, EditorCanvasSelectionMenuItem, EditorCanvasService} from '@datavisool/sdk/plugin/contracts/editorCanvas';
-import type {} from '@datavisool/sdk/plugin/contracts/editorCanvasRepair';
-import type {} from '@datavisool/sdk/plugin/contracts/editorProjectActions';
+import {designerSessionKey} from '@datavisool/sdk/plugin/contracts/designerSession';
+import {editorCanvasKey, type EditorCanvasProps, type EditorCanvasSelectionMenuItem, type EditorCanvasService} from '@datavisool/sdk/plugin/contracts/editorCanvas';
+import {editorCanvasRepairKey} from '@datavisool/sdk/plugin/contracts/editorCanvasRepair';
+import {editorProjectActionsKey} from '@datavisool/sdk/plugin/contracts/editorProjectActions';
 import {designerWorkspaceChangedKey} from '@datavisool/sdk/plugin/contracts/designerRuntime';
-import type {EditorRegionProps} from '@datavisool/sdk/plugin/contracts/editorLayout';
+import {editorLayoutKey, type EditorRegionProps} from '@datavisool/sdk/plugin/contracts/editorLayout';
 import {getContext} from '@/visloom/index.ts';
 import {createCanvasShortcutInput} from './shortcutInput.ts';
 import {createLazyCanvasRuntime} from './lazyCanvasRuntime.ts';
 import type {EditorCanvasRuntime} from './editorCanvasRuntime.tsx';
+import {globalMessageKey} from '@datavisool/sdk/plugin/contracts/globalMessage';
+import {i18nKey} from '@datavisool/sdk/plugin/contracts/i18n';
+import {designerCatalogKey} from '@datavisool/sdk/plugin/contracts/designerCatalog';
+import {contextMenuKey} from '@datavisool/sdk/plugin/contracts/contextMenu';
+import {editorHistoryKey} from '@datavisool/sdk/plugin/contracts/editorHistory';
+import {editorTemplatesKey} from '@datavisool/sdk/plugin/contracts/editorTemplates';
 
 const emptySelection = Object.freeze({ids: Object.freeze([]), source: 'system' as const});
 
@@ -30,9 +36,9 @@ export function createEditorCanvasPlugin(): Plugin {
     return {
         id: 'editor-canvas',
         version: '0.1.0',
-        requires: ['globalMessage', 'i18n', 'designerSession', 'designerCatalog', 'editorLayout', 'contextMenu', 'editorHistory', 'editorProjectActions'],
-        deferredOptionalRequires: ['editorTemplates'],
-        provides: ['editorCanvas'],
+        requires: [globalMessageKey, i18nKey, designerSessionKey, designerCatalogKey, editorLayoutKey, contextMenuKey, editorHistoryKey, editorProjectActionsKey],
+        deferredOptionalRequires: [editorTemplatesKey],
+        provides: [editorCanvasKey],
         activate(context) {
             let pluginActive = true;
             const selectionMenuItems = observable.map<string, EditorCanvasSelectionMenuItem>(undefined, {deep: false});
@@ -48,12 +54,12 @@ export function createEditorCanvasPlugin(): Plugin {
             const ensureRuntime = runtimeLoader.ensure;
             const currentService = () => runtimeLoader.current?.service;
             const captureScene = () => {
-                const scene = context.designerSession.readEditingScene();
+                const scene = context.get(designerSessionKey).readEditingScene();
                 if (!scene?.identity || !scene.isActive()) return undefined;
                 return {scene, identity: scene.identity, version: scene.version};
             };
             const isSceneRequestCurrent = (request: NonNullable<ReturnType<typeof captureScene>>) => {
-                const current = context.designerSession.readEditingScene();
+                const current = context.get(designerSessionKey).readEditingScene();
                 return current === request.scene && Boolean(current?.isActive()
                     && current.identity === request.identity && current.version === request.version);
             };
@@ -163,11 +169,11 @@ export function createEditorCanvasPlugin(): Plugin {
                     else scheduleOnCurrentScene(next => next.redo());
                 },
                 prepareLayerEditing() { return loadThen(captureScene(), service => service.prepareLayerEditing()); },
-                async prepareRepair() { return getContext().get('editorCanvasRepair').prepare(); },
+                async prepareRepair() { return getContext().get(editorCanvasRepairKey).prepare(); },
             };
-            context.provide('editorCanvas', canvas);
+            context.provide(editorCanvasKey, canvas);
 
-            const {editorLayout} = context;
+            const editorLayout = context.get(editorLayoutKey);
             const CanvasRegion = observer((props: EditorRegionProps) => {
                 const Draft = editorLayout.readView('canvasDraft');
                 return <RuntimeCanvas loader={runtimeLoader} props={{...props, overlay: Draft && <Suspense><Draft/></Suspense>}}/>;
@@ -176,7 +182,7 @@ export function createEditorCanvasPlugin(): Plugin {
             const unregisterWorkspaceListener = context.on(designerWorkspaceChangedKey, () => {
                 if (!pluginActive) return;
                 // Workspace entry is the first real use of canvas runtime; failure is local and retriable.
-                if (context.designerSession.readEditingScene()?.isActive())
+                if (context.get(designerSessionKey).readEditingScene()?.isActive())
                     void ensureRuntime().catch(reportLoadError);
             });
             context.onDispose(async () => {

@@ -2,8 +2,8 @@
 
 import {lazy} from 'react';
 import type {Plugin} from '@datavisool/sdk/plugin';
-import type {} from '@datavisool/sdk/plugin/contracts/notFoundPage';
-import type {} from '@datavisool/sdk/plugin/contracts/router';
+import {notFoundPageKey} from '@datavisool/sdk/plugin/contracts/notFoundPage';
+import {routerKey} from '@datavisool/sdk/plugin/contracts/router';
 
 const NotFound = lazy(() => import('./NotFound.tsx'));
 
@@ -11,10 +11,10 @@ export function createNotFoundPlugin({homePath}: {homePath: string}): Plugin {
     return {
         id: 'not-found',
         version: '0.1.0',
-        requires: ['router'],
-        provides: ['notFoundPage'],
+        requires: [routerKey],
+        provides: [notFoundPageKey],
         activate(context) {
-            const {router} = context;
+            const router = context.get(routerKey);
             const render = () => <NotFound onHome={() => router.navigate(homePath)}/>;
             const routes = router.registerRoutes([
                 {id: 'legacy:not-found', path: '/notFound', render},
@@ -22,7 +22,7 @@ export function createNotFoundPlugin({homePath}: {homePath: string}): Plugin {
             ]);
             context.onStop(routes);
             context.onDispose(routes.dispose);
-            context.provide('notFoundPage', {render});
+            context.provide(notFoundPageKey, {render});
         },
     };
 }

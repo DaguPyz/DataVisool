@@ -3,7 +3,7 @@
 import {cloneDeep} from 'lodash';
 import {createElement} from 'react';
 import type {DataConfigType} from '@datavisool/sdk/types';
-import type {DataSourcesService, RegisteredDataSourceConfig} from '@datavisool/sdk/plugin/contracts/dataSources';
+import {dataSourcesKey, type DataSourcesService, type RegisteredDataSourceConfig} from '@datavisool/sdk/plugin/contracts/dataSources';
 import type DesignerManager from '../../../designer/manager/DesignerManager.ts';
 import {LocalizedText} from '@datavisool/ui/basic';
 import {getContext} from '@/visloom/index.ts';
@@ -46,7 +46,7 @@ export default class ComponentDataUpdater {
         this.stopRun();
         const sourceType = config.sourceType;
         if (!sourceType) return;
-        const sources = this.sources ?? this.manager?.runtimeContext?.dataSources ?? getContext().get('dataSources');
+        const sources = this.sources ?? this.manager?.runtimeContext?.dataSources ?? getContext().get(dataSourcesKey);
         const source = sources.getSource(sourceType);
         if (!source) {
             this.fail();

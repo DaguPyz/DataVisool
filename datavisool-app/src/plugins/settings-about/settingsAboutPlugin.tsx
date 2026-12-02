@@ -3,7 +3,8 @@
 import {IconHelp} from '@datavisool/icons';
 import {lazy} from 'react';
 import type {Plugin} from '@datavisool/sdk/plugin';
-import type {} from '@datavisool/sdk/plugin/contracts/settings';
+import {settingsKey} from '@datavisool/sdk/plugin/contracts/settings';
+import {globalMessageKey} from '@datavisool/sdk/plugin/contracts/globalMessage';
 
 const AboutSettings = lazy(() => import('./AboutSettings.tsx'));
 
@@ -11,10 +12,10 @@ export function createSettingsAboutPlugin(): Plugin {
     return {
         id: 'settings-about',
         version: '0.1.0',
-        requires: ['globalMessage', 'settings'],
+        requires: [globalMessageKey, settingsKey],
         provides: [],
         activate(context) {
-            const withdraw = context.settings.registerSection({
+            const withdraw = context.get(settingsKey).registerSection({
                 id: 'about', order: 40, title: '关于', subtitle: '版本信息、文档与声明', icon: <IconHelp size={20}/>,
                 View: AboutSettings,
             });

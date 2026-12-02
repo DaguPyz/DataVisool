@@ -1,10 +1,13 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
 import {lazy, useCallback, useSyncExternalStore} from 'react';
-import {routeChangedKey, type RouteLocation} from '@datavisool/sdk/plugin/contracts/router';
-import {RoleType, sessionChangedKey, type IUserInfo} from '@datavisool/sdk/plugin/contracts/session';
+import {routerKey, routeChangedKey, type RouteLocation} from '@datavisool/sdk/plugin/contracts/router';
+import {sessionKey, RoleType, sessionChangedKey, type IUserInfo} from '@datavisool/sdk/plugin/contracts/session';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import {useScopedRequests} from '@/util/useScopedRequests.ts';
+import {backendRequestKey} from '@datavisool/sdk/plugin/contracts/backendRequest';
+import {uiKey} from '@datavisool/sdk/plugin/contracts/ui';
+import {workbenchPagesKey} from '@datavisool/sdk/plugin/contracts/workbenchPages';
 
 interface UpdateScope {
     readonly revision: number;
@@ -22,10 +25,13 @@ export function createWebUpdatePlugin(): Plugin {
     return {
         id: 'web-update',
         version: '0.1.0',
-        requires: ['backendRequest', 'router', 'session', 'ui', 'workbenchPages'],
+        requires: [backendRequestKey, routerKey, sessionKey, uiKey, workbenchPagesKey],
         provides: [],
         activate(context) {
-            const {router, session, ui, workbenchPages} = context;
+            const router = context.get(routerKey);
+            const session = context.get(sessionKey);
+            const ui = context.get(uiKey);
+            const workbenchPages = context.get(workbenchPagesKey);
             const listeners = new Set<() => void>();
             let scope: UpdateScope | null | undefined;
             let revision = 0;
@@ -67,7 +73,7 @@ export function createWebUpdatePlugin(): Plugin {
             function ActiveNotice({current}: {readonly current: UpdateScope}) {
                 const isCurrent = useCallback(() => canOperate(current), [current]);
                 const beginRequest = useScopedRequests(current.requests.signal, isCurrent);
-                return <WebUpdateNotice backendRequest={context.backendRequest} beginRequest={beginRequest}/>;
+                return <WebUpdateNotice backendRequest={context.get(backendRequestKey)} beginRequest={beginRequest}/>;
             }
 
             function Overlay() {

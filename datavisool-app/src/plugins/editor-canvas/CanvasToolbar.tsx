@@ -12,6 +12,7 @@ import {getContext} from '@/visloom/index.ts';
 import {useEditorScene} from '@/shared/designer/EditorWorkspaceContext.ts';
 import {useEditorLayout} from '@/shared/designer/EditorLayoutContext.ts';
 import {useEditorCanvasActivation} from '@/plugins/editor-canvas/EditorCanvasActivationContext.tsx';
+import {editorHistoryKey} from '@datavisool/sdk/plugin/contracts/editorHistory';
 
 export const CanvasToolButtons = observer(() => {
     const uiTranslate = useDataVisoolUITranslate();
@@ -61,7 +62,7 @@ export function CanvasLoopButton({onCreate}: {onCreate(): void}) {
 
 export function CanvasHistoryButtons() {
     const uiTranslate = useDataVisoolUITranslate();
-    const history = getContext().get('editorHistory');
+    const history = getContext().get(editorHistoryKey);
     return <>
         <button type="button" className="workspace-icon-button" aria-label={uiTranslate("撤销")} title={uiTranslate("撤销 (Ctrl/⌘ Z)")}
                 onClick={() => history.undo()}><IconUndo size={18}/></button>

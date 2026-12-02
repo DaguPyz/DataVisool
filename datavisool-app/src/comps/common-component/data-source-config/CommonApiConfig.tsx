@@ -14,6 +14,7 @@ import {getContext} from '@/visloom/index.ts';
 import {SafeEvalUtil} from "@/util/SafeEvalUtil.ts";
 import {requestExternalData} from '@/util/requestExternalData.ts';
 import DataUtil from "@/util/DataUtil.ts";
+import {backendRequestKey} from '@datavisool/sdk/plugin/contracts/backendRequest';
 
 export interface CommonApiConfigProps {
     data: ICommonApi;
@@ -45,7 +46,7 @@ export default function CommonApiConfig(props: CommonApiConfigProps) {
                     showSearch: true,
                     handleSearch: async (search: string) => {
                         const params = new URLSearchParams({search});
-                        const response = await getContext().get('backendRequest').get<any>(`/api/commonApi/quickSearch?${params}`);
+                        const response = await getContext().get(backendRequestKey).get<any>(`/api/commonApi/quickSearch?${params}`);
                         if (response !== 200)
                             return response.map((item: any) => ({label: item.name, value: item.id}));
                         else
@@ -156,7 +157,7 @@ export default function CommonApiConfig(props: CommonApiConfigProps) {
             globalMessage.error(<LocalizedText source={"请先选择一个公共API"}/>);
             return;
         }
-        getContext().get('backendRequest').get<ICommonApi>(`/api/commonApi/getCommonApi/${configRef.current?.commonApiId}`).then((response) => {
+        getContext().get(backendRequestKey).get<ICommonApi>(`/api/commonApi/getCommonApi/${configRef.current?.commonApiId}`).then((response) => {
             if (response !== null) {
                 const {url = '', method = 'GET', headers, params} = response;
                 Promise.all([

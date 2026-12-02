@@ -1,5 +1,6 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 import {act, cleanup, fireEvent, render, screen} from '@testing-library/react';
+import {withServiceLookup} from './support/pluginContextFixture.ts';
 import {afterEach, describe, expect, it, vi} from 'vitest';
 import type {PluginStopParticipant} from '@datavisool/sdk/plugin';
 import type {EditorInspectorDomain} from '@datavisool/sdk/plugin/contracts/editorInspector';
@@ -78,19 +79,19 @@ describe('Inspector draft across runtime pause', () => {
             on: () => () => undefined,
             emit: async () => undefined,
         };
-        await createDesignerRuntimePlugin().activate(runtimePluginContext as never);
+        await createDesignerRuntimePlugin().activate(withServiceLookup(runtimePluginContext) as never);
 
         const designerProjectHost = services.get('designerProjectHost');
         await createDesignerModelPlugin().activate(runtimePluginContext as never);
-        await createDesignerSessionPlugin().activate({
+        await createDesignerSessionPlugin().activate(withServiceLookup({
             ...runtimePluginContext, designerProjectHost, designerRuntime: services.get('designerRuntime'),
             designerModel: services.get('designerModel'),
-        } as never);
+        }) as never);
         const designerSession = services.get('designerSession') as DesignerSessionService;
-        await createProjectLoadingPlugin().activate({...runtimePluginContext, designerProjectHost} as never);
-        await createEditProjectLoaderPlugin().activate({
+        await createProjectLoadingPlugin().activate(withServiceLookup({...runtimePluginContext, designerProjectHost}) as never);
+        await createEditProjectLoaderPlugin().activate(withServiceLookup({
             ...runtimePluginContext, designerSession, projectLoading: services.get('projectLoading'),
-        } as never);
+        }) as never);
         const createSession = await (services.get('editProjectLoader') as DesignerProjectLoaderService).prepare();
         const session = createSession();
         const install = vi.spyOn(DesignerProjectView.prototype, 'installProject');

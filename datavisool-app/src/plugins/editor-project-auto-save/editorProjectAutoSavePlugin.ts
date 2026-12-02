@@ -4,9 +4,9 @@ import {createElement, lazy} from 'react';
 import {IconMemoryCard} from '@datavisool/icons';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import type {DesignerProjectSession} from '@datavisool/sdk/plugin/contracts/designerRuntime';
-import type {} from '@datavisool/sdk/plugin/contracts/editorProject';
-import type {} from '@datavisool/sdk/plugin/contracts/editorProjectActions';
-import type {} from '@datavisool/sdk/plugin/contracts/editorLayout';
+import {editorProjectKey} from '@datavisool/sdk/plugin/contracts/editorProject';
+import {editorProjectActionsKey} from '@datavisool/sdk/plugin/contracts/editorProjectActions';
+import {editorLayoutKey} from '@datavisool/sdk/plugin/contracts/editorLayout';
 import {startProjectAutoSave} from './projectAutoSaveSession.ts';
 
 const overlayId = 'project.restore';
@@ -15,10 +15,12 @@ export function createEditorProjectAutoSavePlugin(): Plugin {
     return {
         id: 'editor-project-auto-save',
         version: '0.1.0',
-        requires: ['editorProject', 'editorLayout', 'editorProjectActions'],
+        requires: [editorProjectKey, editorLayoutKey, editorProjectActionsKey],
         provides: [],
         activate(context) {
-            const {editorProject, editorLayout, editorProjectActions} = context;
+            const editorProject = context.get(editorProjectKey);
+            const editorLayout = context.get(editorLayoutKey);
+            const editorProjectActions = context.get(editorProjectActionsKey);
             const sessions = new Map<DesignerProjectSession, ReturnType<typeof startProjectAutoSave>>();
             let pendingWrites = Promise.resolve();
             let accepting = true;

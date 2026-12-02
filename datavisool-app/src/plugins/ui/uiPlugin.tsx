@@ -3,9 +3,11 @@
 import {Suspense, useSyncExternalStore, type ReactNode} from 'react';
 import {createRoot, type Root} from 'react-dom/client';
 import {Loading} from '@datavisool/ui';
-import type {UiOverlay, UiProvider} from '@datavisool/sdk/plugin/contracts/ui';
+import {uiKey, type UiOverlay, type UiProvider} from '@datavisool/sdk/plugin/contracts/ui';
 import type {Plugin} from '@datavisool/sdk/plugin';
-import type {} from '@datavisool/sdk/plugin/contracts/i18n';
+import {localizedUiProviderKey} from '@datavisool/sdk/plugin/contracts/i18n';
+import {errorUiKey} from '@datavisool/sdk/plugin/contracts/errorUi';
+import {routerKey} from '@datavisool/sdk/plugin/contracts/router';
 
 interface UiPluginOptions {
     readonly homePath: string;
@@ -15,12 +17,12 @@ export function createUiPlugin({homePath}: UiPluginOptions): Plugin {
     return {
         id: 'ui',
         version: '0.1.0',
-        requires: ['errorUi', 'localizedUiProvider', 'router'],
-        provides: ['ui'],
+        requires: [errorUiKey, localizedUiProviderKey, routerKey],
+        provides: [uiKey],
         activate(context) {
-            const {ErrorBoundary} = context.errorUi;
-            const router = context.router;
-            const LocalizedUiProvider = context.get('localizedUiProvider');
+            const {ErrorBoundary} = context.get(errorUiKey);
+            const router = context.get(routerKey);
+            const LocalizedUiProvider = context.get(localizedUiProviderKey);
             const listeners = new Set<() => void>();
             let overlays: readonly UiOverlay[] = [];
             let providers: readonly UiProvider[] = [];
@@ -62,7 +64,7 @@ export function createUiPlugin({homePath}: UiPluginOptions): Plugin {
                 );
             }
 
-            context.provide('ui', {
+            context.provide(uiKey, {
                 registerProvider({id, Provider}) {
                     if (!active || mountAttempted) throw new Error('Register providers before mounting the UI.');
                     if (!id.trim() || providers.some(provider => provider.id === id)) {

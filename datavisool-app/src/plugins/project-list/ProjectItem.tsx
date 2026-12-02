@@ -11,7 +11,8 @@ import {IconCopyDocument, IconServer, IconTrash, IconPencil, IconEditDocument, I
 import {type MouseEvent, useEffect, useRef, useState} from "react";
 import type {RouterService} from "@datavisool/sdk/plugin/contracts/router";
 import {Dropdown, DropdownMenuItem} from "@datavisool/ui";
-import {PROJECT_NAME_MAX_LENGTH} from "@/shared/project/project-name.ts";
+
+const PROJECT_NAME_MAX_LENGTH = 50;
 
 export interface ProjectItemProps {
     id: string;

@@ -2,18 +2,24 @@
 
 import {lazy} from 'react';
 import type {Plugin} from '@datavisool/sdk/plugin';
-import type {} from '@datavisool/sdk/plugin/contracts/projectLoading';
-import type {} from '@datavisool/sdk/plugin/contracts/screenFit';
+import {releaseProjectLoaderKey} from '@datavisool/sdk/plugin/contracts/projectLoading';
+import {screenFitKey} from '@datavisool/sdk/plugin/contracts/screenFit';
+import {backendRequestKey} from '@datavisool/sdk/plugin/contracts/backendRequest';
+import {globalMessageKey} from '@datavisool/sdk/plugin/contracts/globalMessage';
+import {globalModalKey} from '@datavisool/sdk/plugin/contracts/globalModal';
+import {routerKey} from '@datavisool/sdk/plugin/contracts/router';
 
 export function createReleaseAccessPlugin(): Plugin {
     return {
         id: 'release-access',
         version: '0.1.0',
-        requires: ['backendRequest', 'releaseProjectLoader', 'globalMessage', 'globalModal', 'router', 'screenFit'],
+        requires: [backendRequestKey, releaseProjectLoaderKey, globalMessageKey, globalModalKey, routerKey, screenFitKey],
         provides: [],
         activate(context) {
-            const {releaseProjectLoader, globalModal, router} = context;
-            const {ScreenFit} = context.screenFit;
+            const releaseProjectLoader = context.get(releaseProjectLoaderKey);
+            const globalModal = context.get(globalModalKey);
+            const router = context.get(routerKey);
+            const {ScreenFit} = context.get(screenFitKey);
             const Release = lazy(async () => {
                 const [{default: Page}, createSession] = await Promise.all([
                     import('./DesignerReleasePage.tsx'),

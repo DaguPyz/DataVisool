@@ -9,6 +9,7 @@ import type {EditorInspectorDomain} from './editorInspector.js';
 import type {DesignerComponentDataAccess, DesignerProjectHostService} from './projectLoading.js';
 import type {DesignerBlueprintChangeEvent} from './designerBlueprint.js';
 import type {DesignerScene, IDesignerManager} from '../../types.js';
+import {createServiceKey, type ServiceType} from '../../plugin.js';
 
 export interface DesignerNavigationScene {
     readonly scene: DesignerScene | null;
@@ -79,8 +80,10 @@ export interface DesignerSessionService {
     ): Promise<DesignerAiDraftRenderer>;
 }
 
+export const designerSessionKey = createServiceKey<DesignerSessionService>('designerSession');
+
 declare module '../../plugin.js' {
     interface PluginServices {
-        designerSession: DesignerSessionService;
+        designerSession: ServiceType<typeof designerSessionKey>;
     }
 }

@@ -2,6 +2,7 @@
 
 import type {ComponentType, ReactNode} from 'react';
 import type {AdaptationType} from '../../types.js';
+import {createServiceKey, type ServiceType} from '../../plugin.js';
 
 export interface ScreenFitProps {
     children?: ReactNode;
@@ -18,8 +19,10 @@ export interface ScreenFitService {
     readonly ScreenFit: ComponentType<ScreenFitProps>;
 }
 
+export const screenFitKey = createServiceKey<ScreenFitService>('screenFit');
+
 declare module '../../plugin.js' {
     interface PluginServices {
-        screenFit: ScreenFitService;
+        screenFit: ServiceType<typeof screenFitKey>;
     }
 }

@@ -1,4 +1,6 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
+import {createServiceKey, type ServiceType} from '../../plugin.js';
+
 export const SHORTCUT_ACTION_IDS = {
     SELECT_ALL: 'designer.selectAll',
     CLONE: 'designer.clone',
@@ -131,9 +133,11 @@ export interface EditorShortcutsService {
     registerHandler(actionId: ShortcutActionId, handler: ShortcutHandler): () => void;
 }
 
+export const editorShortcutsKey = createServiceKey<EditorShortcutsService>('editorShortcuts');
+
 declare module '../../plugin.js' {
     interface PluginServices {
-        editorShortcuts: EditorShortcutsService;
+        editorShortcuts: ServiceType<typeof editorShortcutsKey>;
     }
 }
 

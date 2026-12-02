@@ -3,7 +3,7 @@
 import {lazy, Suspense, type ComponentType, type ReactNode} from 'react';
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import type {PluginContext} from '@datavisool/sdk/plugin';
-import type {} from '@datavisool/sdk/plugin/contracts/editorLayout';
+import {editorLayoutKey} from '@datavisool/sdk/plugin/contracts/editorLayout';
 
 interface WorkspaceSetting {
     readonly id: string;
@@ -14,10 +14,10 @@ interface WorkspaceSetting {
 }
 
 export function registerWorkspaceSetting(
-    context: Pick<PluginContext, 'editorLayout' | 'onStop' | 'onDispose'>,
+    context: Pick<PluginContext, 'get' | 'onStop' | 'onDispose'>,
     {id, label, order, icon, load}: WorkspaceSetting,
 ) {
-    const {editorLayout} = context;
+    const editorLayout = context.get(editorLayoutKey);
     let accepting = true;
     const canEdit = () => accepting;
     context.onStop({

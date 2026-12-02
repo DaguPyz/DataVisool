@@ -1,7 +1,7 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
 import type {Plugin} from '@datavisool/sdk/plugin';
-import type {DesignerComponentConfigs, DesignerLayerLayout, DesignerProjectModel, DesignerSceneModel, DesignerSceneSettings} from '@datavisool/sdk/plugin/contracts/designerModel';
+import {designerModelKey, type DesignerComponentConfigs, type DesignerLayerLayout, type DesignerProjectModel, type DesignerSceneModel, type DesignerSceneSettings} from '@datavisool/sdk/plugin/contracts/designerModel';
 import {cloneDeep} from 'lodash';
 import {observable, runInAction} from 'mobx';
 import {withLayerRenderOrder} from '@/shared/designer/buildLayerTree.ts';
@@ -191,11 +191,11 @@ export function createDesignerModelPlugin(): Plugin {
         id: 'designer-model',
         version: '0.1.0',
         requires: [],
-        provides: ['designerModel'],
+        provides: [designerModelKey],
         activate(context) {
             const projects = new Set<DesignerProjectModel>();
             let active = true;
-            context.provide('designerModel', {
+            context.provide(designerModelKey, {
                 createProject() {
                     if (!active) throw new Error('设计器编辑模型已停用。');
                     const scenes = new Set<DesignerSceneModel>();

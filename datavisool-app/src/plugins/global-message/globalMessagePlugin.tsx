@@ -3,8 +3,8 @@
 import type {ReactNode} from 'react';
 import {GlobalMessage, globalMessage} from '@datavisool/ui';
 import type {Plugin} from '@datavisool/sdk/plugin';
-import type {GlobalMessageService} from '@datavisool/sdk/plugin/contracts/globalMessage';
-import type {} from '@datavisool/sdk/plugin/contracts/ui';
+import {globalMessageKey, type GlobalMessageService} from '@datavisool/sdk/plugin/contracts/globalMessage';
+import {uiKey} from '@datavisool/sdk/plugin/contracts/ui';
 import {GlobalMessageContext} from '@/shared/feedback/GlobalMessageContext.ts';
 
 /**
@@ -15,8 +15,8 @@ export function createGlobalMessagePlugin(): Plugin {
     return {
         id: 'global-message',
         version: '0.1.0',
-        requires: ['ui'],
-        provides: ['globalMessage'],
+        requires: [uiKey],
+        provides: [globalMessageKey],
         activate(context) {
             let active = true;
             const api = globalMessage.messageApi;
@@ -31,9 +31,9 @@ export function createGlobalMessagePlugin(): Plugin {
                 warning: whileActive(api.warning, done),
                 error: whileActive(api.error, done),
             };
-            const overlay = context.ui.registerOverlay({id: 'global-message', View: GlobalMessage});
+            const overlay = context.get(uiKey).registerOverlay({id: 'global-message', View: GlobalMessage});
             context.onDispose(overlay.dispose);
-            const provider = context.ui.registerProvider({
+            const provider = context.get(uiKey).registerProvider({
                 id: 'global-message',
                 Provider: ({children}: {children: ReactNode}) => (
                     <GlobalMessageContext.Provider value={service}>{children}</GlobalMessageContext.Provider>
@@ -44,7 +44,7 @@ export function createGlobalMessagePlugin(): Plugin {
                 active = false;
                 globalMessage.destroy();
             });
-            context.provide('globalMessage', service);
+            context.provide(globalMessageKey, service);
         },
     };
 }

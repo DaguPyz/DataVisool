@@ -13,6 +13,7 @@ import type {IDataSource, WebDatabaseConfig as IDatabase} from "@/api/DatabaseTy
 import {Base64Util} from "@datavisool/sdk";
 import {ObjectUtil} from "@datavisool/sdk";
 import DataUtil from "@/util/DataUtil.ts";
+import {backendRequestKey} from '@datavisool/sdk/plugin/contracts/backendRequest';
 
 export interface DatabaseDataConfigProps {
     data: IDatabase;
@@ -40,7 +41,7 @@ export function DatabaseDataConfig(props: DatabaseDataConfigProps) {
     const [count, setCount] = useState(0);
 
     useEffect(() => {
-        getContext().get('backendRequest').get(`/api/commonDatabase/list`).then(res => {
+        getContext().get(backendRequestKey).get(`/api/commonDatabase/list`).then(res => {
             if (res !== null) {
                 const allowSqlScriptMap: Record<string, boolean> = {};
                 const options = (res as Array<IDataSource>).map(item => {
@@ -83,7 +84,7 @@ export function DatabaseDataConfig(props: DatabaseDataConfigProps) {
         if (doTestBefore)
             testConfig = doTestBefore(dataRef.current);
         const {targetDb, sql, filter} = testConfig;
-        getContext().get('backendRequest').post(`/api/db/executor/execute`, {
+        getContext().get(backendRequestKey).post(`/api/db/executor/execute`, {
             id: targetDb,
             statement: Base64Util.toBase64(sql!)
         }).then(async res => {

@@ -2,7 +2,7 @@
 
 import {lazy} from 'react';
 import type {Plugin} from '@datavisool/sdk/plugin';
-import type {DataSourceRegistration, DataSourcesService} from '@datavisool/sdk/plugin/contracts/dataSources';
+import {dataSourcesKey, type DataSourceRegistration, type DataSourcesService} from '@datavisool/sdk/plugin/contracts/dataSources';
 import {createBuiltinSources} from './builtinSources.ts';
 
 export function createDataSourcePlugin(): Plugin {
@@ -10,7 +10,7 @@ export function createDataSourcePlugin(): Plugin {
         id: 'data-source',
         version: '0.1.0',
         requires: [],
-        provides: ['dataSources'],
+        provides: [dataSourcesKey],
         activate(context) {
             const sources = new Map<string, DataSourceRegistration>();
             const listeners = new Set<() => void>();
@@ -51,7 +51,7 @@ export function createDataSourcePlugin(): Plugin {
                     return () => { listeners.delete(listener); };
                 },
             };
-            context.provide('dataSources', service);
+            context.provide(dataSourcesKey, service);
             context.onDispose(() => {
                 active = false;
                 sources.clear();

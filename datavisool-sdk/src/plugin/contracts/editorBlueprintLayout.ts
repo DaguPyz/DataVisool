@@ -2,6 +2,7 @@
 
 import type {ComponentType, ReactNode} from 'react';
 import type {} from './layout.js';
+import {createServiceKey, type ServiceType} from '../../plugin.js';
 
 export const blueprintLayoutInterfaceVersion = 1;
 
@@ -49,8 +50,10 @@ declare module './layout.js' {
     }
 }
 
+export const editorBlueprintLayoutKey = createServiceKey<EditorBlueprintLayoutService>('editorBlueprintLayout');
+
 declare module '../../plugin.js' {
     interface PluginServices {
-        editorBlueprintLayout: EditorBlueprintLayoutService;
+        editorBlueprintLayout: ServiceType<typeof editorBlueprintLayoutKey>;
     }
 }

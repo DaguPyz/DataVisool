@@ -1,7 +1,7 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
 import type {Plugin} from '@datavisool/sdk/plugin';
-import {localeChangedKey, type I18nService, type LocaleCode} from '@datavisool/sdk/plugin/contracts/i18n';
+import {i18nKey, localizedUiProviderKey, localeChangedKey, type I18nService, type LocaleCode} from '@datavisool/sdk/plugin/contracts/i18n';
 import dayjs from 'dayjs';
 import 'dayjs/locale/zh-cn.js';
 import {createLocalizedUiProvider} from './LocalizedUiProvider.tsx';
@@ -23,7 +23,7 @@ export function createI18nPlugin({onInitialLocale}: I18nPluginOptions = {}): Plu
         id: 'i18n',
         version: '0.1.0',
         requires: [],
-        provides: ['i18n', 'localizedUiProvider'],
+        provides: [i18nKey, localizedUiProviderKey],
         activate(context) {
             const browser = typeof window === 'undefined' ? undefined : window;
             const documentElement = browser?.document.documentElement;
@@ -76,8 +76,8 @@ export function createI18nPlugin({onInitialLocale}: I18nPluginOptions = {}): Plu
             });
             syncLocale();
 
-            context.provide('i18n', service);
-            context.provide('localizedUiProvider', createLocalizedUiProvider(service));
+            context.provide(i18nKey, service);
+            context.provide(localizedUiProviderKey, createLocalizedUiProvider(service));
         },
     };
 }

@@ -1,5 +1,6 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 import type {PluginContext} from '@datavisool/sdk/plugin';
+import {withServiceLookup} from './pluginContextFixture.ts';
 import type {BackendRequestService} from '@datavisool/sdk/plugin/contracts/backendRequest';
 import type {BlueprintRuntimeService} from '@datavisool/sdk/plugin/contracts/blueprintRuntime';
 import type {DesignerRuntimeMode} from '@datavisool/sdk/plugin/contracts/designerRuntime';
@@ -22,7 +23,7 @@ export async function projectLoaderStrategy(
     };
     let captured: ProjectLoadBinding | undefined;
     let projectLoading: ProjectLoadingService | undefined;
-    await createProjectLoadingPlugin().activate({
+    await createProjectLoadingPlugin().activate(withServiceLookup({
         backendRequest,
         blueprintRuntime,
         designerProjectHost: {async prepare(binding: ProjectLoadBinding) {
@@ -31,9 +32,9 @@ export async function projectLoaderStrategy(
         }},
         provide(_name: string, service: ProjectLoadingService) { projectLoading = service; },
         onStop() {}, onDispose() {},
-    } as unknown as PluginContext);
+    }) as unknown as PluginContext);
     if (!projectLoading) throw new Error('Missing project loading framework');
-    await plugins[mode]().activate({backendRequest, projectLoading, onDispose() {}, provide() {}} as unknown as PluginContext);
+    await plugins[mode]().activate(withServiceLookup({backendRequest, projectLoading, onDispose() {}, provide() {}}) as unknown as PluginContext);
     await projectLoading.prepare(mode);
     if (!captured) throw new Error('Missing project loading strategy');
     return captured;

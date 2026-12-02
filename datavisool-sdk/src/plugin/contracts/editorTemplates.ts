@@ -1,6 +1,7 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
-import {createEventKey} from '../../plugin.js';
+/* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
+import { createServiceKey, type ServiceType, createEventKey } from '../../plugin.js';
 import type {EditorSelectionTemplateSnapshot} from './editorCanvas.js';
 
 export interface EditorTemplatesService {
@@ -10,8 +11,10 @@ export interface EditorTemplatesService {
 /** Emitted after a template was created successfully and its library can refresh. */
 export const editorTemplateCreatedKey = createEventKey<void>('app/editor/template-created');
 
+export const editorTemplatesKey = createServiceKey<EditorTemplatesService>('editorTemplates');
+
 declare module '../../plugin.js' {
     interface PluginServices {
-        editorTemplates: EditorTemplatesService;
+        editorTemplates: ServiceType<typeof editorTemplatesKey>;
     }
 }

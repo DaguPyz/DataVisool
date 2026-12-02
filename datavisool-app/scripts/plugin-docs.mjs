@@ -5,6 +5,7 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import ts from 'typescript';
 import {createPluginList} from '../src/visloom/PluginList.ts';
+import {createPluginSourceProgram, declaration, resolveServiceKey} from './plugin-source-analysis.mjs';
 
 const appRoot = fileURLToPath(new URL('../', import.meta.url));
 const configFile = path.join(appRoot, 'tsconfig.json');
@@ -13,6 +14,7 @@ const sdkSource = path.resolve(appRoot, '../datavisool-sdk/src');
 const pluginSource = path.join(sdkSource, 'plugin');
 const pluginContractFile = path.join(pluginSource, 'Plugin.ts');
 const serviceContractFile = path.join(sdkSource, 'plugin.ts');
+const serviceKeyFile = path.join(pluginSource, 'ServiceKey.ts');
 const pluginContracts = path.join(pluginSource, 'contracts');
 export const pluginOutlineFile = fileURLToPath(new URL('../../datavisool-doc/一切皆插件改造大纲.md', import.meta.url));
 const inventoryFile = fileURLToPath(new URL('../../datavisool-doc/系统内置插件清单.md', import.meta.url));
@@ -43,12 +45,6 @@ function read(node, isExpected, expected) {
     }
     if (!node || !isExpected(node)) fail(node, '需要' + expected + '。');
     return node;
-}
-
-function declaration(checker, name) {
-    let symbol = checker.getSymbolAtLocation(name);
-    if (symbol && (symbol.flags & ts.SymbolFlags.Alias)) symbol = checker.getAliasedSymbol(symbol);
-    return symbol?.valueDeclaration ?? symbol?.declarations?.[0];
 }
 
 function returned(factory) {
@@ -82,23 +78,7 @@ function englishPluginName(id) {
 }
 
 function compileSources() {
-    const config = ts.getParsedCommandLineOfConfigFile(configFile, {}, {
-        ...ts.sys,
-        onUnRecoverableConfigFileDiagnostic(diagnostic) {
-            throw new Error(ts.flattenDiagnosticMessageText(diagnostic.messageText, '\n'));
-        },
-    });
-    if (config.errors.length) {
-        throw new Error(config.errors.map(error => ts.flattenDiagnosticMessageText(error.messageText, '\n')).join('\n'));
-    }
-    return ts.createProgram([startupFile, ...ts.sys.readDirectory(pluginContracts, ['.ts'])], {
-        ...config.options,
-        paths: {
-            ...config.options.paths,
-            '@datavisool/sdk/plugin': [serviceContractFile],
-            '@datavisool/sdk/plugin/contracts/*': [path.join(pluginContracts, '*.ts')],
-        },
-    });
+    return createPluginSourceProgram([startupFile, ...ts.sys.readDirectory(pluginContracts, ['.ts'])]);
 }
 
 function collectTypes(checker, roots, watchFiles, factoryFile) {
@@ -161,23 +141,14 @@ export function createPluginDocArticles(locale = 'zh-CN', program = compileSourc
     const english = locale === 'en-US';
     const checker = program.getTypeChecker();
     const startup = program.getSourceFile(startupFile);
-    const watchFiles = new Set([startupFile, configFile, pluginContractFile, serviceContractFile, pluginOutlineFile, inventoryFile, capabilityDescriptionsFile]);
+    const watchFiles = new Set([startupFile, configFile, pluginContractFile, serviceContractFile, serviceKeyFile, pluginOutlineFile, inventoryFile, capabilityDescriptionsFile]);
     const createAppPlugins = startup.statements.find(node => ts.isFunctionDeclaration(node) && node.name?.text === 'createAppPlugins');
     if (!createAppPlugins) fail(startup, '缺少 createAppPlugins。');
-    const serviceContract = program.getSourceFile(serviceContractFile)?.statements
-        .find(node => ts.isInterfaceDeclaration(node) && node.name.text === 'PluginServices');
-    if (!serviceContract) throw new Error('缺少 Visloom 的 PluginServices 公开接口。');
-    const services = checker.getTypeAtLocation(serviceContract);
-
     function readService(reference) {
-        const name = literal(reference);
-        const member = services.getProperty(name)?.valueDeclaration;
-        if (!member || !ts.isPropertySignature(member) || !member.type) {
-            fail(reference, 'PluginServices 缺少能力类型 ' + name + '。');
-        }
-        const file = member.getSourceFile().fileName;
-        watchFiles.add(file);
-        return {name, file, type: member.type};
+        const service = resolveServiceKey(checker, reference);
+        if (!service) fail(reference, '需要引用 SDK 公开契约中的服务 key。');
+        watchFiles.add(service.file);
+        return service;
     }
 
     const descriptors = array(returned(createAppPlugins)).map(expression => {
@@ -187,7 +158,7 @@ export function createPluginDocArticles(locale = 'zh-CN', program = compileSourc
         watchFiles.add(factory.getSourceFile().fileName);
         const optionalServices = field => {
             const value = property(spec, field, true);
-            return value ? array(value).map(literal) : [];
+            return value ? array(value).map(reference => readService(reference).name) : [];
         };
         return {
             factory,
@@ -248,7 +219,7 @@ export function createPluginDocArticles(locale = 'zh-CN', program = compileSourc
         '1. **Ownership.** A plugin is an independent code unit. It owns the pages, dedicated components, business logic, private state, styles, resources, and lifecycle cleanup needed for its responsibilities.',
         '2. **Single entry point.** A plugin exposes only one factory function to the application entry point. The entry point calls it to obtain the plugin instance, then registers that instance with the kernel.',
         '3. **Declared dependencies.** Dependencies between plugins are limited to public contracts. A plugin declares required capabilities in `requires` and capabilities it provides in `provides`; the kernel checks these dependencies before activation.',
-        '4. **Communication and contracts.** The kernel uses plugin context to register and retrieve capabilities and to publish and subscribe to events. A provider declares its service name and interface in a public contract; a consumer declares the dependency and calls it through the matching context property. The publisher defines and owns event data and identifiers. Keep public contracts outside plugin implementation directories. Call a capability to perform an operation and obtain its result; publish an event to notify others that a change occurred.',
+        '4. **Communication and contracts.** The provider exports a typed service key in its public contract. Consumers declare the same key as a dependency and retrieve the service through the plugin context. The publisher defines and owns its event identifiers and data. Keep public contracts outside plugin implementation directories. Call a capability to perform an operation and obtain its result. Publish an event to notify others that a change occurred.',
         '5. **Sharing boundaries.** Plugins may directly reuse general-purpose libraries such as request and encryption utilities. A clearly identified owner maintains business state shared across plugins; other plugins access it through public capabilities.',
         '',
         '## Prohibited Practices',
@@ -278,7 +249,7 @@ export function createPluginDocArticles(locale = 'zh-CN', program = compileSourc
 
     const englishSummaries = {
         i18n: 'Manages the interface language and translation catalog. Other plugins use `i18n` to translate text and subscribe to language changes.',
-        router: 'Assembles pages registered by plugins and provides in-app navigation and the current location. Plugins declare the `router` dependency before using `ctx.router`.',
+        router: 'Assembles pages registered by plugins and provides in-app navigation and the current location. Plugins declare `routerKey` before retrieving the router with `ctx.get(routerKey)`.',
         login: 'Provides the workbench sign-in entry point. After sign-in, it stores the session through the session capability and navigates to the host-selected page. On shutdown, it cancels an in-flight sign-in request and removes its route registrations.',
         'layout-dispatcher': 'Validates layout registrations at startup. When a page opens, it selects a layout for that visit and releases the instance when the page leaves.',
         'home-layout': 'Registers the built-in `workbench.classic` fallback. It places the sidebar regions and manages the content transition.',
@@ -338,10 +309,10 @@ export function createPluginDocArticles(locale = 'zh-CN', program = compileSourc
         for (const [heading, capabilities] of interfaceGroups) {
             if (!capabilities.length) continue;
             views.push('## ' + heading);
-            for (const {name, file, type} of capabilities) {
+            for (const {name, key, file, type} of capabilities) {
                 views.push('### ' + inline(name));
                 const contract = path.basename(file, '.ts');
-                views.push((english ? 'Context property ' : '上下文属性 ') + inline('ctx.' + name) + ' · ' + inline('@datavisool/sdk/plugin/contracts/' + contract));
+                views.push(inline('ctx.get(' + key + ')') + ' · ' + inline('@datavisool/sdk/plugin/contracts/' + contract));
                 views.push(code(collectTypes(checker, [type], watchFiles) || type.getText()));
             }
         }

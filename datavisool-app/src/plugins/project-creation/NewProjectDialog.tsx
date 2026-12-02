@@ -13,7 +13,8 @@ import {Button, Dialog, Input, NumberInput, TextArea, type DataVisoolUITranslate
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import {LocalizedText} from '@datavisool/ui/basic';
 import type {NewProjectDialogProps, NewProjectFormData} from '@datavisool/sdk/plugin/contracts/projectCreation';
-import {PROJECT_NAME_MAX_LENGTH} from '@/shared/project/project-name.ts';
+
+const PROJECT_NAME_MAX_LENGTH = 50;
 
 const createDefaultData = (tx: DataVisoolUITranslate): NewProjectFormData => ({
     name: tx('未命名项目'),

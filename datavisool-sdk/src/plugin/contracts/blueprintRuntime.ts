@@ -4,6 +4,7 @@ import type {BPExecutor} from '../../core.js';
 import type {DesignerMode, IBluePrintManager} from '../../types.js';
 import type {DesignerBlueprintPage} from './designerBlueprint.js';
 import type {BlueprintNodeRuntimeScene, DesignerBlueprintNodeRegistry} from './editorBlueprint.js';
+import {createServiceKey, type ServiceType} from '../../plugin.js';
 
 /** Operations on the owning canvas. The engine receives no canvas managers or controllers. */
 export interface BlueprintRuntimeHost {
@@ -33,8 +34,10 @@ export interface BlueprintRuntimeService {
     createScene(host: BlueprintRuntimeHost): BlueprintRuntimeSession;
 }
 
+export const blueprintRuntimeKey = createServiceKey<BlueprintRuntimeService>('blueprintRuntime');
+
 declare module '../../plugin.js' {
     interface PluginServices {
-        blueprintRuntime: BlueprintRuntimeService;
+        blueprintRuntime: ServiceType<typeof blueprintRuntimeKey>;
     }
 }

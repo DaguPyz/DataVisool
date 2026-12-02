@@ -1,5 +1,6 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 import {afterEach, beforeEach, describe, expect, test, vi} from 'vitest';
+import {withServiceLookup} from './support/pluginContextFixture.ts';
 import type {EditorLayoutApi} from '@datavisool/sdk/plugin/contracts/editorLayout';
 import {createInspectorStore} from '@/plugins/editor-inspector/InspectorStore.ts';
 import {createEditorLayoutPlugin} from '@/plugins/editor-layout/editorLayoutPlugin.tsx';
@@ -8,12 +9,12 @@ function createLayoutHarness(regionRules?: EditorLayoutApi['regionRules']) {
     const disposers: Array<() => void> = [];
     const stops: Array<{pause?(): void; cancel?(): void}> = [];
     let editorLayout: any;
-    createEditorLayoutPlugin().activate({
+    createEditorLayoutPlugin().activate(withServiceLookup({
         layout: {resolveLayout: () => ({regionRules})},
         provide: (id: string, service: unknown) => { if (id === 'editorLayout') editorLayout = service; },
         onDispose: (dispose: () => void) => { disposers.push(dispose); },
         onStop: (stop: {pause?(): void; cancel?(): void}) => { stops.push(stop); },
-    } as never);
+    }) as never);
     editorLayout.registerView('dock', () => null, 'test-dock');
     editorLayout.registerDockPanel({id: 'components', Panel: () => null});
     return {editorLayout, stops, dispose: () => disposers.reverse().forEach(dispose => dispose())};

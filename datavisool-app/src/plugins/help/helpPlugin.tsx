@@ -4,7 +4,9 @@ import {IconHelp} from '@datavisool/icons';
 import {lazy} from 'react';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import {registerWorkbenchPage, workbenchIconProps} from '@/shared/workbench/registerWorkbenchPage.ts';
-import {createI18nBinding} from '@datavisool/sdk/plugin/contracts/i18n';
+import {i18nKey, createI18nBinding} from '@datavisool/sdk/plugin/contracts/i18n';
+import {globalMessageKey} from '@datavisool/sdk/plugin/contracts/globalMessage';
+import {workbenchPagesKey} from '@datavisool/sdk/plugin/contracts/workbenchPages';
 
 const MoreInfo = lazy(() => import('./MoreInfo.tsx'));
 
@@ -12,7 +14,7 @@ export function createHelpPlugin(): Plugin {
     return {
         id: 'help',
         version: '0.1.0',
-        requires: ['globalMessage', 'i18n', 'workbenchPages'],
+        requires: [globalMessageKey, i18nKey, workbenchPagesKey],
         provides: [],
         activate(context) {
             const i18n = createI18nBinding(context);

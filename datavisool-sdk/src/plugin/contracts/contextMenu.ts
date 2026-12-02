@@ -1,6 +1,7 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
 import type {ReactElement, ReactNode} from 'react';
+import {createServiceKey, type ServiceType} from '../../plugin.js';
 
 type Condition<T> = boolean | ((context: T) => boolean);
 interface EntryBase<T> {
@@ -70,8 +71,10 @@ export interface ContextMenuService {
     closeAll(): void;
 }
 
+export const contextMenuKey = createServiceKey<ContextMenuService>('contextMenu');
+
 declare module '../../plugin.js' {
     interface PluginServices {
-        contextMenu: ContextMenuService;
+        contextMenu: ServiceType<typeof contextMenuKey>;
     }
 }

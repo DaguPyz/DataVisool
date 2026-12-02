@@ -3,10 +3,16 @@
 import {IconCodeFile} from '@datavisool/icons';
 import {lazy} from 'react';
 import type {Plugin} from '@datavisool/sdk/plugin';
-import type {DynamicScriptListProps} from '@datavisool/sdk/plugin/contracts/dynamicScripts';
+import {dynamicScriptsKey, type DynamicScriptListProps} from '@datavisool/sdk/plugin/contracts/dynamicScripts';
 import {resources} from '@/shared/workbench/menuGroups.tsx';
 import {createWorkbenchPageServices} from '@/shared/workbench/pageServices.ts';
 import {registerWorkbenchPage, workbenchIconProps} from '@/shared/workbench/registerWorkbenchPage.ts';
+import {backendRequestKey} from '@datavisool/sdk/plugin/contracts/backendRequest';
+import {globalMessageKey} from '@datavisool/sdk/plugin/contracts/globalMessage';
+import {globalModalKey} from '@datavisool/sdk/plugin/contracts/globalModal';
+import {i18nKey} from '@datavisool/sdk/plugin/contracts/i18n';
+import {sessionKey} from '@datavisool/sdk/plugin/contracts/session';
+import {workbenchPagesKey} from '@datavisool/sdk/plugin/contracts/workbenchPages';
 
 const DynamicScriptList = lazy(() => import('./DynamicScriptList.tsx'));
 
@@ -14,14 +20,14 @@ export function createDynamicScriptPlugin(): Plugin {
     return {
         id: 'dynamic-script',
         version: '0.1.0',
-        requires: ['backendRequest', 'globalMessage', 'globalModal', 'i18n', 'session', 'workbenchPages'],
-        provides: ['dynamicScripts'],
+        requires: [backendRequestKey, globalMessageKey, globalModalKey, i18nKey, sessionKey, workbenchPagesKey],
+        provides: [dynamicScriptsKey],
         activate(context) {
             const services = createWorkbenchPageServices(context);
             function ScriptList(props: DynamicScriptListProps) {
                 return <DynamicScriptList {...props} services={services}/>;
             }
-            context.provide('dynamicScripts', {ScriptList});
+            context.provide(dynamicScriptsKey, {ScriptList});
             registerWorkbenchPage(context, {
                 key: 'dynamicScript',
                 render: () => <ScriptList title="动态脚本管理" variant="resource"/>,

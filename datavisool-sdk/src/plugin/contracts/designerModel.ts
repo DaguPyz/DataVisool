@@ -3,6 +3,7 @@
 import type {IBluePrintManager, ICanvasManager, IDesignerManager, IFilterConfigType, IGlobalVariable, IGlobalVariableManager, ILayerItem, ILayerManager, IThemeItem} from '../../types.js';
 import type {DesignerBlueprintPage} from './designerBlueprint.js';
 import type {DesignerVariableWriteResult} from './designerRuntime.js';
+import {createServiceKey, type ServiceType} from '../../plugin.js';
 
 export type DesignerVariableModelChange =
     | {result: 'saved'; variable: IGlobalVariable & {id: string; key: string}}
@@ -57,8 +58,10 @@ export interface DesignerModelService {
     createProject(): DesignerProjectModel;
 }
 
+export const designerModelKey = createServiceKey<DesignerModelService>('designerModel');
+
 declare module '../../plugin.js' {
     interface PluginServices {
-        designerModel: DesignerModelService;
+        designerModel: ServiceType<typeof designerModelKey>;
     }
 }

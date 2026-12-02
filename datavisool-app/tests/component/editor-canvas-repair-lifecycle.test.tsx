@@ -1,5 +1,6 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 import {startCanvasContextMenuFixture} from './support/contextMenuFixture.ts';
+import {withServiceLookup} from './support/pluginContextFixture.ts';
 import {createEditorHistoryFixture} from './support/editorHistoryFixture.ts';
 import {createGlobalModalFixture} from './support/globalModalFixture.ts';
 import React, {Suspense, type ComponentType} from 'react';
@@ -114,9 +115,9 @@ const createHarness = (initialScene?: DesignerEditingScene) => {
         emit: async () => undefined,
         provide: (id: string, service: unknown) => { context[id] = service; },
     };
-    createEditorCanvasPlugin().activate(context);
-    createEditorProjectPlugin().activate(context);
-    createEditorCanvasRepairPlugin().activate(context);
+    createEditorCanvasPlugin().activate(withServiceLookup(context));
+    createEditorProjectPlugin().activate(withServiceLookup(context));
+    createEditorCanvasRepairPlugin().activate(withServiceLookup(context));
 
     const workspaceContext = () => ({
         read: () => project.editing?.read(),

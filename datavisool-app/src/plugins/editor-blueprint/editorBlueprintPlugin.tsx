@@ -6,25 +6,32 @@ import {flushSync} from 'react-dom';
 import {IconNetwork} from '@datavisool/icons';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import type {} from '@datavisool/sdk/plugin/contracts/designerRuntime';
-import type {} from '@datavisool/sdk/plugin/contracts/editorBlueprintLayout';
-import type {} from '@datavisool/sdk/plugin/contracts/editorCanvas';
-import type {} from '@datavisool/sdk/plugin/contracts/editorProjectActions';
-import {SHORTCUT_ACTION_IDS} from '@datavisool/sdk/plugin/contracts/editorShortcuts';
-import type {EditorOverlayProps} from '@datavisool/sdk/plugin/contracts/editorLayout';
-import {designerWorkspaceChangedKey} from '@datavisool/sdk/plugin/contracts/designerRuntime';
+import {editorBlueprintLayoutKey} from '@datavisool/sdk/plugin/contracts/editorBlueprintLayout';
+import {editorCanvasKey} from '@datavisool/sdk/plugin/contracts/editorCanvas';
+import {editorProjectActionsKey} from '@datavisool/sdk/plugin/contracts/editorProjectActions';
+import {editorShortcutsKey, SHORTCUT_ACTION_IDS} from '@datavisool/sdk/plugin/contracts/editorShortcuts';
+import {editorLayoutKey, type EditorOverlayProps} from '@datavisool/sdk/plugin/contracts/editorLayout';
+import {designerRuntimeKey, designerWorkspaceChangedKey} from '@datavisool/sdk/plugin/contracts/designerRuntime';
 import {designerBlueprintChangedKey} from '@datavisool/sdk/plugin/contracts/designerBlueprint';
 import type {EditorBlueprintSession} from './session/EditorBlueprintSession.ts';
+import {contextMenuKey} from '@datavisool/sdk/plugin/contracts/contextMenu';
+import {editorHistoryKey} from '@datavisool/sdk/plugin/contracts/editorHistory';
 
 export function createEditorBlueprintPlugin(): Plugin {
     return {
         id: 'editor-blueprint',
         version: '0.1.0',
-        requires: ['designerRuntime', 'editorCanvas', 'editorLayout', 'editorBlueprintLayout', 'contextMenu', 'editorHistory', 'editorProjectActions'],
-        optionalRequires: ['editorShortcuts'],
+        requires: [designerRuntimeKey, editorCanvasKey, editorLayoutKey, editorBlueprintLayoutKey, contextMenuKey, editorHistoryKey, editorProjectActionsKey],
+        optionalRequires: [editorShortcutsKey],
         provides: [],
         activate(context) {
-            const {designerRuntime, editorCanvas, editorLayout, contextMenu, editorHistory, editorProjectActions} = context;
-            const {View: Layout} = context.editorBlueprintLayout;
+            const designerRuntime = context.get(designerRuntimeKey);
+            const editorCanvas = context.get(editorCanvasKey);
+            const editorLayout = context.get(editorLayoutKey);
+            const contextMenu = context.get(contextMenuKey);
+            const editorHistory = context.get(editorHistoryKey);
+            const editorProjectActions = context.get(editorProjectActionsKey);
+            const {View: Layout} = context.get(editorBlueprintLayoutKey);
             let active = true;
             let accepting = true;
             let activeSession: EditorBlueprintSession | undefined;
@@ -103,7 +110,7 @@ export function createEditorBlueprintPlugin(): Plugin {
                 if (!session || !session.isActive()) return;
                 session.deleteSelection();
             };
-            const shortcuts = context.getOptional('editorShortcuts');
+            const shortcuts = context.getOptional(editorShortcutsKey);
             if (shortcuts) context.onDispose(shortcuts.registerHandler(SHORTCUT_ACTION_IDS.DELETE, deleteBlueprintSelection));
             context.onDispose(context.on(designerWorkspaceChangedKey, () => {
                 closeBlueprint();

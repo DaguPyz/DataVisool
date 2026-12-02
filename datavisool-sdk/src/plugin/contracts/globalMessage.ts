@@ -1,6 +1,7 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
 import type {ReactNode} from 'react';
+import {createServiceKey, type ServiceType} from '../../plugin.js';
 
 export interface GlobalMessageOptions {
     readonly key?: string;
@@ -26,8 +27,10 @@ export interface GlobalMessageService {
     destroy(id: string): void;
 }
 
+export const globalMessageKey = createServiceKey<GlobalMessageService>('globalMessage');
+
 declare module '../../plugin.js' {
     interface PluginServices {
-        globalMessage: GlobalMessageService;
+        globalMessage: ServiceType<typeof globalMessageKey>;
     }
 }

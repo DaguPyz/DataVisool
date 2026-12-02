@@ -3,21 +3,25 @@
 import {createElement} from 'react';
 import {IconExport} from '@datavisool/icons';
 import type {Plugin} from '@datavisool/sdk/plugin';
-import type {} from '@datavisool/sdk/plugin/contracts/backendRequest';
-import type {} from '@datavisool/sdk/plugin/contracts/editorProject';
-import type {} from '@datavisool/sdk/plugin/contracts/editorProjectActions';
-import type {} from '@datavisool/sdk/plugin/contracts/globalMessage';
-import type {} from '@datavisool/sdk/plugin/contracts/globalModal';
+import {backendRequestKey} from '@datavisool/sdk/plugin/contracts/backendRequest';
+import {editorProjectKey} from '@datavisool/sdk/plugin/contracts/editorProject';
+import {editorProjectActionsKey} from '@datavisool/sdk/plugin/contracts/editorProjectActions';
+import {globalMessageKey} from '@datavisool/sdk/plugin/contracts/globalMessage';
+import {globalModalKey} from '@datavisool/sdk/plugin/contracts/globalModal';
 
 /** 收集项目依赖、校验导出条件并下载项目包。 */
 export function createEditorProjectExportPlugin(): Plugin {
     return {
         id: 'editor-project-export',
         version: '0.1.0',
-        requires: ['editorProject', 'backendRequest', 'globalMessage', 'globalModal', 'editorProjectActions'],
+        requires: [editorProjectKey, backendRequestKey, globalMessageKey, globalModalKey, editorProjectActionsKey],
         provides: [],
         activate(context) {
-            const {editorProject, backendRequest, globalMessage, globalModal, editorProjectActions} = context;
+            const editorProject = context.get(editorProjectKey);
+            const backendRequest = context.get(backendRequestKey);
+            const globalMessage = context.get(globalMessageKey);
+            const globalModal = context.get(globalModalKey);
+            const editorProjectActions = context.get(editorProjectActionsKey);
             const registration = editorProject.registerExport(async (request, signal) => {
                 const {exportProjectPackage} = await import('./exportProjectPackage.ts');
                 if (!signal.aborted) await exportProjectPackage(globalModal, globalMessage, backendRequest, request, signal);
