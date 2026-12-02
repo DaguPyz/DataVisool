@@ -1,27 +1,26 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
-import {Suspense, useSyncExternalStore, type ComponentType, type ReactNode} from 'react';
+import {Suspense, useSyncExternalStore, type ReactNode} from 'react';
 import {createRoot, type Root} from 'react-dom/client';
 import {Loading} from '@datavisool/ui';
-import type {RootProvidersProps, UiOverlay, UiProvider} from '@datavisool/sdk/plugin/contracts/ui';
+import type {UiOverlay, UiProvider} from '@datavisool/sdk/plugin/contracts/ui';
 import type {Plugin} from '@datavisool/sdk/plugin';
-import {createI18nBinding, type I18nBinding} from '@datavisool/sdk/plugin/contracts/i18n';
+import type {} from '@datavisool/sdk/plugin/contracts/i18n';
 
 interface UiPluginOptions {
-    readonly RootProviders: ComponentType<RootProvidersProps & I18nBinding>;
     readonly homePath: string;
 }
 
-export function createUiPlugin({RootProviders, homePath}: UiPluginOptions): Plugin {
+export function createUiPlugin({homePath}: UiPluginOptions): Plugin {
     return {
         id: 'ui',
         version: '0.1.0',
-        requires: ['errorUi', 'i18n', 'router'],
+        requires: ['errorUi', 'localizedUiProvider', 'router'],
         provides: ['ui'],
         activate(context) {
             const {ErrorBoundary} = context.errorUi;
             const router = context.router;
-            const i18n = createI18nBinding(context);
+            const LocalizedUiProvider = context.get('localizedUiProvider');
             const listeners = new Set<() => void>();
             let overlays: readonly UiOverlay[] = [];
             let providers: readonly UiProvider[] = [];
@@ -101,7 +100,7 @@ export function createUiPlugin({RootProviders, homePath}: UiPluginOptions): Plug
                     const routerView = router.createView();
                     root = createRoot(container);
                     root.render(
-                        <RootProviders {...i18n} renderContent={() => (
+                        <LocalizedUiProvider>
                             <ErrorBoundary homePath={homePath}>
                                 <Providers>
                                     <Suspense fallback={<Loading/>}>
@@ -110,7 +109,7 @@ export function createUiPlugin({RootProviders, homePath}: UiPluginOptions): Plug
                                     <Overlays/>
                                 </Providers>
                             </ErrorBoundary>
-                        )}/>,
+                        </LocalizedUiProvider>,
                     );
                 },
             });

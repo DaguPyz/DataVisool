@@ -4,15 +4,17 @@ import {createElement, lazy} from 'react';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import type {EditorDockPanelProps} from '@datavisool/sdk/plugin/contracts/editorLayout';
 import type {} from '@datavisool/sdk/plugin/contracts/editorProject';
+import type {} from '@datavisool/sdk/plugin/contracts/projectCreation';
 import {IconFolder} from '@datavisool/icons';
 
 export function createEditorSubprojectsPlugin(): Plugin {
     return {
         id: 'editor-subprojects',
         version: '0.1.0',
-        requires: ['backendRequest', 'globalMessage', 'globalModal', 'editorProject', 'editorLayout', 'i18n'],
+        requires: ['backendRequest', 'globalMessage', 'globalModal', 'editorProject', 'editorLayout', 'i18n', 'newProjectDialog'],
         provides: [],
         activate(context) {
+            const NewProjectDialog = context.get('newProjectDialog');
             let active = true;
             let accepting = true;
             const tasks = new Set<Promise<unknown>>();
@@ -59,7 +61,12 @@ export function createEditorSubprojectsPlugin(): Plugin {
             });
             const Panel = lazy(async () => {
                 const {default: SubProject} = await import('./SubProject.tsx');
-                return {default: (props: EditorDockPanelProps) => createElement(SubProject, {...props, lifecycle, globalModal: context.globalModal})};
+                return {default: (props: EditorDockPanelProps) => createElement(SubProject, {
+                    ...props,
+                    lifecycle,
+                    globalModal: context.globalModal,
+                    NewProjectDialog,
+                })};
             });
             context.onDispose(context.editorLayout.registerDockPanel({
                 id: 'sub-project', label: '子项目', icon: <IconFolder size={20}/>, order: 60,

@@ -108,7 +108,6 @@ import type {LayoutPreferences} from '@datavisool/sdk/plugin/contracts/layout';
 import {editorLayoutInterfaceVersion} from '@datavisool/sdk/plugin/contracts/editorLayout';
 import {blueprintLayoutInterfaceVersion} from '@datavisool/sdk/plugin/contracts/editorBlueprintLayout';
 import {workbenchLayoutInterfaceVersion} from '@datavisool/sdk/plugin/contracts/workbenchLayout';
-import {AppProviders} from './AppProviders.tsx';
 
 /** Select the built-in plugins for this application. */
 export function createAppPlugins(layouts: LayoutPreferences = {}, onInitialLocale?: (locale: LocaleCode) => void): readonly Plugin[] {
@@ -121,7 +120,7 @@ export function createAppPlugins(layouts: LayoutPreferences = {}, onInitialLocal
         createRouterPlugin({homePath, errorPath: '/error'}),
         createAccessDeniedPlugin({homePath}),
         createNotFoundPlugin({homePath}),
-        createUiPlugin({RootProviders: AppProviders, homePath}),
+        createUiPlugin({homePath}),
         createGlobalMessagePlugin(),
         createContextMenuPlugin(),
         createGlobalModalPlugin(),

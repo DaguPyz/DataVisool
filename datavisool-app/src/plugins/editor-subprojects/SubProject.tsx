@@ -9,12 +9,12 @@ import {LocalizedText} from '@datavisool/ui/basic';
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import {observer} from "mobx-react";
 import {Button, Input} from '@datavisool/ui';
-import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
+import {useCallback, useEffect, useMemo, useRef, useState, type ComponentType} from 'react';
 import './SubProject.less';
 import {IconTrash, IconPlus, IconSearch} from "@datavisool/icons";
-import NewProjectDialog, {type INewProjectInfo} from "@/shared/project/NewProjectDialog.tsx";
 import {getBaseApi} from "@/api/engineering/BaseApi.ts";
 import type {GlobalModalService} from '@datavisool/sdk/plugin/contracts/globalModal';
+import type {NewProjectDialogProps, NewProjectFormData} from '@datavisool/sdk/plugin/contracts/projectCreation';
 import {useEditorProject} from '@/shared/designer/EditorProjectContext.ts';
 import DesignerPanelHeader from '@/shared/components/panel-header/DesignerPanelHeader';
 
@@ -30,7 +30,12 @@ interface SubProjectLifecycle {
     registerPauseHandlers(onPause: () => void, onResume: () => void): () => void;
 }
 
-const SubProject = observer(({onClose, lifecycle, globalModal}: {onClose(): void; lifecycle: SubProjectLifecycle; globalModal: GlobalModalService}) => {
+const SubProject = observer(({onClose, lifecycle, globalModal, NewProjectDialog}: {
+    onClose(): void;
+    lifecycle: SubProjectLifecycle;
+    globalModal: GlobalModalService;
+    NewProjectDialog: ComponentType<NewProjectDialogProps>;
+}) => {
     const globalMessage = useGlobalMessage();
     const uiTranslate = useDataVisoolUITranslate();
     const {rootProjectId, readWorkspace, switchWorkspace, onWorkspaceDeleted, renameWorkspace} = useEditorProject();
@@ -126,7 +131,7 @@ const SubProject = observer(({onClose, lifecycle, globalModal}: {onClose(): void
         };
     }, [lifecycle, loadSubProjectList]);
 
-    const handleCreate = async ({name, des, width, height}: INewProjectInfo) => {
+    const handleCreate = async ({name, des, width, height}: NewProjectFormData) => {
         if (!lifecycle.canEdit()) return;
         const dataJson = JSON.stringify({canvasManager: {width, height}});
         await lifecycle.trackTask((async () => {

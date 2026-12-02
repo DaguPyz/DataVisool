@@ -3,7 +3,6 @@ import {act, cleanup, fireEvent, render, screen} from '@testing-library/react';
 import {observer} from 'mobx-react';
 import {afterEach, beforeEach, describe, expect, test, vi} from 'vitest';
 import type {EditorLayerNode} from '@datavisool/sdk/plugin/contracts/editorCanvas';
-import {LocalizedUiProvider} from '@/shared/ui/LocalizedUiProvider.tsx';
 import {LOCALE_STORAGE_KEY} from '@/plugins/i18n/localePreference.ts';
 import {createI18nPlugin} from '@/plugins/i18n/i18nPlugin.ts';
 import {Visloom} from '@/visloom/index.ts';
@@ -82,8 +81,8 @@ describe('layer selection with responsive panels', () => {
     });
 
     const mountPanels = () => {
-        const i18n = runtime.get('i18n');
-        return render(<LocalizedUiProvider binding={{i18n, subscribeLocale: i18n.subscribeLocale}}>
+        const LocalizedUiProvider = runtime.get('localizedUiProvider');
+        return render(<LocalizedUiProvider>
             <><LayerPanel/><DesignerRight domain={domain} closePanel={closePanel} store={inspectorStore} trackTask={task => task}/></>
         </LocalizedUiProvider>);
     };

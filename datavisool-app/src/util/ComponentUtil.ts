@@ -5,8 +5,8 @@
  */
 
 import {ComponentUtil as SharedComponentUtil} from '@datavisool/sdk/react';
+import type {} from '@datavisool/sdk/plugin/contracts/i18n';
 import {createElement, forwardRef, type ClassType, type Ref} from 'react';
-import {LocalizedUiProvider} from '@/shared/ui/LocalizedUiProvider.tsx';
 import {getContext} from '@/visloom/index.ts';
 import RenderErrorBoundary from './RenderErrorBoundary.tsx';
 
@@ -53,10 +53,8 @@ export default class ComponentUtil {
     public static async createAndRender<I, P = any>(container: HTMLElement, Template: ClassType<P, any, any>, props?: P): Promise<I | null> {
         if (!container) throw new Error('create react node failed, container is null');
         const acceptsRef = acceptsComponentRef(Template);
-        const i18n = getContext().get('i18n');
-        const binding = {i18n, subscribeLocale: i18n.subscribeLocale};
+        const LocalizedUiProvider = getContext().get('localizedUiProvider');
         const render = (componentProps: P, ref?: Ref<I>) => createElement(LocalizedUiProvider, {
-            binding,
             children: createElement(RenderErrorBoundary, {
                 onError: () => {
                     // The SDK waits for a ref callback for class and forwardRef components.

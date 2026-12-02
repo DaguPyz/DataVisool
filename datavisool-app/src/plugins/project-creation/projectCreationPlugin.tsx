@@ -2,14 +2,13 @@
 
 import {lazy, useSyncExternalStore} from 'react';
 import type {Plugin} from '@datavisool/sdk/plugin';
-import type {} from '@datavisool/sdk/plugin/contracts/projectCreation';
+import type {NewProjectFormData} from '@datavisool/sdk/plugin/contracts/projectCreation';
 import type {} from '@datavisool/sdk/plugin/contracts/globalMessage';
 import type {} from '@datavisool/sdk/plugin/contracts/ui';
 import {createProject} from '@/api/engineering/createProject.ts';
 import {LocalizedText} from '@datavisool/ui/basic';
-import type {INewProjectInfo} from '@/shared/project/NewProjectDialog.tsx';
 
-const NewProjectDialog = lazy(() => import('@/shared/project/NewProjectDialog.tsx'));
+const NewProjectDialog = lazy(() => import('./NewProjectDialog.tsx'));
 const maxProjectId = '9223372036854775807';
 
 function isProjectId(id: unknown): id is string {
@@ -31,7 +30,7 @@ export function createProjectCreationPlugin(): Plugin {
         id: 'project-creation',
         version: '0.1.0',
         requires: ['backendRequest', 'globalMessage', 'ui'],
-        provides: ['projectCreation'],
+        provides: ['projectCreation', 'newProjectDialog'],
         activate(context) {
             const {backendRequest, globalMessage, ui} = context;
             const pending = new Set<Promise<string | null>>();
@@ -50,7 +49,7 @@ export function createProjectCreationPlugin(): Plugin {
                 for (const listener of listeners) listener();
             };
 
-            async function submit(current: CreationDialog, {name, des, width, height}: INewProjectInfo) {
+            async function submit(current: CreationDialog, {name, des, width, height}: NewProjectFormData) {
                 if (!accepting || dialog !== current) return;
                 const request = createProject(backendRequest, {name, des, dataJson: JSON.stringify({canvasManager: {width, height}})});
                 pending.add(request);
@@ -85,6 +84,7 @@ export function createProjectCreationPlugin(): Plugin {
                 cancel() { accepting = true; },
             });
 
+            context.provide('newProjectDialog', NewProjectDialog);
             context.provide('projectCreation', {
                 open(signal) {
                     if (!accepting || dialog || signal?.aborted) return Promise.resolve(null);

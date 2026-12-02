@@ -4,6 +4,7 @@ import {GlobalMessageFixture} from './support/globalMessageFixture.tsx';
 import React, {Suspense} from 'react';
 import {act, cleanup, fireEvent, render, screen, waitFor, within} from '@testing-library/react';
 import {afterEach, expect, it, vi} from 'vitest';
+import type {NewProjectDialogProps} from '@datavisool/sdk/plugin/contracts/projectCreation';
 
 const api = vi.hoisted(() => ({createSubProject: vi.fn(), getSubProjectList: vi.fn()}));
 const project = vi.hoisted(() => ({
@@ -15,11 +16,9 @@ const project = vi.hoisted(() => ({
 }));
 vi.mock('@/api/engineering/BaseApi.ts', () => ({getBaseApi: () => api}));
 vi.mock('@/shared/designer/EditorProjectContext.ts', () => ({useEditorProject: () => project}));
-vi.mock('@/shared/project/NewProjectDialog.tsx', () => ({
-    default: ({visible, onOk}: any) => visible ? <div role="dialog" className="new-project-dialog">
-        <button type="button" onClick={() => onOk({name: 'Child project', des: '', width: 1200, height: 700})}>创建项目</button>
-    </div> : null,
-}));
+const NewProjectDialog = ({visible, onOk}: NewProjectDialogProps) => visible ? <div role="dialog" className="new-project-dialog">
+    <button type="button" onClick={() => onOk?.({name: 'Child project', des: '', width: 1200, height: 700})}>创建项目</button>
+</div> : null;
 vi.mock('@/shared/components/panel-header/DesignerPanelHeader', () => ({
     default: ({title, onClose, actions}: any) => <header><span>{title}</span>{actions}<button onClick={onClose}>关闭</button></header>,
 }));
@@ -45,6 +44,7 @@ it('waits for an already submitted subproject creation before stopping', async (
     let stop: any;
     let dockPanel: any;
     const context = {
+        get: () => NewProjectDialog,
         globalModal: createGlobalModalFixture(),
         onStop: (participant: any) => { stop = participant; },
         onDispose: () => () => undefined,

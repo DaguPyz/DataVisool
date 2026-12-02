@@ -4,6 +4,7 @@ import type {Plugin} from '@datavisool/sdk/plugin';
 import {localeChangedKey, type I18nService, type LocaleCode} from '@datavisool/sdk/plugin/contracts/i18n';
 import dayjs from 'dayjs';
 import 'dayjs/locale/zh-cn.js';
+import {createLocalizedUiProvider} from './LocalizedUiProvider.tsx';
 import {AVAILABLE_LOCALES, isLocaleCode, LOCALE_STORAGE_KEY, readInitialLocale} from './localePreference.ts';
 import {translateText} from './translate.ts';
 
@@ -13,7 +14,7 @@ interface I18nPluginOptions {
 }
 
 /**
- * 管理界面语言和词典。其他插件通过 `i18n` 翻译文案并监听语言变化。
+ * 管理界面语言和词典。提供文案翻译、语言切换通知和 React 界面的语言配置。
  * @pluginDocs
  */
 export function createI18nPlugin({onInitialLocale}: I18nPluginOptions = {}): Plugin {
@@ -22,7 +23,7 @@ export function createI18nPlugin({onInitialLocale}: I18nPluginOptions = {}): Plu
         id: 'i18n',
         version: '0.1.0',
         requires: [],
-        provides: ['i18n'],
+        provides: ['i18n', 'localizedUiProvider'],
         activate(context) {
             const browser = typeof window === 'undefined' ? undefined : window;
             const documentElement = browser?.document.documentElement;
@@ -76,6 +77,7 @@ export function createI18nPlugin({onInitialLocale}: I18nPluginOptions = {}): Plu
             syncLocale();
 
             context.provide('i18n', service);
+            context.provide('localizedUiProvider', createLocalizedUiProvider(service));
         },
     };
 }

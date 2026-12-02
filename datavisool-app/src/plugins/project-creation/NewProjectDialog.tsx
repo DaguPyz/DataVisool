@@ -12,30 +12,17 @@ import newProjectVisual from './assets/new-project-visual.webp';
 import {Button, Dialog, Input, NumberInput, TextArea, type DataVisoolUITranslate} from "@datavisool/ui";
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import {LocalizedText} from '@datavisool/ui/basic';
-import {PROJECT_NAME_MAX_LENGTH} from "./project-name.ts";
+import type {NewProjectDialogProps, NewProjectFormData} from '@datavisool/sdk/plugin/contracts/projectCreation';
+import {PROJECT_NAME_MAX_LENGTH} from '@/shared/project/project-name.ts';
 
-export interface INewProjectInfo {
-    name: string;
-    des?: string;
-    width: number;
-    height: number;
-    pid?: string;
-}
-
-interface AddNewScreenDialogProps {
-    onOk?: (data: INewProjectInfo) => void | Promise<void>;
-    onCancel?: () => void;
-    visible?: boolean;
-}
-
-const createDefaultData = (tx: DataVisoolUITranslate): INewProjectInfo => ({
+const createDefaultData = (tx: DataVisoolUITranslate): NewProjectFormData => ({
     name: tx('未命名项目'),
     des: '',
     width: 1920,
     height: 1080,
 });
 
-export const NewProjectDialog: React.FC<AddNewScreenDialogProps> = (props) => {
+export const NewProjectDialog: React.FC<NewProjectDialogProps> = (props) => {
     const globalMessage = useGlobalMessage();
     const tx = useDataVisoolUITranslate();
     const nameWasEdited = useRef(false);

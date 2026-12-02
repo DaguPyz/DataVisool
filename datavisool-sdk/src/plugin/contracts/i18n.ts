@@ -1,5 +1,6 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
+import type {ComponentType, ReactNode} from 'react';
 import {createEventKey, type PluginContext} from '../../plugin.js';
 
 export type LocaleCode = 'zh-CN' | 'en-US';
@@ -19,6 +20,8 @@ export const localeChangedKey = createEventKey<{readonly locale: LocaleCode}>('i
 declare module '../../plugin.js' {
     interface PluginServices {
         i18n: I18nService;
+        /** Share the current locale and translation function with a React tree. */
+        localizedUiProvider: ComponentType<{children: ReactNode}>;
     }
 }
 
