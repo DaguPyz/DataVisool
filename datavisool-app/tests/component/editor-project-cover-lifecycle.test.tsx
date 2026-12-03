@@ -1,9 +1,13 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 import {fixtureGlobalMessage} from './support/globalMessageFixture.tsx';
 import {withServiceLookup} from './support/pluginContextFixture.ts';
-import React, {Suspense} from 'react';
+import React from 'react';
 import {act, cleanup, fireEvent, render, screen, waitFor} from '@testing-library/react';
 import {afterEach, expect, it, vi} from 'vitest';
+import type {DesignerProjectSession} from '@datavisool/sdk/plugin/contracts/designerRuntime';
+import type {EditorProjectActions} from '@datavisool/sdk/plugin/contracts/editorProject';
+import type {EditorProjectMenuItem} from '@datavisool/sdk/plugin/contracts/editorProjectActions';
+import type {EditorProjectViewContribution} from '@datavisool/sdk/plugin/contracts/editorShell';
 
 const upload = vi.fn();
 vi.mock('@datavisool/ui', () => {
@@ -23,24 +27,28 @@ import {createEditorProjectCoverPlugin} from '@/plugins/editor-project-cover/edi
 
 const createCoverContext = () => {
     let stop: any;
-    const overlays = new Map<string, React.ComponentType<any>>();
-    const editorLayout = {
-        registerOverlay: (overlay: {id: string; View: React.ComponentType<any>}) => {
-            overlays.set(overlay.id, overlay.View);
-            return () => overlays.delete(overlay.id);
-        },
-        openOverlay: () => true,
-    };
+    let view!: EditorProjectViewContribution;
+    let menuItem!: EditorProjectMenuItem;
     const context = {
         backendRequest: {upload},
         globalMessage: fixtureGlobalMessage,
-        editorLayout,
-        editorProjectActions: {registerProjectMenuItem: () => () => undefined},
+        editorShell: {
+            registerProjectView(contribution: EditorProjectViewContribution) {
+                view = contribution;
+                return () => undefined;
+            },
+        },
+        editorProjectActions: {
+            registerProjectMenuItem(item: EditorProjectMenuItem) {
+                menuItem = item;
+                return () => undefined;
+            },
+        },
         onStop: (participant: any) => { stop = participant; },
         onDispose: () => () => undefined,
     };
     createEditorProjectCoverPlugin().activate(withServiceLookup(context) as any);
-    return {stop, overlays};
+    return {stop, View: view.View, selectCover: () => menuItem.onSelect({project: {} as EditorProjectActions})};
 };
 
 const originalCreateObjectUrl = Object.getOwnPropertyDescriptor(URL, 'createObjectURL');
@@ -59,11 +67,10 @@ it('uploads to the root project and waits for the upload before the cover plugin
     Object.defineProperty(URL, 'revokeObjectURL', {configurable: true, value: vi.fn()});
     let finishUpload!: (result: string) => void;
     upload.mockReturnValue(new Promise(resolve => { finishUpload = resolve; }));
-    const {stop, overlays} = createCoverContext();
-    const CoverOverlay = overlays.get('project.cover')!;
-    const onClose = vi.fn();
-    const project = {editing: {read: () => ({rootId: 'root-project', activeId: 'subproject', nested: false})}};
-    render(<Suspense fallback={null}><CoverOverlay onClose={onClose} project={project}/></Suspense>);
+    const {stop, View, selectCover} = createCoverContext();
+    const project = {editing: {read: () => ({rootId: 'root-project', activeId: 'subproject', nested: false})}} as DesignerProjectSession;
+    render(<View project={project}/>);
+    act(selectCover);
 
     await screen.findByRole('button', {name: '选择测试封面'});
     fireEvent.click(screen.getByRole('button', {name: '选择测试封面'}));
@@ -83,5 +90,5 @@ it('uploads to the root project and waits for the upload before the cover plugin
     await act(async () => { finishUpload('/cover/cover.png'); });
     await preparation;
     expect(prepared).toBe(true);
-    expect(onClose).toHaveBeenCalledOnce();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 });

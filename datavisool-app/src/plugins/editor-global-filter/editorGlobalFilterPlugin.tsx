@@ -2,17 +2,20 @@
 
 import {IconColorFilter} from '@datavisool/icons';
 import type {Plugin} from '@datavisool/sdk/plugin';
-import {editorLayoutKey} from '@datavisool/sdk/plugin/contracts/editorLayout';
+import {editorShellKey} from '@datavisool/sdk/plugin/contracts/editorShell';
+import {editorToolbarKey} from '@datavisool/sdk/plugin/contracts/editorToolbar';
 import {registerWorkspaceSetting} from '@/shared/designer/registerWorkspaceSetting.tsx';
 
 export function createEditorGlobalFilterPlugin(): Plugin {
     return {
         id: 'editor-global-filter',
         version: '0.1.0',
-        requires: [editorLayoutKey],
+        requires: [editorShellKey],
+        optionalRequires: [editorToolbarKey],
         provides: [],
         activate(context) {
-            registerWorkspaceSetting(context, {
+            const toolbar = context.getOptional(editorToolbarKey);
+            registerWorkspaceSetting(context, toolbar, {
                 id: 'project.global-filter',
                 label: '全局滤镜',
                 order: 42,

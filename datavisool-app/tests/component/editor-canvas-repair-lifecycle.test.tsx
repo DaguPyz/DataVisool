@@ -24,7 +24,8 @@ vi.mock('@/plugins/editor-canvas/DesignerCanvas.tsx', () => ({
 import type {EditorCanvasRepairFeature, EditorCanvasRepairService} from '@datavisool/sdk/plugin/contracts/editorCanvasRepair';
 import type {EditorProjectActions, EditorProjectService} from '@datavisool/sdk/plugin/contracts/editorProject';
 import {designerWorkspaceChangedKey, type DesignerEditingScene, type DesignerProjectSession, type DesignerWorkspaceIdentity} from '@datavisool/sdk/plugin/contracts/designerRuntime';
-import type {EditorRegionProps, EditorOverlayProps} from '@datavisool/sdk/plugin/contracts/editorLayout';
+import type {EditorRegionProps} from '@datavisool/sdk/plugin/contracts/editorLayout';
+import type {EditorProjectViewContribution} from '@datavisool/sdk/plugin/contracts/editorShell';
 import type {EditorProjectMenuItem} from '@datavisool/sdk/plugin/contracts/editorProjectActions';
 import {EditorWorkspaceContext} from '@/shared/designer/EditorWorkspaceContext.ts';
 import {createEditorCanvasPlugin} from '@/plugins/editor-canvas/editorCanvasPlugin.tsx';
@@ -60,30 +61,19 @@ const createScene = (label: string, version: number): DesignerEditingScene => {
 const createHarness = (initialScene?: DesignerEditingScene) => {
     let activeScene = initialScene;
     let Canvas: ComponentType<EditorRegionProps> | undefined;
-    let activeOverlay: string | undefined;
     const stopParticipants: Array<{pause(...args: any[]): void; cancel(...args: any[]): void}> = [];
     const disposers: Array<() => void> = [];
-    const overlays = new Map<string, ComponentType<EditorOverlayProps>>();
+    const projectViews = new Map<string, EditorProjectViewContribution>();
     const menuItems = new Map<string, EditorProjectMenuItem>();
     const workspaceListeners = new Set<(workspace: DesignerWorkspaceIdentity) => void>();
     const editorLayout = {
         readView: () => undefined,
         registerToolbarItem: () => () => undefined,
         registerDockPanel: () => () => undefined,
-        registerOverlay: ({id, View}: {id: string; View: ComponentType<EditorOverlayProps>}) => {
-            overlays.set(id, View);
-            return () => {
-                if (activeOverlay === id) activeOverlay = undefined;
-                overlays.delete(id);
-            };
-        },
         registerView: (_slot: 'canvas', view: ComponentType<EditorRegionProps>) => {
             Canvas = view;
             return () => { Canvas = undefined; };
         },
-        openOverlay: (id: string) => { activeOverlay = id; return true; },
-        closeOverlay: (id: string) => { if (activeOverlay === id) activeOverlay = undefined; },
-        isOverlayOpen: (id: string) => activeOverlay === id,
     };
     const project: DesignerProjectSession = {
         loaded: true,
@@ -95,7 +85,13 @@ const createHarness = (initialScene?: DesignerEditingScene) => {
     const context: any = {
         editorHistory: createEditorHistoryFixture(),
         globalModal: createGlobalModalFixture(),
-        editorShell: {registerProject: () => () => undefined},
+        editorShell: {
+            registerProject: () => () => undefined,
+            registerProjectView(view: EditorProjectViewContribution) {
+                projectViews.set(view.id, view);
+                return () => projectViews.delete(view.id);
+            },
+        },
         editorLayout,
         editorProjectActions: {
             registerProjectMenuItem(item: EditorProjectMenuItem) {
@@ -123,19 +119,17 @@ const createHarness = (initialScene?: DesignerEditingScene) => {
         read: () => project.editing?.read(),
         readScene: () => activeScene,
     });
-    const renderNode = () => {
-        const RepairOverlay = editorLayout.isOverlayOpen('project.repair') ? overlays.get('project.repair') : undefined;
-        return <EditorWorkspaceContext.Provider value={workspaceContext() as any}>
+    const renderNode = () => (
+        <EditorWorkspaceContext.Provider value={workspaceContext() as any}>
             <Suspense fallback={null}>
                 {Canvas && <Canvas project={project}/>}
-                {RepairOverlay && <RepairOverlay project={project} onClose={() => editorLayout.closeOverlay('project.repair')}/>}
+                {[...projectViews.values()].map(({id, View}) => <View key={id} project={project}/>)}
             </Suspense>
-        </EditorWorkspaceContext.Provider>;
-    };
+        </EditorWorkspaceContext.Provider>
+    );
 
     return {
         editorLayout,
-        overlays,
         selectRepairMenuItem: () => menuItems.get('canvas-repair')!.onSelect({
             project: {rootProjectId: 'project-a'} as EditorProjectActions,
             workspace: project.editing,
@@ -184,8 +178,7 @@ describe('canvas repair plugin overlay lifecycle', () => {
         expect(await screen.findByTestId('canvas-mounted')).toBeInTheDocument();
         expect(prepareRepair).not.toHaveBeenCalled();
 
-        harness.selectRepairMenuItem();
-        view.rerender(harness.renderNode());
+        act(() => harness.selectRepairMenuItem());
         expect(await screen.findByText('scene-a:4')).toBeInTheDocument();
         expect(prepareRepair).toHaveBeenCalledTimes(1);
 
@@ -200,7 +193,7 @@ describe('canvas repair plugin overlay lifecycle', () => {
         const repair = {label: 'resumed-scene'} as unknown as EditorCanvasRepairService;
         const harness = createTrackedHarness(scene);
         await harness.getProjectContribution().prepare();
-        const view = render(harness.renderNode());
+        render(harness.renderNode());
         await screen.findByTestId('canvas-mounted');
         let rejectPreparation!: (error: unknown) => void;
         const prepareRepair = vi.spyOn(harness.repairService, 'prepare')
@@ -209,8 +202,7 @@ describe('canvas repair plugin overlay lifecycle', () => {
             }))
             .mockResolvedValueOnce(repair);
 
-        harness.selectRepairMenuItem();
-        view.rerender(harness.renderNode());
+        act(() => harness.selectRepairMenuItem());
         await waitFor(() => expect(prepareRepair).toHaveBeenCalledTimes(1));
         harness.getStopParticipants().forEach(participant => participant.pause('plugin'));
         await act(async () => { rejectPreparation(new DOMException('Canvas paused', 'AbortError')); });
@@ -227,15 +219,14 @@ describe('canvas repair plugin overlay lifecycle', () => {
         const repair = {label: 'same-scene'} as unknown as EditorCanvasRepairService;
         const harness = createTrackedHarness(scene);
         await harness.getProjectContribution().prepare();
-        const view = render(harness.renderNode());
+        render(harness.renderNode());
         await screen.findByTestId('canvas-mounted');
         let finishPreparation!: (service: EditorCanvasRepairService) => void;
         const prepareRepair = vi.spyOn(harness.repairService, 'prepare')
             .mockImplementationOnce(() => new Promise<EditorCanvasRepairService>(resolve => { finishPreparation = resolve; }))
             .mockResolvedValueOnce(repair);
 
-        harness.selectRepairMenuItem();
-        view.rerender(harness.renderNode());
+        act(() => harness.selectRepairMenuItem());
         await waitFor(() => expect(prepareRepair).toHaveBeenCalledTimes(1));
         harness.getStopParticipants().forEach(participant => participant.pause('plugin'));
         await act(async () => { finishPreparation(repair); });

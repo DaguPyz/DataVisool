@@ -363,8 +363,11 @@ test('the built-in inventory matches the plugin versions and services read from 
     const {articles: [overview]} = createPluginDocArticles();
     const inventory = readFileSync(new URL('../../datavisool-doc/系统内置插件清单.md', import.meta.url), 'utf8');
     const format = names => names.map(name => '`' + name + '`').join('、') || '—';
+    const dependencySuffix = {required: '', optional: '（可选）', deferred: '（延迟可选）'};
+    const formatDependencies = dependencies => dependencies.map(({service, kind}) =>
+        '`' + service + '`' + dependencySuffix[kind]).join('、') || '—';
     const declarations = overview.plugins.map(({id, version, dependencies, provides}) => [
-        id, version, format(provides.map(c => c.id)), format(dependencies.filter(d => d.kind === 'required').map(d => d.service)),
+        id, version, format(provides.map(c => c.id)), formatDependencies(dependencies),
     ]);
     const documented = [...inventory.matchAll(/^\| [^|\r\n]+ \| `([^`]+)` \| `([^`]+)` \| ([^|\r\n]+) \| ([^|\r\n]+) \|$/gm)]
         .map(([, id, version, provides, requires]) => [id, version, provides, requires]);

@@ -40,7 +40,7 @@ const ProjectHeaderActions = observer(({readMenuItems, readHeaderActions}: Proje
             <IconEye size={18}/><span>{uiTranslate("预览")}</span>
         </button>
         {readHeaderActions().map(({id, View}) => <View key={id} canEdit={canEdit}/>)}
-        <ÏWorkspacePopover label={uiTranslate("更多项目操作")} icon={<IconEllipsisCircle size={18}/>} align="right" className="workspace-more-menu">
+        <WorkspacePopover label={uiTranslate("更多项目操作")} icon={<IconEllipsisCircle size={18}/>} align="right" className="workspace-more-menu">
             {close => <Observer>{() => {
                 const items = readMenuItems().filter(item => item.isVisible?.(menuContext) ?? true);
                 return <>{items.map((item, index) => <Fragment key={item.id}>
@@ -51,7 +51,7 @@ const ProjectHeaderActions = observer(({readMenuItems, readHeaderActions}: Proje
                     </button>
                 </Fragment>)}</>;
             }}</Observer>}
-        </ÏWorkspacePopover>
+        </WorkspacePopover>
     </div>;
 });
 

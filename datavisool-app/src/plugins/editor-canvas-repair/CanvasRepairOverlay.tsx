@@ -5,7 +5,6 @@ import {observer} from 'mobx-react';
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import type {EditorCanvasRepairFeature, EditorCanvasRepairService} from '@datavisool/sdk/plugin/contracts/editorCanvasRepair';
 import type {DesignerEditingScene} from '@datavisool/sdk/plugin/contracts/designerRuntime';
-import type {EditorOverlayProps} from '@datavisool/sdk/plugin/contracts/editorLayout';
 import {useEditorScene} from '@/shared/designer/EditorWorkspaceContext.ts';
 import CanvasRepairModal from './CanvasRepairModal.tsx';
 
@@ -15,7 +14,7 @@ type RepairPreparation =
     | {readonly scene: DesignerEditingScene; readonly identity: object; readonly version: number; readonly state: 'failed'; readonly error: unknown};
 
 export function createCanvasRepairOverlay(repair: EditorCanvasRepairFeature, canEdit: () => boolean) {
-    return observer(({onClose}: EditorOverlayProps) => {
+    return observer(({onClose}: {onClose(): void}) => {
         const uiTranslate = useDataVisoolUITranslate();
         const scene = useEditorScene();
         const sceneRef = useRef(scene);

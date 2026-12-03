@@ -5,19 +5,19 @@ import {IconImage} from '@datavisool/icons';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import {backendRequestKey} from '@datavisool/sdk/plugin/contracts/backendRequest';
 import {editorProjectActionsKey} from '@datavisool/sdk/plugin/contracts/editorProjectActions';
-import {editorLayoutKey, type EditorOverlayProps} from '@datavisool/sdk/plugin/contracts/editorLayout';
+import {editorShellKey} from '@datavisool/sdk/plugin/contracts/editorShell';
 import {globalMessageKey} from '@datavisool/sdk/plugin/contracts/globalMessage';
+import {createProjectDialog, type ProjectDialogProps} from '@/shared/designer/createProjectDialog.tsx';
 
-const overlayId = 'project.cover';
+const dialogId = 'project.cover';
 
 export function createEditorProjectCoverPlugin(): Plugin {
     return {
         id: 'editor-project-cover',
         version: '0.1.0',
-        requires: [editorLayoutKey, backendRequestKey, globalMessageKey, editorProjectActionsKey],
+        requires: [editorShellKey, backendRequestKey, globalMessageKey, editorProjectActionsKey],
         provides: [],
         activate(context) {
-            const editorLayout = context.get(editorLayoutKey);
             const backendRequest = context.get(backendRequestKey);
             const globalMessage = context.get(globalMessageKey);
             const editorProjectActions = context.get(editorProjectActionsKey);
@@ -37,10 +37,10 @@ export function createEditorProjectCoverPlugin(): Plugin {
             });
             context.onDispose(() => { accepting = false; });
 
-            const View = lazy(async () => {
+            const CoverDialog = lazy(async () => {
                 const {CoverConfig} = await import('./CoverConfig.tsx');
                 return {
-                    default: ({onClose, project}: EditorOverlayProps) => {
+                    default: ({onClose, project}: ProjectDialogProps) => {
                         const projectId = project.editing?.read()?.rootId;
                         if (!projectId) return null;
                         return createElement(CoverConfig, {
@@ -55,13 +55,14 @@ export function createEditorProjectCoverPlugin(): Plugin {
                     },
                 };
             });
-            context.onDispose(editorLayout.registerOverlay({id: overlayId, View}));
+            const coverDialog = createProjectDialog(CoverDialog, canEdit);
+            context.onDispose(context.get(editorShellKey).registerProjectView({id: dialogId, View: coverDialog.View}));
             context.onDispose(editorProjectActions.registerProjectMenuItem({
                 id: 'project-cover',
                 label: '设置封面快照',
                 order: 30,
                 icon: createElement(IconImage, {size: 17}),
-                onSelect() { if (canEdit()) editorLayout.openOverlay(overlayId); },
+                onSelect() { coverDialog.open(); },
             }));
         },
     };

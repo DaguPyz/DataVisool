@@ -8,14 +8,6 @@ const projectViewTimeout = 20_000;
 
 test.setTimeout(60_000);
 
-async function isOverlayOpen(page: Page, id: string) {
-    return page.evaluate(async overlayId => {
-        const entry = '/src/bootstrap/startApplication.ts';
-        const {startApplication} = await import(/* @vite-ignore */ entry);
-        return (await startApplication()).get('editorLayout').isOverlayOpen(overlayId);
-    }, id);
-}
-
 test.beforeEach(async ({page}) => {
     await page.addInitScript(() => {
         localStorage.setItem('datavisool-i18n-locale', 'zh-CN');
@@ -97,6 +89,53 @@ test('主编辑器默认使用内置悬浮布局，窄屏工具栏与面板各�
         .toBeGreaterThan(wideDock.x + wideDock.width);
 });
 
+test('顶部工具栏显示所有功能按钮，返回首页取决于当前项目保存结果', async ({page}) => {
+    let saveSucceeds = false;
+    await page.route('**/api/project/update', route => route.fulfill({
+        json: {code: 200, msg: '', data: saveSucceeds},
+    }));
+    await page.setViewportSize({width: 1440, height: 900});
+    await page.goto('/designer?id=toolbar-buttons');
+    const canvas = page.locator('#designer-ds-content');
+    await expect(canvas).toBeVisible({timeout: projectViewTimeout});
+
+    const toolbar = page.locator('.workspace-toolbar-container');
+    const button = (name: string) => toolbar.getByRole('button', {name, exact: true});
+    const names = [
+        '返回首页', '选择工具', '抓手工具', '打开组件库', '添加基础文本', '添加基础色块', '新建循环容器',
+        '打开蓝图编辑器', '画布设置', '主题设置', '全局滤镜', '撤销', '重做', '快捷键帮助',
+    ];
+    await expect(toolbar.getByRole('button')).toHaveCount(names.length);
+    for (const [index, name] of names.entries()) {
+        await expect(toolbar.getByRole('button').nth(index)).toHaveAccessibleName(name);
+    }
+
+    await button('抓手工具').click();
+    await expect(button('抓手工具')).toHaveAttribute('aria-pressed', 'true');
+    await button('选择工具').click();
+    await expect(button('选择工具')).toHaveAttribute('aria-pressed', 'true');
+
+    const status = page.locator('.workspace-footer-status');
+    await button('添加基础文本').click();
+    await expect(status).toContainText('图层 1');
+    await button('添加基础色块').click();
+    await expect(status).toContainText('图层 2');
+    await button('新建循环容器').click();
+    await expect(status).toContainText('图层 3');
+    await button('撤销').click();
+    await expect(status).toContainText('图层 2');
+    await button('重做').click();
+    await expect(status).toContainText('图层 3');
+
+    const saveResponse = page.waitForResponse(response => new URL(response.url()).pathname === '/api/project/update');
+    await button('返回首页').click();
+    expect((await (await saveResponse).json()).data).toBe(false);
+    await expect(canvas).toBeVisible();
+    saveSucceeds = true;
+    await button('返回首页').click();
+    await expect(page).toHaveURL(/\/home(?:\/|$)/);
+});
+
 test('两个布局按各自的规则选出唯一工具栏，停用胜出插件后自动换用下一位', async ({page}) => {
     await page.route(url => url.pathname === '/src/index.tsx', async route => {
         const url = new URL('/tests/e2e/fixtures/editor-layout-host.tsx', route.request().url());
@@ -132,6 +171,11 @@ test('两个布局按各自的规则选出唯一工具栏，停用胜出插件�
     await expect(standard).toHaveCount(0);
     await compact.getByRole('button', {name: '添加基础文本', exact: true}).click();
     await expect(artboard.locator('.base-text-component')).toHaveCount(1);
+    await compact.getByRole('button', {name: '全局滤镜', exact: true}).click();
+    const filter = page.locator('.datavisool-global-filter-dialog');
+    await expect(filter).toBeVisible();
+    await filter.getByRole('button', {name: '完成', exact: true}).click();
+    await expect(filter).toHaveCount(0);
     const dock = columns.getByRole('complementary', {name: 'Dock column'});
     await dock.getByRole('button', {name: '图层', exact: true}).click();
     await expect(dock.locator('.designer-left-panel')).toBeVisible();
@@ -252,8 +296,8 @@ test('可停用的编辑器区域退出后，当前项目和其他区域继续�
     }
 });
 
-test('画布设置与蓝图在 workspace overlay 组内互斥', async ({page}) => {
-    await page.goto('/designer?id=overlay-contributions');
+test('画布设置打开后可以操作，关闭后继续编辑原蓝图', async ({page}) => {
+    await page.goto('/designer?id=independent-blueprint-dialog');
     await expect(page.locator('#designer-ds-content')).toBeVisible({timeout: projectViewTimeout});
     const settings = page.locator('.datavisool-header-canvas-config-dialog');
     const blueprint = page.locator('.bp-header-title');
@@ -262,9 +306,11 @@ test('画布设置与蓝图在 workspace overlay 组内互斥', async ({page}) =
     await expect(blueprint).toHaveText('蓝图编辑器');
     await page.keyboard.press('ControlOrMeta+Digit2');
     await expect(settings).toBeVisible();
-    await expect(blueprint).toHaveCount(0);
-    await page.keyboard.press('ControlOrMeta+Digit2');
+    await expect(blueprint).toHaveText('蓝图编辑器');
+    await settings.getByRole('button', {name: '关闭', exact: true}).click();
     await expect(settings).toHaveCount(0);
+    await page.getByRole('button', {name: '返回编辑器', exact: true}).click();
+    await expect(blueprint).toHaveCount(0);
 });
 
 test('设置按钮和快捷键直接切换弹窗，三个设置插件可单独停用', async ({page}) => {
@@ -309,6 +355,45 @@ test('设置按钮和快捷键直接切换弹窗，三个设置插件可单独�
     }
     await expect(toolbar).toHaveCount(0);
     await expect(canvas).toBeVisible();
+});
+
+test('主题设置按需渲染，在当前项目中独立开关', async ({page}) => {
+    let themeRequests = 0;
+    page.on('request', request => {
+        if (new URL(request.url()).pathname.endsWith('/editor-theme-settings/ThemeHdItemImpl.tsx')) themeRequests++;
+    });
+
+    await page.goto('/designer?id=theme-view-first');
+    const canvas = page.locator('#designer-ds-content');
+    await expect(canvas).toBeVisible({timeout: projectViewTimeout});
+    const themeButton = page.getByRole('button', {name: '主题设置', exact: true});
+    const theme = page.locator('.datavisool-theme-config-global-dialog');
+    const canvasSettings = page.locator('.datavisool-header-canvas-config-dialog');
+    await expect(theme).toHaveCount(0);
+    expect(themeRequests).toBe(0);
+
+    await themeButton.click();
+    await expect(theme).toBeVisible();
+    expect(themeRequests).toBe(1);
+
+    await page.keyboard.press('ControlOrMeta+Digit2');
+    await expect(canvasSettings).toBeVisible();
+    await expect(theme).toBeVisible();
+    await page.keyboard.press('ControlOrMeta+Digit2');
+    await expect(canvasSettings).toHaveCount(0);
+    await expect(theme).toBeVisible();
+
+    await page.evaluate(async () => {
+        const {startApplication} = await import(/* @vite-ignore */ '/src/bootstrap/startApplication.ts');
+        await (await startApplication()).get('router').navigate('/designer?id=theme-view-second');
+    });
+    await expect(page).toHaveTitle('项目 theme-view-second', {timeout: projectViewTimeout});
+    await expect(canvas).toBeVisible({timeout: projectViewTimeout});
+    await expect(theme).toHaveCount(0);
+    await themeButton.click();
+    await expect(theme).toBeVisible();
+    await theme.getByRole('button', {name: '取消', exact: true}).click();
+    await expect(theme).toHaveCount(0);
 });
 
 test('主画布、图层列表和蓝图共享右键菜单，键盘和右键平移各自生效', async ({page}) => {
@@ -678,7 +763,13 @@ test('蓝图的五个控件按需加载并可各自停用，保留画布和当�
     await expect(nodes).toHaveCount(1);
 
     await page.keyboard.press('ControlOrMeta+Digit2');
-    await expect(page.locator('.datavisool-header-canvas-config-dialog')).toBeVisible();
+    const settings = page.locator('.datavisool-header-canvas-config-dialog');
+    await expect(settings).toBeVisible();
+    await expect(nodes).toHaveCount(1);
+    await settings.getByRole('button', {name: '关闭', exact: true}).click();
+    await expect(settings).toHaveCount(0);
+    await expect(workspace).toBeVisible();
+    await stop('editor-blueprint');
     await expect(workspace).toHaveCount(0);
 });
 
@@ -1007,33 +1098,36 @@ test('发布插件直接打开弹窗，停用时取消发布且项目仍能保�
 });
 
 test('重新打开同一个弹窗后旧实例的关闭回调失效', async ({page}) => {
-    await page.goto('/designer?id=stale-overlay-close');
+    await page.goto('/designer?id=stale-dialog-close');
     await expect(page.locator('#designer-ds-content')).toBeVisible({timeout: projectViewTimeout});
     await page.evaluate(async () => {
         const {startApplication} = await import(/* @vite-ignore */ '/src/bootstrap/startApplication.ts');
-        const editorLayout = (await startApplication()).get('editorLayout');
-        const state = {phase: 0, close: [] as Array<() => void>};
-        (window as any).__overlayLifecycle = state;
-        (window as any).__removeLifecycleOverlay = editorLayout.registerOverlay({
-            id: 'test-lifecycle',
-            View({onClose}: {onClose(): void}) { state.close[state.phase] ??= onClose; return null; },
-        });
-        editorLayout.openOverlay('test-lifecycle');
+        const {createProjectDialog} = await import(/* @vite-ignore */ '/src/shared/designer/createProjectDialog.tsx');
+        const editorShell = (await startApplication()).get('editorShell');
+        const closeCallbacks: Array<() => void> = [];
+        const dialog = createProjectDialog(({onClose}: {onClose(): void}) => {
+            if (!closeCallbacks.includes(onClose)) closeCallbacks.push(onClose);
+            return null;
+        }, () => true);
+        const unregister = editorShell.registerProjectView({id: 'dialog-lifecycle', View: dialog.View});
+        (window as any).__dialogLifecycle = {dialog, closeCallbacks, unregister};
     });
-    await expect.poll(() => page.evaluate(() => Boolean((window as any).__overlayLifecycle.close[0]))).toBe(true);
-    await page.evaluate(async () => {
-        const {startApplication} = await import(/* @vite-ignore */ '/src/bootstrap/startApplication.ts');
-        const editorLayout = (await startApplication()).get('editorLayout');
-        editorLayout.closeOverlay('test-lifecycle');
-        (window as any).__overlayLifecycle.phase = 1;
-        editorLayout.openOverlay('test-lifecycle');
+    await expect.poll(() => page.evaluate(() => (window as any).__dialogLifecycle.dialog.open())).toBe(true);
+    await expect.poll(() => page.evaluate(() => (window as any).__dialogLifecycle.closeCallbacks.length)).toBe(1);
+    await page.evaluate(() => {
+        const {dialog} = (window as any).__dialogLifecycle;
+        dialog.close();
+        dialog.open();
     });
-    await expect.poll(() => page.evaluate(() => Boolean((window as any).__overlayLifecycle.close[1]))).toBe(true);
-    await page.evaluate(() => (window as any).__overlayLifecycle.close[0]());
-    await expect.poll(() => isOverlayOpen(page, 'test-lifecycle')).toBe(true);
-    await page.evaluate(() => (window as any).__overlayLifecycle.close[1]());
-    await expect.poll(() => isOverlayOpen(page, 'test-lifecycle')).toBe(false);
-    await page.evaluate(() => (window as any).__removeLifecycleOverlay());
+    await expect.poll(() => page.evaluate(() => (window as any).__dialogLifecycle.closeCallbacks.length)).toBe(2);
+    const openAfterClose = (index: number) => page.evaluate(index => {
+        const {dialog, closeCallbacks} = (window as any).__dialogLifecycle;
+        closeCallbacks[index]();
+        return dialog.isOpen();
+    }, index);
+    expect(await openAfterClose(0)).toBe(true);
+    expect(await openAfterClose(1)).toBe(false);
+    await page.evaluate(() => (window as any).__dialogLifecycle.unregister());
 });
 
 test('画布右键菜单按需加载模板保存窗口并提交选区', async ({page}) => {

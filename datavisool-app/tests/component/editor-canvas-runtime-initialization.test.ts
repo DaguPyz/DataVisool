@@ -22,24 +22,26 @@ describe('editor canvas runtime initialization cleanup', () => {
         let failAtListenerCall = 2;
         let toolbarCalls = 0;
         let failAtToolbarCall = -1;
-        const registerToolbarItem = vi.fn(() => {
+        const registerButton = vi.fn(() => {
             toolbarCalls += 1;
             if (toolbarCalls === failAtToolbarCall) throw new Error('toolbar registration failed');
             const id = ++registrationId;
             activeToolbars.add(id);
             return vi.fn(() => { activeToolbars.delete(id); });
         });
-        const context = {
+        const toolbar = {registerButton};
+        const services = {
             editorHistory: createEditorHistoryFixture(),
-            editorLayout: {registerToolbarItem},
             editorProjectActions: {
                 registerProjectMenuItem(item: {id: string}) {
                     activeMenuItems.add(item.id);
                     return () => { activeMenuItems.delete(item.id); };
                 },
             },
-            designerSession: {},
-            designerCatalog: {},
+            globalMessage: {},
+        };
+        const context = {
+            get: (service: keyof typeof services) => services[service],
             on: vi.fn(() => {
                 listenerCalls += 1;
                 if (listenerCalls === failAtListenerCall) throw new Error('event registration failed');
@@ -58,7 +60,7 @@ describe('editor canvas runtime initialization cleanup', () => {
         };
         const unregisterInput = shortcutInput.register(source);
 
-        expect(() => createEditorCanvasRuntime(context, shortcutInput, readSelectionMenuItems)).toThrow('event registration failed');
+        expect(() => createEditorCanvasRuntime(context, shortcutInput, readSelectionMenuItems, toolbar)).toThrow('event registration failed');
         expect(activeToolbars.size).toBe(0);
         expect(activeListeners.size).toBe(0);
         expect(activeMenuItems.size).toBe(0);
@@ -66,16 +68,16 @@ describe('editor canvas runtime initialization cleanup', () => {
 
         failAtListenerCall = -1;
         failAtToolbarCall = 3;
-        expect(() => createEditorCanvasRuntime(context, shortcutInput, readSelectionMenuItems)).toThrow('toolbar registration failed');
+        expect(() => createEditorCanvasRuntime(context, shortcutInput, readSelectionMenuItems, toolbar)).toThrow('toolbar registration failed');
         expect(activeToolbars.size).toBe(0);
         expect(activeListeners.size).toBe(0);
         expect(activeMenuItems.size).toBe(0);
         expect(shortcutInput.query.isActive('designer.history.undo', {} as KeyboardEvent)).toBe(true);
 
         failAtToolbarCall = -1;
-        const runtime = createEditorCanvasRuntime(context, shortcutInput, readSelectionMenuItems);
-        expect(registerToolbarItem).toHaveBeenCalledTimes(7);
-        expect(activeToolbars.size).toBe(4);
+        const runtime = createEditorCanvasRuntime(context, shortcutInput, readSelectionMenuItems, toolbar);
+        expect(registerButton).toHaveBeenCalledTimes(10);
+        expect(activeToolbars.size).toBe(7);
         expect(activeListeners.size).toBe(2);
         expect([...activeMenuItems]).toEqual(['canvas-create-loop']);
 

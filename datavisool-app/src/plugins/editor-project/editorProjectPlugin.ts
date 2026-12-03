@@ -1,12 +1,11 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
-import {createElement, lazy, Suspense} from 'react';
+import {createElement, lazy} from 'react';
 import {IconReturn} from '@datavisool/icons';
 import {observable, runInAction} from 'mobx';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import {editorProjectKey, type EditorProjectAutoSaveStart, type EditorProjectExportRequest, type EditorProjectFeature, type EditorProjectImportRequest, type EditorProjectPublishRequest, type EditorProjectSavePreparation, type EditorProjectService} from '@datavisool/sdk/plugin/contracts/editorProject';
 import {editorProjectActionsKey} from '@datavisool/sdk/plugin/contracts/editorProjectActions';
-import {editorLayoutKey} from '@datavisool/sdk/plugin/contracts/editorLayout';
 import {editorShellKey} from '@datavisool/sdk/plugin/contracts/editorShell';
 import {editorShortcutsKey, SHORTCUT_ACTION_IDS} from '@datavisool/sdk/plugin/contracts/editorShortcuts';
 import {ProjectManager} from './project/ProjectManager.ts';
@@ -14,17 +13,18 @@ import {createProjectTransferSlot} from './projectTransferSlot.ts';
 import {backendRequestKey} from '@datavisool/sdk/plugin/contracts/backendRequest';
 import {globalMessageKey} from '@datavisool/sdk/plugin/contracts/globalMessage';
 import {designerRuntimeKey} from '@datavisool/sdk/plugin/contracts/designerRuntime';
+import {createProjectDialog} from '@/shared/designer/createProjectDialog.tsx';
 
 /** Project editing flows and their UI state belong to this plugin instance. */
 export function createEditorProjectPlugin(): Plugin {
     return {
         id: 'editor-project',
         version: '0.1.0',
-        requires: [backendRequestKey, globalMessageKey, designerRuntimeKey, editorShellKey, editorLayoutKey, editorProjectActionsKey],
+        requires: [backendRequestKey, globalMessageKey, designerRuntimeKey, editorShellKey, editorProjectActionsKey],
         optionalRequires: [editorShortcutsKey],
         provides: [editorProjectKey],
         activate(context) {
-            const editorLayout = context.get(editorLayoutKey);
+            const editorShell = context.get(editorShellKey);
             const globalMessage = context.get(globalMessageKey);
             const editorProjectActions = context.get(editorProjectActionsKey);
             let active = true;
@@ -91,21 +91,13 @@ export function createEditorProjectPlugin(): Plugin {
                 onSelect: ({workspace}) => { if (canEdit()) workspace?.leaveLoopContainer(); },
             }));
 
-            const ProjectSettingsOverlay = lazy(() => import('./project/ProjectHdItemImpl.tsx'));
-            context.onDispose(editorLayout.registerOverlay({
-                id: 'project.project',
-                group: 'workspace',
-                View: ({onClose}) => createElement(Suspense, {fallback: null},
-                    createElement(ProjectSettingsOverlay, {onClose, projectManager, canEdit})),
-            }));
-
-            const toggleProjectSettings = () => {
-                if (!canEdit()) return;
-                if (editorLayout.isOverlayOpen('project.project')) editorLayout.closeOverlay('project.project');
-                else editorLayout.openOverlay('project.project');
-            };
+            const ProjectSettings = lazy(() => import('./project/ProjectHdItemImpl.tsx'));
+            const projectSettings = createProjectDialog(
+                ({onClose}) => createElement(ProjectSettings, {onClose, projectManager, canEdit}), canEdit,
+            );
+            context.onDispose(editorShell.registerProjectView({id: 'project.project', View: projectSettings.View}));
             const shortcuts = context.getOptional(editorShortcutsKey);
-            if (shortcuts) context.onDispose(shortcuts.registerHandler(SHORTCUT_ACTION_IDS.TOGGLE_PROJECT_PANEL, toggleProjectSettings));
+            if (shortcuts) context.onDispose(shortcuts.registerHandler(SHORTCUT_ACTION_IDS.TOGGLE_PROJECT_PANEL, projectSettings.toggle));
 
             const service: EditorProjectService = {
                 registerSave(prepareSave) {
@@ -154,7 +146,7 @@ export function createEditorProjectPlugin(): Plugin {
                                 readPublish: publications.read,
                             }, {
                                 isActive: canEdit,
-                                close: overlayId => editorLayout.closeOverlay(overlayId),
+                                closeProjectSettings: () => projectSettings.close(project),
                                 registerPauseCleanup(cleanup) {
                                     pauseCleanups.add(cleanup);
                                     return () => { pauseCleanups.delete(cleanup); };
@@ -166,7 +158,7 @@ export function createEditorProjectPlugin(): Plugin {
                 },
             };
             context.provide(editorProjectKey, service);
-            context.onDispose(context.get(editorShellKey).registerProject(service));
+            context.onDispose(editorShell.registerProject(service));
         },
     };
 }

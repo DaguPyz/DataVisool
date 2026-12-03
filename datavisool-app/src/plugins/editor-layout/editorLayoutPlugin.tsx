@@ -4,11 +4,10 @@ import {lazy} from 'react';
 import {observable, reaction, runInAction} from 'mobx';
 import {observer} from 'mobx-react';
 import type {Plugin} from '@datavisool/sdk/plugin';
-import {editorLayoutKey, isEditorRegionName, type EditorLayoutApi, type EditorRegionCandidate, type EditorRegionRule, type EditorDockPanel, type EditorLayoutHostProps, type EditorLayoutService, type EditorOverlayContribution, type EditorToolbarItem, type EditorViews, type EditorSidePanel} from '@datavisool/sdk/plugin/contracts/editorLayout';
+import {editorLayoutKey, isEditorRegionName, type EditorLayoutApi, type EditorRegionCandidate, type EditorRegionRule, type EditorDockPanel, type EditorLayoutHostProps, type EditorLayoutService, type EditorToolbarItem, type EditorViews, type EditorSidePanel} from '@datavisool/sdk/plugin/contracts/editorLayout';
 import type {ShortcutActionId} from '@datavisool/sdk/plugin/contracts/editorShortcuts';
 import {SceneLayout} from '@/shared/components/SceneLayout.tsx';
 import {DesignerDockState} from './dock/DesignerDockState.ts';
-import type {OpenEditorOverlay} from './OpenEditorOverlay.ts';
 import {layoutKey} from '@datavisool/sdk/plugin/contracts/layout';
 
 const LayoutHost = lazy(() => import('./EditorLayoutHost.tsx'));
@@ -116,9 +115,6 @@ export function createEditorLayoutPlugin(): Plugin {
             window.addEventListener('resize', enforceSidePanels);
             context.onDispose(() => window.removeEventListener('resize', enforceSidePanels));
             const views = observable.box<ViewProviders>({}, {deep: false});
-            const overlays = observable.map<string, EditorOverlayContribution>(undefined, {deep: false});
-            const openOverlays = observable.map<string, OpenEditorOverlay>(undefined, {deep: false});
-            let nextOverlayInstance = 0;
             const toolbar = observable.map<string, EditorToolbarItem>(undefined, {deep: false});
             const shortcutHints = observable.box<((id: ShortcutActionId) => readonly string[] | undefined) | undefined>(undefined, {deep: false});
             context.onDispose(() => {
@@ -129,17 +125,14 @@ export function createEditorLayoutPlugin(): Plugin {
                     panels.clear();
                     sidePanels.clear();
                     views.set({});
-                    overlays.clear();
-                    openOverlays.clear();
                     toolbar.clear();
                     shortcutHints.set(undefined);
                 });
             });
             const editorLayout: EditorLayoutService = {
                 View: observer((props: EditorLayoutHostProps) => {
-                    const overlays = [...openOverlays.values()];
                     const render = (implementation: EditorLayoutApi) =>
-                        <LayoutHost {...props} implementation={implementation} service={editorLayout} overlays={overlays}/>;
+                        <LayoutHost {...props} implementation={implementation} service={editorLayout}/>;
                     return props.implementation ? render(props.implementation) :
                         <SceneLayout service={layout} sceneId="editor" projectId={props.project.getProjectId()}>{render}</SceneLayout>;
                 }),
@@ -151,7 +144,6 @@ export function createEditorLayoutPlugin(): Plugin {
                     assertAccepting();
                     return layout.registerFallback({...candidate, sceneId: 'editor'});
                 },
-                closeOverlays() { runInAction(() => openOverlays.clear()); },
                 readDockState: () => ({
                     activePanelId: designerLeftStore.activeModule,
                     open: designerLeftStore.panelOpen,
@@ -203,43 +195,6 @@ export function createEditorLayoutPlugin(): Plugin {
                         if (slot === 'dock' && !editorLayout.readView('dock') && isDockedPanelOpen()) designerLeftStore.closePanel(false);
                     }));
                 },
-                registerOverlay(overlay) {
-                    assertAccepting();
-                    if (overlays.has(overlay.id)) throw new Error(`Editor overlay '${overlay.id}' is already registered.`);
-                    runInAction(() => overlays.set(overlay.id, overlay));
-                    return once(() => {
-                        if (overlays.get(overlay.id) !== overlay) return;
-                        runInAction(() => {
-                            openOverlays.delete(overlay.id);
-                            overlays.delete(overlay.id);
-                        });
-                    });
-                },
-                openOverlay(id) {
-                    if (!active || !accepting) return false;
-                    const overlay = overlays.get(id);
-                    if (!overlay) return false;
-                    if (openOverlays.has(id)) return true;
-                    runInAction(() => {
-                        const group = overlay.group ?? overlay.id;
-                        for (const [currentId, current] of openOverlays) {
-                            if ((current.group ?? currentId) === group) openOverlays.delete(currentId);
-                        }
-                        const opened: OpenEditorOverlay = {
-                            ...overlay,
-                            instanceId: nextOverlayInstance++,
-                            onClose() {
-                                runInAction(() => {
-                                    if (openOverlays.get(id) === opened) openOverlays.delete(id);
-                                });
-                            },
-                        };
-                        openOverlays.set(id, opened);
-                    });
-                    return true;
-                },
-                closeOverlay(id) { runInAction(() => openOverlays.delete(id)); },
-                isOverlayOpen(id) { return openOverlays.has(id); },
                 registerToolbarItem(item) {
                     assertAccepting();
                     if (toolbar.has(item.id)) throw new Error(`Editor toolbar item '${item.id}' is already registered.`);

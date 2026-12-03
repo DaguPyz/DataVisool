@@ -16,8 +16,11 @@ const compactToolbar: Plugin = {
     activate(context) {
         const {editorLayout} = context;
         const Toolbar = observer(() => {
-            const QuickAdd = editorLayout.readToolbarItems().find(item => item.id === 'canvas-quick-add')?.View;
-            return <div role="toolbar" aria-label="精简工具栏">{QuickAdd && <Suspense><QuickAdd/></Suspense>}</div>;
+            const items = editorLayout.readToolbarItems().filter(({id}) =>
+                id === 'canvas-quick-add-text' || id === 'canvas-quick-add-color-block' || id === 'project.global-filter');
+            return <div role="toolbar" aria-label="精简工具栏">
+                {items.map(({id, View}) => <Suspense key={id}><View/></Suspense>)}
+            </div>;
         });
         context.onDispose(editorLayout.registerView('toolbar', Toolbar, {
             pluginId: this.id, priority: 10, variant: 'compact',

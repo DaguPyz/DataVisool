@@ -1,72 +1,66 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
-import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import './CanvasToolbar.less';
-import {observer} from 'mobx-react';
 import {IconRepeat, IconHand, IconCursor, IconRectangle, IconRedo, IconUndo} from '@datavisool/icons';
-import {IdGenerate} from '@datavisool/sdk';
 import {SHORTCUT_ACTION_IDS} from '@datavisool/sdk/plugin/contracts/editorShortcuts';
-import type {EditorCanvasService} from '@datavisool/sdk/plugin/contracts/editorCanvas';
-import type {DesignerCatalog} from '@datavisool/sdk/plugin/contracts/designerCatalog';
-import {getContext} from '@/visloom/index.ts';
-import {useEditorScene} from '@/shared/designer/EditorWorkspaceContext.ts';
-import {useEditorLayout} from '@/shared/designer/EditorLayoutContext.ts';
-import {useEditorCanvasActivation} from '@/plugins/editor-canvas/EditorCanvasActivationContext.tsx';
-import {editorHistoryKey} from '@datavisool/sdk/plugin/contracts/editorHistory';
+import type {EditorToolbarButton} from '@datavisool/sdk/plugin/contracts/editorToolbar';
+import type {ViewportStore} from './viewport/ViewportStore.ts';
 
-export const CanvasToolButtons = observer(() => {
-    const uiTranslate = useDataVisoolUITranslate();
-    const {viewportStore} = useEditorCanvasActivation();
-    const editorLayout = useEditorLayout();
-    const select = editorLayout.readShortcutHint(SHORTCUT_ACTION_IDS.CANVAS_TOOL_SELECT)?.join(' + ') || '已禁用';
-    const hand = editorLayout.readShortcutHint(SHORTCUT_ACTION_IDS.CANVAS_TOOL_HAND)?.join(' + ') || '已禁用';
-    return <>
-        <button type="button" className={`workspace-icon-button ${viewportStore.toolMode === 'select' ? 'is-active' : ''}`}
-                aria-label={uiTranslate("选择工具")} aria-pressed={viewportStore.toolMode === 'select'} title={uiTranslate('选择工具 ({shortcut})', {shortcut: uiTranslate(select)})}
-                onClick={() => viewportStore.setToolMode('select')}><IconCursor size={19}/></button>
-        <button type="button" className={`workspace-icon-button ${viewportStore.toolMode === 'hand' ? 'is-active' : ''}`}
-                aria-label={uiTranslate("抓手工具")} aria-pressed={viewportStore.toolMode === 'hand'} title={uiTranslate('抓手工具 ({shortcut})', {shortcut: uiTranslate(hand)})}
-                onClick={() => viewportStore.setToolMode('hand')}><IconHand size={19}/></button>
-    </>;
-});
+export type CanvasQuickComponentType = 'BaseText' | 'BaseColorBlock';
 
-export const CanvasQuickAddButtons = observer(({canvas, catalog}: {canvas: Pick<EditorCanvasService, 'insertLayer'>; catalog: DesignerCatalog}) => {
-    const uiTranslate = useDataVisoolUITranslate();
-    const scene = useEditorScene();
-    const add = (type: 'BaseText' | 'BaseColorBlock') => {
-        const component = catalog.getComponent(type);
-        const config = scene?.readCanvasConfig();
-        if (!component || !config) return;
-        const {compName, width = 200, height = 200} = component.baseInfo;
-        canvas.insertLayer({
-            id: IdGenerate.generateId(), name: compName, type, width, height, lock: false, hide: false,
-            x: Math.round(((config.width ?? 0) - width) / 2),
-            y: Math.round(((config.height ?? 0) - height) / 2),
-        });
-    };
-    return <>
-        <button type="button" className="workspace-icon-button" aria-label={uiTranslate("添加基础文本")} title={uiTranslate("添加文本")}
-                onClick={() => add('BaseText')}><span className="workspace-text-icon">T</span></button>
-        <button type="button" className="workspace-icon-button" aria-label={uiTranslate("添加基础色块")} title={uiTranslate("添加基础色块")}
-                onClick={() => add('BaseColorBlock')}><IconRectangle size={19}/></button>
-    </>;
-});
-
-export function CanvasLoopButton({onCreate}: {onCreate(): void}) {
-    const uiTranslate = useDataVisoolUITranslate();
-    return <button type="button" className="workspace-icon-button" aria-label={uiTranslate("新建循环容器")} title={uiTranslate("循环容器")}
-                   onClick={onCreate}>
-        <IconRepeat size={19}/>
-    </button>;
+interface CanvasToolbarActions {
+    readonly viewport: Pick<ViewportStore, 'toolMode' | 'setToolMode'>;
+    addComponent(type: CanvasQuickComponentType): void;
+    addLoopContainer(): void;
+    undo(): void;
+    redo(): void;
 }
 
-export function CanvasHistoryButtons() {
-    const uiTranslate = useDataVisoolUITranslate();
-    const history = getContext().get(editorHistoryKey);
-    return <>
-        <button type="button" className="workspace-icon-button" aria-label={uiTranslate("撤销")} title={uiTranslate("撤销 (Ctrl/⌘ Z)")}
-                onClick={() => history.undo()}><IconUndo size={18}/></button>
-        <button type="button" className="workspace-icon-button" aria-label={uiTranslate("重做")} title={uiTranslate("重做 (Ctrl/⌘ Shift Z)")}
-                onClick={() => history.redo()}><IconRedo size={18}/></button>
-    </>;
+export function createCanvasToolbarButtons({viewport, addComponent, addLoopContainer, undo, redo}: CanvasToolbarActions): EditorToolbarButton[] {
+    return [
+        {
+            id: 'canvas-tool-select', group: 'tools', order: 10,
+            label: '选择工具', title: '选择工具 ({shortcut})', shortcut: SHORTCUT_ACTION_IDS.CANVAS_TOOL_SELECT,
+            icon: <IconCursor size={19}/>,
+            isPressed: () => viewport.toolMode === 'select',
+            onClick: () => viewport.setToolMode('select'),
+        },
+        {
+            id: 'canvas-tool-hand', group: 'tools', order: 11,
+            label: '抓手工具', title: '抓手工具 ({shortcut})', shortcut: SHORTCUT_ACTION_IDS.CANVAS_TOOL_HAND,
+            icon: <IconHand size={19}/>,
+            isPressed: () => viewport.toolMode === 'hand',
+            onClick: () => viewport.setToolMode('hand'),
+        },
+        {
+            id: 'canvas-quick-add-text', group: 'add', order: 21,
+            label: '添加基础文本', title: '添加文本',
+            icon: <span className="workspace-text-icon">T</span>,
+            onClick: () => addComponent('BaseText'),
+        },
+        {
+            id: 'canvas-quick-add-color-block', group: 'add', order: 22,
+            label: '添加基础色块',
+            icon: <IconRectangle size={19}/>,
+            onClick: () => addComponent('BaseColorBlock'),
+        },
+        {
+            id: 'canvas-loop', group: 'scene', order: 30,
+            label: '新建循环容器', title: '循环容器',
+            icon: <IconRepeat size={19}/>,
+            onClick: addLoopContainer,
+        },
+        {
+            id: 'canvas-history-undo', group: 'history', order: 50,
+            label: '撤销', title: '撤销 (Ctrl/⌘ Z)',
+            icon: <IconUndo size={18}/>,
+            onClick: undo,
+        },
+        {
+            id: 'canvas-history-redo', group: 'history', order: 51,
+            label: '重做', title: '重做 (Ctrl/⌘ Shift Z)',
+            icon: <IconRedo size={18}/>,
+            onClick: redo,
+        },
+    ];
 }

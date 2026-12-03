@@ -6,13 +6,11 @@ import {Loading} from '@datavisool/ui';
 import {EditorRegionsContext, type EditorLayoutApi, type EditorLayoutHostProps, type EditorLayoutService,
     type EditorRegionName, type EditorRegionProps} from '@datavisool/sdk/plugin/contracts/editorLayout';
 import {EditorLayoutContext, useEditorLayout} from '@/shared/designer/EditorLayoutContext.ts';
-import type {OpenEditorOverlay} from './OpenEditorOverlay.ts';
 import './styles/EditorLayoutHost.less';
 
 interface Props extends EditorLayoutHostProps {
     readonly implementation: EditorLayoutApi;
     readonly service: EditorLayoutService;
-    readonly overlays: readonly OpenEditorOverlay[];
 }
 
 const RegisteredRegion = observer(({name, ...props}: EditorRegionProps & {name: EditorRegionName}) => {
@@ -31,7 +29,7 @@ const FloatingDockPanels = observer(() => {
     )}</>;
 });
 
-export default observer(function EditorLayoutHost({project, saveThrottled, implementation, service, overlays}: Props) {
+export default observer(function EditorLayoutHost({project, saveThrottled, implementation, service}: Props) {
     const scopedService = useMemo((): EditorLayoutService => ({
         ...service,
         readView: (slot, current = implementation) => service.readView(slot, current),
@@ -50,9 +48,6 @@ export default observer(function EditorLayoutHost({project, saveThrottled, imple
                     </Suspense>
                     <FloatingDockPanels/>
                 </div>
-                {overlays.map(({instanceId, View, onClose}) => <Suspense key={instanceId} fallback={<Loading/>}>
-                    <View onClose={onClose} project={project}/>
-                </Suspense>)}
                 {Shortcuts && <Suspense><Shortcuts saveThrottled={saveThrottled}/></Suspense>}
                 {LayerSearch && <Suspense><LayerSearch/></Suspense>}
             </div>

@@ -8,6 +8,7 @@ import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import {Suspense, useEffect, useState} from 'react';
 import type {EditorProjectActions, EditorProjectFeature} from '@datavisool/sdk/plugin/contracts/editorProject';
 import type {EditorLayoutService} from '@datavisool/sdk/plugin/contracts/editorLayout';
+import type {EditorProjectViewContribution} from '@datavisool/sdk/plugin/contracts/editorShell';
 import type {LayoutService} from '@datavisool/sdk/plugin/contracts/layout';
 import {SceneLayout} from '@/shared/components/SceneLayout.tsx';
 import {EditorProjectContext} from '@/shared/designer/EditorProjectContext.ts';
@@ -25,14 +26,15 @@ const doWheelHandler = (e: WheelEvent) => {
 
 interface DesignerProps {
     id: string;
-    layout: Pick<EditorLayoutService, 'View' | 'closeOverlays'>;
+    layout: Pick<EditorLayoutService, 'View'>;
     layouts: Pick<LayoutService, 'openLayout'>;
     createSession: DesignerSessionFactory;
     projectFeature: EditorProjectFeature;
+    readProjectViews?(): readonly EditorProjectViewContribution[];
     returnHome(): Promise<void>;
 }
 
-const Designer = observer(({id, layout, layouts, createSession, projectFeature, returnHome}: DesignerProps) => {
+const Designer = observer(({id, layout, layouts, createSession, projectFeature, readProjectViews, returnHome}: DesignerProps) => {
     const uiTranslate = useDataVisoolUITranslate();
     const {createActions} = projectFeature;
     const [project, setProject] = useState<{session: DesignerProjectSession; actions: EditorProjectActions}>();
@@ -62,7 +64,6 @@ const Designer = observer(({id, layout, layouts, createSession, projectFeature, 
             const errors: unknown[] = [];
             const cleanups = [
                 () => actions.close(),
-                () => layout.closeOverlays(),
                 () => document.removeEventListener('wheel', doWheelHandler),
                 () => session.close(),
             ];
@@ -71,7 +72,7 @@ const Designer = observer(({id, layout, layouts, createSession, projectFeature, 
             }
             if (errors.length) console.error(new AggregateError(errors, '释放编辑器失败'));
         }
-    }, [createSession, createActions, id, reloadAttempt, layout]);
+    }, [createSession, createActions, id, reloadAttempt]);
 
     const loaded = project?.session.loaded;
     if (!loaded && loadFailed)
@@ -102,6 +103,9 @@ const Designer = observer(({id, layout, layouts, createSession, projectFeature, 
                                                         saveThrottled={project.actions.saveThrottled}/>}
                     </SceneLayout>
                 </Suspense>
+                {readProjectViews?.().map(({id, View}) => (
+                    <Suspense key={id} fallback={null}><View project={project.session}/></Suspense>
+                ))}
             </EditorProjectContext.Provider>
         </EditorWorkspaceContext.Provider>
     );

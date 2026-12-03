@@ -6,34 +6,29 @@ import type {Plugin} from '@datavisool/sdk/plugin';
 import type {DesignerProjectSession} from '@datavisool/sdk/plugin/contracts/designerRuntime';
 import {editorProjectKey} from '@datavisool/sdk/plugin/contracts/editorProject';
 import {editorProjectActionsKey} from '@datavisool/sdk/plugin/contracts/editorProjectActions';
-import {editorLayoutKey} from '@datavisool/sdk/plugin/contracts/editorLayout';
+import {editorShellKey} from '@datavisool/sdk/plugin/contracts/editorShell';
 import {globalMessageKey} from '@datavisool/sdk/plugin/contracts/globalMessage';
+import {createProjectDialog} from '@/shared/designer/createProjectDialog.tsx';
 import {startProjectAutoSave} from './projectAutoSaveSession.ts';
 
-const overlayId = 'project.restore';
+const dialogId = 'project.restore';
 
 export function createEditorProjectAutoSavePlugin(): Plugin {
     return {
         id: 'editor-project-auto-save',
         version: '0.1.0',
-        requires: [editorProjectKey, editorLayoutKey, editorProjectActionsKey, globalMessageKey],
+        requires: [editorProjectKey, editorShellKey, editorProjectActionsKey, globalMessageKey],
         provides: [],
         activate(context) {
             const editorProject = context.get(editorProjectKey);
-            const editorLayout = context.get(editorLayoutKey);
             const editorProjectActions = context.get(editorProjectActionsKey);
             const sessions = new Map<DesignerProjectSession, ReturnType<typeof startProjectAutoSave>>();
             let pendingWrites = Promise.resolve();
             let accepting = true;
-            const lifecycle = {
-                canEdit: () => accepting,
-                openRecovery: () => { editorLayout.openOverlay(overlayId); },
-                closeRecovery: () => editorLayout.closeOverlay(overlayId),
-                enqueueWrite(write: () => Promise<void>) {
-                    const result = pendingWrites.then(write);
-                    pendingWrites = result.catch(() => {});
-                    return result;
-                },
+            const enqueueWrite = (write: () => Promise<void>) => {
+                const result = pendingWrites.then(write);
+                pendingWrites = result.catch(() => {});
+                return result;
             };
 
             context.onStop({
@@ -50,24 +45,26 @@ export function createEditorProjectAutoSavePlugin(): Plugin {
                 sessions.clear();
             });
 
-            const RestoreOverlay = lazy(() => import('./RestoreLocalStorage.tsx'));
-            context.onDispose(editorLayout.registerOverlay({
-                id: overlayId,
-                group: 'workspace',
-                View: ({onClose, project}) => {
-                    const session = sessions.get(project);
-                    return session ? createElement(RestoreOverlay, {session, onClose}) : null;
-                },
-            }));
+            const RestoreDialog = lazy(() => import('./RestoreLocalStorage.tsx'));
+            const recoveryDialog = createProjectDialog(({onClose, project}) => {
+                const session = sessions.get(project);
+                return session ? createElement(RestoreDialog, {session, onClose}) : null;
+            }, project => accepting && sessions.has(project));
+            context.onDispose(context.get(editorShellKey).registerProjectView({id: dialogId, View: recoveryDialog.View}));
             context.onDispose(editorProjectActions.registerProjectMenuItem({
                 id: 'local-auto-save',
                 label: '本地自动存储恢复',
                 order: 20,
                 icon: createElement(IconMemoryCard, {size: 17}),
-                onSelect() { if (accepting) editorLayout.openOverlay(overlayId); },
+                onSelect() { recoveryDialog.open(); },
             }));
             context.onDispose(editorProject.registerAutoSave(scope => {
-                const session = startProjectAutoSave(scope, lifecycle);
+                const session = startProjectAutoSave(scope, {
+                    canEdit: () => accepting,
+                    openRecovery() { recoveryDialog.open(scope.project); },
+                    closeRecovery() { recoveryDialog.close(scope.project); },
+                    enqueueWrite,
+                });
                 sessions.set(scope.project, session);
                 return () => {
                     if (sessions.delete(scope.project)) session.close();

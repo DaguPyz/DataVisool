@@ -55,7 +55,7 @@ vi.mock('@datavisool/ui', () => ({Loading: () => <div>加载中</div>}));
 
 import Designer from '@/plugins/datavisool-editor/Designer.tsx';
 const layouts = {openLayout: vi.fn<LayoutService['openLayout']>().mockResolvedValue({layoutId: 'fixture', View: () => null})};
-const layout = {View: () => <div>主设计器</div>, closeOverlays() {}};
+const layout = {View: () => <div>主设计器</div>};
 
 function Editor({id}: {id: string}) {
     const navigate = useNavigate();

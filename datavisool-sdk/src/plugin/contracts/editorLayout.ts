@@ -97,23 +97,11 @@ export interface EditorSidePanel {
     close(restoreFocus: boolean): void;
 }
 
-export interface EditorOverlayProps {
-    onClose(): void;
-    /** The project session hosting this overlay. */
-    readonly project: DesignerProjectSession;
-}
-
-export interface EditorOverlayContribution {
-    readonly id: string;
-    /** Overlays in the same group replace one another. */
-    readonly group?: string;
-    readonly View: ComponentType<EditorOverlayProps>;
-}
-
 export interface EditorToolbarItem {
     readonly id: string;
     readonly group: string;
     readonly order: number;
+    readonly position?: 'leading';
     readonly groupClassName?: string;
     readonly dividerClassName?: string;
     readonly View: ComponentType;
@@ -148,7 +136,6 @@ export interface EditorLayoutService {
     registerLayout(candidate: Omit<LayoutCandidate<'editor'>, 'sceneId'>): Registration;
     /** Register the editor fallback declared at application startup. */
     registerFallback(candidate: Omit<LayoutCandidate<'editor'>, 'sceneId'>): Registration;
-    closeOverlays(): void;
     readDockState(): {
         readonly activePanelId: string;
         readonly open: boolean;
@@ -163,10 +150,6 @@ export interface EditorLayoutService {
     /** Register a region candidate. A bare plugin ID has priority zero. */
     registerView<K extends keyof EditorViews>(slot: K, view: EditorViews[K],
         candidate?: K extends EditorRegionName ? string | EditorRegionCandidate : never): () => void;
-    registerOverlay(overlay: EditorOverlayContribution): () => void;
-    openOverlay(id: string): boolean;
-    closeOverlay(id: string): void;
-    isOverlayOpen(id: string): boolean;
     registerToolbarItem(item: EditorToolbarItem): () => void;
     openDockPanel(id: string, options?: {toggle?: boolean}): boolean;
     hasDockPanel(id: string): boolean;

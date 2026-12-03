@@ -1,6 +1,5 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
-import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import {lazy, Suspense, useEffect} from 'react';
 import {IconHelp, IconKeyboard} from '@datavisool/icons';
 import {observable, reaction, runInAction} from 'mobx';
@@ -9,6 +8,7 @@ import type {Plugin} from '@datavisool/sdk/plugin';
 import {editorProjectActionsKey} from '@datavisool/sdk/plugin/contracts/editorProjectActions';
 import {editorLayoutKey, type EditorShortcutViewProps} from '@datavisool/sdk/plugin/contracts/editorLayout';
 import {editorShortcutsKey} from '@datavisool/sdk/plugin/contracts/editorShortcuts';
+import {editorToolbarKey} from '@datavisool/sdk/plugin/contracts/editorToolbar';
 import {ShortcutStore} from './core/ShortcutStore.ts';
 import {ShortcutContext} from './ShortcutContext.ts';
 import {createShortcutEffects} from './shortcutEffects.ts';
@@ -20,6 +20,7 @@ export function createEditorShortcutsPlugin(): Plugin {
         id: 'editor-shortcuts',
         version: '0.1.0',
         requires: [editorCanvasKey, editorLayoutKey, editorHistoryKey, editorProjectActionsKey],
+        optionalRequires: [editorToolbarKey],
         provides: [editorShortcutsKey],
         activate(context) {
             const editorCanvas = context.get(editorCanvasKey);
@@ -81,21 +82,15 @@ export function createEditorShortcutsPlugin(): Plugin {
                 icon: <IconKeyboard size={17}/>,
                 onSelect: openHelp,
             }));
-            const ShortcutHelpToolbarButton = () => {
-                const uiTranslate = useDataVisoolUITranslate();
-                return <button type="button" className="workspace-icon-button"
-                aria-label={uiTranslate("快捷键帮助")} title={uiTranslate("帮助与快捷键")}
-                onClick={openHelp}>
-                <IconHelp size={18}/>
-            </button>;
-            };
-            context.onDispose(editorLayout.registerToolbarItem({
+            const toolbar = context.getOptional(editorToolbarKey);
+            if (toolbar) context.onDispose(toolbar.registerButton({
                 id: 'shortcut-help',
                 group: 'history',
-                order: 51,
-                groupClassName: 'workspace-toolbar-history',
-                dividerClassName: 'workspace-toolbar-history-divider',
-                View: ShortcutHelpToolbarButton,
+                order: 52,
+                label: '快捷键帮助',
+                title: '帮助与快捷键',
+                icon: <IconHelp size={18}/>,
+                onClick: openHelp,
             }));
         },
     };

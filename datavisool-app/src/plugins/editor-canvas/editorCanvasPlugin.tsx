@@ -21,6 +21,7 @@ import {designerCatalogKey} from '@datavisool/sdk/plugin/contracts/designerCatal
 import {contextMenuKey} from '@datavisool/sdk/plugin/contracts/contextMenu';
 import {editorHistoryKey} from '@datavisool/sdk/plugin/contracts/editorHistory';
 import {editorTemplatesKey} from '@datavisool/sdk/plugin/contracts/editorTemplates';
+import {editorToolbarKey} from '@datavisool/sdk/plugin/contracts/editorToolbar';
 
 const emptySelection = Object.freeze({ids: Object.freeze([]), source: 'system' as const});
 
@@ -37,7 +38,7 @@ export function createEditorCanvasPlugin(): Plugin {
         id: 'editor-canvas',
         version: '0.1.0',
         requires: [globalMessageKey, i18nKey, designerSessionKey, designerCatalogKey, editorLayoutKey, contextMenuKey, editorHistoryKey, editorProjectActionsKey],
-        deferredOptionalRequires: [editorTemplatesKey],
+        deferredOptionalRequires: [editorTemplatesKey, editorToolbarKey],
         provides: [editorCanvasKey],
         activate(context) {
             let pluginActive = true;
@@ -46,7 +47,7 @@ export function createEditorCanvasPlugin(): Plugin {
             const shortcutInput = createCanvasShortcutInput();
             const runtimeLoader = createLazyCanvasRuntime(
                 () => import('./editorCanvasRuntime.tsx'),
-                module => module.createEditorCanvasRuntime(context, shortcutInput, readSelectionMenuItems),
+                module => module.createEditorCanvasRuntime(context, shortcutInput, readSelectionMenuItems, context.getOptional(editorToolbarKey)),
             );
             const reportLoadError = (error: unknown) => {
                 if (!runtimeLoader.isAbort(error)) console.error('加载画布能力失败', error);

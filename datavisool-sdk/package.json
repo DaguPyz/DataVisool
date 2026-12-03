@@ -99,6 +99,10 @@
       "types": "./dist/plugin/contracts/editorLayout.d.ts",
       "import": "./dist/plugin/contracts/editorLayout.js"
     },
+    "./plugin/contracts/editorToolbar": {
+      "types": "./dist/plugin/contracts/editorToolbar.d.ts",
+      "import": "./dist/plugin/contracts/editorToolbar.js"
+    },
     "./plugin/contracts/editorShell": {
       "types": "./dist/plugin/contracts/editorShell.d.ts",
       "import": "./dist/plugin/contracts/editorShell.js"

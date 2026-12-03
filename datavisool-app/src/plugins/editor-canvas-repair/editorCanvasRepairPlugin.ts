@@ -6,10 +6,11 @@ import type {Plugin} from '@datavisool/sdk/plugin';
 import {editorCanvasKey} from '@datavisool/sdk/plugin/contracts/editorCanvas';
 import {editorCanvasRepairKey, type EditorCanvasRepairFeature} from '@datavisool/sdk/plugin/contracts/editorCanvasRepair';
 import {editorProjectActionsKey} from '@datavisool/sdk/plugin/contracts/editorProjectActions';
-import {editorLayoutKey} from '@datavisool/sdk/plugin/contracts/editorLayout';
+import {editorShellKey} from '@datavisool/sdk/plugin/contracts/editorShell';
 import {globalMessageKey} from '@datavisool/sdk/plugin/contracts/globalMessage';
+import {createProjectDialog} from '@/shared/designer/createProjectDialog.tsx';
 
-const overlayId = 'project.repair';
+const dialogId = 'project.repair';
 const unavailable = () => new DOMException('画布修复已暂停或当前场景已切换。', 'AbortError');
 
 /** 扫描与修复画布图层链路，并向编辑器登记菜单和弹窗。 */
@@ -17,11 +18,10 @@ export function createEditorCanvasRepairPlugin(): Plugin {
     return {
         id: 'editor-canvas-repair',
         version: '0.1.0',
-        requires: [editorCanvasKey, editorLayoutKey, editorProjectActionsKey, globalMessageKey],
+        requires: [editorCanvasKey, editorShellKey, editorProjectActionsKey, globalMessageKey],
         provides: [editorCanvasRepairKey],
         activate(context) {
             const editorCanvas = context.get(editorCanvasKey);
-            const editorLayout = context.get(editorLayoutKey);
             const editorProjectActions = context.get(editorProjectActionsKey);
             let active = true;
             let accepting = true;
@@ -40,17 +40,18 @@ export function createEditorCanvasRepairPlugin(): Plugin {
             };
             context.provide(editorCanvasRepairKey, feature);
 
-            const View = lazy(async () => {
+            const RepairDialog = lazy(async () => {
                 const {createCanvasRepairOverlay} = await import('./CanvasRepairOverlay.tsx');
                 return {default: createCanvasRepairOverlay(feature, canEdit)};
             });
-            context.onDispose(editorLayout.registerOverlay({id: overlayId, group: 'workspace', View}));
+            const repairDialog = createProjectDialog(RepairDialog, canEdit);
+            context.onDispose(context.get(editorShellKey).registerProjectView({id: dialogId, View: repairDialog.View}));
             context.onDispose(editorProjectActions.registerProjectMenuItem({
                 id: 'canvas-repair',
                 label: '画布修复',
                 order: 10,
                 icon: createElement(IconWrench, {size: 17}),
-                onSelect() { if (canEdit()) editorLayout.openOverlay(overlayId); },
+                onSelect() { repairDialog.open(); },
             }));
             context.onStop({
                 pause() { accepting = false; generation++; },

@@ -28,9 +28,9 @@ interface ProjectOperations {
     readonly readPublish: ReadTransfer<EditorProjectPublishRequest, string>;
 }
 
-interface ProjectOverlayControl {
+interface ProjectActionsLifecycle {
     isActive(): boolean;
-    close(id: string): void;
+    closeProjectSettings(): void;
     registerPauseCleanup(cleanup: () => void): () => void;
 }
 
@@ -41,7 +41,7 @@ export function createProjectActions(
     project: DesignerProjectSession,
     enqueue: EditorProjectWriteQueue,
     operations: ProjectOperations,
-    overlays: ProjectOverlayControl,
+    lifecycle: ProjectActionsLifecycle,
     globalMessage: GlobalMessageService,
     trackProjectTask: TrackProjectTask,
 ): EditorProjectActions {
@@ -52,7 +52,7 @@ export function createProjectActions(
     let stopAutoSave: (() => void) | undefined;
     const importedWorkspaces = new Set<string>();
     const isReplaced = (workspaceId: string) => importedWorkspaces.has(workspaceId);
-    const canEdit = () => !closed && overlays.isActive();
+    const canEdit = () => !closed && lifecycle.isActive();
     const editing = project.editing;
     const workspaceNotice = 'switchWorkspace';
 
@@ -61,7 +61,7 @@ export function createProjectActions(
         workspaceChange = undefined;
         editing?.cancelLoad();
     };
-    const unregisterPauseCleanup = overlays.registerPauseCleanup(cancelWorkspaceChange);
+    const unregisterPauseCleanup = lifecycle.registerPauseCleanup(cancelWorkspaceChange);
 
     const beginWorkspaceChange = (target: string, kind: 'switch' | 'restore') => {
         cancelWorkspaceChange();
@@ -70,7 +70,7 @@ export function createProjectActions(
     };
 
     const startTransfer = (operation: (controller: AbortController) => Promise<void>, failureMessage: string) => {
-        if (closed || !overlays.isActive()) return;
+        if (closed || !lifecycle.isActive()) return;
         transfer?.abort();
         const request = new AbortController();
         transfer = request;
@@ -136,9 +136,9 @@ export function createProjectActions(
                 const change = beginWorkspaceChange(target, 'switch');
                 globalMessage.open({key: workspaceNotice, type: 'loading', content: liveText('正在切换工作空间'), duration: 0});
                 try {
-                    if (!(await saveSession?.save(true)) || workspaceChange !== change || closed || !overlays.isActive()) return;
+                    if (!(await saveSession?.save(true)) || workspaceChange !== change || closed || !lifecycle.isActive()) return;
                     const activated = await openWorkspace(target);
-                    if (workspaceChange !== change || closed || !overlays.isActive()) return;
+                    if (workspaceChange !== change || closed || !lifecycle.isActive()) return;
                     if (activated) {
                         saveSession?.resetStatus();
                         globalMessage.success(liveText('切换成功'));
@@ -157,12 +157,12 @@ export function createProjectActions(
         onWorkspaceDeleted(deletedId) {
             return trackProjectTask((async () => {
                 const current = editing?.read();
-                if (closed || !overlays.isActive() || !editing || !current) return;
+                if (closed || !lifecycle.isActive() || !editing || !current) return;
                 if (current.activeId === deletedId) {
                     transfer?.abort();
                     const change = beginWorkspaceChange(current.rootId, 'switch');
                     try {
-                        if (await openWorkspace(current.rootId) && workspaceChange === change && !closed && overlays.isActive()) {
+                        if (await openWorkspace(current.rootId) && workspaceChange === change && !closed && lifecycle.isActive()) {
                             saveSession?.resetStatus();
                         }
                     } finally {
@@ -175,7 +175,7 @@ export function createProjectActions(
             })());
         },
         renameWorkspace(target, name) {
-            if (!closed && overlays.isActive()) editing?.rename(target, name);
+            if (!closed && lifecycle.isActive()) editing?.rename(target, name);
         },
         saveStatus: saveSession?.status ?? unavailableSaveStatus,
         save,
@@ -186,7 +186,7 @@ export function createProjectActions(
                 if (!projectId) return;
                 // Reserve the browser window while the click still has user activation.
                 const previewWindow = window.open('about:blank', '_blank');
-                if (!(await save()) || closed || !overlays.isActive()) {
+                if (!(await save()) || closed || !lifecycle.isActive()) {
                     previewWindow?.close();
                     return;
                 }
@@ -211,7 +211,7 @@ export function createProjectActions(
                     const enqueuePublish: EditorProjectWriteQueue = write => enqueue(async () => {
                         if (!request.signal.aborted && importedWorkspaces.has(root.id))
                             throw new Error('项目已导入，请重新加载后再发布');
-                        if (request.signal.aborted || closed || !overlays.isActive()) return undefined;
+                        if (request.signal.aborted || closed || !lifecycle.isActive()) return undefined;
                         return write();
                     });
                     return await run({
@@ -259,7 +259,7 @@ export function createProjectActions(
             stopAutoSave?.();
             saveSession?.close();
             unregisterPauseCleanup();
-            overlays.close('project.project');
+            lifecycle.closeProjectSettings();
         },
     };
 }

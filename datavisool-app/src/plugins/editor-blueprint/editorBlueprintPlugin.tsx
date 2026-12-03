@@ -1,6 +1,5 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
-import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import {lazy} from 'react';
 import {flushSync} from 'react-dom';
 import {IconNetwork} from '@datavisool/icons';
@@ -10,19 +9,22 @@ import {editorBlueprintLayoutKey} from '@datavisool/sdk/plugin/contracts/editorB
 import {editorCanvasKey} from '@datavisool/sdk/plugin/contracts/editorCanvas';
 import {editorProjectActionsKey} from '@datavisool/sdk/plugin/contracts/editorProjectActions';
 import {editorShortcutsKey, SHORTCUT_ACTION_IDS} from '@datavisool/sdk/plugin/contracts/editorShortcuts';
-import {editorLayoutKey, type EditorOverlayProps} from '@datavisool/sdk/plugin/contracts/editorLayout';
+import {editorToolbarKey} from '@datavisool/sdk/plugin/contracts/editorToolbar';
+import {editorLayoutKey} from '@datavisool/sdk/plugin/contracts/editorLayout';
+import {editorShellKey} from '@datavisool/sdk/plugin/contracts/editorShell';
 import {designerRuntimeKey, designerWorkspaceChangedKey} from '@datavisool/sdk/plugin/contracts/designerRuntime';
 import {designerBlueprintChangedKey} from '@datavisool/sdk/plugin/contracts/designerBlueprint';
 import type {EditorBlueprintSession} from './session/EditorBlueprintSession.ts';
 import {contextMenuKey} from '@datavisool/sdk/plugin/contracts/contextMenu';
 import {editorHistoryKey} from '@datavisool/sdk/plugin/contracts/editorHistory';
+import {createProjectDialog, type ProjectDialogProps} from '@/shared/designer/createProjectDialog.tsx';
 
 export function createEditorBlueprintPlugin(): Plugin {
     return {
         id: 'editor-blueprint',
         version: '0.1.0',
-        requires: [designerRuntimeKey, editorCanvasKey, editorLayoutKey, editorBlueprintLayoutKey, contextMenuKey, editorHistoryKey, editorProjectActionsKey],
-        optionalRequires: [editorShortcutsKey],
+        requires: [designerRuntimeKey, editorCanvasKey, editorLayoutKey, editorShellKey, editorBlueprintLayoutKey, contextMenuKey, editorHistoryKey, editorProjectActionsKey],
+        optionalRequires: [editorShortcutsKey, editorToolbarKey],
         provides: [],
         activate(context) {
             const designerRuntime = context.get(designerRuntimeKey);
@@ -40,44 +42,40 @@ export function createEditorBlueprintPlugin(): Plugin {
                 if (next) { activeSession = next; if (!accepting) next.pause(); }
                 else if (activeSession === previous) activeSession = undefined;
             };
-            const closeOverlay = () => editorLayout.closeOverlay('blueprint');
+            const BlueprintDialog = lazy(async () => {
+                const [{EditorBlueprintOverlay}, {BlueprintNodeRegistryProvider}] = await Promise.all([
+                    import('./session/EditorBlueprintOverlay.tsx'),
+                    import('./node/BlueprintNodeRegistryContext.tsx'),
+                ]);
+                if (!active) return {default: () => null};
+                const registry = await designerRuntime.prepareBlueprintNodes();
+                return {
+                    default: (props: ProjectDialogProps) => active ? (
+                        <BlueprintNodeRegistryProvider registry={registry}>
+                            <EditorBlueprintOverlay {...props} history={editorHistory} editorLayout={editorLayout} contextMenus={contextMenu}
+                                                    registry={registry} Layout={Layout} onSession={setActiveSession}/>
+                        </BlueprintNodeRegistryProvider>
+                    ) : null,
+                };
+            });
+            const blueprintDialog = createProjectDialog(BlueprintDialog, () => active && accepting);
+            context.onDispose(context.get(editorShellKey).registerProjectView({id: 'blueprint', View: blueprintDialog.View}));
             context.onStop({
                 pause() { accepting = false; activeSession?.pause(); },
                 cancel() { if (active) { accepting = true; activeSession?.resume(); } },
                 withdraw() {
                     // Finish unmounting the layout before its provider can be stopped.
-                    if (editorLayout.isOverlayOpen('blueprint')) flushSync(closeOverlay);
+                    if (blueprintDialog.isOpen()) flushSync(() => blueprintDialog.close());
                 },
             });
             const closeBlueprint = () => {
                 const session = activeSession;
                 activeSession = undefined;
-                closeOverlay();
+                blueprintDialog.close();
                 session?.dispose();
             };
-            const overlay = editorLayout.registerOverlay({
-                id: 'blueprint',
-                group: 'workspace',
-                View: lazy(async () => {
-                    const [{EditorBlueprintOverlay}, {BlueprintNodeRegistryProvider}] = await Promise.all([
-                        import('./session/EditorBlueprintOverlay.tsx'),
-                        import('./node/BlueprintNodeRegistryContext.tsx'),
-                    ]);
-                    if (!active) return {default: () => null};
-                    const registry = await designerRuntime.prepareBlueprintNodes();
-                    return {
-                        default: (props: EditorOverlayProps) => active ? (
-                            <BlueprintNodeRegistryProvider registry={registry}>
-                                <EditorBlueprintOverlay {...props} history={editorHistory} editorLayout={editorLayout} contextMenus={contextMenu}
-                                                        registry={registry} Layout={Layout} onSession={setActiveSession}/>
-                            </BlueprintNodeRegistryProvider>
-                        ) : null,
-                    };
-                }),
-            });
-            context.onDispose(overlay);
             const openBlueprint = () => {
-                if (!active || !accepting || !editorLayout.openOverlay('blueprint')) return;
+                if (!blueprintDialog.open()) return;
                 contextMenu.closeAll();
                 editorCanvas.select([], 'system');
             };
@@ -88,24 +86,18 @@ export function createEditorBlueprintPlugin(): Plugin {
                 group: 'editor-tools',
                 onSelect: openBlueprint,
             }));
-            const BlueprintToolbarButton = () => {
-                const uiTranslate = useDataVisoolUITranslate();
-                return <button type="button" className="workspace-icon-button"
-                aria-label={uiTranslate("打开蓝图编辑器")} title={uiTranslate("蓝图")}
-                onClick={openBlueprint}>
-                <IconNetwork size={19}/>
-            </button>;
-            };
-            context.onDispose(editorLayout.registerToolbarItem({
+            const toolbar = context.getOptional(editorToolbarKey);
+            if (toolbar) context.onDispose(toolbar.registerButton({
                 id: 'blueprint',
                 group: 'scene',
                 order: 31,
-                groupClassName: 'workspace-toolbar-secondary',
-                dividerClassName: 'workspace-toolbar-secondary',
-                View: BlueprintToolbarButton,
+                label: '打开蓝图编辑器',
+                title: '蓝图',
+                icon: <IconNetwork size={19}/>,
+                onClick: openBlueprint,
             }));
             const deleteBlueprintSelection = () => {
-                if (!active || !accepting || !editorLayout.isOverlayOpen('blueprint')) return;
+                if (!active || !accepting || !blueprintDialog.isOpen()) return;
                 const session = activeSession;
                 if (!session || !session.isActive()) return;
                 session.deleteSelection();

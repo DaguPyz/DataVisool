@@ -1,11 +1,10 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
 import {lazy} from 'react';
-import {observer} from 'mobx-react';
-import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import {designerSessionKey} from '@datavisool/sdk/plugin/contracts/designerSession';
 import {editorLayoutKey, type EditorDockPanelProps} from '@datavisool/sdk/plugin/contracts/editorLayout';
+import {editorToolbarKey} from '@datavisool/sdk/plugin/contracts/editorToolbar';
 import type {} from '@datavisool/sdk/plugin/contracts/editorLayout';
 import {designerCatalogKey, designerCatalogChangedKey} from '@datavisool/sdk/plugin/contracts/designerCatalog';
 import type {} from '@datavisool/sdk/plugin/contracts/designerRuntime';
@@ -14,19 +13,12 @@ import {ComponentListStore} from './ComponentListStore.ts';
 import {editorCanvasKey} from '@datavisool/sdk/plugin/contracts/editorCanvas';
 import {i18nKey} from '@datavisool/sdk/plugin/contracts/i18n';
 
-const ComponentLibraryOpenButton = ({onClick}: {onClick: () => void}) => {
-    const uiTranslate = useDataVisoolUITranslate();
-    return <button type="button" className="workspace-icon-button" aria-label={uiTranslate('打开组件库')} title={uiTranslate('组件库')}
-                   onClick={onClick}>
-        <IconPlusCircle size={19}/>
-    </button>;
-};
-
 export function createEditorComponentLibraryPlugin(): Plugin {
     return {
         id: 'editor-component-library',
         version: '0.1.0',
         requires: [designerCatalogKey, designerSessionKey, editorCanvasKey, editorLayoutKey, i18nKey],
+        optionalRequires: [editorToolbarKey],
         provides: [],
         activate(context) {
             const designerCatalog = context.get(designerCatalogKey);
@@ -54,11 +46,14 @@ export function createEditorComponentLibraryPlugin(): Plugin {
                 cancel() { componentListStore.resume(); },
             });
             context.onDispose(() => componentListStore.dispose());
-            context.onDispose(editorLayout.registerToolbarItem({
+            const toolbar = context.getOptional(editorToolbarKey);
+            if (toolbar) context.onDispose(toolbar.registerButton({
                 id: 'component-library-open', group: 'add', order: 20,
-                View: observer(() => editorLayout.hasDockPanel('components')
-                    ? <ComponentLibraryOpenButton onClick={() => editorLayout.openDockPanel('components', {toggle: true})}/>
-                    : null),
+                label: '打开组件库',
+                title: '组件库',
+                icon: <IconPlusCircle size={19}/>,
+                isVisible: () => editorLayout.hasDockPanel('components'),
+                onClick: () => editorLayout.openDockPanel('components', {toggle: true}),
             }));
             context.onDispose(editorLayout.registerDockPanel({
                 id: 'components', label: '组件库', icon: <IconComponents size={20}/>, order: 10,

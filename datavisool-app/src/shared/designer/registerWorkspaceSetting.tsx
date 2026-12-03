@@ -1,9 +1,10 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
-import {lazy, Suspense, type ComponentType, type ReactNode} from 'react';
-import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
+import {lazy, type ComponentType, type ReactNode} from 'react';
 import type {PluginContext} from '@datavisool/sdk/plugin';
-import {editorLayoutKey} from '@datavisool/sdk/plugin/contracts/editorLayout';
+import {editorShellKey} from '@datavisool/sdk/plugin/contracts/editorShell';
+import type {EditorToolbarService} from '@datavisool/sdk/plugin/contracts/editorToolbar';
+import {createProjectDialog} from './createProjectDialog.tsx';
 
 interface WorkspaceSetting {
     readonly id: string;
@@ -15,9 +16,9 @@ interface WorkspaceSetting {
 
 export function registerWorkspaceSetting(
     context: Pick<PluginContext, 'get' | 'onStop' | 'onDispose'>,
+    toolbar: EditorToolbarService | undefined,
     {id, label, order, icon, load}: WorkspaceSetting,
 ) {
-    const editorLayout = context.get(editorLayoutKey);
     let accepting = true;
     const canEdit = () => accepting;
     context.onStop({
@@ -27,27 +28,15 @@ export function registerWorkspaceSetting(
     context.onDispose(() => { accepting = false; });
 
     const Dialog = lazy(load);
-    context.onDispose(editorLayout.registerOverlay({
-        id,
-        group: 'workspace',
-        View: ({onClose}) => <Suspense fallback={null}><Dialog onClose={onClose} canEdit={canEdit}/></Suspense>,
-    }));
-    const toggle = () => {
-        if (!canEdit()) return;
-        if (editorLayout.isOverlayOpen(id)) editorLayout.closeOverlay(id);
-        else editorLayout.openOverlay(id);
-    };
-    context.onDispose(editorLayout.registerToolbarItem({
+    const {View, toggle} = createProjectDialog(({onClose}) => <Dialog onClose={onClose} canEdit={canEdit}/>, canEdit);
+    context.onDispose(context.get(editorShellKey).registerProjectView({id, View}));
+    if (toolbar) context.onDispose(toolbar.registerButton({
         id,
         group: 'settings',
         order,
-        groupClassName: 'workspace-toolbar-settings',
-        dividerClassName: 'workspace-toolbar-settings',
-        View: function SettingButton() {
-            const title = useDataVisoolUITranslate()(label);
-            return <button type="button" className="workspace-icon-button" aria-label={title} title={title}
-                           onClick={toggle}>{icon}</button>;
-        },
+        label,
+        icon,
+        onClick: toggle,
     }));
     return toggle;
 }

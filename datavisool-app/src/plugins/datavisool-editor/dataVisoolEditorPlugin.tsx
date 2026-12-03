@@ -4,9 +4,11 @@ import {lazy, type ComponentType} from 'react';
 import {observable, runInAction} from 'mobx';
 import {observer} from 'mobx-react';
 import {Loading} from '@datavisool/ui';
+import {IconDashboard} from '@datavisool/icons';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import {editorLayoutKey} from '@datavisool/sdk/plugin/contracts/editorLayout';
-import {editorShellKey, type EditorProjectContribution} from '@datavisool/sdk/plugin/contracts/editorShell';
+import {editorShellKey, type EditorProjectContribution, type EditorProjectViewContribution} from '@datavisool/sdk/plugin/contracts/editorShell';
+import {editorToolbarKey} from '@datavisool/sdk/plugin/contracts/editorToolbar';
 import {editProjectLoaderKey} from '@datavisool/sdk/plugin/contracts/projectLoading';
 import {layoutKey} from '@datavisool/sdk/plugin/contracts/layout';
 import {routerKey} from '@datavisool/sdk/plugin/contracts/router';
@@ -22,13 +24,17 @@ export function createDataVisoolEditorPlugin(): Plugin {
         id: 'datavisool-editor',
         version: '0.1.0',
         requires: [editProjectLoaderKey, editorLayoutKey, layoutKey, routerKey],
+        optionalRequires: [editorToolbarKey],
         provides: [editorShellKey],
         activate(context) {
             const editProjectLoader = context.get(editProjectLoaderKey);
             const editorLayout = context.get(editorLayoutKey);
             const layout = context.get(layoutKey);
             const router = context.get(routerKey);
+            const returnHome = () => router.navigate('/home');
             const registeredProject = observable.box<ProjectRegistration | undefined>(undefined, {deep: false});
+            const projectViews = observable.map<string, EditorProjectViewContribution>(undefined, {deep: false});
+            const readProjectViews = () => [...projectViews.values()];
             let active = true;
             let accepting = true;
             context.onStop({
@@ -38,7 +44,10 @@ export function createDataVisoolEditorPlugin(): Plugin {
             context.onDispose(() => {
                 active = false;
                 accepting = false;
-                runInAction(() => registeredProject.set(undefined));
+                runInAction(() => {
+                    registeredProject.set(undefined);
+                    projectViews.clear();
+                });
             });
             context.provide(editorShellKey, {
                 registerProject(service) {
@@ -50,7 +59,32 @@ export function createDataVisoolEditorPlugin(): Plugin {
                         if (registeredProject.get() === registration) runInAction(() => registeredProject.set(undefined));
                     };
                 },
+                registerProjectView(view) {
+                    if (!accepting) throw new Error('The editor is stopping.');
+                    if (projectViews.has(view.id)) throw new Error(`Editor project view '${view.id}' is already registered.`);
+                    const registration = {...view};
+                    runInAction(() => projectViews.set(view.id, registration));
+                    return () => {
+                        if (projectViews.get(view.id) === registration) runInAction(() => projectViews.delete(view.id));
+                    };
+                },
             });
+            const toolbar = context.getOptional(editorToolbarKey);
+            if (toolbar) context.onDispose(toolbar.registerButton({
+                id: 'editor-return-home',
+                group: 'navigation',
+                order: 0,
+                position: 'leading',
+                label: '返回首页',
+                icon: <IconDashboard size={19}/>,
+                isDisabled: ({project}) => !project?.hasOperation('save'),
+                onClick({project}) {
+                    if (!accepting || !project) return;
+                    void project.save().then(saved => {
+                        if (saved && accepting) return returnHome();
+                    }).catch(error => console.error('返回首页失败', error));
+                },
+            }));
             const ProjectRoute = observer(({id}: {id: string}) => {
                 const registration = registeredProject.get();
                 if (!registration) return <Loading/>;
@@ -64,7 +98,7 @@ export function createDataVisoolEditorPlugin(): Plugin {
                     return {
                         default: ({id}: {id: string}) =>
                             <Designer key={id} id={id} layout={editorLayout} layouts={layout} createSession={createSession} projectFeature={projectFeature}
-                                      returnHome={() => router.navigate('/home')}/>,
+                                      returnHome={returnHome} readProjectViews={readProjectViews}/>,
                     };
                 });
                 return <Editor id={id}/>;

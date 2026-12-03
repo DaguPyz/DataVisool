@@ -5,7 +5,8 @@ import {lazy, useEffect, useState} from 'react';
 import type {EditorHistoryService} from '@datavisool/sdk/plugin/contracts/editorHistory';
 import type {DesignerBlueprintNodeRegistry} from '@datavisool/sdk/plugin/contracts/editorBlueprint';
 import type {EditorBlueprintLayoutService} from '@datavisool/sdk/plugin/contracts/editorBlueprintLayout';
-import type {EditorOverlayProps, EditorLayoutService} from '@datavisool/sdk/plugin/contracts/editorLayout';
+import type {EditorLayoutService} from '@datavisool/sdk/plugin/contracts/editorLayout';
+import type {ProjectDialogProps} from '@/shared/designer/createProjectDialog.tsx';
 import type {ContextMenuService} from '@datavisool/sdk/plugin/contracts/contextMenu';
 import {BlueprintFooterControls, BlueprintHeaderControls, BlueprintLibrary} from './BlueprintWorkspaceControls.tsx';
 import {EditorBlueprintSession} from './EditorBlueprintSession.ts';
@@ -14,7 +15,7 @@ import {EditorBlueprintSessionProvider} from './EditorBlueprintSessionContext.ts
 const BPCanvas = lazy(() => import('../BPCanvas.tsx'));
 const BPRight = lazy(() => import('../right/BPRight.tsx'));
 
-interface Props extends EditorOverlayProps {
+interface Props extends ProjectDialogProps {
     readonly history: Pick<EditorHistoryService, 'recordChange'>;
     readonly editorLayout: Pick<EditorLayoutService, 'readView'>;
     readonly registry: DesignerBlueprintNodeRegistry;

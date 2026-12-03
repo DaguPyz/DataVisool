@@ -51,8 +51,9 @@ import {editorHistoryKey} from '@datavisool/sdk/plugin/contracts/editorHistory';
 import {globalMessageKey} from '@datavisool/sdk/plugin/contracts/globalMessage';
 import {editorTemplatesKey} from '@datavisool/sdk/plugin/contracts/editorTemplates';
 import {contextMenuKey} from '@datavisool/sdk/plugin/contracts/contextMenu';
-import {editorLayoutKey} from '@datavisool/sdk/plugin/contracts/editorLayout';
 import {editorProjectActionsKey} from '@datavisool/sdk/plugin/contracts/editorProjectActions';
+import type {EditorToolbarService} from '@datavisool/sdk/plugin/contracts/editorToolbar';
+import {createCanvasToolbarButtons, type CanvasQuickComponentType} from './CanvasToolbar.tsx';
 
 const deepFreeze = <T,>(value: T, seen = new WeakSet<object>()): T => {
     if (!value || typeof value !== 'object' || seen.has(value as object)) return value;
@@ -83,10 +84,11 @@ export function createEditorCanvasRuntime(
     context: PluginContext,
     shortcutInput: EditorCanvasShortcutInput,
     readSelectionMenuItems: () => readonly EditorCanvasSelectionMenuItem[],
+    toolbar?: EditorToolbarService,
 ): EditorCanvasRuntime {
     const cleanups: Array<() => void> = [];
     try {
-        return createEditorCanvasRuntimeImpl(context, shortcutInput, readSelectionMenuItems, cleanups);
+        return createEditorCanvasRuntimeImpl(context, shortcutInput, readSelectionMenuItems, cleanups, toolbar);
     } catch (error) {
         const cleanupErrors: unknown[] = [];
         for (const cleanup of [...cleanups].reverse()) {
@@ -104,6 +106,7 @@ function createEditorCanvasRuntimeImpl(
     shortcutInput: EditorCanvasShortcutInput,
     readSelectionMenuItems: () => readonly EditorCanvasSelectionMenuItem[],
     cleanups: Array<() => void>,
+    toolbar: EditorToolbarService | undefined,
 ): EditorCanvasRuntime {
     let pluginActive = true;
     let disposed = false;
@@ -663,22 +666,23 @@ function createEditorCanvasRuntimeImpl(
         emitLayerUi({kind: 'refresh', sceneVersion: event.sceneVersion});
     }));
 
-    own(context.get(editorLayoutKey).registerToolbarItem({
-        id: 'canvas-tools', group: 'tools', order: 10,
-        View: lazy(async () => {
-            const {CanvasToolButtons} = await import('./CanvasToolbar.tsx');
-            return {default: () => <EditorCanvasActivationProvider value={activation}><CanvasToolButtons/></EditorCanvasActivationProvider>};
-        }),
-    }));
-    own(context.get(editorLayoutKey).registerToolbarItem({
-        id: 'canvas-quick-add', group: 'add', order: 21,
-        View: lazy(async () => {
-            const [{CanvasQuickAddButtons}, catalog] = await Promise.all([
-                import('./CanvasToolbar.tsx'), context.get(designerCatalogKey).prepare(),
-            ]);
-            return {default: () => <EditorCanvasActivationProvider value={activation}><CanvasQuickAddButtons canvas={canvas} catalog={catalog}/></EditorCanvasActivationProvider>};
-        }),
-    }));
+    const addQuickComponent = (type: CanvasQuickComponentType) => {
+        const scene = readScene();
+        if (!canEdit() || !scene) return;
+        const pending = context.get(designerCatalogKey).prepare().then(catalog => {
+            if (!canEdit() || readScene() !== scene) return;
+            const component = catalog.getComponent(type);
+            const config = scene.readCanvasConfig();
+            if (!component || !config) return;
+            const {compName, width = 200, height = 200} = component.baseInfo;
+            canvas.insertLayer({
+                id: IdGenerate.generateId(), name: compName, type, width, height, lock: false, hide: false,
+                x: Math.round(((config.width ?? 0) - width) / 2),
+                y: Math.round(((config.height ?? 0) - height) / 2),
+            });
+        });
+        void trackTask(pending).catch(error => console.error('添加基础组件失败', error));
+    };
     const addLoopContainer = () => {
         void canvas.performAction('createLoopContainer').catch(error => console.error('新建循环容器失败', error));
     };
@@ -690,22 +694,16 @@ function createEditorCanvasRuntimeImpl(
         isVisible: () => sceneStore.readVersion() >= 0,
         onSelect: addLoopContainer,
     }));
-    own(context.get(editorLayoutKey).registerToolbarItem({
-        id: 'canvas-loop', group: 'scene', order: 30,
-        groupClassName: 'workspace-toolbar-secondary', dividerClassName: 'workspace-toolbar-secondary',
-        View: lazy(async () => {
-            const {CanvasLoopButton} = await import('./CanvasToolbar.tsx');
-            return {default: () => <CanvasLoopButton onCreate={addLoopContainer}/>};
-        }),
-    }));
-    own(context.get(editorLayoutKey).registerToolbarItem({
-        id: 'canvas-history', group: 'history', order: 50,
-        groupClassName: 'workspace-toolbar-history', dividerClassName: 'workspace-toolbar-history-divider',
-        View: lazy(async () => {
-            const {CanvasHistoryButtons} = await import('./CanvasToolbar.tsx');
-            return {default: CanvasHistoryButtons};
-        }),
-    }));
+    if (toolbar) {
+        const buttons = createCanvasToolbarButtons({
+            viewport: viewportStore,
+            addComponent: addQuickComponent,
+            addLoopContainer,
+            undo: () => history.undo(),
+            redo: () => history.redo(),
+        });
+        for (const button of buttons) own(toolbar.registerButton(button));
+    }
     const contribution: EditorCanvasContribution = {
         Canvas: lazy(async () => {
             const [{default: DesignerCanvas}, {readSelectionTemplateSnapshot}, {getMainCanvasDropPoint}] = await Promise.all([
