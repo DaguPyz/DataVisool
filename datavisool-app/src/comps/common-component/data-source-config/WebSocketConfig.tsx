@@ -4,7 +4,8 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
-import {useGlobalMessage} from '@/shared/feedback/GlobalMessageContext.ts';
+import {getContext} from '@/visloom/index.ts';
+import {globalMessageKey} from '@datavisool/sdk/plugin/contracts/globalMessage';
 import {LocalizedText} from '@datavisool/ui/basic';
 import {useRef, useState} from "react";
 import {Control, FieldChangeData, DatavisoolGUI} from "@datavisool/ui";
@@ -32,7 +33,7 @@ const defaultConfig: IWebSocketConfig = {
 }
 
 export function WebSocketConfig(props: WebSocketConfigProps) {
-    const globalMessage = useGlobalMessage();
+    const globalMessage = getContext().get(globalMessageKey);
     const {data, onSave, doTestBefore, doTestAfter} = props;
     const dataRef = useRef<IWebSocketConfig>(ObjectUtil.merge(cloneDeep(defaultConfig), data));
     const testResRef = useRef<string>("")

@@ -4,7 +4,7 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
-import {useGlobalMessage} from '@/shared/feedback/GlobalMessageContext.ts';
+import {globalMessageKey} from '@datavisool/sdk/plugin/contracts/globalMessage';
 import {LocalizedText} from '@datavisool/ui/basic';
 import {FieldChangeData, DatavisoolGUI, type Control} from "@datavisool/ui";
 import {useRef, useState} from "react";
@@ -28,7 +28,7 @@ export interface CommonApiConfigProps {
 }
 
 export default function CommonApiConfig(props: CommonApiConfigProps) {
-    const globalMessage = useGlobalMessage();
+    const globalMessage = getContext().get(globalMessageKey);
     const {data, onSave, doTestBefore, doTestAfter} = props;
     const configRef = useRef<ICommonApi>(data ?? {});
     const [count, setCount] = useState(0);

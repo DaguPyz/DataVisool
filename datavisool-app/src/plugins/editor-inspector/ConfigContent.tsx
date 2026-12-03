@@ -1,6 +1,7 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
-import {useGlobalMessage} from '@/shared/feedback/GlobalMessageContext.ts';
+import {getContext} from '@/visloom/index.ts';
+import {globalMessageKey} from '@datavisool/sdk/plugin/contracts/globalMessage';
 import React, {Suspense, useEffect, useRef} from 'react';
 import {observer} from 'mobx-react';
 import type {AbstractDesignerController} from '@datavisool/sdk/core';
@@ -20,7 +21,7 @@ const ConfigContent = observer(({domain, store, trackTask}: {
     store: InspectorStore;
     trackTask<T>(task: Promise<T>): Promise<T>;
 }) => {
-    const globalMessage = useGlobalMessage();
+    const globalMessage = getContext().get(globalMessageKey);
     const uiTranslate = useDataVisoolUITranslate();
     const configPanelRef = useRef<HTMLDivElement | null>(null);
     const resizeHandleRef = useRef<HTMLDivElement | null>(null);

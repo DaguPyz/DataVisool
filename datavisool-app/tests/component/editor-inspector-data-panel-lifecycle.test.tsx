@@ -1,4 +1,5 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
+import './support/mockGlobalMessage.ts';
 import {act, render} from '@testing-library/react';
 import {afterEach, describe, expect, it, vi} from 'vitest';
 import {InspectorDomainContext} from '@/plugins/editor-inspector/InspectorDomainContext.ts';

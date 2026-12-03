@@ -8,13 +8,12 @@ import type {EditorProjectImportRequest} from '@datavisool/sdk/plugin/contracts/
 import type {GlobalMessageService} from '@datavisool/sdk/plugin/contracts/globalMessage';
 import type {GlobalModalService} from '@datavisool/sdk/plugin/contracts/globalModal';
 import {LocalizedText} from '@datavisool/ui/basic';
-import {confirmUntilAborted} from '@/shared/feedback/confirmUntilAborted.ts';
 import {showProjectImportSuccess} from './ProjectImportResult.ts';
 
 const liveText = (source: string) => createElement(LocalizedText, {source});
 
 const requestImportSecretPassphrase = (globalModal: GlobalModalService, signal: AbortSignal) => {
-    return confirmUntilAborted<string | null>(globalModal, signal, null, finish => {
+    return globalModal.confirmUntilAborted<string | null>(signal, null, finish => {
         let secretPassphrase = '';
         return {
             title: liveText('导入项目'),

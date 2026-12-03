@@ -37,7 +37,8 @@ import AiDrivenShortcutPanel from "./AiDrivenShortcutPanel.tsx";
 import AiDrivenSettingsPanel from "./AiDrivenSettingsPanel.tsx";
 import AiDrivenHistoryPanel from "./thread/AiDrivenHistoryPanel.tsx";
 import {resumeInterruptedTask} from "./AiDrivenTaskResumeController.ts";
-import {useGlobalMessage} from '@/shared/feedback/GlobalMessageContext.ts';
+import {getContext} from '@/visloom/index.ts';
+import {globalMessageKey} from '@datavisool/sdk/plugin/contracts/globalMessage';
 import "./AiDrivenBar.less";
 
 const CLOSE_TRANSITION_MS = 320;
@@ -61,7 +62,7 @@ const AiDrivenBar = observer((props: AiDrivenBarProps) => {
     const uiTranslate = useDataVisoolUITranslate();
 
     const {open, onClose, canvas, terminal, i18n, onTaskEvent} = props;
-    const globalMessage = useGlobalMessage();
+    const globalMessage = getContext().get(globalMessageKey);
     const storeRef = useRef<AiDrivenBarStore | null>(null);
     const panelRef = useRef<HTMLDivElement>(null);
     const headerRef = useRef<HTMLDivElement>(null);

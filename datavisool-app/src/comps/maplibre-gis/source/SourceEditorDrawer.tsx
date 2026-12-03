@@ -1,5 +1,6 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
-import {useGlobalMessage} from '@/shared/feedback/GlobalMessageContext.ts';
+import {getContext} from '@/visloom/index.ts';
+import {globalMessageKey} from '@datavisool/sdk/plugin/contracts/globalMessage';
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import React, {useEffect, useState} from 'react';
 import {CodeEditor} from "@datavisool/ui";
@@ -54,7 +55,7 @@ const toLineText = (arr?: string[]) => {
 };
 
 const SourceEditorDrawer: React.FC<SourceEditorDrawerProps> = ({open, source, onClose, onSave}) => {
-    const globalMessage = useGlobalMessage();
+    const globalMessage = getContext().get(globalMessageKey);
     const uiTranslate = useDataVisoolUITranslate();
     const scene = useEditorScene();
     const [draft, setDraft] = useState<StructuredSourceConfig | null>(null);

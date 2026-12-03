@@ -4,7 +4,8 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
-import {useGlobalMessage} from '@/shared/feedback/GlobalMessageContext.ts';
+import {getContext} from '@/visloom/index.ts';
+import {globalMessageKey} from '@datavisool/sdk/plugin/contracts/globalMessage';
 import {LocalizedText} from '@datavisool/ui/basic';
 import React from 'react';
 import {ScreenReferenceController} from "./ScreenReferenceController.ts";
@@ -14,7 +15,7 @@ import {FieldChangeData, DatavisoolGUI} from "@datavisool/ui";
 import {Control} from "@datavisool/ui";
 
 export const ScreenReferenceConfig: React.FC<ConfigType<ScreenReferenceController>> = ({controller}) => {
-    const globalMessage = useGlobalMessage();
+    const globalMessage = getContext().get(globalMessageKey);
 
     const config = controller.getConfig()?.style;
     const {id: projectId} = URLUtil.parseUrlParams();

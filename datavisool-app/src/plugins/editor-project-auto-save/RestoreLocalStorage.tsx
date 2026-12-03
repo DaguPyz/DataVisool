@@ -4,7 +4,8 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
-import {useGlobalMessage} from '@/shared/feedback/GlobalMessageContext.ts';
+import {getContext} from '@/visloom/index.ts';
+import {globalMessageKey} from '@datavisool/sdk/plugin/contracts/globalMessage';
 import {LocalizedText} from '@datavisool/ui/basic';
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import {Button, Dialog, Tag} from "@datavisool/ui";
@@ -19,7 +20,7 @@ type Snapshot = Awaited<ReturnType<typeof restoreAutoSave>>[number];
 type Recovery = Pick<ReturnType<typeof startProjectAutoSave>, 'snapshotKey' | 'errorKey' | 'canEdit' | 'restoreSnapshot' | 'cancelRestore'>;
 
 const RestoreLocalStorage = ({onClose, session}: {onClose(): void; session: Recovery}) => {
-    const globalMessage = useGlobalMessage();
+    const globalMessage = getContext().get(globalMessageKey);
     const uiTranslate = useDataVisoolUITranslate();
     const {snapshotKey, errorKey, canEdit, restoreSnapshot, cancelRestore} = session;
     const [selectedIndex, setSelectedIndex] = useState<number | null>(null);

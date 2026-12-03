@@ -4,7 +4,8 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
-import {useGlobalMessage} from '@/shared/feedback/GlobalMessageContext.ts';
+import {getContext} from '@/visloom/index.ts';
+import {globalMessageKey} from '@datavisool/sdk/plugin/contracts/globalMessage';
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import {IconX, IconRefresh, IconSettings} from "@datavisool/icons";
 import {Button, NumberInput, Spin, Switch} from "@datavisool/ui";
@@ -59,7 +60,7 @@ const SettingsField = ({fieldKey, label, description, value, min, max, step, suf
 };
 
 const AiDrivenSettingsPanel = ({visible, running, onClose}: AiDrivenSettingsPanelProps) => {
-    const globalMessage = useGlobalMessage();
+    const globalMessage = getContext().get(globalMessageKey);
     const uiTranslate = useDataVisoolUITranslate();
 
     const [draft, setDraft] = useState<IAiDrivenRuntimeSettings | null>(null);

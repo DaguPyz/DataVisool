@@ -1,5 +1,6 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
-import {useGlobalMessage} from '@/shared/feedback/GlobalMessageContext.ts';
+import {getContext} from '@/visloom/index.ts';
+import {globalMessageKey} from '@datavisool/sdk/plugin/contracts/globalMessage';
 import {LocalizedText} from '@datavisool/ui/basic';
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import type {LayerCanvas} from '../LayerConsumer.ts';
@@ -94,7 +95,7 @@ export const SearchLayer = ({
     catalog: DesignerCatalog;
     prepareLayerDomain(signal?: AbortSignal): Promise<EditorLayerDomain>;
 }) => {
-    const globalMessage = useGlobalMessage();
+    const globalMessage = getContext().get(globalMessageKey);
     const uiTranslate = useDataVisoolUITranslate();
     const stateVersion = useSyncExternalStore(state.subscribe, state.getSnapshot, state.getSnapshot);
     const [domain, setDomain] = useState<EditorLayerDomain | null>(null);

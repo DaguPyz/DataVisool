@@ -1,4 +1,5 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
+import './support/mockGlobalMessage.ts';
 import {fireEvent, render, screen} from '@testing-library/react';
 import {afterAll, beforeAll, expect, it, vi} from 'vitest';
 

@@ -1,6 +1,7 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
-import {useGlobalMessage} from '@/shared/feedback/GlobalMessageContext.ts';
+import {getContext} from '@/visloom/index.ts';
+import {globalMessageKey} from '@datavisool/sdk/plugin/contracts/globalMessage';
 import {LocalizedText} from '@datavisool/ui/basic';
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import {IconX} from '@datavisool/icons';
@@ -12,7 +13,7 @@ import TextUtil from '@/util/TextUtil.ts';
 import type {InspectorStore} from '../InspectorStore.ts';
 
 const ComponentStatusList = observer(({domain, componentId, store}: {domain: EditorInspectorDomain; componentId: string; store: InspectorStore}) => {
-    const globalMessage = useGlobalMessage();
+    const globalMessage = getContext().get(globalMessageKey);
     const uiTranslate = useDataVisoolUITranslate();
     const editStatueNameRef = useRef('');
 

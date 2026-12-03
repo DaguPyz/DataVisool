@@ -4,16 +4,14 @@ import {lazy} from 'react';
 import {IconChat} from '@datavisool/icons';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import {blueprintNodesKey, type BPPopupBoxNodeConfig} from '@datavisool/sdk/plugin/contracts/editorBlueprint';
-import {globalMessageKey} from '@datavisool/sdk/plugin/contracts/globalMessage';
 
 export function createBlueprintPopupBoxNodePlugin(): Plugin {
     return {
         id: 'blueprint-node-popup-box',
         version: '0.1.0',
-        requires: [blueprintNodesKey, globalMessageKey],
+        requires: [blueprintNodesKey],
         provides: [],
         activate(context) {
-            const globalMessage = context.get(globalMessageKey);
             const unregister = context.get(blueprintNodesKey).register({
                 type: 'BPPopupBoxNode',
                 editor: {
@@ -26,7 +24,7 @@ export function createBlueprintPopupBoxNodePlugin(): Plugin {
                 },
                 async loadController() {
                     const {default: Controller} = await import('./BPPopupBoxNodeController.ts');
-                    return config => new Controller(config as BPPopupBoxNodeConfig | undefined, globalMessage);
+                    return config => new Controller(config as BPPopupBoxNodeConfig | undefined);
                 },
             });
             context.onDispose(unregister);

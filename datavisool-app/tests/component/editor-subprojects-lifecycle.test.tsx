@@ -1,7 +1,7 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
+import './support/mockGlobalMessage.ts';
 import {createGlobalModalFixture} from './support/globalModalFixture.ts';
 import {withServiceLookup} from './support/pluginContextFixture.ts';
-import {GlobalMessageFixture} from './support/globalMessageFixture.tsx';
 import React, {Suspense} from 'react';
 import {act, cleanup, fireEvent, render, screen, waitFor, within} from '@testing-library/react';
 import {afterEach, expect, it, vi} from 'vitest';
@@ -53,7 +53,7 @@ it('waits for an already submitted subproject creation before stopping', async (
     };
     createEditorSubprojectsPlugin().activate(withServiceLookup(context) as any);
     const Panel = dockPanel.Panel;
-    render(<Suspense fallback={null}><Panel open onClose={vi.fn()}/></Suspense>, {wrapper: GlobalMessageFixture});
+    render(<Suspense fallback={null}><Panel open onClose={vi.fn()}/></Suspense>);
 
     await screen.findByPlaceholderText('搜索项目');
     fireEvent.click(within(screen.getByRole('banner')).getByRole('button', {name: '新建子项目'}));

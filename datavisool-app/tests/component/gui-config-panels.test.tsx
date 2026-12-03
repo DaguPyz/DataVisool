@@ -1,6 +1,7 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
+import './support/mockGlobalMessage.ts';
 import React, {Suspense} from 'react';
-import {cleanup, fireEvent, render as renderView, screen} from '@testing-library/react';
+import {cleanup, fireEvent, render, screen} from '@testing-library/react';
 import {afterEach, describe, expect, it, vi} from 'vitest';
 import BaseImageDefinition from '@/comps/builtin/base-image/BaseImageDefinition';
 import BaseTableDefinition from '@/comps/builtin/base-table/BaseTableDefinition';
@@ -10,9 +11,6 @@ import {PopupBoxNodeConfig} from '@/plugins/blueprint-node-popup-box/PopupBoxNod
 import {ApiDataConfig} from '@/comps/common-component/data-source-config/ApiDataConfig';
 import {WebSocketConfig} from '@/comps/common-component/data-source-config/WebSocketConfig';
 import MapLibreGisConfig from '@/comps/maplibre-gis/map-base/MapLibreGisConfig';
-import {GlobalMessageFixture} from './support/globalMessageFixture.tsx';
-
-const render = (element: React.ReactElement) => renderView(element, {wrapper: GlobalMessageFixture});
 
 describe('shared GUI component configuration panels', () => {
     const previousEnvironment = window.DATAVISOOL_ENV;

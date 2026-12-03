@@ -4,7 +4,7 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
-import {useGlobalMessage} from '@/shared/feedback/GlobalMessageContext.ts';
+import {globalMessageKey} from '@datavisool/sdk/plugin/contracts/globalMessage';
 import {Suspense, useEffect, useState} from 'react';
 import type {DesignerProjectSession, DesignerSessionFactory} from '@datavisool/sdk/plugin/contracts/designerRuntime';
 import type {ScreenFitService} from '@datavisool/sdk/plugin/contracts/screenFit';
@@ -28,7 +28,7 @@ const DesignerRelease = observer(({id, createSession, globalModal, ScreenFit}: {
     globalModal: GlobalModalService;
     ScreenFit: ScreenFitService['ScreenFit'];
 }) => {
-    const globalMessage = useGlobalMessage();
+    const globalMessage = getContext().get(globalMessageKey);
     const [project, setProject] = useState<DesignerProjectSession>();
 
     useEffect(() => {

@@ -1,4 +1,5 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
+import './support/mockGlobalMessage.ts';
 import React, {Suspense} from 'react';
 import {fireEvent, render, waitFor} from '@testing-library/react';
 import {afterAll, afterEach, beforeAll, describe, expect, it, vi} from 'vitest';

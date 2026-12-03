@@ -4,7 +4,8 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
-import {useGlobalMessage} from '@/shared/feedback/GlobalMessageContext.ts';
+import {getContext} from '@/visloom/index.ts';
+import {globalMessageKey} from '@datavisool/sdk/plugin/contracts/globalMessage';
 import React, {MouseEvent, useEffect, useRef, useState} from 'react';
 import "./NewProjectDialog.less";
 import {IconArrowRight, IconPencil} from '@datavisool/icons';
@@ -24,7 +25,7 @@ const createDefaultData = (tx: DataVisoolUITranslate): NewProjectFormData => ({
 });
 
 export const NewProjectDialog: React.FC<NewProjectDialogProps> = (props) => {
-    const globalMessage = useGlobalMessage();
+    const globalMessage = getContext().get(globalMessageKey);
     const tx = useDataVisoolUITranslate();
     const nameWasEdited = useRef(false);
     const [data, setData] = useState(() => createDefaultData(tx));

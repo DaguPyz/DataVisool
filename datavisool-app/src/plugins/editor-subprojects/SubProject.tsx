@@ -4,7 +4,8 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
-import {useGlobalMessage} from '@/shared/feedback/GlobalMessageContext.ts';
+import {getContext} from '@/visloom/index.ts';
+import {globalMessageKey} from '@datavisool/sdk/plugin/contracts/globalMessage';
 import {LocalizedText} from '@datavisool/ui/basic';
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import {observer} from "mobx-react";
@@ -36,7 +37,7 @@ const SubProject = observer(({onClose, lifecycle, globalModal, NewProjectDialog}
     globalModal: GlobalModalService;
     NewProjectDialog: ComponentType<NewProjectDialogProps>;
 }) => {
-    const globalMessage = useGlobalMessage();
+    const globalMessage = getContext().get(globalMessageKey);
     const uiTranslate = useDataVisoolUITranslate();
     const {rootProjectId, readWorkspace, switchWorkspace, onWorkspaceDeleted, renameWorkspace} = useEditorProject();
     const selectedId = readWorkspace()?.activeId ?? rootProjectId;

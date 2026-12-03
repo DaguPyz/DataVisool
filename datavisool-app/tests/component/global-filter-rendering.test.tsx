@@ -1,4 +1,5 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
+import './support/mockGlobalMessage.ts';
 import {beforeEach, describe, expect, it, vi} from "vitest";
 import {render, waitFor} from "@testing-library/react";
 import LoopContainer from "@/plugins/loop-container/LoopContainer.tsx";
@@ -6,7 +7,7 @@ import ScreenReferenceComponent from "@/plugins/screen-reference/ScreenReference
 import GlobalFilterConfigImpl from "@/plugins/editor-global-filter/GlobalFilterConfigImpl.tsx";
 import {EditorWorkspaceContext} from '@/shared/designer/EditorWorkspaceContext.ts';
 import {DesignerMode} from "@datavisool/sdk/types";
-import {fixtureGlobalMessage, GlobalMessageFixture} from './support/globalMessageFixture.tsx';
+import {fixtureGlobalMessage} from './support/globalMessageFixture.tsx';
 
 const filterStyle = {
     filter: "blur(2px) brightness(1.2) contrast(0.8) opacity(0.9) saturate(1.5) hue-rotate(45deg)"
@@ -72,7 +73,7 @@ describe("global filter rendering", () => {
                 openCanvas={async () => canvas} messages={fixtureGlobalMessage}
                 base={{id: "reference", type: "ScreenReference"} as any}
                 style={{screenId: "screen-1"}}
-            />, {wrapper: GlobalMessageFixture}
+            />
         );
 
         await waitFor(() => {

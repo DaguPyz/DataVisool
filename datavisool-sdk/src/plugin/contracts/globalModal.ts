@@ -26,6 +26,11 @@ export interface GlobalModalOptions {
 
 export interface GlobalModalService {
     confirm(options: GlobalModalOptions): string;
+    confirmUntilAborted<T>(
+        signal: AbortSignal,
+        cancelled: T,
+        createConfig: (finish: (result: T) => void) => GlobalModalOptions,
+    ): Promise<T>;
     info(options: GlobalModalOptions): string;
     success(options: GlobalModalOptions): string;
     error(options: GlobalModalOptions): string;

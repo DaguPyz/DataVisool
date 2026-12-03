@@ -96,8 +96,8 @@
     "en-US": "Displays and dismisses global success, information, warning, or error messages."
   },
   "globalModal": {
-    "zh-CN": "打开确认、提示、成功、警告或错误对话框，并可按标识关闭。",
-    "en-US": "Opens confirmation, information, success, warning, or error dialogs and can close them by ID."
+    "zh-CN": "打开对话框并按标识关闭，也可在任务取消时关闭确认弹框。",
+    "en-US": "Opens dialogs and closes them by ID. A confirmation dialog can also close when its task is cancelled."
   },
   "i18n": {
     "zh-CN": "查询和切换界面语言，并按当前语言翻译界面文案。",

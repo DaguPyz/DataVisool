@@ -1,5 +1,6 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
-import {useGlobalMessage} from '@/shared/feedback/GlobalMessageContext.ts';
+import {getContext} from '@/visloom/index.ts';
+import {globalMessageKey} from '@datavisool/sdk/plugin/contracts/globalMessage';
 import {LocalizedText} from '@datavisool/ui/basic';
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import React, {useMemo, useState} from 'react';
@@ -37,7 +38,7 @@ import {MapLibreActionButton, MapLibreButton as Button, MapLibreSelect as Select
 const normalizeSources = (raw: any): StructuredSourceConfig[] => normalizeStructuredSources(raw).sources;
 
 const MapLibreGisSourcesConfig: React.FC<ConfigType<MapLibreGisController>> = ({controller}) => {
-    const globalMessage = useGlobalMessage();
+    const globalMessage = getContext().get(globalMessageKey);
     const uiTranslate = useDataVisoolUITranslate();
     const style = controller.getConfig()?.style;
     const sources = normalizeSources((style as any)?.sources);

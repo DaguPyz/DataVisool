@@ -1,6 +1,6 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
+import './support/mockGlobalMessage.ts';
 import {createGlobalModalFixture} from './support/globalModalFixture.ts';
-import {GlobalMessageFixture} from './support/globalMessageFixture.tsx';
 import React from 'react';
 import {act, cleanup, fireEvent, render, screen, waitFor} from '@testing-library/react';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
@@ -31,7 +31,7 @@ function renderTemplateLibrary(version: number, canvas: any, lifecycle: any, sto
         store,
         view: render(<EditorWorkspaceContext.Provider value={workspace(scene)}>
             <TemplateLib globalModal={globalModal} canvas={canvas} store={store} lifecycle={lifecycle} onClose={vi.fn()}/>
-        </EditorWorkspaceContext.Provider>, {wrapper: GlobalMessageFixture}),
+        </EditorWorkspaceContext.Provider>),
     };
 }
 

@@ -4,7 +4,7 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
-import {useGlobalMessage} from '@/shared/feedback/GlobalMessageContext.ts';
+import {globalMessageKey} from '@datavisool/sdk/plugin/contracts/globalMessage';
 import {LocalizedText} from '@datavisool/ui/basic';
 import {type Control, FieldChangeData, ISelectOption, DatavisoolGUI} from "@datavisool/ui";
 import {useEffect, useRef, useState} from "react";
@@ -32,7 +32,7 @@ function isReadonlySqlStatement(sql: string) {
 }
 
 export function DatabaseDataConfig(props: DatabaseDataConfigProps) {
-    const globalMessage = useGlobalMessage();
+    const globalMessage = getContext().get(globalMessageKey);
     const {data, onSave, doTestBefore, doTestAfter} = props;
     const dataRef = useRef(data);
     const dataSourceAllowSqlScriptRef = useRef<Record<string, boolean>>({});

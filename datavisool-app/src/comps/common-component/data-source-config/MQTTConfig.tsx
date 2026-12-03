@@ -4,7 +4,8 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
-import {useGlobalMessage} from '@/shared/feedback/GlobalMessageContext.ts';
+import {getContext} from '@/visloom/index.ts';
+import {globalMessageKey} from '@datavisool/sdk/plugin/contracts/globalMessage';
 import {LocalizedText} from '@datavisool/ui/basic';
 import {useRef, useState} from "react";
 import {Control, FieldChangeData, DatavisoolGUI} from "@datavisool/ui";
@@ -27,7 +28,7 @@ export interface MQTTConfigProps {
 }
 
 export function MQTTConfig(props: MQTTConfigProps) {
-    const globalMessage = useGlobalMessage();
+    const globalMessage = getContext().get(globalMessageKey);
     const {data, doTestBefore, onSave, doTestAfter} = props;
     const dataRef = useRef<IMQTTConfig>({...data});
     const testResRef = useRef<string>("")

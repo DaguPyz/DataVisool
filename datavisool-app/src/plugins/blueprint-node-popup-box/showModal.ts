@@ -1,9 +1,7 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 import {createElement} from "react";
 import {createRoot} from "react-dom/client";
-import {GlobalMessageContext} from "@/shared/feedback/GlobalMessageContext.ts";
 import type {BPPopupBoxNodeConfig, BlueprintNodeRuntimeScene} from '@datavisool/sdk/plugin/contracts/editorBlueprint';
-import type {GlobalMessageService} from '@datavisool/sdk/plugin/contracts/globalMessage';
 
 type ModalRenderOptions = Pick<BPPopupBoxNodeConfig, 'background' | 'title' | 'titleColor' | 'nodeId'>;
 
@@ -53,7 +51,6 @@ const calculateModalSize = (options: ModalRenderOptions, layerConfigs: ReturnTyp
 export async function showModal(
     options: ModalRenderOptions,
     scene: BlueprintNodeRuntimeScene,
-    globalMessage: GlobalMessageService | undefined,
     isActive: () => boolean,
     trackPopup: (destroy: () => void) => () => void,
 ): Promise<void> {
@@ -78,7 +75,7 @@ export async function showModal(
     try {
         document.body.appendChild(container);
         const view = createElement(ModalWrapper, {options, scene, size, onDestroy: destroy});
-        root.render(createElement(GlobalMessageContext.Provider, {value: globalMessage}, view));
+        root.render(view);
     } catch (error) {
         try {
             destroy();

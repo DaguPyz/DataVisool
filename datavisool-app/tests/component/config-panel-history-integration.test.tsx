@@ -1,4 +1,5 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
+import './support/mockGlobalMessage.ts';
 import React from 'react';
 import {act, cleanup, fireEvent, render, screen} from '@testing-library/react';
 import {afterEach, describe, expect, it, vi} from 'vitest';
@@ -17,7 +18,6 @@ import {createRuntimeWithNavigation} from './support/sceneNavigationFixture.ts';
 import DesignerManager from '@/plugins/designer-runtime/internal/designer/manager/DesignerManager.ts';
 import {createEditingScene} from '@/plugins/designer-runtime/editingScene.ts';
 import {createInspectorTarget} from './support/inspectorDomainFixture.ts';
-import {GlobalMessageFixture} from './support/globalMessageFixture.tsx';
 
 const inspectorStore = createInspectorStore();
 const contexts: ReturnType<typeof createRuntimeWithNavigation>[] = [];
@@ -89,9 +89,7 @@ describe('configuration panel history with an SDK consumer', () => {
         };
 
         act(() => inspectorStore.activateTarget(target));
-        render(<GlobalMessageFixture>
-            <ConfigContent domain={domain} store={inspectorStore} trackTask={task => task}/>
-        </GlobalMessageFixture>);
+        render(<ConfigContent domain={domain} store={inspectorStore} trackTask={task => task}/>);
         fireEvent.click(screen.getByRole('button', {name: 'Edit before'}));
         expect(controller.getConfig().style.text).toBe('after');
 

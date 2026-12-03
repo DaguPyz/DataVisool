@@ -4,7 +4,8 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
-import {useGlobalMessage} from '@/shared/feedback/GlobalMessageContext.ts';
+import {getContext} from '@/visloom/index.ts';
+import {globalMessageKey} from '@datavisool/sdk/plugin/contracts/globalMessage';
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import type {EditorCanvasService} from '@datavisool/sdk/plugin/contracts/editorCanvas';
 import type TemplateLibraryStore from './TemplateLibraryStore.ts';
@@ -27,7 +28,7 @@ interface TemplateLibraryLifecycle {
 }
 
 const TemplateLib = observer(({canvas, onClose, store, lifecycle, globalModal}: {canvas: EditorCanvasService; onClose(): void; store: TemplateLibraryStore; lifecycle: TemplateLibraryLifecycle; globalModal: GlobalModalService}) => {
-    const globalMessage = useGlobalMessage();
+    const globalMessage = getContext().get(globalMessageKey);
     const uiTranslate = useDataVisoolUITranslate();
 
     const [data, setData] = useState<{ id: string, name: string, description?: string, coverUrl?: string }[]>([]);

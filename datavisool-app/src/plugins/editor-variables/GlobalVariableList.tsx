@@ -12,8 +12,8 @@ import {observer} from "mobx-react";
 import GlobalVariableEditPanel from "./GlobalVariableEditPanel.tsx";
 import {Button} from '@datavisool/ui';
 import type {GlobalModalService} from '@datavisool/sdk/plugin/contracts/globalModal';
-import type {GlobalMessageService} from '@datavisool/sdk/plugin/contracts/globalMessage';
-import {useGlobalMessage} from '@/shared/feedback/GlobalMessageContext.ts';
+import {globalMessageKey, type GlobalMessageService} from '@datavisool/sdk/plugin/contracts/globalMessage';
+import {getContext} from '@/visloom/index.ts';
 import {LocalizedText} from '@datavisool/ui/basic';
 import {useEffect, useRef, useState} from 'react';
 import {useEditorScene} from '@/shared/designer/EditorWorkspaceContext.ts';
@@ -33,7 +33,7 @@ interface VariablePanelLifecycle {
 }
 
 const SceneVariableList = observer(({variables, onClose, canEdit, trackTask, globalModal}: {variables: DesignerSceneVariables; onClose(): void} & VariablePanelLifecycle) => {
-    const globalMessage = useGlobalMessage();
+    const globalMessage = getContext().get(globalMessageKey);
     const uiTranslate = useDataVisoolUITranslate();
     const globalVariables = variables.list();
     const [draft, setDraft] = useState<IGlobalVariable>();

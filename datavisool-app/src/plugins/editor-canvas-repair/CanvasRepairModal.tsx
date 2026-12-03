@@ -4,7 +4,8 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
-import {useGlobalMessage} from '@/shared/feedback/GlobalMessageContext.ts';
+import {getContext} from '@/visloom/index.ts';
+import {globalMessageKey} from '@datavisool/sdk/plugin/contracts/globalMessage';
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import {IconCheckCircle, IconRemove, IconLayers, IconUnlink, IconLink, IconWrench, IconTarget, IconHierarchy} from "@datavisool/icons";
 import {Button, Dialog, Tag} from "@datavisool/ui";
@@ -52,7 +53,7 @@ interface CanvasRepairModalProps {
 }
 
 const CanvasRepairModal = observer(({canvasRepair, sceneVersion, onClose, canEdit}: CanvasRepairModalProps) => {
-    const globalMessage = useGlobalMessage();
+    const globalMessage = getContext().get(globalMessageKey);
     const uiTranslate = useDataVisoolUITranslate();
     const analysis = canvasRepair.readRepairAnalysis(sceneVersion) ?? createEmptyAnalysis();
     const hasOrphans = analysis.orphanIds.length > 0;

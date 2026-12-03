@@ -8,14 +8,15 @@ import {Select} from '@datavisool/ui';
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import type {I18nService} from '@datavisool/sdk/plugin/contracts/i18n';
 import {LocalizedText} from '@datavisool/ui/basic';
-import {useGlobalMessage} from '@/shared/feedback/GlobalMessageContext.ts';
+import {getContext} from '@/visloom/index.ts';
+import {globalMessageKey} from '@datavisool/sdk/plugin/contracts/globalMessage';
 import generalGlobeArt from './assets/general-globe-art.webp';
 import styles from './GeneralSettings.module.less';
 
 export default function GeneralSettings({i18n}: {i18n: I18nService}) {
     const tx = useDataVisoolUITranslate();
     const locale = i18n.getLocale();
-    const globalMessage = useGlobalMessage();
+    const globalMessage = getContext().get(globalMessageKey);
     const languageOptions = i18n.availableLocales.map(value => ({
         label: value === 'zh-CN' ? tx('简体中文') : 'English',
         value,

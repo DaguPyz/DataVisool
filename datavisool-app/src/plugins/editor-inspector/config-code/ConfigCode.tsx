@@ -4,7 +4,8 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
-import {useGlobalMessage} from '@/shared/feedback/GlobalMessageContext.ts';
+import {getContext} from '@/visloom/index.ts';
+import {globalMessageKey} from '@datavisool/sdk/plugin/contracts/globalMessage';
 import {LocalizedText} from '@datavisool/ui/basic';
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import {Button, CodeEditor, Dialog} from "@datavisool/ui";
@@ -15,7 +16,7 @@ import './ConfigCode.less';
 import type {EditorInspectorDomain} from '@datavisool/sdk/plugin/contracts/editorInspector';
 
 export default function ConfigCode({targetIds, domain, canEdit, onClose}: {targetIds: readonly string[]; domain: EditorInspectorDomain; canEdit(): boolean; onClose(): void}) {
-    const globalMessage = useGlobalMessage();
+    const globalMessage = getContext().get(globalMessageKey);
     const uiTranslate = useDataVisoolUITranslate();
     const componentId = targetIds.length === 1 ? targetIds[0] : undefined;
     const layer = componentId ? domain.readTarget(componentId)?.layer : undefined;

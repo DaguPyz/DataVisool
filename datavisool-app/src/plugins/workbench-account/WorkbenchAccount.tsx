@@ -1,6 +1,7 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
-import {useGlobalMessage} from '@/shared/feedback/GlobalMessageContext.ts';
+import {getContext} from '@/visloom/index.ts';
+import {globalMessageKey} from '@datavisool/sdk/plugin/contracts/globalMessage';
 import {useRef} from 'react';
 import {IconChevronDown, IconLogOut, IconUser} from '@datavisool/icons';
 import {Avatar, Dropdown, type DropdownMenuItem} from '@datavisool/ui';
@@ -28,7 +29,7 @@ interface WorkbenchAccountProps {
 export default function WorkbenchAccount({
     compact, accountEntries, router, backendRequest, pathForPage, session, loginPath, signal, canOperate,
 }: WorkbenchAccountProps) {
-    const globalMessage = useGlobalMessage();
+    const globalMessage = getContext().get(globalMessageKey);
     const tx = useDataVisoolUITranslate();
     const userInfo = session.getUserInfo();
     const roles = userInfo?.roles ?? [];

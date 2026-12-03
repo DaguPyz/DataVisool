@@ -4,7 +4,6 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
-import {GlobalMessageContext} from '@/shared/feedback/GlobalMessageContext.ts';
 import type {GlobalMessageService} from '@datavisool/sdk/plugin/contracts/globalMessage';
 import {LocalizedText} from '@datavisool/ui/basic';
 import React, {Suspense} from "react";
@@ -16,15 +15,13 @@ export const WebSocketNodeConfig: React.FC<BlueprintNodeConfigProps & {globalMes
     const config = controller?.getConfig() as BPWebSocketNodeConfig | null | undefined;
     return (
         <div className={'logical-process-node-config'}>
-            <GlobalMessageContext.Provider value={globalMessage}>
-                <Suspense fallback={<Loading/>}>
-                    <WebSocketConfig data={config?.nodeConfig ?? {}}
-                        onSave={(data) => {
-                            controller.update({nodeConfig: data});
-                            globalMessage.success(<LocalizedText source={"配置项已刷新"}/>);
-                        }}/>
-                </Suspense>
-            </GlobalMessageContext.Provider>
+            <Suspense fallback={<Loading/>}>
+                <WebSocketConfig data={config?.nodeConfig ?? {}}
+                    onSave={(data) => {
+                        controller.update({nodeConfig: data});
+                        globalMessage.success(<LocalizedText source={"配置项已刷新"}/>);
+                    }}/>
+            </Suspense>
         </div>
     )
 }

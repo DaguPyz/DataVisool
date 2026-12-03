@@ -4,7 +4,8 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
-import {useGlobalMessage} from '@/shared/feedback/GlobalMessageContext.ts';
+import {getContext} from '@/visloom/index.ts';
+import {globalMessageKey} from '@datavisool/sdk/plugin/contracts/globalMessage';
 import {LocalizedText} from "@datavisool/ui/basic";
 import {Button, Dialog, Grid, Input, NumberInput, Switch} from "@datavisool/ui";
 import {observer} from "mobx-react";
@@ -17,7 +18,7 @@ const ReleaseEditPanel = observer(({store: releaseStore, translate: tx}: {
     translate: (source: string) => string;
     locale: LocaleCode;
 }) => {
-    const globalMessage = useGlobalMessage();
+    const globalMessage = getContext().get(globalMessageKey);
 
     const _close = () => {
         releaseStore.setModalVisible(false)

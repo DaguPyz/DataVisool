@@ -1,10 +1,18 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 import React from 'react';
-import {act, fireEvent, render as renderView, screen, waitFor} from '@testing-library/react';
+import {act, fireEvent, render, screen, waitFor} from '@testing-library/react';
 import {afterAll, afterEach, beforeAll, describe, expect, it, vi} from 'vitest';
 
 const backendRequest = vi.hoisted(() => ({get: vi.fn(async () => [{id: 'item-1', name: '测试数据源'}])}));
-vi.mock('@/visloom/index.ts', () => ({getContext: () => ({get: (name: string) => name === 'dataSources' ? dataSources : backendRequest})}));
+vi.mock('@/visloom/index.ts', () => ({
+    getContext: () => ({
+        get(name: string) {
+            if (name === 'dataSources') return dataSources;
+            if (name === 'globalMessage') return fixtureGlobalMessage;
+            return backendRequest;
+        },
+    }),
+}));
 
 import {MQTTConfig} from '@/comps/common-component/data-source-config/MQTTConfig';
 import {DatabaseDataConfig} from '@/comps/common-component/data-source-config/DatabaseConfig';
@@ -16,12 +24,11 @@ import {VisibleNodeConfig} from '@/plugins/blueprint-node-visible/VisibleNodeCon
 import EChartsCustomDataUpdateConfig from '@/comps/echarts/EChartsCustomDataUpdateConfig';
 import {AxisConfig} from '@/comps/antd-common/config/axis/AxisConfig';
 import {AntdLegend} from '@/comps/antd-common/config/legend/AntdLegend';
-import {GlobalMessageFixture} from './support/globalMessageFixture.tsx';
+import {fixtureGlobalMessage} from './support/globalMessageFixture.tsx';
 
 import {createDataSourceFixture} from './support/dataSourceFixture.ts';
 
 const dataSources = createDataSourceFixture();
-const render = (element: React.ReactElement) => renderView(element, {wrapper: GlobalMessageFixture});
 
 describe('shared GUI data source and blueprint panels', () => {
     const previousEnvironment = window.DATAVISOOL_ENV;

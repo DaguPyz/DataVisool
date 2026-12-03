@@ -1,5 +1,6 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
-import {useGlobalMessage} from '@/shared/feedback/GlobalMessageContext.ts';
+import {getContext} from '@/visloom/index.ts';
+import {globalMessageKey} from '@datavisool/sdk/plugin/contracts/globalMessage';
 import {LocalizedText} from '@datavisool/ui/basic';
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import React, {useState} from 'react';
@@ -58,7 +59,7 @@ const modeOptions: Array<{label: string; value: MapLibreSkyMode}> = [
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
 
 const MapLibreGisSkyConfigPanel: React.FC<ConfigType<MapLibreGisController>> = ({controller}) => {
-    const globalMessage = useGlobalMessage();
+    const globalMessage = getContext().get(globalMessageKey);
     const uiTranslate = useDataVisoolUITranslate();
     const style = controller.getConfig()?.style as any;
     const sky = (style?.sky ?? defaultSky) as MapLibreSkyConfig;

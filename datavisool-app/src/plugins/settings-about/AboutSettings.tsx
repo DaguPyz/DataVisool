@@ -8,13 +8,14 @@ import {IconMessage, IconChevronRight} from '@datavisool/icons';
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import packageJson from '@/../package.json';
 import {LocalizedText} from '@datavisool/ui/basic';
-import {useGlobalMessage} from '@/shared/feedback/GlobalMessageContext.ts';
+import {getContext} from '@/visloom/index.ts';
+import {globalMessageKey} from '@datavisool/sdk/plugin/contracts/globalMessage';
 import aboutVersionBanner from './assets/about-version-banner.webp';
 import styles from './AboutSettings.module.less';
 
 export default function AboutSettings() {
     const tx = useDataVisoolUITranslate();
-    const globalMessage = useGlobalMessage();
+    const globalMessage = getContext().get(globalMessageKey);
 
     function reportIssue() {
         try {

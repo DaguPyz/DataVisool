@@ -1,5 +1,6 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
-import {useGlobalMessage} from '@/shared/feedback/GlobalMessageContext.ts';
+import {getContext} from '@/visloom/index.ts';
+import {globalMessageKey} from '@datavisool/sdk/plugin/contracts/globalMessage';
 import {LocalizedText} from '@datavisool/ui/basic';
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import React, {useMemo, useState} from 'react';
@@ -23,7 +24,7 @@ const presets: Array<{ label: string; value: string; patch: Partial<MapLibreTerr
 ];
 
 const MapLibreGisTerrainConfigPanel: React.FC<ConfigType<MapLibreGisController>> = ({ controller }) => {
-    const globalMessage = useGlobalMessage();
+    const globalMessage = getContext().get(globalMessageKey);
     const uiTranslate = useDataVisoolUITranslate();
     const style = controller.getConfig()?.style as any;
     const terrain = (style?.terrain ?? defaultTerrain) as MapLibreTerrainConfig;

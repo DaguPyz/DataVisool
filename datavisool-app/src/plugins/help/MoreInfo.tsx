@@ -4,7 +4,8 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
-import {useGlobalMessage} from '@/shared/feedback/GlobalMessageContext.ts';
+import {getContext} from '@/visloom/index.ts';
+import {globalMessageKey} from '@datavisool/sdk/plugin/contracts/globalMessage';
 import {IconBookOpen, IconHeadset, IconUsers, IconChevronRight, IconVideoCamera} from "@datavisool/icons";
 import styles from "./MoreInfo.module.less";
 import {type ReactNode, useState, useSyncExternalStore} from "react";
@@ -14,7 +15,7 @@ import type {I18nBinding} from "@datavisool/sdk/plugin/contracts/i18n";
 import {LocalizedText} from "@datavisool/ui/basic";
 
 export default function MoreInfo({i18n, subscribeLocale}: I18nBinding) {
-    const globalMessage = useGlobalMessage();
+    const globalMessage = getContext().get(globalMessageKey);
     useSyncExternalStore(subscribeLocale, i18n.getLocale);
     const translate = i18n.translate;
     const [wechatQrOpen, setWechatQrOpen] = useState<boolean>(false);

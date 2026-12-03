@@ -4,7 +4,8 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
-import {useGlobalMessage} from '@/shared/feedback/GlobalMessageContext.ts';
+import {getContext} from '@/visloom/index.ts';
+import {globalMessageKey} from '@datavisool/sdk/plugin/contracts/globalMessage';
 import {LocalizedText} from '@datavisool/ui/basic';
 import {useRef, useState } from "react";
 import {Control, FieldChangeData, DatavisoolGUI} from "@datavisool/ui";
@@ -22,7 +23,7 @@ export interface StaticDataConfigProps {
 }
 
 export function StaticDataConfig(props: StaticDataConfigProps) {
-    const globalMessage = useGlobalMessage();
+    const globalMessage = getContext().get(globalMessageKey);
   const { data, draftValue, defaultValue, onSave, saveUnchanged = false } = props;
   const dataRef = useRef<IStaticData>(
     resolveInitialStaticData(data, { draftValue, defaultValue })

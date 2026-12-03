@@ -4,7 +4,8 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
-import {useGlobalMessage} from '@/shared/feedback/GlobalMessageContext.ts';
+import {getContext} from '@/visloom/index.ts';
+import {globalMessageKey} from '@datavisool/sdk/plugin/contracts/globalMessage';
 import {LocalizedText} from "@datavisool/ui/basic";
 import "./ProjectItem.less";
 import {IconCopyDocument, IconServer, IconTrash, IconPencil, IconEditDocument, IconTextFile, IconMap, IconEllipsisCircle, IconEye, IconSettings} from "@datavisool/icons";
@@ -29,7 +30,7 @@ export interface ProjectItemProps {
 }
 
 export default function ProjectItem(props: ProjectItemProps) {
-    const globalMessage = useGlobalMessage();
+    const globalMessage = getContext().get(globalMessageKey);
     const {cover, description, id, updatedAt, variant = "analytics", doOperate,
         canOperate, navigate, renameProject, translate: tx} = props;
     const [displayName, setDisplayName] = useState(props.name);

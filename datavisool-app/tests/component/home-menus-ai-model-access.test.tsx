@@ -1,6 +1,7 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
+import './support/mockGlobalMessage.ts';
 import {createGlobalModalFixture} from './support/globalModalFixture.ts';
-import {fixtureGlobalMessage, GlobalMessageFixture} from './support/globalMessageFixture.tsx';
+import {fixtureGlobalMessage} from './support/globalMessageFixture.tsx';
 import {cleanup, fireEvent, render, screen} from "@testing-library/react";
 import {Suspense} from "react";
 import {afterEach, beforeEach, describe, expect, test, vi} from "vitest";
@@ -76,7 +77,7 @@ async function renderMenus(role: RoleType) {
     runtime.get('i18n').setLocale('zh-CN');
     location = {key: "fixture", pathname: "/home/console", hash: "", search: "", matchedRouteIds: ["app:home-page"], params: {page: "console"}};
     const {Navigation} = runtime.get('navigation');
-    render(<Suspense fallback={null}><Navigation/></Suspense>, {wrapper: GlobalMessageFixture});
+    render(<Suspense fallback={null}><Navigation/></Suspense>);
 }
 
 describe("AI model menu access", () => {

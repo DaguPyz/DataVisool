@@ -4,7 +4,8 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
-import {useGlobalMessage} from '@/shared/feedback/GlobalMessageContext.ts';
+import {getContext} from '@/visloom/index.ts';
+import {globalMessageKey} from '@datavisool/sdk/plugin/contracts/globalMessage';
 import {LocalizedText} from "@datavisool/ui/basic";
 import {useEffect, useMemo, useState} from "react";
 import {Button, Dialog, Input} from "@datavisool/ui";
@@ -41,7 +42,7 @@ const normalizeRoles = (roles?: Array<string | IRole>) => {
 };
 
 export default function UserPanel(props: UserPanelProps) {
-    const globalMessage = useGlobalMessage();
+    const globalMessage = getContext().get(globalMessageKey);
     const {visible, onClose, data, onSubmitted, title, services, saving = false, width = "min(720px, calc(100vw - 48px))"} = props;
     const tx = services.i18n.translate;
     const [form, setForm] = useState<UserFormState>({

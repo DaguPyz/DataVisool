@@ -1,6 +1,7 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
-import {useGlobalMessage} from '@/shared/feedback/GlobalMessageContext.ts';
+import {getContext} from '@/visloom/index.ts';
+import {globalMessageKey} from '@datavisool/sdk/plugin/contracts/globalMessage';
 import {LocalizedText} from '@datavisool/ui/basic';
 import {useContext, useEffect, useRef} from 'react';
 import type {ConfigPanelProps} from '@datavisool/sdk/host';
@@ -22,7 +23,7 @@ const testConfig = <T,>(domain: EditorInspectorDomain, id: string, kind: string,
 };
 
 export default function DataConfigImpl(props: ConfigPanelProps) {
-    const globalMessage = useGlobalMessage();
+    const globalMessage = getContext().get(globalMessageKey);
     const context = useContext(InspectorDomainContext);
     const scene = useEditorScene();
     const controller = props.controller as AbstractDesignerController & {isCurrent?: () => boolean};

@@ -4,6 +4,7 @@ import {GlobalModal, globalModal} from '@datavisool/ui';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import {globalModalKey} from '@datavisool/sdk/plugin/contracts/globalModal';
 import {uiKey} from '@datavisool/sdk/plugin/contracts/ui';
+import {confirmUntilAborted} from './confirmUntilAborted.ts';
 
 /**
  * 挂载全局弹框并提供确认、提示和关闭操作，停用时清理弹框。
@@ -19,7 +20,13 @@ export function createGlobalModalPlugin(): Plugin {
             const overlay = context.get(uiKey).registerOverlay({id: 'global-modal', View: GlobalModal});
             context.onDispose(() => globalModal.destroy());
             context.onDispose(overlay.dispose);
-            context.provide(globalModalKey, globalModal.modalApi);
+            const api = globalModal.modalApi;
+            context.provide(globalModalKey, {
+                ...api,
+                confirmUntilAborted(signal, cancelled, createConfig) {
+                    return confirmUntilAborted(api, signal, cancelled, createConfig);
+                },
+            });
         },
     };
 }

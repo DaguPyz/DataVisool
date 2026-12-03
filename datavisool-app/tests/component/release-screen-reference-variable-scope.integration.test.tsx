@@ -1,4 +1,5 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
+import './support/mockGlobalMessage.ts';
 import React from 'react';
 import {act, cleanup, render, screen, waitFor} from '@testing-library/react';
 import {afterEach, expect, it, vi} from 'vitest';
@@ -26,7 +27,7 @@ import DesignerProjectView from '@/plugins/designer-runtime/internal/designer/lo
 import {projectLoaderStrategy} from './support/projectLoaderFixture.ts';
 import DesignerManager from '@/plugins/designer-runtime/internal/designer/manager/DesignerManager';
 import DesignerRuntimeContext from '@/plugins/designer-runtime/internal/DesignerRuntimeContext';
-import {fixtureGlobalMessage, GlobalMessageFixture} from './support/globalMessageFixture.tsx';
+import {fixtureGlobalMessage} from './support/globalMessageFixture.tsx';
 
 const originalEnv = Object.getOwnPropertyDescriptor(window, 'DATAVISOOL_ENV');
 let runtimeContext: DesignerRuntimeContext | null = null;
@@ -102,9 +103,7 @@ it('runs a published referenced page with its own global variables and blueprint
     expect(window.DATAVISOOL_ENV.currentManager).toBe(pageAManager);
     const managerInit = vi.spyOn(DesignerManager.prototype, 'init');
     const host = createComponentCanvasHost(pageAManager, {} as never);
-    render(<ScreenReferenceComponent openCanvas={host.openReferencedCanvas} messages={fixtureGlobalMessage} base={{id: 'reference-b'} as any} style={{screenId: 'page-b'}}/>, {
-        wrapper: GlobalMessageFixture,
-    });
+    render(<ScreenReferenceComponent openCanvas={host.openReferencedCanvas} messages={fixtureGlobalMessage} base={{id: 'reference-b'} as any} style={{screenId: 'page-b'}}/>);
 
     await waitFor(() => expect(screen.getByText('from published page B')).toBeInTheDocument());
     const pageBManager = managerInit.mock.instances.find(manager => manager !== pageAManager) as DesignerManager;

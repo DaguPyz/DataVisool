@@ -4,7 +4,8 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
-import {useGlobalMessage} from '@/shared/feedback/GlobalMessageContext.ts';
+import {getContext} from '@/visloom/index.ts';
+import {globalMessageKey} from '@datavisool/sdk/plugin/contracts/globalMessage';
 import {LocalizedText} from "@datavisool/ui/basic";
 import React, {memo, useCallback, useEffect, useRef, useSyncExternalStore} from 'react';
 import {Button, Input, Pagination} from "@datavisool/ui";
@@ -52,7 +53,7 @@ const formatProjectDate = (value?: unknown) => {
 }
 
 const ProjectList = memo(({i18n, subscribeLocale, canOperate, openProjectCreation, navigate, baseApi, trackWrite}: ProjectListProps) => {
-    const globalMessage = useGlobalMessage();
+    const globalMessage = getContext().get(globalMessageKey);
     useSyncExternalStore(subscribeLocale, i18n.getLocale);
     const tx = i18n.translate;
     const [delDialog, setDelDialog] = React.useState(false);

@@ -1,19 +1,22 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
+import './support/mockGlobalMessage.ts';
 import {StrictMode} from 'react';
 import {act, cleanup, render} from '@testing-library/react';
 import {afterEach, describe, expect, it, vi} from 'vitest';
+import {fixtureGlobalMessage} from './support/globalMessageFixture.tsx';
 import {createInspectorTarget, createInspectorTestDomain} from './support/inspectorDomainFixture.ts';
 
-const pending = vi.hoisted(() => ({props: undefined as any, normalize: vi.fn(), success: vi.fn()}));
+const pending = vi.hoisted(() => ({props: undefined as any, normalize: vi.fn()}));
 vi.mock('@/util/DataSourceConfigUtil.ts', () => ({normalizeDataConfigAsync: pending.normalize}));
 vi.mock('@/comps/common-component/data-source-config/DataSourceConfig.tsx', () => ({
     default: (props: unknown) => { pending.props = props; return null; },
 }));
-vi.mock('@datavisool/ui', () => ({globalMessage: {messageApi: {success: pending.success}}}));
 
 import DataConfigImpl from '@/plugins/editor-inspector/config-panels/DataConfigImpl.tsx';
 import {InspectorDomainContext} from '@/plugins/editor-inspector/InspectorDomainContext.ts';
 import {createInspectorStore} from '@/plugins/editor-inspector/InspectorStore.ts';
+
+const messageSuccess = vi.spyOn(fixtureGlobalMessage, 'success');
 
 function mountPanel() {
     const target = createInspectorTarget('data-component');
@@ -31,7 +34,7 @@ function mountPanel() {
     return {...view, controller, callbacks: pending.props, store};
 }
 
-afterEach(() => { cleanup(); pending.normalize.mockReset(); pending.success.mockReset(); pending.props = undefined; });
+afterEach(() => { cleanup(); pending.normalize.mockReset(); messageSuccess.mockClear(); pending.props = undefined; });
 
 describe('Inspector data panel asynchronous ownership', () => {
     it('discards a save and datasource response that complete after the panel unmounts', async () => {
@@ -76,6 +79,6 @@ describe('Inspector data panel asynchronous ownership', () => {
 
         expect(controller.update).not.toHaveBeenCalled();
         expect(controller.changeData).not.toHaveBeenCalled();
-        expect(pending.success).not.toHaveBeenCalled();
+        expect(messageSuccess).not.toHaveBeenCalled();
     });
 });

@@ -7,6 +7,7 @@ import {editorCanvasKey} from '@datavisool/sdk/plugin/contracts/editorCanvas';
 import {editorCanvasRepairKey, type EditorCanvasRepairFeature} from '@datavisool/sdk/plugin/contracts/editorCanvasRepair';
 import {editorProjectActionsKey} from '@datavisool/sdk/plugin/contracts/editorProjectActions';
 import {editorLayoutKey} from '@datavisool/sdk/plugin/contracts/editorLayout';
+import {globalMessageKey} from '@datavisool/sdk/plugin/contracts/globalMessage';
 
 const overlayId = 'project.repair';
 const unavailable = () => new DOMException('画布修复已暂停或当前场景已切换。', 'AbortError');
@@ -16,7 +17,7 @@ export function createEditorCanvasRepairPlugin(): Plugin {
     return {
         id: 'editor-canvas-repair',
         version: '0.1.0',
-        requires: [editorCanvasKey, editorLayoutKey, editorProjectActionsKey],
+        requires: [editorCanvasKey, editorLayoutKey, editorProjectActionsKey, globalMessageKey],
         provides: [editorCanvasRepairKey],
         activate(context) {
             const editorCanvas = context.get(editorCanvasKey);

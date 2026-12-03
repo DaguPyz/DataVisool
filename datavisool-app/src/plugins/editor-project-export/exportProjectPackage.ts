@@ -9,7 +9,6 @@ import type {GlobalMessageService} from '@datavisool/sdk/plugin/contracts/global
 import type {GlobalModalService} from '@datavisool/sdk/plugin/contracts/globalModal';
 import {BaseApi} from '@/api/engineering/BaseApi.ts';
 import {LocalizedText} from '@datavisool/ui/basic';
-import {confirmUntilAborted} from '@/shared/feedback/confirmUntilAborted.ts';
 import {type EncryptResult, HybridCryptoUtil} from '@/util/HybridCryptoUtil.ts';
 import ProjectDataCodecUtil from '@/util/ProjectDataCodecUtil.ts';
 import ProjectUtil from '@/util/ProjectUtil.ts';
@@ -76,7 +75,7 @@ export async function exportProjectPackage(
 }
 
 const confirmExportSecretOptions = (globalModal: GlobalModalService, packageEncryptionRequired: boolean, signal: AbortSignal) => {
-    return confirmUntilAborted<ReturnType<typeof ExportSecretUtil.buildExportSecretPayload> | null>(globalModal, signal, null, finish => {
+    return globalModal.confirmUntilAborted<ReturnType<typeof ExportSecretUtil.buildExportSecretPayload> | null>(signal, null, finish => {
         let formValues = {encryptPackage: true, secretPassphrase: '', confirmSecretPassphrase: ''};
         let setFormErrors: ((errors: { secretPassphraseErrors: string[], confirmSecretPassphraseErrors: string[] }) => void) | null = null;
 
@@ -239,7 +238,7 @@ const ExportRiskWarningContent = ({warnings, secretMode}: {warnings: ExportRiskW
 
 const confirmExportRiskWarnings = (globalModal: GlobalModalService, warnings: ExportRiskWarning[], secretMode: ExportSecretMode, signal: AbortSignal) => {
     if (!warnings.length) return Promise.resolve(true);
-    return confirmUntilAborted(globalModal, signal, false, finish => ({
+    return globalModal.confirmUntilAborted(signal, false, finish => ({
         title: liveText('导出风险提示'),
         content: createElement(ExportRiskWarningContent, {warnings, secretMode}),
         okText: liveText('继续导出'),

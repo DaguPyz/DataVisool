@@ -1,5 +1,6 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
-import {useGlobalMessage} from '@/shared/feedback/GlobalMessageContext.ts';
+import {getContext} from '@/visloom/index.ts';
+import {globalMessageKey} from '@datavisool/sdk/plugin/contracts/globalMessage';
 import {LocalizedText} from '@datavisool/ui/basic';
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import React, {useState} from 'react';
@@ -28,7 +29,7 @@ const projectionOptions: Array<{label: string; value: MapLibreProjectionType}> =
 ];
 
 const MapLibreGisProjectionConfigPanel: React.FC<ConfigType<MapLibreGisController>> = ({controller}) => {
-    const globalMessage = useGlobalMessage();
+    const globalMessage = getContext().get(globalMessageKey);
     const uiTranslate = useDataVisoolUITranslate();
     const style = controller.getConfig()?.style as any;
     const projection = (style?.projection ?? {mode: 'static', type: 'mercator'}) as MapLibreProjectionConfig;

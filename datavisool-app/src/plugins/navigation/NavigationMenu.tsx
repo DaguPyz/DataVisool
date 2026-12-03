@@ -4,7 +4,8 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
-import {useGlobalMessage} from '@/shared/feedback/GlobalMessageContext.ts';
+import {getContext} from '@/visloom/index.ts';
+import {globalMessageKey} from '@datavisool/sdk/plugin/contracts/globalMessage';
 import {useEffect, useRef, useState} from 'react';
 import {Menu, type MenuItemType} from '@datavisool/ui';
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
@@ -48,7 +49,7 @@ function buildMenu(entries: readonly NavigationMenuEntry[], tx: (text: string) =
 }
 
 export default function NavigationMenu({entries, currentPage, locationKey, navigate, canNavigate, runTransition}: NavigationMenuProps) {
-    const globalMessage = useGlobalMessage();
+    const globalMessage = getContext().get(globalMessageKey);
     const tx = useDataVisoolUITranslate();
     const {items, parentByPageKey} = buildMenu(entries, tx);
     const entriesByKey = new Map(entries.map(entry => [menuItemKey(entry.pageKey), entry]));

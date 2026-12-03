@@ -6,16 +6,11 @@
 
 import {AbstractBPNodeController} from '@datavisool/sdk/core';
 import type {BPPopupBoxNodeConfig, BlueprintNodeExecutionContext} from '@datavisool/sdk/plugin/contracts/editorBlueprint';
-import type {GlobalMessageService} from '@datavisool/sdk/plugin/contracts/globalMessage';
 import {AnchorPointType, NodeInfoType} from "@datavisool/sdk/types";
 
 
 export default class BPPopupBoxNodeController extends AbstractBPNodeController<BPPopupBoxNodeConfig> {
     private readonly popups = new Set<() => void>();
-
-    constructor(config?: BPPopupBoxNodeConfig, private readonly globalMessage?: GlobalMessageService) {
-        super(config);
-    }
 
     execute(context: BlueprintNodeExecutionContext): void {
         const config = this.config;
@@ -25,7 +20,7 @@ export default class BPPopupBoxNodeController extends AbstractBPNodeController<B
         // of the persisted-node registry until a runtime graph actually opens it.
         void import('./showModal.ts').then(({showModal}) => {
             const isActive = () => this.config === config && context.isActive();
-            return showModal({titleColor, title, background, nodeId}, context.scene, this.globalMessage, isActive, this.trackPopup);
+            return showModal({titleColor, title, background, nodeId}, context.scene, isActive, this.trackPopup);
         }).catch(error => console.error('打开蓝图弹框失败', error));
     }
 

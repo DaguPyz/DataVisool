@@ -7,6 +7,7 @@ import type {DesignerProjectSession} from '@datavisool/sdk/plugin/contracts/desi
 import {editorProjectKey} from '@datavisool/sdk/plugin/contracts/editorProject';
 import {editorProjectActionsKey} from '@datavisool/sdk/plugin/contracts/editorProjectActions';
 import {editorLayoutKey} from '@datavisool/sdk/plugin/contracts/editorLayout';
+import {globalMessageKey} from '@datavisool/sdk/plugin/contracts/globalMessage';
 import {startProjectAutoSave} from './projectAutoSaveSession.ts';
 
 const overlayId = 'project.restore';
@@ -15,7 +16,7 @@ export function createEditorProjectAutoSavePlugin(): Plugin {
     return {
         id: 'editor-project-auto-save',
         version: '0.1.0',
-        requires: [editorProjectKey, editorLayoutKey, editorProjectActionsKey],
+        requires: [editorProjectKey, editorLayoutKey, editorProjectActionsKey, globalMessageKey],
         provides: [],
         activate(context) {
             const editorProject = context.get(editorProjectKey);

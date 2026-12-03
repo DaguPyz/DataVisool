@@ -12,7 +12,8 @@ import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import {IconCheck, IconX, IconPencil, IconPhone, IconMail, IconShield, IconUser} from '@datavisool/icons';
 import type {IUserInfo, SessionService} from '@datavisool/sdk/plugin/contracts/session';
 import {LocalizedText} from '@datavisool/ui/basic';
-import {useGlobalMessage} from '@/shared/feedback/GlobalMessageContext.ts';
+import {getContext} from '@/visloom/index.ts';
+import {globalMessageKey} from '@datavisool/sdk/plugin/contracts/globalMessage';
 import type {WorkbenchRequests} from '@/shared/workbench/pageServices.ts';
 import {HybridCryptoUtil} from '@/util/HybridCryptoUtil.ts';
 import accountWaveBg from './assets/account-wave-bg.webp';
@@ -33,7 +34,7 @@ interface AccountSettingsProps {
 
 export default observer(function AccountSettings({state, session, requests}: AccountSettingsProps) {
     const tx = useDataVisoolUITranslate();
-    const globalMessage = useGlobalMessage();
+    const globalMessage = getContext().get(globalMessageKey);
     const sessionUser = session.getUserInfo();
     const userInfo = state.profile && state.profile.token === sessionUser?.token ? state.profile : sessionUser;
 
