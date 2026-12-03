@@ -1,7 +1,7 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 import {createHash} from 'node:crypto';
 import {existsSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync} from 'node:fs';
-import {dirname, join, resolve, sep} from 'node:path';
+import {basename, dirname, join, resolve, sep} from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 export const appRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -11,7 +11,7 @@ export const sha256 = value => createHash('sha256').update(value).digest('hex');
 const MAX_DOCUMENT_BYTES = 256 * 1024;
 const defaultComponentSource = join(appRoot, 'src/comps');
 export const componentSourceRoots = Object.freeze([defaultComponentSource,
-    ...['group-layer', 'loop-container', 'screen-reference'].map(plugin => join(appRoot, 'src/plugins', plugin))]);
+    ...['components/base-button', 'group-layer', 'loop-container', 'screen-reference'].map(plugin => join(appRoot, 'src/plugins', plugin))]);
 const excluded = new Set(['G2PlotCustom', 'ECharts', 'AMap', 'MapLibreGis', 'LoopContainer']);
 const walk = dir => readdirSync(dir, {withFileTypes: true}).flatMap(entry =>
     entry.isDirectory() ? walk(join(dir, entry.name)) : [join(dir, entry.name)]);
@@ -107,14 +107,17 @@ export function generateComponentDocs({sourceRoot = defaultComponentSource,
         for (const file of walk(root)) if (!fileRoots.has(file)) fileRoots.set(file, root);
     }
     const files = [...fileRoots.keys()], documents = [];
+    const declarations = files.flatMap(file => {
+        if (!/Definition\.tsx?$/.test(file) && basename(file) !== 'plugin.ts') return [];
+        const type = /\bcompKey:\s*["']([^"']+)["']/.exec(readFileSync(file, 'utf8'))?.[1];
+        return type ? [{file, type}] : [];
+    });
     for (const path of files.filter(p => p.endsWith('.md'))) {
         const content = readFileSync(path, 'utf8');
         if (!/^## 组件标识\s*$/m.test(content)) continue;
         const doc = describeDocument(content, path.split(/[\\/]/).at(-1));
-        const definition = files.find(p => dirname(p) === dirname(path) && /Definition\.tsx?$/.test(p));
-        if (!definition || !readFileSync(definition, 'utf8').includes(`compKey: "${doc.componentType}"`)
-            && !readFileSync(definition, 'utf8').includes(`compKey: '${doc.componentType}'`))
-            throw new Error(`组件类型与 Definition 不一致：${path}`);
+        if (!declarations.some(({file, type}) => dirname(file) === dirname(path) && type === doc.componentType))
+            throw new Error(`组件类型与声明不一致：${path}`);
         if (documents.some(d => d.componentType === doc.componentType)) throw new Error(`组件文档类型重复：${doc.componentType}`);
         const implementation = files.filter(p => p.startsWith(dirname(path) + sep) && /\.(tsx?|json|less|css)$/.test(p)).sort();
         const ownerRoot = fileRoots.get(path);
@@ -122,9 +125,8 @@ export function generateComponentDocs({sourceRoot = defaultComponentSource,
         documents.push({...doc, content, componentVersion});
     }
     // 向 Agent 开放的注册组件必须有规格；其余组件可以只有选择章节。
-    for (const path of files.filter(p => /Definition\.tsx?$/.test(p))) {
-        const type = /compKey:\s*["']([^"']+)["']/.exec(readFileSync(path, 'utf8'))?.[1];
-        if (type && !excluded.has(type)
+    for (const {type} of declarations) {
+        if (!excluded.has(type)
             && !documents.some(d => d.componentType === type && (d.hasFullSpec || d.componentInfo.selectable === false)))
             throw new Error(`开放组件缺少完整规格：${type}`);
     }

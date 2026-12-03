@@ -5,13 +5,12 @@ import {globalMessageKey} from '@datavisool/sdk/plugin/contracts/globalMessage';
 import React, {Suspense, useEffect, useRef} from 'react';
 import {observer} from 'mobx-react';
 import type {AbstractDesignerController} from '@datavisool/sdk/core';
-import type {ConfigType} from '@/shared/designer/ComponentConfigProps.ts';
 import {Loading} from '@datavisool/ui';
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import {IconCategories, IconX, IconCopy, IconRefresh} from '@datavisool/icons';
 import TextUtil from '@/util/TextUtil.ts';
 import ComponentStatusList from './status-list/ComponentStatusList.tsx';
-import {AnimationConfig, BaseInfo, DataConfig, FilterConfig, ThemeConfig} from '@datavisool/sdk/host';
+import {AnimationConfig, BaseInfo, DataConfig, FilterConfig, ThemeConfig, type ConfigPanelProps} from '@datavisool/sdk/host';
 import type {EditorInspectorDomain} from '@datavisool/sdk/plugin/contracts/editorInspector';
 import type {InspectorStore} from './InspectorStore.ts';
 import {InspectorDomainContext} from './InspectorDomainContext.ts';
@@ -70,7 +69,7 @@ const ConfigContent = observer(({domain, store, trackTask}: {
 
     const buildConfigContent = () => {
         if (!target || !controller) return;
-        const normalizedConfigMapping: Record<string, React.ComponentType<ConfigType>> = {
+        const normalizedConfigMapping: Record<string, React.ComponentType<ConfigPanelProps>> = {
             animation: AnimationConfig,
             base: BaseInfo,
             filter: FilterConfig,
@@ -83,7 +82,7 @@ const ConfigContent = observer(({domain, store, trackTask}: {
         return (
             <InspectorDomainContext.Provider value={{domain, target, store, canEdit: () => store.isAccepting && domain.isActive(), trackTask}}>
                 <Suspense fallback={<Loading/>}>
-                    <ConfigComp key={controllerRevision} controller={controller}/>
+                    <ConfigComp key={controllerRevision} controller={controller} fontOptions={domain.readFontOptions?.()}/>
                 </Suspense>
             </InspectorDomainContext.Provider>
         );

@@ -35,8 +35,8 @@ vi.mock('@datavisool/ui', async () => {
     };
 });
 
-import {BaseButtonController} from '@/comps/builtin/base-button/BaseButtonController';
-import BaseButtonComponent, {BaseButtonComponentRef} from '@/comps/builtin/base-button/BaseButtonComponent';
+import BaseButtonView from '@/plugins/components/base-button/View.tsx';
+import {registerBaseButton} from './support/baseButtonDefinition.ts';
 import {BaseInputController} from '@/comps/builtin/base-input/BaseInputController';
 import BaseInputComponent, {BaseInputComponentRef} from '@/comps/builtin/base-input/BaseInputComponent';
 import {BaseSelectController} from '@/comps/builtin/base-select/BaseSelectController';
@@ -69,10 +69,13 @@ function connectController(Controller: new () => any, id: string, index: number 
 }
 
 describe('representative built-in component event contracts', () => {
-    it.each([0, 2, undefined])('forwards button clicks with index %s', index => {
-        const ref = createRef<BaseButtonComponentRef>();
-        const view = render(<BaseButtonComponent ref={ref} base={{id: 'button'} as any} style={{content: 'Run'} as any}/>);
-        const {config, executor} = connectController(BaseButtonController, 'button', index, ref.current);
+    it.each([0, 2, undefined])('forwards button clicks with index %s', async index => {
+        const Controller = registerBaseButton().getController()!;
+        const button = {base: {id: 'button'}, style: {content: 'Run'}};
+        const {config, controller, executor} = createControllerBundle(Controller, 'button', index, button);
+        await controller.create(document.createElement('div'), config, executor, index);
+        controller.registerEvent();
+        const view = render(<BaseButtonView {...componentUtilState.props}/>);
 
         fireEvent.click(view.getByRole('button', {name: 'Run'}));
 

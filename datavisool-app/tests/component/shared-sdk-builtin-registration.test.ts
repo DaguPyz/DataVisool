@@ -12,11 +12,13 @@ import DesignerProjectView from '@/plugins/designer-runtime/internal/designer/lo
 import DesignerRuntimeContext from '@/plugins/designer-runtime/internal/DesignerRuntimeContext.ts';
 import {builtinProjectComponents} from '@/plugins/project-loading/builtinProjectComponents.ts';
 import {DesignerMode} from '@datavisool/sdk/types';
+import {registerBaseButton} from './support/baseButtonDefinition.ts';
 
 it('registers representative built-in components through the shared definition', () => {
     const runtime = new DesignerRuntimeContext();
     try {
         const target = new DesignerProjectView(DesignerMode.EDIT, runtime);
+        registerBaseButton(runtime.registry);
         builtinProjectComponents.forEach(definition => target.registerBuiltinComponent(definition));
         for (const key of ['BaseText', 'BaseButton', 'AntdPie', 'AMap', 'MapLibreGis']) {
             expect(runtime.registry.definitions[key]?.getBaseInfo().compKey).toBe(key);

@@ -3,7 +3,7 @@ import React from 'react';
 import {act, cleanup, fireEvent, render, screen, waitFor} from '@testing-library/react';
 import {afterEach, expect, it, vi} from 'vitest';
 import {AnchorPointType, DesignerMode} from '@datavisool/sdk/types';
-import {BaseButtonController} from '@/comps/builtin/base-button/BaseButtonController';
+import {registerBaseButton} from './support/baseButtonDefinition.ts';
 import {SwitchController} from '@/comps/builtin/base-switch/BaseSwitchController';
 import BPExecutor from '@/plugins/designer-runtime/internal/designer/blueprint/core/BPExecutor';
 import DesignerRuntimeContext from '@/plugins/designer-runtime/internal/DesignerRuntimeContext.ts';
@@ -138,6 +138,7 @@ it('loads popup component data in edit mode without registering runtime events',
 
 it('routes a real popup button click to the owning project blueprint executor and destroys its controller on unmount', async () => {
     const executed: any[] = [];
+    const BaseButtonController = registerBaseButton().getController()!;
     const destroy = vi.spyOn(BaseButtonController.prototype, 'destroy');
     state.definitionMap.button = {getController: () => BaseButtonController};
 

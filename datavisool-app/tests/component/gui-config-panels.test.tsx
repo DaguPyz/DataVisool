@@ -5,7 +5,7 @@ import {cleanup, fireEvent, render, screen} from '@testing-library/react';
 import {afterEach, describe, expect, it, vi} from 'vitest';
 import BaseImageDefinition from '@/comps/builtin/base-image/BaseImageDefinition';
 import BaseTableDefinition from '@/comps/builtin/base-table/BaseTableDefinition';
-import BaseButtonDefinition from '@/comps/builtin/base-button/BaseButtonDefinition';
+import {registerBaseButton} from './support/baseButtonDefinition.ts';
 import {TimerNodeConfig} from '@/plugins/blueprint-node-timer/TimerNodeConfig';
 import {PopupBoxNodeConfig} from '@/plugins/blueprint-node-popup-box/PopupBoxNodeConfig';
 import {ApiDataConfig} from '@/comps/common-component/data-source-config/ApiDataConfig';
@@ -16,12 +16,12 @@ describe('shared GUI component configuration panels', () => {
     const previousEnvironment = window.DATAVISOOL_ENV;
     afterEach(() => { cleanup(); window.DATAVISOOL_ENV = previousEnvironment; });
     it.each([
-        ['图片', BaseImageDefinition],
-        ['表格', BaseTableDefinition],
-        ['按钮', BaseButtonDefinition],
-    ])('renders %s settings with its default configuration', async (_name, Definition) => {
+        ['图片', () => new BaseImageDefinition()],
+        ['表格', () => new BaseTableDefinition()],
+        ['按钮', registerBaseButton],
+    ] as const)('renders %s settings with its default configuration', async (_name, createDefinition) => {
         window.DATAVISOOL_ENV = {fonts: []} as never;
-        const definition = new Definition();
+        const definition = createDefinition();
         const config = definition.getInitConfig();
         const controller = {getConfig: () => config, update: vi.fn()};
         const Panel = definition.getMenuToConfigContentMap().style as React.ComponentType<any>;

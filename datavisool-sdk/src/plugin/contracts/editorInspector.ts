@@ -1,6 +1,7 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
 import type {ComponentType} from 'react';
+import type {DesignerFontOption} from '../../host.js';
 import type {ComponentDataUpdater, HostDataUpdaterOptions} from '../../core.js';
 import type {MenuInfo} from '../../core/ComponentTypes.js';
 import type {BaseInfoType, DataConfigType, IFilterConfigType, ILayerItem, ILayerTransformItem, IThemeItem, UpdateOptions} from '../../types.js';
@@ -80,6 +81,7 @@ export interface EditorInspectorDomain {
     readonly sceneVersion: number;
     /** Whether the bound scene and runtime activation are still current; a temporary stop pause does not invalidate reads. */
     isActive(): boolean;
+    readFontOptions?(): readonly DesignerFontOption[];
     readTarget(id: string): EditorInspectorTarget | undefined;
     createControllerFacade(id: string, statusId?: string | null): EditorInspectorController | undefined;
     readStatuses(id: string): EditorInspectorStatusSnapshot | undefined;

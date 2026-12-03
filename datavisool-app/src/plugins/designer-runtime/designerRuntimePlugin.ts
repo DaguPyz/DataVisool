@@ -111,6 +111,11 @@ export function createDesignerRuntimePlugin(): Plugin {
                         unregister();
                     };
                 },
+                registerReactComponent(component) {
+                    ensureActive();
+                    if (paused) throw createAbortError();
+                    return runtimeContext.registry.registerReactComponent(component);
+                },
             });
             const prepareProject = async (binding: ProjectLoadBinding, options?: DesignerProjectEditOptions) => {
                 const ensureReady = () => {
@@ -154,8 +159,9 @@ export function createDesignerRuntimePlugin(): Plugin {
             context.provide(designerRuntimeKey, {
                 async prepareInspectorDomain(editing, host, signal) {
                     ensureActive();
-                    const navigation = editingWorkspaces.get(editing)?.navigation;
-                    if (paused || signal?.aborted || !navigation) throw createAbortError();
+                    const view = editingWorkspaces.get(editing);
+                    const navigation = view?.navigation;
+                    if (paused || signal?.aborted || !view || !navigation) throw createAbortError();
                     const requestGeneration = generation;
                     const manager = navigation.currentManager;
                     const managerGeneration = manager?.getRuntimeGeneration();
@@ -190,6 +196,7 @@ export function createDesignerRuntimePlugin(): Plugin {
                         catalog: componentCatalog,
                         signal,
                         recordChange: host.recordChange,
+                        readFontOptions: () => view.fonts.map(({label, value}) => ({label, value})),
                         isActive,
                         canWrite,
                         emit: host.emit,

@@ -58,7 +58,7 @@ const ComponentContainer = observer((props: ComponentContainerProps) => {
   const renderKey = layer.id ? layerManager.getRenderKey(layer.id) : undefined;
   const registry = designerManager.runtimeContext?.registry;
   const hostedComponent = registry?.hostedComponents.get(layer.type!);
-  const componentDefine = hostedComponent?.definition ?? registry?.definitions[layer.type!];
+  const componentDefine = hostedComponent?.definition ?? registry?.readComponentDefinition(layer.type!);
   const auxiliaryBorder = runtimeActions?.auxiliaryBorder ?? false;
   const enableEvent =
     window.DATAVISOOL_ENV.mode !== DesignerMode.EDIT || runtimeActions?.enableEvent === true;
@@ -85,10 +85,15 @@ const ComponentContainer = observer((props: ComponentContainerProps) => {
     let cancelled = false;
     let initializingController: AbstractDesignerController | null = null;
     let initializingConfig: any = null;
+    let untrackReactMount: (() => void) | undefined;
     const cleanupInitializingController = (
       controllerToCleanup = initializingController
     ) => {
       if (!controllerToCleanup) return;
+      if (controllerToCleanup === initializingController) {
+        untrackReactMount?.();
+        untrackReactMount = undefined;
+      }
       const { elemConfigs, controllers } = layerManager;
       const layerId = String(layer.id ?? '');
       const controllerKeys = [layerId, index == null ? undefined : `${layerId}_${index}`]
@@ -145,6 +150,10 @@ const ComponentContainer = observer((props: ComponentContainerProps) => {
         initializingController = null;
         initializingConfig = null;
       }
+    };
+    const dispose = () => {
+      cancelled = true;
+      cleanupInitializingController();
     };
     const initializeComponent = async () => {
       const liveData = designerManager.projectLoading
@@ -207,6 +216,7 @@ const ComponentContainer = observer((props: ComponentContainerProps) => {
               index,
             );
           initializingController = controller;
+          untrackReactMount = registry?.trackReactMount(layer.type!, componentDefine, dispose);
           if (index != null) {
             controllers[`${layer.id}_${index}`] = controller;
             config = cloneDeep(config);
@@ -277,11 +287,10 @@ const ComponentContainer = observer((props: ComponentContainerProps) => {
     };
     void initializeComponent();
     return () => {
-      cancelled = true;
       initializedRef.current = false;
-      cleanupInitializingController();
+      dispose();
     };
-  }, [componentDefine, designerManager, designerManager.bpExecutor, hostedComponent, index, layer.id, layer.type, layerManager, renderKey]);
+  }, [componentDefine, designerManager, designerManager.bpExecutor, hostedComponent, index, layer.id, layer.type, layerManager, registry, renderKey]);
 
   useEffect(() => {
     const controller = layerManager.controllers[layer.id ?? ''];

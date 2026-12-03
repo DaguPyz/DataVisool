@@ -4,6 +4,7 @@ import type {
     ProjectLoadTarget, RemoteProjectComponent,
 } from '@datavisool/sdk/plugin/contracts/projectLoading';
 import type {IProject} from '@datavisool/sdk/types';
+import type {DesignerFontOption} from '@datavisool/sdk/host';
 import type {DesignerProjectModel} from '@datavisool/sdk/plugin/contracts/designerModel';
 import type {DesignerSceneNavigation} from '@datavisool/sdk/plugin/contracts/designerSession';
 /*
@@ -13,7 +14,6 @@ import type {DesignerSceneNavigation} from '@datavisool/sdk/plugin/contracts/des
  */
 
 import {DesignerMode, DesignerScene, IDesignerManager} from "@datavisool/sdk/types";
-import {ISelectOption} from "@datavisool/ui";
 import DesignerManager from "@/plugins/designer-runtime/internal/designer/manager/DesignerManager.ts";
 import {action, makeObservable, observable} from "mobx";
 import type DesignerRuntimeContext from '@/plugins/designer-runtime/internal/DesignerRuntimeContext.ts';
@@ -31,6 +31,8 @@ export default class DesignerProjectView implements ProjectLoadTarget {
         makeObservable(this, {
             loaded: observable,
             setLoaded: action,
+            release: action,
+            setEditorFontNames: action,
         });
     }
 
@@ -39,7 +41,7 @@ export default class DesignerProjectView implements ProjectLoadTarget {
     public loaded: boolean = false;
     public onProjectActivated?: () => void;
     //字体列表
-    public fonts: ISelectOption[] = [];
+    public readonly fonts = observable.array<DesignerFontOption>([], {deep: false});
     //当前loader绑定的项目管理器
     public designerManager: DesignerManager;
     //项目基础信息
@@ -86,14 +88,11 @@ export default class DesignerProjectView implements ProjectLoadTarget {
             throw new Error('组件包声明类型与实际 Definition 不一致');
         if (registry.layerRenderers.has(compKey) || registry.hostedComponents.has(compKey))
             throw new Error(`Component key '${compKey}' is owned by a registered layer renderer.`);
-        if (resource) {
-            registry.remoteComponents[compKey] = {
-                id: resource.id,
-                script: existing?.[1].script ?? resource.url,
-                documentInfo: resource.documentInfo ?? existing?.[1].documentInfo,
-            };
-        }
-        registry.registerProjectDefinition(compKey, definition);
+        registry.registerProjectDefinition(compKey, definition, resource && {
+            id: resource.id,
+            script: existing?.[1].script ?? resource.url,
+            documentInfo: resource.documentInfo ?? existing?.[1].documentInfo,
+        });
     }
 
     public initializeRuntimeEnv(projectId: string, manager: DesignerManager, releasePassword?: DesignerProjectInput['releasePassword']): void {

@@ -5,13 +5,15 @@ import {Component, createElement} from 'react';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import {AbstractDesignerController} from '@datavisool/sdk/core';
 import BPExecutor from '@/plugins/designer-runtime/internal/designer/blueprint/core/BPExecutor';
-import {BaseButtonController} from '@/comps/builtin/base-button/BaseButtonController';
+import {registerBaseButton} from './support/baseButtonDefinition.ts';
 import AntdPieController from '@/comps/antd/pie/AntdPieController';
 import {BaseTextController} from '@/comps/builtin/base-text/BaseTextController';
 import ComponentUtil from '@/util/ComponentUtil';
 import {URLUtil} from '@datavisool/sdk';
 
 vi.mock('@antv/g2plot', () => ({Pie: class {}, StatisticText: {}}));
+
+const BaseButtonController = registerBaseButton().getController()!;
 
 const updaters = vi.hoisted(() => ({failOnRun: false, instances: [] as Array<{
     success: (value: unknown) => void;

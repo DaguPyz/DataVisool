@@ -4,6 +4,7 @@ import {createAccessDeniedPlugin} from '@/plugins/access-denied/accessDeniedPlug
 import {createAiModelManagementPlugin} from '@/plugins/ai-model-management/aiModelManagementPlugin.tsx';
 import {createApiManagementPlugin} from '@/plugins/api-management/apiManagementPlugin.tsx';
 import {createBackendRequestPlugin} from '@/plugins/backend-request/backendRequestPlugin.ts';
+import {createBaseButtonPlugin} from '@/plugins/components/base-button/plugin.ts';
 import {createConsolePlugin} from '@/plugins/console/consolePlugin.tsx';
 import {createDatabasePlugin} from '@/plugins/database/databasePlugin.tsx';
 import {createDataSourcePlugin} from '@/plugins/data-source/dataSourcePlugin.tsx';
@@ -179,6 +180,7 @@ export function createAppPlugins(layouts: LayoutPreferences = {}, onInitialLocal
         createDesignerModelPlugin(),
         createDesignerSessionPlugin(),
         createGroupLayerPlugin(),
+        createBaseButtonPlugin(),
         createLoopContainerPlugin(),
         createScreenReferencePlugin(),
         createProjectLoadingPlugin(),

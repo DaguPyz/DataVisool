@@ -1,8 +1,9 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 import {fireEvent, render, screen, within} from '@testing-library/react';
 import {beforeEach, describe, expect, it, vi} from 'vitest';
+import {Suspense} from 'react';
 import {BaseTextStyleConfig} from '@/comps/builtin/base-text/BaseTextConfig';
-import {BaseButtonStyleConfig} from '@/comps/builtin/base-button/BaseButtonConfig';
+import {registerBaseButton} from './support/baseButtonDefinition.ts';
 import {BaseInputStyleConfig} from '@/comps/builtin/base-input/BaseInputConfig';
 import {BaseSelectStyleConfig} from '@/comps/builtin/base-select/BaseSelectConfig';
 import {BaseTableStyleConfig} from '@/comps/builtin/base-table/BaseTableConfig';
@@ -47,12 +48,13 @@ describe('built-in GUI config field writes', () => {
         expect(controller.update).toHaveBeenLastCalledWith({style: {textAlign: 'center'}});
     });
 
-    it('writes BaseButton text, zero-valued radius, and select fields', () => {
+    it('writes BaseButton text, zero-valued radius, and select fields', async () => {
         const controller = makeController({style: {
             content: '继续', borderRadius: 4, borderStyle: 'solid', color: '#112233',
         }});
-        const view = render(<BaseButtonStyleConfig controller={controller as never}/>);
-        fireEvent.click(screen.getByRole('button', {name: '基础'}));
+        const Panel = registerBaseButton().getMenuToConfigContentMap().style;
+        const view = render(<Suspense><Panel controller={controller} fontOptions={window.DATAVISOOL_ENV.fonts}/></Suspense>);
+        fireEvent.click(await screen.findByRole('button', {name: '基础'}));
 
         fireEvent.change(screen.getByDisplayValue('继续'), {target: {value: '确认'}});
         expect(controller.update).toHaveBeenLastCalledWith({style: {content: '确认'}});

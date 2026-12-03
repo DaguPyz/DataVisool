@@ -21,7 +21,7 @@ import ComponentContainer from '@/plugins/designer-runtime/internal/framework/co
 import DesignerManager from '@/plugins/designer-runtime/internal/designer/manager/DesignerManager.ts';
 import DesignerRuntimeContext from '@/plugins/designer-runtime/internal/DesignerRuntimeContext.ts';
 import BPGlobalVariableNodeController from '@/plugins/designer-runtime/internal/designer/blueprint/node/core/impl/global-variable/BPGlobalVariableNodeController';
-import BaseButtonDefinition from '@/comps/builtin/base-button/BaseButtonDefinition';
+import {registerBaseButton} from './support/baseButtonDefinition.ts';
 import BaseInputDefinition from '@/comps/builtin/base-input/BaseInputDefinition';
 import GlobalVariable from '@/plugins/designer-runtime/internal/designer/left/global-variable/GlobalVariable';
 
@@ -88,7 +88,7 @@ it('routes a real BaseInput click and valueChange through the hosted BPExecutor 
 
 it('routes a real BaseButton click through an actual global-variable blueprint node', async () => {
     (window as any).DATAVISOOL_ENV = {mode: DesignerMode.PREVIEW};
-    state.definitions.BaseButton = new BaseButtonDefinition();
+    state.definitions.BaseButton = registerBaseButton();
     const globalVariable = new GlobalVariable('global-1', 'lastAction', null, false, []);
     const observed: unknown[] = [];
     const observeNode = {

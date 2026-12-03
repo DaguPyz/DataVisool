@@ -2,7 +2,10 @@
 
 import type {ComponentType, CSSProperties, ReactNode} from 'react';
 import type {AbstractDesignerController, AbstractDesignerDefinition} from '../../core.js';
-import type {ComponentBaseProps, DesignerMode, IDesignerManager} from '../../types.js';
+import type {ConfigPanelProps} from '../../host.js';
+import type {
+    BaseInfoType, ComponentAiFeatureInfo, ComponentBaseProps, DesignerMode, EventInfo, IDesignerManager, IThemeItem,
+} from '../../types.js';
 import {createServiceKey, type ServiceType} from '../../plugin.js';
 
 export interface DesignerLayerRenderMount {
@@ -54,11 +57,30 @@ export interface DesignerHostedComponent<C extends AbstractDesignerController = 
     bindCanvas(controller: C, host: DesignerComponentCanvasHost): void;
 }
 
+export interface DesignerReactViewProps {
+    readonly config: Readonly<ComponentBaseProps>;
+    emit(eventId: string): void;
+}
+
+export interface DesignerReactComponent {
+    readonly baseInfo: Readonly<BaseInfoType>;
+    readonly thumbnail: string | null;
+    readonly events: readonly EventInfo[];
+    createInitialConfig(): ComponentBaseProps;
+    loadView(): Promise<{default: ComponentType<DesignerReactViewProps>}>;
+    loadStylePanel(): Promise<{default: ComponentType<ConfigPanelProps>}>;
+    getThemePatch?(config: Readonly<ComponentBaseProps>, theme: IThemeItem): ComponentBaseProps | undefined;
+    getAiFeatureInfo?(): ComponentAiFeatureInfo;
+    getAiStylePromptTs?(): string;
+}
+
 export interface DesignerLayerRenderersService {
     /** Register a view for the definition's component key. The runtime renders its children first. */
     register(renderer: DesignerLayerRenderer): () => void;
     /** Register a component that uses the standard layer wrapper and owns one or more embedded canvases. */
     registerComponent<C extends AbstractDesignerController>(component: DesignerHostedComponent<C>): () => void;
+    /** Register a component that uses the standard controller and loads its views on demand. */
+    registerReactComponent(component: DesignerReactComponent): () => Promise<void>;
 }
 
 export const designerLayerRenderersKey = createServiceKey<DesignerLayerRenderersService>('designerLayerRenderers');

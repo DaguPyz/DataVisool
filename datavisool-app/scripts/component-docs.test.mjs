@@ -16,6 +16,7 @@ test('55 份组件文档按类型命名，48 份完整规格；索引不含正�
         assert(!JSON.stringify(index).includes('allowedStylePaths'));
         assert(!readFileSync(join(dir, 'summary.json'), 'utf8').includes('配置字段'));
         assert(index.documents.find(d => d.componentType === 'BaseText').sections['完整规格']);
+        assert(index.documents.find(d => d.componentType === 'BaseButton').sections['完整规格']);
     } finally {rmSync(dir, {recursive: true});}
 });
 

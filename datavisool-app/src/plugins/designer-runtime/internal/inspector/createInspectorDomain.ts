@@ -33,6 +33,7 @@ interface InspectorDomainOptions {
     readonly scene: DesignerEditingScene;
     readonly catalog: DesignerCatalog;
     readonly signal?: AbortSignal;
+    readonly readFontOptions?: NonNullable<EditorInspectorDomain['readFontOptions']>;
     recordChange(change: SceneModelChange): boolean;
     isActive(): boolean;
     canWrite(): boolean;
@@ -180,6 +181,7 @@ export function createInspectorDomain({
     scene,
     catalog,
     signal,
+    readFontOptions,
     recordChange,
     isActive: ownerIsActive,
     canWrite: ownerCanWrite,
@@ -353,7 +355,7 @@ export function createInspectorDomain({
         const layer = current?.layers[id];
         const controller = controllerFor(id);
         if (!active() || !current || !layer || !controller || !layer.type) return;
-        const definition = manager.runtimeContext?.registry.definitions[layer.type];
+        const definition = manager.runtimeContext?.registry.readComponentDefinition(layer.type);
         const component = catalog.getComponent(layer.type);
         if (!definition) return;
         const config = current.configs[id] as Record<string, any> | undefined;
@@ -611,6 +613,7 @@ export function createInspectorDomain({
         sceneIdentity,
         sceneVersion,
         isActive: active,
+        readFontOptions: () => active() ? readFontOptions?.() ?? [] : [],
         readTarget,
         createControllerFacade: createFacade,
         readStatuses,

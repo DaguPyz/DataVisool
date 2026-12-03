@@ -123,6 +123,7 @@ export function createInspectorConsumerDomain(
         sceneIdentity: owner.sceneIdentity,
         sceneVersion: owner.sceneVersion,
         isActive: current,
+        readFontOptions: () => current() ? owner.readFontOptions?.() ?? [] : [],
         readTarget: (id: string) => current() ? owner.readTarget(id) : undefined,
         createControllerFacade,
         readStatuses: (id: string) => current() ? owner.readStatuses(id) : undefined,

@@ -57,8 +57,9 @@ function createBlueprintNodeScene(manager: DesignerManager, isActive: () => bool
             const layer = manager.layerManager.layerConfigs[id];
             const source = manager.layerManager.controllers[id];
             const registry = manager.runtimeContext.registry;
-            const Controller = layer?.type && registry.definitions[layer.type]?.getController();
-            if (!layer || !source || !Controller) return () => {};
+            const definition = layer?.type && registry.readComponentDefinition(layer.type);
+            const Controller = definition && definition.getController();
+            if (!layer || !source || !definition || !Controller) return () => {};
             const controller = new Controller() as AbstractDesignerController | null;
             if (!controller) return () => {};
             const config = source.config;
@@ -68,12 +69,19 @@ function createBlueprintNodeScene(manager: DesignerManager, isActive: () => bool
             let cancelled = false;
             let settled = false;
             let destroyed = false;
+            let untrackReactMount: (() => void) | undefined;
             const destroy = () => {
                 if (destroyed) return;
                 destroyed = true;
+                untrackReactMount?.();
                 try { controller.destroy(); }
                 catch (error) { console.error('popup component controller destroy failed', error); }
             };
+            const dispose = () => {
+                cancelled = true;
+                if (settled || untrackReactMount) destroy();
+            };
+            untrackReactMount = registry.trackReactMount(layer.type!, definition, dispose);
             const isMounted = () => !cancelled && isActive();
 
             void Promise.resolve().then(() => {
@@ -103,10 +111,7 @@ function createBlueprintNodeScene(manager: DesignerManager, isActive: () => bool
                 if (isMounted()) console.error('popup component render failed', error);
                 destroy();
             });
-            return () => {
-                cancelled = true;
-                if (settled) destroy();
-            };
+            return dispose;
         },
     };
 }

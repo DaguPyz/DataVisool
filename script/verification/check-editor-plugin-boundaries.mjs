@@ -10,7 +10,13 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const sourceRoot = path.join(root, 'datavisool-app/src');
 const require = createRequire(path.join(root, 'datavisool-app/package.json'));
 const ts = require('typescript');
+const pluginsRoot = path.join(sourceRoot, 'plugins');
+const componentPluginsRoot = path.join(pluginsRoot, 'components');
+const componentEntries = new Map([
+    ['base-button', 'plugin.ts'],
+]);
 const entries = new Map([
+    ...componentEntries,
     ['context-menu', 'contextMenuPlugin.tsx'],
     ['data-source', 'dataSourcePlugin.tsx'],
     ['designer-runtime', 'designerRuntimePlugin.ts'],
@@ -77,7 +83,7 @@ const entries = new Map([
     ['editor-ai', 'editorAiPlugin.tsx'],
 ]);
 const bootstrap = path.join(sourceRoot, 'bootstrap/appPlugins.ts');
-const entryFile = (plugin, entry) => path.join(sourceRoot, 'plugins', plugin, entry);
+const entryFile = (plugin, entry) => path.join(componentEntries.has(plugin) ? componentPluginsRoot : pluginsRoot, plugin, entry);
 const program = createPluginSourceProgram([bootstrap, ...Array.from(entries, ([plugin, entry]) => entryFile(plugin, entry))]);
 const checker = program.getTypeChecker();
 const failures = [];
@@ -88,12 +94,18 @@ const visit = (node, inspect) => {
     ts.forEachChild(node, child => visit(child, inspect));
 };
 const relative = filename => path.relative(root, filename).split(path.sep).join('/');
+for (const entry of fs.readdirSync(componentPluginsRoot, {withFileTypes: true})) {
+    if (!entry.isDirectory() || !componentEntries.has(entry.name)) {
+        failures.push(`Only built-in canvas component plugins belong here: ${relative(path.join(componentPluginsRoot, entry.name))}`);
+    }
+}
 const walk = directory => fs.readdirSync(directory, {withFileTypes: true}).flatMap(entry => {
     const filename = path.join(directory, entry.name);
     return entry.isDirectory() ? walk(filename) : entry.isFile() ? [filename] : [];
 });
 const owner = filename => {
-    const parts = path.relative(path.join(sourceRoot, 'plugins'), filename).split(path.sep);
+    const parts = path.relative(pluginsRoot, filename).split(path.sep);
+    if (parts[0] === 'components') return parts.length > 2 ? parts[1] : undefined;
     return parts.length > 1 && parts[0] !== '..' ? parts[0] : undefined;
 };
 const resolveImport = (filename, specifier) => {
@@ -134,6 +146,8 @@ for (const filename of startupSources) {
     const blueprintFeature = plugin?.startsWith('blueprint-node-') || plugin?.startsWith('editor-blueprint-');
     if (blueprintFeature && path.basename(filename) !== entries.get(plugin))
         failures.push(`Blueprint plugin implementation must load on demand: ${relative(filename)}`);
+    if (componentEntries.has(plugin) && filename !== entryFile(plugin, componentEntries.get(plugin)))
+        failures.push(`Canvas component implementation must load on demand: ${relative(filename)}`);
     if (plugin === 'editor-canvas-repair' && path.basename(filename) !== entries.get(plugin))
         failures.push(`Canvas repair implementation must load on demand: ${relative(filename)}`);
     if (plugin === 'screen-fit' && path.basename(filename) !== entries.get(plugin))
@@ -225,7 +239,7 @@ const appFactory = bootstrapSource.statements.find(statement => ts.isFunctionDec
 const selected = appFactory?.body?.statements.find(ts.isReturnStatement)?.expression;
 for (const [plugin, entry] of entries) {
     const imports = bootstrapSource.statements.filter(statement => ts.isImportDeclaration(statement)
-        && resolveImport(bootstrap, statement.moduleSpecifier.text) === path.join(sourceRoot, 'plugins', plugin, entry));
+        && resolveImport(bootstrap, statement.moduleSpecifier.text) === entryFile(plugin, entry));
     const bindings = imports.flatMap(statement => statement.importClause?.namedBindings && ts.isNamedImports(statement.importClause.namedBindings)
         ? [...statement.importClause.namedBindings.elements] : []);
     const binding = bindings.find(item => (item.propertyName ?? item.name).text === creationNames.get(plugin));
@@ -250,7 +264,7 @@ for (const filename of walk(sourceRoot).filter(filename => /\.[cm]?[jt]sx?$/.tes
         const target = resolveImport(filename, reference.fileName);
         const provider = target && owner(target);
         if (!provider || provider === importer || (!entries.has(provider) && !entries.has(importer))) continue;
-        const entry = entries.has(provider) && path.join(sourceRoot, 'plugins', provider, entries.get(provider));
+        const entry = entries.has(provider) && entryFile(provider, entries.get(provider));
         if (filename === bootstrap && target === entry) continue;
         const line = content.slice(0, reference.pos).split('\n').length;
         failures.push(`${relative(filename)}:${line} imports private ${provider} source ${relative(target)}`);

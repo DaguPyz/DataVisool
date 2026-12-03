@@ -6,8 +6,14 @@ import {createElement, type ComponentType} from 'react';
 import type {IFilterConfigType} from './types.js';
 import type AbstractDesignerController from './core/AbstractDesignerController.js';
 
+export interface DesignerFontOption {
+    readonly label: string;
+    readonly value: string;
+}
+
 export interface ConfigPanelProps {
     controller: AbstractDesignerController;
+    readonly fontOptions?: readonly DesignerFontOption[];
 }
 
 export interface FilterConfigProps {
