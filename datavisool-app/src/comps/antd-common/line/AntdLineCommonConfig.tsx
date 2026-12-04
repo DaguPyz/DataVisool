@@ -7,17 +7,15 @@
 import React from 'react';
 import {AntdCartesianCoordinateSys} from "@/comps/antd-common/config/AntdFragment.tsx";
 import {LineOptions, ShapeStyle} from "@antv/g2plot";
-import AntdCommonLineController from "./AntdCommonLineController";
 import AntdCommonUtil from "@/comps/antd-common/AntdCommonUtil";
 import {FieldChangeData, Grid, DatavisoolGUI, DatavisoolGUIUtil, type Control} from "@datavisool/ui";
 import {ShapeAttrs} from "@antv/g-base";
 import type {ConfigType} from '@/shared/designer/ComponentConfigProps.ts';
-import {AntdBaseDesignerController} from "@/comps/antd-common/AntdBaseDesignerController.ts";
 import G2ColorUtil from "@/comps/antd-common/util/G2ColorUtil.ts";
 import {g2plotLabelSetSchema} from "@/comps/common-component/schema-fragment/SchemaFragment.ts";
 
 
-export function AntdLineCommonStyleConfig(props: ConfigType<AntdCommonLineController>) {
+export function AntdLineCommonStyleConfig(props: ConfigType) {
     const {controller} = props;
     const config = controller.getConfig()!.style!;
 
@@ -33,7 +31,7 @@ export function AntdLineCommonStyleConfig(props: ConfigType<AntdCommonLineContro
     );
 }
 
-export const AntdLineCommonFieldMapping: React.FC<ConfigType<AntdBaseDesignerController>> = ({controller}) => {
+export const AntdLineCommonFieldMapping: React.FC<ConfigType> = ({controller}) => {
     const options = AntdCommonUtil.getDataFieldOptions(controller);
     const config = controller.getConfig()?.style;
     const schema: Control = {
@@ -68,7 +66,7 @@ export const AntdLineCommonFieldMapping: React.FC<ConfigType<AntdBaseDesignerCon
     return <div style={{padding: 10}}><DatavisoolGUI schema={schema} onFieldChange={onFieldChange}/></div>
 }
 
-export function AntdLineCommonGraphics(props: ConfigType<AntdCommonLineController>) {
+export function AntdLineCommonGraphics(props: ConfigType) {
 
     const {controller} = props;
     const config = controller.getConfig()?.style;

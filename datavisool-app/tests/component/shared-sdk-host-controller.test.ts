@@ -4,13 +4,13 @@ import {act, waitFor} from '@testing-library/react';
 import {Component, createElement} from 'react';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import {AbstractDesignerController, type DesignerController} from '@datavisool/sdk/core';
-import AntdPieController from '@/comps/antd/pie/AntdPieController';
 import ComponentUtil from '@/util/ComponentUtil';
 
 import {startCanvasContextMenuFixture} from './support/contextMenuFixture.ts';
 import {builtinInstance, mountBuiltin} from './support/builtinComponentDefinition.ts';
+import {renderG2PlotFixture} from './support/g2PlotFixture.ts';
 
-vi.mock('@antv/g2plot', () => ({Pie: class {}, StatisticText: {}}));
+vi.mock('@antv/g2plot', async () => ({Pie: (await import('./support/g2PlotFixture.ts')).G2PlotFixture}));
 
 const updaters = vi.hoisted(() => ({failOnRun: false, instances: [] as Array<{
     success: (value: unknown) => void;
@@ -230,7 +230,7 @@ describe('shared SDK Web host controller', () => {
     });
 
     it('cleans up a chart safely before its instance exists and when destroyed twice', async () => {
-        const controller = new AntdPieController();
+        const controller = builtinInstance('antd-pie');
         controller.container = document.createElement('div');
         controller.config = {data: {sourceType: 'static'}};
         installUpdaterFactory(controller);
@@ -244,10 +244,8 @@ describe('shared SDK Web host controller', () => {
 
     it('stops chart data loading even if the chart instance fails to destroy', async () => {
         vi.spyOn(console, 'error').mockImplementation(() => undefined);
-        const controller = new AntdPieController();
-        controller.container = document.createElement('div');
-        controller.config = {data: {sourceType: 'static'}};
-        (controller as any).instance = {destroy: () => { throw new Error('chart cleanup failed'); }};
+        const {controller, plot} = await renderG2PlotFixture('antd-pie', {data: {sourceType: 'static'}});
+        plot.destroy.mockImplementation(() => { throw new Error('chart cleanup failed'); });
         installUpdaterFactory(controller);
         controller.loadComponentData();
         await waitFor(() => expect(updaters.instances).toHaveLength(1));

@@ -8,9 +8,8 @@ import React, {Component} from 'react';
 import {AntdCartesianCoordinateSys} from "@/comps/antd-common/config/AntdFragment.tsx";
 import {Scatter, ScatterOptions} from "@antv/g2plot";
 import type {AbstractController} from "@datavisool/sdk/core";
-import AntdCommonScatterController, {AntdScatterProps} from "./AntdCommonScatterController";
+import type {AntdScatterProps} from './theme.ts';
 import {WritableScatterOptions} from "@/comps/antd-common/types";
-import {AntdBaseDesignerController} from "@/comps/antd-common/AntdBaseDesignerController";
 import {FieldChangeData, Grid, DatavisoolGUI, DatavisoolGUIUtil, type Control} from "@datavisool/ui";
 import AntdCommonUtil from "@/comps/antd-common/AntdCommonUtil";
 import {AntdLegend} from "@/comps/antd-common/config/legend/AntdLegend.tsx";
@@ -20,7 +19,7 @@ import G2ColorUtil from "@/comps/antd-common/util/G2ColorUtil.ts";
 
 class AntdScatterCommonStyleConfig extends Component<ConfigType> {
     scatterCoordinateSysChange = (config: ScatterOptions) => {
-        const controller = this.props.controller as AntdCommonScatterController;
+        const controller = this.props.controller;
         controller.update({style: config});
     }
 
@@ -152,7 +151,7 @@ export const AntdCommonScatterGraphics: React.FC<AntdCommonScatterGraphicsProps>
     )
 }
 
-export const AntdScatterFieldMapping: React.FC<ConfigType<AntdBaseDesignerController>> = ({controller}) => {
+export const AntdScatterFieldMapping: React.FC<ConfigType> = ({controller}) => {
 
     const config = controller.getConfig()?.style;
 

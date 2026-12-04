@@ -8,7 +8,7 @@ import React, {Component} from 'react';
 import {AntdCartesianCoordinateSys} from "@/comps/antd-common/config/AntdFragment.tsx";
 import {Column, ColumnOptions} from "@antv/g2plot";
 import type {AbstractController} from "@datavisool/sdk/core";
-import AntdCommonColumnController, {AntdColumnProps} from "./AntdCommonColumnController";
+import type {AntdColumnProps} from './theme.ts';
 import {WritableColumnOptions} from "@/comps/antd-common/types";
 import {FieldChangeData, Grid, DatavisoolGUI, DatavisoolGUIUtil, type Control} from "@datavisool/ui";
 import AntdCommonUtil from "@/comps/antd-common/AntdCommonUtil";
@@ -17,7 +17,7 @@ import type {ConfigType} from '@/shared/designer/ComponentConfigProps.ts';
 import G2ColorUtil from "@/comps/antd-common/util/G2ColorUtil.ts";
 import {g2plotLabelSetSchema} from "@/comps/common-component/schema-fragment/SchemaFragment.ts";
 
-class AntdColumnCommonStyleConfig extends Component<ConfigType<AntdCommonColumnController>> {
+class AntdColumnCommonStyleConfig extends Component<ConfigType> {
 
     barGraphicsChange = (config: ColumnOptions) => {
         const controller: AbstractController<Column, AntdColumnProps> = this.props.controller;
@@ -51,7 +51,7 @@ export interface AntdColumnGraphicsProps {
     onChange(config: WritableColumnOptions): void;
 }
 
-export const AntdColumnGraphics: React.FC<ConfigType<AntdCommonColumnController>> = ({controller}) => {
+export const AntdColumnGraphics: React.FC<ConfigType> = ({controller}) => {
 
     const config = controller.getConfig()!.style!;
 
@@ -112,7 +112,7 @@ export const AntdColumnGraphics: React.FC<ConfigType<AntdCommonColumnController>
                         label: '颜色',
                         key: 'color',
                         value: Array.isArray(config?.color) ?
-                            config?.color?.map(color => G2ColorUtil.parseG2ToCssColor(color)) :
+                            config?.color?.map((color: string) => G2ColorUtil.parseG2ToCssColor(color)) :
                             G2ColorUtil.parseG2ToCssColor(config?.color as string) || '#1c1c1c',
                         config: {
                             modes: ['single', 'linear', 'radial']

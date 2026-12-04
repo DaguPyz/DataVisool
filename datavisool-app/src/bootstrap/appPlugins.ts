@@ -4,6 +4,35 @@ import {createAccessDeniedPlugin} from '@/plugins/access-denied/accessDeniedPlug
 import {createAiModelManagementPlugin} from '@/plugins/ai-model-management/aiModelManagementPlugin.tsx';
 import {createApiManagementPlugin} from '@/plugins/api-management/apiManagementPlugin.tsx';
 import {createBackendRequestPlugin} from '@/plugins/backend-request/backendRequestPlugin.ts';
+import {createAntdBaseAreaPlugin} from '@/plugins/components/antd-base-area/plugin.ts';
+import {createAntdPercentAreaPlugin} from '@/plugins/components/antd-percent-area/plugin.ts';
+import {createAntdStackAreaPlugin} from '@/plugins/components/antd-stack-area/plugin.ts';
+import {createAntdBaseBarPlugin} from '@/plugins/components/antd-base-bar/plugin.ts';
+import {createAntdGroupBarPlugin} from '@/plugins/components/antd-group-bar/plugin.ts';
+import {createAntdPercentBarPlugin} from '@/plugins/components/antd-percent-bar/plugin.ts';
+import {createAntdRangeBarPlugin} from '@/plugins/components/antd-range-bar/plugin.ts';
+import {createAntdStackBarPlugin} from '@/plugins/components/antd-stack-bar/plugin.ts';
+import {createAntdBaseColumnPlugin} from '@/plugins/components/antd-base-column/plugin.ts';
+import {createAntdGroupColumnPlugin} from '@/plugins/components/antd-group-column/plugin.ts';
+import {createAntdPercentColumnPlugin} from '@/plugins/components/antd-percent-column/plugin.ts';
+import {createAntdRangeColumnPlugin} from '@/plugins/components/antd-range-column/plugin.ts';
+import {createAntdStackColumnPlugin} from '@/plugins/components/antd-stack-column/plugin.ts';
+import {createG2PlotCustomPlugin} from '@/plugins/components/g2plot-custom/plugin.ts';
+import {createAntdGaugePlugin} from '@/plugins/components/antd-gauge/plugin.ts';
+import {createAntdBaseLinePlugin} from '@/plugins/components/antd-base-line/plugin.ts';
+import {createAntdMultiLinePlugin} from '@/plugins/components/antd-multi-line/plugin.ts';
+import {createAntdStepLinePlugin} from '@/plugins/components/antd-step-line/plugin.ts';
+import {createAntdLiquidPlugin} from '@/plugins/components/antd-liquid/plugin.ts';
+import {createAntdPiePlugin} from '@/plugins/components/antd-pie/plugin.ts';
+import {createAntdRadarPlugin} from '@/plugins/components/antd-radar/plugin.ts';
+import {createAntdBaseRadialBarPlugin} from '@/plugins/components/antd-base-radial-bar/plugin.ts';
+import {createAntdRingProgressPlugin} from '@/plugins/components/antd-ring-progress/plugin.ts';
+import {createAntdBaseRosePlugin} from '@/plugins/components/antd-base-rose/plugin.ts';
+import {createAntdGroupRosePlugin} from '@/plugins/components/antd-group-rose/plugin.ts';
+import {createAntdStackRosePlugin} from '@/plugins/components/antd-stack-rose/plugin.ts';
+import {createAntdScatterBubblePlugin} from '@/plugins/components/antd-scatter-bubble/plugin.ts';
+import {createAntdScatterPointPlugin} from '@/plugins/components/antd-scatter-point/plugin.ts';
+import {createAntdWordCloudPlugin} from '@/plugins/components/antd-word-cloud/plugin.ts';
 import {createBaseButtonPlugin} from '@/plugins/components/base-button/plugin.ts';
 import {createBaseColorBlockPlugin} from '@/plugins/components/base-color-block/plugin.ts';
 import {createThreeModelPlugin} from '@/plugins/components/3d-model/plugin.ts';
@@ -219,6 +248,35 @@ export function createAppPlugins(layouts: LayoutPreferences = {}, onInitialLocal
         createFourAngleGlowBorderPlugin(),
         createHlsPlayerPlugin(),
         createTextScrollerPlugin(),
+        createAntdBaseAreaPlugin(),
+        createAntdPercentAreaPlugin(),
+        createAntdStackAreaPlugin(),
+        createAntdBaseBarPlugin(),
+        createAntdGroupBarPlugin(),
+        createAntdPercentBarPlugin(),
+        createAntdRangeBarPlugin(),
+        createAntdStackBarPlugin(),
+        createAntdBaseColumnPlugin(),
+        createAntdGroupColumnPlugin(),
+        createAntdPercentColumnPlugin(),
+        createAntdRangeColumnPlugin(),
+        createAntdStackColumnPlugin(),
+        createG2PlotCustomPlugin(),
+        createAntdGaugePlugin(),
+        createAntdBaseLinePlugin(),
+        createAntdMultiLinePlugin(),
+        createAntdStepLinePlugin(),
+        createAntdLiquidPlugin(),
+        createAntdPiePlugin(),
+        createAntdRadarPlugin(),
+        createAntdBaseRadialBarPlugin(),
+        createAntdRingProgressPlugin(),
+        createAntdBaseRosePlugin(),
+        createAntdGroupRosePlugin(),
+        createAntdStackRosePlugin(),
+        createAntdScatterBubblePlugin(),
+        createAntdScatterPointPlugin(),
+        createAntdWordCloudPlugin(),
         createLoopContainerPlugin(),
         createScreenReferencePlugin(),
         createProjectLoadingPlugin(),

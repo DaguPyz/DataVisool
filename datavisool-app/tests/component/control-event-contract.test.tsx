@@ -22,9 +22,14 @@ import BaseButtonView from '@/plugins/components/base-button/View.tsx';
 import BaseInputComponent, {BaseInputComponentRef} from '@/plugins/components/base-input/BaseInputComponent';
 import BaseSelectComponent, {BaseSelectComponentRef} from '@/plugins/components/base-select/BaseSelectComponent';
 import SwitchComponent, {SwitchComponentRef} from '@/plugins/components/base-switch/BaseSwitchComponent';
-import {AntdBaseDesignerController} from '@/comps/antd-common/AntdBaseDesignerController';
 
 import {builtinInstance, builtinDefinition} from './support/builtinComponentDefinition.ts';
+import {G2PlotFixture, renderG2PlotFixture} from './support/g2PlotFixture.ts';
+
+vi.mock('@antv/g2plot', async () => {
+    const {G2PlotFixture} = await import('./support/g2PlotFixture.ts');
+    return {Bar: G2PlotFixture, WordCloud: G2PlotFixture};
+});
 
 const createInput = () => builtinInstance('base-input');
 const createSelect = () => builtinInstance('base-select');
@@ -305,22 +310,19 @@ describe('representative built-in component event contracts', () => {
         expect(controller.getConfig()).not.toHaveProperty('controller');
     });
 
-    it('registers all shared chart click events and forwards the same loop index', () => {
+    it('registers all shared chart click events and forwards the same loop index', async () => {
         const config = {base: {id: 'chart'}};
-        const handlers: Record<string, (...args: any[]) => void> = {};
-        const chart = new (AntdBaseDesignerController as any)();
+        const {controller, plot} = await renderG2PlotFixture('antd-base-bar', config as any);
         const executor = {triggerComponentEvent: vi.fn()};
-        Object.assign(chart, {
-            config, index: 0, bpExecutor: executor,
-            instance: {on: (event: string, handler: (...args: any[]) => void) => {handlers[event] = handler;}},
-        });
-        chart.registerEvent();
+        controller.index = 0;
+        controller.bpExecutor = executor as any;
+        controller.registerEvent();
 
-        handlers['plot:click']();
-        handlers['element:click']({data: {data: {value: 42}}});
-        handlers['legend-item:click']();
-        handlers['legend-item-name:click']();
-        handlers['axis-label:click']();
+        plot.emit('plot:click');
+        plot.emit('element:click', {data: {data: {value: 42}}});
+        plot.emit('legend-item:click');
+        plot.emit('legend-item-name:click');
+        plot.emit('axis-label:click');
 
         expect(executor.triggerComponentEvent.mock.calls).toEqual([
             ['chart', 'globalClick', config, 0],
@@ -329,5 +331,36 @@ describe('representative built-in component event contracts', () => {
             ['chart', 'elementNameClick', config, 0],
             ['chart', 'axisLabelClick', config, 0],
         ]);
+    });
+
+    it('retains the word cloud double-click port after hiding and showing the chart', async () => {
+        const config = {base: {id: 'words', name: '词云', type: 'AntdWordCloud'}};
+        const {controller, plot} = await renderG2PlotFixture('antd-word-cloud', config);
+        const executor = {triggerComponentEvent: vi.fn()};
+        controller.bpExecutor = executor as any;
+        controller.registerEvent();
+        const word = {name: 'example', value: 42};
+        plot.emit('element:click', {data: {data: word}});
+        expect(executor.triggerComponentEvent).not.toHaveBeenCalled();
+
+        controller.setVisible(false);
+        expect(plot.destroy).toHaveBeenCalledOnce();
+        controller.setVisible(true);
+        expect(G2PlotFixture.latest).not.toBe(plot);
+        G2PlotFixture.latest.emit('dblclick', {data: {data: word}});
+        expect(executor.triggerComponentEvent).toHaveBeenCalledExactlyOnceWith(
+            'words', 'elementClick', {selectedData: word, ...config}, undefined,
+        );
+    });
+
+    it('redraws a percent bar after replacing its data', async () => {
+        const {controller, plot} = await renderG2PlotFixture('antd-percent-bar', {
+            data: {sourceType: 'static', value: []}, style: {data: [], isPercent: true},
+        });
+        const newData = [{type: 'A', value: 40}];
+        controller.changeData(newData);
+        expect(plot.changeData).toHaveBeenCalledExactlyOnceWith(newData);
+        expect(plot.render).toHaveBeenCalledTimes(2);
+        expect(controller.getConfig()?.style).toEqual({data: newData, isPercent: true});
     });
 });

@@ -99,7 +99,8 @@ export default class G2ColorUtil {
      * r(0.5,0.5,1) 0:#ffffff 1:#1890ff => radial-gradient(#ffffff 0%, #1890ff 100%)
      * @param color
      */
-    public static parseG2ToCssColor(color: string) {
+    public static parseG2ToCssColor(color: unknown): string | null {
+        if (typeof color !== 'string') return '';
         if (color.startsWith('l(')) {
             return this.parseLinearGradientG2ToCss(color);
         }

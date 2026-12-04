@@ -106,9 +106,11 @@ export interface DesignerReactComponent<C extends ComponentBaseProps = Component
     readonly events: readonly EventInfo[];
     readonly panels?: readonly DesignerReactConfigPanel[];
     readonly dataMenu?: boolean;
+    readonly styleMenu?: {readonly key: string; readonly name: string};
     createInitialConfig(): C;
     loadView(): Promise<{default: DesignerReactView}>;
     loadStylePanel(): Promise<{default: ComponentType<ConfigPanelProps>}>;
+    loadMappingPanel?(): Promise<{default: ComponentType<ConfigPanelProps>}>;
     getAiFeatureInfo?(): ComponentAiFeatureInfo;
     getAiStylePromptTs?(): string;
 }

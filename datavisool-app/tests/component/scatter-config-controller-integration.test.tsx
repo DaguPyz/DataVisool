@@ -1,8 +1,10 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 import React, {useState} from 'react';
 import {fireEvent, render, screen, within} from '@testing-library/react';
-import {afterEach, expect, it, vi} from 'vitest';
-afterEach(() => { vi.doUnmock('@antv/g2plot'); });
+import {expect, it, vi} from 'vitest';
+import {renderG2PlotFixture} from './support/g2PlotFixture.ts';
+
+vi.mock('@antv/g2plot', async () => ({Scatter: (await import('./support/g2PlotFixture.ts')).G2PlotFixture}));
 
 function field(container: HTMLElement, label: string) {
     const labelNode = within(container).getByText(label, {selector: '.datavisool-field-label-text'});
@@ -17,25 +19,7 @@ function chooseField(container: HTMLElement, label: string, option: string) {
 }
 
 it('carries bubble mappings and graphic settings from GUI through save/restore into plot options and click events', async () => {
-    const plotInstances: any[] = [];
-    class FakeScatterPlot {
-        options: any;
-        handlers = new Map<string, (...args: any[]) => void>();
-        update = vi.fn((options: any) => { this.options = options; });
-        render = vi.fn();
-        destroy = vi.fn();
-        changeData = vi.fn();
-        on = vi.fn((event: string, handler: (...args: any[]) => void) => this.handlers.set(event, handler));
-        constructor(_container: HTMLElement, options: any) {
-            this.options = options;
-            plotInstances.push(this);
-        }
-    }
-    vi.doMock('@antv/g2plot', () => ({Scatter: FakeScatterPlot}));
-    const [{default: AntdCommonScatterController}, {AntdCommonScatterGraphics, AntdScatterFieldMapping}] = await Promise.all([
-        import('@/comps/antd-common/scatter/AntdCommonScatterController'),
-        import('@/comps/antd-common/scatter/AntdScatterCommonConfig'),
-    ]);
+    const {AntdCommonScatterGraphics, AntdScatterFieldMapping} = await import('@/comps/antd-common/scatter/AntdScatterCommonConfig');
     const initialData = [
         {time: '09:00', revenue: 120, orders: 8, segment: 'north'},
         {time: '10:00', revenue: 190, orders: 15, segment: 'south'},
@@ -50,8 +34,7 @@ it('carries bubble mappings and graphic settings from GUI through save/restore i
     };
     const eventCalls: any[][] = [];
     const executor = {triggerComponentEvent: (...args: any[]) => eventCalls.push(args)};
-    const controller = new AntdCommonScatterController();
-    await controller.create(document.createElement('div'), initialConfig, executor as any, 3);
+    const {controller, plot} = await renderG2PlotFixture('antd-scatter-bubble', initialConfig);
 
     function ConfigPanels() {
         const [, refresh] = useState(0);
@@ -83,18 +66,19 @@ it('carries bubble mappings and graphic settings from GUI through save/restore i
         xField: 'revenue', yField: 'orders', colorField: 'segment', sizeField: 'revenue',
         data: initialData, size: [6, 28], shape: 'diamond', pointStyle: {lineWidth: 2, stroke: '#ffffff'},
     }));
-    expect(plotInstances[0].update).toHaveBeenLastCalledWith(edited.style);
+    expect(plot.update).toHaveBeenLastCalledWith(edited.style);
 
     const restoredConfig = JSON.parse(JSON.stringify(edited));
-    const restoredController = new AntdCommonScatterController();
-    await restoredController.create(document.createElement('div'), restoredConfig, executor as any, 3);
-    expect(plotInstances[1].options).toEqual(expect.objectContaining({
+    const {controller: restoredController, plot: restoredPlot} = await renderG2PlotFixture('antd-scatter-bubble', restoredConfig);
+    restoredController.bpExecutor = executor as any;
+    restoredController.index = 3;
+    expect(restoredPlot.options).toEqual(expect.objectContaining({
         data: initialData, xField: 'revenue', yField: 'orders', colorField: 'segment', sizeField: 'revenue',
         size: [6, 28], shape: 'diamond', pointStyle: {lineWidth: 2, stroke: '#ffffff'},
     }));
 
     restoredController.registerEvent();
-    plotInstances[1].handlers.get('element:click')?.({data: {data: initialData[1]}});
+    restoredPlot.emit('element:click', {data: {data: initialData[1]}});
     expect(eventCalls).toEqual([[
         'bubble-chart', 'elementClick', {selectedData: initialData[1], ...restoredController.getConfig()}, 3,
     ]]);
@@ -103,5 +87,5 @@ it('carries bubble mappings and graphic settings from GUI through save/restore i
     restoredController.changeData(nextData);
     expect(restoredController.getConfig()!.data!.value).toEqual(nextData);
     expect(restoredController.getConfig()!.style!.data).toEqual(nextData);
-    expect(plotInstances[1].changeData).toHaveBeenCalledWith(nextData);
+    expect(restoredPlot.changeData).toHaveBeenCalledWith(nextData);
 });

@@ -7,11 +7,13 @@ vi.hoisted(() => {
     }, configurable: true});
 });
 import {AnchorPointType, DesignerMode, DesignerScene} from '@datavisool/sdk/types';
-import {AntdBaseDesignerController} from '@/comps/antd-common/AntdBaseDesignerController';
 import {createRuntimeWithNavigation} from './support/sceneNavigationFixture.ts';
 import DesignerManager from '@/plugins/designer-runtime/internal/designer/manager/DesignerManager';
 
 import {builtinInstance} from './support/builtinComponentDefinition.ts';
+import {renderG2PlotFixture} from './support/g2PlotFixture.ts';
+
+vi.mock('@antv/g2plot', async () => ({Bar: (await import('./support/g2PlotFixture.ts')).G2PlotFixture}));
 
 
 const originalEnv = Object.getOwnPropertyDescriptor(window, 'DATAVISOOL_ENV');
@@ -41,16 +43,13 @@ describe('events from components in a loop', () => {
         }
     });
 
-    it('forwards chart element data and its loop index', () => {
-        const controller = new (AntdBaseDesignerController as any)();
+    it('forwards chart element data and its loop index', async () => {
+        const {controller, plot} = await renderG2PlotFixture('antd-base-bar', {base: {id: 'chart'}} as any);
         const executor = {triggerComponentEvent: vi.fn()};
-        const handlers: Record<string, (...args: any[]) => void> = {};
         controller.index = 3;
-        controller.config = {base: {id: 'chart'}};
-        controller.bpExecutor = executor;
-        controller.instance = {on: (event: string, handler: (...args: any[]) => void) => { handlers[event] = handler; }};
+        controller.bpExecutor = executor as any;
         controller.registerEvent();
-        handlers['element:click']({data: {data: {value: 42}}});
+        plot.emit('element:click', {data: {data: {value: 42}}});
         expect(executor.triggerComponentEvent).toHaveBeenCalledWith('chart', 'elementClick',
             {selectedData: {value: 42}, base: {id: 'chart'}}, 3);
     });

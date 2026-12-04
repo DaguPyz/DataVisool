@@ -9,7 +9,7 @@ import DesignerDefinitionRegistry from '@/plugins/designer-runtime/internal/desi
 
 const plugins = import.meta.glob<Record<string, () => Plugin>>('/src/plugins/components/*/plugin.ts', {eager: true});
 
-export function builtinDefinition(id: string, registry = new DesignerDefinitionRegistry()) {
+export function registerBuiltinPlugin(id: string, registry: DesignerDefinitionRegistry): string {
     const [createPlugin] = Object.values(plugins[`/src/plugins/components/${id}/plugin.ts`]);
     const before = new Set(Object.keys(registry.definitions));
     void createPlugin().activate({
@@ -20,8 +20,13 @@ export function builtinDefinition(id: string, registry = new DesignerDefinitionR
         onDispose: () => () => undefined,
     } as unknown as PluginContext);
     const key = Object.keys(registry.definitions).find(type => !before.has(type));
-    const definition = key && registry.readReactDefinition(key);
-    if (!definition) throw new Error(`Component plugin '${id}' did not register a new type`);
+    if (!key) throw new Error(`Component plugin '${id}' did not register a new type`);
+    return key;
+}
+
+export function builtinDefinition(id: string, registry = new DesignerDefinitionRegistry()) {
+    const definition = registry.readReactDefinition(registerBuiltinPlugin(id, registry));
+    if (!definition) throw new Error(`Component plugin '${id}' did not register a React view`);
     return definition;
 }
 

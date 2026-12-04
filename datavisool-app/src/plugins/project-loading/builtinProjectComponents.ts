@@ -3,10 +3,8 @@
 import type {ProjectComponentDefinition} from '@datavisool/sdk/plugin/contracts/projectLoading';
 import {AbstractDesignerDefinition} from '@datavisool/sdk/core';
 
-// Charts and maps still use project loading. Canvas plugins register independently during Visloom activation.
+// ECharts and maps still use project loading. Canvas plugins register during Visloom activation.
 const modules = import.meta.glob<{default?: ProjectComponentDefinition}>([
-    '/src/comps/antd/**/*.ts',
-    '/src/comps/antd-common/**/*.ts',
     '/src/comps/echarts/**/*.ts',
     '/src/comps/map/**/*.ts',
     '/src/comps/maplibre-gis/**/*.ts',

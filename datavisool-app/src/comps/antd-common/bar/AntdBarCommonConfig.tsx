@@ -7,17 +7,16 @@
 import React, {Component} from 'react';
 import {AntdCartesianCoordinateSys} from "@/comps/antd-common/config/AntdFragment.tsx";
 import {BarOptions} from "@antv/g2plot";
-import AntdCommonBarController from "./AntdCommonBarController";
 import {FieldChangeData, Grid, ISelectOption, DatavisoolGUI, DatavisoolGUIUtil, type Control} from "@datavisool/ui";
 import {AntdLegend} from "@/comps/antd-common/config/legend/AntdLegend.tsx";
 import type {ConfigType} from '@/shared/designer/ComponentConfigProps.ts';
 import G2ColorUtil from "@/comps/antd-common/util/G2ColorUtil.ts";
 import {g2plotLabelSetSchema} from "@/comps/common-component/schema-fragment/SchemaFragment.ts";
 
-class AntdBarCommonStyleConfig extends Component<ConfigType<AntdCommonBarController>> {
+class AntdBarCommonStyleConfig extends Component<ConfigType> {
 
     barCoordinateSysChange = (config: BarOptions) => {
-        const controller = this.props.controller as AntdCommonBarController;
+        const controller = this.props.controller;
         controller.update({style: config});
     }
 
@@ -37,7 +36,7 @@ class AntdBarCommonStyleConfig extends Component<ConfigType<AntdCommonBarControl
 export {AntdBarCommonStyleConfig};
 
 
-export const AntdBarGraphics: React.FC<ConfigType<AntdCommonBarController>> = ({controller}) => {
+export const AntdBarGraphics: React.FC<ConfigType> = ({controller}) => {
 
     const config = controller.getConfig()!.style!;
 
@@ -98,7 +97,7 @@ export const AntdBarGraphics: React.FC<ConfigType<AntdCommonBarController>> = ({
                         key: 'color',
                         label: '颜色',
                         value: Array.isArray(config?.color) ?
-                            config?.color?.map(color => G2ColorUtil.parseG2ToCssColor(color)) :
+                            config?.color?.map((color: string) => G2ColorUtil.parseG2ToCssColor(color)) :
                             G2ColorUtil.parseG2ToCssColor(config?.color as string) || '#1c1c1c',
                         config: {
                             modes: ['single', 'linear', 'radial']
@@ -116,7 +115,7 @@ export const AntdBarGraphics: React.FC<ConfigType<AntdCommonBarController>> = ({
 }
 
 
-export const AntdBarFieldMapping: React.FC<ConfigType<AntdCommonBarController>> = ({controller}) => {
+export const AntdBarFieldMapping: React.FC<ConfigType> = ({controller}) => {
     const config = controller.getConfig()!.style;
     const {data, xField, yField, seriesField} = config!;
     const options: ISelectOption[] = [];

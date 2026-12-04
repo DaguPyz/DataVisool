@@ -1,6 +1,7 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
 import {lazy} from 'react';
+import {IconLinkTarget} from '@datavisool/icons';
 import {
     getDefaultDesignerActions, getDefaultDesignerAiFeatureInfo, getDefaultDesignerEvents, getDefaultDesignerMenus,
     type DesignerDefinition,
@@ -24,10 +25,11 @@ export function collectReactComponentDefinition<C extends ComponentBaseProps, V>
     component: DesignerReactComponent<C, V>,
 ): ReactComponentDefinition {
     const {
-        baseInfo, thumbnail, events, panels = defaultPanels, dataMenu,
-        createInitialConfig, loadView, loadStylePanel, getAiFeatureInfo, getAiStylePromptTs, ...behavior
+        baseInfo, thumbnail, events, panels = defaultPanels, dataMenu, styleMenu,
+        createInitialConfig, loadView, loadStylePanel, loadMappingPanel, getAiFeatureInfo, getAiStylePromptTs, ...behavior
     } = component;
     const StylePanel = lazy(loadStylePanel);
+    const mapping = loadMappingPanel && lazy(loadMappingPanel);
     return {
         loadView,
         behavior,
@@ -37,8 +39,17 @@ export function collectReactComponentDefinition<C extends ComponentBaseProps, V>
         getInitConfig: createInitialConfig,
         getCategorize: () => null,
         getSubCategorize: () => null,
-        getMenuList: () => getDefaultDesignerMenus().filter(({key}) => key === 'style' || (key === 'data' && dataMenu)),
-        getMenuToConfigContentMap: () => ({style: StylePanel, ...Object.fromEntries(panels.map(key => [key, hostPanels[key]]))}),
+        getMenuList: () => [
+            ...getDefaultDesignerMenus()
+                .filter(({key}) => key === 'style' || (key === 'data' && dataMenu))
+                .map(menu => menu.key === 'style' && styleMenu ? {...menu, ...styleMenu} : menu),
+            ...(mapping ? [{key: 'mapping', name: '映射', icon: IconLinkTarget}] : []),
+        ],
+        getMenuToConfigContentMap: () => ({
+            [styleMenu?.key ?? 'style']: StylePanel,
+            ...Object.fromEntries(panels.map(key => [key, hostPanels[key]])),
+            ...(mapping && {mapping}),
+        }),
         getEventList: () => [...getDefaultDesignerEvents(), ...events.map(event => ({...event}))],
         getActionList: getDefaultDesignerActions,
         getAiFeatureInfo() { return getAiFeatureInfo?.() ?? getDefaultDesignerAiFeatureInfo(this); },

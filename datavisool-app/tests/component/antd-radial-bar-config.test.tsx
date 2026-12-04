@@ -1,7 +1,7 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 import {fireEvent, render, screen} from '@testing-library/react';
 import {describe, expect, it, vi} from 'vitest';
-import AntdBaseRadialBarStyleConfig from '@/comps/antd/radial-bar-base/AntdBaseRadialBarStyleConfig';
+import AntdBaseRadialBarStyleConfig from '@/plugins/components/antd-base-radial-bar/AntdBaseRadialBarStyleConfig';
 
 describe('radial bar angle fields', () => {
     it('updates start and end angles independently in radians', () => {

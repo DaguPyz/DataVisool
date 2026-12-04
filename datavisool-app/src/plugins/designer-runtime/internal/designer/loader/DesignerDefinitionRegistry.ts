@@ -84,7 +84,7 @@ export default class DesignerDefinitionRegistry {
     registerReactComponent = <C extends ComponentBaseProps, V>(component: DesignerReactComponent<C, V>) =>
         this.registerCanvasComponent(collectReactComponentDefinition(component));
 
-    private registerCanvasComponent = action((definition: ReactComponentDefinition) => {
+    private registerCanvasComponent = action((definition: RegisteredCanvasComponent['definition']) => {
         const registration: RegisteredCanvasComponent = {definition, mounts: new Set()};
         const unregister = this.registerDefinition(this.canvasComponents, registration);
         let withdrawing: Promise<void> | undefined;

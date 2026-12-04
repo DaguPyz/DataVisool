@@ -7,7 +7,6 @@
 import React, {Component} from 'react';
 import {WritableRoseOptions} from "@/comps/antd-common/types";
 import {RoseOptions} from "@antv/g2plot";
-import AntdCommonRoseController from "./AntdCommonRoseController";
 import {Control, FieldChangeData, Grid, DatavisoolGUI, DatavisoolGUIUtil} from "@datavisool/ui";
 import AntdCommonUtil from "@/comps/antd-common/AntdCommonUtil";
 import {AntdLegend} from "@/comps/antd-common/config/legend/AntdLegend.tsx";
@@ -18,12 +17,12 @@ import G2ColorUtil from "@/comps/antd-common/util/G2ColorUtil.ts";
 export default class AntdRoseCommonStyleConfig extends Component<ConfigType> {
 
     roseGraphicsChange = (config: WritableRoseOptions) => {
-        const controller = this.props.controller as AntdCommonRoseController;
+        const controller = this.props.controller;
         controller.update({style: config});
     }
 
     render() {
-        const controller = this.props.controller as AntdCommonRoseController;
+        const controller = this.props.controller;
         const roseConfig = controller.getConfig()!.style as RoseOptions;
         return (
             <Grid gridGap={'15px'}>
@@ -233,7 +232,7 @@ export const AntdRoseGraphicsConfig: React.FC<AntdRoseGraphicsConfigProps> = ({c
 }
 
 
-export const AntdRoseFieldMapping: React.FC<ConfigType<AntdCommonRoseController>> = ({controller}) => {
+export const AntdRoseFieldMapping: React.FC<ConfigType> = ({controller}) => {
     const config = controller.getConfig()?.style;
     const options = AntdCommonUtil.getDataFieldOptions(controller);
     const schema: Control = {

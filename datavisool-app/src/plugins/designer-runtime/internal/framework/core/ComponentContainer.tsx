@@ -180,15 +180,6 @@ const ComponentContainer = observer((props: ComponentContainerProps) => {
       if (!componentDefine || !layer.id) return;
       const id = layer.id;
       const instanceKey = index == null ? id : `${id}_${index}`;
-      const LegacyController = componentDefine.getController?.();
-      if (!reactDefinition && !LegacyController) return;
-      const persisted = layerManager.readComponentConfig(id);
-      const previous = !layerManager.usesEditableLayout() && controllers[instanceKey]?.getConfig();
-      const source = isUsableConfig(previous) ? cloneDeep(previous) : persisted;
-      let config = isUsableConfig(source) ? source : buildInitConfig(componentDefine, latestLayerRef.current);
-      layerManager.rememberMountedComponentConfig(id, config);
-      if (index != null) config = cloneDeep(config);
-      initializingConfig = config;
 
       function bind(controller: DesignerController) {
         initializingController = controller;
@@ -214,13 +205,22 @@ const ComponentContainer = observer((props: ComponentContainerProps) => {
       }
 
       untrackCanvasComponentMount = registry?.trackCanvasComponentMount(layer.type!, componentDefine, dispose);
-      const legacyController = !reactDefinition && LegacyController ? new LegacyController() as AbstractDesignerController : null;
-      if (legacyController) {
-        legacyController.config = config;
-        bind(legacyController);
-      }
-
       try {
+        const Controller = componentDefine.getController?.();
+        if (cancelled || (!reactDefinition && !Controller)) return;
+        const persisted = layerManager.readComponentConfig(id);
+        const previous = !layerManager.usesEditableLayout() && controllers[instanceKey]?.getConfig();
+        const source = isUsableConfig(previous) ? cloneDeep(previous) : persisted;
+        let config = isUsableConfig(source) ? source : buildInitConfig(componentDefine, latestLayerRef.current);
+        layerManager.rememberMountedComponentConfig(id, config);
+        if (index != null) config = cloneDeep(config);
+        initializingConfig = config;
+
+        const legacyController = !reactDefinition && Controller ? new Controller() as AbstractDesignerController : null;
+        if (legacyController) {
+          legacyController.config = config;
+          bind(legacyController);
+        }
         // 编辑模式下兼容旧项目的静态数据。
         if (!liveData && config.data?.staticData)
           config.data.value = await DataUtil.getStaticDataAsync(config.data.staticData);

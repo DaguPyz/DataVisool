@@ -8,7 +8,7 @@ import React, {Component} from 'react';
 import {AntdCartesianCoordinateSys} from "@/comps/antd-common/config/AntdFragment.tsx";
 import {Area, AreaOptions, ShapeStyle} from "@antv/g2plot";
 import type {AbstractController} from "@datavisool/sdk/core";
-import AntdCommonAreaController, {AntdAreaProps} from "./AntdCommonAreaController";
+import type {AntdAreaProps} from './theme.ts';
 import {FieldChangeData, DatavisoolGUI, DatavisoolGUIUtil, type Control, Grid} from "@datavisool/ui";
 import AntdCommonUtil from "@/comps/antd-common/AntdCommonUtil";
 import {AntdLegend} from "@/comps/antd-common/config/legend/AntdLegend.tsx";
@@ -18,7 +18,7 @@ import G2ColorUtil from "@/comps/antd-common/util/G2ColorUtil.ts";
 import {g2plotLabelSetSchema} from "@/comps/common-component/schema-fragment/SchemaFragment.ts";
 import {Label} from "@antv/g2plot/src/types/label.ts";
 
-class AntdAreaCommonStyleConfig extends Component<ConfigType<AntdCommonAreaController>> {
+class AntdAreaCommonStyleConfig extends Component<ConfigType> {
 
     areaCoordinateSysChange = (config: AreaOptions) => {
         const controller: AbstractController<Area, AntdAreaProps> = this.props.controller;
@@ -40,7 +40,7 @@ class AntdAreaCommonStyleConfig extends Component<ConfigType<AntdCommonAreaContr
 
 export {AntdAreaCommonStyleConfig};
 
-export const AntdCommonAreaGraphics = (props: ConfigType<AntdCommonAreaController>) => {
+export const AntdCommonAreaGraphics = (props: ConfigType) => {
     const {controller} = props;
     const config = controller.getConfig()?.style;
 
@@ -135,7 +135,7 @@ export const AntdCommonAreaGraphics = (props: ConfigType<AntdCommonAreaControlle
                                         type: 'color-mode',
                                         label: '颜色',
                                         value: Array.isArray(config?.point?.color) ?
-                                            config?.point?.color?.map(color => G2ColorUtil.parseG2ToCssColor(color)) :
+                                            config?.point?.color?.map((color: string) => G2ColorUtil.parseG2ToCssColor(color)) :
                                             G2ColorUtil.parseG2ToCssColor(config?.point?.color as string) || '#1c1c1c',
                                         config: {
                                             modes: ['single', 'linear', 'radial']
@@ -182,7 +182,7 @@ export const AntdCommonAreaGraphics = (props: ConfigType<AntdCommonAreaControlle
                                                 type: 'color-mode',
                                                 label: '颜色',
                                                 value: Array.isArray(config?.line?.color) ?
-                                                    config?.line?.color?.map(color => G2ColorUtil.parseG2ToCssColor(color)) :
+                                                    config?.line?.color?.map((color: string) => G2ColorUtil.parseG2ToCssColor(color)) :
                                                     G2ColorUtil.parseG2ToCssColor(config?.line?.color as string) || '#1c1c1c',
                                                 config: {
                                                     modes: ['single', 'linear', 'radial']
@@ -207,7 +207,7 @@ export const AntdCommonAreaGraphics = (props: ConfigType<AntdCommonAreaControlle
                                         label: '颜色',
                                         key: 'color',
                                         value: Array.isArray(config?.color) ?
-                                            config?.color?.map(color => G2ColorUtil.parseG2ToCssColor(color)) :
+                                            config?.color?.map((color: string) => G2ColorUtil.parseG2ToCssColor(color)) :
                                             G2ColorUtil.parseG2ToCssColor(config?.color as string) || '#1c1c1c',
                                         config: {
                                             modes: ['single', 'linear', 'radial']

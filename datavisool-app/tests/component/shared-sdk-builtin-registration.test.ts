@@ -13,10 +13,11 @@ import {builtinProjectComponents} from '@/plugins/project-loading/builtinProject
 import {DesignerMode} from '@datavisool/sdk/types';
 import {createBaseTextPlugin} from '@/plugins/components/base-text/plugin.ts';
 import {registerBaseButton} from './support/baseButtonDefinition.ts';
+import {registerBuiltinPlugin} from './support/builtinComponentDefinition.ts';
 import {withServiceLookup} from './support/pluginContextFixture.ts';
 import {createRuntimeWithNavigation} from './support/sceneNavigationFixture.ts';
 
-it('registers representative canvas plugins alongside project-loaded charts and maps', async () => {
+it('registers canvas and Antd plugins alongside project-loaded charts and maps', async () => {
     const runtime = createRuntimeWithNavigation();
     try {
         const target = new DesignerProjectView(DesignerMode.EDIT, runtime);
@@ -26,10 +27,12 @@ it('registers representative canvas plugins alongside project-loaded charts and 
             onStop: vi.fn(),
             onDispose: vi.fn(),
         }) as never);
+        registerBuiltinPlugin('antd-pie', runtime.registry);
         builtinProjectComponents.forEach(definition => target.registerBuiltinComponent(definition));
-        for (const key of ['BaseText', 'BaseButton', 'AntdPie', 'AMap', 'MapLibreGis']) {
+        for (const key of ['BaseText', 'BaseButton', 'AntdPie', 'ECharts', 'AMap', 'MapLibreGis']) {
             expect(runtime.registry.definitions[key]?.getBaseInfo().compKey).toBe(key);
         }
+        expect(runtime.registry.readReactDefinition('AntdPie')?.loadView).toBeTypeOf('function');
     } finally {
         runtime.dispose();
     }
@@ -38,8 +41,8 @@ it('registers representative canvas plugins alongside project-loaded charts and 
 it('creates chart configs with the registered type and matching name', () => {
     const runtime = createRuntimeWithNavigation();
     try {
-        const target = new DesignerProjectView(DesignerMode.EDIT, runtime);
-        builtinProjectComponents.forEach(definition => target.registerBuiltinComponent(definition));
+        for (const id of ['antd-group-rose', 'antd-word-cloud', 'antd-step-line', 'antd-base-area'])
+            registerBuiltinPlugin(id, runtime.registry);
         const definitions = runtime.registry.definitions;
         for (const [key, name] of [
             ['AntdGroupRose', 'Antd分组玫瑰图'],
