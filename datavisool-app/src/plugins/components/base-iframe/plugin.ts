@@ -1,5 +1,6 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
+import {basePanel, filterPanel, stylePanel} from '@/shared/designer/componentConfigPanels.ts';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import {designerLayerRenderersKey} from '@datavisool/sdk/plugin/contracts/designerLayerRenderers';
 import type {DesignerReactComponent} from '@datavisool/sdk/plugin/contracts/designerLayerRenderers';
@@ -19,7 +20,6 @@ const component: DesignerReactComponent<BaseIframeComponentProps, IframeView> = 
             name: "iframe加载完成时",
         }
     ],
-    panels: ['base', 'filter'],
     createInitialConfig() {
         return {
             base: {
@@ -33,7 +33,11 @@ const component: DesignerReactComponent<BaseIframeComponentProps, IframeView> = 
         };
     },
     loadView: () => import('./BaseIframeComponent.tsx').then(({CanvasView}) => ({default: CanvasView})),
-    loadStylePanel: () => import('./BaseIframeConfig.tsx').then(({ BaseIframeStyleConfig }) => ({default: BaseIframeStyleConfig})),
+    configPanels: [
+        stylePanel(() => import('./BaseIframeConfig.tsx').then(({ BaseIframeStyleConfig }) => ({default: BaseIframeStyleConfig}))),
+        basePanel,
+        filterPanel,
+    ],
     viewProps: 'config',
     visibility: 'view',
     updateView(view, config) { view.setState(config); },

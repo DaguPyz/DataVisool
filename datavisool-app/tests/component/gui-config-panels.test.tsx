@@ -11,10 +11,46 @@ import {WebSocketConfig} from '@/comps/common-component/data-source-config/WebSo
 import MapLibreGisConfig from '@/comps/maplibre-gis/map-base/MapLibreGisConfig';
 
 import {builtinDefinition} from './support/builtinComponentDefinition.ts';
+import {collectReactComponentDefinition} from '@/plugins/designer-runtime/internal/framework/core/collectReactComponentDefinition.ts';
 
 describe('shared GUI component configuration panels', () => {
     const previousEnvironment = window.DATAVISOOL_ENV;
     afterEach(() => { cleanup(); window.DATAVISOOL_ENV = previousEnvironment; });
+
+    it('collects custom menu metadata in declaration order and loads only the opened panel', async () => {
+        const FirstIcon = () => null;
+        const SecondIcon = () => null;
+        const firstLoader = vi.fn(async () => ({default: () => <div>首个页面</div>}));
+        const secondLoader = vi.fn(async () => ({default: () => <div>第二个页面</div>}));
+        const hiddenView = () => null;
+        const definition = collectReactComponentDefinition({
+            baseInfo: {compKey: 'PanelFixture', compName: '面板测试'},
+            thumbnail: null,
+            events: [],
+            createInitialConfig: () => ({}),
+            loadView: async () => { throw new Error('Component view is outside this test'); },
+            configPanels: [
+                {key: 'second', menu: {name: '第二个标签', icon: SecondIcon}, load: secondLoader},
+                {key: 'content-only', View: hiddenView},
+                {key: 'first', menu: {name: '首个标签', icon: FirstIcon}, load: firstLoader},
+            ],
+        });
+
+        expect(definition.getMenuList()).toEqual([
+            {key: 'second', name: '第二个标签', icon: SecondIcon},
+            {key: 'first', name: '首个标签', icon: FirstIcon},
+        ]);
+        const views = definition.getMenuToConfigContentMap();
+        expect(views['content-only']).toBe(hiddenView);
+        expect(firstLoader).not.toHaveBeenCalled();
+        expect(secondLoader).not.toHaveBeenCalled();
+        const Panel = views.second;
+        render(<Suspense fallback={null}><Panel controller={{}}/></Suspense>);
+        expect(await screen.findByText('第二个页面')).toBeInTheDocument();
+        expect(secondLoader).toHaveBeenCalledOnce();
+        expect(firstLoader).not.toHaveBeenCalled();
+    });
+
     it.each([
         ['图片', () => builtinDefinition('base-image')],
         ['表格', () => builtinDefinition('base-table')],

@@ -21,7 +21,7 @@ import {GlobalVariableConfig} from '@/comps/common-component/data-source-config/
 import {StaticDataConfig} from '@/comps/common-component/data-source-config/StaticDataConfig';
 import DataSourceConfig from '@/comps/common-component/data-source-config/DataSourceConfig';
 import {VisibleNodeConfig} from '@/plugins/blueprint-node-visible/VisibleNodeConfig';
-import EChartsCustomDataUpdateConfig from '@/comps/echarts/EChartsCustomDataUpdateConfig';
+import EChartsCustomDataUpdateConfig from '@/plugins/components/echarts/EChartsCustomDataUpdateConfig';
 import {AxisConfig} from '@/comps/antd-common/config/axis/AxisConfig';
 import {AntdLegend} from '@/comps/antd-common/config/legend/AntdLegend';
 import {fixtureGlobalMessage} from './support/globalMessageFixture.tsx';
@@ -120,7 +120,7 @@ describe('shared GUI data source and blueprint panels', () => {
 
     it('saves custom ECharts data update code', () => {
         const controller = {getConfig: () => ({style: {customDataUpdateCode: ''}}), update: vi.fn()};
-        const {container} = render(<EChartsCustomDataUpdateConfig controller={controller as never}/>);
+        const {container} = render(<EChartsCustomDataUpdateConfig controller={controller as never} globalMessage={fixtureGlobalMessage}/>);
         const editor = container.querySelector('.CodeMirror') as HTMLElement & {CodeMirror: {setValue(value: string): void}};
         act(() => editor.CodeMirror.setValue('function update(data) { return data; }'));
         fireEvent.click(screen.getByRole('button', {name: '保存自定义处理函数'}));

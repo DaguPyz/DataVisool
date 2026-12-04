@@ -20,7 +20,7 @@ it('registers each project-loaded chart and map under its own default component 
         const target = new DesignerProjectView(DesignerMode.EDIT, runtime);
         builtinProjectComponents.forEach(definition => target.registerBuiltinComponent(definition));
         const definitions = Object.entries(runtime.registry.definitions);
-        expect(definitions.map(([key]) => key).sort()).toEqual(['AMap', 'ECharts', 'MapLibreGis']);
+        expect(definitions.map(([key]) => key).sort()).toEqual(['AMap', 'MapLibreGis']);
         const modules = {
             ...import.meta.glob('/src/comps/**/*.ts', {eager: true}),
         } as Record<string, {default?: any}>;

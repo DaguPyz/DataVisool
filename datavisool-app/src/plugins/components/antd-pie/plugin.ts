@@ -4,6 +4,7 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
+import {animationPanel, dataPanel, mappingPanel, stylePanel} from '@/shared/designer/componentConfigPanels.ts';
 import type {ShapeAttrs} from '@antv/g-base';
 import type {StatisticText} from '@antv/g2plot';
 import type {ComponentBaseProps, IThemeItem} from '@datavisool/sdk/types';
@@ -57,12 +58,14 @@ const component: DesignerReactComponent<AntdPieProps, G2PlotViewHandle> = {
     ...g2PlotBehavior,
     baseInfo,
     thumbnail,
-    dataMenu: true,
-    panels: ['animation', 'data'],
     events: g2PlotEvents,
     loadView: () => import('./View.tsx').then(({CanvasView}) => ({default: CanvasView})),
-    loadStylePanel: () => import('./AntdPieStyleConfig.tsx'),
-    loadMappingPanel: () => import('./AntdPieStyleConfig.tsx').then(({AntdPieFieldMapping}) => ({default: AntdPieFieldMapping})),
+    configPanels: [
+        stylePanel(() => import('./AntdPieStyleConfig.tsx')),
+        dataPanel,
+        mappingPanel(() => import('./AntdPieStyleConfig.tsx').then(({AntdPieFieldMapping}) => ({default: AntdPieFieldMapping}))),
+        animationPanel,
+    ],
     getThemePatch: getPieThemePatch,
 
     getAiFeatureInfo() {

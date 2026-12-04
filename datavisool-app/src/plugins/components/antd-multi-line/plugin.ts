@@ -4,6 +4,7 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
+import {animationPanel, dataPanel, mappingPanel, stylePanel} from '@/shared/designer/componentConfigPanels.ts';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import {designerLayerRenderersKey, type DesignerReactComponent} from '@datavisool/sdk/plugin/contracts/designerLayerRenderers';
 import type {G2PlotViewHandle} from '@/comps/antd-common/createG2PlotView.tsx';
@@ -22,12 +23,14 @@ const component: DesignerReactComponent<AntdLineProps, G2PlotViewHandle> = {
     ...g2PlotBehavior,
     baseInfo,
     thumbnail,
-    dataMenu: true,
-    panels: ['animation', 'data'],
     events: g2PlotEvents,
     loadView: () => import('./View.tsx').then(({CanvasView}) => ({default: CanvasView})),
-    loadStylePanel: () => import('./AntdMultiLineConfig.tsx'),
-    loadMappingPanel: () => import('./AntdMultiLineConfig.tsx').then(({AntdMultiLineFieldMapping}) => ({default: AntdMultiLineFieldMapping})),
+    configPanels: [
+        stylePanel(() => import('./AntdMultiLineConfig.tsx')),
+        dataPanel,
+        mappingPanel(() => import('./AntdMultiLineConfig.tsx').then(({AntdMultiLineFieldMapping}) => ({default: AntdMultiLineFieldMapping}))),
+        animationPanel,
+    ],
     getThemePatch: getLineThemePatch,
 
     getAiFeatureInfo() {

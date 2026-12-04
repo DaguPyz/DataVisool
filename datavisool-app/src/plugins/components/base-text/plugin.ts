@@ -1,5 +1,6 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
+import {animationPanel, basePanel, dataPanel, filterPanel, stylePanel, themePanel} from '@/shared/designer/componentConfigPanels.ts';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import {designerLayerRenderersKey} from '@datavisool/sdk/plugin/contracts/designerLayerRenderers';
 import type {DesignerReactComponent} from '@datavisool/sdk/plugin/contracts/designerLayerRenderers';
@@ -23,8 +24,6 @@ const component: DesignerReactComponent<BaseTextComponentProps, BaseTextComponen
             name: "点击时",
         }
     ],
-    panels: ['base', 'animation', 'theme', 'filter', 'data'],
-    dataMenu: true,
     createInitialConfig() {
         return {
             base: {
@@ -59,7 +58,14 @@ const component: DesignerReactComponent<BaseTextComponentProps, BaseTextComponen
         };
     },
     loadView: () => import('./BaseTextComponent.tsx').then(({CanvasView}) => ({default: CanvasView})),
-    loadStylePanel: () => import('./BaseTextConfig.tsx').then(({ BaseTextStyleConfig }) => ({default: BaseTextStyleConfig})),
+    configPanels: [
+        stylePanel(() => import('./BaseTextConfig.tsx').then(({ BaseTextStyleConfig }) => ({default: BaseTextStyleConfig}))),
+        dataPanel,
+        basePanel,
+        animationPanel,
+        themePanel,
+        filterPanel,
+    ],
     viewProps: ({config, mode, commitText}) => ({...config, editable: mode === DesignerMode.EDIT, onEditBaseText: commitText}),
     editableText: true,
     changesData: true,

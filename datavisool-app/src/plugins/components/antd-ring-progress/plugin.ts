@@ -4,6 +4,7 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
+import {animationPanel, dataPanel, stylePanel} from '@/shared/designer/componentConfigPanels.ts';
 import type {StatisticText} from '@antv/g2plot';
 import type {ComponentBaseProps, IThemeItem} from '@datavisool/sdk/types';
 import {cloneDeep} from 'lodash';
@@ -47,11 +48,13 @@ const component: DesignerReactComponent<AntdRingProgressProps, G2PlotViewHandle>
     ...g2PlotBehavior,
     baseInfo,
     thumbnail,
-    dataMenu: true,
-    panels: ['animation', 'data'],
     events: basicG2PlotEvents,
     loadView: () => import('./View.tsx').then(({CanvasView}) => ({default: CanvasView})),
-    loadStylePanel: () => import('./AntdRingProgressConfig.tsx').then(({AntdRingProgressStyleConfig}) => ({default: AntdRingProgressStyleConfig})),
+    configPanels: [
+        stylePanel(() => import('./AntdRingProgressConfig.tsx').then(({AntdRingProgressStyleConfig}) => ({default: AntdRingProgressStyleConfig}))),
+        dataPanel,
+        animationPanel,
+    ],
     changesData({config, view, update}, value) {
         const data = config?.data;
         if (data?.value) update({data: {...data, value}}, {reRender: false});

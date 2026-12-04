@@ -1,5 +1,6 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
+import {dataPanel, stylePanel} from '@/shared/designer/componentConfigPanels.ts';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import {designerLayerRenderersKey} from '@datavisool/sdk/plugin/contracts/designerLayerRenderers';
 import type {DesignerReactComponent} from '@datavisool/sdk/plugin/contracts/designerLayerRenderers';
@@ -23,8 +24,6 @@ const component: DesignerReactComponent<TextScrollerComponentProps, TextScroller
             name: "点击时",
         }
     ],
-    panels: [],
-    dataMenu: true,
     createInitialConfig() {
         return {
             base: {
@@ -55,7 +54,10 @@ const component: DesignerReactComponent<TextScrollerComponentProps, TextScroller
         };
     },
     loadView: () => import('./TextScrollerComponent.tsx').then(({CanvasView}) => ({default: CanvasView})),
-    loadStylePanel: () => import('./TextScrollerConfig.tsx').then(({ TextScrollerConfig }) => ({default: TextScrollerConfig})),
+    configPanels: [
+        stylePanel(() => import('./TextScrollerConfig.tsx').then(({ TextScrollerConfig }) => ({default: TextScrollerConfig}))),
+        dataPanel,
+    ],
     viewProps: 'config',
     changesData: true,
     getThemePatch(config, newTheme) {

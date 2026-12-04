@@ -1,5 +1,6 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
+import {animationPanel, basePanel, filterPanel, stylePanel, themePanel} from '@/shared/designer/componentConfigPanels.ts';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import {designerLayerRenderersKey} from '@datavisool/sdk/plugin/contracts/designerLayerRenderers';
 import type {DesignerReactComponent} from '@datavisool/sdk/plugin/contracts/designerLayerRenderers';
@@ -26,7 +27,6 @@ const component: DesignerReactComponent<BaseInputComponentProps, BaseInputCompon
             name: "值改变时",
         }
     ],
-    panels: ['base', 'animation', 'theme', 'filter'],
     createInitialConfig() {
         return {
             base: {
@@ -66,7 +66,13 @@ const component: DesignerReactComponent<BaseInputComponentProps, BaseInputCompon
         };
     },
     loadView: () => import('./BaseInputComponent.tsx').then(({CanvasView}) => ({default: CanvasView})),
-    loadStylePanel: () => import('./BaseInputConfig.tsx').then(({ BaseInputStyleConfig }) => ({default: BaseInputStyleConfig})),
+    configPanels: [
+        stylePanel(() => import('./BaseInputConfig.tsx').then(({ BaseInputStyleConfig }) => ({default: BaseInputStyleConfig}))),
+        basePanel,
+        animationPanel,
+        themePanel,
+        filterPanel,
+    ],
     viewProps: 'config',
     eventPayloads: {valueChange: value => value},
     getThemePatch(config, newTheme) {

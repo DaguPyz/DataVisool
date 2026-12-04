@@ -1,5 +1,6 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
+import {stylePanel} from '@/shared/designer/componentConfigPanels.ts';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import {backendRequestKey} from '@datavisool/sdk/plugin/contracts/backendRequest';
 import {designerLayerRenderersKey} from '@datavisool/sdk/plugin/contracts/designerLayerRenderers';
@@ -21,7 +22,6 @@ function createComponent(request: Pick<BackendRequestService, 'post'>): Designer
         },
         thumbnail,
         events: [],
-        panels: [],
         createInitialConfig() {
             return {
                 base: {
@@ -85,10 +85,12 @@ function createComponent(request: Pick<BackendRequestService, 'post'>): Designer
             };
         },
         loadView: () => import('./ThreeModelComponent.tsx').then(({CanvasView}) => ({default: CanvasView})),
-        loadStylePanel: async () => {
-            const {default: Panel} = await import('./ThreeModelStyleConfig.tsx');
-            return {default: ({controller}) => createElement(Panel, {controller, request})};
-        },
+        configPanels: [
+            stylePanel(async () => {
+                const {default: Panel} = await import('./ThreeModelStyleConfig.tsx');
+                return {default: ({controller}) => createElement(Panel, {controller, request})};
+            }),
+        ],
         viewProps: 'config',
         visibility: 'view',
         viewEvents: ['click'],

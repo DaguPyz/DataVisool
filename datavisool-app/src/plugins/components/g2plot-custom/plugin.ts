@@ -5,6 +5,8 @@
  */
 
 import type {Plugin} from '@datavisool/sdk/plugin';
+import {IconPalette} from '@datavisool/icons';
+import {dataPanel} from '@/shared/designer/componentConfigPanels.ts';
 import {designerLayerRenderersKey, type DesignerReactComponent} from '@datavisool/sdk/plugin/contracts/designerLayerRenderers';
 import type {G2PlotViewHandle} from '@/comps/antd-common/createG2PlotView.tsx';
 import {g2PlotBehavior, g2PlotEvents} from '@/comps/antd-common/g2PlotBehavior.ts';
@@ -21,12 +23,16 @@ const component: DesignerReactComponent<G2PlotCustomProps, G2PlotViewHandle> = {
     ...g2PlotBehavior,
     baseInfo,
     thumbnail,
-    dataMenu: true,
-    panels: ['data'],
     events: g2PlotEvents,
     loadView: () => import('./View.tsx').then(({CanvasView}) => ({default: CanvasView})),
-    loadStylePanel: () => import('./G2PlotCustomConfig.tsx'),
-    styleMenu: {key: 'custom', name: '自定义'},
+    configPanels: [
+        {
+            key: 'custom',
+            menu: {name: '自定义', icon: IconPalette},
+            load: () => import('./G2PlotCustomConfig.tsx'),
+        },
+        dataPanel,
+    ],
     normalizeConfig: undefined,
     changesData({config, view, update}, value) {
         if (config?.data) update({data: {...config.data, value}}, {reRender: false});

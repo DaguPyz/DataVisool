@@ -1,5 +1,6 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
+import {animationPanel, basePanel, filterPanel, stylePanel, themePanel} from '@/shared/designer/componentConfigPanels.ts';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import {designerLayerRenderersKey} from '@datavisool/sdk/plugin/contracts/designerLayerRenderers';
 import type {DesignerReactComponent} from '@datavisool/sdk/plugin/contracts/designerLayerRenderers';
@@ -38,35 +39,41 @@ const component: DesignerReactComponent = {
         },
     }),
     loadView: () => import('./View.tsx').then(({CanvasView}) => ({default: CanvasView})),
-    loadStylePanel: async () => {
-        const {createStylePanel} = await import('@/shared/designer/createStylePanel.tsx');
-        return {default: createStylePanel(({style}) => ({
-            key: 'style',
-            type: 'grid',
-            children: [
-                {
-                    key: 'background', type: 'color-picker', label: '背景色', value: style?.background,
-                    config: {showText: true, modes: ['single', 'linear', 'radial']},
-                },
-                {
-                    key: 'borderWidth', type: 'number-input', label: '边框宽', value: style?.borderWidth,
-                    config: {min: 0, max: 10, step: 1},
-                },
-                {
-                    key: 'borderColor', type: 'color-picker', label: '边框色', value: style?.borderColor,
-                    config: {showText: true},
-                },
-                {
-                    key: 'borderStyle', type: 'select', label: '样式', value: style?.borderStyle,
-                    config: {options: borderStyleOptions},
-                },
-                {
-                    key: 'borderRadius', type: 'number-input', label: '圆角', value: style?.borderRadius,
-                    config: {min: 0},
-                },
-            ] satisfies Control[],
-        }))};
-    },
+    configPanels: [
+        stylePanel(async () => {
+            const {createStylePanel} = await import('@/shared/designer/createStylePanel.tsx');
+            return {default: createStylePanel(({style}) => ({
+                key: 'style',
+                type: 'grid',
+                children: [
+                    {
+                        key: 'background', type: 'color-picker', label: '背景色', value: style?.background,
+                        config: {showText: true, modes: ['single', 'linear', 'radial']},
+                    },
+                    {
+                        key: 'borderWidth', type: 'number-input', label: '边框宽', value: style?.borderWidth,
+                        config: {min: 0, max: 10, step: 1},
+                    },
+                    {
+                        key: 'borderColor', type: 'color-picker', label: '边框色', value: style?.borderColor,
+                        config: {showText: true},
+                    },
+                    {
+                        key: 'borderStyle', type: 'select', label: '样式', value: style?.borderStyle,
+                        config: {options: borderStyleOptions},
+                    },
+                    {
+                        key: 'borderRadius', type: 'number-input', label: '圆角', value: style?.borderRadius,
+                        config: {min: 0},
+                    },
+                ] satisfies Control[],
+            }))};
+        }),
+        basePanel,
+        animationPanel,
+        themePanel,
+        filterPanel,
+    ],
     events: [{id: 'click', name: '点击时'}],
     getThemePatch(config, {colors}) {
         const style = {...config.style};

@@ -1,5 +1,6 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
+import {basePanel, filterPanel, stylePanel} from '@/shared/designer/componentConfigPanels.ts';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import {designerLayerRenderersKey} from '@datavisool/sdk/plugin/contracts/designerLayerRenderers';
 import type {DesignerReactComponent} from '@datavisool/sdk/plugin/contracts/designerLayerRenderers';
@@ -21,7 +22,6 @@ const component: DesignerReactComponent<BaseVideoComponentProps, BaseVideoCompon
             name: "点击时",
         }
     ],
-    panels: ['base', 'filter'],
     createInitialConfig() {
         return {
             base: {
@@ -44,7 +44,11 @@ const component: DesignerReactComponent<BaseVideoComponentProps, BaseVideoCompon
         };
     },
     loadView: () => import('./BaseVideoComponent.tsx').then(({CanvasView}) => ({default: CanvasView})),
-    loadStylePanel: () => import('./BaseVideoConfig.tsx').then(({ BaseVideoStyleConfig }) => ({default: BaseVideoStyleConfig})),
+    configPanels: [
+        stylePanel(() => import('./BaseVideoConfig.tsx').then(({ BaseVideoStyleConfig }) => ({default: BaseVideoStyleConfig}))),
+        basePanel,
+        filterPanel,
+    ],
     viewProps: 'config',
     visibility: 'view',
     getAiFeatureInfo() {

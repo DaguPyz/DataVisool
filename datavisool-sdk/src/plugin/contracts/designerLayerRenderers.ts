@@ -1,7 +1,7 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
 import type {ComponentType, CSSProperties, ForwardRefExoticComponent, ReactNode, RefAttributes} from 'react';
-import type {AbstractDesignerController, AbstractDesignerDefinition, DesignerController} from '../../core.js';
+import type {AbstractDesignerController, AbstractDesignerDefinition, DesignerController, MenuInfo} from '../../core.js';
 import type {ConfigPanelProps} from '../../host.js';
 import type {
     BaseInfoType, ComponentAiFeatureInfo, ComponentBaseProps, DesignerMode, EventInfo, IDesignerManager, IThemeItem, UpdateOptions,
@@ -79,7 +79,14 @@ export interface DesignerReactComponentEffects {
     dispose?(): void;
 }
 
-export type DesignerReactConfigPanel = 'base' | 'animation' | 'theme' | 'filter' | 'data';
+export type DesignerReactConfigPanel = {
+    readonly key: string;
+    /** Omit menu to supply content for a menu that the host already provides. */
+    readonly menu?: Readonly<Omit<MenuInfo, 'key'>>;
+} & (
+    | {readonly View: ComponentType<ConfigPanelProps>; readonly load?: never}
+    | {readonly View?: never; load(): Promise<{default: ComponentType<ConfigPanelProps>}>}
+);
 
 /** The object exposed by the mounted React view and stored by the canvas host. */
 export interface DesignerReactController extends DesignerController {
@@ -104,13 +111,10 @@ export interface DesignerReactComponent<C extends ComponentBaseProps = Component
     readonly baseInfo: Readonly<BaseInfoType>;
     readonly thumbnail: string | null;
     readonly events: readonly EventInfo[];
-    readonly panels?: readonly DesignerReactConfigPanel[];
-    readonly dataMenu?: boolean;
-    readonly styleMenu?: {readonly key: string; readonly name: string};
+    /** The declaration order determines the order of component-provided menus. */
+    readonly configPanels?: readonly DesignerReactConfigPanel[];
     createInitialConfig(): C;
     loadView(): Promise<{default: DesignerReactView}>;
-    loadStylePanel(): Promise<{default: ComponentType<ConfigPanelProps>}>;
-    loadMappingPanel?(): Promise<{default: ComponentType<ConfigPanelProps>}>;
     getAiFeatureInfo?(): ComponentAiFeatureInfo;
     getAiStylePromptTs?(): string;
 }

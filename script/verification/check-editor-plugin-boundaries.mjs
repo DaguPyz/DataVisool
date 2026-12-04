@@ -42,6 +42,7 @@ const componentEntries = new Map([
     ['antd-step-line', 'plugin.ts'],
     ['antd-word-cloud', 'plugin.ts'],
     ['g2plot-custom', 'plugin.ts'],
+    ['echarts', 'plugin.ts'],
     ['base-button', 'plugin.ts'],
     ['base-color-block', 'plugin.ts'],
     ['3d-model', 'plugin.ts'],

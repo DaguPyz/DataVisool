@@ -4,6 +4,7 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
+import {animationPanel, basePanel, filterPanel, stylePanel, themePanel} from '@/shared/designer/componentConfigPanels.ts';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import {designerLayerRenderersKey} from '@datavisool/sdk/plugin/contracts/designerLayerRenderers';
 import type {DesignerFontOption} from '@datavisool/sdk/host';
@@ -114,10 +115,16 @@ const component: DesignerReactComponent = {
         data: {sourceType: 'static', value: ''},
     }),
     loadView: () => import('./View.tsx').then(({CanvasView}) => ({default: CanvasView})),
-    loadStylePanel: async () => {
-        const {createStylePanel} = await import('@/shared/designer/createStylePanel.tsx');
-        return {default: createStylePanel(buildStyleSchema)};
-    },
+    configPanels: [
+        stylePanel(async () => {
+            const {createStylePanel} = await import('@/shared/designer/createStylePanel.tsx');
+            return {default: createStylePanel(buildStyleSchema)};
+        }),
+        basePanel,
+        animationPanel,
+        themePanel,
+        filterPanel,
+    ],
     events: [{id: 'click', name: '点击时'}],
     getThemePatch(config, {colors}) {
         if (!config.style) return;

@@ -1,5 +1,6 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
+import {animationPanel, basePanel, dataPanel, filterPanel, stylePanel, themePanel} from '@/shared/designer/componentConfigPanels.ts';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import {designerLayerRenderersKey} from '@datavisool/sdk/plugin/contracts/designerLayerRenderers';
 import type {DesignerReactComponent} from '@datavisool/sdk/plugin/contracts/designerLayerRenderers';
@@ -42,8 +43,6 @@ const component: DesignerReactComponent<SwitchComponentProps, SwitchComponentRef
             name: "值变化时",
         }
     ],
-    panels: ['base', 'animation', 'theme', 'filter', 'data'],
-    dataMenu: true,
     createInitialConfig() {
         return {
             base: {
@@ -100,7 +99,14 @@ const component: DesignerReactComponent<SwitchComponentProps, SwitchComponentRef
         };
     },
     loadView: () => import('./BaseSwitchComponent.tsx').then(({CanvasView}) => ({default: CanvasView})),
-    loadStylePanel: () => import('./BaseSwitchStyleConfig.tsx').then(({ SwitchStyleConfig }) => ({default: SwitchStyleConfig})),
+    configPanels: [
+        stylePanel(() => import('./BaseSwitchStyleConfig.tsx').then(({ SwitchStyleConfig }) => ({default: SwitchStyleConfig}))),
+        dataPanel,
+        basePanel,
+        animationPanel,
+        themePanel,
+        filterPanel,
+    ],
     viewProps: ({config, changeData}) => ({...config, controller: {changeData}}),
     visibility: 'view',
     updateView(view, config, _patch, {changeData}) {

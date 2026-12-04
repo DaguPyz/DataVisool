@@ -1,5 +1,6 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
+import {stylePanel} from '@/shared/designer/componentConfigPanels.ts';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import {designerLayerRenderersKey} from '@datavisool/sdk/plugin/contracts/designerLayerRenderers';
 import type {DesignerReactComponent} from '@datavisool/sdk/plugin/contracts/designerLayerRenderers';
@@ -25,7 +26,6 @@ const component: DesignerReactComponent<DateTimeComponentProps, DateTimeComponen
             name: "点击时",
         }
     ],
-    panels: [],
     createInitialConfig() {
         return {
             base: {
@@ -55,7 +55,9 @@ const component: DesignerReactComponent<DateTimeComponentProps, DateTimeComponen
         };
     },
     loadView: () => import('./DateTimeComponent.tsx').then(({CanvasView}) => ({default: CanvasView})),
-    loadStylePanel: () => import('./DateTimeConfig.tsx').then(({ DateTimeConfig }) => ({default: DateTimeConfig})),
+    configPanels: [
+        stylePanel(() => import('./DateTimeConfig.tsx').then(({ DateTimeConfig }) => ({default: DateTimeConfig}))),
+    ],
     viewProps: 'config',
     visibility: 'view',
     getThemePatch(config, newTheme) {

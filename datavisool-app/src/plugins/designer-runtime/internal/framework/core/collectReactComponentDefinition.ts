@@ -1,19 +1,15 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
-import {lazy} from 'react';
-import {IconLinkTarget} from '@datavisool/icons';
+import {lazy, type ComponentType} from 'react';
 import {
-    getDefaultDesignerActions, getDefaultDesignerAiFeatureInfo, getDefaultDesignerEvents, getDefaultDesignerMenus,
-    type DesignerDefinition,
+    getDefaultDesignerActions, getDefaultDesignerAiFeatureInfo, getDefaultDesignerEvents,
+    type DesignerDefinition, type MenuInfo,
 } from '@datavisool/sdk/core';
-import {AnimationConfig, BaseInfo, DataConfig, FilterConfig, ThemeConfig} from '@datavisool/sdk/host';
+import type {ConfigPanelProps} from '@datavisool/sdk/host';
 import type {
-    DesignerReactComponent, DesignerReactConfigPanel, DesignerReactMountProps,
+    DesignerReactComponent, DesignerReactMountProps,
 } from '@datavisool/sdk/plugin/contracts/designerLayerRenderers';
 import type {ComponentBaseProps} from '@datavisool/sdk/types';
-
-const hostPanels = {base: BaseInfo, animation: AnimationConfig, theme: ThemeConfig, filter: FilterConfig, data: DataConfig};
-const defaultPanels: readonly DesignerReactConfigPanel[] = ['base', 'animation', 'theme', 'filter'];
 
 export interface ReactComponentDefinition extends DesignerDefinition {
     readonly loadView: DesignerReactComponent['loadView'];
@@ -25,11 +21,17 @@ export function collectReactComponentDefinition<C extends ComponentBaseProps, V>
     component: DesignerReactComponent<C, V>,
 ): ReactComponentDefinition {
     const {
-        baseInfo, thumbnail, events, panels = defaultPanels, dataMenu, styleMenu,
-        createInitialConfig, loadView, loadStylePanel, loadMappingPanel, getAiFeatureInfo, getAiStylePromptTs, ...behavior
+        baseInfo, thumbnail, events, configPanels = [],
+        createInitialConfig, loadView, getAiFeatureInfo, getAiStylePromptTs, ...behavior
     } = component;
-    const StylePanel = lazy(loadStylePanel);
-    const mapping = loadMappingPanel && lazy(loadMappingPanel);
+    const menus: MenuInfo[] = [];
+    const views = new Map<string, ComponentType<ConfigPanelProps>>();
+    for (const panel of configPanels) {
+        if (views.has(panel.key))
+            throw new Error(`Component '${baseInfo.compKey}' declares configuration panel '${panel.key}' more than once.`);
+        if (panel.menu) menus.push({...panel.menu, key: panel.key});
+        views.set(panel.key, panel.load ? lazy(panel.load) : panel.View);
+    }
     return {
         loadView,
         behavior,
@@ -39,17 +41,8 @@ export function collectReactComponentDefinition<C extends ComponentBaseProps, V>
         getInitConfig: createInitialConfig,
         getCategorize: () => null,
         getSubCategorize: () => null,
-        getMenuList: () => [
-            ...getDefaultDesignerMenus()
-                .filter(({key}) => key === 'style' || (key === 'data' && dataMenu))
-                .map(menu => menu.key === 'style' && styleMenu ? {...menu, ...styleMenu} : menu),
-            ...(mapping ? [{key: 'mapping', name: '映射', icon: IconLinkTarget}] : []),
-        ],
-        getMenuToConfigContentMap: () => ({
-            [styleMenu?.key ?? 'style']: StylePanel,
-            ...Object.fromEntries(panels.map(key => [key, hostPanels[key]])),
-            ...(mapping && {mapping}),
-        }),
+        getMenuList: () => menus.map(menu => ({...menu})),
+        getMenuToConfigContentMap: () => Object.fromEntries(views),
         getEventList: () => [...getDefaultDesignerEvents(), ...events.map(event => ({...event}))],
         getActionList: getDefaultDesignerActions,
         getAiFeatureInfo() { return getAiFeatureInfo?.() ?? getDefaultDesignerAiFeatureInfo(this); },

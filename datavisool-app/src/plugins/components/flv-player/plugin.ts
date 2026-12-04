@@ -1,5 +1,6 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
+import {animationPanel, basePanel, filterPanel, stylePanel} from '@/shared/designer/componentConfigPanels.ts';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import {designerLayerRenderersKey} from '@datavisool/sdk/plugin/contracts/designerLayerRenderers';
 import type {DesignerReactComponent} from '@datavisool/sdk/plugin/contracts/designerLayerRenderers';
@@ -19,7 +20,6 @@ const component: DesignerReactComponent<FlvPlayerComponentProps, FlvPlayerCompon
             name: "点击时",
         }
     ],
-    panels: ['base', 'animation', 'filter'],
     createInitialConfig() {
         return {
             base: {
@@ -42,7 +42,12 @@ const component: DesignerReactComponent<FlvPlayerComponentProps, FlvPlayerCompon
         };
     },
     loadView: () => import('./FlvPlayerComponent.tsx').then(({CanvasView}) => ({default: CanvasView})),
-    loadStylePanel: () => import('./FlvPlayerConfig.tsx').then(({ FlvPlayerConfig }) => ({default: FlvPlayerConfig})),
+    configPanels: [
+        stylePanel(() => import('./FlvPlayerConfig.tsx').then(({ FlvPlayerConfig }) => ({default: FlvPlayerConfig}))),
+        basePanel,
+        animationPanel,
+        filterPanel,
+    ],
     viewProps: 'config',
     visibility: 'view',
     getAiFeatureInfo() {

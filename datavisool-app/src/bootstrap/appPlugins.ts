@@ -18,6 +18,7 @@ import {createAntdPercentColumnPlugin} from '@/plugins/components/antd-percent-c
 import {createAntdRangeColumnPlugin} from '@/plugins/components/antd-range-column/plugin.ts';
 import {createAntdStackColumnPlugin} from '@/plugins/components/antd-stack-column/plugin.ts';
 import {createG2PlotCustomPlugin} from '@/plugins/components/g2plot-custom/plugin.ts';
+import {createEChartsPlugin} from '@/plugins/components/echarts/plugin.ts';
 import {createAntdGaugePlugin} from '@/plugins/components/antd-gauge/plugin.ts';
 import {createAntdBaseLinePlugin} from '@/plugins/components/antd-base-line/plugin.ts';
 import {createAntdMultiLinePlugin} from '@/plugins/components/antd-multi-line/plugin.ts';
@@ -262,6 +263,7 @@ export function createAppPlugins(layouts: LayoutPreferences = {}, onInitialLocal
         createAntdRangeColumnPlugin(),
         createAntdStackColumnPlugin(),
         createG2PlotCustomPlugin(),
+        createEChartsPlugin(),
         createAntdGaugePlugin(),
         createAntdBaseLinePlugin(),
         createAntdMultiLinePlugin(),

@@ -1,5 +1,6 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
+import {animationPanel, basePanel, dataPanel, filterPanel, stylePanel, themePanel} from '@/shared/designer/componentConfigPanels.ts';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import {designerLayerRenderersKey} from '@datavisool/sdk/plugin/contracts/designerLayerRenderers';
 import type {DesignerReactComponent} from '@datavisool/sdk/plugin/contracts/designerLayerRenderers';
@@ -30,8 +31,6 @@ const component: DesignerReactComponent<TabComponentProps, TabComponentRef> = {
             name: "点击选项时",
         }
     ],
-    panels: ['base', 'animation', 'theme', 'data', 'filter'],
-    dataMenu: true,
     createInitialConfig() {
         return {
             base: {
@@ -91,7 +90,14 @@ const component: DesignerReactComponent<TabComponentProps, TabComponentRef> = {
         };
     },
     loadView: () => import('./BaseTabComponent.tsx').then(({CanvasView}) => ({default: CanvasView})),
-    loadStylePanel: () => import('./BaseTabStyleConfig.tsx').then(({ BaseTabStyleConfig }) => ({default: BaseTabStyleConfig})),
+    configPanels: [
+        stylePanel(() => import('./BaseTabStyleConfig.tsx').then(({ BaseTabStyleConfig }) => ({default: BaseTabStyleConfig}))),
+        dataPanel,
+        basePanel,
+        animationPanel,
+        themePanel,
+        filterPanel,
+    ],
     viewProps: 'config',
     visibility: 'view',
     eventPayloads: {change: value => value, valueChange: value => value, click: (option, value) => ({option, value})},

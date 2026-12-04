@@ -28,11 +28,13 @@ it('registers canvas and Antd plugins alongside project-loaded charts and maps',
             onDispose: vi.fn(),
         }) as never);
         registerBuiltinPlugin('antd-pie', runtime.registry);
+        registerBuiltinPlugin('echarts', runtime.registry);
         builtinProjectComponents.forEach(definition => target.registerBuiltinComponent(definition));
         for (const key of ['BaseText', 'BaseButton', 'AntdPie', 'ECharts', 'AMap', 'MapLibreGis']) {
             expect(runtime.registry.definitions[key]?.getBaseInfo().compKey).toBe(key);
         }
         expect(runtime.registry.readReactDefinition('AntdPie')?.loadView).toBeTypeOf('function');
+        expect(runtime.registry.readReactDefinition('ECharts')?.loadView).toBeTypeOf('function');
     } finally {
         runtime.dispose();
     }

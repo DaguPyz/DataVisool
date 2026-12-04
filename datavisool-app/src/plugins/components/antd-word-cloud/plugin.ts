@@ -4,6 +4,7 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
+import {dataPanel, mappingPanel, stylePanel} from '@/shared/designer/componentConfigPanels.ts';
 import type {ShapeAttrs} from '@antv/g-base';
 import type {ComponentBaseProps, IThemeItem} from '@datavisool/sdk/types';
 import {cloneDeep} from 'lodash';
@@ -45,12 +46,13 @@ const component: DesignerReactComponent<AntdWordCloudProps, G2PlotViewHandle> = 
     ...g2PlotBehavior,
     baseInfo,
     thumbnail,
-    dataMenu: true,
-    panels: ['data'],
     events: basicG2PlotEvents,
     loadView: () => import('./View.tsx').then(({CanvasView}) => ({default: CanvasView})),
-    loadStylePanel: () => import('./AntdWordCloudConfig.tsx').then(({AntdWordCloudStyle}) => ({default: AntdWordCloudStyle})),
-    loadMappingPanel: () => import('./AntdWordCloudConfig.tsx').then(({AntdWordCloudFieldMapping}) => ({default: AntdWordCloudFieldMapping})),
+    configPanels: [
+        stylePanel(() => import('./AntdWordCloudConfig.tsx').then(({AntdWordCloudStyle}) => ({default: AntdWordCloudStyle}))),
+        dataPanel,
+        mappingPanel(() => import('./AntdWordCloudConfig.tsx').then(({AntdWordCloudFieldMapping}) => ({default: AntdWordCloudFieldMapping}))),
+    ],
     getThemePatch: getWordCloudThemePatch,
 
     getAiFeatureInfo() {

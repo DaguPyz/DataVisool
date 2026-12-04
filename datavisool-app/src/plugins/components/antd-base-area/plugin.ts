@@ -4,6 +4,7 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
+import {animationPanel, dataPanel, mappingPanel, stylePanel} from '@/shared/designer/componentConfigPanels.ts';
 import type {ShapeAttrs} from '@antv/g-base';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import {designerLayerRenderersKey, type DesignerReactComponent} from '@datavisool/sdk/plugin/contracts/designerLayerRenderers';
@@ -20,8 +21,6 @@ function setColor(attributes: unknown, key: 'fill' | 'stroke', color: string | u
 const component: DesignerReactComponent<AntdBaseAreaProps, AreaViewHandle> = {
     baseInfo,
     thumbnail,
-    dataMenu: true,
-    panels: ['animation', 'data'],
     events: [
         {id: 'dataChange', name: '数据变更时'},
         {id: 'globalClick', name: '点击整个组件时'},
@@ -31,8 +30,12 @@ const component: DesignerReactComponent<AntdBaseAreaProps, AreaViewHandle> = {
         {id: 'axisLabelClick', name: '点击坐标文字时'},
     ],
     loadView: () => import('./View.tsx').then(({CanvasView}) => ({default: CanvasView})),
-    loadStylePanel: () => import('./AntdBaseAreaConfig.tsx').then(({AntdBaseAreaStyleConfig}) => ({default: AntdBaseAreaStyleConfig})),
-    loadMappingPanel: () => import('./AntdBaseAreaConfig.tsx').then(({AntdBaseAreaFieldMapping}) => ({default: AntdBaseAreaFieldMapping})),
+    configPanels: [
+        stylePanel(() => import('./AntdBaseAreaConfig.tsx').then(({AntdBaseAreaStyleConfig}) => ({default: AntdBaseAreaStyleConfig}))),
+        dataPanel,
+        mappingPanel(() => import('./AntdBaseAreaConfig.tsx').then(({AntdBaseAreaFieldMapping}) => ({default: AntdBaseAreaFieldMapping}))),
+        animationPanel,
+    ],
     viewProps: instance => ({readConfig: () => instance.config}),
     visibility: 'view',
     eventPayloads: {elementClick: payload => payload},

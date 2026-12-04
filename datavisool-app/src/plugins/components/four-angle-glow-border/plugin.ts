@@ -1,5 +1,6 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
+import {basePanel, filterPanel, stylePanel, themePanel} from '@/shared/designer/componentConfigPanels.ts';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import {designerLayerRenderersKey} from '@datavisool/sdk/plugin/contracts/designerLayerRenderers';
 import type {DesignerReactComponent} from '@datavisool/sdk/plugin/contracts/designerLayerRenderers';
@@ -22,7 +23,6 @@ const component: DesignerReactComponent<FourAngleGlowProps, FourAngleGlowBorderR
             name: "点击时",
         }
     ],
-    panels: ['base', 'filter', 'theme'],
     createInitialConfig() {
         return {
             base: {
@@ -48,7 +48,12 @@ const component: DesignerReactComponent<FourAngleGlowProps, FourAngleGlowBorderR
         };
     },
     loadView: () => import('./FourAngleGlowBorder.tsx').then(({CanvasView}) => ({default: CanvasView})),
-    loadStylePanel: () => import('./FourAngleGlowBorderConfig.tsx').then(({ FourAngleGlowBorderConfig }) => ({default: FourAngleGlowBorderConfig})),
+    configPanels: [
+        stylePanel(() => import('./FourAngleGlowBorderConfig.tsx').then(({ FourAngleGlowBorderConfig }) => ({default: FourAngleGlowBorderConfig}))),
+        basePanel,
+        filterPanel,
+        themePanel,
+    ],
     viewProps: 'config',
     updateView(view, config) { view.updateConfig(config.style!); },
     getThemePatch(config, newTheme) {

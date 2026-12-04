@@ -1,5 +1,6 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
+import {dataPanel, stylePanel} from '@/shared/designer/componentConfigPanels.ts';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import {designerLayerRenderersKey} from '@datavisool/sdk/plugin/contracts/designerLayerRenderers';
 import type {DesignerReactComponent} from '@datavisool/sdk/plugin/contracts/designerLayerRenderers';
@@ -22,8 +23,6 @@ const component: DesignerReactComponent<BaseTableComponentProps, BaseTableCompon
             name: "数据变更时",
         }
     ],
-    panels: [],
-    dataMenu: true,
     createInitialConfig() {
         const data = [
             {name: '张三', age: 18, sex: '男'},
@@ -154,7 +153,10 @@ const component: DesignerReactComponent<BaseTableComponentProps, BaseTableCompon
         };
     },
     loadView: () => import('./BaseTableComponent.tsx').then(({CanvasView}) => ({default: CanvasView})),
-    loadStylePanel: () => import('./BaseTableConfig.tsx').then(({ BaseTableStyleConfig }) => ({default: BaseTableStyleConfig})),
+    configPanels: [
+        stylePanel(() => import('./BaseTableConfig.tsx').then(({ BaseTableStyleConfig }) => ({default: BaseTableStyleConfig}))),
+        dataPanel,
+    ],
     viewProps: ({config, mode}) => ({...config, isEditing: mode === DesignerMode.EDIT}),
     visibility: 'view',
     viewEvents: [],

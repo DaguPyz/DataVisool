@@ -1,5 +1,6 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
+import {dataPanel, stylePanel} from '@/shared/designer/componentConfigPanels.ts';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import {designerLayerRenderersKey} from '@datavisool/sdk/plugin/contracts/designerLayerRenderers';
 import type {DesignerReactComponent} from '@datavisool/sdk/plugin/contracts/designerLayerRenderers';
@@ -19,8 +20,6 @@ const component: DesignerReactComponent<CarouselComponentProps, CarouselComponen
             name: "点击时",
         }
     ],
-    panels: [],
-    dataMenu: true,
     createInitialConfig() {
         return {
             base: {
@@ -51,7 +50,10 @@ const component: DesignerReactComponent<CarouselComponentProps, CarouselComponen
         };
     },
     loadView: () => import('./CarouselComponent.tsx').then(({CanvasView}) => ({default: CanvasView})),
-    loadStylePanel: () => import('./CarouselConfig.tsx').then(({ CarouselConfig }) => ({default: CarouselConfig})),
+    configPanels: [
+        stylePanel(() => import('./CarouselConfig.tsx').then(({ CarouselConfig }) => ({default: CarouselConfig}))),
+        dataPanel,
+    ],
     viewProps: 'config',
     visibility: 'view',
     changesData: true,

@@ -6,35 +6,31 @@
 
 import {useState} from 'react';
 import {useConfigDraft} from '@/shared/designer/useConfigDraft';
-import {getContext} from '@/visloom/index.ts';
-import {globalMessageKey} from '@datavisool/sdk/plugin/contracts/globalMessage';
-import {LocalizedText} from '@datavisool/ui/basic';
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
-import type {ConfigType} from '@/shared/designer/ComponentConfigProps.ts';
-import EChartsController from "./EChartsController.ts";
 import {FieldChangeData, DatavisoolGUI} from "@datavisool/ui";
 import {Control} from "@datavisool/ui";
+import type {ConfigPanelProps} from '@datavisool/sdk/host';
 
-export default function EChartsCustomDataUpdateConfig(props: ConfigType<EChartsController>) {
-    const globalMessage = getContext().get(globalMessageKey);
+
+export default function EChartsConfig(props: ConfigPanelProps) {
     const uiTranslate = useDataVisoolUITranslate();
     const {controller} = props;
     const config = controller.getConfig()?.style;
 
-    const codeRef = useConfigDraft(config?.customDataUpdateCode, saved => saved ?? '');
+    const codeRef = useConfigDraft(config?.customCode, saved => saved ?? '');
 
     const [, renderDraft] = useState(0);
     const onFieldChange = (fieldChangeData: FieldChangeData) => {
-        const {id, data} = fieldChangeData;
-        if (id === 'customDataUpdateCode') {
+        const {id, data, dataFragment} = fieldChangeData;
+        if (id === 'customCode') {
             codeRef.current = data as string;
             renderDraft(revision => revision + 1);
             return;
         }
-        if (id === 'saveDataUpdateFun') {
-            controller.update({style: {customDataUpdateCode: codeRef.current}}, {reRender: false});
-            globalMessage.success(<LocalizedText source={"保存成功"}/>);
-        }
+        if (id === 'refreshChart')
+            controller.update({style: {customCode: codeRef.current}});
+        else
+            controller.update(dataFragment);
     }
 
     const schema: Control = {
@@ -43,10 +39,10 @@ export default function EChartsCustomDataUpdateConfig(props: ConfigType<EChartsC
         children: [
             {
                 type: 'card-panel',
-                label: '自定义ECharts数据更新',
+                label: '自定义Echarts代码',
                 tip: <p>
-                    {uiTranslate("请参考")}{" "}<b><a href='https://echarts.apache.org/zh/api.html#echartsInstance.setOption'
-                                 target='_blank'>{uiTranslate("Echarts官方文档")}</a></b> {uiTranslate("更新图表数据")}</p>,
+                    {uiTranslate("请参考")}{" "}<b><a href='https://echarts.apache.org/examples/zh/index.html'
+                                 target='_blank'>{uiTranslate("Echarts官方文档")}</a></b> {uiTranslate("复制并调试代码")}</p>,
                 config: {
                     contentStyle: {
                         padding: 0
@@ -54,7 +50,7 @@ export default function EChartsCustomDataUpdateConfig(props: ConfigType<EChartsC
                 },
                 children: [
                     {
-                        id: 'customDataUpdateCode',
+                        id: 'customCode',
                         type: 'code-editor',
                         reRender: true,
                         value: codeRef.current,
@@ -68,9 +64,9 @@ export default function EChartsCustomDataUpdateConfig(props: ConfigType<EChartsC
             },
             {
                 type: 'button',
-                id: 'saveDataUpdateFun',
+                id: 'refreshChart',
                 config: {
-                    children: '保存自定义处理函数',
+                    children: '刷新图表',
                 }
             }
         ]

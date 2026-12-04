@@ -1,5 +1,6 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
+import {animationPanel, basePanel, dataPanel, filterPanel, stylePanel, themePanel} from '@/shared/designer/componentConfigPanels.ts';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import {designerLayerRenderersKey} from '@datavisool/sdk/plugin/contracts/designerLayerRenderers';
 import type {DesignerReactComponent} from '@datavisool/sdk/plugin/contracts/designerLayerRenderers';
@@ -42,8 +43,6 @@ const component: DesignerReactComponent<DateTimePickerComponentProps, DateTimePi
             name: "确认选择时",
         }
     ],
-    panels: ['base', 'animation', 'theme', 'filter', 'data'],
-    dataMenu: true,
     createInitialConfig() {
         return {
             base: {
@@ -123,7 +122,14 @@ const component: DesignerReactComponent<DateTimePickerComponentProps, DateTimePi
         };
     },
     loadView: () => import('./DateTimePickerComponent.tsx').then(({CanvasView}) => ({default: CanvasView})),
-    loadStylePanel: () => import('./DateTimePickerConfig.tsx').then(({ DateTimePickerStyleConfig }) => ({default: DateTimePickerStyleConfig})),
+    configPanels: [
+        stylePanel(() => import('./DateTimePickerConfig.tsx').then(({ DateTimePickerStyleConfig }) => ({default: DateTimePickerStyleConfig}))),
+        dataPanel,
+        basePanel,
+        animationPanel,
+        themePanel,
+        filterPanel,
+    ],
     viewProps: 'config',
     eventPayloads: {change: value => value, ok: value => value, valueChange: value => value, confirm: value => value},
     changesData({config, view}, data) {

@@ -5,7 +5,9 @@ import {createDesignerReactInstance} from '@/shared/designer/createDesignerReact
 import {mountReactComponent} from '@/plugins/designer-runtime/internal/framework/core/mountReactComponent.ts';
 import type {Plugin, PluginContext} from '@datavisool/sdk/plugin';
 import {backendRequestKey} from '@datavisool/sdk/plugin/contracts/backendRequest';
+import {globalMessageKey} from '@datavisool/sdk/plugin/contracts/globalMessage';
 import DesignerDefinitionRegistry from '@/plugins/designer-runtime/internal/designer/loader/DesignerDefinitionRegistry.ts';
+import {fixtureGlobalMessage} from './globalMessageFixture.tsx';
 
 const plugins = import.meta.glob<Record<string, () => Plugin>>('/src/plugins/components/*/plugin.ts', {eager: true});
 
@@ -13,9 +15,11 @@ export function registerBuiltinPlugin(id: string, registry: DesignerDefinitionRe
     const [createPlugin] = Object.values(plugins[`/src/plugins/components/${id}/plugin.ts`]);
     const before = new Set(Object.keys(registry.definitions));
     void createPlugin().activate({
-        get: (key: string) => key === backendRequestKey
-            ? {post: async () => null, upload: async () => null}
-            : registry,
+        get(key: string) {
+            if (key === backendRequestKey) return {post: async () => null, upload: async () => null};
+            if (key === globalMessageKey) return fixtureGlobalMessage;
+            return registry;
+        },
         onStop: () => undefined,
         onDispose: () => () => undefined,
     } as unknown as PluginContext);

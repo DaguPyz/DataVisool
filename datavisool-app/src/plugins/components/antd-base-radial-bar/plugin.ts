@@ -4,6 +4,7 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
+import {animationPanel, dataPanel, mappingPanel, stylePanel} from '@/shared/designer/componentConfigPanels.ts';
 import type {ShapeAttrs} from '@antv/g-base';
 import type {ComponentBaseProps, IThemeItem} from '@datavisool/sdk/types';
 import {cloneDeep} from 'lodash';
@@ -61,12 +62,14 @@ const component: DesignerReactComponent<AntdRadialBarProps, G2PlotViewHandle> = 
     ...g2PlotBehavior,
     baseInfo,
     thumbnail,
-    dataMenu: true,
-    panels: ['animation', 'data'],
     events: g2PlotEvents,
     loadView: () => import('./View.tsx').then(({CanvasView}) => ({default: CanvasView})),
-    loadStylePanel: () => import('./AntdBaseRadialBarStyleConfig.tsx'),
-    loadMappingPanel: () => import('./AntdBaseRadialBarStyleConfig.tsx').then(({AntdRadialBarFieldMapping}) => ({default: AntdRadialBarFieldMapping})),
+    configPanels: [
+        stylePanel(() => import('./AntdBaseRadialBarStyleConfig.tsx')),
+        dataPanel,
+        mappingPanel(() => import('./AntdBaseRadialBarStyleConfig.tsx').then(({AntdRadialBarFieldMapping}) => ({default: AntdRadialBarFieldMapping}))),
+        animationPanel,
+    ],
     getThemePatch: getRadialBarThemePatch,
 
     getAiFeatureInfo() {

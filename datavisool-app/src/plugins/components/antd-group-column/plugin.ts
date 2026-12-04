@@ -4,6 +4,7 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
+import {animationPanel, dataPanel, mappingPanel, stylePanel} from '@/shared/designer/componentConfigPanels.ts';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import {designerLayerRenderersKey, type DesignerReactComponent} from '@datavisool/sdk/plugin/contracts/designerLayerRenderers';
 import type {G2PlotViewHandle} from '@/comps/antd-common/createG2PlotView.tsx';
@@ -22,12 +23,14 @@ const component: DesignerReactComponent<AntdColumnProps, G2PlotViewHandle> = {
     ...g2PlotBehavior,
     baseInfo,
     thumbnail,
-    dataMenu: true,
-    panels: ['animation', 'data'],
     events: g2PlotEvents,
     loadView: () => import('./View.tsx').then(({CanvasView}) => ({default: CanvasView})),
-    loadStylePanel: () => import('@/comps/antd-common/column/AntdColumnCommonConfig.tsx').then(({AntdColumnCommonStyleConfig}) => ({default: AntdColumnCommonStyleConfig})),
-    loadMappingPanel: () => import('@/comps/antd-common/column/AntdColumnCommonConfig.tsx').then(({AntdColumnCommonFieldMapping}) => ({default: AntdColumnCommonFieldMapping})),
+    configPanels: [
+        stylePanel(() => import('@/comps/antd-common/column/AntdColumnCommonConfig.tsx').then(({AntdColumnCommonStyleConfig}) => ({default: AntdColumnCommonStyleConfig}))),
+        dataPanel,
+        mappingPanel(() => import('@/comps/antd-common/column/AntdColumnCommonConfig.tsx').then(({AntdColumnCommonFieldMapping}) => ({default: AntdColumnCommonFieldMapping}))),
+        animationPanel,
+    ],
     getThemePatch: getColumnThemePatch,
 
     getAiFeatureInfo() {

@@ -4,6 +4,7 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
+import {animationPanel, dataPanel, mappingPanel, stylePanel} from '@/shared/designer/componentConfigPanels.ts';
 import type {ShapeAttrs} from '@antv/g-base';
 import type {ComponentBaseProps, IThemeItem} from '@datavisool/sdk/types';
 import {cloneDeep} from 'lodash';
@@ -82,12 +83,14 @@ const component: DesignerReactComponent<AntdRadarProps, G2PlotViewHandle> = {
     ...g2PlotBehavior,
     baseInfo,
     thumbnail,
-    dataMenu: true,
-    panels: ['animation', 'data'],
     events: g2PlotEvents,
     loadView: () => import('./View.tsx').then(({CanvasView}) => ({default: CanvasView})),
-    loadStylePanel: () => import('./AntdRadarStyleConfig.tsx'),
-    loadMappingPanel: () => import('./AntdRadarStyleConfig.tsx').then(({AntdRadarFieldMapping}) => ({default: AntdRadarFieldMapping})),
+    configPanels: [
+        stylePanel(() => import('./AntdRadarStyleConfig.tsx')),
+        dataPanel,
+        mappingPanel(() => import('./AntdRadarStyleConfig.tsx').then(({AntdRadarFieldMapping}) => ({default: AntdRadarFieldMapping}))),
+        animationPanel,
+    ],
     getThemePatch: getRadarThemePatch,
 
     getAiFeatureInfo() {

@@ -4,6 +4,7 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
+import {dataPanel, stylePanel} from '@/shared/designer/componentConfigPanels.ts';
 import type {ShapeAttrs} from '@antv/g-base';
 import type {ComponentBaseProps, IThemeItem} from '@datavisool/sdk/types';
 import {cloneDeep} from 'lodash';
@@ -48,11 +49,12 @@ const component: DesignerReactComponent<AntdLiquidProps, G2PlotViewHandle> = {
     ...g2PlotBehavior,
     baseInfo,
     thumbnail,
-    dataMenu: true,
-    panels: ['data'],
     events: basicG2PlotEvents,
     loadView: () => import('./View.tsx').then(({CanvasView}) => ({default: CanvasView})),
-    loadStylePanel: () => import('./AntdLiquidConfig.tsx'),
+    configPanels: [
+        stylePanel(() => import('./AntdLiquidConfig.tsx')),
+        dataPanel,
+    ],
     changesData: changeG2PlotPercent,
     getThemePatch: getLiquidThemePatch,
 

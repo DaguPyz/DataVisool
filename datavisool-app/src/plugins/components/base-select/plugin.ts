@@ -1,5 +1,6 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
+import {animationPanel, basePanel, dataPanel, filterPanel, stylePanel, themePanel} from '@/shared/designer/componentConfigPanels.ts';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import {designerLayerRenderersKey} from '@datavisool/sdk/plugin/contracts/designerLayerRenderers';
 import type {DesignerReactComponent} from '@datavisool/sdk/plugin/contracts/designerLayerRenderers';
@@ -26,8 +27,6 @@ const component: DesignerReactComponent<BaseSelectComponentProps, BaseSelectComp
             name: '选项改变时',
         }
     ],
-    panels: ['base', 'animation', 'theme', 'filter', 'data'],
-    dataMenu: true,
     createInitialConfig() {
         return {
             base: {
@@ -72,7 +71,14 @@ const component: DesignerReactComponent<BaseSelectComponentProps, BaseSelectComp
         };
     },
     loadView: () => import('./BaseSelectComponent.tsx').then(({CanvasView}) => ({default: CanvasView})),
-    loadStylePanel: () => import('./BaseSelectConfig.tsx').then(({ BaseSelectStyleConfig }) => ({default: BaseSelectStyleConfig})),
+    configPanels: [
+        stylePanel(() => import('./BaseSelectConfig.tsx').then(({ BaseSelectStyleConfig }) => ({default: BaseSelectStyleConfig}))),
+        dataPanel,
+        basePanel,
+        animationPanel,
+        themePanel,
+        filterPanel,
+    ],
     viewProps: 'config',
     visibility: 'view',
     eventPayloads: {selectedChange: value => value},

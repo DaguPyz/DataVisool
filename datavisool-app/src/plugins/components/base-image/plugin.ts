@@ -1,5 +1,6 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
+import {basePanel, dataPanel, filterPanel, stylePanel} from '@/shared/designer/componentConfigPanels.ts';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import {backendRequestKey} from '@datavisool/sdk/plugin/contracts/backendRequest';
 import {designerLayerRenderersKey} from '@datavisool/sdk/plugin/contracts/designerLayerRenderers';
@@ -23,8 +24,6 @@ function createComponent(request: Pick<BackendRequestService, 'upload'>): Design
                 name: "点击时",
             }
         ],
-        panels: ['base', 'data', 'filter'],
-        dataMenu: true,
         createInitialConfig() {
             return {
                 base: {
@@ -54,10 +53,15 @@ function createComponent(request: Pick<BackendRequestService, 'upload'>): Design
             };
         },
         loadView: () => import('./BaseImageComponent.tsx').then(({CanvasView}) => ({default: CanvasView})),
-        loadStylePanel: async () => {
-            const {BaseImageStyleConfig: Panel} = await import('./BaseImageConfig.tsx');
-            return {default: ({controller}) => createElement(Panel, {controller, request})};
-        },
+        configPanels: [
+            stylePanel(async () => {
+                const {BaseImageStyleConfig: Panel} = await import('./BaseImageConfig.tsx');
+                return {default: ({controller}) => createElement(Panel, {controller, request})};
+            }),
+            dataPanel,
+            basePanel,
+            filterPanel,
+        ],
         viewProps: 'config',
         visibility: 'view',
         updateView(view, config) { view.setState(config); },
