@@ -117,9 +117,6 @@ export function bindProjectLoader(
                         if (signal.aborted) return;
                         await loadRemoteComponents(request, browser, target, resources, signal);
                         if (signal.aborted) return;
-                        const {builtinProjectComponents} = await import('./builtinProjectComponents.ts');
-                        if (signal.aborted) return;
-                        for (const definition of builtinProjectComponents) target.registerBuiltinComponent(definition);
                         if (!isEditor) await blueprintRuntime.prepareNodes();
                         if (signal.aborted) return;
                         const project = await input.readProject();

@@ -1,0 +1,104 @@
+/*
+ * Copyright © 2023-2026 xiaopujun
+ * All rights reserved.
+ * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
+ */
+
+import {useState} from 'react';
+import {useConfigDraft} from '@/shared/designer/useConfigDraft';
+import React from 'react';
+import type {ConfigPanelProps} from '@datavisool/sdk/host';
+import {FieldChangeData, DatavisoolGUI} from "@datavisool/ui";
+import {Control} from "@datavisool/ui";
+
+const AMapConfig: React.FC<ConfigPanelProps> = ({controller}) => {
+
+    const config = controller.getConfig()?.style;
+
+    const codeRef = useConfigDraft(config?.customCode, saved => saved ?? 'function(container, AMap) {\n\n\n\n\n\n\n\n}');
+
+    const [, renderDraft] = useState(0);
+    const onFieldChange = (fieldChangeData: FieldChangeData) => {
+        const {id, data, dataFragment} = fieldChangeData;
+        if (id === 'customCode') {
+            codeRef.current = data as string;
+            renderDraft(revision => revision + 1);
+            return;
+        }
+        if (id === 'refreshMap')
+            controller.update({style: {customCode: codeRef.current}});
+        else
+            controller.update(dataFragment);
+    }
+
+    const schema: Control = {
+        key: 'style',
+        type: 'grid',
+        children: [
+            {
+                type: 'accordion',
+                label: '基础信息',
+                children: [
+                    {
+                        type: "grid",
+                        children: [
+                            {
+                                type: 'input',
+                                label: 'KEY',
+                                key: 'key',
+                                value: config?.key
+                            },
+                            {
+                                type: 'input',
+                                label: '密钥',
+                                key: 'securityJsCode',
+                                value: config?.securityJsCode,
+                                config: {
+                                    type: "password"
+                                }
+                            },
+                        ]
+                    }
+                ]
+            },
+            {
+                type: 'accordion',
+                label: '自定义地图',
+                children: [
+                    {
+                        type: 'grid',
+                        children: [
+                            {
+                                id: 'customCode',
+                                type: 'code-editor',
+                                reRender: true,
+                                value: codeRef.current,
+                                config: {
+                                    language: 'javascript',
+                                    height: 600,
+                                    fullScreen: true
+                                }
+                            },
+                            {
+                                type: 'button',
+                                id: 'refreshMap',
+                                config: {
+                                    children: '刷新地图',
+                                }
+                            }
+                        ]
+                    },
+                ]
+            }
+
+        ]
+    }
+
+
+    return (
+        <div style={{padding: 10}}><DatavisoolGUI schema={schema} onFieldChange={onFieldChange}/></div>
+    )
+}
+
+
+export default AMapConfig;

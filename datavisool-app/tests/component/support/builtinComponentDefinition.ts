@@ -5,6 +5,7 @@ import {createDesignerReactInstance} from '@/shared/designer/createDesignerReact
 import {mountReactComponent} from '@/plugins/designer-runtime/internal/framework/core/mountReactComponent.ts';
 import type {Plugin, PluginContext} from '@datavisool/sdk/plugin';
 import {backendRequestKey} from '@datavisool/sdk/plugin/contracts/backendRequest';
+import {dataSourcesKey} from '@datavisool/sdk/plugin/contracts/dataSources';
 import {globalMessageKey} from '@datavisool/sdk/plugin/contracts/globalMessage';
 import DesignerDefinitionRegistry from '@/plugins/designer-runtime/internal/designer/loader/DesignerDefinitionRegistry.ts';
 import {fixtureGlobalMessage} from './globalMessageFixture.tsx';
@@ -18,6 +19,7 @@ export function registerBuiltinPlugin(id: string, registry: DesignerDefinitionRe
         get(key: string) {
             if (key === backendRequestKey) return {post: async () => null, upload: async () => null};
             if (key === globalMessageKey) return fixtureGlobalMessage;
+            if (key === dataSourcesKey) return {ConfigForm: () => null};
             return registry;
         },
         onStop: () => undefined,

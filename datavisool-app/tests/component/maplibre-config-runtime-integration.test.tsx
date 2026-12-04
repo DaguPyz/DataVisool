@@ -1,5 +1,5 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
-import './support/mockGlobalMessage.ts';
+import {fixtureGlobalMessage} from './support/globalMessageFixture.tsx';
 import {ComponentControllerHost} from '@/plugins/designer-runtime/internal/framework/core/ComponentControllerHost.ts';
 import React, {createRef} from 'react';
 import {act, cleanup, fireEvent, render, screen, waitFor} from '@testing-library/react';
@@ -26,32 +26,46 @@ vi.mock('maplibre-gl', () => ({default: {
     },
 }}));
 
-import MapLibreGisComponent, {type MapLibreGisComponentRef} from '@/comps/maplibre-gis/MapLibreGisComponent';
-import MapLibreGisController from '@/comps/maplibre-gis/MapLibreGisController';
-import MapLibreGisLayersConfig from '@/comps/maplibre-gis/layer/MapLibreGisLayersConfig';
-import MapLibreGisSourcesConfig from '@/comps/maplibre-gis/source/MapLibreGisSourcesConfig';
-import {buildMapLibreSourceSpec} from '@/comps/maplibre-gis/source/SourceTools';
+import MapLibreGisComponent, {type MapLibreGisComponentRef} from '@/plugins/components/maplibre-gis/MapLibreGisComponent';
+import {createMapLibreGisInstance} from '@/plugins/components/maplibre-gis/runtime/createMapLibreGisInstance';
+import {DesignerMode, type ComponentBaseProps} from '@datavisool/sdk/types';
+import MapLibreGisLayersConfig from '@/plugins/components/maplibre-gis/layer/MapLibreGisLayersConfig';
+import MapLibreGisSourcesConfig from '@/plugins/components/maplibre-gis/source/MapLibreGisSourcesConfig';
+import {buildMapLibreSourceSpec} from '@/plugins/components/maplibre-gis/source/SourceTools';
 
-it('releases remaining map data sources and the host after one source cleanup fails', () => {
-    const controller = new MapLibreGisController();
-    const failed = {destroy: vi.fn(() => { throw new Error('source cleanup failed'); })};
-    const remaining = {destroy: vi.fn()};
-    const errorIndicator = document.createElement('div');
-    document.body.appendChild(errorIndicator);
-    controller.container = document.createElement('div');
-    Object.assign(controller, {
-        layerUpdaters: [{layerId: 'bad-layer', updater: failed}],
-        sourceUpdaters: [{sourceId: 'remaining-source', updater: remaining}],
-        layerErrDom: errorIndicator,
+function createMapInstance(config: ComponentBaseProps, view: MapLibreGisComponentRef) {
+    return createMapLibreGisInstance({
+        config, container: document.createElement('div'), mode: DesignerMode.PREVIEW,
+        eventIds: [], behavior: {}, emit: vi.fn(),
+    }, () => view);
+}
+
+it('releases remaining map data sources and the view after one source cleanup fails', () => {
+    const failed = {run: vi.fn(), destroy: vi.fn(() => { throw new Error('source cleanup failed'); })};
+    const remaining = {run: vi.fn(), destroy: vi.fn()};
+    const map = {isStyleLoaded: () => true};
+    const view = {getMap: () => map, destroy: vi.fn()} as unknown as MapLibreGisComponentRef;
+    const sources = ['bad', 'remaining'].map(id => ({
+        id, sourceType: 'geojson', dataMode: 'dataConfig', dataConfig: {sourceType: 'static'},
+    }));
+    const instance = createMapInstance({style: {sources}}, view);
+    const dispose = vi.fn();
+    instance.bindHost({
+        createDataUpdater: vi.fn().mockReturnValueOnce(failed).mockReturnValueOnce(remaining),
+        loadComponentData: vi.fn(),
+        dispose,
     });
+    // A ready map supplies the source and layer operations used by the actual refresh.
+    Object.assign(map, {getSource: vi.fn(), addSource: vi.fn()});
+    instance.loadComponentData();
 
-    expect(() => controller.destroy()).toThrow();
+    expect(() => instance.destroy()).toThrow();
     expect(remaining.destroy).toHaveBeenCalledOnce();
-    expect(errorIndicator.isConnected).toBe(false);
-    expect(controller.container).toBeNull();
-    expect(() => controller.destroy()).not.toThrow();
+    expect(view.destroy).toHaveBeenCalledOnce();
+    expect(dispose).toHaveBeenCalledOnce();
+    expect(instance.container).toBeNull();
+    expect(() => instance.destroy()).not.toThrow();
     expect(failed.destroy).toHaveBeenCalledOnce();
-    expect(remaining.destroy).toHaveBeenCalledOnce();
 });
 
 const featureCollection = {
@@ -63,6 +77,8 @@ afterEach(() => {
     cleanup();
     state.maps.length = 0;
 });
+
+const DataSourceForm = () => null;
 
 beforeAll(() => {
     if (!Range.prototype.getBoundingClientRect)
@@ -80,7 +96,7 @@ it('saves source clustering options and restores the MapLibre source spec', () =
     const config: any = {style: {base: {}, sources: [source], layers: []}};
     const update = vi.fn((patch: any) => { config.style = {...config.style, ...patch.style}; });
     const panelController = {getConfig: () => config, update, getMap: () => null};
-    const {container} = render(<MapLibreGisSourcesConfig controller={panelController as any}/>);
+    const {container} = render(<MapLibreGisSourcesConfig controller={panelController as any} globalMessage={fixtureGlobalMessage} DataSourceForm={DataSourceForm}/>);
     fireEvent.click(screen.getByRole('button', {name: '编辑'}));
     const radiusField = [...container.querySelectorAll<HTMLElement>('.mlgis-field')]
         .find(field => field.textContent?.includes('clusterRadius'));
@@ -127,7 +143,7 @@ it('requests one-shot GeoJSON source data through the controller host capability
     });
     const panelController = {getConfig: () => config, update, getMap: () => map, createHostDataUpdater};
 
-    const {container} = render(<MapLibreGisSourcesConfig controller={panelController as any}/>);
+    const {container} = render(<MapLibreGisSourcesConfig controller={panelController as any} globalMessage={fixtureGlobalMessage} DataSourceForm={DataSourceForm}/>);
     fireEvent.click(screen.getByRole('button', {name: '编辑'}));
     fireEvent.click(container.querySelector<HTMLButtonElement>('.mlgis-drawer-save')!);
 
@@ -151,7 +167,7 @@ it('saves attribute filters and data-driven styles, restores them, and applies d
     const config: any = {style: {base: {}, sources: [source], layers: [layer]}};
     const update = vi.fn((patch: any) => { config.style = {...config.style, ...patch.style}; });
     const panelController = {getConfig: () => config, update, getMap: () => null};
-    const {container} = render(<MapLibreGisLayersConfig controller={panelController as any}/>);
+    const {container} = render(<MapLibreGisLayersConfig controller={panelController as any} globalMessage={fixtureGlobalMessage}/>);
     fireEvent.click(screen.getByRole('button', {name: '编辑'}));
     const propertyInputs = container.querySelectorAll<HTMLInputElement>('input[placeholder="属性名"]');
     expect(propertyInputs).toHaveLength(2);
@@ -177,10 +193,7 @@ it('saves attribute filters and data-driven styles, restores them, and applies d
         paint: expect.objectContaining({'circle-radius': ['interpolate', ['linear'], ['get', 'population2026'], 0, 3, 1000, 12]}),
     }), undefined);
 
-    const controller = new MapLibreGisController();
-    (controller as any).instance = {getMap: () => map};
-    (controller as any).container = document.createElement('div');
-    controller.update({style} as any);
+    const controller = createMapInstance({style}, ref.current!);
     controller.bindHost(new ComponentControllerHost(controller, {
         createUpdater(success) {
             return {run: vi.fn(() => success(featureCollection)), destroy: vi.fn()};

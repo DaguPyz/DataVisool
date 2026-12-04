@@ -8,7 +8,7 @@ import {TimerNodeConfig} from '@/plugins/blueprint-node-timer/TimerNodeConfig';
 import {PopupBoxNodeConfig} from '@/plugins/blueprint-node-popup-box/PopupBoxNodeConfig';
 import {ApiDataConfig} from '@/comps/common-component/data-source-config/ApiDataConfig';
 import {WebSocketConfig} from '@/comps/common-component/data-source-config/WebSocketConfig';
-import MapLibreGisConfig from '@/comps/maplibre-gis/map-base/MapLibreGisConfig';
+import MapLibreGisConfig from '@/plugins/components/maplibre-gis/map-base/MapLibreGisConfig';
 
 import {builtinDefinition} from './support/builtinComponentDefinition.ts';
 import {collectReactComponentDefinition} from '@/plugins/designer-runtime/internal/framework/core/collectReactComponentDefinition.ts';

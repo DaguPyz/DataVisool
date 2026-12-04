@@ -12,7 +12,6 @@ import {createEditProjectLoaderPlugin} from '@/plugins/edit-project-loader/editP
 import {createPreviewProjectLoaderPlugin} from '@/plugins/preview-project-loader/previewProjectLoaderPlugin.ts';
 import {createReleaseProjectLoaderPlugin} from '@/plugins/release-project-loader/releaseProjectLoaderPlugin.ts';
 
-vi.mock('@/plugins/project-loading/builtinProjectComponents.ts', () => ({builtinProjectComponents: []}));
 
 function renderingHost(create: () => ManagedProjectSession = () => { throw new Error('This fixture only prepares the renderer'); }) {
     const bindings = new Map<DesignerMode, ProjectLoadBinding>();

@@ -43,7 +43,7 @@ export function createDesignerReactInstance(
     mount: DesignerReactMountProps,
     initialConfig: Config,
     readView: () => ViewHandle | null,
-    setFrame: (config: Config) => void,
+    setFrame?: (config: Config) => void,
 ) {
     const {behavior, mode, eventIds, emit} = mount;
     let host: DesignerControllerHost | undefined;
@@ -66,7 +66,7 @@ export function createDesignerReactInstance(
     function render(patch: Partial<Config>) {
         const {config} = controller;
         if (!config) return;
-        if (!behavior.viewProps) setFrame(cloneDeep(config));
+        if (!behavior.viewProps) setFrame?.(cloneDeep(config));
         else {
             const view = readView();
             if (view) {

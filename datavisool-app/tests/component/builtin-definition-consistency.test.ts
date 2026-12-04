@@ -8,41 +8,15 @@ vi.hoisted(() => {
     }, configurable: true});
 });
 
-import DesignerProjectView from '@/plugins/designer-runtime/internal/designer/loader/DesignerProjectView';
-import {AbstractDesignerDefinition} from '@datavisool/sdk/core';
-import {builtinProjectComponents} from '@/plugins/project-loading/builtinProjectComponents.ts';
-import {DesignerMode} from '@datavisool/sdk/types';
-import {createRuntimeWithNavigation} from './support/sceneNavigationFixture.ts';
+import {builtinDefinition} from './support/builtinComponentDefinition.ts';
 
-it('registers each project-loaded chart and map under its own default component type', () => {
-    const runtime = createRuntimeWithNavigation();
-    try {
-        const target = new DesignerProjectView(DesignerMode.EDIT, runtime);
-        builtinProjectComponents.forEach(definition => target.registerBuiltinComponent(definition));
-        const definitions = Object.entries(runtime.registry.definitions);
-        expect(definitions.map(([key]) => key).sort()).toEqual(['AMap', 'MapLibreGis']);
-        const modules = {
-            ...import.meta.glob('/src/comps/**/*.ts', {eager: true}),
-        } as Record<string, {default?: any}>;
-        const sourcesByType = new Map<string, string[]>();
-        for (const [path, module] of Object.entries(modules)) {
-            const Definition = module.default;
-            if (!Definition || !AbstractDesignerDefinition.isPrototypeOf(Definition)) continue;
-            const definition = new Definition();
-            const type = typeof definition.getBaseInfo === "function" ? definition.getBaseInfo()?.compKey : undefined;
-            if (type) sourcesByType.set(type, [...(sourcesByType.get(type) ?? []), path]);
-        }
-        expect([...sourcesByType].filter(([, paths]) => paths.length > 1)).toEqual([]);
-        expect([...sourcesByType.keys()].sort()).toEqual(definitions.map(([key]) => key).sort());
-        const mismatches = definitions.flatMap(([key, definition]) => {
-            const baseInfo = definition.getBaseInfo();
-            const config = definition.getInitConfig();
-            return baseInfo.compKey !== key || config?.base?.type !== key
-                ? [{key, registered: baseInfo.compKey, defaultType: config?.base?.type}]
-                : [];
-        });
-        expect(mismatches).toEqual([]);
-    } finally {
-        runtime.dispose();
-    }
+it.each([
+    ['a-map', 'AMap', ['style']],
+    ['maplibre-gis', 'MapLibreGis', ['base', 'map_base', 'sources', 'layers', 'camera', 'interaction', 'projection', 'light', 'sky', 'terrain', 'filter', 'theme']],
+])('registers %s as a React plugin with the persisted type and original menu order', (plugin, type, menus) => {
+    const definition = builtinDefinition(plugin);
+    expect(definition.getBaseInfo().compKey).toBe(type);
+    expect(definition.getInitConfig()?.base?.type).toBe(type);
+    expect(definition.getMenuList().map(menu => menu.key)).toEqual(menus);
+    expect(Object.keys(definition.getMenuToConfigContentMap())).toEqual(expect.arrayContaining(menus));
 });

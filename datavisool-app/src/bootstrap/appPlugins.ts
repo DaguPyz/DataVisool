@@ -19,6 +19,8 @@ import {createAntdRangeColumnPlugin} from '@/plugins/components/antd-range-colum
 import {createAntdStackColumnPlugin} from '@/plugins/components/antd-stack-column/plugin.ts';
 import {createG2PlotCustomPlugin} from '@/plugins/components/g2plot-custom/plugin.ts';
 import {createEChartsPlugin} from '@/plugins/components/echarts/plugin.ts';
+import {createAMapPlugin} from '@/plugins/components/a-map/plugin.ts';
+import {createMapLibreGisPlugin} from '@/plugins/components/maplibre-gis/plugin.ts';
 import {createAntdGaugePlugin} from '@/plugins/components/antd-gauge/plugin.ts';
 import {createAntdBaseLinePlugin} from '@/plugins/components/antd-base-line/plugin.ts';
 import {createAntdMultiLinePlugin} from '@/plugins/components/antd-multi-line/plugin.ts';
@@ -264,6 +266,8 @@ export function createAppPlugins(layouts: LayoutPreferences = {}, onInitialLocal
         createAntdStackColumnPlugin(),
         createG2PlotCustomPlugin(),
         createEChartsPlugin(),
+        createAMapPlugin(),
+        createMapLibreGisPlugin(),
         createAntdGaugePlugin(),
         createAntdBaseLinePlugin(),
         createAntdMultiLinePlugin(),

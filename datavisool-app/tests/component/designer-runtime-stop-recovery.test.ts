@@ -26,7 +26,6 @@ import {createI18nPlugin} from '@/plugins/i18n/i18nPlugin.ts';
 import {PluginLifecycleError, Visloom} from '@/visloom/index.ts';
 import {fixtureGlobalMessage} from './support/globalMessageFixture.tsx';
 
-vi.mock('@/plugins/project-loading/builtinProjectComponents.ts', () => ({builtinProjectComponents: []}));
 
 describe('designer runtime stop rollback', () => {
     const originalEnvironmentDescriptor = Object.getOwnPropertyDescriptor(window, 'DATAVISOOL_ENV');

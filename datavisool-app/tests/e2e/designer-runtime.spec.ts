@@ -1,6 +1,7 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
 import {expect, test, type Page} from '@playwright/test';
+import type {Map as MapLibreMap} from 'maplibre-gl';
 import ProjectDataCodecUtil from '../../src/util/ProjectDataCodecUtil.ts';
 
 const editingProject = {canvasManager: {width: 840, height: 480, adaptationType: 'none'}};
@@ -175,7 +176,10 @@ test('高德地图随当前画布缩放并在切换到原尺寸时恢复', async
             layerConfigs: {amap: {id: 'amap', name: '地图', type: 'AMap', width: 200, height: 100, x: 10, y: 10, order: 1}},
             elemConfigs: {amap: {
                 base: {id: 'amap', name: '地图', type: 'AMap'},
-                style: {key: 'fixture', securityJsCode: 'fixture', customCode: '() => undefined'},
+                style: {
+                    key: 'fixture', securityJsCode: 'fixture',
+                    customCode: '() => ({destroy() { globalThis.amapDestroyed = (globalThis.amapDestroyed ?? 0) + 1; }})',
+                },
             }},
         },
     };
@@ -196,6 +200,12 @@ test('高德地图随当前画布缩放并在切换到原尺寸时恢复', async
     await zoom.fill('50');
     await zoom.press('Enter');
     await expect(page.locator('#designer-ds-content .a-map')).toHaveCSS('width', '100px');
+    await page.evaluate(async () => {
+        const entry = '/src/bootstrap/startApplication.ts';
+        const {startApplication} = await import(/* @vite-ignore */ entry);
+        (await startApplication()).get('editorCanvas').select(['amap'], 'canvas', {kind: 'inspect', id: 'amap'});
+    });
+    await expect(page.locator('#datavisool-config-panel[data-config-menu="style"] .datavisool-gui').first()).toBeVisible();
 
     await navigate(page, '/preview?id=scaled-map');
     const previewMap = page.locator('.datavisool-project-view .a-map');
@@ -210,6 +220,77 @@ test('高德地图随当前画布缩放并在切换到原尺寸时恢复', async
     const releasedMap = page.locator('.datavisool-project-release .a-map');
     await expect(releasedMap).toHaveCSS('width', '200px', {timeout: projectViewTimeout});
     await expect(releasedMap).toHaveCSS('height', '100px');
+    await expect.poll(() => page.evaluate(() => Reflect.get(window, 'amapDestroyed'))).toBe(2);
+});
+
+test('MapLibre 地图插件打开已有配置、转发蓝图事件并释放地图', async ({page}) => {
+    const id = 'saved-maplibre';
+    const base = {id, name: '已有 GIS 地图', type: 'MapLibreGis'};
+    const events = ['loaded', 'click'];
+    const project = {
+        ...editingProject,
+        layerManager: {
+            layerHeader: id, layerTail: id,
+            layerConfigs: {[id]: {...base, x: 80, y: 80, width: 420, height: 280, order: 1}},
+            elemConfigs: {[id]: {
+                base,
+                style: {
+                    base: {styleUrl: '/fixture-map/style.json'},
+                    sources: [], layers: [],
+                },
+            }},
+        },
+        bluePrintManager: [{
+            pageId: 'map-events', pageName: '地图事件',
+            bpNodeLayoutMap: Object.fromEntries(events.map(event => [event, {
+                id: event, type: 'BPLogicalProcessNode', position: {x: 0, y: 0},
+            }])),
+            bpNodeConfigMap: Object.fromEntries(events.map(event => [event, {
+                id: event, type: 'BPLogicalProcessNode',
+                handler: `payload => { globalThis.mapEvents ??= []; globalThis.mapEvents.push(['${event}', payload.base?.type ?? payload.lngLat?.lng]); return []; }`,
+            }])),
+            bpAPMap: Object.fromEntries(events.map(event => [`${id}:${event}:1`, [`${event}:execute:0`]])),
+            bpAPLineMap: {}, bpLines: {},
+        }],
+    };
+    await page.route('**/fixture-map/style.json', route => route.fulfill({
+        json: {version: 8, sources: {}, layers: [{id: 'base', type: 'background', paint: {'background-color': '#253448'}}]},
+    }));
+    await page.route('**/api/project/getProjectData/maplibre-plugin-project', route => route.fulfill({
+        json: {code: 200, msg: '', data: {id: 'maplibre-plugin-project', name: base.name, dataJson: JSON.stringify(project)}},
+    }));
+
+    await page.goto('/designer?id=maplibre-plugin-project');
+    const editorMap = page.locator(`#designer-ds-content #${id} .maplibregl-canvas`);
+    await expect(editorMap).toBeAttached({timeout: projectViewTimeout});
+    await page.evaluate(async layerId => {
+        const entry = '/src/bootstrap/startApplication.ts';
+        const {startApplication} = await import(/* @vite-ignore */ entry);
+        (await startApplication()).get('editorCanvas').select([layerId], 'canvas', {kind: 'inspect', id: layerId});
+    }, id);
+    await page.getByRole('button', {name: '数据源', exact: true}).click();
+    await expect(page.locator('#datavisool-config-panel')).toHaveAttribute('data-config-menu', 'sources');
+    await expect(page.locator('#datavisool-config-panel').getByRole('button', {name: '新增数据源'})).toBeVisible();
+
+    await navigate(page, '/preview?id=maplibre-plugin-project');
+    const previewMap = page.locator(`.datavisool-project-view #${id} .maplibregl-canvas`);
+    const readEvents = () => page.evaluate(() => Reflect.get(window, 'mapEvents') ?? []);
+    await expect.poll(readEvents, {timeout: projectViewTimeout}).toEqual([['loaded', 'MapLibreGis']]);
+    await previewMap.click();
+    await expect.poll(readEvents).toEqual([['loaded', 'MapLibreGis'], ['click', expect.any(Number)]]);
+
+    await page.evaluate(async layerId => {
+        const entry = '/src/bootstrap/startApplication.ts';
+        const {startApplication} = await import(/* @vite-ignore */ entry);
+        const controller = window.DATAVISOOL_ENV.currentManager?.layerManager.controllers[layerId] as unknown as {
+            getMap(): MapLibreMap;
+        };
+        if (Object.getPrototypeOf(controller) !== Object.prototype) throw new Error('Expected a React instance handle');
+        controller.getMap().once('remove', () => Reflect.set(window, 'mapRemoved', true));
+        await (await startApplication()).stopPlugin('maplibre-gis');
+    }, id);
+    await expect(previewMap).toHaveCount(0);
+    expect(await page.evaluate(() => Reflect.get(window, 'mapRemoved'))).toBe(true);
 });
 
 test('分组插件渲染已有项目的分组，编辑器可解组和撤销', async ({page}) => {

@@ -15,7 +15,7 @@ vi.mock('maplibre-gl', () => ({default: {
     },
 }}));
 
-import MapLibreGisComponent, {type MapLibreGisComponentRef} from '@/comps/maplibre-gis/MapLibreGisComponent';
+import MapLibreGisComponent, {type MapLibreGisComponentRef} from '@/plugins/components/maplibre-gis/MapLibreGisComponent';
 
 afterEach(() => { cleanup(); state.maps.length = 0; });
 

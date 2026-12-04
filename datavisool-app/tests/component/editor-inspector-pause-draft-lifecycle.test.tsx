@@ -17,7 +17,6 @@ import {createBlueprintRuntime} from '@/plugins/blueprint-runtime/internal/creat
 import {createDataSourceFixture} from './support/dataSourceFixture.ts';
 import {createInspectorStore} from '@/plugins/editor-inspector/InspectorStore.ts';
 
-vi.mock('@/plugins/project-loading/builtinProjectComponents.ts', () => ({builtinProjectComponents: []}));
 
 vi.hoisted(() => {
     if (!URL.createObjectURL) Object.defineProperty(URL, 'createObjectURL', {value: () => 'blob:test', configurable: true});

@@ -8,19 +8,15 @@ vi.hoisted(() => {
     }, configurable: true});
 });
 
-import DesignerProjectView from '@/plugins/designer-runtime/internal/designer/loader/DesignerProjectView';
-import {builtinProjectComponents} from '@/plugins/project-loading/builtinProjectComponents.ts';
-import {DesignerMode} from '@datavisool/sdk/types';
 import {createBaseTextPlugin} from '@/plugins/components/base-text/plugin.ts';
 import {registerBaseButton} from './support/baseButtonDefinition.ts';
 import {registerBuiltinPlugin} from './support/builtinComponentDefinition.ts';
 import {withServiceLookup} from './support/pluginContextFixture.ts';
 import {createRuntimeWithNavigation} from './support/sceneNavigationFixture.ts';
 
-it('registers canvas and Antd plugins alongside project-loaded charts and maps', async () => {
+it('registers canvas, chart, and map plugins together', async () => {
     const runtime = createRuntimeWithNavigation();
     try {
-        const target = new DesignerProjectView(DesignerMode.EDIT, runtime);
         registerBaseButton(runtime.registry);
         await createBaseTextPlugin().activate(withServiceLookup({
             designerLayerRenderers: runtime.registry,
@@ -29,12 +25,12 @@ it('registers canvas and Antd plugins alongside project-loaded charts and maps',
         }) as never);
         registerBuiltinPlugin('antd-pie', runtime.registry);
         registerBuiltinPlugin('echarts', runtime.registry);
-        builtinProjectComponents.forEach(definition => target.registerBuiltinComponent(definition));
+        registerBuiltinPlugin('a-map', runtime.registry);
+        registerBuiltinPlugin('maplibre-gis', runtime.registry);
         for (const key of ['BaseText', 'BaseButton', 'AntdPie', 'ECharts', 'AMap', 'MapLibreGis']) {
             expect(runtime.registry.definitions[key]?.getBaseInfo().compKey).toBe(key);
+            expect(runtime.registry.readReactDefinition(key)?.loadView).toBeTypeOf('function');
         }
-        expect(runtime.registry.readReactDefinition('AntdPie')?.loadView).toBeTypeOf('function');
-        expect(runtime.registry.readReactDefinition('ECharts')?.loadView).toBeTypeOf('function');
     } finally {
         runtime.dispose();
     }
