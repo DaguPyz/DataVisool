@@ -68,7 +68,7 @@ export function ColorPicker(props: ColorPickerProps) {
     const [selectedStopIndex, setSelectedStopIndex] = React.useState(0);
     const [styleProps, restProps] = splitControlStyleProps(props as unknown as Record<string, unknown>);
     const {value, defaultValue, modes, showText, disabled, onChange, ...containerProps} = restProps as ColorPickerProps;
-    const [finalValue, setFinalValue, controlled] = useControllable<string>(value, defaultValue ?? DEFAULT_START_COLOR);
+    const [finalValue, setFinalValue, controlled] = useControllable<string>(value, value === undefined ? defaultValue ?? DEFAULT_START_COLOR : undefined);
     const parsedValue = parseColorValue(finalValue ?? DEFAULT_START_COLOR);
     const enabledModes = getEnabledModes(modes);
     const activeMode = enabledModes.includes(parsedValue.mode) ? parsedValue.mode : enabledModes[0];

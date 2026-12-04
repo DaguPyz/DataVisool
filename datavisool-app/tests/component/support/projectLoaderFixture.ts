@@ -23,18 +23,21 @@ export async function projectLoaderStrategy(
     };
     let captured: ProjectLoadBinding | undefined;
     let projectLoading: ProjectLoadingService | undefined;
+    async function prepare(binding: ProjectLoadBinding) {
+        captured = binding;
+        return () => { throw new Error('Unexpected session creation'); };
+    }
     await createProjectLoadingPlugin().activate(withServiceLookup({
         backendRequest,
         blueprintRuntime,
-        designerProjectHost: {async prepare(binding: ProjectLoadBinding) {
-            captured = binding;
-            return () => { throw new Error('Unexpected session creation'); };
-        }},
+        designerProjectHost: {prepare},
         provide(_name: string, service: ProjectLoadingService) { projectLoading = service; },
         onStop() {}, onDispose() {},
     }) as unknown as PluginContext);
     if (!projectLoading) throw new Error('Missing project loading framework');
-    await plugins[mode]().activate(withServiceLookup({backendRequest, projectLoading, onDispose() {}, provide() {}}) as unknown as PluginContext);
+    await plugins[mode]().activate(withServiceLookup({
+        backendRequest, projectLoading, designerSession: {prepareProject: prepare}, onDispose() {}, provide() {},
+    }) as unknown as PluginContext);
     await projectLoading.prepare(mode);
     if (!captured) throw new Error('Missing project loading strategy');
     return captured;

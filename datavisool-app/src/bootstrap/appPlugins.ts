@@ -5,6 +5,25 @@ import {createAiModelManagementPlugin} from '@/plugins/ai-model-management/aiMod
 import {createApiManagementPlugin} from '@/plugins/api-management/apiManagementPlugin.tsx';
 import {createBackendRequestPlugin} from '@/plugins/backend-request/backendRequestPlugin.ts';
 import {createBaseButtonPlugin} from '@/plugins/components/base-button/plugin.ts';
+import {createBaseColorBlockPlugin} from '@/plugins/components/base-color-block/plugin.ts';
+import {createThreeModelPlugin} from '@/plugins/components/3d-model/plugin.ts';
+import {createBaseIframePlugin} from '@/plugins/components/base-iframe/plugin.ts';
+import {createBaseImagePlugin} from '@/plugins/components/base-image/plugin.ts';
+import {createBaseInputPlugin} from '@/plugins/components/base-input/plugin.ts';
+import {createBaseSelectPlugin} from '@/plugins/components/base-select/plugin.ts';
+import {createBaseSwitchPlugin} from '@/plugins/components/base-switch/plugin.ts';
+import {createBaseTabPlugin} from '@/plugins/components/base-tab/plugin.ts';
+import {createBaseTablePlugin} from '@/plugins/components/base-table/plugin.ts';
+import {createBaseTextPlugin} from '@/plugins/components/base-text/plugin.ts';
+import {createBaseVideoPlugin} from '@/plugins/components/base-video/plugin.ts';
+import {createCarouselPlugin} from '@/plugins/components/carousel/plugin.ts';
+import {createDateTimePlugin} from '@/plugins/components/date-time/plugin.ts';
+import {createDateTimePickerPlugin} from '@/plugins/components/date-time-picker/plugin.ts';
+import {createDigitalFlipperPlugin} from '@/plugins/components/digital-flipper/plugin.ts';
+import {createFlvPlayerPlugin} from '@/plugins/components/flv-player/plugin.ts';
+import {createFourAngleGlowBorderPlugin} from '@/plugins/components/four-angle-glow-border/plugin.ts';
+import {createHlsPlayerPlugin} from '@/plugins/components/hls-player/plugin.ts';
+import {createTextScrollerPlugin} from '@/plugins/components/text-scroller/plugin.ts';
 import {createConsolePlugin} from '@/plugins/console/consolePlugin.tsx';
 import {createDatabasePlugin} from '@/plugins/database/databasePlugin.tsx';
 import {createDataSourcePlugin} from '@/plugins/data-source/dataSourcePlugin.tsx';
@@ -181,6 +200,25 @@ export function createAppPlugins(layouts: LayoutPreferences = {}, onInitialLocal
         createDesignerSessionPlugin(),
         createGroupLayerPlugin(),
         createBaseButtonPlugin(),
+        createBaseColorBlockPlugin(),
+        createThreeModelPlugin(),
+        createBaseIframePlugin(),
+        createBaseImagePlugin(),
+        createBaseInputPlugin(),
+        createBaseSelectPlugin(),
+        createBaseSwitchPlugin(),
+        createBaseTabPlugin(),
+        createBaseTablePlugin(),
+        createBaseTextPlugin(),
+        createBaseVideoPlugin(),
+        createCarouselPlugin(),
+        createDateTimePlugin(),
+        createDateTimePickerPlugin(),
+        createDigitalFlipperPlugin(),
+        createFlvPlayerPlugin(),
+        createFourAngleGlowBorderPlugin(),
+        createHlsPlayerPlugin(),
+        createTextScrollerPlugin(),
         createLoopContainerPlugin(),
         createScreenReferencePlugin(),
         createProjectLoadingPlugin(),

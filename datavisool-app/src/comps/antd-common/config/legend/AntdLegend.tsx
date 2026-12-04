@@ -75,7 +75,7 @@ export const AntdLegend = (props: ConfigType) => {
                                                 key: 'position',
                                                 type: 'select',
                                                 label: '位置',
-                                                value: 'left-top',
+                                                value: legend?.position ?? 'left-top',
                                                 config: {
                                                     options: [
                                                         {value: 'left-top', label: '左上'},
@@ -97,7 +97,7 @@ export const AntdLegend = (props: ConfigType) => {
                                                 key: 'layout',
                                                 type: 'select',
                                                 label: '方向',
-                                                value: 'horizontal',
+                                                value: legend?.layout ?? 'horizontal',
                                                 config: {
                                                     options: [
                                                         {value: 'horizontal', label: '水平'},
@@ -115,7 +115,7 @@ export const AntdLegend = (props: ConfigType) => {
                                                                 key: 'fontSize',
                                                                 type: 'number-input',
                                                                 label: '字号',
-                                                                value: 12,
+                                                                value: legend?.itemName?.style?.fontSize ?? 12,
                                                                 config: {
                                                                     min: 0,
                                                                     max: 100,
@@ -125,7 +125,7 @@ export const AntdLegend = (props: ConfigType) => {
                                                                 key: 'fill',
                                                                 type: 'color-picker',
                                                                 label: '颜色',
-                                                                value: '#1c1c1c',
+                                                                value: legend?.itemName?.style?.fill ?? '#1c1c1c',
                                                                 config: {
                                                                     showText: true,
                                                                 }

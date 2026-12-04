@@ -14,7 +14,7 @@ vi.mock("@react-three/drei", () => ({
     Center: () => null,
 }));
 
-import {ThreeModelLoader} from "@/comps/builtin/3d-model/ThreeModelLoader.tsx";
+import {ThreeModelLoader} from "@/plugins/components/3d-model/ThreeModelLoader.tsx";
 
 describe("ThreeModelLoader scene ready callback", () => {
     beforeEach(() => {

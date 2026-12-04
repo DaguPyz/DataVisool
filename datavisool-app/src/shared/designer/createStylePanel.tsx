@@ -11,6 +11,7 @@ export function createStylePanel(buildSchema: (
         return (
             <div style={{padding: 10}}>
                 <DatavisoolGUI
+                    syncFieldValues
                     schema={buildSchema(controller.getConfig() ?? {}, fontOptions)}
                     onFieldChange={({dataFragment}) => controller.update(dataFragment)}
                 />

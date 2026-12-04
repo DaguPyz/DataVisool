@@ -8,7 +8,7 @@ import type {IProjectAiMemory} from "./ProjectAiMemory.ts";
 
 
 import {IPage, IPageParam, IProject, IProjectInfoManager} from "@datavisool/sdk/types";
-import {IImageData} from "@/comps/builtin/base-image/BaseImageComponent.tsx";
+import type {IImageData} from '@datavisool/ui';
 
 /**
  * 工程化API

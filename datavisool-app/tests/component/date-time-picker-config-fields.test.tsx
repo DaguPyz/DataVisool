@@ -1,7 +1,7 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 import {fireEvent, render, screen} from '@testing-library/react';
 import {expect, it, vi} from 'vitest';
-import {DateTimePickerStyleConfig} from '@/comps/builtin/date-time-picker/DateTimePickerConfig';
+import {DateTimePickerStyleConfig} from '@/plugins/components/date-time-picker/DateTimePickerConfig';
 
 it('renders the time-column height once and writes the separate width field', () => {
     window.DATAVISOOL_ENV = {fonts: []} as never;

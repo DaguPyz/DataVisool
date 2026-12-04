@@ -2,7 +2,7 @@
 import {createRef} from 'react';
 import {act, cleanup, render} from '@testing-library/react';
 import {afterEach, describe, expect, it, vi} from 'vitest';
-import BaseVideoComponent, {BaseVideoComponentRef} from '@/comps/builtin/base-video/BaseVideoComponent.tsx';
+import BaseVideoComponent, {BaseVideoComponentRef} from '@/plugins/components/base-video/BaseVideoComponent.tsx';
 
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 

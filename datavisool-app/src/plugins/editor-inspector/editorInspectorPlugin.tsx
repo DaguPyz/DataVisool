@@ -202,8 +202,8 @@ export function createEditorInspectorPlugin(): Plugin {
                     if (store.activeElem.id && change.ids.includes(store.activeElem.id)) store.clearTarget();
                 } else if (change.kind === 'layers-updated') {
                     store.applyLayerUpdates(change.layers);
-                } else if (store.activeElem.id && change.ids.includes(store.activeElem.id)) {
-                    store.remountConfigDetailsPanel();
+                } else if (store.statusListVisible && store.activeElem.id && change.ids.includes(store.activeElem.id)) {
+                    store.setStatuses(domain.readStatuses(store.activeElem.id));
                 }
             }));
             context.onDispose(context.on(designerWorkspaceChangedKey, () => {

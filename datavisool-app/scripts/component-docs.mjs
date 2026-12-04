@@ -10,8 +10,11 @@ export const docsRoot = process.env.DATAVISOOL_COMPONENT_DOCS_ROOT
 export const sha256 = value => createHash('sha256').update(value).digest('hex');
 const MAX_DOCUMENT_BYTES = 256 * 1024;
 const defaultComponentSource = join(appRoot, 'src/comps');
+const componentPluginsRoot = join(appRoot, 'src/plugins/components');
 export const componentSourceRoots = Object.freeze([defaultComponentSource,
-    ...['components/base-button', 'group-layer', 'loop-container', 'screen-reference'].map(plugin => join(appRoot, 'src/plugins', plugin))]);
+    ...readdirSync(componentPluginsRoot, {withFileTypes: true}).filter(entry => entry.isDirectory())
+        .map(entry => join(componentPluginsRoot, entry.name)),
+    ...['group-layer', 'loop-container', 'screen-reference'].map(plugin => join(appRoot, 'src/plugins', plugin))]);
 const excluded = new Set(['G2PlotCustom', 'ECharts', 'AMap', 'MapLibreGis', 'LoopContainer']);
 const walk = dir => readdirSync(dir, {withFileTypes: true}).flatMap(entry =>
     entry.isDirectory() ? walk(join(dir, entry.name)) : [join(dir, entry.name)]);

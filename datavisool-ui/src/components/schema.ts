@@ -41,6 +41,8 @@ export interface FieldChangeData {
 }
 
 export interface DatavisoolGUIProps {
+    /** Read editable values from the current schema while retaining each control's UI state. */
+    syncFieldValues?: boolean;
     schema: Control | Control[];
     translate?: (text: string) => string;
     onFieldChange?: (fieldChangeData: FieldChangeData) => void;

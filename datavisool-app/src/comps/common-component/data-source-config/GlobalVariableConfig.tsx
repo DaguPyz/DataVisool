@@ -4,6 +4,7 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
+import {useConfigDraft} from '@/shared/designer/useConfigDraft';
 import {getContext} from '@/visloom/index.ts';
 import {globalMessageKey} from '@datavisool/sdk/plugin/contracts/globalMessage';
 import {LocalizedText} from '@datavisool/ui/basic';
@@ -30,10 +31,10 @@ export interface GlobalVariableConfigProps {
 export function GlobalVariableConfig(props: GlobalVariableConfigProps) {
     const globalMessage = getContext().get(globalMessageKey);
     const {data, doTestBefore, doTestAfter, onSave, options, readValue} = props;
-    const dataRef = useRef<IGlobalVariableDataConfigType>(ObjectUtil.merge({
+    const dataRef = useConfigDraft(data, saved => ObjectUtil.merge({
         gvId: undefined,
         filter: undefined,
-    }, data));
+    }, saved));
     const gvTestResRef = useRef<string>("")
     const [count, setCount] = useState(0);
     const schema: Control = {
@@ -62,7 +63,7 @@ export function GlobalVariableConfig(props: GlobalVariableConfigProps) {
                             language: 'javascript',
                             fullScreen: true
                         },
-                        value: dataRef.current?.filter || "function filter(data){\n\treturn data\n}",
+                        value: dataRef.current?.filter ?? "function filter(data){\n\treturn data\n}",
                     }
                 ]
             },
@@ -152,7 +153,7 @@ export function GlobalVariableConfig(props: GlobalVariableConfigProps) {
     }
 
     const onFieldChange = (fieldChangeData: FieldChangeData) => {
-        const {reRender, id, dataFragment} = fieldChangeData;
+        const {id, dataFragment} = fieldChangeData;
         if (id === 'doTest')
             doTest();
         else if (id === 'doSave')
@@ -162,11 +163,10 @@ export function GlobalVariableConfig(props: GlobalVariableConfigProps) {
         else {
             dataRef.current = ObjectUtil.merge(dataRef.current, dataFragment)
         }
-        if (reRender)
-            setCount(count + 1)
+        setCount(current => current + 1)
     }
 
     return (
-        <DatavisoolGUI schema={schema} onFieldChange={onFieldChange}/>
+        <DatavisoolGUI syncFieldValues schema={schema} onFieldChange={onFieldChange}/>
     );
 }

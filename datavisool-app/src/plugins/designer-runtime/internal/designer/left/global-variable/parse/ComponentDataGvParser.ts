@@ -4,7 +4,7 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
-import type {AbstractDesignerController} from "@datavisool/sdk/core";
+import type {DesignerController} from "@datavisool/sdk/core";
 import type {RegisteredDataSourceConfig} from '@datavisool/sdk/plugin/contracts/dataSources';
 import type DesignerManager from "@/plugins/designer-runtime/internal/designer/manager/DesignerManager.ts";
 
@@ -38,7 +38,7 @@ class ComponentDataGvParser {
     /**
      * 组件数据配置绑定到全局变量
      */
-    public bindConfigToGv(controller: AbstractDesignerController, manager?: DesignerManager): string[] {
+    public bindConfigToGv(controller: DesignerController, manager?: DesignerManager): string[] {
         const owner = this.getManager(manager);
         const {globalVariableInstance} = owner.globalVariableManager;
         if (!controller?.getConfig()?.data || !globalVariableInstance)

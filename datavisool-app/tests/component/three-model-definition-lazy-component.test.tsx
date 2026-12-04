@@ -1,38 +1,40 @@
-import {createElement, createRef, forwardRef, useImperativeHandle} from 'react';
-import {render, screen, waitFor} from '@testing-library/react';
-import {afterEach, expect, it, vi} from 'vitest';
+/* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
-it('renders the public lazy component directly and forwards its ref', async () => {
-    vi.resetModules();
-    let resolveChunk!: () => void;
-    let started!: () => void;
-    const startedLoading = new Promise<void>(resolve => { started = resolve; });
-    const chunkGate = new Promise<void>(resolve => { resolveChunk = resolve; });
-    vi.doMock('@/util/ComponentUtil.ts', () => ({default: {createAndRender: vi.fn(), release: vi.fn()}}));
-    vi.doMock('../../src/comps/builtin/3d-model/ThreeModelComponent', async () => {
-        started();
-        await chunkGate;
-        return {
-            ThreeModelComponent: forwardRef((props: any, ref) => {
-                useImperativeHandle(ref, () => ({marker: 'ready'}));
-                return createElement('div', {'data-testid': 'three-model-component', 'data-label': props.label});
-            }),
-        };
-    });
+import {createRef} from 'react';
+import {act, render, screen} from '@testing-library/react';
+import {expect, it} from 'vitest';
+import {DesignerMode} from '@datavisool/sdk/types';
+import type {DesignerReactController} from '@datavisool/sdk/plugin/contracts/designerLayerRenderers';
+import {createDesignerReactView} from '@/shared/designer/createDesignerReactView.tsx';
+import {builtinDefinition} from './support/builtinComponentDefinition.ts';
 
-    const {default: ThreeModelDefinition} = await import('../../src/comps/builtin/3d-model/ThreeModelDefinition');
-    const PublicComponent = new ThreeModelDefinition().getReactComponent();
-    const ref = createRef<{marker: string}>();
-    render(createElement(PublicComponent, {ref, label: 'lazy-render'}));
-    await startedLoading;
-    expect(screen.queryByTestId('three-model-component')).toBeNull();
-    resolveChunk();
-    await waitFor(() => expect(screen.getByTestId('three-model-component')).toHaveAttribute('data-label', 'lazy-render'));
-    expect(ref.current).toEqual({marker: 'ready'});
+it('collects a plain 3D definition carrying its lazy view and legacy metadata', () => {
+    const definition = builtinDefinition('3d-model');
+    expect(Object.getPrototypeOf(definition)).toBe(Object.prototype);
+    expect(definition.getBaseInfo().compKey).toBe('ThreeModel');
+    expect(definition.getInitConfig().base.type).toBe('ThreeModel');
+    expect(definition.getController).toBeUndefined();
+    expect(definition.loadView).toBeTypeOf('function');
 });
 
-afterEach(() => {
-    vi.doUnmock('@/util/ComponentUtil.ts');
-    vi.doUnmock('../../src/comps/builtin/3d-model/ThreeModelComponent');
-    vi.resetModules();
+it('uses the same React ref after redraw and keeps separate instances per mount', async () => {
+    const View = createDesignerReactView(({config}) => <span>{config.style.label}</span>);
+    const first = createRef<DesignerReactController>();
+    const second = createRef<DesignerReactController>();
+    const common = {mode: DesignerMode.PREVIEW, eventIds: [], behavior: {}, emit: () => {}};
+    const renderResult = render(<>
+        <View {...common} ref={first} container={document.createElement('div')} config={{style: {label: 'first'}}}/>
+        <View {...common} ref={second} container={document.createElement('div')} config={{style: {label: 'second'}}}/>
+    </>);
+    const original = first.current!;
+    expect(original).not.toBe(second.current);
+    act(() => original.update({style: {label: 'saved'}}, {reRender: false}));
+    expect(original.getConfig()?.style?.label).toBe('saved');
+    expect(screen.getByText('first')).toBeInTheDocument();
+    act(() => original.update({style: {label: 'updated'}}));
+    expect(await screen.findByText('updated')).toBeInTheDocument();
+    expect(screen.getByText('second')).toBeInTheDocument();
+    expect(first.current).toBe(original);
+    renderResult.unmount();
+    expect(original.getConfig()).toBeNull();
 });

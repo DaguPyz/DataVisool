@@ -1,9 +1,9 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 import {fireEvent, render, screen, within} from '@testing-library/react';
 import {beforeEach, describe, expect, it, vi} from 'vitest';
-import {BaseTabStyleConfig} from '@/comps/builtin/base-tab/BaseTabStyleConfig';
-import {DigitalFlipperConfig} from '@/comps/builtin/digital-flipper/DigitalFlipperConfig';
-import {TextScrollerConfig} from '@/comps/builtin/text-scroller/TextScrollerConfig';
+import {BaseTabStyleConfig} from '@/plugins/components/base-tab/BaseTabStyleConfig';
+import {DigitalFlipperConfig} from '@/plugins/components/digital-flipper/DigitalFlipperConfig';
+import {TextScrollerConfig} from '@/plugins/components/text-scroller/TextScrollerConfig';
 
 type Style = Record<string, any>;
 
@@ -114,7 +114,7 @@ describe('additional built-in GUI configuration fields', () => {
             prefix: '$', suffix: '件', decimalPlaces: 2, separator: ',', duration: 1.5,
             fontSize: 20, fontWeight: 400, type: 'slide', fontFamily: 'Arial',
         });
-        render(<DigitalFlipperConfig controller={controller as never}/>);
+        render(<DigitalFlipperConfig controller={controller as never} fontOptions={window.DATAVISOOL_ENV.fonts}/>);
 
         const prefixField = screen.getByText('前缀', {selector: '.datavisool-field-label-text'})
             .closest('.datavisool-field')?.querySelector<HTMLInputElement>('input');
@@ -142,7 +142,7 @@ describe('additional built-in GUI configuration fields', () => {
 
     it('writes TextScroller speed, typography limits, and font selection', () => {
         const {controller} = makeController({speed: 0.5, fontSize: 16, fontWeight: 500, color: '#ffffff', fontFamily: 'Arial'});
-        render(<TextScrollerConfig controller={controller as never}/>);
+        render(<TextScrollerConfig controller={controller as never} fontOptions={window.DATAVISOOL_ENV.fonts}/>);
 
         const speed = numberInput(document.body, '速度');
         expect(speed).toHaveAttribute('min', '0');

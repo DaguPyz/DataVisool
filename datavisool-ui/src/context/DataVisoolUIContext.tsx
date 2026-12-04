@@ -30,6 +30,8 @@ export interface DataVisoolUIConfig {
     locale?: string;
     /** 由应用实现的翻译函数；省略时由消费组件决定如何展示文本。 */
     translate?: DataVisoolUITranslate;
+    /** Render schema fields using their current values. Individual forms may override this. */
+    syncFieldValues?: boolean;
 }
 
 /** Context 暴露给消费者的值，与共享配置保持一致。 */
@@ -56,10 +58,10 @@ DataVisoolUIContext.displayName = 'DataVisoolUIContext';
  * @param props 当前语言、翻译函数及子节点。
  * @returns 包含配置 Provider 的组件子树。
  */
-export function DataVisoolUIProvider({locale, translate, children}: DataVisoolUIProviderProps) {
+export function DataVisoolUIProvider({locale, translate, syncFieldValues, children}: DataVisoolUIProviderProps) {
     // 配置不变时复用 value 引用，避免因每次创建新对象而触发额外的 Context 通知。
     // locale 也参与依赖，确保翻译函数引用稳定时仍可响应语言切换。
-    const value = React.useMemo<DataVisoolUIContextValue>(() => ({locale, translate}), [locale, translate]);
+    const value = React.useMemo<DataVisoolUIContextValue>(() => ({locale, translate, syncFieldValues}), [locale, translate, syncFieldValues]);
 
     return (
         <DataVisoolUIContext.Provider value={value}>

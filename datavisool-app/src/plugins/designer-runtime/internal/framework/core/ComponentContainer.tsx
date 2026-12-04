@@ -5,12 +5,12 @@
  */
 
 import { Suspense, useEffect, useRef, useState } from "react";
-import type {AbstractDefinition, AbstractDesignerController} from "@datavisool/sdk/core";
+import type {AbstractDesignerController, DesignerController, DesignerDefinition} from "@datavisool/sdk/core";
 import DesignerManager from "@/plugins/designer-runtime/internal/designer/manager/DesignerManager.ts";
 import { DesignerMode } from "@datavisool/sdk/types";
 import { ILayerItem } from "@datavisool/sdk/types";
 import {Loading} from "@datavisool/ui";
-import { cloneDeep } from "lodash";
+import { cloneDeep, isEqual } from "lodash";
 import {observer} from 'mobx-react';
 import DataUtil from "@/util/DataUtil.ts";
 import RenderErrorBoundary from "@/util/RenderErrorBoundary.tsx";
@@ -18,6 +18,7 @@ import RenderFaultPanel from "@/util/RenderFaultPanel.tsx";
 import { buildLayerTransformStyle } from "@/util/LayerTransformUtil.ts";
 import {markComponentPending, markComponentReady} from "./ComponentLoadTracker.ts";
 import {bindComponentControllerHost} from './ComponentControllerHost.ts';
+import {mountReactComponent} from './mountReactComponent.ts';
 import {createComponentCanvasHost} from './componentCanvasHost.ts';
 import {shouldRetainLoopController} from '../../../editingWorkspace/loopControllerRetention.ts';
 
@@ -34,7 +35,7 @@ export interface ComponentContainerProps {
   };
 }
 
-function buildInitConfig(definition: AbstractDefinition, layer: ILayerItem) {
+function buildInitConfig(definition: DesignerDefinition, layer: ILayerItem) {
     const config = cloneDeep(definition.getInitConfig()) as Record<string, any>;
     config.base = {
       ...(config.base ?? {}),
@@ -58,6 +59,7 @@ const ComponentContainer = observer((props: ComponentContainerProps) => {
   const renderKey = layer.id ? layerManager.getRenderKey(layer.id) : undefined;
   const registry = designerManager.runtimeContext?.registry;
   const hostedComponent = registry?.hostedComponents.get(layer.type!);
+  const reactDefinition = registry?.readReactDefinition(layer.type!);
   const componentDefine = hostedComponent?.definition ?? registry?.readComponentDefinition(layer.type!);
   const auxiliaryBorder = runtimeActions?.auxiliaryBorder ?? false;
   const enableEvent =
@@ -83,17 +85,18 @@ const ComponentContainer = observer((props: ComponentContainerProps) => {
     initializedRef.current = true;
     setHasRenderError(false);
     let cancelled = false;
-    let initializingController: AbstractDesignerController | null = null;
+    const abort = new AbortController();
+    let initializingController: DesignerController | null = null;
     let initializingConfig: any = null;
-    let untrackReactMount: (() => void) | undefined;
+    let untrackCanvasComponentMount: (() => void) | undefined;
     const cleanupInitializingController = (
       controllerToCleanup = initializingController
     ) => {
-      if (!controllerToCleanup) return;
       if (controllerToCleanup === initializingController) {
-        untrackReactMount?.();
-        untrackReactMount = undefined;
+        untrackCanvasComponentMount?.();
+        untrackCanvasComponentMount = undefined;
       }
+      if (!controllerToCleanup) return;
       const { elemConfigs, controllers } = layerManager;
       const layerId = String(layer.id ?? '');
       const controllerKeys = [layerId, index == null ? undefined : `${layerId}_${index}`]
@@ -117,7 +120,7 @@ const ComponentContainer = observer((props: ComponentContainerProps) => {
       }
       const editable = layerManager.usesEditableLayout();
       const config = editable ? undefined : controllerToCleanup.getConfig?.() ?? initializingConfig;
-      const releaseNestedView = (controllerToCleanup as AbstractDesignerController & {
+      const releaseNestedView = (controllerToCleanup as DesignerController & {
         releaseViewForNestedEditing?: () => void;
       }).releaseViewForNestedEditing;
       if (typeof releaseNestedView === 'function' && shouldRetainLoopController(designerManager, layerId, controllerToCleanup)) {
@@ -153,6 +156,7 @@ const ComponentContainer = observer((props: ComponentContainerProps) => {
     };
     const dispose = () => {
       cancelled = true;
+      abort.abort();
       cleanupInitializingController();
     };
     const initializeComponent = async () => {
@@ -173,116 +177,97 @@ const ComponentContainer = observer((props: ComponentContainerProps) => {
         try { layerManager.releaseNestedEditingController(previousController); }
         catch (releaseError) { console.error('retained loop manager release failed', releaseError); }
       }
-      if (componentDefine) {
-        const Controller = componentDefine.getController();
-        if (Controller) {
-          const previousController = layer.id ? controllers[layer.id] : undefined;
-          const persisted = layerManager.readComponentConfig(layer.id!);
-          const previous = !layerManager.usesEditableLayout() && previousController?.getConfig?.();
-          const source = isUsableConfig(previous) ? cloneDeep(previous) : persisted;
-          let config = isUsableConfig(source) ? source : buildInitConfig(componentDefine, latestLayerRef.current);
-          if (layer.id && layerManager.usesEditableLayout())
-            layerManager.rememberMountedComponentConfig(layer.id, config);
-          const controller = new Controller()! as AbstractDesignerController;
-          const setLayerRenameAction = (controller as AbstractDesignerController & {
-            setLayerRenameAction?: (action: ((name: string) => boolean) | undefined) => void;
-          }).setLayerRenameAction;
-          const setBaseTextContentAction = (controller as AbstractDesignerController & {
-            setBaseTextContentAction?: (action: ((value: string) => boolean) | undefined) => void;
-          }).setBaseTextContentAction;
-          if (layer.id && latestRuntimeActionsRef.current && typeof setLayerRenameAction === 'function')
-            setLayerRenameAction.call(controller, name => controllers[layer.id!] === controller
-              && Boolean(latestRuntimeActionsRef.current?.renameLayer(layer.id!, name)));
-          if (layer.id && latestRuntimeActionsRef.current && typeof setBaseTextContentAction === 'function')
-            setBaseTextContentAction.call(controller, value => controllers[layer.id!] === controller
-              && Boolean(latestRuntimeActionsRef.current?.updateBaseTextContent(layer.id!, value)));
-          bindComponentControllerHost(controller, designerManager, !hostedComponent);
-          markComponentPending(controller, {emitsLoaded: hostedComponent?.emitsLoaded});
-          /**
-           * 此处注意，执行顺序尤为重要！！！
-           * 第一步：动态代理绑定在前，
-           * 第二步：赋值controller在后，
-           * 第三步：最后才是执行create方法。
-           * 否则导致蓝图事件执行时，获取controller实例为undefined
-           */
-          controllers[layer.id + ""] = controller;
-          if (layer.id)
-            layerManager.registerComponentControllerBinding(
-              controller,
-              layer.id,
-              renderKey ?? layerManager.getRenderKey(layer.id),
-              componentDefine,
-              designerManager.bpExecutor ?? null,
-              index,
-            );
-          initializingController = controller;
-          untrackReactMount = registry?.trackReactMount(layer.type!, componentDefine, dispose);
-          if (index != null) {
-            controllers[`${layer.id}_${index}`] = controller;
-            config = cloneDeep(config);
-          }
-          initializingConfig = config;
-          controller.config = config;
-          controller.bpExecutor = designerManager.bpExecutor!;
-          controller.index = index;
+      if (!componentDefine || !layer.id) return;
+      const id = layer.id;
+      const instanceKey = index == null ? id : `${id}_${index}`;
+      const LegacyController = componentDefine.getController?.();
+      if (!reactDefinition && !LegacyController) return;
+      const persisted = layerManager.readComponentConfig(id);
+      const previous = !layerManager.usesEditableLayout() && controllers[instanceKey]?.getConfig();
+      const source = isUsableConfig(previous) ? cloneDeep(previous) : persisted;
+      let config = isUsableConfig(source) ? source : buildInitConfig(componentDefine, latestLayerRef.current);
+      layerManager.rememberMountedComponentConfig(id, config);
+      if (index != null) config = cloneDeep(config);
+      initializingConfig = config;
 
-          //TODO 编辑模式下兼容静态数据（后续要删除）
-          if (
-            !liveData &&
-            config?.data?.staticData
-          )
-            config.data.value = await DataUtil.getStaticDataAsync(
-              config.data?.staticData
-            );
-
-          if (cancelled || !ref.current) {
-            cleanupInitializingController();
-            return;
-          }
-
-          const failWithCleanup = (error: unknown) => {
-            if (!cancelled) {
-              console.error("component container render failed", error);
-              setHasRenderError(true);
-            }
-            cleanupInitializingController();
-          };
-
-          try {
-            hostedComponent?.bindCanvas(controller, createComponentCanvasHost(designerManager, controller));
-          } catch (error) {
-            failWithCleanup(error);
-            return;
-          }
-          controller
-            .create(ref.current!, config, designerManager.bpExecutor!, index)
-            .then(() => {
-              if (cancelled) {
-                cleanupInitializingController(controller);
-                return;
-              }
-              try {
-                //根据图层hide控制初始时图层显示和隐藏
-                controller.setVisible(!latestLayerRef.current.hide);
-                //在组件完全渲染完毕后进行数据的加载和事件的注册
-                if (window.DATAVISOOL_ENV.mode !== DesignerMode.EDIT) {
-                  //非编辑模式下使用动态代理对象，执行蓝图事件
-                  registerProxy(layer.id!, controller);
-                  controller.registerEvent();
-                }
-                if (liveData) controller.loadComponentData();
-                //设置组件滤镜效果（todo 考虑是否应该在此处设置？）
-                controller.updateFilter(controller.getConfig()?.filter);
-                if (!layerManager.usesEditableLayout()) delete elemConfigs![layer.id!];
-                markComponentReady(designerManager, controller);
-              } catch (error) {
-                failWithCleanup(error);
-              }
-            })
-            .catch((error) => {
-              failWithCleanup(error);
-            });
+      function bind(controller: DesignerController) {
+        initializingController = controller;
+        const editableController = controller as DesignerController & {
+          setLayerRenameAction?: (action: (name: string) => boolean) => void;
+          setBaseTextContentAction?: (action: (value: string) => boolean) => void;
+        };
+        if (latestRuntimeActionsRef.current) {
+          editableController.setLayerRenameAction?.(name => controllers[instanceKey] === controller
+            && Boolean(latestRuntimeActionsRef.current?.renameLayer(id, name)));
+          editableController.setBaseTextContentAction?.(value => controllers[instanceKey] === controller
+            && Boolean(latestRuntimeActionsRef.current?.updateBaseTextContent(id, value)));
         }
+        controller.bpExecutor = designerManager.bpExecutor;
+        controller.index = index;
+        bindComponentControllerHost(controller, designerManager, !hostedComponent && !reactDefinition);
+        markComponentPending(controller, {emitsLoaded: hostedComponent?.emitsLoaded});
+        // Bind the instance before any component events can enter the blueprint.
+        controllers[id] = controllers[instanceKey] = controller;
+        layerManager.registerComponentControllerBinding(
+          controller, id, renderKey ?? layerManager.getRenderKey(id), componentDefine!, designerManager.bpExecutor ?? null, index,
+        );
+      }
+
+      untrackCanvasComponentMount = registry?.trackCanvasComponentMount(layer.type!, componentDefine, dispose);
+      const legacyController = !reactDefinition && LegacyController ? new LegacyController() as AbstractDesignerController : null;
+      if (legacyController) {
+        legacyController.config = config;
+        bind(legacyController);
+      }
+
+      try {
+        // 编辑模式下兼容旧项目的静态数据。
+        if (!liveData && config.data?.staticData)
+          config.data.value = await DataUtil.getStaticDataAsync(config.data.staticData);
+        const container = ref.current;
+        if (cancelled || !container) return;
+
+        let controller: DesignerController;
+        if (reactDefinition) {
+          const mode = designerManager.mode;
+          const instance = await mountReactComponent(reactDefinition, {
+            container, config, mode,
+            emit(eventId, data) {
+              if (!cancelled && initializingController && controllers[instanceKey] === initializingController)
+                designerManager.bpExecutor?.triggerComponentEvent(initializingController.config?.base?.id ?? '', eventId, data, index);
+            },
+          }, abort.signal);
+          if (!instance || cancelled) return;
+          bind(instance);
+          instance.startViewEffects();
+          const latest = layerManager.readComponentConfig(id);
+          if (isUsableConfig(latest) && !isEqual(latest, persisted)) {
+            instance.config = cloneDeep(latest);
+            instance.update(instance.config);
+          }
+          controller = instance;
+        } else if (legacyController) {
+          hostedComponent?.bindCanvas(legacyController, createComponentCanvasHost(designerManager, legacyController));
+          await legacyController.create(container, config, designerManager.bpExecutor, index);
+          if (cancelled) return;
+          controller = legacyController;
+        } else return;
+
+        controller.setVisible(!latestLayerRef.current.hide);
+        if (window.DATAVISOOL_ENV.mode !== DesignerMode.EDIT) {
+          registerProxy(id, controller);
+          controller.registerEvent();
+        }
+        if (liveData) controller.loadComponentData();
+        controller.updateFilter(controller.getConfig()?.filter);
+        if (!layerManager.usesEditableLayout()) delete elemConfigs![id];
+        markComponentReady(designerManager, controller);
+      } catch (error) {
+        if (!cancelled) {
+          console.error("component container render failed", error);
+          setHasRenderError(true);
+        }
+        dispose();
       }
     };
     void initializeComponent();
@@ -290,12 +275,13 @@ const ComponentContainer = observer((props: ComponentContainerProps) => {
       initializedRef.current = false;
       dispose();
     };
-  }, [componentDefine, designerManager, designerManager.bpExecutor, hostedComponent, index, layer.id, layer.type, layerManager, registry, renderKey]);
+  }, [componentDefine, designerManager, designerManager.bpExecutor, hostedComponent, index, layer.id, layer.type, layerManager, reactDefinition, registry, renderKey]);
 
   useEffect(() => {
-    const controller = layerManager.controllers[layer.id ?? ''];
-    controller?.setVisible?.(!layer.hide);
-  }, [layer.id, layer.hide, layerManager, renderKey]);
+    const id = layer.id ?? '';
+    const instanceKey = index == null ? id : `${id}_${index}`;
+    layerManager.controllers[instanceKey]?.setVisible?.(!layer.hide);
+  }, [index, layer.id, layer.hide, layerManager, renderKey]);
 
   if (hasRenderError) {
     return (
@@ -346,7 +332,7 @@ export default ComponentContainer;
 
 const registerProxy = (
   compId: string,
-  controller: AbstractDesignerController
+  controller: DesignerController
 ) => {
   controller.changeData = new Proxy(controller.changeData, {
     apply(target, thisArg, argus) {

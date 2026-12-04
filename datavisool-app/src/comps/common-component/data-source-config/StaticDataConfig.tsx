@@ -7,12 +7,13 @@
 import {getContext} from '@/visloom/index.ts';
 import {globalMessageKey} from '@datavisool/sdk/plugin/contracts/globalMessage';
 import {LocalizedText} from '@datavisool/ui/basic';
-import {useRef, useState } from "react";
+import {useState} from "react";
 import {Control, FieldChangeData, DatavisoolGUI} from "@datavisool/ui";
 import { IStaticData } from "@datavisool/sdk/types";
 import DataUtil from "@/util/DataUtil.ts";
-import { SafeEvalUtil } from "@/util/SafeEvalUtil.ts";
+import {SafeEvalUtil} from "@/util/SafeEvalUtil.ts";
 import { resolveInitialStaticData } from "./StaticDataConfigUtil.ts";
+import {useConfigDraft} from '@/shared/designer/useConfigDraft';
 
 export interface StaticDataConfigProps {
   draftValue?: any;
@@ -25,23 +26,22 @@ export interface StaticDataConfigProps {
 export function StaticDataConfig(props: StaticDataConfigProps) {
     const globalMessage = getContext().get(globalMessageKey);
   const { data, draftValue, defaultValue, onSave, saveUnchanged = false } = props;
-  const dataRef = useRef<IStaticData>(
-    resolveInitialStaticData(data, { draftValue, defaultValue })
-  );
-  const testResRef = useRef<string>("");
-  const changedRef = useRef(false);
+  const draft = useConfigDraft({data, draftValue, defaultValue}, saved => {
+    const config = resolveInitialStaticData(saved.data, saved);
+    return {config, text: JSON.stringify(config.value, null, 2) ?? "", result: "", changed: false};
+  }).current;
   const [, setCount] = useState(0);
 
   const resolvePreviewData = () => {
-    return DataUtil.getStaticDataAsync(dataRef.current);
+    return DataUtil.getStaticDataAsync(draft.config);
   };
 
   const flashStaticData = async () => {
-    if (changedRef.current || saveUnchanged) {
+    if (draft.changed || saveUnchanged) {
       const finalData = await resolvePreviewData();
       if (finalData == null)
         globalMessage.error(<LocalizedText source={"格式错误，请检查"}/>);
-      else onSave(dataRef.current, finalData);
+      else onSave(draft.config, finalData);
     } else {
       globalMessage.info(<LocalizedText source={"数据无变化"}/>);
     }
@@ -57,7 +57,7 @@ export function StaticDataConfig(props: StaticDataConfigProps) {
           height: 250,
           fullScreen: true,
         },
-        value: JSON.stringify(dataRef.current.value, null, 2) || "",
+        value: draft.text,
       },
       {
         type: "card-panel",
@@ -76,7 +76,7 @@ export function StaticDataConfig(props: StaticDataConfigProps) {
               fullScreen: true,
             },
             value:
-              dataRef.current?.filter ||
+              draft.config.filter ??
               "function filter(data){\n\treturn data\n}",
           },
         ],
@@ -96,7 +96,7 @@ export function StaticDataConfig(props: StaticDataConfigProps) {
               height: 130,
             },
             reRender: true,
-            value: testResRef.current || "",
+            value: draft.result,
           },
         ],
       },
@@ -135,26 +135,29 @@ export function StaticDataConfig(props: StaticDataConfigProps) {
         flashStaticData();
         break;
       case "filter":
-        dataRef.current.filter = data as string;
-        changedRef.current = true;
+        draft.config.filter = data as string;
+        draft.changed = true;
+        setCount(value => value + 1);
         break;
       case "testRes":
         break;
       default:
-        dataRef.current.value = SafeEvalUtil.run(data as string);
-        changedRef.current = true;
+        draft.text = data as string;
+        draft.config.value = SafeEvalUtil.run(draft.text);
+        draft.changed = true;
+        setCount(value => value + 1);
     }
   };
 
   const doTest = async () => {
     const result = await resolvePreviewData();
     if (result != null) {
-      testResRef.current = JSON.stringify(result, null, 2);
+      draft.result = JSON.stringify(result, null, 2);
       setCount((value) => value + 1);
     } else {
       globalMessage.error(<LocalizedText source={"格式错误，请检查"}/>);
     }
   };
 
-  return <DatavisoolGUI schema={schema} onFieldChange={onFieldChange} />;
+  return <DatavisoolGUI syncFieldValues schema={schema} onFieldChange={onFieldChange} />;
 }

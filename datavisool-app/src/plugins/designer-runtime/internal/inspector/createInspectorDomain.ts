@@ -270,9 +270,8 @@ export function createInspectorDomain({
         }
         const next = cloneDeep(before) as any;
         next.configs[id] = nextConfig;
-        const committed = replaceScene(before, next, options);
-        if (committed) notify({kind: 'configs-restored', ids: [id]});
-        return committed;
+        // The open form reads the scene model. Editing a field does not restore the form.
+        return replaceScene(before, next, options);
     };
 
     const createFacade = (id: string, statusId?: string | null): EditorInspectorController | undefined => {
@@ -355,7 +354,8 @@ export function createInspectorDomain({
         const layer = current?.layers[id];
         const controller = controllerFor(id);
         if (!active() || !current || !layer || !controller || !layer.type) return;
-        const definition = manager.runtimeContext?.registry.readComponentDefinition(layer.type);
+        const registry = manager.runtimeContext?.registry;
+        const definition = registry?.readComponentDefinition(layer.type);
         const component = catalog.getComponent(layer.type);
         if (!definition) return;
         const config = current.configs[id] as Record<string, any> | undefined;

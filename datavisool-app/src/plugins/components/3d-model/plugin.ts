@@ -1,0 +1,208 @@
+/* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
+
+import type {Plugin} from '@datavisool/sdk/plugin';
+import {backendRequestKey} from '@datavisool/sdk/plugin/contracts/backendRequest';
+import {designerLayerRenderersKey} from '@datavisool/sdk/plugin/contracts/designerLayerRenderers';
+import type {DesignerReactComponent} from '@datavisool/sdk/plugin/contracts/designerLayerRenderers';
+import type {BackendRequestService} from '@datavisool/sdk/plugin/contracts/backendRequest';
+import {createElement} from 'react';
+import type {ThreeModelComponentProps, ThreeModelComponentRef} from './ThreeModelComponent.tsx';
+import thumbnail from './three-model.webp';
+
+function createComponent(request: Pick<BackendRequestService, 'post'>): DesignerReactComponent<ThreeModelComponentProps, ThreeModelComponentRef> {
+    return {
+        baseInfo: {
+            compName: "3D模型",
+            compKey: "ThreeModel",
+            categorize: "model",
+            subCategorize: "3d",
+            width: 400,
+            height: 300,
+        },
+        thumbnail,
+        events: [],
+        panels: [],
+        createInitialConfig() {
+            return {
+                base: {
+                    id: "",
+                    name: "3D模型",
+                    type: "ThreeModel",
+                },
+                style: {
+                    source: {
+                        type: "online",
+                        url: "https://threejs.org/examples/models/gltf/Parrot.glb",
+                        format: "glb"
+                    },
+                    scene: {
+                        background: {
+                            type: "transparent",
+                            value: "#f0f0f0"
+                        },
+                        environment: {
+                            preset: "city",
+                            intensity: 1,
+                            blur: 0
+                        }
+                    },
+                    camera: {
+                        fov: 37,
+                        position: [
+                            0,
+                            0,
+                            120
+                        ],
+                        controls: {
+                            enable: true,
+                            interactive: false,
+                            autoRotate: true,
+                            autoRotateSpeed: 1,
+                            enableDamping: true
+                        }
+                    },
+                    lights: {
+                        ambient: {
+                            intensity: 0.5,
+                            color: "#ffffff"
+                        },
+                        directional: {
+                            intensity: 1,
+                            color: "#ffffff",
+                            position: [
+                                5,
+                                5,
+                                5
+                            ]
+                        }
+                    },
+                    display: {
+                        mode: "standard",
+                        scale: 1,
+                        autoCenter: false
+                    }
+                },
+            };
+        },
+        loadView: () => import('./ThreeModelComponent.tsx').then(({CanvasView}) => ({default: CanvasView})),
+        loadStylePanel: async () => {
+            const {default: Panel} = await import('./ThreeModelStyleConfig.tsx');
+            return {default: ({controller}) => createElement(Panel, {controller, request})};
+        },
+        viewProps: 'config',
+        visibility: 'view',
+        viewEvents: ['click'],
+        getAiFeatureInfo() {
+            return {
+                compKey: "ThreeModel",
+                compName: "3D模型",
+                summary: "3D模型，用于承载三维模型和空间内容展示。",
+                featureTags: ["3D模型", "三维展示", "媒体内容", "可视化"],
+                applicableScenes: ["三维模型预览", "空间展示", "工业看板", "数字孪生"],
+                capabilities: ["支持三维模型加载", "支持旋转缩放", "支持空间内容展示"],
+                constraints: [],
+                aliases: ["3D Model", "Three Model"],
+                categorize: "media",
+                subCategorize: "3d",
+            };
+        },
+        getAiStylePromptTs() {
+            return `export interface ComponentStyle {
+  /** 来源。 */
+  source?: {
+    /** 类型。 */
+    type?: string;
+    /** 地址。 */
+    url?: string;
+    /** 格式字符串。 */
+    format?: string;
+  };
+  /** scene 配置。 */
+  scene?: {
+    /** 背景配置/背景颜色。 */
+    background?: {
+      /** 类型。 */
+      type?: string;
+      /** 值。 */
+      value?: string;
+    };
+    /** environment 配置。 */
+    environment?: {
+      /** preset 配置。 */
+      preset?: string;
+      /** intensity 配置。 */
+      intensity?: number;
+      /** blur 配置。 */
+      blur?: number;
+    };
+  };
+  /** 相机/视角配置。 */
+  camera?: {
+    /** 视场角。 */
+    fov?: number;
+    /** 位置。 */
+    position?: number[];
+    /** 是否显示控制条。 */
+    controls?: {
+      /** enable 配置。 */
+      enable?: boolean;
+      /** 是否允许交互。 */
+      interactive?: boolean;
+      /** 是否自动旋转。 */
+      autoRotate?: boolean;
+      /** 自动旋转速度。 */
+      autoRotateSpeed?: number;
+      /** 是否启用阻尼。 */
+      enableDamping?: boolean;
+    };
+  };
+  /** lights 配置。 */
+  lights?: {
+    /** ambient 配置。 */
+    ambient?: {
+      /** intensity 配置。 */
+      intensity?: number;
+      /** 颜色。 */
+      color?: string;
+    };
+    /** directional 配置。 */
+    directional?: {
+      /** intensity 配置。 */
+      intensity?: number;
+      /** 颜色。 */
+      color?: string;
+      /** 位置。 */
+      position?: number[];
+    };
+  };
+  /** display 配置。 */
+  display?: {
+    /** 模式。 */
+    mode?: string;
+    /** 缩放比例。 */
+    scale?: number;
+    /** 是否自动居中。 */
+    autoCenter?: boolean;
+  };
+}`.trim();
+        },
+    };
+}
+
+export function createThreeModelPlugin(): Plugin {
+    return {
+        id: '3d-model',
+        version: '0.1.0',
+        requires: [designerLayerRenderersKey, backendRequestKey],
+        provides: [],
+        activate(context) {
+            const withdraw = context.get(designerLayerRenderersKey).registerReactComponent(createComponent(context.get(backendRequestKey)));
+            context.onStop({
+                withdraw(scope) {
+                    if (scope === 'plugin') return withdraw();
+                },
+            });
+            context.onDispose(withdraw);
+        },
+    };
+}

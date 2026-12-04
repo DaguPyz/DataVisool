@@ -2,7 +2,8 @@
 import {createRef, StrictMode} from 'react';
 import {act, cleanup, render, screen} from '@testing-library/react';
 import {afterEach, describe, expect, it, vi} from 'vitest';
-import DateTimeComponent, {DateTimeComponentRef, FormatType} from '@/comps/builtin/date-time/DateTimeComponent.tsx';
+import DateTimeComponent, {DateTimeComponentRef} from '@/plugins/components/date-time/DateTimeComponent.tsx';
+import {FormatType} from '@/plugins/components/date-time/dateTimeFormat.ts';
 
 afterEach(() => {
     cleanup();

@@ -7,7 +7,7 @@ import type {ComponentDocumentInfo} from "@/shared/components/ComponentDocumenta
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
-import {IImageData} from "../../comps/builtin/base-image/BaseImageComponent.tsx";
+import type {IImageData} from '@datavisool/ui';
 import {backendRequestKey, type BackendRequestOptions, type BackendRequestService} from '@datavisool/sdk/plugin/contracts/backendRequest';
 import {getContext} from '@/visloom/index.ts';
 import {IPage, IPageParam, IProject, IProjectInfoManager, IProjectMeta} from "@datavisool/sdk/types";

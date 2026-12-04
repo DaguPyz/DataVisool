@@ -10,20 +10,19 @@ vi.hoisted(() => {
 
 import DesignerProjectView from '@/plugins/designer-runtime/internal/designer/loader/DesignerProjectView';
 import {AbstractDesignerDefinition} from '@datavisool/sdk/core';
-import DesignerRuntimeContext from '@/plugins/designer-runtime/internal/DesignerRuntimeContext.ts';
 import {builtinProjectComponents} from '@/plugins/project-loading/builtinProjectComponents.ts';
 import {DesignerMode} from '@datavisool/sdk/types';
+import {createRuntimeWithNavigation} from './support/sceneNavigationFixture.ts';
 
-it('registers each built-in definition under its own default component type', () => {
-    const runtime = new DesignerRuntimeContext();
+it('registers each project-loaded chart and map under its own default component type', () => {
+    const runtime = createRuntimeWithNavigation();
     try {
         const target = new DesignerProjectView(DesignerMode.EDIT, runtime);
         builtinProjectComponents.forEach(definition => target.registerBuiltinComponent(definition));
         const definitions = Object.entries(runtime.registry.definitions);
-        expect(definitions.length).toBeGreaterThan(40);
+        expect(definitions.length).toBeGreaterThan(30);
         const modules = {
             ...import.meta.glob('/src/comps/**/*.ts', {eager: true}),
-            ...import.meta.glob('/src/plugins/designer-runtime/internal/builtin/**/*.ts', {eager: true}),
         } as Record<string, {default?: any}>;
         const sourcesByType = new Map<string, string[]>();
         for (const [path, module] of Object.entries(modules)) {

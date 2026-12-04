@@ -1,43 +1,39 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
-import {beforeEach, expect, it, vi} from 'vitest';
+
+import {expect, it, vi} from 'vitest';
 import {waitFor} from '@testing-library/react';
+import {builtinDefinition, mountBuiltin} from './support/builtinComponentDefinition.ts';
 
 const mocks = vi.hoisted(() => {
     let finishImport!: () => void;
     const importReady = new Promise<void>(resolve => { finishImport = resolve; });
-    return {importReady, finishImport, started: false, render: vi.fn()};
+    return {importReady, finishImport, started: false, render: vi.fn(), view: vi.fn()};
 });
-vi.mock('@/comps/builtin/hls-player/HlsPlayerComponent.tsx', async () => {
+vi.mock('@/plugins/components/hls-player/HlsPlayerComponent.tsx', async () => {
     mocks.started = true;
     await mocks.importReady;
-    return {default: function HlsPlayerFixture() { return null; }};
+    return {CanvasView: mocks.view};
 });
-vi.mock('@/util/ComponentUtil.ts', () => ({default: {createAndRender: mocks.render, release: vi.fn()}}));
-import {HlsPlayerController} from '@/comps/builtin/hls-player/HlsPlayerController';
+vi.mock('@/util/ComponentUtil.ts', () => ({default: {createAndRender: mocks.render, captureRelease: () => vi.fn()}}));
 
-beforeEach(() => { mocks.render.mockReset(); });
-
-it('does not render an HLS component destroyed while its code is loading', async () => {
-    const controller = new HlsPlayerController();
+it('keeps HLS lazy at registration and cancels a mount before the chunk arrives', async () => {
+    expect(builtinDefinition('hls-player').getBaseInfo().compKey).toBe('HlsPlayer');
     expect(mocks.started).toBe(false);
-    const creation = controller.create(document.createElement('div'), {base: {id: 'hls'}} as any, {} as any);
+    const abort = new AbortController();
+    const creation = mountBuiltin('hls-player', document.createElement('div'), {}, {signal: abort.signal});
     await waitFor(() => expect(mocks.started).toBe(true));
-    controller.destroy();
+    abort.abort();
     mocks.finishImport();
-    await expect(creation).resolves.toBeUndefined();
+    await expect(creation).resolves.toBeNull();
     expect(mocks.render).not.toHaveBeenCalled();
-    expect(controller.instance).toBeNull();
 });
 
-it('creates, updates and destroys the player after loading its module', async () => {
-    const instance = {destroy: vi.fn(), updateConfig: vi.fn(), setEventHandler: vi.fn()};
+it('returns exactly the instance exposed by the loaded view', async () => {
+    const instance = {destroy: vi.fn(), update: vi.fn()};
     mocks.render.mockResolvedValue(instance);
-    const controller = new HlsPlayerController();
-    const config = {base: {id: 'hls'}, style: {url: 'initial'}} as any;
-    await controller.create(document.createElement('div'), config, {} as any);
-    expect(mocks.render).toHaveBeenCalledOnce();
-    controller.update({style: {url: 'changed'}} as any);
-    expect(instance.updateConfig).toHaveBeenCalledWith(expect.objectContaining({style: {url: 'changed'}}));
-    controller.destroy();
-    expect(instance.destroy).toHaveBeenCalledOnce();
+    const container = document.createElement('div');
+    const config = {style: {url: 'initial'}};
+    const mounted = await mountBuiltin('hls-player', container, config);
+    expect(mocks.render).toHaveBeenCalledWith(container, mocks.view, expect.objectContaining({config}));
+    expect(mounted).toBe(instance);
 });

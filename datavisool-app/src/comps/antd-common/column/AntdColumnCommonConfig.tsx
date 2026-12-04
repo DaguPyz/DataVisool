@@ -84,7 +84,7 @@ export const AntdColumnGraphics: React.FC<ConfigType<AntdCommonColumnController>
                         key: 'maxColumnWidth',
                         type: 'number-input',
                         label: '宽度',
-                        value: 12,
+                        value: config?.maxColumnWidth ?? 12,
                         config: {
                             min: 0,
                             max: 100,

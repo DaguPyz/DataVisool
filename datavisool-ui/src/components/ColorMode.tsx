@@ -49,7 +49,9 @@ export function ColorMode(props: ColorModeProps) {
         onChange,
         ...containerProps
     } = restProps as ColorModeProps;
-    const [finalValue, setFinalValue, controlled] = useControllable<string | string[]>(value, defaultValue ?? DEFAULT_SINGLE_COLOR);
+    const [finalValue, setFinalValue, controlled] = useControllable<string | string[]>(
+        value, value === undefined ? defaultValue ?? DEFAULT_SINGLE_COLOR : undefined,
+    );
     const [mode, setMode] = React.useState<ColorModeType>(getModeFromValue(finalValue));
 
     React.useEffect(() => {

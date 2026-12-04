@@ -48,9 +48,9 @@ afterEach(async () => {
 });
 
 it('runs a published referenced page with its own global variables and blueprint executor', async () => {
-    const {default: BaseTextDefinition} = await import('@/comps/builtin/base-text/BaseTextDefinition');
+    const {builtinDefinition} = await import('./support/builtinComponentDefinition.ts');
     runtimeContext = new DesignerRuntimeContext(fixtureGlobalMessage, {post: async () => state.releaseData} as never);
-    runtimeContext.registry.definitions.BaseText = new BaseTextDefinition();
+    builtinDefinition('base-text', runtimeContext.registry);
 
     const pageB = {
         id: 'page-b',

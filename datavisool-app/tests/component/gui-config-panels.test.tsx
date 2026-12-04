@@ -3,8 +3,6 @@ import './support/mockGlobalMessage.ts';
 import React, {Suspense} from 'react';
 import {cleanup, fireEvent, render, screen} from '@testing-library/react';
 import {afterEach, describe, expect, it, vi} from 'vitest';
-import BaseImageDefinition from '@/comps/builtin/base-image/BaseImageDefinition';
-import BaseTableDefinition from '@/comps/builtin/base-table/BaseTableDefinition';
 import {registerBaseButton} from './support/baseButtonDefinition.ts';
 import {TimerNodeConfig} from '@/plugins/blueprint-node-timer/TimerNodeConfig';
 import {PopupBoxNodeConfig} from '@/plugins/blueprint-node-popup-box/PopupBoxNodeConfig';
@@ -12,12 +10,14 @@ import {ApiDataConfig} from '@/comps/common-component/data-source-config/ApiData
 import {WebSocketConfig} from '@/comps/common-component/data-source-config/WebSocketConfig';
 import MapLibreGisConfig from '@/comps/maplibre-gis/map-base/MapLibreGisConfig';
 
+import {builtinDefinition} from './support/builtinComponentDefinition.ts';
+
 describe('shared GUI component configuration panels', () => {
     const previousEnvironment = window.DATAVISOOL_ENV;
     afterEach(() => { cleanup(); window.DATAVISOOL_ENV = previousEnvironment; });
     it.each([
-        ['图片', () => new BaseImageDefinition()],
-        ['表格', () => new BaseTableDefinition()],
+        ['图片', () => builtinDefinition('base-image')],
+        ['表格', () => builtinDefinition('base-table')],
         ['按钮', registerBaseButton],
     ] as const)('renders %s settings with its default configuration', async (_name, createDefinition) => {
         window.DATAVISOOL_ENV = {fonts: []} as never;
@@ -30,7 +30,7 @@ describe('shared GUI component configuration panels', () => {
     });
 
     it('updates the image URL through the shared GUI', async () => {
-        const definition = new BaseImageDefinition();
+        const definition = builtinDefinition('base-image');
         const controller = {getConfig: () => definition.getInitConfig(), update: vi.fn()};
         const Panel = definition.getMenuToConfigContentMap().style as React.ComponentType<any>;
         render(<Suspense fallback={<span>加载中</span>}><Panel controller={controller}/></Suspense>);

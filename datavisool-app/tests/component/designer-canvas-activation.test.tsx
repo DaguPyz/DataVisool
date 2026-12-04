@@ -45,7 +45,7 @@ const project = {
 
 const activation = {
     inputState: {setPointerTarget: vi.fn(), rightButton: {deferPointerOpen: () => false}},
-    sceneStore: {revision: 0, readLayerConfigs: () => ({a: {id: 'a', type: 'rect'}})},
+    sceneStore: {revision: 0, readOptions: () => ({enableEvent: false}), readLayerConfigs: () => ({a: {id: 'a', type: 'rect'}})},
     readWorkspace: () => undefined,
     readAuxiliaryBorder: () => false,
     readScene: () => ({version: 1}),

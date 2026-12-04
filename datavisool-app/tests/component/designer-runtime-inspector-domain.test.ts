@@ -11,9 +11,12 @@ import {DesignerMode, DesignerScene, type ILayerItem} from '@datavisool/sdk/type
 import {createComponentCanvasHost, readRepeatedCanvasManager} from '@/plugins/designer-runtime/internal/framework/core/componentCanvasHost.ts';
 import {createRuntimeWithNavigation} from './support/sceneNavigationFixture.ts';
 import DesignerManager from '@/plugins/designer-runtime/internal/designer/manager/DesignerManager.ts';
-import {BaseTextController} from '@/comps/builtin/base-text/BaseTextController.ts';
 import {createEditingScene} from '@/plugins/designer-runtime/editingScene.ts';
 import {createInspectorDomain} from '@/plugins/designer-runtime/internal/inspector/createInspectorDomain.ts';
+
+import {builtinInstance} from './support/builtinComponentDefinition.ts';
+
+const createInstance = () => builtinInstance('base-text');
 
 const Panel = () => null;
 const initialConfig = {
@@ -155,12 +158,15 @@ describe('runtime-owned inspector domain', () => {
 
         facade.update({style: {fontSize: 18}});
         expect(domain.sceneIdentity).toBe(scene.identity);
-        expect((events[0] as any).sceneIdentity).toBe(scene.identity);
+        expect(events).toEqual([]);
         expect((runtime.manager.layerManager.controllers['component-a'] as TestController).config.style)
             .toEqual({color: '#111111', fontSize: 18});
         expect(changes).toHaveLength(1);
 
         expect(domain.applyStatusChange('component-a', {kind: 'rename', id: 'focus', name: 'Focused'})).toBe(true);
+        expect(events).toEqual([expect.objectContaining({
+            kind: 'configs-restored', ids: ['component-a'], sceneIdentity: scene.identity,
+        })]);
         expect((runtime.manager.layerManager.controllers['component-a'] as TestController).config.status.focus.name).toBe('Focused');
         expect(domain.readStatuses('component-a')?.items).toEqual([{id: 'focus', name: 'Focused'}]);
         expect(changes).toHaveLength(2);
@@ -278,7 +284,7 @@ describe('runtime-owned inspector domain', () => {
     it('preserves reRender false on the initial facade update while history replay renders', () => {
         const runtime = createRuntime();
         contexts.push(runtime.context);
-        const controller = new BaseTextController();
+        const controller = createInstance();
         controller.config = cloneDeep(initialConfig) as never;
         runtime.manager.layerManager.controllers['component-a'] = controller as never;
         const renderConfig = vi.fn();

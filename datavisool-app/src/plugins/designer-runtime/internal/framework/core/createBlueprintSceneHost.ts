@@ -4,11 +4,12 @@ import {DesignerMode} from '@datavisool/sdk/types';
 import type {BlueprintRuntimeHost} from '@datavisool/sdk/plugin/contracts/blueprintRuntime';
 import type {BlueprintNodeRuntimeScene} from '@datavisool/sdk/plugin/contracts/editorBlueprint';
 import {cloneDeep} from 'lodash';
-import type {AbstractDesignerController} from '@datavisool/sdk/core';
+import type {DesignerController} from '@datavisool/sdk/core';
 import type DesignerManager from '../../designer/manager/DesignerManager.ts';
 import {beginComponentLoadEvents, dispatchGlobalComponentLoads, isComponentReady} from './ComponentLoadTracker.ts';
 import {createComponentCanvasHost} from './componentCanvasHost.ts';
 import {bindComponentControllerHost} from './ComponentControllerHost.ts';
+import {mountReactComponent} from './mountReactComponent.ts';
 
 export function createBlueprintSceneHost(manager: DesignerManager): BlueprintRuntimeHost {
     return {
@@ -57,59 +58,83 @@ function createBlueprintNodeScene(manager: DesignerManager, isActive: () => bool
             const layer = manager.layerManager.layerConfigs[id];
             const source = manager.layerManager.controllers[id];
             const registry = manager.runtimeContext.registry;
-            const definition = layer?.type && registry.readComponentDefinition(layer.type);
-            const Controller = definition && definition.getController();
-            if (!layer || !source || !definition || !Controller) return () => {};
-            const controller = new Controller() as AbstractDesignerController | null;
-            if (!controller) return () => {};
+            if (!layer?.type || !source) return () => {};
+            const definition = registry.readComponentDefinition(layer.type);
+            if (!definition) return () => {};
+            const reactDefinition = registry.readReactDefinition(layer.type);
+            const LegacyController = definition.getController?.();
+            if (!reactDefinition && !LegacyController) return () => {};
             const config = source.config;
+            if (!config) return () => {};
             const executor = manager.bpExecutor;
-            const hosted = registry.hostedComponents.get(layer.type!);
-            controller.bpExecutor = executor;
-            let cancelled = false;
-            let settled = false;
-            let destroyed = false;
-            let untrackReactMount: (() => void) | undefined;
-            const destroy = () => {
-                if (destroyed) return;
-                destroyed = true;
-                untrackReactMount?.();
-                try { controller.destroy(); }
-                catch (error) { console.error('popup component controller destroy failed', error); }
-            };
-            const dispose = () => {
-                cancelled = true;
-                if (settled || untrackReactMount) destroy();
-            };
-            untrackReactMount = registry.trackReactMount(layer.type!, definition, dispose);
-            const isMounted = () => !cancelled && isActive();
+            const hosted = registry.hostedComponents.get(layer.type);
+            const abort = new AbortController();
+            const isMounted = () => !abort.signal.aborted && isActive();
+            const legacy = !reactDefinition && LegacyController ? new LegacyController() : null;
+            let controller: DesignerController | null = legacy;
+            let legacyPending = false;
+            let untrackCanvasComponentMount: (() => void) | undefined;
 
-            void Promise.resolve().then(() => {
-                if (!isMounted()) return;
-                bindComponentControllerHost(controller, manager, !hosted);
-                hosted?.bindCanvas(controller, createComponentCanvasHost(manager, controller));
-                return controller.create(container, config, executor);
-            }).then(() => {
-                settled = true;
-                if (!isMounted()) { destroy(); return; }
-                controller.setVisible(!layer.hide);
+            function destroy() {
+                const instance = controller;
+                controller = null;
+                try { instance?.destroy(); }
+                catch (error) { console.error('popup component controller destroy failed', error); }
+            }
+
+            function dispose() {
+                if (abort.signal.aborted) return;
+                abort.abort();
+                untrackCanvasComponentMount?.();
+                if (!legacyPending) destroy();
+            }
+            untrackCanvasComponentMount = registry.trackCanvasComponentMount(layer.type, definition, dispose);
+
+            void Promise.resolve().then(async () => {
+                if (!isMounted()) { dispose(); return; }
+                if (reactDefinition) {
+                    const instance = await mountReactComponent(reactDefinition, {
+                        container, config: cloneDeep(config), mode: manager.mode,
+                        emit(eventId, data) {
+                            if (isMounted() && controller)
+                                executor.triggerComponentEvent(controller.config?.base?.id ?? '', eventId, data, controller.index);
+                        },
+                    }, abort.signal);
+                    if (!instance) return;
+                    controller = instance;
+                    if (!isMounted()) { destroy(); dispose(); return; }
+                    instance.bpExecutor = executor;
+                    bindComponentControllerHost(instance, manager, false);
+                    instance.startViewEffects();
+                } else if (legacy) {
+                    legacy.bpExecutor = executor;
+                    bindComponentControllerHost(legacy, manager, !hosted);
+                    hosted?.bindCanvas(legacy, createComponentCanvasHost(manager, legacy));
+                    legacyPending = true;
+                    try { await legacy.create(container, config, executor); }
+                    finally { legacyPending = false; }
+                }
+                if (!isMounted()) { destroy(); dispose(); return; }
+                if (!controller) return;
+                const instance = controller;
+                instance.setVisible(!layer.hide);
                 if (manager.mode !== DesignerMode.EDIT) {
-                    if (typeof controller.changeData === 'function') {
-                        controller.changeData = new Proxy(controller.changeData, {
+                    if (typeof instance.changeData === 'function') {
+                        instance.changeData = new Proxy(instance.changeData, {
                             apply(target, thisArg, args) {
-                                if (isMounted()) executor.triggerComponentEvent(id, 'dataChange', args[0], controller.index);
+                                if (isMounted()) executor.triggerComponentEvent(id, 'dataChange', args[0], instance.index);
                                 return Reflect.apply(target, thisArg, args);
                             },
                         });
                     }
-                    controller.registerEvent();
+                    instance.registerEvent();
                 }
-                controller.loadComponentData();
-                controller.updateFilter(controller.getConfig()?.filter);
+                instance.loadComponentData();
+                instance.updateFilter(instance.getConfig()?.filter);
             }).catch(error => {
-                settled = true;
                 if (isMounted()) console.error('popup component render failed', error);
                 destroy();
+                dispose();
             });
             return dispose;
         },

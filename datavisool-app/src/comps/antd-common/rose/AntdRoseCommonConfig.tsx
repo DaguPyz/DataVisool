@@ -4,7 +4,7 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
-import React, {Component, useState} from 'react';
+import React, {Component} from 'react';
 import {WritableRoseOptions} from "@/comps/antd-common/types";
 import {RoseOptions} from "@antv/g2plot";
 import AntdCommonRoseController from "./AntdCommonRoseController";
@@ -41,10 +41,9 @@ export interface AntdRoseGraphicsConfigProps {
 
 export const AntdRoseGraphicsConfig: React.FC<AntdRoseGraphicsConfigProps> = ({config, onChange}) => {
 
-    const [_config, setConfig] = useState(config);
 
     const onFieldChange = (fieldChangeData: FieldChangeData) => {
-        const {id, dataKeyPath, dataFragment, reRender} = fieldChangeData;
+        const {id, dataKeyPath, dataFragment} = fieldChangeData;
         let {data} = fieldChangeData;
         if (id === 'startAngle' || id === 'endAngle') {
             data = Math.PI * (data as number) / 180;
@@ -62,8 +61,6 @@ export const AntdRoseGraphicsConfig: React.FC<AntdRoseGraphicsConfigProps> = ({c
         } else {
             onChange && onChange(dataFragment);
         }
-        if (reRender)
-            setConfig({..._config, ...dataFragment});
     }
 
     const schema: Control = {
@@ -165,7 +162,7 @@ export const AntdRoseGraphicsConfig: React.FC<AntdRoseGraphicsConfigProps> = ({c
                                 key: 'offset',
                                 type: 'number-input',
                                 label: '偏移',
-                                value: _config.label?.offset || 0,
+                                value: config.label?.offset || 0,
                             },
                             {
                                 key: 'style',
@@ -174,7 +171,7 @@ export const AntdRoseGraphicsConfig: React.FC<AntdRoseGraphicsConfigProps> = ({c
                                         key: 'fontSize',
                                         type: 'number-input',
                                         label: '字号',
-                                        value: (_config.label?.style as ShapeAttrs)?.fontSize || 12,
+                                        value: (config.label?.style as ShapeAttrs)?.fontSize || 12,
                                         config: {
                                             min: 0,
                                             max: 100,
@@ -184,7 +181,7 @@ export const AntdRoseGraphicsConfig: React.FC<AntdRoseGraphicsConfigProps> = ({c
                                         key: 'fontWeight',
                                         type: 'number-input',
                                         label: '加粗',
-                                        value: (_config.label?.style as ShapeAttrs)?.fontWeight || 500,
+                                        value: (config.label?.style as ShapeAttrs)?.fontWeight || 500,
                                         config: {
                                             min: 100,
                                             max: 900,
@@ -195,7 +192,7 @@ export const AntdRoseGraphicsConfig: React.FC<AntdRoseGraphicsConfigProps> = ({c
                                         key: 'fill',
                                         type: 'color-picker',
                                         label: '颜色',
-                                        value: (_config.label?.style as ShapeAttrs)?.fill,
+                                        value: (config.label?.style as ShapeAttrs)?.fill,
                                         config: {
                                             showText: true,
                                         }
@@ -207,7 +204,7 @@ export const AntdRoseGraphicsConfig: React.FC<AntdRoseGraphicsConfigProps> = ({c
                                 type: 'switch',
                                 label: '自动旋转',
                                 reRender: true,
-                                value: _config.label?.autoRotate,
+                                value: config.label?.autoRotate,
                             },
                             {
                                 id: 'labelRotate',
@@ -215,7 +212,7 @@ export const AntdRoseGraphicsConfig: React.FC<AntdRoseGraphicsConfigProps> = ({c
                                 type: 'number-input',
                                 label: '旋转角度',
                                 rules: "{autoRotate} === 'false'",
-                                value: _config.label?.rotate || 0,
+                                value: config.label?.rotate || 0,
                                 config: {
                                     min: 0,
                                     max: 2,

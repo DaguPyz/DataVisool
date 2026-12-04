@@ -1,7 +1,7 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 import {fireEvent, render, screen} from '@testing-library/react';
 import {beforeEach, describe, expect, it, vi} from 'vitest';
-import {SwitchStyleConfig} from '@/comps/builtin/base-switch/BaseSwitchStyleConfig';
+import {SwitchStyleConfig} from '@/plugins/components/base-switch/BaseSwitchStyleConfig';
 
 function renderConfig(style: Record<string, any>) {
     const update = vi.fn();

@@ -3,12 +3,14 @@ import {ComponentControllerHost} from '@/plugins/designer-runtime/internal/frame
 import {describe, expect, it} from 'vitest';
 
 import {act, render, screen, waitFor} from '@testing-library/react';
-import BaseImageComponent from '@/comps/builtin/base-image/BaseImageComponent.tsx';
-import BaseImageController from '@/comps/builtin/base-image/BaseImageController.ts';
-import BPExecutor from '@/plugins/designer-runtime/internal/designer/blueprint/core/BPExecutor';
+import BaseImageComponent from '@/plugins/components/base-image/BaseImageComponent.tsx';
 import {FixtureDataUpdater as ComponentDataUpdater} from './support/dataSourceFixture.ts';
+import {startCanvasContextMenuFixture} from './support/contextMenuFixture.ts';
+import {createRuntimeWithNavigation} from './support/sceneNavigationFixture.ts';
 import DesignerManager from '@/plugins/designer-runtime/internal/designer/manager/DesignerManager';
 import {DesignerScene} from '@datavisool/sdk/types';
+
+import {mountBuiltin} from './support/builtinComponentDefinition.ts';
 
 describe('BaseImageComponent data source support', () => {
     it('uses the data source value before the style source', () => {
@@ -69,21 +71,22 @@ describe('BaseImageComponent data source support', () => {
     });
 
     it('loads an imported static image value through the Web host and displays the rewritten address', async () => {
+        const application = await startCanvasContextMenuFixture();
+        const runtime = createRuntimeWithNavigation();
         const container = document.createElement('div');
         document.body.appendChild(container);
-        const controller = new BaseImageController();
-        const manager = new DesignerManager(DesignerScene.DEFAULT);
-        controller.bindHost(new ComponentControllerHost(controller, {createUpdater: (success, fail) => new ComponentDataUpdater(success, fail, manager)}));
+        const manager = new DesignerManager(DesignerScene.DEFAULT, runtime);
         const config = {base: {id: 'image'}, data: {sourceType: 'static', staticData: {value: {data: {url: 'images/imported.png'}}}}};
+        const controller = (await mountBuiltin('base-image', container, config as any))!;
+        controller.bindHost(new ComponentControllerHost(controller, {createUpdater: (success, fail) => new ComponentDataUpdater(success, fail, manager)}));
         try {
-            let creation!: Promise<void>;
-            await act(async () => { creation = controller.create(container, config as any, new BPExecutor({} as any)); });
-            await creation;
             controller.loadComponentData();
             await waitFor(() => expect(container.querySelector('img')).toHaveAttribute('src', 'images/imported.png'));
         } finally {
             await act(async () => controller.destroy());
             container.remove();
+            runtime.dispose();
+            await application.stop();
         }
     });
 });

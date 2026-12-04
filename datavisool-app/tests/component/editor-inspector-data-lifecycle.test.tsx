@@ -21,8 +21,9 @@ const messageSuccess = vi.spyOn(fixtureGlobalMessage, 'success');
 function mountPanel() {
     const target = createInspectorTarget('data-component');
     const {domain} = createInspectorTestDomain([target]);
+    let savedValue = 'before';
     const controller = {
-        getConfig: () => ({base: {id: target.id}, data: {sourceType: 'static', value: 'before'}}),
+        getConfig: () => ({base: {id: target.id}, data: {sourceType: 'static', value: savedValue}}),
         isCurrent: () => true,
         update: vi.fn(),
         changeData: vi.fn(),
@@ -31,7 +32,7 @@ function mountPanel() {
     const view = render(<StrictMode><InspectorDomainContext.Provider value={{domain, target, store, canEdit: () => store.isAccepting, trackTask: task => task}}>
         <DataConfigImpl controller={controller as never}/>
     </InspectorDomainContext.Provider></StrictMode>);
-    return {...view, controller, callbacks: pending.props, store};
+    return {...view, controller, callbacks: pending.props, store, restoreSavedValue: (value: string) => { savedValue = value; }};
 }
 
 afterEach(() => { cleanup(); pending.normalize.mockReset(); messageSuccess.mockClear(); pending.props = undefined; });
@@ -49,11 +50,26 @@ describe('Inspector data panel asynchronous ownership', () => {
             resolve({sourceType: 'static', value: 'after'});
             await saving;
             callbacks.publishTestResult('late response');
-            callbacks.globalVariableTestAfter('late variable');
         });
         expect(controller.update).not.toHaveBeenCalled();
         expect(controller.changeData).not.toHaveBeenCalled();
         expect(() => callbacks.prepareTest('api', {url: 'https://example.test'})).toThrow(/no longer active/);
+    });
+
+    it('keeps a restored datasource config when an earlier save or response finishes', async () => {
+        let resolve!: (config: unknown) => void;
+        pending.normalize.mockImplementation(() => new Promise(done => { resolve = done; }));
+        const {controller, callbacks, restoreSavedValue} = mountPanel();
+        let saving!: Promise<void>;
+        act(() => { saving = callbacks.onSave({sourceType: 'static', value: 'draft'}); });
+        restoreSavedValue('restored');
+        await act(async () => {
+            resolve({sourceType: 'static', value: 'draft'});
+            await saving;
+            callbacks.publishTestResult('late response');
+        });
+        expect(controller.update).not.toHaveBeenCalled();
+        expect(controller.changeData).not.toHaveBeenCalled();
     });
 
     it('still saves from the active mount after StrictMode replays its effects', async () => {

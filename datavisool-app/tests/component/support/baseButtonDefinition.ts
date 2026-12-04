@@ -10,5 +10,5 @@ export function registerBaseButton(registry = new DesignerDefinitionRegistry()) 
         onStop: () => undefined,
         onDispose: () => () => undefined,
     } as unknown as PluginContext);
-    return registry.definitions.BaseButton;
+    return registry.readReactDefinition('BaseButton')!;
 }

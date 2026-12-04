@@ -12,7 +12,7 @@ const viewPath = '/src/plugins/components/base-button/View.tsx';
 const panelPath = '/src/shared/designer/createStylePanel.tsx';
 const config = {
     base: {id: layerId, name: '旧按钮', type: 'BaseButton'},
-    style: {content: '旧按钮', backgroundColor: '#244466', color: '#ffffff', borderRadius: 0},
+    style: {content: '旧按钮', fontSize: 17, backgroundColor: '#244466', color: '#ffffff', borderRadius: 0},
     filter: {enable: false, saturate: 1},
     data: {sourceType: 'static', value: ''},
     status: {pressed: {name: '已按下', config: {style: {content: '完成'}}}},
@@ -93,13 +93,10 @@ test('按钮插件按需加载，旧配置编辑保存后重开保留扩展字�
     await page.locator('.datavisool-config-menu').getByRole('button', {name: '样式', exact: true}).click();
     const panel = page.locator('#datavisool-config-panel');
     const content = panel.getByLabel('内容', {exact: true}).getByRole('textbox');
-    const openBasicFields = async () => {
-        const section = panel.getByRole('button', {name: '基础', exact: true});
-        await expect(section).toBeVisible();
-        if (await section.getAttribute('aria-expanded') !== 'true') await section.click();
-        await expect(content).toBeVisible();
-    };
-    await openBasicFields();
+    const basic = panel.getByRole('button', {name: '基础', exact: true});
+    await expect(basic).toBeVisible();
+    await basic.click();
+    await expect(basic).toHaveAttribute('aria-expanded', 'true');
     await expect(content).toHaveValue('旧按钮');
     expect(requested).toContain(panelPath);
 
@@ -108,14 +105,50 @@ test('按钮插件按需加载，旧配置编辑保存后重开保留扩展字�
     await expect(fontOption).toBeVisible();
     await fontOption.click();
     await expect(button).toHaveCSS('font-family', fontName);
-    await openBasicFields();
+    await expect(basic).toHaveAttribute('aria-expanded', 'true');
+
+    const fontSize = panel.getByLabel('字号', {exact: true});
+    const number = fontSize.getByRole('spinbutton');
+    const increase = fontSize.getByRole('button', {name: 'Increase value'});
+    const accordionContentId = await basic.getAttribute('aria-controls');
+    expect(accordionContentId).toBeTruthy();
+    const expectFontSize = async (value: number) => {
+        await expect(button).toHaveCSS('font-size', `${value}px`);
+        await expect(number).toHaveValue(String(value));
+        await expect(basic).toHaveAttribute('aria-expanded', 'true');
+        await expect(basic).toHaveAttribute('aria-controls', accordionContentId!);
+    };
+    await increase.click();
+    await expectFontSize(18);
+    await increase.click();
+    await expectFontSize(19);
+    await page.getByRole('button', {name: '撤销', exact: true}).click();
+    await expectFontSize(18);
+    await page.getByRole('button', {name: '重做', exact: true}).click();
+    await expectFontSize(19);
+
+    await number.fill('');
+    await expect(number).toHaveValue('');
+    await expect(number).toBeFocused();
+    await expect(basic).toHaveAttribute('aria-expanded', 'true');
+    await page.getByRole('button', {name: '撤销', exact: true}).click();
+    await expectFontSize(19);
+
+    await panel.getByTitle('重置为默认状态').locator('svg').click();
+    await expectFontSize(16);
+    await page.getByRole('button', {name: '撤销', exact: true}).click();
+    await expectFontSize(19);
+
     await content.fill('已修改按钮');
+    await expect(content).toBeFocused();
     await expect(button).toHaveText('已修改按钮');
     await expect(button).toHaveCSS('font-family', fontName);
     await page.getByRole('button', {name: '撤销', exact: true}).click();
     await expect(button).toHaveText('旧按钮');
+    await expect(content).toHaveValue('旧按钮');
     await page.getByRole('button', {name: '重做', exact: true}).click();
     await expect(button).toHaveText('已修改按钮');
+    await expect(content).toHaveValue('已修改按钮');
 
     const saving = page.waitForRequest('**/api/project/update');
     await page.getByRole('button', {name: '更多项目操作'}).click();
@@ -123,11 +156,12 @@ test('按钮插件按需加载，旧配置编辑保存后重开保留扩展字�
     const saved = JSON.parse(ProjectDataCodecUtil.decompressIfNeeded((await saving).postDataJSON().dataJson));
     expect(saved.layerManager.layerConfigs[layerId].type).toBe('BaseButton');
     expect(saved.layerManager.elemConfigs[layerId]).toEqual({
-        ...config, style: {...config.style, content: '已修改按钮', fontFamily: fontName},
+        ...config, style: {...config.style, content: '已修改按钮', fontFamily: fontName, fontSize: 19},
     });
     await page.reload();
     await expect(button).toHaveText('已修改按钮', {timeout: 20_000});
     await expect(button).toHaveCSS('font-family', fontName);
+    await expect(button).toHaveCSS('font-size', '19px');
 
     await page.getByRole('button', {name: '组件库', exact: true}).click();
     const library = page.locator('.dl-component-list');

@@ -2,13 +2,11 @@
 import React from 'react';
 import {act, cleanup, render, screen, waitFor} from '@testing-library/react';
 import {observer} from 'mobx-react';
-import {afterEach, describe, expect, it, vi} from 'vitest';
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import {cloneDeep} from 'lodash';
 import {DesignerMode, DesignerScene} from '@datavisool/sdk/types';
 import {useMemoryLocalStorage} from './support/localStorageFixture.ts';
 
-import BaseTextDefinition from '@/comps/builtin/base-text/BaseTextDefinition.ts';
-import {BaseTextController} from '@/comps/builtin/base-text/BaseTextController.ts';
 import {createRuntimeWithNavigation} from './support/sceneNavigationFixture.ts';
 import DesignerManager from '@/plugins/designer-runtime/internal/designer/manager/DesignerManager.ts';
 import CanvasRender from '@/plugins/designer-runtime/internal/designer/left/layer-list/CanvasRender.ts';
@@ -16,8 +14,14 @@ import {createEditingScene, disposeEditingScene} from '@/plugins/designer-runtim
 import {createSceneHistoryFixture} from './support/editorHistoryFixture.ts';
 import {canvasHistoryOperations} from '@/plugins/editor-canvas/history/sceneHistory.ts';
 
+import {startCanvasContextMenuFixture} from './support/contextMenuFixture.ts';
+import {builtinDefinition} from './support/builtinComponentDefinition.ts';
+
 const originalEnv = Object.getOwnPropertyDescriptor(window, 'DATAVISOOL_ENV');
 useMemoryLocalStorage();
+
+let application: Awaited<ReturnType<typeof startCanvasContextMenuFixture>>;
+beforeEach(async () => { application = await startCanvasContextMenuFixture(); });
 
 let runtime: ReturnType<typeof createRuntimeWithNavigation> | undefined;
 let manager: DesignerManager | undefined;
@@ -35,7 +39,7 @@ function createFixture() {
         canvasManager: {width: 800, height: 600},
         layerManager: {layerHeader: undefined, layerTail: undefined, layerConfigs: {}, elemConfigs: {}},
     } as any, DesignerMode.EDIT);
-    runtime.registry.definitions.BaseText = new BaseTextDefinition();
+    builtinDefinition('base-text', runtime.registry);
     runtime.managerStore.resetManagerStack(manager, true, DesignerScene.DEFAULT);
     scene = createEditingScene(manager, runtime.managerStore.sceneVersion, () => manager!.isRuntimeActive());
     const history = createSceneHistoryFixture(() => scene);
@@ -56,12 +60,12 @@ afterEach(async () => {
     vi.restoreAllMocks();
     if (originalEnv) Object.defineProperty(window, 'DATAVISOOL_ENV', originalEnv);
     else delete (window as any).DATAVISOOL_ENV;
+    await application.stop();
 });
 
 describe('scene layer entity history with a real BaseText controller', () => {
     it('undoes and redoes a first insertion across runtime order/config materialization without leaking controllers', async () => {
         const fixture = createFixture();
-        const destroy = vi.spyOn(BaseTextController.prototype, 'destroy');
 
         const before = fixture.scene.layers.read()!;
         const layer = {
@@ -101,7 +105,7 @@ describe('scene layer entity history with a real BaseText controller', () => {
 
         for (let cycle = 0; cycle < 2; cycle++) {
             const mountedController = fixture.manager.layerManager.controllers[layer.id];
-            expect(mountedController).toBeInstanceOf(BaseTextController);
+            expect(mountedController.getConfig()?.base?.type).toBe('BaseText');
 
             let undone = false;
             act(() => { undone = fixture.history.undo(); });
@@ -110,7 +114,7 @@ describe('scene layer entity history with a real BaseText controller', () => {
             expect(fixture.manager.layerManager.elemConfigs?.[layer.id]).toBeUndefined();
             expect(fixture.scene.layers.read()?.configs[layer.id]).toBeUndefined();
             expect(fixture.manager.layerManager.controllers[layer.id]).toBeUndefined();
-            expect(destroy).toHaveBeenCalledTimes(cycle + 1);
+            expect(mountedController.getConfig()).toBeNull();
 
             let redone = false;
             act(() => { redone = fixture.history.redo(); });
@@ -123,14 +127,13 @@ describe('scene layer entity history with a real BaseText controller', () => {
                 expect(snapshot.configs[layer.id]).toMatchObject({base: {id: layer.id, type: 'BaseText'}});
             });
             expect(fixture.manager.layerManager.controllers[layer.id]).not.toBe(mountedController);
-            expect(destroy).toHaveBeenCalledTimes(cycle + 1);
+            expect(fixture.manager.layerManager.controllers[layer.id].getConfig()).not.toBeNull();
         }
 
         await act(async () => {
             view.unmount();
             await Promise.resolve();
         });
-        expect(destroy).toHaveBeenCalledTimes(3);
-        expect(fixture.manager.layerManager.controllers[layer.id]).toBeUndefined();
+                expect(fixture.manager.layerManager.controllers[layer.id]).toBeUndefined();
     });
 });

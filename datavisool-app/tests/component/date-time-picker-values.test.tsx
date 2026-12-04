@@ -2,7 +2,7 @@
 import {createRef} from 'react';
 import {act, cleanup, fireEvent, render} from '@testing-library/react';
 import {afterEach, describe, expect, it, vi} from 'vitest';
-import DateTimePickerComponent, {DateTimePickerComponentRef} from '@/comps/builtin/date-time-picker/DateTimePickerComponent.tsx';
+import DateTimePickerComponent, {DateTimePickerComponentRef} from '@/plugins/components/date-time-picker/DateTimePickerComponent.tsx';
 
 afterEach(cleanup);
 

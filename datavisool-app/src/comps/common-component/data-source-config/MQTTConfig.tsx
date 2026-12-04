@@ -4,6 +4,7 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
+import {useConfigDraft} from '@/shared/designer/useConfigDraft';
 import {getContext} from '@/visloom/index.ts';
 import {globalMessageKey} from '@datavisool/sdk/plugin/contracts/globalMessage';
 import {LocalizedText} from '@datavisool/ui/basic';
@@ -30,10 +31,10 @@ export interface MQTTConfigProps {
 export function MQTTConfig(props: MQTTConfigProps) {
     const globalMessage = getContext().get(globalMessageKey);
     const {data, doTestBefore, onSave, doTestAfter} = props;
-    const dataRef = useRef<IMQTTConfig>({...data});
+    const dataRef = useConfigDraft(data, saved => ({...saved}));
     const testResRef = useRef<string>("")
     const mqttRef = useRef<MqttClient | null>(null);
-    const [count, setCount] = useState(0);
+    const [, setCount] = useState(0);
     const mqttClientRef = useRef<MqttClient | null>(null);
 
     const schema: Control = {
@@ -179,7 +180,7 @@ export function MQTTConfig(props: MQTTConfigProps) {
                             language: 'javascript',
                             fullScreen: true
                         },
-                        value: dataRef.current?.filter || "function filter(data){\n\treturn data\n}",
+                        value: dataRef.current?.filter ?? "function filter(data){\n\treturn data\n}",
                     }
                 ]
             },
@@ -288,7 +289,7 @@ export function MQTTConfig(props: MQTTConfigProps) {
     }
 
     const onFieldChange = (fieldChangeData: FieldChangeData) => {
-        const {reRender, id, dataFragment} = fieldChangeData;
+        const {id, dataFragment} = fieldChangeData;
         if (id === 'doTest')
             doTest();
         else if (id === 'doSave')
@@ -298,11 +299,10 @@ export function MQTTConfig(props: MQTTConfigProps) {
         else {
             dataRef.current = ObjectUtil.merge(dataRef.current, dataFragment)
         }
-        if (reRender)
-            setCount(count + 1)
+        setCount(current => current + 1)
     }
 
     return (
-        <DatavisoolGUI schema={schema} onFieldChange={onFieldChange}/>
+        <DatavisoolGUI syncFieldValues schema={schema} onFieldChange={onFieldChange}/>
     );
 }

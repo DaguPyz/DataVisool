@@ -294,7 +294,7 @@ export const AxisConfig = (props: AxisConfigProps) => {
                                                                     key: 'fontSize',
                                                                     type: 'number-input',
                                                                     label: '字号',
-                                                                    value: 12,
+                                                                    value: titleData?.style?.fontSize ?? 12,
                                                                     config: {
                                                                         min: 1,
                                                                         max: 50,
@@ -304,7 +304,7 @@ export const AxisConfig = (props: AxisConfigProps) => {
                                                                     key: 'fill',
                                                                     type: 'color-picker',
                                                                     label: '颜色',
-                                                                    value: '#1c1c1c',
+                                                                    value: titleData?.style?.fill ?? '#1c1c1c',
                                                                     config: {
                                                                         showText: true,
                                                                     }

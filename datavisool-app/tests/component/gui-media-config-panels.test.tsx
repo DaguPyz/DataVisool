@@ -1,9 +1,9 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 import {fireEvent, render, screen, within} from '@testing-library/react';
 import {describe, expect, it, vi} from 'vitest';
-import {BaseImageStyleConfig} from '@/comps/builtin/base-image/BaseImageConfig';
-import {BaseVideoStyleConfig} from '@/comps/builtin/base-video/BaseVideoConfig';
-import {CarouselConfig} from '@/comps/builtin/carousel/CarouselConfig';
+import {BaseImageStyleConfig} from '@/plugins/components/base-image/BaseImageConfig';
+import {BaseVideoStyleConfig} from '@/plugins/components/base-video/BaseVideoConfig';
+import {CarouselConfig} from '@/plugins/components/carousel/CarouselConfig';
 
 function makeController(style: Record<string, unknown>) {
     const update = vi.fn((fragment: {style?: Record<string, unknown>}) => Object.assign(style, fragment.style));
@@ -13,7 +13,7 @@ function makeController(style: Record<string, unknown>) {
 describe('media GUI configuration writes', () => {
     it('changes image source, online URL and opacity in the style path', () => {
         const controller = makeController({type: 'local', localUrl: '/images/local.png', onLineUrl: '', opacity: 0.5});
-        const view = render(<BaseImageStyleConfig controller={controller as never}/>);
+        const view = render(<BaseImageStyleConfig controller={controller as never} request={{upload: vi.fn()}}/>);
 
         fireEvent.click(screen.getByRole('radio', {name: '在线'}));
         expect(controller.update).toHaveBeenLastCalledWith({style: {type: 'online'}});

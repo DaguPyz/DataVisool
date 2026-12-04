@@ -1,7 +1,7 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
 import {cloneDeep} from 'lodash';
-import type {AbstractDesignerController} from '@datavisool/sdk/core';
+import type {DesignerController} from '@datavisool/sdk/core';
 import type {DesignerComponentCanvasHost} from '@datavisool/sdk/plugin/contracts/designerLayerRenderers';
 import type {ProjectLoadOperation} from '@datavisool/sdk/plugin/contracts/projectLoading';
 import {DesignerMode, DesignerScene} from '@datavisool/sdk/types';
@@ -21,7 +21,7 @@ function readCanvasSize(manager: DesignerManager) {
     return {width, height};
 }
 
-export function createComponentCanvasHost(owner: DesignerManager, controller: AbstractDesignerController): DesignerComponentCanvasHost {
+export function createComponentCanvasHost(owner: DesignerManager, controller: DesignerController): DesignerComponentCanvasHost {
     // Keep the outer application's editing policy for components embedded in a referenced canvas.
     const mode = window.DATAVISOOL_ENV?.mode ?? owner.mode;
     return {
@@ -49,7 +49,7 @@ export function createComponentCanvasHost(owner: DesignerManager, controller: Ab
                 throw error;
             }
             repeatedCanvases.set(controller, manager);
-            const loaded = new WeakSet<AbstractDesignerController>();
+            const loaded = new WeakSet<DesignerController>();
             return {
                 readSize: () => readCanvasSize(manager),
                 readFilterStyle: () => manager.globalFilterManger.getFilterStyle(),
@@ -87,7 +87,7 @@ export function createComponentCanvasHost(owner: DesignerManager, controller: Ab
                 },
                 watchItemLoads() {
                     if (mode === DesignerMode.EDIT) return () => {};
-                    const triggerLoaded = (child: AbstractDesignerController) => {
+                    const triggerLoaded = (child: DesignerController) => {
                         const {id, type} = child.config?.base ?? {};
                         if (!id || type === 'MapLibreGis' || componentEmitsLoaded(child)
                             || !manager.isRuntimeEffectActive() || !isComponentReady(child) || loaded.has(child)) return;

@@ -4,13 +4,14 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
+import {useState} from 'react';
+import {useConfigDraft} from '@/shared/designer/useConfigDraft';
 import {getContext} from '@/visloom/index.ts';
 import {globalMessageKey} from '@datavisool/sdk/plugin/contracts/globalMessage';
 import {LocalizedText} from '@datavisool/ui/basic';
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import type {ConfigType} from '@/shared/designer/ComponentConfigProps.ts';
 import EChartsController from "./EChartsController.ts";
-import {useRef} from "react";
 import {FieldChangeData, DatavisoolGUI} from "@datavisool/ui";
 import {Control} from "@datavisool/ui";
 
@@ -20,12 +21,14 @@ export default function EChartsCustomDataUpdateConfig(props: ConfigType<EChartsC
     const {controller} = props;
     const config = controller.getConfig()?.style;
 
-    const codeRef = useRef<string>(config?.customDataUpdateCode || '');
+    const codeRef = useConfigDraft(config?.customDataUpdateCode, saved => saved ?? '');
 
+    const [, renderDraft] = useState(0);
     const onFieldChange = (fieldChangeData: FieldChangeData) => {
         const {id, data} = fieldChangeData;
         if (id === 'customDataUpdateCode') {
             codeRef.current = data as string;
+            renderDraft(revision => revision + 1);
             return;
         }
         if (id === 'saveDataUpdateFun') {
@@ -53,6 +56,7 @@ export default function EChartsCustomDataUpdateConfig(props: ConfigType<EChartsC
                     {
                         id: 'customDataUpdateCode',
                         type: 'code-editor',
+                        reRender: true,
                         value: codeRef.current,
                         config: {
                             language: 'javascript',

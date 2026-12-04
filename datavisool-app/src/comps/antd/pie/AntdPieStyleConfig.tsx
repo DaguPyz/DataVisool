@@ -162,7 +162,7 @@ export const AntdPieGraphicsConfig = (props: ConfigType<AntdPieController>) => {
                                         key: 'lineWidth',
                                         type: 'number-input',
                                         label: '描边宽',
-                                        value: 0,
+                                        value: (config?.pieStyle as ShapeStyle)?.lineWidth ?? 0,
                                         config: {
                                             min: 0,
                                             max: 30,

@@ -10,7 +10,7 @@ import {UIContainer, UIContainerProps} from './UIContainer';
 import {buildStyle, splitControlStyleProps} from './style';
 
 export interface NumberInputProps extends UIContainerProps {
-    value?: number;
+    value?: number | null;
     defaultValue?: number;
     disabled?: boolean;
     min?: number;
@@ -43,6 +43,7 @@ export function NumberInput(props: NumberInputProps) {
         ...containerProps
     } = restProps as NumberInputProps;
     const stepValue = step ?? 1;
+    const isControlled = value !== undefined;
 
     const clamp = (nextValue: number) => {
         if (typeof min === 'number' && nextValue < min)
@@ -77,7 +78,7 @@ export function NumberInput(props: NumberInputProps) {
 
     const updateByStep = (direction: 1 | -1) => {
         const nextValue = normalizeValue(getCurrentValue() + stepValue * direction);
-        if (value === undefined && inputRef.current)
+        if (!isControlled && inputRef.current)
             inputRef.current.value = String(nextValue);
         onChange?.(nextValue);
     };
@@ -107,8 +108,8 @@ export function NumberInput(props: NumberInputProps) {
                 ) : null}
                 <input
                     ref={inputRef}
-                    value={value}
-                    defaultValue={defaultValue}
+                    value={isControlled ? value ?? '' : undefined}
+                    defaultValue={isControlled ? undefined : defaultValue}
                     min={min}
                     max={max}
                     step={step}

@@ -4,6 +4,7 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
+import {useConfigDraft} from '@/shared/designer/useConfigDraft';
 import {globalMessageKey} from '@datavisool/sdk/plugin/contracts/globalMessage';
 import {LocalizedText} from '@datavisool/ui/basic';
 import {type Control, FieldChangeData, ISelectOption, DatavisoolGUI} from "@datavisool/ui";
@@ -34,11 +35,11 @@ function isReadonlySqlStatement(sql: string) {
 export function DatabaseDataConfig(props: DatabaseDataConfigProps) {
     const globalMessage = getContext().get(globalMessageKey);
     const {data, onSave, doTestBefore, doTestAfter} = props;
-    const dataRef = useRef(data);
+    const dataRef = useConfigDraft(data, saved => saved);
     const dataSourceAllowSqlScriptRef = useRef<Record<string, boolean>>({});
     const [dataSourceList, setDataSourceList] = useState<ISelectOption[]>([]);
     const [testRes, setTestRes] = useState<string | null>(null);
-    const [count, setCount] = useState(0);
+    const [, setCount] = useState(0);
 
     useEffect(() => {
         getContext().get(backendRequestKey).get(`/api/commonDatabase/list`).then(res => {
@@ -109,15 +110,14 @@ export function DatabaseDataConfig(props: DatabaseDataConfigProps) {
     }
 
     const onFieldChange = (fieldChangeData: FieldChangeData) => {
-        const {reRender, id, dataFragment} = fieldChangeData;
+        const {id, dataFragment} = fieldChangeData;
         if (id === 'doTest')
             doTest();
         else if (id === 'doSave')
             doSave();
         else
             dataRef.current = ObjectUtil.merge(dataRef.current, dataFragment);
-        if (reRender)
-            setCount(count + 1);
+        setCount(current => current + 1);
     }
 
     const schema: Control = {
@@ -201,7 +201,7 @@ export function DatabaseDataConfig(props: DatabaseDataConfigProps) {
                             language: 'javascript',
                             fullScreen: true
                         },
-                        value: dataRef.current?.filter || "function filter(data){\n\n\n\treturn data\n}",
+                        value: dataRef.current?.filter ?? "function filter(data){\n\n\n\treturn data\n}",
                     }
                 ]
             },
@@ -252,6 +252,6 @@ export function DatabaseDataConfig(props: DatabaseDataConfigProps) {
     }
 
     return (
-        <DatavisoolGUI schema={schema} onFieldChange={onFieldChange}/>
+        <DatavisoolGUI syncFieldValues schema={schema} onFieldChange={onFieldChange}/>
     );
 }

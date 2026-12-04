@@ -4,6 +4,8 @@ import {getContext} from '@/visloom/index.ts';
 import {globalMessageKey} from '@datavisool/sdk/plugin/contracts/globalMessage';
 import {LocalizedText} from '@datavisool/ui/basic';
 import {useContext, useEffect, useRef} from 'react';
+import {observer} from 'mobx-react';
+import {isEqual} from 'lodash';
 import type {ConfigPanelProps} from '@datavisool/sdk/host';
 import type {AbstractDesignerController} from '@datavisool/sdk/core';
 import type {DataConfigType} from '@datavisool/sdk/types';
@@ -15,6 +17,7 @@ import {useEditorScene} from '@/shared/designer/EditorWorkspaceContext.ts';
 import {InspectorDomainContext} from '../InspectorDomainContext.ts';
 
 const staleTest = () => new DOMException('The editor scene is no longer active.', 'AbortError');
+const defaultDataSource: DataConfigType = {sourceType: 'static'};
 const testConfig = <T,>(domain: EditorInspectorDomain, id: string, kind: string, config: T, isCurrent: () => boolean): T => {
     if (!isCurrent()) throw staleTest();
     const prepared = domain.prepareDataSourceTest(id, kind, config);
@@ -22,7 +25,7 @@ const testConfig = <T,>(domain: EditorInspectorDomain, id: string, kind: string,
     return prepared as T;
 };
 
-export default function DataConfigImpl(props: ConfigPanelProps) {
+export default observer(function DataConfigImpl(props: ConfigPanelProps) {
     const globalMessage = getContext().get(globalMessageKey);
     const context = useContext(InspectorDomainContext);
     const scene = useEditorScene();
@@ -34,9 +37,10 @@ export default function DataConfigImpl(props: ConfigPanelProps) {
     }, []);
     const componentId = context?.target.id;
     const componentConfig = controller.getConfig() as any;
-    const dataSource = (componentConfig?.data ?? {sourceType: 'static'}) as DataConfigType;
+    const dataSource = (componentConfig?.data ?? defaultDataSource) as DataConfigType;
     const isReadable = () => activeRef.current && controller.isCurrent?.() === true && context?.domain.isActive() === true;
     const isCurrent = () => isReadable() && context?.canEdit() === true;
+    const isCurrentDataSource = () => isCurrent() && isEqual(dataSource, controller.getConfig()?.data ?? defaultDataSource);
     if (!context || !componentId || !isReadable()) return null;
     const dataContext = context.domain.readDataSourceContext(componentId);
     if (!dataContext) return null;
@@ -44,12 +48,12 @@ export default function DataConfigImpl(props: ConfigPanelProps) {
     const globalVariableOptions = (variables?.list() ?? []).map(item => ({label: item.key, value: item.id}));
     const readGlobalVariableValue = (id: string) => isCurrent() ? variables?.read(id)?.value : undefined;
     const changeComponentData = (data: unknown) => {
-        if (isCurrent() && isDataConfigControllerCurrent(controller, componentId, {})) controller.changeData(data);
+        if (isCurrentDataSource() && isDataConfigControllerCurrent(controller, componentId, {})) controller.changeData(data);
     };
     const onSave = async (config: DataConfigType, testResult?: unknown) => {
-        if (!isCurrent()) return;
-        const normalized = await context.trackTask(normalizeDataConfigAsync(dataSource ?? {}, config as Record<string, any>));
-        if (!isCurrent() || !isDataConfigControllerCurrent(controller, componentId, {})) return;
+        if (!isCurrentDataSource()) return;
+        const normalized = await context.trackTask(normalizeDataConfigAsync(dataSource, config as Record<string, any>));
+        if (!isCurrentDataSource() || !isDataConfigControllerCurrent(controller, componentId, {})) return;
         controller.update({data: normalized} as any, {reRender: false});
         if (normalized.sourceType === 'static') controller.changeData(testResult ?? normalized.value);
         if (!isCurrent()) return;
@@ -65,8 +69,8 @@ export default function DataConfigImpl(props: ConfigPanelProps) {
             globalVariableOptions={globalVariableOptions}
             readGlobalVariableValue={readGlobalVariableValue}
             onSave={onSave}
-            prepareTest={(kind, config) => testConfig(context.domain, componentId, kind, config, isCurrent)}
+            prepareTest={(kind, config) => testConfig(context.domain, componentId, kind, config, isCurrentDataSource)}
             publishTestResult={changeComponentData}
         />
     );
-}
+});

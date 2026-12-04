@@ -6,7 +6,7 @@ import React, {Suspense, useEffect, useRef} from 'react';
 import {observer} from 'mobx-react';
 import type {AbstractDesignerController} from '@datavisool/sdk/core';
 import {Loading} from '@datavisool/ui';
-import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
+import {DataVisoolUIProvider, useDataVisoolUI, useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import {IconCategories, IconX, IconCopy, IconRefresh} from '@datavisool/icons';
 import TextUtil from '@/util/TextUtil.ts';
 import ComponentStatusList from './status-list/ComponentStatusList.tsx';
@@ -22,6 +22,7 @@ const ConfigContent = observer(({domain, store, trackTask}: {
 }) => {
     const globalMessage = getContext().get(globalMessageKey);
     const uiTranslate = useDataVisoolUITranslate();
+    const {locale, translate} = useDataVisoolUI();
     const configPanelRef = useRef<HTMLDivElement | null>(null);
     const resizeHandleRef = useRef<HTMLDivElement | null>(null);
     const resizeCleanupRef = useRef<() => void>(() => undefined);
@@ -35,14 +36,15 @@ const ConfigContent = observer(({domain, store, trackTask}: {
         revision: number;
     }>();
     const previous = controllerBinding.current;
-    if (!previous || previous.domain !== domain || previous.id !== activeElem.id
-        || previous.statusId !== store.activatedStatus || !previous.facade?.isCurrent()) {
+    const targetChanged = !previous || previous.domain !== domain || previous.id !== activeElem.id
+        || !previous.facade?.isCurrent();
+    if (targetChanged || previous.statusId !== store.activatedStatus) {
         controllerBinding.current = {
             domain,
             id: activeElem.id,
             statusId: store.activatedStatus,
             facade: activeElem.id ? domain.createControllerFacade(activeElem.id, store.activatedStatus) : undefined,
-            revision: (previous?.revision ?? 0) + 1,
+            revision: (previous?.revision ?? 0) + Number(targetChanged),
         };
     }
     const {facade: controllerFacade, revision: controllerRevision} = controllerBinding.current!;
@@ -80,9 +82,14 @@ const ConfigContent = observer(({domain, store, trackTask}: {
         const ConfigComp = normalizedConfigMapping[activeMenu];
         if (!ConfigComp) return;
         return (
-            <InspectorDomainContext.Provider value={{domain, target, store, canEdit: () => store.isAccepting && domain.isActive(), trackTask}}>
+            <InspectorDomainContext.Provider value={{
+                domain, target, store, trackTask,
+                canEdit: () => store.isAccepting && domain.isActive() && controllerBinding.current?.facade === controllerFacade,
+            }}>
                 <Suspense fallback={<Loading/>}>
-                    <ConfigComp key={controllerRevision} controller={controller} fontOptions={domain.readFontOptions?.()}/>
+                    <DataVisoolUIProvider locale={locale} translate={translate} syncFieldValues={activeMenu !== 'data'}>
+                        <ConfigComp key={controllerRevision} controller={controller} fontOptions={domain.readFontOptions?.()}/>
+                    </DataVisoolUIProvider>
                 </Suspense>
             </InspectorDomainContext.Provider>
         );
@@ -176,7 +183,7 @@ const ConfigContent = observer(({domain, store, trackTask}: {
                             <span className="component-info-meta-item"><span className="component-info-meta-label">{uiTranslate('版本')}</span><span>{String(componentInfo?.version ?? uiTranslate('无版本信息'))}</span></span>
                         </div>
                     </div>
-                    {store.detailVisible && buildConfigContent()}
+                    {buildConfigContent()}
                 </div>
             </div>
         </div>

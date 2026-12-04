@@ -1,11 +1,10 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 import React from 'react';
 import {act, cleanup, fireEvent, render, screen, waitFor} from '@testing-library/react';
-import {afterEach, expect, it, vi} from 'vitest';
-import {AnchorPointType, DesignerMode} from '@datavisool/sdk/types';
+import {afterEach, beforeEach, expect, it, vi} from 'vitest';
+import {DesignerMode} from '@datavisool/sdk/types';
 import {registerBaseButton} from './support/baseButtonDefinition.ts';
-import {SwitchController} from '@/comps/builtin/base-switch/BaseSwitchController';
-import BPExecutor from '@/plugins/designer-runtime/internal/designer/blueprint/core/BPExecutor';
+import {createBlueprintRuntime} from '@/plugins/blueprint-runtime/internal/createBlueprintRuntime.ts';
 import DesignerRuntimeContext from '@/plugins/designer-runtime/internal/DesignerRuntimeContext.ts';
 
 const state = vi.hoisted(() => ({definitionMap: {} as Record<string, any>, created: [] as any[], instances: [] as any[], createManagers: [] as any[], loadedManagers: [] as any[]}));
@@ -17,22 +16,31 @@ vi.mock('@datavisool/ui', () => ({
 }));
 
 import {ModalWrapper} from '@/plugins/blueprint-node-popup-box/ModalRenderUtil';
-import {createBlueprintNodeScene} from '@/plugins/designer-runtime/internal/designer/blueprint/createBlueprintNodeScene.ts';
+import {createBlueprintSceneHost} from '@/plugins/designer-runtime/internal/framework/core/createBlueprintSceneHost.ts';
+import {startCanvasContextMenuFixture} from './support/contextMenuFixture.ts';
+
+import {builtinDefinition} from './support/builtinComponentDefinition.ts';
 
 const runtimeContexts: DesignerRuntimeContext[] = [];
+let application: Awaited<ReturnType<typeof startCanvasContextMenuFixture>>;
+beforeEach(async () => { application = await startCanvasContextMenuFixture(); });
+
+const createBlueprintNodeScene = (manager: any, isActive: () => boolean) =>
+    createBlueprintSceneHost(manager).createNodeScene(isActive);
 
 function withRuntimeContext(manager: any, definitions: Record<string, unknown> = state.definitionMap): any {
-    const runtimeContext = new DesignerRuntimeContext();
+    const runtimeContext = new DesignerRuntimeContext(createBlueprintRuntime().runtime);
     Object.assign(runtimeContext.registry.definitions, definitions);
     manager.runtimeContext = runtimeContext;
     manager.mode ??= DesignerMode.PREVIEW;
     manager.getRuntimeGeneration ??= () => 0;
     manager.isRuntimeEffectActive ??= () => true;
+    manager.bpExecutor ??= {triggerComponentEvent: vi.fn()};
     runtimeContexts.push(runtimeContext);
     return manager;
 }
 
-afterEach(() => {
+afterEach(async () => {
     cleanup();
     runtimeContexts.splice(0).reverse().forEach(context => context.dispose());
     state.created.length = 0;
@@ -41,11 +49,13 @@ afterEach(() => {
     state.loadedManagers.length = 0;
     Object.keys(state.definitionMap).forEach(key => delete state.definitionMap[key]);
     delete (window as any).DATAVISOOL_ENV;
+    await application.stop();
 });
 
 it('loads popup group children and source configs from the owning project manager', async () => {
     class ModalController {
         designerManager: unknown = null;
+        setRuntimeDataAdapter() {}
         constructor() {
             state.instances.push(this);
         }
@@ -138,40 +148,28 @@ it('loads popup component data in edit mode without registering runtime events',
 
 it('routes a real popup button click to the owning project blueprint executor and destroys its controller on unmount', async () => {
     const executed: any[] = [];
-    const BaseButtonController = registerBaseButton().getController()!;
-    const destroy = vi.spyOn(BaseButtonController.prototype, 'destroy');
-    state.definitionMap.button = {getController: () => BaseButtonController};
-
     const buttonLayer = {
-        id: 'owner-button', type: 'button', order: 1, x: 5, y: 6, width: 80, height: 30,
+        id: 'owner-button', type: 'BaseButton', order: 1, x: 5, y: 6, width: 80, height: 30,
         hide: false,
     };
     const config = {
-        base: {id: 'owner-button', type: 'button'},
+        base: {id: 'owner-button', type: 'BaseButton'},
         data: {sourceType: 'static', staticData: {value: {}}},
         style: {content: 'Owner button', color: '#fff', fontSize: 14, fontWeight: 400,
             fontFamily: 'Arial', letterSpacing: 0, backgroundColor: '#333', borderRadius: 0,
             borderWidth: 0, borderColor: '#333', borderStyle: 'solid', speed: 1,
             scannerColor: '#fff', hoverShadow: '', hoverBackgroundColor: '#333'},
     };
-    const eventNodeId = 'popup-event-node';
-    const clickAnchor = `owner-button:click:${AnchorPointType.OUTPUT}`;
-    const nextAnchor = `${eventNodeId}:run:${AnchorPointType.INPUT}`;
     const ownerManager = withRuntimeContext({
         id: 'owner-project',
         layerManager: {
             layerConfigs: {group: {id: 'group', type: 'group', childHeader: 'owner-button'}, 'owner-button': buttonLayer},
             controllers: {'owner-button': {config}},
         },
-        bluePrintManager: {bpPageMangers: [{
-            bpAPMap: {[clickAnchor]: [nextAnchor]},
-            bpNodeControllers: {[eventNodeId]: {
-                isEnabled: () => true,
-                execute: (taskInfo: unknown, params: unknown) => executed.push({taskInfo, params}),
-            }},
-        }]},
     });
-    ownerManager.bpExecutor = new BPExecutor(ownerManager);
+    ownerManager.bpExecutor = {triggerComponentEvent: (id: string, event: string, params: unknown) =>
+        executed.push({id, event, params})};
+    registerBaseButton(ownerManager.runtimeContext.registry);
     const ambientManager = withRuntimeContext({
         id: 'ambient-project',
         layerManager: {
@@ -192,47 +190,31 @@ it('routes a real popup button click to the owning project blueprint executor an
     const button = await screen.findByRole('button', {name: 'Owner button'});
     fireEvent.click(button);
     await waitFor(() => expect(executed).toHaveLength(1));
-    expect(executed[0].taskInfo).toEqual(expect.objectContaining({
-        nodeId: eventNodeId,
-        designerManager: ownerManager,
-    }));
-    expect(executed[0].params).toBe(config);
-    expect(destroy).not.toHaveBeenCalled();
-
+    expect(executed[0]).toEqual({id: 'owner-button', event: 'click', params: config});
     view.unmount();
-    await waitFor(() => expect(destroy).toHaveBeenCalledOnce());
+    await waitFor(() => expect(button.isConnected).toBe(false));
     expect(window.DATAVISOOL_ENV.currentManager).toBe(ambientManager);
-    destroy.mockRestore();
 });
 
 it('routes one popup changeData event through the owning blueprint executor without wrapping the source controller', async () => {
     const executed: any[] = [];
-    state.definitionMap.switch = {getController: () => SwitchController};
-    const layer = {id: 'owner-switch', type: 'switch', order: 1, x: 5, y: 6, width: 80, height: 30, hide: false};
+    const layer = {id: 'owner-switch', type: 'Switch', order: 1, x: 5, y: 6, width: 80, height: 30, hide: false};
     const config = {
-        base: {id: 'owner-switch', type: 'switch'},
+        base: {id: 'owner-switch', type: 'Switch'},
         data: {sourceType: 'static', value: false},
         style: {token: {}, components: {}, props: {}, label: {}},
     };
     const sourceChangeData = vi.fn();
     const sourceController = {config, changeData: sourceChangeData};
-    const eventNodeId = 'popup-data-change-node';
-    const dataChangeAnchor = `owner-switch:dataChange:${AnchorPointType.OUTPUT}`;
-    const nextAnchor = `${eventNodeId}:run:${AnchorPointType.INPUT}`;
     const ownerManager = withRuntimeContext({
         layerManager: {
             layerConfigs: {group: {id: 'group', type: 'group', childHeader: 'owner-switch'}, 'owner-switch': layer},
             controllers: {'owner-switch': sourceController},
         },
-        bluePrintManager: {bpPageMangers: [{
-            bpAPMap: {[dataChangeAnchor]: [nextAnchor]},
-            bpNodeControllers: {[eventNodeId]: {
-                isEnabled: () => true,
-                execute: (taskInfo: unknown, params: unknown) => executed.push({taskInfo, params}),
-            }},
-        }]},
     });
-    ownerManager.bpExecutor = new BPExecutor(ownerManager);
+    ownerManager.bpExecutor = {triggerComponentEvent: (id: string, event: string, params: unknown) =>
+        executed.push({id, event, params})};
+    builtinDefinition('base-switch', ownerManager.runtimeContext.registry);
     const ambientManager = withRuntimeContext({
         layerManager: {layerConfigs: {}, controllers: {}},
         bluePrintManager: {bpPageMangers: []},
@@ -247,12 +229,10 @@ it('routes one popup changeData event through the owning blueprint executor with
         fireEvent.click(toggle);
         await new Promise(resolve => setTimeout(resolve, 0));
     });
-    await waitFor(() => expect(executed).toHaveLength(1));
-    expect(executed[0].taskInfo).toEqual(expect.objectContaining({
-        nodeId: eventNodeId,
-        designerManager: ownerManager,
-    }));
-    expect(executed[0].params).toBe(true);
+    await waitFor(() => expect(executed.filter(({event}) => event === 'dataChange')).toHaveLength(1));
+    expect(executed.find(({event}) => event === 'dataChange')).toEqual({
+        id: 'owner-switch', event: 'dataChange', params: true,
+    });
     expect(sourceController.changeData).toBe(sourceChangeData);
     expect(sourceChangeData).not.toHaveBeenCalled();
     expect(window.DATAVISOOL_ENV.currentManager).toBe(ambientManager);

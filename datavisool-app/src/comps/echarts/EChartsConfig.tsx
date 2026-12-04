@@ -4,8 +4,9 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
+import {useState} from 'react';
+import {useConfigDraft} from '@/shared/designer/useConfigDraft';
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
-import {useRef} from 'react';
 import {FieldChangeData, DatavisoolGUI} from "@datavisool/ui";
 import {Control} from "@datavisool/ui";
 import type {ConfigType} from '@/shared/designer/ComponentConfigProps.ts';
@@ -17,12 +18,14 @@ export default function EChartsConfig(props: ConfigType<EChartsController>) {
     const {controller} = props;
     const config = controller.getConfig()?.style;
 
-    const codeRef = useRef<string>(config?.customCode || '');
+    const codeRef = useConfigDraft(config?.customCode, saved => saved ?? '');
 
+    const [, renderDraft] = useState(0);
     const onFieldChange = (fieldChangeData: FieldChangeData) => {
         const {id, data, dataFragment} = fieldChangeData;
         if (id === 'customCode') {
             codeRef.current = data as string;
+            renderDraft(revision => revision + 1);
             return;
         }
         if (id === 'refreshChart')
@@ -50,6 +53,7 @@ export default function EChartsConfig(props: ConfigType<EChartsController>) {
                     {
                         id: 'customCode',
                         type: 'code-editor',
+                        reRender: true,
                         value: codeRef.current,
                         config: {
                             language: 'javascript',

@@ -1,7 +1,7 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
-import type {AbstractDesignerController, ComponentDataUpdater, DesignerControllerHost, HostDataUpdaterOptions} from '@datavisool/sdk/core';
-import type {ComponentBaseProps} from '@datavisool/sdk/types';
+import type {DesignerController, ComponentDataUpdater, DesignerControllerHost, HostDataUpdaterOptions} from '@datavisool/sdk/core';
+import type {ComponentBaseProps, DesignerMode} from '@datavisool/sdk/types';
 import ComponentUtil from '@/util/ComponentUtil';
 import type DesignerManager from '../../designer/manager/DesignerManager.ts';
 import RuntimeDataUpdater from './tools/ComponentDataUpdater.ts';
@@ -21,9 +21,11 @@ export class ComponentControllerHost implements DesignerControllerHost {
     private disposed = false;
 
     constructor(
-        private readonly controller: AbstractDesignerController,
+        private readonly controller: DesignerController,
         private adapter?: RuntimeDataAdapter,
         private readonly createDefaultUpdater?: CreateUpdater,
+        readonly mode?: DesignerMode,
+        private readonly releaseView = () => ComponentUtil.release(controller.container),
     ) {}
 
     setDataAdapter(adapter?: RuntimeDataAdapter): void {
@@ -125,7 +127,7 @@ export class ComponentControllerHost implements DesignerControllerHost {
         this.disposed = true;
         this.adapter = undefined;
         const errors: unknown[] = [];
-        try { ComponentUtil.release(this.controller.container); } catch (error) { errors.push(error); }
+        try { this.releaseView(); } catch (error) { errors.push(error); }
         try { this.errorMessage?.remove(); } catch (error) { errors.push(error); }
         this.errorMessage = null;
         for (const updater of [...this.updaters]) {
@@ -136,12 +138,12 @@ export class ComponentControllerHost implements DesignerControllerHost {
     }
 }
 
-export function bindComponentControllerHost(controller: AbstractDesignerController, manager: DesignerManager, exposeLegacyManager: boolean): void {
+export function bindComponentControllerHost(controller: DesignerController, manager: DesignerManager, exposeLegacyManager: boolean): void {
     const adapter: RuntimeDataAdapter = {
         createUpdater: (success, fail) => new RuntimeDataUpdater(success, fail, manager.variableOwner ?? manager),
         isLayerHidden: id => Boolean(manager.layerManager.layerConfigs[id]?.hide),
     };
-    const legacy = controller as AbstractDesignerController & {
+    const legacy = controller as DesignerController & {
         setRuntimeDataAdapter?: (adapter: RuntimeDataAdapter) => void;
         designerManager?: DesignerManager;
     };
@@ -149,6 +151,9 @@ export function bindComponentControllerHost(controller: AbstractDesignerControll
         legacy.setRuntimeDataAdapter(adapter);
         if (exposeLegacyManager) legacy.designerManager = manager;
     } else if (typeof controller.bindHost === 'function') {
-        controller.bindHost(new ComponentControllerHost(controller, adapter));
+        const releaseView = 'startViewEffects' in controller && controller.container
+            ? ComponentUtil.captureRelease(controller.container)
+            : undefined;
+        controller.bindHost(new ComponentControllerHost(controller, adapter, undefined, manager.mode, releaseView));
     }
 }

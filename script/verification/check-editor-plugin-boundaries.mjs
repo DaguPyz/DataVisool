@@ -14,6 +14,25 @@ const pluginsRoot = path.join(sourceRoot, 'plugins');
 const componentPluginsRoot = path.join(pluginsRoot, 'components');
 const componentEntries = new Map([
     ['base-button', 'plugin.ts'],
+    ['base-color-block', 'plugin.ts'],
+    ['3d-model', 'plugin.ts'],
+    ['base-iframe', 'plugin.ts'],
+    ['base-image', 'plugin.ts'],
+    ['base-input', 'plugin.ts'],
+    ['base-select', 'plugin.ts'],
+    ['base-switch', 'plugin.ts'],
+    ['base-tab', 'plugin.ts'],
+    ['base-table', 'plugin.ts'],
+    ['base-text', 'plugin.ts'],
+    ['base-video', 'plugin.ts'],
+    ['carousel', 'plugin.ts'],
+    ['date-time', 'plugin.ts'],
+    ['date-time-picker', 'plugin.ts'],
+    ['digital-flipper', 'plugin.ts'],
+    ['flv-player', 'plugin.ts'],
+    ['four-angle-glow-border', 'plugin.ts'],
+    ['hls-player', 'plugin.ts'],
+    ['text-scroller', 'plugin.ts'],
 ]);
 const entries = new Map([
     ...componentEntries,
@@ -146,8 +165,9 @@ for (const filename of startupSources) {
     const blueprintFeature = plugin?.startsWith('blueprint-node-') || plugin?.startsWith('editor-blueprint-');
     if (blueprintFeature && path.basename(filename) !== entries.get(plugin))
         failures.push(`Blueprint plugin implementation must load on demand: ${relative(filename)}`);
-    if (componentEntries.has(plugin) && filename !== entryFile(plugin, componentEntries.get(plugin)))
-        failures.push(`Canvas component implementation must load on demand: ${relative(filename)}`);
+    if (componentEntries.has(plugin) && filename !== entryFile(plugin, componentEntries.get(plugin))
+        && !['tableCarousel.ts', 'dateTimeFormat.ts'].includes(path.basename(filename)))
+        failures.push(`Canvas component views and configuration must load on demand: ${relative(filename)}`);
     if (plugin === 'editor-canvas-repair' && path.basename(filename) !== entries.get(plugin))
         failures.push(`Canvas repair implementation must load on demand: ${relative(filename)}`);
     if (plugin === 'screen-fit' && path.basename(filename) !== entries.get(plugin))
@@ -208,12 +228,15 @@ for (const [plugin, entry] of entries) {
     ]);
     const provided = declaration('provides');
     const declared = new Set([...required, ...provided]);
+    let componentRegistrations = 0;
     const checkService = (name, node) => {
         if (contextMethods.has(name) || declared.has(name)) return;
         const line = source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1;
         failures.push(`${relative(filename)}:${line} reads undeclared service '${name}'`);
     };
     visit(source, node => {
+        if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression)
+            && node.expression.name.text === 'registerReactComponent') componentRegistrations++;
         if (ts.isPropertyAccessExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === 'context')
             checkService(node.name.text, node);
         if (ts.isElementAccessExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === 'context'
@@ -232,6 +255,8 @@ for (const [plugin, entry] of entries) {
                 failures.push(`${relative(filename)} calls context.${node.expression.name.text} without a declared SDK service key`);
         }
     });
+    if (componentEntries.has(plugin) && componentRegistrations !== 1)
+        failures.push(`${relative(filename)} must register one declarative canvas component`);
 }
 
 const bootstrapSource = ts.createSourceFile(bootstrap, fs.readFileSync(bootstrap, 'utf8'), ts.ScriptTarget.Latest, true);
@@ -252,6 +277,8 @@ for (const [plugin, entry] of entries) {
 for (const filename of walk(sourceRoot).filter(filename => /\.[cm]?[jt]sx?$/.test(filename))) {
     const content = fs.readFileSync(filename, 'utf8');
     const importer = owner(filename);
+    if (componentEntries.has(importer) && /(?:Definition|Controller)\.tsx?$|^component\.ts$/.test(path.basename(filename)))
+        failures.push(`Canvas component declarations belong in plugin.ts and instances come from React refs: ${relative(filename)}`);
     if (entries.has(importer) && importer !== 'designer-runtime') {
         const source = ts.createSourceFile(filename, content, ts.ScriptTarget.Latest, true);
         visit(source, node => {

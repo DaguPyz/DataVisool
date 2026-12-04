@@ -2,11 +2,11 @@
 import {fireEvent, render, screen, within} from '@testing-library/react';
 import {beforeEach, describe, expect, it, vi} from 'vitest';
 import {Suspense} from 'react';
-import {BaseTextStyleConfig} from '@/comps/builtin/base-text/BaseTextConfig';
+import {BaseTextStyleConfig} from '@/plugins/components/base-text/BaseTextConfig';
 import {registerBaseButton} from './support/baseButtonDefinition.ts';
-import {BaseInputStyleConfig} from '@/comps/builtin/base-input/BaseInputConfig';
-import {BaseSelectStyleConfig} from '@/comps/builtin/base-select/BaseSelectConfig';
-import {BaseTableStyleConfig} from '@/comps/builtin/base-table/BaseTableConfig';
+import {BaseInputStyleConfig} from '@/plugins/components/base-input/BaseInputConfig';
+import {BaseSelectStyleConfig} from '@/plugins/components/base-select/BaseSelectConfig';
+import {BaseTableStyleConfig} from '@/plugins/components/base-table/BaseTableConfig';
 
 function makeController(config: Record<string, any>) {
     return {getConfig: () => config, update: vi.fn()};
@@ -30,17 +30,22 @@ describe('built-in GUI config field writes', () => {
     });
 
     it('writes BaseText content, numeric style, and alignment through their nested paths', () => {
-        const controller = makeController({
+        const config = {
             data: {value: '旧文本'},
             style: {fontSize: 12, letterSpacing: 0, lineHeight: 1.5, textAlign: 'left'},
-        });
+        };
+        const controller = makeController(config);
         const view = render(<BaseTextStyleConfig controller={controller as never}/>);
 
         fireEvent.change(screen.getByDisplayValue('旧文本'), {target: {value: '新文本'}});
         expect(controller.update).toHaveBeenLastCalledWith({data: {value: '新文本'}});
         changeNumber('12', '18');
         expect(controller.update).toHaveBeenLastCalledWith({style: {fontSize: 18}});
-        expect(view.container.querySelector('input[type="number"]')).toHaveValue(18);
+        const fontSize = view.container.querySelector('input[type="number"]');
+        expect(fontSize).toHaveValue(12);
+        config.style.fontSize = 18;
+        view.rerender(<BaseTextStyleConfig controller={controller as never}/>);
+        expect(fontSize).toHaveValue(18);
 
         const textAlignment = view.container.querySelector('[role="radiogroup"]');
         expect(textAlignment).not.toBeNull();
@@ -71,7 +76,7 @@ describe('built-in GUI config field writes', () => {
 
     it('writes BaseInput zero-valued radius and font selection', () => {
         const controller = makeController({style: {borderRadius: 4, fontFamily: 'Arial'}});
-        render(<BaseInputStyleConfig controller={controller as never}/>);
+        render(<BaseInputStyleConfig controller={controller as never} fontOptions={window.DATAVISOOL_ENV.fonts}/>);
         fireEvent.click(screen.getByRole('button', {name: '基础'}));
 
         changeNumber('4', '0');
@@ -115,25 +120,67 @@ describe('built-in GUI config field writes', () => {
         }});
     });
 
-    it('writes BaseTable page size and keeps the other zebra-row color when editing one color', () => {
-        const controller = makeController({style: {
+    it('refreshes nested table fields and conditional controls without closing open groups', async () => {
+        const config = {
+            style: {
+                body: {enableCarousel: false, carouselSpeed: 2},
+                columns: [{key: 'name', width: 120, label: '名称', textAlign: 'left'}],
+            },
+        };
+        const controller = makeController(config);
+        const view = render(<BaseTableStyleConfig controller={controller as never}/>);
+        const body = screen.getByRole('button', {name: '表体'});
+        const columns = screen.getByRole('button', {name: /表格列/});
+        fireEvent.click(body);
+        fireEvent.click(columns);
+        const width = screen.getByDisplayValue('120');
+
+        config.style = {
+            body: {enableCarousel: true, carouselSpeed: 3},
+            columns: [{key: 'name', width: 180, label: '改后名称', textAlign: 'left'}],
+        };
+        view.rerender(<BaseTableStyleConfig controller={controller as never}/>);
+        expect(await screen.findByDisplayValue('180')).toBe(width);
+        expect(screen.getByRole('switch')).toHaveAttribute('aria-checked', 'true');
+        expect(screen.getByDisplayValue('3')).toBeInTheDocument();
+        expect(screen.getByDisplayValue('改后名称')).toBeInTheDocument();
+        expect(body).toHaveAttribute('aria-expanded', 'true');
+        expect(columns).toHaveAttribute('aria-expanded', 'true');
+    });
+
+    it('refreshes the row colors in place and keeps the other color when editing one', () => {
+        const config = {style: {
             body: {
                 pageSize: 5,
                 lineBackground: ['#112233', '#445566'],
             },
-        }});
-        render(<BaseTableStyleConfig controller={controller as never}/>);
+        }};
+        const controller = makeController(config);
+        const view = render(<BaseTableStyleConfig controller={controller as never}/>);
 
-        fireEvent.click(screen.getByRole('button', {name: '表体'}));
+        const body = screen.getByRole('button', {name: '表体'});
+        fireEvent.click(body);
         changeNumber('5', '8');
         expect(controller.update).toHaveBeenLastCalledWith({style: {body: {pageSize: 8}}});
 
         const colors = screen.getByRole('list', {name: '多色选择'});
         const firstRowColor = within(within(colors).getAllByRole('listitem')[0]).getByRole('button', {name: '单色'});
         fireEvent.click(firstRowColor);
-        fireEvent.change(screen.getByLabelText('选择颜色颜色'), {target: {value: '#abcdef'}});
+        const color = screen.getByLabelText('选择颜色颜色');
+        expect(color).toHaveValue('#112233');
+        fireEvent.change(color, {target: {value: '#abcdef'}});
         expect(controller.update).toHaveBeenLastCalledWith({style: {
             body: {lineBackground: ['#abcdef', '#445566']},
+        }});
+
+        config.style.body.lineBackground = ['#778899', '#aabbcc'];
+        view.rerender(<BaseTableStyleConfig controller={controller as never}/>);
+        expect(body).toHaveAttribute('aria-expanded', 'true');
+        expect(screen.getByLabelText('选择颜色颜色')).toBe(color);
+        expect(color).toHaveValue('#778899');
+        fireEvent.change(color, {target: {value: '#abcdef'}});
+        expect(controller.update).toHaveBeenLastCalledWith({style: {
+            body: {lineBackground: ['#abcdef', '#aabbcc']},
         }});
     });
 });

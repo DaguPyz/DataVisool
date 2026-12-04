@@ -234,15 +234,12 @@ describe('editor inspector activation lifecycle', () => {
         store.setBaseInfoRef('a', {setState: () => undefined, cancelPending: cancelPendingEdit});
         store.registerPauseCleanup(() => { throw new Error('cleanup failure'); });
         store.registerPauseCleanup(secondCleanup);
-        store.remountConfigDetailsPanel();
-
         store.setAccepting(false);
         store.clearTarget();
         const lateCleanup = vi.fn();
         store.registerPauseCleanup(lateCleanup);
         vi.runAllTimers();
         expect(store.activeElem.id).toBe('a');
-        expect(store.detailVisible).toBe(true);
         expect(cancelPendingEdit).toHaveBeenCalledOnce();
         expect(secondCleanup).toHaveBeenCalledOnce();
         expect(lateCleanup).toHaveBeenCalledOnce();

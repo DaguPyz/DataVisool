@@ -1,0 +1,781 @@
+{
+  "ThreeModel": {
+    "base": {
+      "id": "",
+      "name": "3D模型",
+      "type": "ThreeModel"
+    },
+    "style": {
+      "source": {
+        "type": "online",
+        "url": "https://threejs.org/examples/models/gltf/Parrot.glb",
+        "format": "glb"
+      },
+      "scene": {
+        "background": {
+          "type": "transparent",
+          "value": "#f0f0f0"
+        },
+        "environment": {
+          "preset": "city",
+          "intensity": 1,
+          "blur": 0
+        }
+      },
+      "camera": {
+        "fov": 37,
+        "position": [
+          0,
+          0,
+          120
+        ],
+        "controls": {
+          "enable": true,
+          "interactive": false,
+          "autoRotate": true,
+          "autoRotateSpeed": 1,
+          "enableDamping": true
+        }
+      },
+      "lights": {
+        "ambient": {
+          "intensity": 0.5,
+          "color": "#ffffff"
+        },
+        "directional": {
+          "intensity": 1,
+          "color": "#ffffff",
+          "position": [
+            5,
+            5,
+            5
+          ]
+        }
+      },
+      "display": {
+        "mode": "standard",
+        "scale": 1,
+        "autoCenter": false
+      }
+    }
+  },
+  "BaseButton": {
+    "base": {
+      "id": "",
+      "name": "按钮",
+      "type": "BaseButton"
+    },
+    "style": {
+      "content": "按钮",
+      "color": "#FFFFFF",
+      "fontSize": 16,
+      "fontWeight": 500,
+      "fontFamily": "\"Poppins\", \"Roboto\", \"Helvetica Neue\", Arial, sans-serif",
+      "letterSpacing": 2,
+      "backgroundColor": "#FD5D93",
+      "borderRadius": 4,
+      "borderWidth": 0,
+      "borderColor": "transparent",
+      "borderStyle": "solid",
+      "speed": 0.3,
+      "scannerColor": "#FFFFFF",
+      "hoverShadow": "rgba(253, 93, 147, 0.4)",
+      "hoverBackgroundColor": "#EC250D"
+    },
+    "filter": {
+      "enable": false,
+      "blur": 0,
+      "brightness": 1,
+      "contrast": 1,
+      "opacity": 1,
+      "saturate": 1,
+      "hueRotate": 0
+    },
+    "data": {
+      "sourceType": "static",
+      "value": ""
+    }
+  },
+  "BaseColorBlock": {
+    "base": {
+      "id": "",
+      "name": "基础色块",
+      "type": "BaseColorBlock"
+    },
+    "style": {
+      "background": "#009DFF33",
+      "borderRadius": 0,
+      "borderWidth": 0,
+      "borderColor": "#74747400",
+      "borderStyle": "none"
+    },
+    "filter": {
+      "enable": false,
+      "blur": 0,
+      "brightness": 1,
+      "contrast": 1,
+      "opacity": 1,
+      "saturate": 1,
+      "hueRotate": 0
+    }
+  },
+  "BaseIframe": {
+    "base": {
+      "id": "",
+      "name": "基础iframe",
+      "type": "BaseIframe"
+    },
+    "style": {
+      "src": ""
+    }
+  },
+  "BaseImage": {
+    "base": {
+      "id": "",
+      "name": "基础图片",
+      "type": "BaseImage"
+    },
+    "style": {
+      "type": "online",
+      "localUrl": "",
+      "onLineUrl": "",
+      "opacity": 1
+    },
+    "data": {
+      "sourceType": "static",
+      "value": ""
+    },
+    "filter": {
+      "enable": false,
+      "blur": 0,
+      "brightness": 1,
+      "contrast": 1,
+      "opacity": 1,
+      "saturate": 1,
+      "hueRotate": 0
+    }
+  },
+  "BaseInput": {
+    "base": {
+      "id": "",
+      "name": "输入框",
+      "type": "BaseInput"
+    },
+    "style": {
+      "color": "#FFFFFF",
+      "fontSize": 14,
+      "fontWeight": 400,
+      "fontFamily": "\"Poppins\", sans-serif",
+      "backgroundColor": "#27293D",
+      "borderRadius": 6,
+      "borderWidth": 0,
+      "borderColor": "transparent",
+      "borderStyle": "solid",
+      "backgroundColorHover": "rgba(253, 93, 147, 0.1)",
+      "borderRadiusHover": 6,
+      "borderWidthHover": 1,
+      "borderColorHover": "#FD5D93"
+    },
+    "filter": {
+      "enable": false,
+      "blur": 0,
+      "brightness": 1,
+      "contrast": 1,
+      "opacity": 1,
+      "saturate": 1,
+      "hueRotate": 0
+    }
+  },
+  "BaseSelect": {
+    "base": {
+      "id": "",
+      "name": "下拉框",
+      "type": "BaseSelect"
+    },
+    "style": {
+      "fontSize": 16,
+      "fontFamily": "\"Poppins\", \"Roboto\", \"Helvetica Neue\", Arial, sans-serif",
+      "selectorBg": "#27293D",
+      "colorText": "#FFFFFF",
+      "lineWidth": 1,
+      "borderRadius": 4,
+      "colorBorder": "rgba(255, 255, 255, 0.2)",
+      "colorPrimaryHover": "#FD5D93",
+      "controlOutline": "rgba(253, 93, 147, 0.3)",
+      "borderRadiusLG": 4,
+      "optionFontSize": 14,
+      "optionHeight": 32,
+      "optionSelectedBg": "rgba(253, 93, 147, 0.15)",
+      "optionSelectedColor": "#FFFFFF",
+      "optionActiveBg": "rgba(29, 140, 248, 0.2)",
+      "colorBgElevated": "#1E1E2F"
+    },
+    "filter": {
+      "enable": false,
+      "blur": 0,
+      "brightness": 1,
+      "contrast": 1,
+      "opacity": 1,
+      "saturate": 1,
+      "hueRotate": 0
+    },
+    "data": {
+      "sourceType": "static",
+      "value": [
+        {
+          "value": "0",
+          "label": "Option0"
+        },
+        {
+          "value": "1",
+          "label": "Option1"
+        }
+      ]
+    }
+  },
+  "Switch": {
+    "base": {
+      "id": "",
+      "name": "开关组件",
+      "type": "Switch"
+    },
+    "style": {
+      "token": {
+        "colorPrimary": "#4FB8FF",
+        "colorPrimaryHover": "#7ACDFF",
+        "colorPrimaryBorder": "#4FB8FF",
+        "colorText": "#FFFFFF",
+        "colorTextLightSolid": "#FFFFFF",
+        "fontSize": 14
+      },
+      "components": {
+        "handleSize": 20,
+        "trackHeight": 24,
+        "trackMinWidth": 44,
+        "trackPadding": 2,
+        "handleBg": "#FFFFFF",
+        "colorBgContainer": "#2C2C3E"
+      },
+      "props": {
+        "checkedChildren": "开",
+        "unCheckedChildren": "关",
+        "loading": false,
+        "disabled": false,
+        "size": "default"
+      },
+      "label": {
+        "content": "",
+        "position": "left",
+        "color": "#FFFFFF",
+        "fontSize": 14,
+        "fontWeight": 400,
+        "fontFamily": ""
+      }
+    },
+    "data": {
+      "sourceType": "static",
+      "value": false
+    },
+    "filter": {
+      "enable": false,
+      "blur": 0,
+      "brightness": 1,
+      "contrast": 1,
+      "opacity": 1,
+      "saturate": 1,
+      "hueRotate": 0
+    }
+  },
+  "BaseTab": {
+    "base": {
+      "id": "",
+      "name": "按钮选项卡",
+      "type": "BaseTab"
+    },
+    "style": {
+      "fontFamily": "",
+      "containerBgColor": "transparent",
+      "containerRadius": 8,
+      "containerBorderWidth": 0,
+      "containerBorderColor": "transparent",
+      "containerPadding": 4,
+      "itemGap": 8,
+      "layout": "horizontal",
+      "justifyContent": "flex-start",
+      "flexWrap": false,
+      "mode": "single",
+      "itemBgColor": "#2C2C3E",
+      "itemColor": "#A0A0B2",
+      "itemRadius": 4,
+      "itemBorderWidth": 1,
+      "itemBorderColor": "#3A3A4E",
+      "itemFontSize": 14,
+      "itemFontWeight": 400,
+      "itemHeight": 32,
+      "itemMinWidth": 80,
+      "itemPadding": "4px 12px",
+      "activeBgColor": "#4FB8FF",
+      "activeColor": "#FFFFFF",
+      "activeBorderColor": "transparent",
+      "activeFontWeight": 600,
+      "activeShadow": "0 2px 8px rgba(79, 184, 255, 0.3)",
+      "itemHoverBgColor": "#343447",
+      "itemHoverColor": "#FFFFFF",
+      "itemHoverBorderColor": "#4FB8FF"
+    },
+    "data": {
+      "sourceType": "static",
+      "value": [
+        {
+          "label": "选项一",
+          "value": "1"
+        },
+        {
+          "label": "选项二",
+          "value": "2"
+        },
+        {
+          "label": "选项三",
+          "value": "3"
+        }
+      ]
+    }
+  },
+  "LcBaseTable": {
+    "base": {
+      "id": "",
+      "name": "基础表格",
+      "type": "LcBaseTable"
+    },
+    "style": {
+      "columns": [
+        {
+          "key": "name",
+          "label": "姓名",
+          "textAlign": "center"
+        },
+        {
+          "key": "age",
+          "label": "年龄",
+          "textAlign": "center"
+        },
+        {
+          "key": "sex",
+          "label": "性别",
+          "textAlign": "center"
+        }
+      ],
+      "data": [
+        {
+          "name": "张三",
+          "age": 18,
+          "sex": "男"
+        },
+        {
+          "name": "李四",
+          "age": 20,
+          "sex": "女"
+        },
+        {
+          "name": "王五",
+          "age": 22,
+          "sex": "男"
+        },
+        {
+          "name": "xx五",
+          "age": 22,
+          "sex": "男"
+        },
+        {
+          "name": "小红",
+          "age": 19,
+          "sex": "女"
+        },
+        {
+          "name": "小蓝",
+          "age": 23,
+          "sex": "男"
+        },
+        {
+          "name": "小绿",
+          "age": 21,
+          "sex": "女"
+        },
+        {
+          "name": "小黄",
+          "age": 24,
+          "sex": "男"
+        },
+        {
+          "name": "小紫",
+          "age": 25,
+          "sex": "女"
+        },
+        {
+          "name": "小灰",
+          "age": 26,
+          "sex": "男"
+        },
+        {
+          "name": "小橙",
+          "age": 27,
+          "sex": "女"
+        },
+        {
+          "name": "小白",
+          "age": 28,
+          "sex": "男"
+        }
+      ],
+      "header": {
+        "height": 30,
+        "background": "linear-gradient(90deg,  #ff7361 0%, #ff432a 100%)",
+        "color": "#fff",
+        "fontSize": 14,
+        "fontWeight": 900
+      },
+      "body": {
+        "background": "#14141400",
+        "color": "#ffffff",
+        "fontSize": 13,
+        "fontWeight": 500,
+        "enableCarousel": false,
+        "carouselSpeed": 3,
+        "carouselPauseSeconds": 0.08,
+        "pageSize": 5,
+        "lineBackground": [
+          "linear-gradient(90deg,  #1199a3 0%, #008f99 100%)",
+          "linear-gradient(90deg,  #15bfcc 0%, #1caab4 100%)"
+        ]
+      }
+    },
+    "filter": {
+      "enable": false,
+      "blur": 0,
+      "brightness": 1,
+      "contrast": 1,
+      "opacity": 1,
+      "saturate": 1,
+      "hueRotate": 0
+    },
+    "data": {
+      "sourceType": "static",
+      "value": [
+        {
+          "name": "张三",
+          "age": 18,
+          "sex": "男"
+        },
+        {
+          "name": "李四",
+          "age": 20,
+          "sex": "女"
+        },
+        {
+          "name": "王五",
+          "age": 22,
+          "sex": "男"
+        }
+      ]
+    }
+  },
+  "BaseText": {
+    "base": {
+      "id": "",
+      "name": "基础文本",
+      "type": "BaseText"
+    },
+    "style": {
+      "color": "#a7a7a7",
+      "fontSize": 16,
+      "alignItems": "center",
+      "justifyContent": "center",
+      "strokeColor": "#ffffff",
+      "strokeWidth": 0,
+      "lineHeight": 1,
+      "letterSpacing": 0,
+      "textAlign": "left"
+    },
+    "filter": {
+      "enable": false,
+      "blur": 0,
+      "brightness": 1,
+      "contrast": 1,
+      "opacity": 1,
+      "saturate": 1,
+      "hueRotate": 0
+    },
+    "data": {
+      "sourceType": "static",
+      "value": "基础文本"
+    }
+  },
+  "BaseVideo": {
+    "base": {
+      "id": "",
+      "name": "视频",
+      "type": "BaseVideo"
+    },
+    "style": {},
+    "filter": {
+      "enable": false,
+      "blur": 0,
+      "brightness": 1,
+      "contrast": 1,
+      "opacity": 1,
+      "saturate": 1,
+      "hueRotate": 0
+    }
+  },
+  "carousel": {
+    "base": {
+      "id": "",
+      "name": "轮播图",
+      "type": "carousel"
+    },
+    "style": {
+      "autoplay": true,
+      "autoplaySpeed": 3000,
+      "dots": true,
+      "fade": false,
+      "speed": 500
+    },
+    "filter": {
+      "enable": false,
+      "blur": 0,
+      "brightness": 1,
+      "contrast": 1,
+      "opacity": 1,
+      "saturate": 1,
+      "hueRotate": 0
+    },
+    "data": {
+      "sourceType": "static",
+      "value": [
+        "/src/plugins/components/carousel/carousel.webp",
+        "/src/plugins/components/carousel/carousel.webp"
+      ]
+    }
+  },
+  "DateTime": {
+    "base": {
+      "id": "",
+      "name": "当前时间",
+      "type": "DateTime"
+    },
+    "style": {
+      "fontSize": 16,
+      "fontWeight": 500,
+      "color": "#fff",
+      "fontFamily": "Arial",
+      "alignItems": "center",
+      "justifyContent": "center",
+      "letterSpacing": "1",
+      "formatType": "2"
+    },
+    "filter": {
+      "enable": false,
+      "blur": 0,
+      "brightness": 1,
+      "contrast": 1,
+      "opacity": 1,
+      "saturate": 1,
+      "hueRotate": 0
+    }
+  },
+  "DateTimePicker": {
+    "base": {
+      "id": "",
+      "name": "日期时间选择器",
+      "type": "DateTimePicker"
+    },
+    "style": {
+      "pickerType": "date",
+      "placeholder": "请选择日期",
+      "showTime": false,
+      "format": "YYYY-MM-DD",
+      "allowClear": true,
+      "disabled": false,
+      "showNow": true,
+      "token": {
+        "lineWidth": 1,
+        "fontSize": 14,
+        "colorTextHeading": "#FFFFFF",
+        "colorPrimary": "#4FB8FF",
+        "colorSplit": "#3A3A4E",
+        "colorText": "#FFFFFF",
+        "colorBorder": "#3A3A4E",
+        "colorBgContainerDisabled": "#2C2C3E",
+        "colorTextPlaceholder": "#A0A0B2",
+        "colorIcon": "#A0A0B2",
+        "colorIconHover": "#FFFFFF",
+        "borderRadius": 8,
+        "lineType": "solid",
+        "fontFamily": "",
+        "fontWeightStrong": 600,
+        "padding": 16,
+        "colorBgElevated": "#2C2C3E"
+      },
+      "components": {
+        "colorBgContainer": "#2C2C3E",
+        "colorBorder": "#3A3A4E",
+        "colorText": "#FFFFFF",
+        "colorPrimary": "#4FB8FF",
+        "colorTextHeading": "#FFFFFF",
+        "colorSplit": "#3A3A4E",
+        "hoverBorderColor": "#4FB8FF",
+        "activeBorderColor": "#3CED92",
+        "hoverBg": "#323247",
+        "activeBg": "#282839",
+        "activeShadow": "0 0 0 2px rgba(79, 184, 255, 0.2)",
+        "cellActiveWithRangeBg": "#4FB8FF",
+        "cellHoverBg": "#323247",
+        "cellHoverWithRangeBg": "#3CED92",
+        "cellHeight": 15,
+        "cellWidth": 35,
+        "withoutTimeCellHeight": 36,
+        "textHeight": 40,
+        "timeCellHeight": 28,
+        "timeColumnHeight": 200,
+        "timeColumnWidth": 120,
+        "inputFontSize": 14,
+        "paddingBlock": 4,
+        "paddingInline": 11
+      }
+    },
+    "data": {
+      "sourceType": "static",
+      "value": "2026-12-04"
+    },
+    "filter": {
+      "enable": false,
+      "blur": 0,
+      "brightness": 1,
+      "contrast": 1,
+      "opacity": 1,
+      "saturate": 1,
+      "hueRotate": 0
+    }
+  },
+  "DigitalFlipper": {
+    "base": {
+      "id": "",
+      "name": "数字翻牌器",
+      "type": "DigitalFlipper"
+    },
+    "style": {
+      "fontSize": 20,
+      "fontWeight": 500,
+      "fontFamily": "Microsoft YaHei",
+      "color": "#ffffff",
+      "type": "caper",
+      "justifyContent": "center",
+      "alignItems": "center",
+      "prefix": "",
+      "suffix": "",
+      "decimalPlaces": 0,
+      "separator": ",",
+      "duration": 1
+    },
+    "filter": {
+      "enable": false,
+      "blur": 0,
+      "brightness": 1,
+      "contrast": 1,
+      "opacity": 1,
+      "saturate": 1,
+      "hueRotate": 0
+    },
+    "data": {
+      "sourceType": "static",
+      "value": 123456789
+    }
+  },
+  "FlvPlayer": {
+    "base": {
+      "id": "",
+      "name": "FLV视频流",
+      "type": "FlvPlayer"
+    },
+    "style": {
+      "url": ""
+    },
+    "filter": {
+      "enable": false,
+      "blur": 0,
+      "brightness": 1,
+      "contrast": 1,
+      "opacity": 1,
+      "saturate": 1,
+      "hueRotate": 0
+    }
+  },
+  "FourAngleGlowBorder": {
+    "base": {
+      "id": "",
+      "name": "基础色块",
+      "type": "FourAngleGlowBorder"
+    },
+    "style": {
+      "color": "#34e4ff",
+      "width": 2,
+      "radius": 4,
+      "length": 10
+    },
+    "filter": {
+      "enable": false,
+      "blur": 0,
+      "brightness": 1,
+      "contrast": 1,
+      "opacity": 1,
+      "saturate": 1,
+      "hueRotate": 0
+    }
+  },
+  "HlsPlayer": {
+    "base": {
+      "id": "",
+      "name": "HLS视频流",
+      "type": "HlsPlayer"
+    },
+    "style": {
+      "url": "https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8"
+    },
+    "filter": {
+      "enable": false,
+      "blur": 0,
+      "brightness": 1,
+      "contrast": 1,
+      "opacity": 1,
+      "saturate": 1,
+      "hueRotate": 0
+    }
+  },
+  "TextScroller": {
+    "base": {
+      "id": "",
+      "name": "文字弹幕",
+      "type": "TextScroller"
+    },
+    "style": {
+      "speed": 0.1,
+      "fontSize": 16,
+      "fontWeight": 500,
+      "color": "#fff",
+      "fontFamily": "Arial"
+    },
+    "filter": {
+      "enable": false,
+      "blur": 0,
+      "brightness": 1,
+      "contrast": 1,
+      "opacity": 1,
+      "saturate": 1,
+      "hueRotate": 0
+    },
+    "data": {
+      "sourceType": "static",
+      "value": "文字弹幕"
+    }
+  }
+}

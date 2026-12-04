@@ -8,11 +8,14 @@ import type {DesignerAiDraftAcceptance, DesignerAiDraftRenderer, DesignerAiDraft
 import DataUtil from '@/util/DataUtil.ts';
 import {createRuntimeWithNavigation} from './support/sceneNavigationFixture.ts';
 import DesignerManager from '@/plugins/designer-runtime/internal/designer/manager/DesignerManager.ts';
-import {BaseTextController} from '@/comps/builtin/base-text/BaseTextController.ts';
 import {createSceneHistoryFixture} from './support/editorHistoryFixture.ts';
 import {canvasHistoryOperations} from '@/plugins/editor-canvas/history/sceneHistory.ts';
 import {createEditingScene, disposeEditingScene} from '@/plugins/designer-runtime/editingScene.ts';
 import {createAiEditingSession} from '@/plugins/editor-canvas/aiEditing.ts';
+
+import {builtinInstance} from './support/builtinComponentDefinition.ts';
+
+const createInstance = () => builtinInstance('base-text');
 
 type AtomicInsert = (
     template: {readonly layers: Record<string, ILayerItem>; readonly configs: Record<string, unknown>},
@@ -38,7 +41,7 @@ function fixture(options: {record?: boolean; insertTemplateAtomically?: AtomicIn
         layerConfigs: {text: {id: 'text', type: 'BaseText', name: 'Text', x: 0, y: 0, width: 100, height: 30}},
         elemConfigs: {text: cloneDeep(initialConfig)},
     }}, DesignerMode.EDIT);
-    const controller = new BaseTextController();
+    const controller = createInstance();
     controller.config = cloneDeep(initialConfig) as never;
     runInAction(() => { manager.layerManager.controllers.text = controller; });
     context.managerStore.resetManagerStack(manager, true, DesignerScene.DEFAULT);

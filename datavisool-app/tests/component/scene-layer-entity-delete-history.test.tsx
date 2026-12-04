@@ -2,14 +2,12 @@
 import React from 'react';
 import {act, cleanup, render, screen, waitFor} from '@testing-library/react';
 import {observer} from 'mobx-react';
-import {afterEach, describe, expect, it, vi} from 'vitest';
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import {cloneDeep} from 'lodash';
 import {DesignerMode, DesignerScene} from '@datavisool/sdk/types';
 import type {SceneModelChange} from '@datavisool/sdk/plugin/contracts/designerBlueprint';
 import {useMemoryLocalStorage} from './support/localStorageFixture.ts';
 
-import BaseTextDefinition from '@/comps/builtin/base-text/BaseTextDefinition.ts';
-import {BaseTextController} from '@/comps/builtin/base-text/BaseTextController.ts';
 import {createRuntimeWithNavigation} from './support/sceneNavigationFixture.ts';
 import DesignerManager from '@/plugins/designer-runtime/internal/designer/manager/DesignerManager.ts';
 import CanvasRender from '@/plugins/designer-runtime/internal/designer/left/layer-list/CanvasRender.ts';
@@ -17,8 +15,14 @@ import {createEditingScene, disposeEditingScene} from '@/plugins/designer-runtim
 import {createSceneHistoryFixture} from './support/editorHistoryFixture.ts';
 import {canvasHistoryOperations} from '@/plugins/editor-canvas/history/sceneHistory.ts';
 
+import {startCanvasContextMenuFixture} from './support/contextMenuFixture.ts';
+import {builtinDefinition} from './support/builtinComponentDefinition.ts';
+
 const originalEnv = Object.getOwnPropertyDescriptor(window, 'DATAVISOOL_ENV');
 useMemoryLocalStorage();
+
+let application: Awaited<ReturnType<typeof startCanvasContextMenuFixture>>;
+beforeEach(async () => { application = await startCanvasContextMenuFixture(); });
 
 let runtime: ReturnType<typeof createRuntimeWithNavigation> | undefined;
 let manager: DesignerManager | undefined;
@@ -33,8 +37,7 @@ function createFixture() {
     runtime = createRuntimeWithNavigation();
     manager = new DesignerManager(DesignerScene.DEFAULT, runtime, undefined, runtime.managerStore);
     manager.id = 'project';
-    const definition = new BaseTextDefinition();
-    runtime.registry.definitions.BaseText = definition;
+    builtinDefinition('base-text', runtime.registry);
     const id = 'tracked-text';
     const layer = {
         id, type: 'BaseText', name: 'Original text',
@@ -101,17 +104,17 @@ afterEach(async () => {
     vi.restoreAllMocks();
     if (originalEnv) Object.defineProperty(window, 'DATAVISOOL_ENV', originalEnv);
     else delete (window as any).DATAVISOOL_ENV;
+    await application.stop();
 });
 
 describe('scene layer entity identity across delete history', () => {
     it('preserves rename history across remove, undo remove, undo rename, and both redos', async () => {
         const fixture = createFixture();
         const insertion = insertTrackedText(fixture);
-        const destroy = vi.spyOn(BaseTextController.prototype, 'destroy');
         const view = render(<CanvasHost value={fixture.manager}/>);
         await screen.findByText('基础文本');
         const originalController = fixture.manager.layerManager.controllers[fixture.id];
-        expect(originalController).toBeInstanceOf(BaseTextController);
+        expect(originalController.getConfig()?.base?.type).toBe('BaseText');
 
         recordChange(fixture, () => fixture.scene.layers.rename(fixture.id, 'Renamed text'));
         expect(fixture.scene.layers.read()?.layers[fixture.id]?.name).toBe('Renamed text');
@@ -126,7 +129,7 @@ describe('scene layer entity identity across delete history', () => {
         });
         expect(fixture.scene.layers.read()?.layers[fixture.id]).toBeUndefined();
         expect(fixture.manager.layerManager.controllers[fixture.id]).toBeUndefined();
-        expect(destroy).toHaveBeenCalledTimes(1);
+        expect(originalController.getConfig()).toBeNull();
 
         let removeUndone = false;
         act(() => { removeUndone = fixture.history.undo(); });
@@ -166,7 +169,7 @@ describe('scene layer entity identity across delete history', () => {
         expect(removeRedone).toBe(true);
         expect(fixture.scene.layers.read()?.layers[fixture.id]).toBeUndefined();
         expect(fixture.manager.layerManager.controllers[fixture.id]).toBeUndefined();
-        expect(destroy).toHaveBeenCalledTimes(3);
+        expect(restoredController.getConfig()).toBeNull();
         expect(insertion).toBeTruthy();
         act(() => view.unmount());
     });

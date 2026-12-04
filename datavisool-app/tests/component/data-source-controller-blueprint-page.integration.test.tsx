@@ -17,8 +17,9 @@ import ComponentContainer from '@/plugins/designer-runtime/internal/framework/co
 import BPGlobalVariableNodeController from '@/plugins/designer-runtime/internal/designer/blueprint/node/core/impl/global-variable/BPGlobalVariableNodeController';
 import DesignerManager from '@/plugins/designer-runtime/internal/designer/manager/DesignerManager';
 import DesignerRuntimeContext from '@/plugins/designer-runtime/internal/DesignerRuntimeContext';
-import BaseTextDefinition from '@/comps/builtin/base-text/BaseTextDefinition';
 import GlobalVariable from '@/plugins/designer-runtime/internal/designer/left/global-variable/GlobalVariable';
+
+import {builtinDefinition} from './support/builtinComponentDefinition.ts';
 
 const originalEnv = Object.getOwnPropertyDescriptor(window, 'DATAVISOOL_ENV');
 const output = (source: string, event: string) => `${source}:${event}:${AnchorPointType.OUTPUT}`;
@@ -39,7 +40,7 @@ it('loads page-local data into a real component, runs its dataChange blueprint, 
     const outerRuntime = new DesignerRuntimeContext();
     runtimeContexts.add(pageRuntime);
     runtimeContexts.add(outerRuntime);
-    pageRuntime.registry.definitions.BaseText = new BaseTextDefinition();
+    pageRuntime.registry.definitions.BaseText = builtinDefinition('base-text');
 
     const outerVariable = new GlobalVariable('shared-source', 'message', '来自 A 页面', false);
     const pageVariable = new GlobalVariable('shared-source', 'message', '来自 B 页面', false);

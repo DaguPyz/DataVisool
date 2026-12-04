@@ -4,6 +4,7 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
+import {useConfigDraft} from '@/shared/designer/useConfigDraft';
 import {globalMessageKey} from '@datavisool/sdk/plugin/contracts/globalMessage';
 import {LocalizedText} from '@datavisool/ui/basic';
 import {FieldChangeData, DatavisoolGUI, type Control} from "@datavisool/ui";
@@ -30,7 +31,7 @@ export interface CommonApiConfigProps {
 export default function CommonApiConfig(props: CommonApiConfigProps) {
     const globalMessage = getContext().get(globalMessageKey);
     const {data, onSave, doTestBefore, doTestAfter} = props;
-    const configRef = useRef<ICommonApi>(data ?? {});
+    const configRef = useConfigDraft(data, saved => saved ?? {} as ICommonApi);
     const [count, setCount] = useState(0);
     const testResultRef = useRef<string>("");
 
@@ -103,7 +104,7 @@ export default function CommonApiConfig(props: CommonApiConfigProps) {
                             language: 'javascript',
                             fullScreen: true
                         },
-                        value: configRef.current?.filter || "function filter(data){\n\treturn data\n}",
+                        value: configRef.current?.filter ?? "function filter(data){\n\treturn data\n}",
                     }
                 ]
             },
@@ -198,18 +199,17 @@ export default function CommonApiConfig(props: CommonApiConfigProps) {
     }
 
     const onFieldChange = (fieldChangeData: FieldChangeData) => {
-        const {reRender, id, dataFragment} = fieldChangeData;
+        const {id, dataFragment} = fieldChangeData;
         if (id === 'doTest')
             doTest();
         else if (id === 'doSave')
             doSave();
         else
             configRef.current = ObjectUtil.merge(configRef.current, dataFragment)
-        if (reRender)
-            setCount(count + 1);
+        setCount(current => current + 1);
     }
 
     return (
-        <DatavisoolGUI schema={schema} onFieldChange={onFieldChange}/>
+        <DatavisoolGUI syncFieldValues schema={schema} onFieldChange={onFieldChange}/>
     );
 }

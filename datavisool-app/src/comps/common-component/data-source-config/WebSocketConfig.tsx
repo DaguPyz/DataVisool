@@ -4,6 +4,7 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
+import {useConfigDraft} from '@/shared/designer/useConfigDraft';
 import {getContext} from '@/visloom/index.ts';
 import {globalMessageKey} from '@datavisool/sdk/plugin/contracts/globalMessage';
 import {LocalizedText} from '@datavisool/ui/basic';
@@ -35,10 +36,10 @@ const defaultConfig: IWebSocketConfig = {
 export function WebSocketConfig(props: WebSocketConfigProps) {
     const globalMessage = getContext().get(globalMessageKey);
     const {data, onSave, doTestBefore, doTestAfter} = props;
-    const dataRef = useRef<IWebSocketConfig>(ObjectUtil.merge(cloneDeep(defaultConfig), data));
+    const dataRef = useConfigDraft(data, (saved): IWebSocketConfig => ObjectUtil.merge(cloneDeep(defaultConfig), saved));
     const testResRef = useRef<string>("")
     const wsRef = useRef<WebSocket | null>(null);
-    const [count, setCount] = useState(0);
+    const [, setCount] = useState(0);
 
     const schema: Control = {
         type: 'grid',
@@ -72,7 +73,7 @@ export function WebSocketConfig(props: WebSocketConfigProps) {
                             language: 'javascript',
                             fullScreen: true
                         },
-                        value: dataRef.current?.filter || "function filter(data){\n\treturn data\n}",
+                        value: dataRef.current?.filter ?? "function filter(data){\n\treturn data\n}",
                     }
                 ]
             },
@@ -160,7 +161,7 @@ export function WebSocketConfig(props: WebSocketConfigProps) {
     }
 
     const onFieldChange = (fieldChangeData: FieldChangeData) => {
-        const {reRender, id, dataFragment} = fieldChangeData;
+        const {id, dataFragment} = fieldChangeData;
         if (id === 'doTest')
             doTest();
         else if (id === 'doSave')
@@ -170,11 +171,10 @@ export function WebSocketConfig(props: WebSocketConfigProps) {
         else {
             dataRef.current = ObjectUtil.merge(dataRef.current, dataFragment)
         }
-        if (reRender)
-            setCount(count + 1)
+        setCount(current => current + 1)
     }
 
     return (
-        <DatavisoolGUI schema={schema} onFieldChange={onFieldChange}/>
+        <DatavisoolGUI syncFieldValues schema={schema} onFieldChange={onFieldChange}/>
     );
 }

@@ -1,0 +1,7 @@
+/* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
+
+export enum FormatType {
+    DASH = '0',
+    SLASH = '1',
+    CN = '2',
+}

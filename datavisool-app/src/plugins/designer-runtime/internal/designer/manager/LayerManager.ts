@@ -6,7 +6,7 @@
 
 import {action, makeObservable, observable, runInAction, toJS} from "mobx";
 import {cloneDeep, isEqual} from "lodash";
-import type {AbstractDesignerController} from "@datavisool/sdk/core";
+import type {DesignerController} from "@datavisool/sdk/core";
 import {ObjectUtil} from "@datavisool/sdk";
 import AbstractManager from "./core/AbstractManager.ts";
 import type {DesignerComponentConfigs, DesignerLayerLayout, DesignerSceneModel} from '@datavisool/sdk/plugin/contracts/designerModel';
@@ -65,7 +65,7 @@ class LayerManager extends AbstractManager<ILayerManager> {
     /**
      * 画布上图层组件id与其实例对象的映射
      */
-    controllers: Record<string, AbstractDesignerController> = {};
+    controllers: Record<string, DesignerController> = {};
 
     private localLayerConfigs: Record<string, ILayerItem> = {};
     private localLayerHeader: string | undefined;
@@ -161,7 +161,7 @@ class LayerManager extends AbstractManager<ILayerManager> {
     }
 
     /** A controller can be detached from the map before its pending React mount settles. */
-    destroyController = (controller: AbstractDesignerController | undefined | null) => {
+    destroyController = (controller: DesignerController | undefined | null) => {
         if (!controller) return;
         this.nestedEditingControllers.delete(controller);
         const identity = this.getControllerIdentity(controller);
@@ -170,16 +170,16 @@ class LayerManager extends AbstractManager<ILayerManager> {
         controller.destroy();
     };
 
-    retainNestedEditingController(controller: AbstractDesignerController): void {
+    retainNestedEditingController(controller: DesignerController): void {
         this.nestedEditingControllers.add(controller);
     }
 
-    isNestedEditingController(controller: AbstractDesignerController | undefined): boolean {
+    isNestedEditingController(controller: DesignerController | undefined): boolean {
         return Boolean(controller && this.nestedEditingControllers.has(controller));
     }
 
     /** Drop a retained navigation owner after its persisted manager snapshot has been copied. */
-    releaseNestedEditingController(controller: AbstractDesignerController): boolean {
+    releaseNestedEditingController(controller: DesignerController): boolean {
         if (!this.nestedEditingControllers.has(controller)) return false;
         this.destroyController(controller);
         return true;
@@ -205,7 +205,7 @@ class LayerManager extends AbstractManager<ILayerManager> {
 
     /** Record the framework-owned binding using tokens that do not retain live objects. */
     registerComponentControllerBinding(
-        controller: AbstractDesignerController,
+        controller: DesignerController,
         layerId: string,
         renderKey: string,
         definition: object,

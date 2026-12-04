@@ -7,7 +7,7 @@
 /// <reference types="vite/client" />
 
 import {DesignerMode} from "@datavisool/sdk/types";
-import type {AbstractDefinition, AbstractDesignerController} from "@datavisool/sdk/core";
+import type {DesignerDefinition, DesignerController} from "@datavisool/sdk/core";
 import {ISelectOption} from "@datavisool/ui";
 import type {EditorViewportCompatibility} from '@datavisool/sdk/plugin/contracts/editorCanvas';
 
@@ -28,8 +28,8 @@ declare global {
         DATAVISOOL_ENV: {
             projectId: string;
             mode: DesignerMode;
-            controllers: Record<string, AbstractDesignerController>;
-            definitions: Record<string, AbstractDefinition>;
+            controllers: Record<string, DesignerController>;
+            definitions: Record<string, DesignerDefinition>;
             remoteScripts: Record<string, any>;
             fonts: ISelectOption[];
             currentManager: any;

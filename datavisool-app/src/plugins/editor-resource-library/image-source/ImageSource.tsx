@@ -13,7 +13,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ILayerItem } from "@datavisool/sdk/types";
 import './ImageSource.less';
 import {IdGenerate} from "@datavisool/sdk";
-import { IImageData } from "@/comps/builtin/base-image/BaseImageComponent";
+import type {IImageData} from '@datavisool/ui';
 import {Input} from "@datavisool/ui";
 import { IconX, IconSearch } from "@datavisool/icons";
 import {getBaseApi} from "@/api/engineering/BaseApi.ts";

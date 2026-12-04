@@ -1,8 +1,8 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 import type DesignerManager from '@/plugins/designer-runtime/internal/designer/manager/DesignerManager';
-import type {AbstractDesignerController} from '@datavisool/sdk/core';
+import type {DesignerController} from '@datavisool/sdk/core';
 
-type Controller = AbstractDesignerController;
+type Controller = DesignerController;
 type Session = {globalDispatched: boolean; notified: WeakSet<Controller>};
 
 const pending = new WeakSet<Controller>();

@@ -1,10 +1,10 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
-import type {ComponentType, CSSProperties, ReactNode} from 'react';
-import type {AbstractDesignerController, AbstractDesignerDefinition} from '../../core.js';
+import type {ComponentType, CSSProperties, ForwardRefExoticComponent, ReactNode, RefAttributes} from 'react';
+import type {AbstractDesignerController, AbstractDesignerDefinition, DesignerController} from '../../core.js';
 import type {ConfigPanelProps} from '../../host.js';
 import type {
-    BaseInfoType, ComponentAiFeatureInfo, ComponentBaseProps, DesignerMode, EventInfo, IDesignerManager, IThemeItem,
+    BaseInfoType, ComponentAiFeatureInfo, ComponentBaseProps, DesignerMode, EventInfo, IDesignerManager, IThemeItem, UpdateOptions,
 } from '../../types.js';
 import {createServiceKey, type ServiceType} from '../../plugin.js';
 
@@ -59,19 +59,73 @@ export interface DesignerHostedComponent<C extends AbstractDesignerController = 
 
 export interface DesignerReactViewProps {
     readonly config: Readonly<ComponentBaseProps>;
-    emit(eventId: string): void;
+    emit(eventId: string, data?: unknown): void;
 }
 
-export interface DesignerReactComponent {
+export interface DesignerReactComponentInstance<C extends ComponentBaseProps, V> {
+    readonly config: C | null;
+    readonly view: V | null;
+    readonly container: HTMLElement | null;
+    readonly mode: DesignerMode | undefined;
+    update(patch: Partial<C>, options?: UpdateOptions): void;
+    changeData(data: unknown, ...args: unknown[]): void;
+    commitText(value: string): boolean;
+}
+
+export interface DesignerReactComponentEffects {
+    mounted?(): void;
+    rendered?(): void;
+    visibilityChanged?(visible: boolean): void;
+    dispose?(): void;
+}
+
+export type DesignerReactConfigPanel = 'base' | 'animation' | 'theme' | 'filter' | 'data';
+
+/** The object exposed by the mounted React view and stored by the canvas host. */
+export interface DesignerReactController extends DesignerController {
+    startViewEffects(): void;
+    changeData(data: unknown, ...args: unknown[]): void;
+    setBaseTextContentAction(action: ((value: string) => boolean) | undefined): void;
+}
+
+export interface DesignerReactMountProps {
+    readonly config: ComponentBaseProps;
+    readonly container: HTMLElement;
+    readonly mode: DesignerMode;
+    readonly eventIds: readonly string[];
+    readonly behavior: DesignerReactViewBehavior<any, any>;
+    emit(eventId: string, data?: unknown): void;
+}
+
+export type DesignerReactView = ForwardRefExoticComponent<DesignerReactMountProps & RefAttributes<DesignerReactController>>;
+
+export interface DesignerReactComponent<C extends ComponentBaseProps = ComponentBaseProps, V = unknown>
+    extends DesignerReactViewBehavior<C, V> {
     readonly baseInfo: Readonly<BaseInfoType>;
     readonly thumbnail: string | null;
     readonly events: readonly EventInfo[];
-    createInitialConfig(): ComponentBaseProps;
-    loadView(): Promise<{default: ComponentType<DesignerReactViewProps>}>;
+    readonly panels?: readonly DesignerReactConfigPanel[];
+    readonly dataMenu?: boolean;
+    createInitialConfig(): C;
+    loadView(): Promise<{default: DesignerReactView}>;
     loadStylePanel(): Promise<{default: ComponentType<ConfigPanelProps>}>;
-    getThemePatch?(config: Readonly<ComponentBaseProps>, theme: IThemeItem): ComponentBaseProps | undefined;
     getAiFeatureInfo?(): ComponentAiFeatureInfo;
     getAiStylePromptTs?(): string;
+}
+
+export interface DesignerReactViewBehavior<C extends ComponentBaseProps, V> {
+    /** Ref views receive spread configuration or their declared props. Other views receive config and emit. */
+    readonly viewProps?: 'config' | ((instance: DesignerReactComponentInstance<C, V>) => object);
+    readonly visibility?: 'view';
+    updateView?(view: V, config: C, patch: Partial<C>, instance: DesignerReactComponentInstance<C, V>): void;
+    bindViewEvents?(view: V, handlers: Record<string, (...args: any[]) => void>): void;
+    readonly viewEvents?: readonly string[];
+    readonly eventPayloads?: Readonly<Record<string, (...args: any[]) => unknown>>;
+    readonly changesData?: true | ((instance: DesignerReactComponentInstance<C, V>, data: any, ...args: any[]) => void);
+    normalizeConfig?(config: C): C;
+    createEffects?(instance: DesignerReactComponentInstance<C, V>): DesignerReactComponentEffects;
+    readonly editableText?: boolean;
+    getThemePatch?(config: Readonly<C>, theme: IThemeItem): Partial<C> | undefined;
 }
 
 export interface DesignerLayerRenderersService {
@@ -79,8 +133,8 @@ export interface DesignerLayerRenderersService {
     register(renderer: DesignerLayerRenderer): () => void;
     /** Register a component that uses the standard layer wrapper and owns one or more embedded canvases. */
     registerComponent<C extends AbstractDesignerController>(component: DesignerHostedComponent<C>): () => void;
-    /** Register a component that uses the standard controller and loads its views on demand. */
-    registerReactComponent(component: DesignerReactComponent): () => Promise<void>;
+    /** Register a component that exposes its instance through a React ref and loads its view on demand. */
+    registerReactComponent<C extends ComponentBaseProps, V>(component: DesignerReactComponent<C, V>): () => Promise<void>;
 }
 
 export const designerLayerRenderersKey = createServiceKey<DesignerLayerRenderersService>('designerLayerRenderers');

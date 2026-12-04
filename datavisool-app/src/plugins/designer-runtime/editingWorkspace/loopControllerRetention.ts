@@ -1,6 +1,6 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
-import type {AbstractDesignerController} from '@datavisool/sdk/core';
+import type {DesignerController} from '@datavisool/sdk/core';
 import type DesignerManager from '../internal/designer/manager/DesignerManager.ts';
 import {readRepeatedCanvasManager} from '../internal/framework/core/componentCanvasHost.ts';
 
@@ -8,7 +8,7 @@ import {readRepeatedCanvasManager} from '../internal/framework/core/componentCan
 export function shouldRetainLoopController(
     owner: DesignerManager,
     layerId: string,
-    controller: AbstractDesignerController,
+    controller: DesignerController,
 ): boolean {
     const {layerConfigs, controllers} = owner.layerManager;
     const nested = readRepeatedCanvasManager(controller);

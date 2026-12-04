@@ -4,7 +4,9 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
-import React, {useRef} from 'react';
+import {useState} from 'react';
+import {useConfigDraft} from '@/shared/designer/useConfigDraft';
+import React from 'react';
 import {AMapController} from "./AMapController.ts";
 import type {ConfigType} from '@/shared/designer/ComponentConfigProps.ts';
 import {FieldChangeData, DatavisoolGUI} from "@datavisool/ui";
@@ -14,12 +16,14 @@ export const AMapConfig: React.FC<ConfigType<AMapController>> = ({controller}) =
 
     const config = controller.getConfig()?.style;
 
-    const codeRef = useRef<string>(config?.customCode || 'function(container, AMap) {\n\n\n\n\n\n\n\n}');
+    const codeRef = useConfigDraft(config?.customCode, saved => saved ?? 'function(container, AMap) {\n\n\n\n\n\n\n\n}');
 
+    const [, renderDraft] = useState(0);
     const onFieldChange = (fieldChangeData: FieldChangeData) => {
         const {id, data, dataFragment} = fieldChangeData;
         if (id === 'customCode') {
             codeRef.current = data as string;
+            renderDraft(revision => revision + 1);
             return;
         }
         if (id === 'refreshMap')
@@ -68,6 +72,7 @@ export const AMapConfig: React.FC<ConfigType<AMapController>> = ({controller}) =
                             {
                                 id: 'customCode',
                                 type: 'code-editor',
+                                reRender: true,
                                 value: codeRef.current,
                                 config: {
                                     language: 'javascript',

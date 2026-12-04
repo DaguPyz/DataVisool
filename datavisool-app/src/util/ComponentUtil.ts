@@ -41,13 +41,19 @@ export default class ComponentUtil {
 
     /** Release after React's current commit, unless the container has been reused. */
     public static release(container: HTMLElement | null | undefined): void {
-        if (!container) return;
+        if (container) this.captureRelease(container)();
+    }
+
+    /** Capture the current render so its owner can release it after a subsequent commit. */
+    public static captureRelease(container: HTMLElement): () => void {
         const token = this.renderTokens.get(container);
-        if (!token) return;
-        this.pendingRenders.get(container)?.cancel();
-        queueMicrotask(() => {
-            if (this.renderTokens.get(container) === token) this.unmount(container);
-        });
+        return () => {
+            if (!token || this.renderTokens.get(container) !== token) return;
+            this.pendingRenders.get(container)?.cancel();
+            queueMicrotask(() => {
+                if (this.renderTokens.get(container) === token) this.unmount(container);
+            });
+        };
     }
 
     public static async createAndRender<I, P = any>(container: HTMLElement, Template: ClassType<P, any, any>, props?: P): Promise<I | null> {

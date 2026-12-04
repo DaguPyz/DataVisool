@@ -12,10 +12,11 @@ interface ThemeListProps {
     data: readonly IThemeItem[];
     onSelected?: (data: IThemeItem, index: number) => void;
     showOperator?: boolean;
+    selectedId?: string | null;
     onDel?: (id: string, index: number) => boolean;
 }
 
-const ThemeList = ({data, onSelected, showOperator, onDel}: ThemeListProps) => {
+const ThemeList = ({data, onSelected, showOperator, onDel, selectedId}: ThemeListProps) => {
     const [activeIndex, setActiveIndex] = useState<number | null>(null);
 
     const _onDel = (id: string, index: number) => {
@@ -26,7 +27,7 @@ const ThemeList = ({data, onSelected, showOperator, onDel}: ThemeListProps) => {
 
     const _onSelected = (data: IThemeItem, index: number) => {
         onSelected && onSelected(data, index);
-        setActiveIndex(current => current === index ? null : index);
+        if (selectedId === undefined) setActiveIndex(current => current === index ? null : index);
     }
 
     return (
@@ -37,7 +38,7 @@ const ThemeList = ({data, onSelected, showOperator, onDel}: ThemeListProps) => {
             gap: 20
         }}>
             {data.map((theme, index) => <ThemeItem
-                key={index} id={theme.id} selected={index === activeIndex} name={theme.name} colors={theme.colors}
+                key={theme.id} id={theme.id} selected={selectedId === undefined ? index === activeIndex : theme.id === selectedId} name={theme.name} colors={theme.colors}
                 showOperator={showOperator} onDel={id => _onDel(id, index)} onSelected={item => _onSelected(item, index)}/>)
             }
         </div>

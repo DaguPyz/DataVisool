@@ -5,6 +5,7 @@
  */
 
 import {Component} from 'react';
+import {isEqual} from 'lodash';
 import {
     IconAlignBottom,
     IconAlignCenterX,
@@ -28,10 +29,12 @@ class BaseInfo extends Component<{ controller: AbstractDesignerController }, ILa
     declare context: InspectorDomainContextValue | null;
 
     private readonly fieldChangeTimers = new Set<ReturnType<typeof setTimeout>>();
+    private committedLayer: ILayerItem & {version?: string};
 
     constructor(props: { controller: AbstractDesignerController }, context?: InspectorDomainContextValue | null) {
         super(props, context);
-        this.state = BaseInfo.initialState(this.context?.target);
+        this.committedLayer = BaseInfo.initialState(this.context?.target);
+        this.state = this.committedLayer;
     }
 
     private static initialState(target: EditorInspectorTarget | undefined): ILayerItem & {version?: string} {
@@ -46,6 +49,18 @@ class BaseInfo extends Component<{ controller: AbstractDesignerController }, ILa
     componentDidMount() {
         const id = this.context?.target.id;
         if (id) this.context?.store.setBaseInfoRef(id, this);
+    }
+
+    componentDidUpdate() {
+        const next = BaseInfo.initialState(this.context?.target);
+        if (isEqual(this.committedLayer, next)) return;
+        const previous = this.committedLayer;
+        this.committedLayer = next;
+        // Keep the live drag preview, and take only fields that changed in the scene.
+        const changed = Object.fromEntries((Object.keys({...previous, ...next}) as Array<keyof typeof next>)
+            .filter(key => !isEqual(previous[key], next[key]))
+            .map(key => [key, next[key]]));
+        this.setState(changed);
     }
 
     componentWillUnmount() {

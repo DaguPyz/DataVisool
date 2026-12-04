@@ -30,14 +30,14 @@ vi.mock("@react-three/drei", () => ({
     ContactShadows: () => null,
 }));
 
-vi.mock("@/comps/builtin/3d-model/ThreeModelLoader.tsx", () => ({
+vi.mock("@/plugins/components/3d-model/ThreeModelLoader.tsx", () => ({
     ThreeModelLoader: (props: unknown) => {
         loaderMocks.render(props);
         return null;
     },
 }));
 
-import {ThreeModelComponent} from "@/comps/builtin/3d-model/ThreeModelComponent.tsx";
+import {ThreeModelComponent} from "@/plugins/components/3d-model/ThreeModelComponent.tsx";
 
 const createThreeState = () => {
     const camera = new THREE.PerspectiveCamera(60, 2, 0.1, 2000);

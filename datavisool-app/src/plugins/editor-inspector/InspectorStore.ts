@@ -27,7 +27,6 @@ export class InspectorStore {
             accepting: observable,
             lifecycleRevision: observable,
             configRevision: observable,
-            detailVisible: observable,
             statusListVisible: observable,
             statusEditId: observable,
             activatedStatus: observable,
@@ -35,14 +34,12 @@ export class InspectorStore {
             setActiveMenu: action,
             setAccepting: action,
             setContentVisible: action,
-            setDetailVisible: action,
             setStatusListVisible: action,
             setStatusEditId: action,
             setActivatedStatus: action,
             setStatuses: action,
             activateTarget: action,
             clearTarget: action,
-            remountConfigDetailsPanel: action,
             applyLayerUpdates: action,
             clearStatuses: action,
             resetForSceneChange: action,
@@ -58,7 +55,6 @@ export class InspectorStore {
     accepting = true;
     lifecycleRevision = 0;
     configRevision = 0;
-    detailVisible = true;
     statusListVisible = false;
     statusEditId: string | null = null;
     activatedStatus: string | null = null;
@@ -69,7 +65,6 @@ export class InspectorStore {
     private restoreMenuFocusAfterClose = true;
     private nextPanelOrder: (() => number) | undefined;
     private baseInfoRef: (BaseInfoRef & {readonly id: string}) | undefined;
-    private detailRemountTimer: ReturnType<typeof setTimeout> | undefined;
     private disposed = false;
 
     get isAccepting() { return this.accepting && !this.disposed; }
@@ -125,11 +120,6 @@ export class InspectorStore {
         this.accepting = accepting;
         this.lifecycleRevision++;
         if (!accepting) {
-            if (this.detailRemountTimer) {
-                clearTimeout(this.detailRemountTimer);
-                this.detailRemountTimer = undefined;
-                this.detailVisible = true;
-            }
             try { this.baseInfoRef?.cancelPending?.(); }
             catch (error) { console.error('清理属性面板待处理编辑失败', error); }
             this.runPauseCleanups();
@@ -141,11 +131,6 @@ export class InspectorStore {
         this.restoreMenuFocusAfterClose = visible || restoreFocus;
         this.panelOpen = visible;
         if (visible) this.panelOpenOrder = this.nextPanelOrder?.() ?? this.panelOpenOrder + 1;
-    }
-
-    setDetailVisible(visible: boolean) {
-        if (!this.isAccepting) return;
-        this.detailVisible = visible;
     }
 
     setStatusListVisible(visible: boolean) {
@@ -167,6 +152,10 @@ export class InspectorStore {
     setStatuses(snapshot: EditorInspectorStatusSnapshot | undefined) {
         if (!this.isAccepting) return;
         this.statusItems = snapshot ? [...snapshot.items] : [];
+        if (this.activatedStatus && !this.statusItems.some(item => item.id === this.activatedStatus))
+            this.activatedStatus = null;
+        if (this.statusEditId && !this.statusItems.some(item => item.id === this.statusEditId))
+            this.statusEditId = null;
     }
 
     activateTarget(target: EditorInspectorTarget, source: 'canvas' | 'layer-list' = 'canvas') {
@@ -186,8 +175,8 @@ export class InspectorStore {
             : target.type === 'group' || !hasStyleMenu ? 'base' : 'style';
         const keepListOpen = source === 'layer-list' && typeof window !== 'undefined' && window.innerWidth <= 959;
         this.setContentVisible(!keepListOpen, false);
-        this.configRevision += 1;
         if (!sameTarget) {
+            this.configRevision += 1;
             this.activatedStatus = null;
             this.statusItems = [];
         }
@@ -205,8 +194,10 @@ export class InspectorStore {
             {icon: IconSwatches, name: '主题', key: 'theme'},
         ];
         this.activeMenu = this.menus.some(menu => menu.key === activeMenu) ? activeMenu : this.activeMenu;
-        this.configRevision += 1;
-        if (!sameTarget) this.clearStatuses();
+        if (!sameTarget) {
+            this.configRevision += 1;
+            this.clearStatuses();
+        }
     }
 
     clearTarget() {
@@ -220,11 +211,6 @@ export class InspectorStore {
 
     private clearTargetState() {
         this.runPauseCleanups();
-        if (this.detailRemountTimer) {
-            clearTimeout(this.detailRemountTimer);
-            this.detailRemountTimer = undefined;
-        }
-        this.detailVisible = true;
         try { this.baseInfoRef?.cancelPending?.(); }
         catch (error) { console.error('清理属性面板待处理编辑失败', error); }
         this.baseInfoRef = undefined;
@@ -240,16 +226,6 @@ export class InspectorStore {
         this.statusEditId = null;
     }
 
-    remountConfigDetailsPanel() {
-        if (!this.isAccepting) return;
-        if (this.detailRemountTimer) clearTimeout(this.detailRemountTimer);
-        this.setDetailVisible(false);
-        this.detailRemountTimer = setTimeout(() => {
-            this.detailRemountTimer = undefined;
-            this.setDetailVisible(true);
-        }, 0);
-    }
-
     dispose() {
         if (this.disposed) return;
         this.disposed = true;
@@ -257,15 +233,12 @@ export class InspectorStore {
         try { this.baseInfoRef?.cancelPending?.(); }
         catch (error) { console.error('清理属性面板待处理编辑失败', error); }
         this.runPauseCleanups();
-        if (this.detailRemountTimer) clearTimeout(this.detailRemountTimer);
-        this.detailRemountTimer = undefined;
         this.activeElem = {};
         this.menus = [];
         this.activeMenu = '';
         this.panelOpen = false;
         this.statusListVisible = false;
         this.statusEditId = null;
-        this.detailVisible = true;
         this.statusItems = [];
         this.activatedStatus = null;
         this.configRevision++;

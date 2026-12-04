@@ -7,12 +7,12 @@ vi.hoisted(() => {
     }, configurable: true});
 });
 import {AnchorPointType, DesignerMode, DesignerScene} from '@datavisool/sdk/types';
-import {SwitchController} from '@/comps/builtin/base-switch/BaseSwitchController';
 import {AntdBaseDesignerController} from '@/comps/antd-common/AntdBaseDesignerController';
-import BPExecutor from '@/plugins/designer-runtime/internal/designer/blueprint/core/BPExecutor';
-import BPLayerNodeController from '@/plugins/designer-runtime/internal/designer/blueprint/node/core/impl/layer/BPLayerNodeController';
-import DesignerRuntimeContext from '@/plugins/designer-runtime/internal/DesignerRuntimeContext';
+import {createRuntimeWithNavigation} from './support/sceneNavigationFixture.ts';
 import DesignerManager from '@/plugins/designer-runtime/internal/designer/manager/DesignerManager';
+
+import {builtinInstance} from './support/builtinComponentDefinition.ts';
+
 
 const originalEnv = Object.getOwnPropertyDescriptor(window, 'DATAVISOOL_ENV');
 afterEach(() => {
@@ -23,7 +23,7 @@ afterEach(() => {
 describe('events from components in a loop', () => {
     it('forwards switch values and the correct index; outside loops the index stays undefined', () => {
         for (const index of [2, undefined]) {
-            const controller = new SwitchController() as any;
+            const controller = builtinInstance('base-switch') as any;
             const executor = {triggerComponentEvent: vi.fn()};
             const instance = {setEventHandler: vi.fn()};
             controller.index = index;
@@ -56,25 +56,27 @@ describe('events from components in a loop', () => {
     });
 
     it('executes the blueprint action on the matching loop instance', () => {
-        const runtime = new DesignerRuntimeContext();
+        const runtime = createRuntimeWithNavigation();
         try {
             const action = vi.fn();
             runtime.registry.definitions.example = {getActionList: () => [{id: 'update', handler: action}]} as any;
-            const node = new BPLayerNodeController();
-            vi.spyOn(node, 'isEnabled').mockReturnValue(true);
             const target0 = {name: 'first', destroy: vi.fn()}, target2 = {name: 'third', destroy: vi.fn()};
             const manager = new DesignerManager(DesignerScene.DEFAULT, runtime);
+            manager.init({
+                layerManager: {layerConfigs: {target: {id: 'target', type: 'example'}}},
+                bluePrintManager: {
+                    pageId: 'loop-blueprint',
+                    bpAPMap: {[`switch:change:${AnchorPointType.OUTPUT}`]: [`target:update:${AnchorPointType.INPUT}`]},
+                    bpNodeLayoutMap: {target: {id: 'target', type: 'BPLayerNode'}},
+                    bpNodeConfigMap: {target: {id: 'target', type: 'BPLayerNode'}},
+                    bpAPLineMap: {}, bpLines: {},
+                },
+            } as any, DesignerMode.PREVIEW);
             manager.layerManager.controllers = {target_0: target0, target_2: target2} as any;
-            manager.layerManager.layerConfigs = {target: {type: 'example'}} as any;
-            manager.bluePrintManager.bpPageMangers = [{
-                bpAPMap: {[`switch:change:${AnchorPointType.OUTPUT}`]: [`target:update:${AnchorPointType.INPUT}`]},
-                bpNodeControllers: {target: node},
-                destroy: vi.fn(),
-            }] as any;
-            const switchController = new SwitchController() as any;
+            const switchController = builtinInstance('base-switch') as any;
             const instance = {setEventHandler: vi.fn()};
             Object.assign(switchController, {index: 2, config: {base: {id: 'switch'}},
-                bpExecutor: new BPExecutor(manager), instance});
+                bpExecutor: manager.bpExecutor, instance});
             switchController.registerEvent();
             instance.setEventHandler.mock.calls[0][0].change(true);
             expect(action).toHaveBeenCalledOnce();

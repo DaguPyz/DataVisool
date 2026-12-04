@@ -21,7 +21,6 @@ vi.hoisted(() => {
 import {DesignerMode, DesignerScene} from '@datavisool/sdk/types';
 import type {PluginStopParticipant} from '@datavisool/sdk/plugin';
 import DesignerProjectView from '@/plugins/designer-runtime/internal/designer/loader/DesignerProjectView.ts';
-import {BaseTextController} from '@/comps/builtin/base-text/BaseTextController.ts';
 import DesignerManager from '@/plugins/designer-runtime/internal/designer/manager/DesignerManager.ts';
 import managerStore from '@/plugins/designer-runtime/internal/designer/manager/ManagerStore.ts';
 import {createRuntimeWithNavigation, fixtureEditingWorkspace} from './support/sceneNavigationFixture.ts';
@@ -29,6 +28,8 @@ import {createProjectSession} from '@/plugins/designer-runtime/createProjectSess
 import {createEditorCanvasPlugin} from '@/plugins/editor-canvas/editorCanvasPlugin.tsx';
 import {EditorLayoutContext} from '@/shared/designer/EditorLayoutContext.ts';
 import {EditorWorkspaceContext} from '@/shared/designer/EditorWorkspaceContext.ts';
+
+import {builtinDefinition} from './support/builtinComponentDefinition.ts';
 
 const textConfig = (id: string, value: string) => ({
     base: {id, name: value, type: 'BaseText'},
@@ -61,10 +62,7 @@ function createHarness() {
     const context = createRuntimeWithNavigation();
     const {managerStore} = context;
     const loader = new DesignerProjectView(DesignerMode.EDIT, context, undefined, undefined, managerStore);
-    context.registry.definitions.BaseText = {
-        getController: () => BaseTextController,
-        getInitConfig: () => textConfig('text', '初始文案'),
-    } as any;
+    builtinDefinition('base-text', context.registry);
     const manager = loader.designerManager;
     manager.init(projectData('root-project', '初始文案') as any, DesignerMode.EDIT);
     loader.setLoaded(true);
@@ -91,6 +89,7 @@ function createHarness() {
         designerSession: runtime,
         designerCatalog: {prepare: vi.fn()},
         editorProjectActions: {registerProjectMenuItem: noopRegistration},
+        getOptional: () => undefined,
         editorLayout: {
             readView: () => undefined,
             registerView: (_slot, view) => {
@@ -198,6 +197,15 @@ it('records in-place text and layer name as one scene edit, then reopens the sav
 
 it('rejects edits while Canvas pauses and from a callback bound to the previous scene', async () => {
     const harness = setup();
+    const behavior = harness.loader.runtimeContext.registry.readReactDefinition('BaseText')!.behavior;
+    const originalViewProps = behavior.viewProps;
+    if (typeof originalViewProps !== 'function') throw new Error('Text view props are unavailable.');
+    let previousSceneCallback: ((value: string) => boolean) | undefined;
+    const viewProps = vi.spyOn(behavior, 'viewProps').mockImplementation(instance => {
+        const props = originalViewProps(instance) as {onEditBaseText: (value: string) => boolean};
+        previousSceneCallback ??= props.onEditBaseText;
+        return props;
+    });
     await renderCanvas(harness);
     const boundSceneVersion = harness.project.editing?.readScene()?.version;
     expect(boundSceneVersion).toBeDefined();
@@ -223,8 +231,8 @@ it('rejects edits while Canvas pauses and from a callback bound to the previous 
         name: '取消停止后可编辑',
         data: {value: '取消停止后可编辑', staticData: {value: '取消停止后可编辑', marker: 'preserve'}},
     });
-    const previousSceneCallback = (harness.manager.layerManager.controllers.text as any)?.baseTextContentAction as ((value: string) => boolean) | undefined;
     expect(previousSceneCallback).toBeTypeOf('function');
+    viewProps.mockRestore();
 
     const child = new DesignerManager(DesignerScene.SUB_PROJECT, harness.loader.runtimeContext, undefined, harness.loader.navigation);
     auxiliaryManagers.push(child);

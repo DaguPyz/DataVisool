@@ -1,34 +1,25 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
+
 import {expect, it, vi} from 'vitest';
 import {waitFor} from '@testing-library/react';
+import {mountBuiltin} from './support/builtinComponentDefinition.ts';
+
 const mocks = vi.hoisted(() => {
-    let finishImport!: () => void;
-    const importReady = new Promise<void>(resolve => { finishImport = resolve; });
     let finishRender!: (value: any) => void;
     const renderReady = new Promise<any>(resolve => { finishRender = resolve; });
-    return {importReady, finishImport, renderReady, finishRender, started: false, render: vi.fn()};
+    return {renderReady, finishRender, render: vi.fn(), release: vi.fn()};
 });
-vi.mock('@/comps/builtin/hls-player/HlsPlayerComponent.tsx', async () => {
-    mocks.started = true;
-    await mocks.importReady;
-    return {default: function HlsPlayerFixture() { return null; }};
-});
-vi.mock('@/util/ComponentUtil.ts', () => ({default: {createAndRender: mocks.render, release: vi.fn()}}));
-import {HlsPlayerController} from '@/comps/builtin/hls-player/HlsPlayerController';
+vi.mock('@/plugins/components/hls-player/HlsPlayerComponent.tsx', () => ({CanvasView: () => null}));
+vi.mock('@/util/ComponentUtil.ts', () => ({default: {createAndRender: mocks.render, captureRelease: (container: HTMLElement) => () => mocks.release(container)}}));
 
-it('preserves configuration changes while the module and component are loading', async () => {
-    const instance = {destroy: vi.fn(), updateConfig: vi.fn()};
+it('releases the pending HLS root and ignores a ref received after cancellation', async () => {
     mocks.render.mockReturnValue(mocks.renderReady);
-    const controller = new HlsPlayerController();
-    const creation = controller.create(document.createElement('div'), {base: {id: 'hls'}, style: {url: 'initial'}} as any, {} as any);
-    await waitFor(() => expect(mocks.started).toBe(true));
-    controller.update({style: {url: 'during import'}} as any);
-    mocks.finishImport();
+    const container = document.createElement('div');
+    const abort = new AbortController();
+    const creation = mountBuiltin('hls-player', container, {style: {url: 'initial'}}, {signal: abort.signal});
     await waitFor(() => expect(mocks.render).toHaveBeenCalledOnce());
-    expect(mocks.render.mock.calls[0][2]).toMatchObject({style: {url: 'during import'}});
-    controller.update({style: {url: 'during render'}} as any);
-    mocks.finishRender(instance);
-    await creation;
-    expect(instance.updateConfig).toHaveBeenCalledWith(expect.objectContaining({style: {url: 'during render'}}));
-    controller.destroy();
+    abort.abort();
+    mocks.finishRender({update: vi.fn()});
+    await expect(creation).resolves.toBeNull();
+    expect(mocks.release).toHaveBeenCalledWith(container);
 });

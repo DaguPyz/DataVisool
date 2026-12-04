@@ -11,6 +11,25 @@ import {DataVisoolUIContext} from '../context/DataVisoolUIContext';
 
 type TranslatableConfig = Record<string, any> | undefined;
 
+const emptyFieldValues: Partial<Record<string, ControlValueType>> = {
+    input: '',
+    'text-area': '',
+    'number-input': null,
+    select: '',
+    radio: '',
+    'group-button': '',
+    'color-picker': '',
+    'colors-picker': [],
+    'color-mode': '',
+    'image-upload': '',
+    checkbox: false,
+    switch: false,
+    slider: 0,
+    'range-slider': [],
+    'control-group': [],
+    'code-editor': '',
+};
+
 export {DatavisoolGUIUtil, SchemaPathNode} from './schema';
 export type {FieldChangeData, DatavisoolGUIProps} from './schema';
 
@@ -136,13 +155,17 @@ export class DatavisoolGUI extends React.Component<DatavisoolGUIProps> {
     };
 
     private buildControlProps(control: Control, schemaKeyPath: SchemaPathNode[], dataKeyPath: string[]) {
-        const {config, value, id, reRender, label, tip} = control;
-        const controlValue = reRender ? {value} : {defaultValue: value};
+        const {type, config, value, id, reRender, label, tip} = control;
+        const syncFieldValues = this.props.syncFieldValues ?? this.context.syncFieldValues;
+        const syncField = syncFieldValues && type && Object.hasOwn(emptyFieldValues, type);
+        const controlValue = syncField
+            ? {value: value ?? config?.value ?? config?.defaultValue ?? emptyFieldValues[type], defaultValue: undefined}
+            : reRender ? {value} : {defaultValue: value};
 
         return {
             ...this.translateConfig(config),
             ...controlValue,
-            ...(control.type === 'control-group' ? {translate: this.getTranslate()} : {}),
+            ...(type === 'control-group' ? {translate: this.getTranslate(), syncFieldValues} : {}),
             label: this.translateNode(label),
             tip: this.translateNode(tip),
             onChange: (data: ControlValueType) => this.onControlChange(data, schemaKeyPath, dataKeyPath, reRender, id),

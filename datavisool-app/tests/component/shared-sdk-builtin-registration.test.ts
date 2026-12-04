@@ -9,16 +9,23 @@ vi.hoisted(() => {
 });
 
 import DesignerProjectView from '@/plugins/designer-runtime/internal/designer/loader/DesignerProjectView';
-import DesignerRuntimeContext from '@/plugins/designer-runtime/internal/DesignerRuntimeContext.ts';
 import {builtinProjectComponents} from '@/plugins/project-loading/builtinProjectComponents.ts';
 import {DesignerMode} from '@datavisool/sdk/types';
+import {createBaseTextPlugin} from '@/plugins/components/base-text/plugin.ts';
 import {registerBaseButton} from './support/baseButtonDefinition.ts';
+import {withServiceLookup} from './support/pluginContextFixture.ts';
+import {createRuntimeWithNavigation} from './support/sceneNavigationFixture.ts';
 
-it('registers representative built-in components through the shared definition', () => {
-    const runtime = new DesignerRuntimeContext();
+it('registers representative canvas plugins alongside project-loaded charts and maps', async () => {
+    const runtime = createRuntimeWithNavigation();
     try {
         const target = new DesignerProjectView(DesignerMode.EDIT, runtime);
         registerBaseButton(runtime.registry);
+        await createBaseTextPlugin().activate(withServiceLookup({
+            designerLayerRenderers: runtime.registry,
+            onStop: vi.fn(),
+            onDispose: vi.fn(),
+        }) as never);
         builtinProjectComponents.forEach(definition => target.registerBuiltinComponent(definition));
         for (const key of ['BaseText', 'BaseButton', 'AntdPie', 'AMap', 'MapLibreGis']) {
             expect(runtime.registry.definitions[key]?.getBaseInfo().compKey).toBe(key);
@@ -29,7 +36,7 @@ it('registers representative built-in components through the shared definition',
 });
 
 it('creates chart configs with the registered type and matching name', () => {
-    const runtime = new DesignerRuntimeContext();
+    const runtime = createRuntimeWithNavigation();
     try {
         const target = new DesignerProjectView(DesignerMode.EDIT, runtime);
         builtinProjectComponents.forEach(definition => target.registerBuiltinComponent(definition));

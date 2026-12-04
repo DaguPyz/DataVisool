@@ -4,9 +4,10 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
-import type {DesignerFontOption} from '@datavisool/sdk/host';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import {designerLayerRenderersKey} from '@datavisool/sdk/plugin/contracts/designerLayerRenderers';
+import type {DesignerFontOption} from '@datavisool/sdk/host';
+import type {DesignerReactComponent} from '@datavisool/sdk/plugin/contracts/designerLayerRenderers';
 import type {ComponentBaseProps} from '@datavisool/sdk/types';
 import type {Control} from '@datavisool/ui';
 import thumbnail from './base-button.webp';
@@ -84,74 +85,67 @@ function buildStyleSchema({style}: Readonly<ComponentBaseProps>, fontOptions: re
     ];
 }
 
-export function createBaseButtonPlugin(): Plugin {
-    return {
-        id: 'base-button',
-        version: '0.1.0',
-        requires: [designerLayerRenderersKey],
-        provides: [],
-        activate(context) {
-            const withdraw = context.get(designerLayerRenderersKey).registerReactComponent({
-                baseInfo,
-                thumbnail,
-                createInitialConfig: () => ({
-                    base: {id: '', name: baseInfo.compName, type: baseInfo.compKey},
-                    style: {
-                        content: '按钮',
-                        color: '#FFFFFF',
-                        fontSize: 16,
-                        fontWeight: 500,
-                        fontFamily: '"Poppins", "Roboto", "Helvetica Neue", Arial, sans-serif',
-                        letterSpacing: 2,
-                        backgroundColor: '#FD5D93',
-                        borderRadius: 4,
-                        borderWidth: 0,
-                        borderColor: 'transparent',
-                        borderStyle: 'solid',
-                        speed: 0.3,
-                        scannerColor: '#FFFFFF',
-                        hoverShadow: 'rgba(253, 93, 147, 0.4)',
-                        hoverBackgroundColor: '#EC250D',
-                    },
-                    filter: {
-                        enable: false, blur: 0, brightness: 1, contrast: 1,
-                        opacity: 1, saturate: 1, hueRotate: 0,
-                    },
-                    data: {sourceType: 'static', value: ''},
-                }),
-                loadView: () => import('./View.tsx'),
-                loadStylePanel: async () => {
-                    const {createStylePanel} = await import('@/shared/designer/createStylePanel.tsx');
-                    return {default: createStylePanel(buildStyleSchema)};
-                },
-                events: [{id: 'click', name: '点击时'}],
-                getThemePatch(config, {colors}) {
-                    if (!config.style) return;
-                    const style = {...config.style};
-                    const {supplementSecond, supplementFirst, background, mainText} = colors;
-                    if (style.color) style.color = mainText ?? '';
-                    if (style.borderColor) style.borderColor = mainText ?? '';
-                    if (style.backgroundColor) style.backgroundColor = background ?? '';
-                    if (style.hoverBackgroundColor) style.hoverBackgroundColor = supplementFirst ?? '';
-                    if (style.hoverShadow) style.hoverShadow = mainText ?? '';
-                    if (style.scannerColor) style.scannerColor = supplementSecond ?? '';
-                    return {style};
-                },
-                getAiFeatureInfo() {
-                    return {
-                        compKey: baseInfo.compKey,
-                        compName: baseInfo.compName,
-                        summary: '按钮，用于触发操作、提交动作或绑定交互事件。',
-                        featureTags: ['按钮', '交互触发', '页面操作', '页面控件'],
-                        applicableScenes: ['表单提交', '页面操作', '弹窗触发', '流程入口'],
-                        capabilities: ['支持点击触发', '支持事件绑定', '支持操作入口'],
-                        constraints: [],
-                        aliases: ['Button'],
-                        categorize: baseInfo.categorize,
-                    };
-                },
-                getAiStylePromptTs() {
-                    return `export interface ComponentStyle {
+const component: DesignerReactComponent = {
+    baseInfo,
+    thumbnail,
+    createInitialConfig: (): ComponentBaseProps => ({
+        base: {id: '', name: baseInfo.compName, type: baseInfo.compKey},
+        style: {
+            content: '按钮',
+            color: '#FFFFFF',
+            fontSize: 16,
+            fontWeight: 500,
+            fontFamily: '"Poppins", "Roboto", "Helvetica Neue", Arial, sans-serif',
+            letterSpacing: 2,
+            backgroundColor: '#FD5D93',
+            borderRadius: 4,
+            borderWidth: 0,
+            borderColor: 'transparent',
+            borderStyle: 'solid',
+            speed: 0.3,
+            scannerColor: '#FFFFFF',
+            hoverShadow: 'rgba(253, 93, 147, 0.4)',
+            hoverBackgroundColor: '#EC250D',
+        },
+        filter: {
+            enable: false, blur: 0, brightness: 1, contrast: 1,
+            opacity: 1, saturate: 1, hueRotate: 0,
+        },
+        data: {sourceType: 'static', value: ''},
+    }),
+    loadView: () => import('./View.tsx').then(({CanvasView}) => ({default: CanvasView})),
+    loadStylePanel: async () => {
+        const {createStylePanel} = await import('@/shared/designer/createStylePanel.tsx');
+        return {default: createStylePanel(buildStyleSchema)};
+    },
+    events: [{id: 'click', name: '点击时'}],
+    getThemePatch(config, {colors}) {
+        if (!config.style) return;
+        const style = {...config.style};
+        const {supplementSecond, supplementFirst, background, mainText} = colors;
+        if (style.color) style.color = mainText ?? '';
+        if (style.borderColor) style.borderColor = mainText ?? '';
+        if (style.backgroundColor) style.backgroundColor = background ?? '';
+        if (style.hoverBackgroundColor) style.hoverBackgroundColor = supplementFirst ?? '';
+        if (style.hoverShadow) style.hoverShadow = mainText ?? '';
+        if (style.scannerColor) style.scannerColor = supplementSecond ?? '';
+        return {style};
+    },
+    getAiFeatureInfo() {
+        return {
+            compKey: baseInfo.compKey,
+            compName: baseInfo.compName,
+            summary: '按钮，用于触发操作、提交动作或绑定交互事件。',
+            featureTags: ['按钮', '交互触发', '页面操作', '页面控件'],
+            applicableScenes: ['表单提交', '页面操作', '弹窗触发', '流程入口'],
+            capabilities: ['支持点击触发', '支持事件绑定', '支持操作入口'],
+            constraints: [],
+            aliases: ['Button'],
+            categorize: baseInfo.categorize,
+        };
+    },
+    getAiStylePromptTs() {
+        return `export interface ComponentStyle {
     content: string;
     color: string;
     fontSize: number;
@@ -168,8 +162,17 @@ export function createBaseButtonPlugin(): Plugin {
     hoverShadow: string;
     hoverBackgroundColor: string;
 }`;
-                },
-            });
+    },
+};
+
+export function createBaseButtonPlugin(): Plugin {
+    return {
+        id: 'base-button',
+        version: '0.1.0',
+        requires: [designerLayerRenderersKey],
+        provides: [],
+        activate(context) {
+            const withdraw = context.get(designerLayerRenderersKey).registerReactComponent(component);
             context.onStop({
                 withdraw(scope) {
                     if (scope === 'plugin') return withdraw();

@@ -3,17 +3,14 @@ import {ComponentControllerHost} from '@/plugins/designer-runtime/internal/frame
 import {act, waitFor} from '@testing-library/react';
 import {Component, createElement} from 'react';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
-import {AbstractDesignerController} from '@datavisool/sdk/core';
-import BPExecutor from '@/plugins/designer-runtime/internal/designer/blueprint/core/BPExecutor';
-import {registerBaseButton} from './support/baseButtonDefinition.ts';
+import {AbstractDesignerController, type DesignerController} from '@datavisool/sdk/core';
 import AntdPieController from '@/comps/antd/pie/AntdPieController';
-import {BaseTextController} from '@/comps/builtin/base-text/BaseTextController';
 import ComponentUtil from '@/util/ComponentUtil';
-import {URLUtil} from '@datavisool/sdk';
+
+import {startCanvasContextMenuFixture} from './support/contextMenuFixture.ts';
+import {builtinInstance, mountBuiltin} from './support/builtinComponentDefinition.ts';
 
 vi.mock('@antv/g2plot', () => ({Pie: class {}, StatisticText: {}}));
-
-const BaseButtonController = registerBaseButton().getController()!;
 
 const updaters = vi.hoisted(() => ({failOnRun: false, instances: [] as Array<{
     success: (value: unknown) => void;
@@ -28,7 +25,7 @@ class HostController extends AbstractDesignerController<unknown, any> {
     getConfig() { return this.config; }
 }
 
-function installUpdaterFactory(controller: AbstractDesignerController<any, any>) {
+function installUpdaterFactory(controller: DesignerController) {
     controller.bindHost(new ComponentControllerHost(controller, {
         createUpdater(success, failure) {
             const updater = {
@@ -48,18 +45,23 @@ function installUpdaterFactory(controller: AbstractDesignerController<any, any>)
 
 describe('shared SDK Web host controller', () => {
     const originalEnv = window.DATAVISOOL_ENV;
-    beforeEach(() => {
+    let application: Awaited<ReturnType<typeof startCanvasContextMenuFixture>>;
+    beforeEach(async () => {
+        application = await startCanvasContextMenuFixture();
         updaters.instances.length = 0;
         updaters.failOnRun = false;
         window.DATAVISOOL_ENV = {currentManager: {layerManager: {layerConfigs: {}}}} as any;
     });
-    afterEach(() => { window.DATAVISOOL_ENV = originalEnv; });
+    afterEach(async () => {
+        window.DATAVISOOL_ENV = originalEnv;
+        await application.stop();
+    });
 
     it('loads Web data and clears a failure message after recovery', async () => {
         const controller = new HostController();
         const container = document.createElement('div');
         const data = {sourceType: 'static', value: [1]};
-        await controller.create(container, {base: {id: 'component'}, data}, new BPExecutor({} as any));
+        await controller.create(container, {base: {id: 'component'}, data}, {triggerComponentEvent: vi.fn()});
         installUpdaterFactory(controller);
         controller.loadComponentData();
         await waitFor(() => expect(updaters.instances).toHaveLength(1));
@@ -82,7 +84,7 @@ describe('shared SDK Web host controller', () => {
         const hidden = new HostController();
         const visibleContainer = document.createElement('div');
         const hiddenContainer = document.createElement('div');
-        const executor = new BPExecutor({} as any);
+        const executor = {triggerComponentEvent: vi.fn()};
         await visible.create(visibleContainer, {base: {id: 'visible'}, data: {}}, executor);
         await hidden.create(hiddenContainer, {base: {id: 'hidden'}, data: {}}, executor);
         installUpdaterFactory(visible);
@@ -105,7 +107,7 @@ describe('shared SDK Web host controller', () => {
         window.DATAVISOOL_ENV = {} as any;
         const controller = new HostController();
         const container = document.createElement('div');
-        await controller.create(container, {base: {id: 'component'}, data: {}}, new BPExecutor({} as any));
+        await controller.create(container, {base: {id: 'component'}, data: {}}, {triggerComponentEvent: vi.fn()});
         installUpdaterFactory(controller);
         controller.loadComponentData();
         await waitFor(() => expect(updaters.instances).toHaveLength(1));
@@ -121,7 +123,7 @@ describe('shared SDK Web host controller', () => {
         updaters.failOnRun = true;
         const controller = new HostController();
         const container = document.createElement('div');
-        await controller.create(container, {base: {id: 'component'}, data: {}}, new BPExecutor({} as any));
+        await controller.create(container, {base: {id: 'component'}, data: {}}, {triggerComponentEvent: vi.fn()});
         installUpdaterFactory(controller);
         controller.loadComponentData();
         await waitFor(() => expect(container.querySelector('.view-error-message')).not.toBeNull());
@@ -132,7 +134,7 @@ describe('shared SDK Web host controller', () => {
 
     it('destroys a synchronously created updater and ignores its callbacks after controller teardown', async () => {
         const controller = new HostController();
-        await controller.create(document.createElement('div'), {data: {sourceType: 'static'}}, new BPExecutor({} as any));
+        await controller.create(document.createElement('div'), {data: {sourceType: 'static'}}, {triggerComponentEvent: vi.fn()});
         installUpdaterFactory(controller);
         controller.loadComponentData();
         expect(updaters.instances).toHaveLength(1);
@@ -145,7 +147,7 @@ describe('shared SDK Web host controller', () => {
     });
 
     it('cleans up a built-in controller and ignores a replaced updater callback', async () => {
-        const controller = new BaseButtonController();
+        const controller = builtinInstance('base-button');
         controller.container = document.createElement('div');
         controller.config = {data: {sourceType: 'static'}};
         installUpdaterFactory(controller);
@@ -164,7 +166,7 @@ describe('shared SDK Web host controller', () => {
     });
 
     it('removes a built-in controller failure indicator on destruction', async () => {
-        const controller = new BaseButtonController();
+        const controller = builtinInstance('base-button');
         const container = document.createElement('div');
         controller.container = container;
         controller.config = {base: {id: 'button'}, data: {sourceType: 'static'}};
@@ -178,17 +180,20 @@ describe('shared SDK Web host controller', () => {
         expect(container.querySelector('.view-error-message')).toBeNull();
     });
 
-    it('stops text initialization if rendering is cancelled after destruction', async () => {
+    it('releases a pending React root when a builtin text mount is aborted', async () => {
         let finish!: (value: null) => void;
         const render = vi.spyOn(ComponentUtil, 'createAndRender').mockReturnValue(new Promise(resolve => { finish = resolve; }));
-        vi.spyOn(URLUtil, 'parseUrlParams').mockReturnValue({mode: '0'});
-        const controller = new BaseTextController();
-        const creation = controller.create(document.createElement('div'), {base: {id: 'text'}} as any, new BPExecutor({} as any));
+        const release = vi.fn();
+        const capture = vi.spyOn(ComponentUtil, 'captureRelease').mockReturnValue(release);
+        const abort = new AbortController();
+        const container = document.createElement('div');
+        const creating = mountBuiltin('base-text', container, {base: {id: 'text'}} as any, {signal: abort.signal});
         await waitFor(() => expect(render).toHaveBeenCalledOnce());
-        controller.destroy();
+        abort.abort();
         finish(null);
-        await expect(creation).resolves.toBeUndefined();
-        expect(controller.container).toBeNull();
+        await expect(creating).resolves.toBeNull();
+        expect(capture).toHaveBeenCalledWith(container);
+        expect(release).toHaveBeenCalledOnce();
         vi.restoreAllMocks();
     });
 
@@ -200,12 +205,27 @@ describe('shared SDK Web host controller', () => {
         }
         const controller = new HostController();
         const container = document.createElement('div');
-        await controller.create(container, {data: {}}, new BPExecutor({} as any));
+        await controller.create(container, {data: {}}, {triggerComponentEvent: vi.fn()});
         installUpdaterFactory(controller);
         await act(async () => { ComponentUtil.createAndRender(container, Template as never); });
         expect(container.textContent).toBe('component');
         await act(async () => { controller.destroy(); });
         expect(onUnmount).toHaveBeenCalledOnce();
+        expect(container.textContent).toBe('');
+    });
+
+    it('does not release a replacement render when the previous owner cancels', async () => {
+        const container = document.createElement('div');
+        class First extends Component { render() { return createElement('span', null, 'first'); } }
+        class Second extends Component { render() { return createElement('span', null, 'second'); } }
+        await act(async () => { void ComponentUtil.createAndRender(container, First as never); });
+        const releaseFirst = ComponentUtil.captureRelease(container);
+        await act(async () => {
+            void ComponentUtil.createAndRender(container, Second as never);
+            releaseFirst();
+        });
+        expect(container.textContent).toBe('second');
+        await act(async () => ComponentUtil.release(container));
         expect(container.textContent).toBe('');
     });
 
@@ -242,7 +262,7 @@ describe('shared SDK Web host controller', () => {
         const controller = new HostController();
         const container = document.createElement('div');
         const config = {filter: {enable: false}, data: {sourceType: 'static'}};
-        const executor = new BPExecutor({} as any);
+        const executor = {triggerComponentEvent: vi.fn()};
         await controller.create(container, config, executor, 2);
         installUpdaterFactory(controller);
         expect(controller.container).toBe(container);
@@ -270,7 +290,7 @@ describe('shared SDK Web host controller', () => {
     it('replaces the existing updater when data loading restarts', async () => {
         const controller = new HostController();
         const container = document.createElement('div');
-        await controller.create(container, {data: {sourceType: 'static'}}, new BPExecutor({} as any));
+        await controller.create(container, {data: {sourceType: 'static'}}, {triggerComponentEvent: vi.fn()});
         installUpdaterFactory(controller);
         controller.loadComponentData();
         await waitFor(() => expect(updaters.instances).toHaveLength(1));

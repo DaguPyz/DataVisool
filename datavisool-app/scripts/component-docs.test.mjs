@@ -23,7 +23,7 @@ test('55 份组件文档按类型命名，48 份完整规格；索引不含正�
 test('修改、新增、删除会发布新索引；旧版本文件保持一致；无效修改不发布', () => {
     const dir = mkdtempSync(join(tmpdir(), 'datavisool-docs-')), sourceRoot = join(dir, 'source');
     mkdirSync(sourceRoot);
-    const original = readFileSync(join(appRoot, 'src/comps/builtin/base-text/BaseText.md'), 'utf8');
+    const original = readFileSync(join(appRoot, 'src/plugins/components/base-text/BaseText.md'), 'utf8');
     const options = {sourceRoot, outputRoot: join(dir, 'docs'), summaryFile: join(dir, 'summary.json')};
     const file = join(sourceRoot, 'BaseText.md');
     const definition = join(sourceRoot, 'BaseTextDefinition.ts');
@@ -47,14 +47,14 @@ test('修改、新增、删除会发布新索引；旧版本文件保持一致�
 });
 
 test('文件名与类型不一致、格式错误和超大文档均拒绝', () => {
-    const content = readFileSync(join(appRoot, 'src/comps/builtin/base-text/BaseText.md'), 'utf8');
+    const content = readFileSync(join(appRoot, 'src/plugins/components/base-text/BaseText.md'), 'utf8');
     assert.throws(() => describeDocument(content, 'Other.md'), /类型/);
     assert.throws(() => describeDocument(content.replace('"componentName": "基础文本"', '"componentName":'), 'BaseText.md'));
     assert.throws(() => describeDocument(content + '字'.repeat(100000), 'BaseText.md'), /256 KiB/);
 });
 
 test('数据能力必须明确且不能同时声明支持与不支持', () => {
-    const content = readFileSync(join(appRoot, 'src/comps/builtin/base-text/BaseText.md'), 'utf8');
+    const content = readFileSync(join(appRoot, 'src/plugins/components/base-text/BaseText.md'), 'utf8');
     const declaration = '该组件支持通过 `dataPatch` 修改数据。';
     assert.throws(() => describeDocument(content.replace(declaration, ''), 'BaseText.md'), /完整规格/);
     assert.throws(() => describeDocument(content.replace(declaration,
@@ -68,9 +68,9 @@ test('运行时私有组件与通用组件一起发布规格，组件版本不�
     mkdirSync(sourceRoot, {recursive: true});
     mkdirSync(runtimeRoot, {recursive: true});
     try {
-        writeFileSync(join(sourceRoot, 'BaseText.md'), readFileSync(join(appRoot, 'src/comps/builtin/base-text/BaseText.md')));
+        writeFileSync(join(sourceRoot, 'BaseText.md'), readFileSync(join(appRoot, 'src/plugins/components/base-text/BaseText.md')));
         writeFileSync(join(sourceRoot, 'BaseTextDefinition.ts'), 'compKey: "BaseText"');
-        writeFileSync(join(runtimeRoot, 'BaseColorBlock.md'), readFileSync(join(appRoot, 'src/comps/builtin/base-color-block/BaseColorBlock.md')));
+        writeFileSync(join(runtimeRoot, 'BaseColorBlock.md'), readFileSync(join(appRoot, 'src/plugins/components/base-color-block/BaseColorBlock.md')));
         const definition = join(runtimeRoot, 'BaseColorBlockDefinition.ts');
         writeFileSync(definition, 'compKey: "BaseColorBlock"');
         const options = {sourceRoot, additionalSourceRoots: [runtimeRoot], outputRoot: join(dir, 'docs'), summaryFile: join(dir, 'summary.json')};

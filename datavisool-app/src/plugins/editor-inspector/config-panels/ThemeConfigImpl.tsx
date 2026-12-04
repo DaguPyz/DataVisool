@@ -2,6 +2,7 @@
 
 import {useContext, useState} from 'react';
 import {observer} from 'mobx-react';
+import {isEqual} from 'lodash';
 import type {ConfigPanelProps} from '@datavisool/sdk/host';
 import {Button, Dialog} from '@datavisool/ui';
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
@@ -19,11 +20,23 @@ export default observer(function ThemeConfigImpl(props: ConfigPanelProps) {
     const scene = useEditorScene();
     const controller = props.controller as ConfigPanelProps['controller'] & {isCurrent?: () => boolean};
     const [editTheme, setEditTheme] = useState(false);
+    const [appliedThemes, setAppliedThemes] = useState<ReadonlyMap<string, unknown>>(() => new Map());
     if (!context || !scene || !controller.isCurrent?.() || !context.domain.isActive()) return null;
     const themes = scene.themes;
+    const style = controller.getConfig()?.style;
+    // Project configs store the resulting style. Match it against presets applied in this panel.
+    const selectedId = [...appliedThemes].reverse().find(([, appliedStyle]) => isEqual(appliedStyle, style))?.[0] ?? null;
     const themeChange = (theme: IThemeItem) => {
         if (!context.canEdit() || !controller.isCurrent?.() || !context.domain.isActive()) return;
-        return context.domain.applyTheme(context.target.id, theme);
+        if (context.domain.applyTheme(context.target.id, theme)) {
+            const appliedStyle = controller.getConfig()?.style;
+            setAppliedThemes(current => {
+                const next = new Map(current);
+                next.delete(theme.id);
+                next.set(theme.id, appliedStyle);
+                return next;
+            });
+        }
     };
 
     return (
@@ -37,7 +50,7 @@ export default observer(function ThemeConfigImpl(props: ConfigPanelProps) {
                     <p className="theme-config-description">{uiTranslate('选择预设，应用当前组件的主色、背景和辅助色。')}</p>
                 </div>
                 <div className="theme-config-presets" role="group" aria-label={uiTranslate('主题预设列表')}>
-                    <ThemeList key={scene.version} data={themes.read()} onSelected={themeChange}/>
+                    <ThemeList key={scene.version} data={themes.read()} onSelected={themeChange} selectedId={selectedId}/>
                 </div>
                 <p className="theme-config-tip">{uiTranslate('仅应用于当前组件。全局配色请使用顶部工具栏的主题入口。')}</p>
             </div>

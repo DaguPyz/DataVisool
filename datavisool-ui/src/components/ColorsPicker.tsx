@@ -43,7 +43,7 @@ export function ColorsPicker(props: ColorsPickerProp) {
         modes,
         ...containerProps
     } = restProps as ColorsPickerProp;
-    const [finalValue, setFinalValue, controlled] = useControllable<string[]>(value, defaultValue ?? DEFAULT_COLORS);
+    const [finalValue, setFinalValue, controlled] = useControllable<string[]>(value, value === undefined ? defaultValue ?? DEFAULT_COLORS : undefined);
     const colors = finalValue ?? [];
     const safeMaxCount = Math.max(1, Math.floor(maxCount));
     const safeMinCount = Math.max(0, Math.min(Math.floor(minCount), safeMaxCount));

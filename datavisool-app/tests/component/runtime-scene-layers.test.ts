@@ -12,7 +12,10 @@ vi.mock('@/plugins/designer-runtime/internal/designer/loader/DesignerProjectView
 import {createRuntimeWithNavigation} from './support/sceneNavigationFixture.ts';
 import DesignerManager from '@/plugins/designer-runtime/internal/designer/manager/DesignerManager.ts';
 import {createEditingScene, disposeEditingScene} from '@/plugins/designer-runtime/editingScene.ts';
-import {BaseTextController} from '@/comps/builtin/base-text/BaseTextController.ts';
+
+import {builtinInstance} from './support/builtinComponentDefinition.ts';
+
+const createInstance = () => builtinInstance('base-text');
 
 const release: Array<() => void> = [];
 const contexts = new Set<DesignerRuntimeContext>();
@@ -48,7 +51,7 @@ function fixture(input: IDesignerManager = {layerManager: {
     manager.init(input, DesignerMode.EDIT);
     Object.entries(manager.layerManager.elemConfigs ?? {}).forEach(([id, current]) => {
         if (manager.layerManager.layerConfigs[id]?.type === 'group') return;
-        const controller = new BaseTextController();
+        const controller = createInstance();
         controller.config = cloneDeep(current);
         runInAction(() => { manager.layerManager.controllers[id] = controller; });
     });
@@ -83,7 +86,7 @@ describe('runtime-owned scene layers', () => {
 
     it('applies a component theme as one reversible scene change and rejects writes while paused', () => {
         const {manager, scene, context} = fixture();
-        const controller = manager.layerManager.controllers.text as BaseTextController;
+        const controller = manager.layerManager.controllers.text as ReturnType<typeof createInstance>;
         const theme: IThemeItem = {
             id: 'night', name: 'Night',
             colors: {main: '#00aaff'},
@@ -135,7 +138,7 @@ describe('runtime-owned scene layers', () => {
         })!;
         expect(change).toBeTruthy();
         // ComponentContainer assigns ordering and the controller supplies defaults after history registration.
-        const mounted = new BaseTextController();
+        const mounted = createInstance();
         mounted.config = config('text');
         runInAction(() => {
             manager.layerManager.layerConfigs.text.order = 1;
@@ -160,7 +163,7 @@ describe('runtime-owned scene layers', () => {
         const {manager, scene} = fixture();
         const change = scene.layers.remove(scene.layers.read()!, ['text'])!;
         expect(scene.applyChanges(change.steps, 'before')).toBe(true);
-        const restored = new BaseTextController();
+        const restored = createInstance();
         restored.config = {...config('text'), initialized: true};
         runInAction(() => {
             manager.layerManager.layerConfigs.text.order = 1;
@@ -179,7 +182,7 @@ describe('runtime-owned scene layers', () => {
         const {manager, scene} = fixture();
         const change = scene.layers.rename('text', 'changed')!;
         const original = manager.layerManager.controllers.text;
-        const replacement = new BaseTextController();
+        const replacement = createInstance();
         replacement.config = cloneDeep(original.getConfig());
         runInAction(() => { manager.layerManager.controllers.text = replacement; });
         original.destroy();
@@ -268,10 +271,7 @@ describe('runtime-owned scene layers', () => {
         disposeEditingScene(scene);
         manager.variableOwner = owner;
         manager.bluePrintManager.replacePages([variablePage('loop')]);
-        class LoopReferenceController extends BaseTextController {
-            constructor(readonly manager: DesignerManager) { super(); }
-        }
-        runInAction(() => { owner.layerManager.controllers.loop = new LoopReferenceController(manager); });
+        runInAction(() => { owner.layerManager.controllers.loop = Object.assign(createInstance(), {manager}); });
         const loopScene = createEditingScene(manager, managerStore.sceneVersion, () => manager.isRuntimeActive());
         release.push(() => disposeEditingScene(loopScene));
         expect(loopScene.variables.list().map(item => item.id)).toEqual(['shared']);

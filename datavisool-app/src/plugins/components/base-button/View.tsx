@@ -4,6 +4,8 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
+import {createDesignerReactView} from '@/shared/designer/createDesignerReactView.tsx';
+
 import type {CSSProperties} from 'react';
 import type {DesignerReactViewProps} from '@datavisool/sdk/plugin/contracts/designerLayerRenderers';
 import './View.less';
@@ -20,3 +22,5 @@ export default function View({config, emit}: DesignerReactViewProps) {
         </div>
     );
 }
+
+export const CanvasView = createDesignerReactView(View);

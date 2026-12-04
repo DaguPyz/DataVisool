@@ -3,23 +3,6 @@ import React, {createRef} from 'react';
 import {act, fireEvent, render} from '@testing-library/react';
 import {afterEach, describe, expect, it, vi} from 'vitest';
 
-const componentUtilState = vi.hoisted(() => ({
-    props: null as any,
-    instance: {setEventHandler: vi.fn(), updateConfig: vi.fn(), setValue: vi.fn(), changeVisible: vi.fn()},
-}));
-vi.mock('@/util/ComponentUtil.ts', () => ({default: {
-    createAndRender: vi.fn(async (_container: any, _component: any, props: any) => {
-        componentUtilState.props = props;
-        return componentUtilState.instance;
-    }),
-}}));
-vi.mock('@datavisool/sdk/react', () => ({ComponentUtil: {
-    createAndRender: vi.fn(async (_container: any, _component: any, props: any) => {
-        componentUtilState.props = props;
-        return componentUtilState.instance;
-    }),
-}}));
-
 vi.mock('@datavisool/ui', async () => {
     const ReactModule = await import('react');
     return {
@@ -36,46 +19,44 @@ vi.mock('@datavisool/ui', async () => {
 });
 
 import BaseButtonView from '@/plugins/components/base-button/View.tsx';
-import {registerBaseButton} from './support/baseButtonDefinition.ts';
-import {BaseInputController} from '@/comps/builtin/base-input/BaseInputController';
-import BaseInputComponent, {BaseInputComponentRef} from '@/comps/builtin/base-input/BaseInputComponent';
-import {BaseSelectController} from '@/comps/builtin/base-select/BaseSelectController';
-import BaseSelectComponent, {BaseSelectComponentRef} from '@/comps/builtin/base-select/BaseSelectComponent';
-import {SwitchController} from '@/comps/builtin/base-switch/BaseSwitchController';
-import SwitchComponent, {SwitchComponentRef} from '@/comps/builtin/base-switch/BaseSwitchComponent';
-import SwitchDefinition from '@/comps/builtin/base-switch/BaseSwitchDefinition';
+import BaseInputComponent, {BaseInputComponentRef} from '@/plugins/components/base-input/BaseInputComponent';
+import BaseSelectComponent, {BaseSelectComponentRef} from '@/plugins/components/base-select/BaseSelectComponent';
+import SwitchComponent, {SwitchComponentRef} from '@/plugins/components/base-switch/BaseSwitchComponent';
 import {AntdBaseDesignerController} from '@/comps/antd-common/AntdBaseDesignerController';
+
+import {builtinInstance, builtinDefinition} from './support/builtinComponentDefinition.ts';
+
+const createInput = () => builtinInstance('base-input');
+const createSelect = () => builtinInstance('base-select');
+const createSwitch = () => builtinInstance('base-switch');
 
 const originalEnv = Object.getOwnPropertyDescriptor(window, 'DATAVISOOL_ENV');
 afterEach(() => {
     if (originalEnv) Object.defineProperty(window, 'DATAVISOOL_ENV', originalEnv);
     else delete (window as any).DATAVISOOL_ENV;
-    componentUtilState.props = null;
-    Object.values(componentUtilState.instance).forEach((value: any) => value.mockReset());
 });
 
-function createControllerBundle(Controller: new () => any, id: string, index: number | undefined, config = {base: {id}}) {
+function createControllerBundle(create: typeof createSwitch, id: string, index: number | undefined, config = {base: {id}}) {
     const executor = {triggerComponentEvent: vi.fn()};
-    const controller = new Controller();
+    const controller = create();
     Object.assign(controller, {config, index, bpExecutor: executor});
     return {config, controller, executor};
 }
 
-function connectController(Controller: new () => any, id: string, index: number | undefined, instance: any, config = {base: {id}}) {
-    const bundle = createControllerBundle(Controller, id, index, config);
+function connectController(create: typeof createSwitch, id: string, index: number | undefined, instance: any, config = {base: {id}}) {
+    const bundle = createControllerBundle(create, id, index, config);
     bundle.controller.instance = instance;
     bundle.controller.registerEvent();
     return bundle;
 }
 
 describe('representative built-in component event contracts', () => {
-    it.each([0, 2, undefined])('forwards button clicks with index %s', async index => {
-        const Controller = registerBaseButton().getController()!;
+    it.each([0, 2, undefined])('forwards button clicks with index %s', index => {
         const button = {base: {id: 'button'}, style: {content: 'Run'}};
-        const {config, controller, executor} = createControllerBundle(Controller, 'button', index, button);
-        await controller.create(document.createElement('div'), config, executor, index);
+        const {config, controller, executor} = createControllerBundle(() => builtinInstance('base-button'), 'button', index, button);
         controller.registerEvent();
-        const view = render(<BaseButtonView {...componentUtilState.props}/>);
+        const view = render(<BaseButtonView config={config} emit={(id, data) =>
+            executor.triggerComponentEvent('button', id, data ?? controller.config, index)}/>);
 
         fireEvent.click(view.getByRole('button', {name: 'Run'}));
 
@@ -86,7 +67,7 @@ describe('representative built-in component event contracts', () => {
     it.each([0, 2, undefined])('forwards input click and value with index %s', index => {
         const ref = createRef<BaseInputComponentRef>();
         const view = render(<BaseInputComponent ref={ref} base={{id: 'input'} as any}/>);
-        const {config, executor} = connectController(BaseInputController, 'input', index, ref.current);
+        const {config, executor} = connectController(createInput, 'input', index, ref.current);
         const input = view.getByRole('textbox');
 
         fireEvent.click(input);
@@ -102,7 +83,7 @@ describe('representative built-in component event contracts', () => {
         const ref = createRef<BaseSelectComponentRef>();
         const config = {base: {id: 'select'}, data: {value: [{value: 'alpha', label: 'Alpha'}, {value: 'beta', label: 'Beta'}]}} as any;
         const view = render(<BaseSelectComponent ref={ref} {...config}/>);
-        const {executor} = connectController(BaseSelectController, 'select', index, ref.current, config);
+        const {executor} = connectController(createSelect, 'select', index, ref.current, config);
         const select = view.getByRole('combobox', {name: 'select'});
 
         fireEvent.click(select);
@@ -118,7 +99,7 @@ describe('representative built-in component event contracts', () => {
         'forwards switch state events, including $edge, with index zero', ({initial, next, edge}) => {
             const ref = createRef<SwitchComponentRef>();
             const config = {base: {id: 'switch'}, data: {value: initial}} as any;
-            const bundle = createControllerBundle(SwitchController, 'switch', 0, config);
+            const bundle = createControllerBundle(createSwitch, 'switch', 0, config);
             const view = render(<SwitchComponent ref={ref} {...config} controller={bundle.controller}/>);
             bundle.controller.instance = ref.current;
             bundle.controller.registerEvent();
@@ -137,7 +118,7 @@ describe('representative built-in component event contracts', () => {
     it('emits the correct before/after value once across consecutive clicks through the owning controller', () => {
         const ref = createRef<SwitchComponentRef>();
         const config = {base: {id: 'switch'}, data: {value: false}} as any;
-        const bundle = createControllerBundle(SwitchController, 'switch', 2, config);
+        const bundle = createControllerBundle(createSwitch, 'switch', 2, config);
         const view = render(<SwitchComponent ref={ref} {...config} controller={bundle.controller}/>);
         bundle.controller.instance = ref.current;
         bundle.controller.registerEvent();
@@ -161,7 +142,7 @@ describe('representative built-in component event contracts', () => {
     it('updates display state on setValue and emits one event for each programmatic ref toggle', () => {
         const ref = createRef<SwitchComponentRef>();
         const config = {base: {id: 'switch'}, data: {sourceType: 'static', value: false}} as any;
-        const bundle = createControllerBundle(SwitchController, 'switch', 0, config);
+        const bundle = createControllerBundle(createSwitch, 'switch', 0, config);
         render(<SwitchComponent ref={ref} {...config} controller={bundle.controller}/>);
         bundle.controller.instance = ref.current;
         bundle.controller.registerEvent();
@@ -188,11 +169,11 @@ describe('representative built-in component event contracts', () => {
     it('emits valueChange but not toggle for the blueprint updateData action', () => {
         const ref = createRef<SwitchComponentRef>();
         const config = {base: {id: 'switch'}, data: {value: false}} as any;
-        const bundle = createControllerBundle(SwitchController, 'switch', 0, config);
+        const bundle = createControllerBundle(createSwitch, 'switch', 0, config);
         render(<SwitchComponent ref={ref} {...config} controller={bundle.controller}/>);
         bundle.controller.instance = ref.current;
         bundle.controller.registerEvent();
-        const updateData = new SwitchDefinition().getActionList().find(action => action.id === 'updateData');
+        const updateData = builtinDefinition('base-switch').getActionList().find(action => action.id === 'updateData');
 
         act(() => updateData?.handler(bundle.controller, true));
 
@@ -212,11 +193,11 @@ describe('representative built-in component event contracts', () => {
     it('keeps valueChange notifications for repeated programmatic updates to the same value', () => {
         const ref = createRef<SwitchComponentRef>();
         const config = {base: {id: 'switch'}, data: {value: false}} as any;
-        const bundle = createControllerBundle(SwitchController, 'switch', 0, config);
+        const bundle = createControllerBundle(createSwitch, 'switch', 0, config);
         render(<SwitchComponent ref={ref} {...config} controller={bundle.controller}/>);
         bundle.controller.instance = ref.current;
         bundle.controller.registerEvent();
-        const updateData = new SwitchDefinition().getActionList().find(action => action.id === 'updateData');
+        const updateData = builtinDefinition('base-switch').getActionList().find(action => action.id === 'updateData');
 
         act(() => {
             updateData?.handler(bundle.controller, true);
@@ -232,7 +213,7 @@ describe('representative built-in component event contracts', () => {
     it('synchronizes data when its value is initially missing', () => {
         const ref = createRef<SwitchComponentRef>();
         const config = {base: {id: 'switch'}, data: {sourceType: 'static'}} as any;
-        const bundle = createControllerBundle(SwitchController, 'switch', 0, config);
+        const bundle = createControllerBundle(createSwitch, 'switch', 0, config);
         const view = render(<SwitchComponent ref={ref} {...config} controller={bundle.controller}/>);
         bundle.controller.instance = ref.current;
         bundle.controller.registerEvent();
@@ -249,8 +230,8 @@ describe('representative built-in component event contracts', () => {
     it('uses its owner controller instead of a same-id controller in another page', () => {
         const ref = createRef<SwitchComponentRef>();
         const ownerConfig = {base: {id: 'shared-id'}, data: {value: false}} as any;
-        const owner = createControllerBundle(SwitchController, 'shared-id', 0, ownerConfig);
-        const otherPage = new SwitchController() as any;
+        const owner = createControllerBundle(createSwitch, 'shared-id', 0, ownerConfig);
+        const otherPage = createSwitch() as any;
         otherPage.config = {base: {id: 'shared-id'}, data: {value: false}};
         otherPage.changeData = vi.fn(data => { otherPage.config.data.value = data; });
         (window as any).DATAVISOOL_ENV = {currentManager: {layerManager: {controllers: {'shared-id': otherPage}}}};
@@ -269,8 +250,8 @@ describe('representative built-in component event contracts', () => {
         const secondRef = createRef<SwitchComponentRef>();
         const firstConfig = {base: {id: 'loop-switch'}, data: {value: false}} as any;
         const secondConfig = {base: {id: 'loop-switch'}, data: {value: false}} as any;
-        const first = createControllerBundle(SwitchController, 'loop-switch', 0, firstConfig);
-        const second = createControllerBundle(SwitchController, 'loop-switch', 1, secondConfig);
+        const first = createControllerBundle(createSwitch, 'loop-switch', 0, firstConfig);
+        const second = createControllerBundle(createSwitch, 'loop-switch', 1, secondConfig);
         (window as any).DATAVISOOL_ENV = {currentManager: {layerManager: {controllers: {'loop-switch': second.controller}}}};
         const view = render(<>
             <SwitchComponent ref={firstRef} {...firstConfig} controller={first.controller}/>
@@ -297,7 +278,7 @@ describe('representative built-in component event contracts', () => {
             base: {id: 'switch'}, data: {value: false},
             style: {props: {disabled: true}, label: {position: 'left', content: 'Disabled toggle'}},
         } as any;
-        const bundle = createControllerBundle(SwitchController, 'switch', 0, config);
+        const bundle = createControllerBundle(createSwitch, 'switch', 0, config);
         const view = render(<SwitchComponent ref={ref} {...config} controller={bundle.controller}/>);
         bundle.controller.instance = ref.current;
         bundle.controller.registerEvent();
@@ -308,17 +289,19 @@ describe('representative built-in component event contracts', () => {
         expect(bundle.executor.triggerComponentEvent).not.toHaveBeenCalled();
     });
 
-    it('passes the owner controller to React only and never adds it to stored project config', async () => {
-        const controller = new SwitchController();
-        const config = {base: {id: 'switch'}, data: {value: false}} as any;
-        await controller.create(document.createElement('div'), config, {triggerComponentEvent: vi.fn()} as any, 1);
-
-        expect(componentUtilState.props.controller).toBe(controller);
-        expect(controller.getConfig()).toEqual(config);
+    it('passes the owning switch action to the view without storing it in project config', () => {
+        const controller = createSwitch();
+        controller.config = {base: {id: 'switch'}, data: {value: false}};
+        const view = {setValue: vi.fn(), updateConfig: vi.fn()};
+        controller.instance = view;
+        const {changeData} = controller.viewProps.controller;
+        changeData(true, false);
+        expect(controller.getConfig()?.data?.value).toBe(true);
+        expect(view.setValue).not.toHaveBeenCalled();
         expect(controller.getConfig()).not.toHaveProperty('controller');
 
-        controller.update({style: {props: {disabled: true}}} as any);
-        expect(componentUtilState.instance.updateConfig).toHaveBeenCalledWith(expect.objectContaining({controller}));
+        controller.update({style: {props: {disabled: true}}});
+        expect(view.updateConfig).toHaveBeenCalledWith(expect.objectContaining({controller: {changeData}}));
         expect(controller.getConfig()).not.toHaveProperty('controller');
     });
 

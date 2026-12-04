@@ -4,13 +4,12 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
-import React, {Component, useState} from 'react';
+import React, {Component} from 'react';
 import {WritableRoseOptions} from "@/comps/antd-common/types";
 import AntdCommonRoseController from "@/comps/antd-common/rose/AntdCommonRoseController";
 import {RingProgressOptions, StatisticText} from "@antv/g2plot";
 import {FieldChangeData, DatavisoolGUI, DatavisoolGUIUtil, type Control} from "@datavisool/ui";
 import {ShapeAttrs} from "@antv/g-base";
-import {ObjectUtil} from "@datavisool/sdk";
 import type {ConfigType} from '@/shared/designer/ComponentConfigProps.ts';
 import G2ColorUtil from "@/comps/antd-common/util/G2ColorUtil.ts";
 
@@ -40,7 +39,6 @@ export interface AntdRingProgressGraphicsConfigProps {
 
 export const AntdRingProgressGraphicsConfig: React.FC<AntdRingProgressGraphicsConfigProps> = ({config, onChange}) => {
 
-    const [_config, setConfig] = useState(config);
 
     const onFieldChange = (fieldChangeData: FieldChangeData) => {
         const {id, data, dataKeyPath, dataFragment} = fieldChangeData;
@@ -55,10 +53,8 @@ export const AntdRingProgressGraphicsConfig: React.FC<AntdRingProgressGraphicsCo
                     }
                 };
                 onChange(defaultTitleConfig);
-                setConfig({...ObjectUtil.merge(_config, defaultTitleConfig)});
             } else {
                 onChange({statistic: {title: false}});
-                setConfig({...ObjectUtil.merge(_config, {statistic: {title: false}})});
             }
         } else if (id === "contentSwitch") {
             if (data) {
@@ -71,10 +67,8 @@ export const AntdRingProgressGraphicsConfig: React.FC<AntdRingProgressGraphicsCo
                     }
                 };
                 onChange(defaultContentConfig);
-                setConfig({...ObjectUtil.merge(_config, defaultContentConfig)});
             } else {
                 onChange({statistic: {content: false}});
-                setConfig({...ObjectUtil.merge(_config, {statistic: {content: false}})});
             }
         } else if (id === 'colorConvert') {
             if (Array.isArray(data)) {
@@ -102,7 +96,7 @@ export const AntdRingProgressGraphicsConfig: React.FC<AntdRingProgressGraphicsCo
                                 key: 'radius',
                                 type: 'number-input',
                                 label: '外径',
-                                value: _config?.radius || 0.8,
+                                value: config?.radius || 0.8,
                                 config: {
                                     min: 0,
                                     max: 1,
@@ -113,7 +107,7 @@ export const AntdRingProgressGraphicsConfig: React.FC<AntdRingProgressGraphicsCo
                                 key: 'innerRadius',
                                 type: 'number-input',
                                 label: '内径',
-                                value: _config?.innerRadius || 0.75,
+                                value: config?.innerRadius || 0.75,
                                 config: {
                                     min: 0,
                                     max: 1,
@@ -127,7 +121,7 @@ export const AntdRingProgressGraphicsConfig: React.FC<AntdRingProgressGraphicsCo
                                         key: 'lineWidth',
                                         type: 'number-input',
                                         label: '描边',
-                                        value: (_config.progressStyle as ShapeAttrs)?.lineWidth || 1,
+                                        value: (config.progressStyle as ShapeAttrs)?.lineWidth || 1,
                                         config: {
                                             min: 0,
                                             max: 10,
@@ -138,7 +132,7 @@ export const AntdRingProgressGraphicsConfig: React.FC<AntdRingProgressGraphicsCo
                                         key: 'stroke',
                                         type: 'color-picker',
                                         label: '描边色',
-                                        value: G2ColorUtil.parseG2ToCssColor((_config.progressStyle as ShapeAttrs)?.stroke ?? "#fff"),
+                                        value: G2ColorUtil.parseG2ToCssColor((config.progressStyle as ShapeAttrs)?.stroke ?? "#fff"),
                                         config: {
                                             showText: true,
                                             modes: ['single', 'linear', 'radial']
@@ -151,9 +145,9 @@ export const AntdRingProgressGraphicsConfig: React.FC<AntdRingProgressGraphicsCo
                                 type: 'color-mode',
                                 key: 'color',
                                 label: '颜色',
-                                value: Array.isArray(_config?.color) ?
-                                    _config?.color?.map((color: string) => G2ColorUtil.parseG2ToCssColor(color)) :
-                                    G2ColorUtil.parseG2ToCssColor(_config?.color as string) || '#5B8FF9',
+                                value: Array.isArray(config?.color) ?
+                                    config?.color?.map((color: string) => G2ColorUtil.parseG2ToCssColor(color)) :
+                                    G2ColorUtil.parseG2ToCssColor(config?.color as string) || '#5B8FF9',
                                 config: {
                                     modes: ['single', 'linear', 'radial']
                                 }
@@ -176,7 +170,7 @@ export const AntdRingProgressGraphicsConfig: React.FC<AntdRingProgressGraphicsCo
                                 key: 'titleSwitch',
                                 type: 'switch',
                                 label: '开启',
-                                value: !!_config.statistic?.title,
+                                value: !!config.statistic?.title,
                             },
                             {
                                 rules: "{titleSwitch} === 'true'",
@@ -185,7 +179,7 @@ export const AntdRingProgressGraphicsConfig: React.FC<AntdRingProgressGraphicsCo
                                         key: 'content',
                                         type: 'input',
                                         label: '内容',
-                                        value: (_config.statistic?.title as StatisticText)?.content,
+                                        value: (config.statistic?.title as StatisticText)?.content,
                                     },
                                     {
                                         key: 'style',
@@ -194,7 +188,7 @@ export const AntdRingProgressGraphicsConfig: React.FC<AntdRingProgressGraphicsCo
                                                 key: 'fontSize',
                                                 type: 'number-input',
                                                 label: '字号',
-                                                value: ((_config.statistic?.title as StatisticText)?.style as ShapeAttrs)?.fontSize || 12,
+                                                value: ((config.statistic?.title as StatisticText)?.style as ShapeAttrs)?.fontSize || 12,
                                                 config: {
                                                     min: 0,
                                                     max: 100,
@@ -204,7 +198,7 @@ export const AntdRingProgressGraphicsConfig: React.FC<AntdRingProgressGraphicsCo
                                                 key: 'fontWeight',
                                                 type: 'number-input',
                                                 label: '加粗',
-                                                value: ((_config.statistic?.title as StatisticText)?.style as ShapeAttrs)?.fontWeight || 500,
+                                                value: ((config.statistic?.title as StatisticText)?.style as ShapeAttrs)?.fontWeight || 500,
                                                 config: {
                                                     min: 100,
                                                     max: 900,
@@ -215,7 +209,7 @@ export const AntdRingProgressGraphicsConfig: React.FC<AntdRingProgressGraphicsCo
                                                 key: 'color',
                                                 type: 'color-picker',
                                                 label: '颜色',
-                                                value: ((_config.statistic?.title as StatisticText)?.style as ShapeAttrs)?.color,
+                                                value: ((config.statistic?.title as StatisticText)?.style as ShapeAttrs)?.color,
                                                 config: {
                                                     showText: true,
                                                 }
@@ -226,13 +220,13 @@ export const AntdRingProgressGraphicsConfig: React.FC<AntdRingProgressGraphicsCo
                                         key: 'offsetX',
                                         type: 'number-input',
                                         label: 'x偏移',
-                                        value: (_config.statistic?.title as StatisticText)?.offsetX || 0,
+                                        value: (config.statistic?.title as StatisticText)?.offsetX || 0,
                                     },
                                     {
                                         key: 'offsetY',
                                         type: 'number-input',
                                         label: 'y偏移',
-                                        value: (_config.statistic?.title as StatisticText)?.offsetY || 0,
+                                        value: (config.statistic?.title as StatisticText)?.offsetY || 0,
                                     },
                                 ]
                             }
@@ -254,7 +248,7 @@ export const AntdRingProgressGraphicsConfig: React.FC<AntdRingProgressGraphicsCo
                                 key: 'contentSwitch',
                                 type: 'switch',
                                 label: '开启',
-                                value: !!_config.statistic?.content,
+                                value: !!config.statistic?.content,
                             },
                             {
                                 rules: "{contentSwitch} === 'true'",
@@ -263,7 +257,7 @@ export const AntdRingProgressGraphicsConfig: React.FC<AntdRingProgressGraphicsCo
                                         key: 'content',
                                         type: 'input',
                                         label: '内容',
-                                        value: (_config.statistic?.content as StatisticText)?.content,
+                                        value: (config.statistic?.content as StatisticText)?.content,
                                     },
                                     {
                                         key: 'style',
@@ -272,7 +266,7 @@ export const AntdRingProgressGraphicsConfig: React.FC<AntdRingProgressGraphicsCo
                                                 key: 'fontSize',
                                                 type: 'number-input',
                                                 label: '字号',
-                                                value: ((_config.statistic?.content as StatisticText)?.style as ShapeAttrs)?.fontSize || 12,
+                                                value: ((config.statistic?.content as StatisticText)?.style as ShapeAttrs)?.fontSize || 12,
                                                 config: {
                                                     min: 0,
                                                     max: 100,
@@ -282,7 +276,7 @@ export const AntdRingProgressGraphicsConfig: React.FC<AntdRingProgressGraphicsCo
                                                 key: 'fontWeight',
                                                 type: 'number-input',
                                                 label: '加粗',
-                                                value: ((_config.statistic?.content as StatisticText)?.style as ShapeAttrs)?.fontWeight || 500,
+                                                value: ((config.statistic?.content as StatisticText)?.style as ShapeAttrs)?.fontWeight || 500,
                                                 config: {
                                                     min: 100,
                                                     max: 900,
@@ -293,7 +287,7 @@ export const AntdRingProgressGraphicsConfig: React.FC<AntdRingProgressGraphicsCo
                                                 key: 'color',
                                                 type: 'color-picker',
                                                 label: '颜色',
-                                                value: ((_config.statistic?.content as StatisticText)?.style as ShapeAttrs)?.color,
+                                                value: ((config.statistic?.content as StatisticText)?.style as ShapeAttrs)?.color,
                                                 config: {
                                                     showText: true,
                                                 }
@@ -304,13 +298,13 @@ export const AntdRingProgressGraphicsConfig: React.FC<AntdRingProgressGraphicsCo
                                         key: 'offsetX',
                                         type: 'number-input',
                                         label: 'x偏移',
-                                        value: (_config.statistic?.content as StatisticText)?.offsetX || 0,
+                                        value: (config.statistic?.content as StatisticText)?.offsetX || 0,
                                     },
                                     {
                                         key: 'offsetY',
                                         type: 'number-input',
                                         label: 'y偏移',
-                                        value: (_config.statistic?.content as StatisticText)?.offsetY || 0,
+                                        value: (config.statistic?.content as StatisticText)?.offsetY || 0,
                                     },
                                 ]
                             }

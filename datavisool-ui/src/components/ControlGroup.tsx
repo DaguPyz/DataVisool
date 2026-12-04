@@ -17,6 +17,7 @@ export interface ControlGroupProps extends DataVisoolStyleProps {
     label?: React.ReactNode;
     itemName?: string;
     template?: Control;
+    syncFieldValues?: boolean;
     value?: object[];
     defaultValue?: object[];
     onChange?: (value: unknown) => void;
@@ -133,6 +134,7 @@ export function ControlGroup(props: ControlGroupProps) {
         label,
         itemName,
         template,
+        syncFieldValues,
         value,
         defaultValue = [],
         translate,
@@ -300,6 +302,7 @@ export function ControlGroup(props: ControlGroupProps) {
                                 <DatavisoolGUI
                                     className={disabled ? 'datavisool-control-group-disabled-content' : undefined}
                                     schema={schema}
+                                    syncFieldValues={syncFieldValues}
                                     onFieldChange={handleFieldChange}
                                     emptyText={resolvedEmptyText}
                                     translate={resolvedTranslate}

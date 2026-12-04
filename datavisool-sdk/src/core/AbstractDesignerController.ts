@@ -2,7 +2,7 @@
  * Copyright © 2023–2026 xiaopujun. All rights reserved.
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
-import type {ComponentBaseProps, DataConfigType, IFilterConfigType, IThemeItem} from '../types.js';
+import type {ComponentBaseProps, DataConfigType, DesignerMode, IFilterConfigType, IThemeItem} from '../types.js';
 import AbstractController from './AbstractController.js';
 import type BPExecutor from './BPExecutor.js';
 
@@ -21,6 +21,7 @@ export interface HostDataUpdaterOptions {
 }
 
 export interface DesignerControllerHost {
+    readonly mode?: DesignerMode;
     createDataUpdater(
         success: (data?: any) => void,
         fail: () => void,
@@ -29,6 +30,9 @@ export interface DesignerControllerHost {
     loadComponentData(setRequestState: (success: boolean) => void): void;
     dispose(): void;
 }
+
+/** Runtime operations shared by legacy controllers and React instance handles. */
+export type DesignerController = Omit<AbstractDesignerController, 'create'>;
 
 /** Shared lifecycle. Each mounted controller receives its own host. */
 export default abstract class AbstractDesignerController<I = any, C = any> extends AbstractController<I, C> {
@@ -43,6 +47,10 @@ export default abstract class AbstractDesignerController<I = any, C = any> exten
         if (this.#componentHost === host) return;
         this.#componentHost?.dispose();
         this.#componentHost = host;
+    }
+
+    protected getDesignerMode(): DesignerMode | undefined {
+        return this.#componentHost?.mode;
     }
 
     /** Create a data updater through the active application host. */
