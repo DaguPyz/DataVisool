@@ -83,6 +83,7 @@ const entries = new Map([
     ['preview-project-loader', 'previewProjectLoaderPlugin.ts'],
     ['release-project-loader', 'releaseProjectLoaderPlugin.ts'],
     ['app-plugin-loader', 'appPluginLoaderPlugin.ts'],
+    ['plugin-management', 'pluginManagementPlugin.tsx'],
     ['backend-request', 'backendRequestPlugin.ts'],
     ['project-preview', 'projectPreviewPlugin.tsx'],
     ['release-access', 'releaseAccessPlugin.tsx'],

@@ -72,6 +72,7 @@ export class Visloom {
     private readonly waiting = new Map<string, PluginListEntry>();
     private readonly statuses = observable.map<string, PluginRuntimeStatus>(undefined, {deep: false});
     private startupDeclarations: readonly {id: string; provides: Iterable<string>}[] = [];
+    private startupPlugins: readonly Omit<Plugin, 'activate' | 'deactivate'>[] = [];
     private changes: Promise<void> = Promise.resolve();
     private readonly running = observable.box(false);
     private starting = false;
@@ -93,12 +94,16 @@ export class Visloom {
         this.starting = true;
         try {
             const ordered = createPluginList(plugins);
+            this.startupPlugins = Object.freeze(plugins.map(({id, name, category, version, requires, runtimeRequires, provides}) =>
+                Object.freeze({id, name, category, version, requires: Object.freeze([...requires]),
+                    runtimeRequires: Object.freeze([...(runtimeRequires ?? [])]), provides: Object.freeze([...provides])})));
             this.startupDeclarations = [...knownPlugins, ...ordered];
             this.providers.setDeclarations(this.startupDeclarations);
             for (const plan of ordered) await this.activate(plan, 'application');
             runInAction(() => this.running.set(true));
         } finally {
             if (!this.running.get()) {
+                this.startupPlugins = [];
                 this.startupDeclarations = [];
                 this.providers.setDeclarations([]);
                 runInAction(() => this.statuses.clear());
@@ -138,6 +143,10 @@ export class Visloom {
 
     getPluginStatus(pluginId: string): PluginRuntimeStatus | undefined {
         return this.statuses.get(pluginId);
+    }
+
+    getStartupPlugins() {
+        return this.startupPlugins;
     }
 
     getPluginStatuses(): readonly PluginRuntimeStatus[] {
@@ -438,6 +447,7 @@ export class Visloom {
         const errors: unknown[] = [];
         for (const entry of entries) await this.dispose(entry, errors);
         if (scope === 'application') {
+            this.startupPlugins = [];
             this.waiting.clear();
             this.startupDeclarations = [];
             runInAction(() => {

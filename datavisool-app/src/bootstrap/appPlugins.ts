@@ -154,6 +154,7 @@ import {createBlueprintPopupBoxNodePlugin} from '@/plugins/blueprint-node-popup-
 import {createEditorInspectorPlugin} from '@/plugins/editor-inspector/editorInspectorPlugin.tsx';
 import {createEditorShortcutsPlugin} from '@/plugins/editor-shortcuts/editorShortcutsPlugin.tsx';
 import {createEditorAiPlugin} from '@/plugins/editor-ai/editorAiPlugin.tsx';
+import {createPluginManagementPlugin} from '@/plugins/plugin-management/pluginManagementPlugin.tsx';
 import {createAppPluginLoaderPlugin} from '@/plugins/app-plugin-loader/appPluginLoaderPlugin.ts';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import type {PluginRegistrationHost} from '@datavisool/sdk/plugin/contracts/appPluginLoader';
@@ -184,6 +185,7 @@ export function createAppPlugins(
         createSessionPlugin(),
         createBackendRequestPlugin({loginPath}),
         createAppPluginLoaderPlugin(host),
+        createPluginManagementPlugin(),
         createLoginPlugin({successPath: homePath}),
         createLayoutDispatcherPlugin({
             layouts,
