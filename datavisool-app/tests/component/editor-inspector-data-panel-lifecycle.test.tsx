@@ -11,7 +11,7 @@ const mocks = vi.hoisted(() => ({
     normalize: vi.fn(),
 }));
 
-vi.mock('@/comps/common-component/data-source-config/DataSourceConfig.tsx', () => ({
+vi.mock('@/shared/designer/data-source/DataSourceConfig.tsx', () => ({
     default: (props: any) => { mocks.props = props; return null; },
 }));
 vi.mock('@/util/DataSourceConfigUtil.ts', () => ({normalizeDataConfigAsync: mocks.normalize}));

@@ -6,7 +6,7 @@
 
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import {Dialog, FieldChangeData, DatavisoolGUI, type Control} from "@datavisool/ui";
-import DataSourceConfig from "@/comps/common-component/data-source-config/DataSourceConfig.tsx";
+import DataSourceConfig from "@/shared/designer/data-source/DataSourceConfig.tsx";
 import './GlobalVariable.less';
 import {ObjectUtil} from "@datavisool/sdk";
 import type {DataConfigType, IGlobalVariable} from '@datavisool/sdk/types';

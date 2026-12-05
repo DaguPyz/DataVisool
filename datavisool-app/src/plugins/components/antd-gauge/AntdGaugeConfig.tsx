@@ -9,7 +9,7 @@ import {Indicator} from "@antv/g2plot/lib/plots/gauge/types";
 import {CSSProperties} from "react";
 import {StatisticText} from "@antv/g2plot";
 import {FieldChangeData, DatavisoolGUI, DatavisoolGUIUtil, type Control} from "@datavisool/ui";
-import G2ColorUtil from "@/comps/antd-common/util/G2ColorUtil.ts";
+import G2ColorUtil from "@/shared/components/g2plot/util/G2ColorUtil.ts";
 
 export default function AntdGaugeConfig(props: ConfigType) {
     const {controller} = props;

@@ -8,7 +8,7 @@ import {createInspectorTarget, createInspectorTestDomain} from './support/inspec
 
 const pending = vi.hoisted(() => ({props: undefined as any, normalize: vi.fn()}));
 vi.mock('@/util/DataSourceConfigUtil.ts', () => ({normalizeDataConfigAsync: pending.normalize}));
-vi.mock('@/comps/common-component/data-source-config/DataSourceConfig.tsx', () => ({
+vi.mock('@/shared/designer/data-source/DataSourceConfig.tsx', () => ({
     default: (props: unknown) => { pending.props = props; return null; },
 }));
 

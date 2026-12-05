@@ -7,9 +7,9 @@
 import {animationPanel, dataPanel, mappingPanel, stylePanel} from '@/shared/designer/componentConfigPanels.ts';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import {designerLayerRenderersKey, type DesignerReactComponent} from '@datavisool/sdk/plugin/contracts/designerLayerRenderers';
-import type {G2PlotViewHandle} from '@/comps/antd-common/createG2PlotView.tsx';
-import {g2PlotBehavior, g2PlotEvents} from '@/comps/antd-common/g2PlotBehavior.ts';
-import {getAreaThemePatch, type AntdAreaProps} from '@/comps/antd-common/area/theme.ts';
+import type {G2PlotViewHandle} from '@/shared/components/g2plot/createG2PlotView.tsx';
+import {g2PlotBehavior, g2PlotEvents} from '@/shared/components/g2plot/g2PlotBehavior.ts';
+import {getAreaThemePatch, type AntdAreaProps} from '@/shared/components/g2plot/area/theme.ts';
 import thumbnail from './percent-area.webp';
 
 const baseInfo = {
@@ -26,9 +26,9 @@ const component: DesignerReactComponent<AntdAreaProps, G2PlotViewHandle> = {
     events: g2PlotEvents,
     loadView: () => import('./View.tsx').then(({CanvasView}) => ({default: CanvasView})),
     configPanels: [
-        stylePanel(() => import('@/comps/antd-common/area/AntdAreaCommonConfig.tsx').then(({AntdAreaCommonStyleConfig}) => ({default: AntdAreaCommonStyleConfig}))),
+        stylePanel(() => import('@/shared/components/g2plot/area/AntdAreaCommonConfig.tsx').then(({AntdAreaCommonStyleConfig}) => ({default: AntdAreaCommonStyleConfig}))),
         dataPanel,
-        mappingPanel(() => import('@/comps/antd-common/area/AntdAreaCommonConfig.tsx').then(({AntdAreaCommonFieldMapping}) => ({default: AntdAreaCommonFieldMapping}))),
+        mappingPanel(() => import('@/shared/components/g2plot/area/AntdAreaCommonConfig.tsx').then(({AntdAreaCommonFieldMapping}) => ({default: AntdAreaCommonFieldMapping}))),
         animationPanel,
     ],
     getThemePatch: getAreaThemePatch,

@@ -9,8 +9,8 @@ import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import {IconPencil, IconSwatches} from '@datavisool/icons';
 import type {IThemeItem} from '@datavisool/sdk/types';
 import {useEditorScene} from '@/shared/designer/EditorWorkspaceContext.ts';
-import ThemeEditor from '@/comps/common-component/theme-config/theme-editor/ThemeEditor.tsx';
-import ThemeList from '@/comps/common-component/theme-config/theme-list/ThemeList.tsx';
+import ThemeEditor from '@/shared/designer/theme/theme-editor/ThemeEditor.tsx';
+import ThemeList from '@/shared/designer/theme/theme-list/ThemeList.tsx';
 import {InspectorDomainContext} from '../InspectorDomainContext.ts';
 import './ThemeConfig.less';
 

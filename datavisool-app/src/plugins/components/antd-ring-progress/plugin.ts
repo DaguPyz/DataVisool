@@ -9,11 +9,11 @@ import type {StatisticText} from '@antv/g2plot';
 import type {ComponentBaseProps, IThemeItem} from '@datavisool/sdk/types';
 import {cloneDeep} from 'lodash';
 import type {CSSProperties} from 'react';
-import type {WritableRingProgressOptions} from '@/comps/antd-common/types';
+import type {WritableRingProgressOptions} from '@/shared/components/g2plot/types';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import {designerLayerRenderersKey, type DesignerReactComponent} from '@datavisool/sdk/plugin/contracts/designerLayerRenderers';
-import type {G2PlotViewHandle} from '@/comps/antd-common/createG2PlotView.tsx';
-import {g2PlotBehavior, basicG2PlotEvents} from '@/comps/antd-common/g2PlotBehavior.ts';
+import type {G2PlotViewHandle} from '@/shared/components/g2plot/createG2PlotView.tsx';
+import {g2PlotBehavior, basicG2PlotEvents} from '@/shared/components/g2plot/g2PlotBehavior.ts';
 import thumbnail from './ring-progress.webp';
 
 interface AntdRingProgressProps extends ComponentBaseProps {

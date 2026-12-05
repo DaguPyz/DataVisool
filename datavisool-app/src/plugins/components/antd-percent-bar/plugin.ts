@@ -7,9 +7,9 @@
 import {animationPanel, dataPanel, mappingPanel, stylePanel} from '@/shared/designer/componentConfigPanels.ts';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import {designerLayerRenderersKey, type DesignerReactComponent} from '@datavisool/sdk/plugin/contracts/designerLayerRenderers';
-import type {G2PlotViewHandle} from '@/comps/antd-common/createG2PlotView.tsx';
-import {g2PlotBehavior, g2PlotEvents} from '@/comps/antd-common/g2PlotBehavior.ts';
-import {getBarThemePatch, type AntdBarProps} from '@/comps/antd-common/bar/theme.ts';
+import type {G2PlotViewHandle} from '@/shared/components/g2plot/createG2PlotView.tsx';
+import {g2PlotBehavior, g2PlotEvents} from '@/shared/components/g2plot/g2PlotBehavior.ts';
+import {getBarThemePatch, type AntdBarProps} from '@/shared/components/g2plot/bar/theme.ts';
 import thumbnail from './percent-bar.webp';
 
 const baseInfo = {
@@ -26,9 +26,9 @@ const component: DesignerReactComponent<AntdBarProps, G2PlotViewHandle> = {
     events: g2PlotEvents,
     loadView: () => import('./View.tsx').then(({CanvasView}) => ({default: CanvasView})),
     configPanels: [
-        stylePanel(() => import('@/comps/antd-common/bar/AntdBarCommonConfig.tsx').then(({AntdBarCommonStyleConfig}) => ({default: AntdBarCommonStyleConfig}))),
+        stylePanel(() => import('@/shared/components/g2plot/bar/AntdBarCommonConfig.tsx').then(({AntdBarCommonStyleConfig}) => ({default: AntdBarCommonStyleConfig}))),
         dataPanel,
-        mappingPanel(() => import('@/comps/antd-common/bar/AntdBarCommonConfig.tsx').then(({AntdBarFieldMapping}) => ({default: AntdBarFieldMapping}))),
+        mappingPanel(() => import('@/shared/components/g2plot/bar/AntdBarCommonConfig.tsx').then(({AntdBarFieldMapping}) => ({default: AntdBarFieldMapping}))),
         animationPanel,
     ],
     getThemePatch: getBarThemePatch,

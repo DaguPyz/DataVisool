@@ -4,7 +4,7 @@ import {useMemo} from 'react';
 import type {CSSProperties} from 'react';
 import type {IThemeItem, ThemeColors} from '@datavisool/sdk/types';
 import ThemePreviewCharts from './ThemePreviewCharts.tsx';
-import {getBuiltInThemeName} from '@/comps/common-component/theme-config/themePresetName.ts';
+import {getBuiltInThemeName} from '@/shared/designer/theme/themePresetName.ts';
 import './ThemePreview.less';
 
 interface ThemePreviewProps {

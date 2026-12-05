@@ -51,9 +51,8 @@ Web 专用的登录、权限及其他共享 SDK 未提供的能力由 App 自行
     - **Header**: 顶部工具栏。
     - **Left/Right**: 左右侧面板（组件库、图层、属性配置）。
     - **Blueprint**: 蓝图逻辑编排模块。
-- **`src/comps` (可视化组件库)**:
-    - 包含所有可拖拽到画布上的组件（图表、文本、媒体等）。
-    - 每个组件包含 Definition (元数据), Controller (逻辑), Component (视图), Config (配置面板)。
+- **`src/plugins/components`（画布组件插件）**：图表、文本、媒体等组件的注册与实现。
+- **`src/shared`（应用共享模块）**：`components` 提供 G2Plot 图表和通用界面，`designer` 提供数据源、主题、滤镜等编辑器共用模块。
 - **`src/designer/blueprint` (蓝图系统)**:
     - 可视化逻辑编辑器，处理组件交互和事件流。
 

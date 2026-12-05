@@ -9,9 +9,8 @@ export const docsRoot = process.env.DATAVISOOL_COMPONENT_DOCS_ROOT
     ? resolve(process.env.DATAVISOOL_COMPONENT_DOCS_ROOT) : resolve(appRoot, '../datavisool-server/datavisool-service/target/component-docs');
 export const sha256 = value => createHash('sha256').update(value).digest('hex');
 const MAX_DOCUMENT_BYTES = 256 * 1024;
-const defaultComponentSource = join(appRoot, 'src/comps');
 const componentPluginsRoot = join(appRoot, 'src/plugins/components');
-export const componentSourceRoots = Object.freeze([defaultComponentSource,
+export const componentSourceRoots = Object.freeze([
     ...readdirSync(componentPluginsRoot, {withFileTypes: true}).filter(entry => entry.isDirectory())
         .map(entry => join(componentPluginsRoot, entry.name)),
     ...['group-layer', 'loop-container', 'screen-reference'].map(plugin => join(appRoot, 'src/plugins', plugin))]);
@@ -100,13 +99,15 @@ function atomicWrite(path, value) {
     renameSync(temp, path);
 }
 
-export function generateComponentDocs({sourceRoot = defaultComponentSource,
-    additionalSourceRoots = resolve(sourceRoot) === defaultComponentSource ? componentSourceRoots.slice(1) : [], outputRoot = docsRoot,
+export function generateComponentDocs({sourceRoot,
+    additionalSourceRoots = sourceRoot === undefined ? componentSourceRoots : [], outputRoot = docsRoot,
     summaryFile = join(appRoot, 'src/plugins/designer-runtime/internal/catalog/generated/component-document-index.json'),
     fragmentFile = join(appRoot, 'src/plugins/editor-ai/frontend-effect/component-docs/G2Plot公共配置分块说明.md')} = {}) {
     const fileRoots = new Map();
-    for (const root of new Set([sourceRoot, ...additionalSourceRoots].map(value => resolve(value)))) {
-        if (root !== resolve(sourceRoot) && !existsSync(root)) continue;
+    const primaryRoot = sourceRoot === undefined ? undefined : resolve(sourceRoot);
+    const roots = primaryRoot === undefined ? additionalSourceRoots : [primaryRoot, ...additionalSourceRoots];
+    for (const root of new Set(roots.map(value => resolve(value)))) {
+        if (root !== primaryRoot && !existsSync(root)) continue;
         for (const file of walk(root)) if (!fileRoots.has(file)) fileRoots.set(file, root);
     }
     const files = [...fileRoots.keys()], documents = [];

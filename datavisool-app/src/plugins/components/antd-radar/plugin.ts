@@ -8,11 +8,11 @@ import {animationPanel, dataPanel, mappingPanel, stylePanel} from '@/shared/desi
 import type {ShapeAttrs} from '@antv/g-base';
 import type {ComponentBaseProps, IThemeItem} from '@datavisool/sdk/types';
 import {cloneDeep} from 'lodash';
-import type {WritableRadarOptions} from '@/comps/antd-common/types';
+import type {WritableRadarOptions} from '@/shared/components/g2plot/types';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import {designerLayerRenderersKey, type DesignerReactComponent} from '@datavisool/sdk/plugin/contracts/designerLayerRenderers';
-import type {G2PlotViewHandle} from '@/comps/antd-common/createG2PlotView.tsx';
-import {g2PlotBehavior, g2PlotEvents} from '@/comps/antd-common/g2PlotBehavior.ts';
+import type {G2PlotViewHandle} from '@/shared/components/g2plot/createG2PlotView.tsx';
+import {g2PlotBehavior, g2PlotEvents} from '@/shared/components/g2plot/g2PlotBehavior.ts';
 import thumbnail from './radar.webp';
 
 interface AntdRadarProps extends ComponentBaseProps {

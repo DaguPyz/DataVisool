@@ -1,7 +1,7 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 import {afterEach, describe, expect, it, vi} from 'vitest';
 import {createComponentCanvasHost, readRepeatedCanvasManager} from "@/plugins/designer-runtime/internal/framework/core/componentCanvasHost.ts";
-import {resolveInitialStaticData} from '@/comps/common-component/data-source-config/StaticDataConfigUtil.ts';
+import {resolveInitialStaticData} from '@/shared/designer/data-source/StaticDataConfigUtil.ts';
 
 vi.mock('@/plugins/loop-container/LoopContainer.tsx', () => ({
     default: () => null,

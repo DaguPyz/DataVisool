@@ -2,7 +2,7 @@
 
 import * as G2Plot from '@antv/g2plot';
 import type {ComponentBaseProps} from '@datavisool/sdk/types';
-import {createG2PlotView} from '@/comps/antd-common/createG2PlotView.tsx';
+import {createG2PlotView} from '@/shared/components/g2plot/createG2PlotView.tsx';
 import {SafeEvalUtil} from '@/util/SafeEvalUtil.ts';
 
 export interface G2PlotCustomProps extends ComponentBaseProps {

@@ -8,7 +8,7 @@ import type {GlobalMessageService} from '@datavisool/sdk/plugin/contracts/global
 import {LocalizedText} from '@datavisool/ui/basic';
 import React, {Suspense} from "react";
 import {Loading} from "@datavisool/ui";
-import {WebSocketConfig} from "@/comps/common-component/data-source-config/WebSocketConfig.tsx";
+import {WebSocketConfig} from "@/shared/designer/data-source/WebSocketConfig.tsx";
 import type {BlueprintNodeConfigProps, BPWebSocketNodeConfig} from '@datavisool/sdk/plugin/contracts/editorBlueprint';
 
 export const WebSocketNodeConfig: React.FC<BlueprintNodeConfigProps & {globalMessage: GlobalMessageService}> = ({controller, globalMessage}) => {

@@ -5,12 +5,12 @@
  */
 
 import type {ConfigType} from '@/shared/designer/ComponentConfigProps.ts';
-import {AntdCartesianCoordinateSys} from "@/comps/antd-common/config/AntdFragment.tsx";
+import {AntdCartesianCoordinateSys} from "@/shared/components/g2plot/config/AntdFragment.tsx";
 import {LineOptions, ShapeStyle} from "@antv/g2plot";
 import {FieldChangeData, Grid, DatavisoolGUI, DatavisoolGUIUtil, type Control} from "@datavisool/ui";
 import React from "react";
-import AntdCommonUtil from "@/comps/antd-common/AntdCommonUtil.ts";
-import G2ColorUtil from "@/comps/antd-common/util/G2ColorUtil.ts";
+import AntdCommonUtil from "@/shared/components/g2plot/AntdCommonUtil.ts";
+import G2ColorUtil from "@/shared/components/g2plot/util/G2ColorUtil.ts";
 
 export default function AntdRadarStyleConfig(props: ConfigType) {
     const {controller} = props;

@@ -5,12 +5,12 @@
  */
 
 import React, {Component} from 'react';
-import {WritableRoseOptions} from "@/comps/antd-common/types";
+import {WritableRoseOptions} from "@/shared/components/g2plot/types";
 import {RingProgressOptions, StatisticText} from "@antv/g2plot";
 import {FieldChangeData, DatavisoolGUI, DatavisoolGUIUtil, type Control} from "@datavisool/ui";
 import {ShapeAttrs} from "@antv/g-base";
 import type {ConfigType} from '@/shared/designer/ComponentConfigProps.ts';
-import G2ColorUtil from "@/comps/antd-common/util/G2ColorUtil.ts";
+import G2ColorUtil from "@/shared/components/g2plot/util/G2ColorUtil.ts";
 
 export class AntdRingProgressStyleConfig extends Component<ConfigType> {
 

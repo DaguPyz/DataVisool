@@ -9,7 +9,7 @@ const {client, connect} = vi.hoisted(() => {
 });
 vi.mock('mqtt', () => ({default: {connect}}));
 
-import {MQTTConfig} from '@/comps/common-component/data-source-config/MQTTConfig';
+import {MQTTConfig} from '@/shared/designer/data-source/MQTTConfig';
 
 const originalRect = Object.getOwnPropertyDescriptor(Range.prototype, 'getBoundingClientRect');
 const originalRects = Object.getOwnPropertyDescriptor(Range.prototype, 'getClientRects');

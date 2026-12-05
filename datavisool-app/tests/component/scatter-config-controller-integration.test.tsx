@@ -19,7 +19,7 @@ function chooseField(container: HTMLElement, label: string, option: string) {
 }
 
 it('carries bubble mappings and graphic settings from GUI through save/restore into plot options and click events', async () => {
-    const {AntdCommonScatterGraphics, AntdScatterFieldMapping} = await import('@/comps/antd-common/scatter/AntdScatterCommonConfig');
+    const {AntdCommonScatterGraphics, AntdScatterFieldMapping} = await import('@/shared/components/g2plot/scatter/AntdScatterCommonConfig');
     const initialData = [
         {time: '09:00', revenue: 120, orders: 8, segment: 'north'},
         {time: '10:00', revenue: 190, orders: 15, segment: 'south'},

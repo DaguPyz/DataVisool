@@ -7,9 +7,9 @@
 import {animationPanel, dataPanel, mappingPanel, stylePanel} from '@/shared/designer/componentConfigPanels.ts';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import {designerLayerRenderersKey, type DesignerReactComponent} from '@datavisool/sdk/plugin/contracts/designerLayerRenderers';
-import type {G2PlotViewHandle} from '@/comps/antd-common/createG2PlotView.tsx';
-import {g2PlotBehavior, g2PlotEvents} from '@/comps/antd-common/g2PlotBehavior.ts';
-import {getRoseThemePatch, type AntdRoseProps} from '@/comps/antd-common/rose/theme.ts';
+import type {G2PlotViewHandle} from '@/shared/components/g2plot/createG2PlotView.tsx';
+import {g2PlotBehavior, g2PlotEvents} from '@/shared/components/g2plot/g2PlotBehavior.ts';
+import {getRoseThemePatch, type AntdRoseProps} from '@/shared/components/g2plot/rose/theme.ts';
 import thumbnail from './base-rose.webp';
 
 const baseInfo = {
@@ -26,9 +26,9 @@ const component: DesignerReactComponent<AntdRoseProps, G2PlotViewHandle> = {
     events: g2PlotEvents,
     loadView: () => import('./View.tsx').then(({CanvasView}) => ({default: CanvasView})),
     configPanels: [
-        stylePanel(() => import('@/comps/antd-common/rose/AntdRoseCommonConfig.tsx')),
+        stylePanel(() => import('@/shared/components/g2plot/rose/AntdRoseCommonConfig.tsx')),
         dataPanel,
-        mappingPanel(() => import('@/comps/antd-common/rose/AntdRoseCommonConfig.tsx').then(({AntdRoseFieldMapping}) => ({default: AntdRoseFieldMapping}))),
+        mappingPanel(() => import('@/shared/components/g2plot/rose/AntdRoseCommonConfig.tsx').then(({AntdRoseFieldMapping}) => ({default: AntdRoseFieldMapping}))),
         animationPanel,
     ],
     getThemePatch: getRoseThemePatch,

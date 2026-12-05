@@ -50,8 +50,8 @@ Web-specific authentication, permissions, and other capabilities absent from the
     - **Canvas**: Main rendering area (`DesignerCanvas.tsx`).
     - **Blueprint**: Logic editor (`BluePrint.tsx`).
     - **Header/Footer/Left/Right**: Layout panels.
-- **`src/comps`**: Visualization components.
-    - Contains definitions for Charts (ECharts, AntV) and Basic Components.
+- **`src/plugins/components`** registers and implements canvas components such as charts and text.
+- **`src/shared`** contains common G2Plot code and UI components, along with shared editor modules for data sources, themes, and filters.
 - **`src/lc`**: DataVisool specific base components.
 - **`src/framework`**: Application framework and initialization logic.
 

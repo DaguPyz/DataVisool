@@ -5,7 +5,7 @@ import {describe, expect, it, vi} from 'vitest';
 
 const normalizeDataConfigAsyncMock = vi.hoisted(() => vi.fn());
 
-vi.mock('@/comps/common-component/data-source-config/DataSourceConfig.tsx', () => ({
+vi.mock('@/shared/designer/data-source/DataSourceConfig.tsx', () => ({
     default: ({onSave}: {onSave: (data: object) => void}) =>
         <button onClick={() => onSave({sourceType: 'static', staticData: {value: 12}})}>保存</button>,
 }));

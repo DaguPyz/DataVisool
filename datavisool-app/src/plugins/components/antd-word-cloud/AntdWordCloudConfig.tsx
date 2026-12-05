@@ -5,9 +5,9 @@
  */
 
 import type {ConfigType} from '@/shared/designer/ComponentConfigProps.ts';
-import AntdCommonUtil from "@/comps/antd-common/AntdCommonUtil.ts";
+import AntdCommonUtil from "@/shared/components/g2plot/AntdCommonUtil.ts";
 import {FieldChangeData, DatavisoolGUI, DatavisoolGUIUtil, type Control} from "@datavisool/ui";
-import G2ColorUtil from "@/comps/antd-common/util/G2ColorUtil.ts";
+import G2ColorUtil from "@/shared/components/g2plot/util/G2ColorUtil.ts";
 
 export const AntdWordCloudStyle = (props: ConfigType) => {
     const {controller, fontOptions} = props;

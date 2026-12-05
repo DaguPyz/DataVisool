@@ -7,9 +7,9 @@
 import {animationPanel, dataPanel, mappingPanel, stylePanel} from '@/shared/designer/componentConfigPanels.ts';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import {designerLayerRenderersKey, type DesignerReactComponent} from '@datavisool/sdk/plugin/contracts/designerLayerRenderers';
-import type {G2PlotViewHandle} from '@/comps/antd-common/createG2PlotView.tsx';
-import {g2PlotBehavior, g2PlotEvents} from '@/comps/antd-common/g2PlotBehavior.ts';
-import {getLineThemePatch, type AntdLineProps} from '@/comps/antd-common/line/theme.ts';
+import type {G2PlotViewHandle} from '@/shared/components/g2plot/createG2PlotView.tsx';
+import {g2PlotBehavior, g2PlotEvents} from '@/shared/components/g2plot/g2PlotBehavior.ts';
+import {getLineThemePatch, type AntdLineProps} from '@/shared/components/g2plot/line/theme.ts';
 import thumbnail from './base-line.webp';
 
 const baseInfo = {
@@ -26,9 +26,9 @@ const component: DesignerReactComponent<AntdLineProps, G2PlotViewHandle> = {
     events: g2PlotEvents,
     loadView: () => import('./View.tsx').then(({CanvasView}) => ({default: CanvasView})),
     configPanels: [
-        stylePanel(() => import('@/comps/antd-common/line/AntdLineCommonConfig.tsx').then(({AntdLineCommonStyleConfig}) => ({default: AntdLineCommonStyleConfig}))),
+        stylePanel(() => import('@/shared/components/g2plot/line/AntdLineCommonConfig.tsx').then(({AntdLineCommonStyleConfig}) => ({default: AntdLineCommonStyleConfig}))),
         dataPanel,
-        mappingPanel(() => import('@/comps/antd-common/line/AntdLineCommonConfig.tsx').then(({AntdLineCommonFieldMapping}) => ({default: AntdLineCommonFieldMapping}))),
+        mappingPanel(() => import('@/shared/components/g2plot/line/AntdLineCommonConfig.tsx').then(({AntdLineCommonFieldMapping}) => ({default: AntdLineCommonFieldMapping}))),
         animationPanel,
     ],
     getThemePatch: getLineThemePatch,

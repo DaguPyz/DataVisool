@@ -3,7 +3,7 @@
 import {Area, type AreaOptions} from '@antv/g2plot';
 import type {ComponentBaseProps} from '@datavisool/sdk/types';
 import {forwardRef, useCallback, useImperativeHandle, useLayoutEffect, useRef} from 'react';
-import type {WritableAreaOptions} from '@/comps/antd-common/types';
+import type {WritableAreaOptions} from '@/shared/components/g2plot/types';
 import {createDesignerReactView} from '@/shared/designer/createDesignerReactView.tsx';
 
 export interface AntdBaseAreaProps extends ComponentBaseProps {

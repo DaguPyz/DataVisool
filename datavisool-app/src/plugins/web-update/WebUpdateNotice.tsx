@@ -3,7 +3,7 @@ import {useEffect, useRef, useState} from "react";
 import {Button, Dialog} from "@datavisool/ui";
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import packageJson from "@/../package.json";
-import ContactAuthorModal from "@/comps/common-component/contact-author/ContactAuthorModal.tsx";
+import ContactAuthorModal from "@/shared/components/contact-author/ContactAuthorModal.tsx";
 import defaultSupportQrCode from "@/shared/assets/support-qr-code.webp";
 import type {BackendRequestService} from '@datavisool/sdk/plugin/contracts/backendRequest';
 import type {BeginScopedRequest, ScopedRequest} from "@/util/useScopedRequests.ts";

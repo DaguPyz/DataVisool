@@ -6,8 +6,8 @@ import {afterEach, describe, expect, it, vi} from 'vitest';
 import {registerBaseButton} from './support/baseButtonDefinition.ts';
 import {TimerNodeConfig} from '@/plugins/blueprint-node-timer/TimerNodeConfig';
 import {PopupBoxNodeConfig} from '@/plugins/blueprint-node-popup-box/PopupBoxNodeConfig';
-import {ApiDataConfig} from '@/comps/common-component/data-source-config/ApiDataConfig';
-import {WebSocketConfig} from '@/comps/common-component/data-source-config/WebSocketConfig';
+import {ApiDataConfig} from '@/shared/designer/data-source/ApiDataConfig';
+import {WebSocketConfig} from '@/shared/designer/data-source/WebSocketConfig';
 import MapLibreGisConfig from '@/plugins/components/maplibre-gis/map-base/MapLibreGisConfig';
 
 import {builtinDefinition} from './support/builtinComponentDefinition.ts';

@@ -1,6 +1,6 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 import {describe, expect, it} from 'vitest'
-import {isDataConfigControllerCurrent} from '@/comps/common-component/data-config/DataConfigControllerGuard.ts'
+import {isDataConfigControllerCurrent} from '@/shared/designer/data-source/DataConfigControllerGuard.ts'
 
 const createController = (id: string | null) => ({
     config: id ? {base: {id}} : null,

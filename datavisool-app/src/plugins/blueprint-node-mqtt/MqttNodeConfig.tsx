@@ -9,7 +9,7 @@ import {LocalizedText} from '@datavisool/ui/basic';
 import React, {Suspense} from "react";
 import {Loading} from "@datavisool/ui";
 import type {BlueprintNodeConfigProps, BPMqttNodeConfig} from '@datavisool/sdk/plugin/contracts/editorBlueprint';
-import {MQTTConfig} from "@/comps/common-component/data-source-config/MQTTConfig.tsx";
+import {MQTTConfig} from "@/shared/designer/data-source/MQTTConfig.tsx";
 
 export const MqttNodeConfig: React.FC<BlueprintNodeConfigProps & {globalMessage: GlobalMessageService}> = ({controller, globalMessage}) => {
     const config = controller?.getConfig() as BPMqttNodeConfig | null | undefined;

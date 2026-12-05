@@ -8,12 +8,12 @@ import React from "react";
 import {ShapeAttrs} from "@antv/g-base";
 import type {ConfigType} from '@/shared/designer/ComponentConfigProps.ts';
 import {LineOptions, ShapeStyle} from "@antv/g2plot";
-import {AntdCartesianCoordinateSys} from "@/comps/antd-common/config/AntdFragment.tsx";
-import {AntdLegend} from "@/comps/antd-common/config/legend/AntdLegend.tsx";
-import AntdCommonUtil from "@/comps/antd-common/AntdCommonUtil.ts";
+import {AntdCartesianCoordinateSys} from "@/shared/components/g2plot/config/AntdFragment.tsx";
+import {AntdLegend} from "@/shared/components/g2plot/config/legend/AntdLegend.tsx";
+import AntdCommonUtil from "@/shared/components/g2plot/AntdCommonUtil.ts";
 import {FieldChangeData, Grid, DatavisoolGUI, DatavisoolGUIUtil, type Control} from "@datavisool/ui";
-import G2ColorUtil from "@/comps/antd-common/util/G2ColorUtil.ts";
-import {g2plotLabelSetSchema} from "@/comps/common-component/schema-fragment/SchemaFragment.ts";
+import G2ColorUtil from "@/shared/components/g2plot/util/G2ColorUtil.ts";
+import {g2plotLabelSetSchema} from "@/shared/components/g2plot/config/SchemaFragment.ts";
 
 
 export default function AntdMultiLineStyleConfig(props: ConfigType) {

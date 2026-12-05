@@ -7,8 +7,8 @@
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import {useRef, useState} from 'react';
 import './ThemeHdItem.less';
-import ThemeList from "@/comps/common-component/theme-config/theme-list/ThemeList";
-import ThemeEditor from "@/comps/common-component/theme-config/theme-editor/ThemeEditor";
+import ThemeList from "@/shared/designer/theme/theme-list/ThemeList";
+import ThemeEditor from "@/shared/designer/theme/theme-editor/ThemeEditor";
 import {Button, Dialog} from "@datavisool/ui";
 import {IThemeItem} from "@datavisool/sdk/types";
 import {IconWarning, IconCheck, IconPencil} from "@datavisool/icons";

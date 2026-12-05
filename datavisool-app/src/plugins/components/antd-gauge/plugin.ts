@@ -8,11 +8,11 @@ import {dataPanel, stylePanel} from '@/shared/designer/componentConfigPanels.ts'
 import type {ShapeAttrs} from '@antv/g-base';
 import type {ComponentBaseProps, IThemeItem} from '@datavisool/sdk/types';
 import {cloneDeep} from 'lodash';
-import type {WritableGaugeOptions} from '@/comps/antd-common/types';
+import type {WritableGaugeOptions} from '@/shared/components/g2plot/types';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import {designerLayerRenderersKey, type DesignerReactComponent} from '@datavisool/sdk/plugin/contracts/designerLayerRenderers';
-import type {G2PlotViewHandle} from '@/comps/antd-common/createG2PlotView.tsx';
-import {g2PlotBehavior, basicG2PlotEvents, changeG2PlotPercent} from '@/comps/antd-common/g2PlotBehavior.ts';
+import type {G2PlotViewHandle} from '@/shared/components/g2plot/createG2PlotView.tsx';
+import {g2PlotBehavior, basicG2PlotEvents, changeG2PlotPercent} from '@/shared/components/g2plot/g2PlotBehavior.ts';
 import thumbnail from './gauge.webp';
 
 interface AntdGaugeProps extends ComponentBaseProps {

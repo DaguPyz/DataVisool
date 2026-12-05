@@ -7,11 +7,11 @@
 import React, {Component, useState} from 'react';
 import {ShapeStyle, StatisticText} from "@antv/g2plot";
 import {FieldChangeData, Grid, DatavisoolGUI, DatavisoolGUIUtil, type Control} from "@datavisool/ui";
-import AntdCommonUtil from "@/comps/antd-common/AntdCommonUtil";
-import {AntdLegend} from "@/comps/antd-common/config/legend/AntdLegend";
+import AntdCommonUtil from "@/shared/components/g2plot/AntdCommonUtil";
+import {AntdLegend} from "@/shared/components/g2plot/config/legend/AntdLegend";
 import {ShapeAttrs} from "@antv/g-base";
 import type {ConfigType} from '@/shared/designer/ComponentConfigProps.ts';
-import G2ColorUtil from "@/comps/antd-common/util/G2ColorUtil.ts";
+import G2ColorUtil from "@/shared/components/g2plot/util/G2ColorUtil.ts";
 
 export default class AntdPieStyleConfig extends Component<ConfigType> {
 

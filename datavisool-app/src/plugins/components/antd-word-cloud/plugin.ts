@@ -8,11 +8,11 @@ import {dataPanel, mappingPanel, stylePanel} from '@/shared/designer/componentCo
 import type {ShapeAttrs} from '@antv/g-base';
 import type {ComponentBaseProps, IThemeItem} from '@datavisool/sdk/types';
 import {cloneDeep} from 'lodash';
-import type {WritableWordCloudOptions} from '@/comps/antd-common/types';
+import type {WritableWordCloudOptions} from '@/shared/components/g2plot/types';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import {designerLayerRenderersKey, type DesignerReactComponent} from '@datavisool/sdk/plugin/contracts/designerLayerRenderers';
-import type {G2PlotViewHandle} from '@/comps/antd-common/createG2PlotView.tsx';
-import {g2PlotBehavior, basicG2PlotEvents} from '@/comps/antd-common/g2PlotBehavior.ts';
+import type {G2PlotViewHandle} from '@/shared/components/g2plot/createG2PlotView.tsx';
+import {g2PlotBehavior, basicG2PlotEvents} from '@/shared/components/g2plot/g2PlotBehavior.ts';
 import thumbnail from './word-cloud.webp';
 
 interface AntdWordCloudProps extends ComponentBaseProps {

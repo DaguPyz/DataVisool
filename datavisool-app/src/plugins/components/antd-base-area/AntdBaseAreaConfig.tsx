@@ -5,14 +5,14 @@
  */
 
 import type {AreaOptions, ShapeStyle} from "@antv/g2plot";
-import {AntdCartesianCoordinateSys} from "@/comps/antd-common/config/AntdFragment";
+import {AntdCartesianCoordinateSys} from "@/shared/components/g2plot/config/AntdFragment";
 import type {MappingOptions} from "@antv/g2plot/lib/adaptor/geometries/base";
 
-import AntdCommonUtil from "@/comps/antd-common/AntdCommonUtil";
+import AntdCommonUtil from "@/shared/components/g2plot/AntdCommonUtil";
 import type {ConfigPanelProps} from '@datavisool/sdk/host';
 import {DatavisoolGUI, DatavisoolGUIUtil, type Control, type FieldChangeData, Grid} from "@datavisool/ui";
-import G2ColorUtil from "@/comps/antd-common/util/G2ColorUtil.ts";
-import {g2plotLabelSetSchema} from "@/comps/common-component/schema-fragment/SchemaFragment.ts";
+import G2ColorUtil from "@/shared/components/g2plot/util/G2ColorUtil.ts";
+import {g2plotLabelSetSchema} from "@/shared/components/g2plot/config/SchemaFragment.ts";
 import type {Label} from "@antv/g2plot/src/types/label.ts";
 
 export function AntdBaseAreaStyleConfig({controller}: ConfigPanelProps) {

@@ -7,7 +7,7 @@ import {useScopedRequests} from '@/util/useScopedRequests.ts';
 
 const requests = vi.hoisted(() => ({get: vi.fn(), post: vi.fn()}));
 
-vi.mock('@/comps/common-component/contact-author/ContactAuthorModal.tsx', () => ({default: () => null}));
+vi.mock('@/shared/components/contact-author/ContactAuthorModal.tsx', () => ({default: () => null}));
 vi.mock('@datavisool/ui', () => ({
     Button: ({children, onClick, loading}: any) => <button type="button" onClick={onClick} disabled={loading}>{children}</button>,
     Dialog: ({open, children}: any) => open ? <div role="dialog">{children}</div> : null,

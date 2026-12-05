@@ -2,7 +2,7 @@
 import React from 'react';
 import {fireEvent, render, screen} from '@testing-library/react';
 import {expect, it, vi} from 'vitest';
-import {AntdCommonScatterGraphics} from '@/comps/antd-common/scatter/AntdScatterCommonConfig';
+import {AntdCommonScatterGraphics} from '@/shared/components/g2plot/scatter/AntdScatterCommonConfig';
 
 it('edits the two ends of a bubble size range without replacing the array', () => {
     const onChange = vi.fn();

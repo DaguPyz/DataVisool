@@ -1,13 +1,13 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
 import type {DataSourceEditorProps} from '@datavisool/sdk/plugin/contracts/dataSources';
-import {StaticDataConfig} from '@/comps/common-component/data-source-config/StaticDataConfig.tsx';
-import {ApiDataConfig} from '@/comps/common-component/data-source-config/ApiDataConfig.tsx';
-import {DatabaseDataConfig} from '@/comps/common-component/data-source-config/DatabaseConfig.tsx';
-import CommonApiConfig from '@/comps/common-component/data-source-config/CommonApiConfig.tsx';
-import {GlobalVariableConfig} from '@/comps/common-component/data-source-config/GlobalVariableConfig.tsx';
-import {WebSocketConfig} from '@/comps/common-component/data-source-config/WebSocketConfig.tsx';
-import {MQTTConfig} from '@/comps/common-component/data-source-config/MQTTConfig.tsx';
+import {StaticDataConfig} from '@/shared/designer/data-source/StaticDataConfig.tsx';
+import {ApiDataConfig} from '@/shared/designer/data-source/ApiDataConfig.tsx';
+import {DatabaseDataConfig} from '@/shared/designer/data-source/DatabaseConfig.tsx';
+import CommonApiConfig from '@/shared/designer/data-source/CommonApiConfig.tsx';
+import {GlobalVariableConfig} from '@/shared/designer/data-source/GlobalVariableConfig.tsx';
+import {WebSocketConfig} from '@/shared/designer/data-source/WebSocketConfig.tsx';
+import {MQTTConfig} from '@/shared/designer/data-source/MQTTConfig.tsx';
 import DataUtil from '@/util/DataUtil.ts';
 
 export function StaticEditor(props: DataSourceEditorProps) {

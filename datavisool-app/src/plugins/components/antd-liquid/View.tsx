@@ -2,7 +2,7 @@
 
 import type {IShape} from '@antv/g-base';
 import {Liquid} from '@antv/g2plot';
-import {createStandardG2PlotView} from '@/comps/antd-common/createG2PlotView.tsx';
+import {createStandardG2PlotView} from '@/shared/components/g2plot/createG2PlotView.tsx';
 
 export const CanvasView = createStandardG2PlotView(Liquid, {
     afterChangeData(plot, config) {

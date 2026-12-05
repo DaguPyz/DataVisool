@@ -8,8 +8,8 @@ import type {Plugin} from '@datavisool/sdk/plugin';
 import {IconPalette} from '@datavisool/icons';
 import {dataPanel} from '@/shared/designer/componentConfigPanels.ts';
 import {designerLayerRenderersKey, type DesignerReactComponent} from '@datavisool/sdk/plugin/contracts/designerLayerRenderers';
-import type {G2PlotViewHandle} from '@/comps/antd-common/createG2PlotView.tsx';
-import {g2PlotBehavior, g2PlotEvents} from '@/comps/antd-common/g2PlotBehavior.ts';
+import type {G2PlotViewHandle} from '@/shared/components/g2plot/createG2PlotView.tsx';
+import {g2PlotBehavior, g2PlotEvents} from '@/shared/components/g2plot/g2PlotBehavior.ts';
 import type {G2PlotCustomProps} from './View.tsx';
 import thumbnail from './g2-plot-custom.webp';
 

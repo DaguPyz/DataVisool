@@ -4,8 +4,8 @@ import {useContext} from 'react';
 import {observer} from 'mobx-react';
 import type {FilterConfigProps} from '@datavisool/sdk/host';
 import type {IFilterConfigType} from '@datavisool/sdk/types';
-import FilterControls from '@/comps/common-component/filter-config/FilterControls.tsx';
-import filterConfigVisual from '@/comps/common-component/filter-config/assets/filter-config-visual.webp';
+import FilterControls from '@/shared/designer/filter/FilterControls.tsx';
+import filterConfigVisual from '@/shared/designer/filter/assets/filter-config-visual.webp';
 import {InspectorDomainContext} from '../InspectorDomainContext.ts';
 import './FilterConfig.less';
 

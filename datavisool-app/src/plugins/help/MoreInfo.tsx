@@ -10,7 +10,7 @@ import {IconBookOpen, IconHeadset, IconUsers, IconChevronRight, IconVideoCamera}
 import styles from "./MoreInfo.module.less";
 import {type ReactNode, useState, useSyncExternalStore} from "react";
 import author from "@/shared/assets/support-qr-code.webp";
-import ContactAuthorModal from "@/comps/common-component/contact-author/ContactAuthorModal.tsx";
+import ContactAuthorModal from "@/shared/components/contact-author/ContactAuthorModal.tsx";
 import type {I18nBinding} from "@datavisool/sdk/plugin/contracts/i18n";
 import {LocalizedText} from "@datavisool/ui/basic";
 

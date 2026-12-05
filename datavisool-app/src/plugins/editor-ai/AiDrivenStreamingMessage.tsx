@@ -5,7 +5,7 @@
  */
 
 import {useEffect, useRef, useState} from "react";
-import ReleaseNotesMarkdown from "@/comps/common-component/update-release-notes/ReleaseNotesMarkdown.tsx";
+import ReleaseNotesMarkdown from "@/shared/components/markdown/ReleaseNotesMarkdown.tsx";
 
 interface AiDrivenStreamingMessageProps {
     content: string;

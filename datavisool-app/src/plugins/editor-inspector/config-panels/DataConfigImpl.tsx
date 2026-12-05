@@ -11,8 +11,8 @@ import type {AbstractDesignerController} from '@datavisool/sdk/core';
 import type {DataConfigType} from '@datavisool/sdk/types';
 import type {EditorInspectorDomain} from '@datavisool/sdk/plugin/contracts/editorInspector';
 import {normalizeDataConfigAsync} from '@/util/DataSourceConfigUtil.ts';
-import DataSourceConfig from '@/comps/common-component/data-source-config/DataSourceConfig.tsx';
-import {isDataConfigControllerCurrent} from '@/comps/common-component/data-config/DataConfigControllerGuard.ts';
+import DataSourceConfig from '@/shared/designer/data-source/DataSourceConfig.tsx';
+import {isDataConfigControllerCurrent} from '@/shared/designer/data-source/DataConfigControllerGuard.ts';
 import {useEditorScene} from '@/shared/designer/EditorWorkspaceContext.ts';
 import {InspectorDomainContext} from '../InspectorDomainContext.ts';
 

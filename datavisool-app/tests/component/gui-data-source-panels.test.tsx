@@ -14,16 +14,16 @@ vi.mock('@/visloom/index.ts', () => ({
     }),
 }));
 
-import {MQTTConfig} from '@/comps/common-component/data-source-config/MQTTConfig';
-import {DatabaseDataConfig} from '@/comps/common-component/data-source-config/DatabaseConfig';
-import CommonApiConfig from '@/comps/common-component/data-source-config/CommonApiConfig';
-import {GlobalVariableConfig} from '@/comps/common-component/data-source-config/GlobalVariableConfig';
-import {StaticDataConfig} from '@/comps/common-component/data-source-config/StaticDataConfig';
-import DataSourceConfig from '@/comps/common-component/data-source-config/DataSourceConfig';
+import {MQTTConfig} from '@/shared/designer/data-source/MQTTConfig';
+import {DatabaseDataConfig} from '@/shared/designer/data-source/DatabaseConfig';
+import CommonApiConfig from '@/shared/designer/data-source/CommonApiConfig';
+import {GlobalVariableConfig} from '@/shared/designer/data-source/GlobalVariableConfig';
+import {StaticDataConfig} from '@/shared/designer/data-source/StaticDataConfig';
+import DataSourceConfig from '@/shared/designer/data-source/DataSourceConfig';
 import {VisibleNodeConfig} from '@/plugins/blueprint-node-visible/VisibleNodeConfig';
 import EChartsCustomDataUpdateConfig from '@/plugins/components/echarts/EChartsCustomDataUpdateConfig';
-import {AxisConfig} from '@/comps/antd-common/config/axis/AxisConfig';
-import {AntdLegend} from '@/comps/antd-common/config/legend/AntdLegend';
+import {AxisConfig} from '@/shared/components/g2plot/config/axis/AxisConfig';
+import {AntdLegend} from '@/shared/components/g2plot/config/legend/AntdLegend';
 import {fixtureGlobalMessage} from './support/globalMessageFixture.tsx';
 
 import {createDataSourceFixture} from './support/dataSourceFixture.ts';

@@ -9,7 +9,7 @@ import {Button, Dialog} from '@datavisool/ui';
 import {IconCheck} from '@datavisool/icons';
 import globalFilterVisual from './assets/global-filter-visual.webp';
 import {useEditorScene} from '@/shared/designer/EditorWorkspaceContext.ts';
-import FilterControls from '@/comps/common-component/filter-config/FilterControls.tsx';
+import FilterControls from '@/shared/designer/filter/FilterControls.tsx';
 
 const defaultGlobalFilterConfig: Required<IFilterConfigType> = {
     enable: false,

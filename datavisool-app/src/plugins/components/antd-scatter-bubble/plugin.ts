@@ -7,9 +7,9 @@
 import {animationPanel, dataPanel, mappingPanel, stylePanel} from '@/shared/designer/componentConfigPanels.ts';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import {designerLayerRenderersKey, type DesignerReactComponent} from '@datavisool/sdk/plugin/contracts/designerLayerRenderers';
-import type {G2PlotViewHandle} from '@/comps/antd-common/createG2PlotView.tsx';
-import {g2PlotBehavior, g2PlotEvents} from '@/comps/antd-common/g2PlotBehavior.ts';
-import {getScatterThemePatch, type AntdScatterProps} from '@/comps/antd-common/scatter/theme.ts';
+import type {G2PlotViewHandle} from '@/shared/components/g2plot/createG2PlotView.tsx';
+import {g2PlotBehavior, g2PlotEvents} from '@/shared/components/g2plot/g2PlotBehavior.ts';
+import {getScatterThemePatch, type AntdScatterProps} from '@/shared/components/g2plot/scatter/theme.ts';
 import thumbnail from './scatter-bubble.webp';
 
 const baseInfo = {
@@ -26,9 +26,9 @@ const component: DesignerReactComponent<AntdScatterProps, G2PlotViewHandle> = {
     events: g2PlotEvents,
     loadView: () => import('./View.tsx').then(({CanvasView}) => ({default: CanvasView})),
     configPanels: [
-        stylePanel(() => import('@/comps/antd-common/scatter/AntdScatterCommonConfig.tsx').then(({AntdScatterCommonStyleConfig}) => ({default: AntdScatterCommonStyleConfig}))),
+        stylePanel(() => import('@/shared/components/g2plot/scatter/AntdScatterCommonConfig.tsx').then(({AntdScatterCommonStyleConfig}) => ({default: AntdScatterCommonStyleConfig}))),
         dataPanel,
-        mappingPanel(() => import('@/comps/antd-common/scatter/AntdScatterCommonConfig.tsx').then(({AntdScatterFieldMapping}) => ({default: AntdScatterFieldMapping}))),
+        mappingPanel(() => import('@/shared/components/g2plot/scatter/AntdScatterCommonConfig.tsx').then(({AntdScatterFieldMapping}) => ({default: AntdScatterFieldMapping}))),
         animationPanel,
     ],
     getThemePatch: getScatterThemePatch,
