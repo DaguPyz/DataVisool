@@ -185,7 +185,16 @@ export {editorSelectionChangedKey, editorTemplateCreatedKey, localeChangedKey};
         'manifest.json': await readFile(path.join(fixture, 'manifest.json')), esm: modules,
     }));
     run(process.execPath, [cli, 'plugin', 'validate', 'sales-chart.zip']);
-    run(process.execPath, [cli, 'build', 'remote-button']);
+    const legacy = path.join(staging, 'legacy-component');
+    run(process.execPath, [cli, 'create', 'legacy-component']);
+    run(process.execPath, [cli, 'build', 'remote-button'], legacy);
+    for (const template of ['component', 'service', 'workbench', 'blank']) {
+        const project = path.join(staging, template);
+        run(process.execPath, [cli, 'plugin', 'create', 'sample.' + template, project, '--template', template]);
+        run(process.execPath, [appRequire.resolve('typescript/bin/tsc'), '--noEmit'], project);
+        run(process.execPath, [cli, 'plugin', 'build'], project);
+        run(process.execPath, [cli, 'plugin', 'validate', 'dist/sample.' + template + '-1.0.0.zip'], project);
+    }
 
     // Entry splitting must actually exclude the editor's modules, not just rename a barrel.
     for (const entry of ['feedback', 'basic']) {

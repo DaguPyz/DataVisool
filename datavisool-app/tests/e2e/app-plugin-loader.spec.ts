@@ -1,9 +1,11 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
-import {readFile, readdir} from 'node:fs/promises';
-import {join, relative, sep} from 'node:path';
+import {mkdtemp, readFile, rm} from 'node:fs/promises';
+import {execFile} from 'node:child_process';
+import {tmpdir} from 'node:os';
+import {promisify} from 'node:util';
+import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {zipSync} from 'fflate';
 import {expect, test, type Page} from '@playwright/test';
 import type {PluginManifest} from '@datavisool/sdk/plugin-package';
 import type {Visloom} from '../../src/visloom/Visloom';
@@ -16,18 +18,22 @@ const isolated = process.env.DATAVISOOL_E2E_ALLOW_WRITES === 'isolated'
     && /^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(backend) && !!password;
 
 async function install(page: Page, sample: string) {
-    const root = new URL(sample + '/', fixtures);
-    const files: Record<string, Uint8Array> = {};
-    for (const entry of await readdir(root, {recursive: true, withFileTypes: true})) {
-        if (!entry.isFile()) continue;
-        const file = join(entry.parentPath, entry.name);
-        files[relative(fileURLToPath(root), file).split(sep).join('/')] = await readFile(file);
+    const temp = await mkdtemp(join(tmpdir(), 'app-plugin-install-'));
+    const project = join(temp, sample);
+    const cli = fileURLToPath(new URL('../../../datavisool-cli/bin/index.js', import.meta.url));
+    const template = {'sales-chart': 'component', 'weather-panel': 'workbench', 'weather-query': 'service'}[sample]!;
+    try {
+        await promisify(execFile)(process.execPath, [cli, 'plugin', 'create', 'acme.' + sample, project, '-t', template]);
+        await promisify(execFile)(process.execPath, [cli, 'plugin', 'build'], {cwd: project});
+        const bytes = await readFile(join(project, 'dist', 'acme.' + sample + '-1.0.0.zip'));
+        return await page.evaluate(async ({bytes, sample}) => {
+            const {startApplication} = await import('/src/bootstrap/startApplication.ts');
+            const app: Visloom = await startApplication();
+            return app.get('appPluginLoader').install(new File([new Uint8Array(bytes)], sample + '.zip', {type: 'application/zip'}));
+        }, {bytes: [...bytes], sample});
+    } finally {
+        await rm(temp, {recursive: true, force: true});
     }
-    return page.evaluate(async ({bytes, sample}) => {
-        const {startApplication} = await import('/src/bootstrap/startApplication.ts');
-        const app: Visloom = await startApplication();
-        return app.get('appPluginLoader').install(new File([new Uint8Array(bytes)], sample + '.zip', {type: 'application/zip'}));
-    }, {bytes: [...zipSync(files)], sample});
 }
 
 test.use({trace: 'off'});

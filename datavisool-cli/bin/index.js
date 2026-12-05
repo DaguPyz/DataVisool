@@ -251,8 +251,22 @@ program.name(Pack.name).usage('<command> [options]')
 //版本号
 program.version(Pack.version);
 
-program.command('plugin').description('应用插件')
-    .command('validate <zip>').description('按协议 G 检查插件 ZIP')
+const plugins = program.command('plugin').description('应用插件');
+plugins.command('create <id> [destination]').description('创建应用插件项目')
+    .option('-t, --template <type>', 'component、service、workbench 或 blank', 'blank')
+    .option('--name <name>', '插件展示名称')
+    .action(async (id, destination, options) => {
+        const {createPluginProject} = await import('./plugin-project.mjs');
+        await createPluginProject(id, destination, options);
+    });
+plugins.command('build').description('构建 ESM 并生成协议 G 的 ZIP')
+    .action(async () => (await import('./plugin-project.mjs')).buildPluginZip(process.cwd()));
+plugins.command('dev').description('在本机监听源码变更并提供调试构建')
+    .option('-p, --port <port>', '指定开发服务端口（默认优先使用 5173）')
+    .option('--origin <origin>', '允许连接的远端 DataVisool 应用源')
+    .action(async options => (await import('./plugin-dev.mjs')).servePlugin(process.cwd(), options));
+
+plugins.command('validate <zip>').description('按协议 G 检查插件 ZIP')
     .action(async zip => {
         try {
             const {validatePluginZip} = await import('./validate-plugin.mjs');
@@ -264,7 +278,7 @@ program.command('plugin').description('应用插件')
     });
 //命令
 program.command('create <name> [destination]')
-    .description('create a new DataVisool component')
+    .description('[Deprecated] create a legacy server component')
     .action(async (name, destination) => {
         const targetPath = resolve(process.cwd(), destination || name);
         const cliDir = resolve(__dirname, '../template');
@@ -294,7 +308,7 @@ program.command('create <name> [destination]')
     })
 
 program.command('dev')
-    .description('start the development server')
+    .description('[Deprecated] preview legacy server components')
     .action(async () => {
         const server = await createServer({
             mode: 'development',
@@ -362,7 +376,7 @@ const buildPackage = async (name, entry) => {
 
 
 program.command('build [names...]')
-    .description('Build the project, Only use the build command to package all components, ' +
+    .description('[Deprecated] Build the project, Only use the build command to package all components, ' +
         'and the specified components can be followed by the specific component directory name after the build command, and multiple components can be split by ","')
     .action(async (names) => {
         let componentEntries = {};
@@ -419,6 +433,12 @@ program.command('build [names...]')
         }
     })
 
+
+program.hook('preAction', (_root, command) => {
+    if (command.parent === program && ['create', 'dev', 'build'].includes(command.name())) {
+        console.warn('已过时：此命令用于服务器组件。应用插件请使用 datavisool-cli plugin ' + command.name() + '。');
+    }
+});
 
 // 解析命令行参数
 program.parseAsync(process.argv).catch(error => program.error(error.message));

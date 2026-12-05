@@ -4,6 +4,8 @@ import {createServiceKey, type Plugin, type PluginRuntimeStatus, type ServiceTyp
 
 /** The application entry point binds these operations to its running Visloom instance. */
 export interface PluginRegistrationHost {
+    stopPlugin(id: string): Promise<void>;
+    subscribePluginStatus(listener: (statuses: readonly PluginRuntimeStatus[]) => void): () => void;
     registerPlugin(plugin: Plugin): Promise<PluginRuntimeStatus>;
     getPluginStatus(id: string): PluginRuntimeStatus | undefined;
 }

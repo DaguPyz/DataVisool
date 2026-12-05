@@ -1,0 +1,19 @@
+.form {
+  display: grid;
+  gap: 12px;
+  max-width: 600px;
+  overflow-wrap: anywhere;
+  label { font-weight: 600; }
+  small { color: var(--datavisool-color-text-secondary); }
+}
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  > :first-child { flex: 1; min-width: 0; }
+}
+.error { color: var(--datavisool-color-danger, #ff9f9f); white-space: pre-wrap; }
+@media (max-width: 540px) {
+  .controls { flex-wrap: wrap; }
+  .controls > :first-child { flex-basis: 100%; }
+}

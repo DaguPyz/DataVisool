@@ -11,6 +11,7 @@
     "bin",
     "config",
     "page",
+    "plugin-templates",
     "template/index.html",
     "template/package.json",
     "template/src",
