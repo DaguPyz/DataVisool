@@ -100,6 +100,7 @@ const createHarness = (initialScene?: DesignerEditingScene) => {
             },
         },
         getOptional: () => undefined,
+        onRuntimeService: () => () => undefined,
         designerSession: {readEditingScene: () => activeScene, prepareInspectorDomain: vi.fn()},
         designerCatalog: {prepare: vi.fn(async () => ({getComponent: () => undefined}))},
         onStop: (participant: any) => stopParticipants.push(participant),

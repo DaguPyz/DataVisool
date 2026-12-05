@@ -182,7 +182,7 @@ test('插件专题通过目录和搜索展示生成的能力、路由和规则',
     await picker.fill('editor-canvas');
     await page.getByRole('option', {name: /^editor-canvas ·/}).click();
     await article.getByRole('region', {name: '它依赖的插件'}).getByRole('button', {name: /再显示 .* 个插件/}).click();
-    await expect(article.locator('path[data-from="editor-canvas"][data-to="editor-template-library"][data-kind="deferred"]')).toHaveCount(1);
+    await expect(article.locator('path[data-from="editor-canvas"][data-to="editor-template-library"][data-kind="runtime"]')).toHaveCount(1);
     await openPluginDoc('router');
     await expect(page).toHaveURL(topic + '/router');
     await expect(article.getByText('ctx.get(routerKey)', {exact: true})).toBeVisible();
@@ -237,11 +237,11 @@ test('手机上可按名称和能力查询，原地展开依赖并切换查询�
     await expect(page).toHaveURL(topic + '?plugin=editor-canvas-settings');
     await expect(page.getByText('该插件未对外提供能力。')).toBeVisible();
     await expect(page.getByText('没有插件直接依赖它')).toBeVisible();
-    const optional = page.getByRole('region', {name: '它依赖的插件'}).getByRole('button', {name: /editor-shortcuts/});
-    await expect(optional).toContainText('可选');
-    await expect(page.locator('path[data-from="editor-canvas-settings"][data-kind="optional"]')).toHaveCount(1);
-    await optional.press('Enter');
-    await expect(optional).toHaveAttribute('aria-expanded', 'true');
+    const shortcuts = page.getByRole('region', {name: '它依赖的插件'}).getByRole('button', {name: /editor-shortcuts/});
+    await expect(shortcuts).toContainText('运行时依赖');
+    await expect(page.locator('path[data-from="editor-canvas-settings"][data-to="editor-shortcuts"][data-kind="runtime"]')).toHaveCount(1);
+    await shortcuts.press('Enter');
+    await expect(shortcuts).toHaveAttribute('aria-expanded', 'true');
     await expect(page).toHaveURL(topic + '?plugin=editor-canvas-settings');
     await expect(page.getByRole('region', {name: '当前插件'})).toContainText('editor-canvas-settings');
     await expect(page.locator('.dv-plugin-edge[data-from="editor-shortcuts"][data-to="editor-history"]')).toHaveCount(1);
@@ -277,7 +277,7 @@ test('手机上可按名称和能力查询，原地展开依赖并切换查询�
     await expect(page.getByRole('region', {name: 'Selected plugin'})).toContainText('designer-runtime');
     await expect(page.getByRole('table', {name: 'Provided capabilities'})
         .getByRole('row', {name: /designerCatalog/}).getByRole('cell')).toContainText('default configuration');
-    await expect(page.getByText('Optional after startup', {exact: true})).toBeVisible();
+    await expect(page.getByText('Runtime dependency', {exact: true})).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
@@ -360,7 +360,7 @@ test('循环依赖在当前路径结束，画布可拖动、缩放并定位回�
     const cycle = node(template + '/editor-canvas');
     await expect(cycle).toBeDisabled();
     await expect(cycle).toContainText('Cycle · already on this path');
-    await expect(graph.locator('path[data-from="editor-canvas"][data-to="editor-template-library"]')).toHaveAttribute('data-kind', 'deferred');
+    await expect(graph.locator('path[data-from="editor-canvas"][data-to="editor-template-library"]')).toHaveAttribute('data-kind', 'runtime');
     await expect(graph.locator('path[data-from="editor-template-library"][data-to="editor-canvas"]')).toHaveAttribute('data-kind', 'required');
 
     const surface = graph.getByRole('group', {name: 'Plugin dependency canvas'});

@@ -18,7 +18,7 @@ export function createEditorComponentLibraryPlugin(): Plugin {
         id: 'editor-component-library',
         version: '0.1.0',
         requires: [designerCatalogKey, designerSessionKey, editorCanvasKey, editorLayoutKey, i18nKey],
-        optionalRequires: [editorToolbarKey],
+        runtimeRequires: [editorToolbarKey],
         provides: [],
         activate(context) {
             const designerCatalog = context.get(designerCatalogKey);
@@ -46,8 +46,7 @@ export function createEditorComponentLibraryPlugin(): Plugin {
                 cancel() { componentListStore.resume(); },
             });
             context.onDispose(() => componentListStore.dispose());
-            const toolbar = context.getOptional(editorToolbarKey);
-            if (toolbar) context.onDispose(toolbar.registerButton({
+            context.onRuntimeService(editorToolbarKey, toolbar => toolbar.registerButton({
                 id: 'component-library-open', group: 'add', order: 20,
                 label: '打开组件库',
                 title: '组件库',

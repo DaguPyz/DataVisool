@@ -139,7 +139,7 @@ const program = createPluginSourceProgram([bootstrap, ...Array.from(entries, ([p
 const checker = program.getTypeChecker();
 const failures = [];
 const creationNames = new Map();
-const contextMethods = new Set(['provide', 'get', 'getOptional', 'on', 'emit', 'onDispose', 'onStop']);
+const contextMethods = new Set(['provide', 'get', 'getOptional', 'onRuntimeService', 'on', 'emit', 'onDispose', 'onStop']);
 const visit = (node, inspect) => {
     inspect(node);
     ts.forEachChild(node, child => visit(child, inspect));
@@ -255,9 +255,7 @@ for (const [plugin, entry] of entries) {
         return new Set(names);
     };
     const required = declaration('requires');
-    const optional = new Set([
-        ...declaration('optionalRequires', true), ...declaration('deferredOptionalRequires', true),
-    ]);
+    const runtime = declaration('runtimeRequires', true);
     const provided = declaration('provides');
     const declared = new Set([...required, ...provided]);
     let componentRegistrations = 0;
@@ -279,10 +277,10 @@ for (const [plugin, entry] of entries) {
         }
         if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression)
             && ts.isIdentifier(node.expression.expression) && node.expression.expression.text === 'context'
-            && ['get', 'getOptional', 'provide'].includes(node.expression.name.text)) {
+            && ['get', 'getOptional', 'onRuntimeService', 'provide'].includes(node.expression.name.text)) {
             const service = resolveServiceKey(checker, node.arguments[0]);
             const method = node.expression.name.text;
-            const allowed = method === 'provide' ? provided : method === 'getOptional' ? optional : declared;
+            const allowed = method === 'provide' ? provided : method === 'get' ? declared : runtime;
             if (!service || !allowed.has(service.name))
                 failures.push(`${relative(filename)} calls context.${node.expression.name.text} without a declared SDK service key`);
         }

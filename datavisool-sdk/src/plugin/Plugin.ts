@@ -35,8 +35,10 @@ export interface PluginContextApi {
     provide<Key extends CapabilityKey>(key: Key, service: ServiceType<Key>): void;
     /** Read a declared dependency or a capability already provided by this plugin. */
     get<Key extends CapabilityKey>(key: Key): ServiceType<Key>;
-    /** Read a service declared in optionalRequires or deferredOptionalRequires. Deferred reads are available after startup. */
+    /** Read a service declared in runtimeRequires after startup. */
     getOptional<Key extends CapabilityKey>(key: Key): ServiceType<Key> | undefined;
+    /** Connect to a runtime dependency when available. A returned cleanup runs on service withdrawal or unsubscription. */
+    onRuntimeService<Key extends CapabilityKey>(key: Key, connect: (service: ServiceType<Key>) => void | (() => void)): () => void;
     /** Subscribe to an event and return an idempotent cancellation function. */
     on<T>(key: EventKey<T>, listener: EventListener<T>): () => void;
     /** Await all listeners in subscription order and report their failures together. */
@@ -57,11 +59,10 @@ export interface Plugin {
     readonly id: string;
     /** Declared release version. */
     readonly version: string;
+    /** Required services whose providers must activate first. */
     readonly requires: readonly CapabilityKey[];
-    /** Available providers activate first, but may be omitted or stopped independently. */
-    readonly optionalRequires?: readonly CapabilityKey[];
-    /** Services that may be absent and are looked up after startup without affecting activation order. */
-    readonly deferredOptionalRequires?: readonly CapabilityKey[];
+    /** Services used after startup that do not affect activation order. */
+    readonly runtimeRequires?: readonly CapabilityKey[];
     readonly provides: readonly CapabilityKey[];
     activate(context: PluginContext): void | Promise<void>;
     /** Called on stop and after a failed activate. Registered disposals run afterwards. */

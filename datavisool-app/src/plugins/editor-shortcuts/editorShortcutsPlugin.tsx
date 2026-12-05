@@ -20,7 +20,7 @@ export function createEditorShortcutsPlugin(): Plugin {
         id: 'editor-shortcuts',
         version: '0.1.0',
         requires: [editorCanvasKey, editorLayoutKey, editorHistoryKey, editorProjectActionsKey],
-        optionalRequires: [editorToolbarKey],
+        runtimeRequires: [editorToolbarKey],
         provides: [editorShortcutsKey],
         activate(context) {
             const editorCanvas = context.get(editorCanvasKey);
@@ -82,8 +82,7 @@ export function createEditorShortcutsPlugin(): Plugin {
                 icon: <IconKeyboard size={17}/>,
                 onSelect: openHelp,
             }));
-            const toolbar = context.getOptional(editorToolbarKey);
-            if (toolbar) context.onDispose(toolbar.registerButton({
+            context.onRuntimeService(editorToolbarKey, toolbar => toolbar.registerButton({
                 id: 'shortcut-help',
                 group: 'history',
                 order: 52,

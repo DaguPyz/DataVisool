@@ -90,6 +90,7 @@ function createHarness() {
         designerCatalog: {prepare: vi.fn()},
         editorProjectActions: {registerProjectMenuItem: noopRegistration},
         getOptional: () => undefined,
+        onRuntimeService: () => () => undefined,
         editorLayout: {
             readView: () => undefined,
             registerView: (_slot, view) => {

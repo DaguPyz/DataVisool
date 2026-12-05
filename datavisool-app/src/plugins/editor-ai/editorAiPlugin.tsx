@@ -37,7 +37,7 @@ export function createEditorAiPlugin(): Plugin {
         id: 'editor-ai',
         version: '0.1.0',
         requires: [backendRequestKey, globalMessageKey, globalModalKey, designerRuntimeKey, editorCanvasKey, designerCatalogKey, editorLayoutKey, i18nKey],
-        optionalRequires: [editorShortcutsKey],
+        runtimeRequires: [editorShortcutsKey],
         provides: [],
         activate(context) {
             let active = true;
@@ -148,8 +148,7 @@ export function createEditorAiPlugin(): Plugin {
             const openAssistant = () => {
                 if (active && accepting) context.get(editorLayoutKey).openDockPanel(panelId);
             };
-            const shortcuts = context.getOptional(editorShortcutsKey);
-            if (shortcuts) context.onDispose(shortcuts.registerHandler(SHORTCUT_ACTION_IDS.OPEN_AI_CONSOLE, openAssistant));
+            context.onRuntimeService(editorShortcutsKey, shortcuts => shortcuts.registerHandler(SHORTCUT_ACTION_IDS.OPEN_AI_CONSOLE, openAssistant));
             context.onDispose(context.get(editorLayoutKey).registerDockPanel({
                 id: panelId, group: 'tools', order: 70, presentation: 'floating',
                 label: 'AI驱动', title: 'AI驱动（Ctrl + Alt + A / Command + Option + A）',

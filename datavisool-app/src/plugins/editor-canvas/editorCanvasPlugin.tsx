@@ -38,7 +38,7 @@ export function createEditorCanvasPlugin(): Plugin {
         id: 'editor-canvas',
         version: '0.1.0',
         requires: [globalMessageKey, i18nKey, designerSessionKey, designerCatalogKey, editorLayoutKey, contextMenuKey, editorHistoryKey, editorProjectActionsKey],
-        deferredOptionalRequires: [editorTemplatesKey, editorToolbarKey],
+        runtimeRequires: [editorTemplatesKey, editorToolbarKey],
         provides: [editorCanvasKey],
         activate(context) {
             let pluginActive = true;
@@ -47,7 +47,7 @@ export function createEditorCanvasPlugin(): Plugin {
             const shortcutInput = createCanvasShortcutInput();
             const runtimeLoader = createLazyCanvasRuntime(
                 () => import('./editorCanvasRuntime.tsx'),
-                module => module.createEditorCanvasRuntime(context, shortcutInput, readSelectionMenuItems, context.getOptional(editorToolbarKey)),
+                module => module.createEditorCanvasRuntime(context, shortcutInput, readSelectionMenuItems),
             );
             const reportLoadError = (error: unknown) => {
                 if (!runtimeLoader.isAbort(error)) console.error('加载画布能力失败', error);

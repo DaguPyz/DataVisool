@@ -17,7 +17,7 @@ const serviceContractFile = path.join(sdkSource, 'plugin.ts');
 const serviceKeyFile = path.join(pluginSource, 'ServiceKey.ts');
 const pluginContracts = path.join(pluginSource, 'contracts');
 export const pluginOutlineFile = fileURLToPath(new URL('../../datavisool-doc/一切皆插件改造大纲.md', import.meta.url));
-const inventoryFile = fileURLToPath(new URL('../../datavisool-doc/系统内置插件清单.md', import.meta.url));
+const pluginNamesFile = path.join(appRoot, 'scripts/plugin-names.json');
 const capabilityDescriptionsFile = fileURLToPath(new URL('./plugin-capability-descriptions.json', import.meta.url));
 
 const topic = 'develop/plugins';
@@ -64,11 +64,6 @@ function property(node, name, optional = false) {
 const literal = node => read(node, ts.isStringLiteralLike, '字符串字面量').text;
 const array = node => read(node, ts.isArrayLiteralExpression, '数组声明').elements;
 const hasTag = (node, tag) => ts.getJSDocTags(node).some(doc => doc.tagName.text === tag);
-
-function inventoryNames() {
-    const rows = readFileSync(inventoryFile, 'utf8').matchAll(/^\| ([^|\r\n]+) \| `([^`]+)` \|/gm);
-    return new Map(Array.from(rows, ([, name, id]) => [id, name.split('（')[0].trim()]));
-}
 
 function englishPluginName(id) {
     return id.split('-').filter(Boolean).map((word, index) => {
@@ -141,7 +136,7 @@ export function createPluginDocArticles(locale = 'zh-CN', program = compileSourc
     const english = locale === 'en-US';
     const checker = program.getTypeChecker();
     const startup = program.getSourceFile(startupFile);
-    const watchFiles = new Set([startupFile, configFile, pluginContractFile, serviceContractFile, serviceKeyFile, pluginOutlineFile, inventoryFile, capabilityDescriptionsFile]);
+    const watchFiles = new Set([startupFile, configFile, pluginContractFile, serviceContractFile, serviceKeyFile, pluginOutlineFile, pluginNamesFile, capabilityDescriptionsFile]);
     const createAppPlugins = startup.statements.find(node => ts.isFunctionDeclaration(node) && node.name?.text === 'createAppPlugins');
     if (!createAppPlugins) fail(startup, '缺少 createAppPlugins。');
     function readService(reference) {
@@ -156,26 +151,21 @@ export function createPluginDocArticles(locale = 'zh-CN', program = compileSourc
         const factory = read(declaration(checker, call.expression), ts.isFunctionDeclaration, '插件工厂声明');
         const spec = returned(factory);
         watchFiles.add(factory.getSourceFile().fileName);
-        const optionalServices = field => {
-            const value = property(spec, field, true);
-            return value ? array(value).map(reference => readService(reference).name) : [];
-        };
+        const runtimeRequires = property(spec, 'runtimeRequires', true);
         return {
             factory,
             id: literal(property(spec, 'id')),
             version: literal(property(spec, 'version')),
             requires: array(property(spec, 'requires')).map(readService),
-            optionalRequires: optionalServices('optionalRequires'),
-            deferredOptionalRequires: optionalServices('deferredOptionalRequires'),
+            runtimeRequires: runtimeRequires ? array(runtimeRequires).map(readService) : [],
             provides: array(property(spec, 'provides')).map(readService),
         };
     });
-    const pluginList = createPluginList(descriptors.map(({id, version, requires, optionalRequires, deferredOptionalRequires, provides}) => ({
+    const pluginList = createPluginList(descriptors.map(({id, version, requires, runtimeRequires, provides}) => ({
         id,
         version,
         requires: requires.map(service => service.name),
-        optionalRequires,
-        deferredOptionalRequires,
+        runtimeRequires: runtimeRequires.map(service => service.name),
         provides: provides.map(service => service.name),
         activate() {},
     })));
@@ -191,22 +181,21 @@ export function createPluginDocArticles(locale = 'zh-CN', program = compileSourc
             : '按插件 ID、名称或能力搜索。拖动画布浏览，点击节点向外展开一层，再次点击可收起该分支。',
     ]);
     overview.meta.title = english ? 'Plugin Development' : '插件开发';
-    const names = inventoryNames();
+    const names = JSON.parse(readFileSync(pluginNamesFile, 'utf8'));
     const capabilityDescriptions = JSON.parse(readFileSync(capabilityDescriptionsFile, 'utf8'));
     const dependencies = (services, kind) => Array.from(services, service => ({
         service, kind, provider: providers.get(service),
     }));
     overview.plugins = pluginList.map(plugin => ({
         id: plugin.id,
-        name: english ? englishPluginName(plugin.id) : names.get(plugin.id) ?? plugin.id,
+        name: english ? englishPluginName(plugin.id) : names[plugin.id] ?? plugin.id,
         version: plugin.version,
         provides: Array.from(plugin.provides, id => ({
             id, description: capabilityDescriptions[id]?.[locale],
         })),
         dependencies: [
             ...dependencies(plugin.requires, 'required'),
-            ...dependencies(plugin.optionalRequires, 'optional'),
-            ...dependencies(plugin.deferredOptionalRequires, 'deferred'),
+            ...dependencies(plugin.runtimeRequires, 'runtime'),
         ],
         docPath: pilot.has(plugin.id) ? articlePath(topic + '/' + plugin.id) : undefined,
     }));
@@ -218,7 +207,7 @@ export function createPluginDocArticles(locale = 'zh-CN', program = compileSourc
     const englishBoundaries = [
         '1. **Ownership.** A plugin is an independent code unit. It owns the pages, dedicated components, business logic, private state, styles, resources, and lifecycle cleanup needed for its responsibilities.',
         '2. **Single entry point.** A plugin exposes only one factory function to the application entry point. The entry point calls it to obtain the plugin instance, then registers that instance with the kernel.',
-        '3. **Declared dependencies.** Dependencies between plugins are limited to public contracts. A plugin declares required capabilities in `requires` and capabilities it provides in `provides`; the kernel checks these dependencies before activation.',
+        '3. **Declared dependencies.** Plugins declare startup dependencies in `requires`, capabilities used after startup in `runtimeRequires`, and services they provide in `provides`. The kernel uses startup dependencies to determine activation order.',
         '4. **Communication and contracts.** The provider exports a typed service key in its public contract. Consumers declare the same key as a dependency and retrieve the service through the plugin context. The publisher defines and owns its event identifiers and data. Keep public contracts outside plugin implementation directories. Call a capability to perform an operation and obtain its result. Publish an event to notify others that a change occurred.',
         '5. **Sharing boundaries.** Plugins may directly reuse general-purpose libraries such as request and encryption utilities. A clearly identified owner maintains business state shared across plugins; other plugins access it through public capabilities.',
         '',
@@ -268,15 +257,17 @@ export function createPluginDocArticles(locale = 'zh-CN', program = compileSourc
         'project-setting': 'Registers the workbench project settings page and uses the project ID from the URL to display the dynamic scripts tab.',
     };
 
-    const details = [...pilot.values()].map(({id, version, factory, requires, provides}) => {
+    const details = [...pilot.values()].map(({id, version, factory, requires, runtimeRequires, provides}) => {
         const summary = english ? englishSummaries[id] : ts.displayPartsToString(checker.getSymbolAtLocation(factory.name).getDocumentationComment(checker));
         const type = checker.getSignatureFromDeclaration(factory);
         const signature = 'function ' + factory.name.getText() + checker.signatureToString(type, factory) + ';';
         const factoryTypes = collectTypes(checker, factory.parameters.map(parameter => parameter.type), watchFiles, factory.getSourceFile().fileName);
         const relationships = [
             ...requires.map(({name}) => row(english ? 'Requires' : '依赖', inline(name), inline(providers.get(name)))),
+            ...runtimeRequires.map(({name}) => row(english ? 'Runtime dependency' : '运行时依赖', inline(name),
+                providers.has(name) ? inline(providers.get(name)) : '—')),
             ...provides.map(({name}) => row(english ? 'Provides' : '提供', inline(name),
-                list(pluginList.filter(plugin => plugin.requires.has(name)).map(plugin => inline(plugin.id))),
+                list(pluginList.filter(plugin => plugin.requires.has(name) || plugin.runtimeRequires.has(name)).map(plugin => inline(plugin.id))),
             )),
         ];
         const views = [english ? '## Factory Signature' : '## 工厂签名', code([signature, factoryTypes].filter(Boolean).join('\n\n'))];
@@ -301,18 +292,19 @@ export function createPluginDocArticles(locale = 'zh-CN', program = compileSourc
                 row(english ? 'Route ID' : '路由 ID', english ? 'Path' : '访问路径'), row('---', '---'), ...routes.map(route => row(inline(route.id), inline(route.path))),
             ].join('\n'));
         }
-        /** @type {[string, typeof provides][]} */
+        /** @type {[string, typeof provides, string][]} */
         const interfaceGroups = [
-            [english ? 'Provided Interfaces' : '提供的接口', provides],
-            [english ? 'Required Interfaces' : '依赖的接口', requires],
+            [english ? 'Provided Interfaces' : '提供的接口', provides, 'get'],
+            [english ? 'Required Interfaces' : '依赖的接口', requires, 'get'],
+            [english ? 'Runtime Interfaces' : '运行时依赖的接口', runtimeRequires, 'getOptional'],
         ];
-        for (const [heading, capabilities] of interfaceGroups) {
+        for (const [heading, capabilities, access] of interfaceGroups) {
             if (!capabilities.length) continue;
             views.push('## ' + heading);
             for (const {name, key, file, type} of capabilities) {
                 views.push('### ' + inline(name));
                 const contract = path.basename(file, '.ts');
-                views.push(inline('ctx.get(' + key + ')') + ' · ' + inline('@datavisool/sdk/plugin/contracts/' + contract));
+                views.push(inline('ctx.' + access + '(' + key + ')') + ' · ' + inline('@datavisool/sdk/plugin/contracts/' + contract));
                 views.push(code(collectTypes(checker, [type], watchFiles) || type.getText()));
             }
         }

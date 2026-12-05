@@ -1,5 +1,5 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
-export const relationLabels = {required: '必需', optional: '可选', deferred: '启动后可选'} as const;
+export const relationLabels = {required: '启动依赖', runtime: '运行时依赖'} as const;
 export const relationKinds = Object.keys(relationLabels) as (keyof typeof relationLabels)[];
 
 export interface DocPluginDependency {

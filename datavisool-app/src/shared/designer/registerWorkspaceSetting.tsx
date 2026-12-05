@@ -3,7 +3,7 @@
 import {lazy, type ComponentType, type ReactNode} from 'react';
 import type {PluginContext} from '@datavisool/sdk/plugin';
 import {editorShellKey} from '@datavisool/sdk/plugin/contracts/editorShell';
-import type {EditorToolbarService} from '@datavisool/sdk/plugin/contracts/editorToolbar';
+import {editorToolbarKey} from '@datavisool/sdk/plugin/contracts/editorToolbar';
 import {createProjectDialog} from './createProjectDialog.tsx';
 
 interface WorkspaceSetting {
@@ -15,8 +15,7 @@ interface WorkspaceSetting {
 }
 
 export function registerWorkspaceSetting(
-    context: Pick<PluginContext, 'get' | 'onStop' | 'onDispose'>,
-    toolbar: EditorToolbarService | undefined,
+    context: Pick<PluginContext, 'get' | 'onRuntimeService' | 'onStop' | 'onDispose'>,
     {id, label, order, icon, load}: WorkspaceSetting,
 ) {
     let accepting = true;
@@ -30,7 +29,7 @@ export function registerWorkspaceSetting(
     const Dialog = lazy(load);
     const {View, toggle} = createProjectDialog(({onClose}) => <Dialog onClose={onClose} canEdit={canEdit}/>, canEdit);
     context.onDispose(context.get(editorShellKey).registerProjectView({id, View}));
-    if (toolbar) context.onDispose(toolbar.registerButton({
+    context.onRuntimeService(editorToolbarKey, toolbar => toolbar.registerButton({
         id,
         group: 'settings',
         order,

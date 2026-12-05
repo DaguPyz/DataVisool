@@ -11,11 +11,10 @@ export function createEditorGlobalFilterPlugin(): Plugin {
         id: 'editor-global-filter',
         version: '0.1.0',
         requires: [editorShellKey],
-        optionalRequires: [editorToolbarKey],
+        runtimeRequires: [editorToolbarKey],
         provides: [],
         activate(context) {
-            const toolbar = context.getOptional(editorToolbarKey);
-            registerWorkspaceSetting(context, toolbar, {
+            registerWorkspaceSetting(context, {
                 id: 'project.global-filter',
                 label: '全局滤镜',
                 order: 42,

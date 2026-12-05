@@ -42,6 +42,7 @@ describe('editor canvas runtime initialization cleanup', () => {
         };
         const context = {
             get: (service: keyof typeof services) => services[service],
+            onRuntimeService: (_key: string, connect: (service: typeof toolbar) => () => void) => connect(toolbar),
             on: vi.fn(() => {
                 listenerCalls += 1;
                 if (listenerCalls === failAtListenerCall) throw new Error('event registration failed');
@@ -60,7 +61,7 @@ describe('editor canvas runtime initialization cleanup', () => {
         };
         const unregisterInput = shortcutInput.register(source);
 
-        expect(() => createEditorCanvasRuntime(context, shortcutInput, readSelectionMenuItems, toolbar)).toThrow('event registration failed');
+        expect(() => createEditorCanvasRuntime(context, shortcutInput, readSelectionMenuItems)).toThrow('event registration failed');
         expect(activeToolbars.size).toBe(0);
         expect(activeListeners.size).toBe(0);
         expect(activeMenuItems.size).toBe(0);
@@ -68,14 +69,14 @@ describe('editor canvas runtime initialization cleanup', () => {
 
         failAtListenerCall = -1;
         failAtToolbarCall = 3;
-        expect(() => createEditorCanvasRuntime(context, shortcutInput, readSelectionMenuItems, toolbar)).toThrow('toolbar registration failed');
+        expect(() => createEditorCanvasRuntime(context, shortcutInput, readSelectionMenuItems)).toThrow('toolbar registration failed');
         expect(activeToolbars.size).toBe(0);
         expect(activeListeners.size).toBe(0);
         expect(activeMenuItems.size).toBe(0);
         expect(shortcutInput.query.isActive('designer.history.undo', {} as KeyboardEvent)).toBe(true);
 
         failAtToolbarCall = -1;
-        const runtime = createEditorCanvasRuntime(context, shortcutInput, readSelectionMenuItems, toolbar);
+        const runtime = createEditorCanvasRuntime(context, shortcutInput, readSelectionMenuItems);
         expect(registerButton).toHaveBeenCalledTimes(10);
         expect(activeToolbars.size).toBe(7);
         expect(activeListeners.size).toBe(2);

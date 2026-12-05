@@ -3,7 +3,7 @@
 import type {Plugin} from '@datavisool/sdk/plugin';
 
 const reservedServiceNames = new Set([
-    'provide', 'get', 'getOptional', 'on', 'emit', 'onDispose', 'onStop', 'then',
+    'provide', 'get', 'getOptional', 'onRuntimeService', 'on', 'emit', 'onDispose', 'onStop', 'then',
     ...Object.getOwnPropertyNames(Object.prototype),
 ]);
 
@@ -11,8 +11,7 @@ export interface PluginListEntry {
     readonly id: string;
     readonly version: string;
     readonly requires: ReadonlySet<string>;
-    readonly optionalRequires: ReadonlySet<string>;
-    readonly deferredOptionalRequires: ReadonlySet<string>;
+    readonly runtimeRequires: ReadonlySet<string>;
     readonly provides: ReadonlySet<string>;
     readonly activate: Plugin['activate'];
     readonly deactivate?: Plugin['deactivate'];
@@ -39,12 +38,10 @@ export function createPluginList(plugins: readonly Plugin[]): readonly PluginLis
     const dependents = new Map<string, Set<string>>();
     for (const entry of entries) {
         const requiredPlugins = new Set<string>();
-        for (const name of new Set([...entry.requires, ...entry.optionalRequires])) {
+        for (const name of entry.requires) {
             const provider = providers.get(name);
             if (provider === undefined) {
-                if (entry.requires.has(name))
-                    throw new Error(`Plugin '${entry.id}' requires service '${name}', which has no provider.`);
-                continue;
+                throw new Error(`Plugin '${entry.id}' requires service '${name}', which has no provider.`);
             }
             requiredPlugins.add(provider);
             const consumers = dependents.get(provider) ?? new Set<string>();
@@ -70,7 +67,7 @@ export function createPluginList(plugins: readonly Plugin[]): readonly PluginLis
 }
 
 function readPlugin(plugin: Plugin): PluginListEntry {
-    const {id, version, requires, optionalRequires = [], deferredOptionalRequires = [], provides, activate, deactivate} = plugin;
+    const {id, version, requires, runtimeRequires = [], provides, activate, deactivate} = plugin;
     if (typeof id !== 'string' || !id.trim()) throw new Error('Plugin ID cannot be empty.');
     if (typeof version !== 'string' || !version || version !== version.trim()) {
         throw new TypeError(`Plugin '${id}' must declare a non-empty version without surrounding whitespace.`);
@@ -80,19 +77,17 @@ function readPlugin(plugin: Plugin): PluginListEntry {
         throw new TypeError(`Plugin '${id}' has an invalid deactivate() callback.`);
     }
     const required = readDeclaration(id, 'requires', requires);
-    const optional = readDeclaration(id, 'optionalRequires', optionalRequires);
-    const deferred = readDeclaration(id, 'deferredOptionalRequires', deferredOptionalRequires);
-    for (const name of deferred) {
-        if (required.has(name) || optional.has(name)) {
-            throw new Error(`Plugin '${id}' declares '${name}' as both a startup and a deferred dependency.`);
+    const runtime = readDeclaration(id, 'runtimeRequires', runtimeRequires);
+    for (const name of runtime) {
+        if (required.has(name)) {
+            throw new Error(`Plugin '${id}' declares '${name}' as both a startup and a runtime dependency.`);
         }
     }
     return {
         id,
         version,
         requires: required,
-        optionalRequires: optional,
-        deferredOptionalRequires: deferred,
+        runtimeRequires: runtime,
         provides: readDeclaration(id, 'provides', provides),
         activate: activate.bind(plugin),
         deactivate: deactivate?.bind(plugin),
@@ -101,7 +96,7 @@ function readPlugin(plugin: Plugin): PluginListEntry {
 
 function readDeclaration(
     pluginId: string,
-    field: 'requires' | 'optionalRequires' | 'deferredOptionalRequires' | 'provides',
+    field: 'requires' | 'runtimeRequires' | 'provides',
     names: readonly string[],
 ): ReadonlySet<string> {
     if (!Array.isArray(names)) {

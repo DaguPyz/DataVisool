@@ -24,7 +24,7 @@ export function createEditorBlueprintPlugin(): Plugin {
         id: 'editor-blueprint',
         version: '0.1.0',
         requires: [designerRuntimeKey, editorCanvasKey, editorLayoutKey, editorShellKey, editorBlueprintLayoutKey, contextMenuKey, editorHistoryKey, editorProjectActionsKey],
-        optionalRequires: [editorShortcutsKey, editorToolbarKey],
+        runtimeRequires: [editorShortcutsKey, editorToolbarKey],
         provides: [],
         activate(context) {
             const designerRuntime = context.get(designerRuntimeKey);
@@ -86,8 +86,7 @@ export function createEditorBlueprintPlugin(): Plugin {
                 group: 'editor-tools',
                 onSelect: openBlueprint,
             }));
-            const toolbar = context.getOptional(editorToolbarKey);
-            if (toolbar) context.onDispose(toolbar.registerButton({
+            context.onRuntimeService(editorToolbarKey, toolbar => toolbar.registerButton({
                 id: 'blueprint',
                 group: 'scene',
                 order: 31,
@@ -102,8 +101,7 @@ export function createEditorBlueprintPlugin(): Plugin {
                 if (!session || !session.isActive()) return;
                 session.deleteSelection();
             };
-            const shortcuts = context.getOptional(editorShortcutsKey);
-            if (shortcuts) context.onDispose(shortcuts.registerHandler(SHORTCUT_ACTION_IDS.DELETE, deleteBlueprintSelection));
+            context.onRuntimeService(editorShortcutsKey, shortcuts => shortcuts.registerHandler(SHORTCUT_ACTION_IDS.DELETE, deleteBlueprintSelection));
             context.onDispose(context.on(designerWorkspaceChangedKey, () => {
                 closeBlueprint();
             }));

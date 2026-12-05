@@ -4,6 +4,7 @@ import {EventBus} from './EventBus.ts';
 import {createPluginList, type PluginListEntry} from './PluginList.ts';
 import {ProviderRegistry} from './ProviderRegistry.ts';
 import {clearContext, type VisloomContext} from './applicationContext.ts';
+import {observable, reaction, runInAction} from 'mobx';
 import {
     PluginStopCancelledError,
     type Plugin,
@@ -51,7 +52,7 @@ export class Visloom {
     private readonly providers = new ProviderRegistry();
     private readonly events = new EventBus();
     private readonly active = new Map<string, ActivePlugin>();
-    private running = false;
+    private readonly running = observable.box(false);
     private starting = false;
     private stopping?: {pluginId: string | undefined; result: Promise<void>};
 
@@ -66,7 +67,7 @@ export class Visloom {
         knownPlugins: readonly Pick<Plugin, 'id' | 'provides'>[] = [],
     ): Promise<void> {
         if (this.starting || this.stopping) throw new Error('Visloom is already changing plugin state.');
-        if (this.running) throw new Error('Visloom is already running.');
+        if (this.running.get()) throw new Error('Visloom is already running.');
 
         this.starting = true;
         try {
@@ -100,16 +101,16 @@ export class Visloom {
                     throw failure;
                 }
             }
-            this.running = true;
+            runInAction(() => this.running.set(true));
         } finally {
-            if (!this.running) this.providers.setDeclarations([]);
+            if (!this.running.get()) this.providers.setDeclarations([]);
             this.starting = false;
         }
     }
 
     /** Read an activated capability from the application entry point. */
     get<Name extends string>(name: Name): ServiceType<Name> {
-        if (!this.running) throw new Error('Visloom is not running.');
+        if (!this.running.get()) throw new Error('Visloom is not running.');
         return this.providers.get(name);
     }
 
@@ -152,6 +153,11 @@ export class Visloom {
                 throw new Error(`Plugin '${plan.id}' is stopping.`);
             }
         };
+        const assertRuntimeDependency = (name: string) => {
+            if (!plan.runtimeRequires.has(name)) {
+                throw new Error(`Plugin '${plan.id}' did not declare runtime service '${name}'.`);
+            }
+        };
 
         const context: PluginContextApi = {
             provide: (name, service) => {
@@ -173,14 +179,40 @@ export class Visloom {
             },
             getOptional: name => {
                 assertUsable();
-                if (plan.deferredOptionalRequires.has(name)) {
-                    if (!this.running) {
-                        throw new Error(`Plugin '${plan.id}' can only read deferred service '${name}' after startup.`);
-                    }
-                } else if (!plan.optionalRequires.has(name)) {
-                    throw new Error(`Plugin '${plan.id}' cannot read undeclared optional service '${name}'.`);
+                assertRuntimeDependency(name);
+                if (!this.running.get() || entry.state === 'activating') {
+                    throw new Error(`Plugin '${plan.id}' can only read runtime service '${name}' after activation and startup.`);
                 }
                 return this.providers.getOptional(name);
+            },
+            onRuntimeService: (name, connect) => {
+                assertCanRegister();
+                assertRuntimeDependency(name);
+                const readService = () => this.running.get() && entry.state === 'active'
+                    ? this.providers.getOptional(name)
+                    : undefined;
+                const current = readService();
+                let disconnect = current === undefined ? undefined : connect(current);
+                const unwatch = reaction(
+                    readService,
+                    service => {
+                        const previous = disconnect;
+                        disconnect = undefined;
+                        previous?.();
+                        if (service !== undefined) disconnect = connect(service);
+                    },
+                    {
+                        onError: error => console.error(`Plugin '${plan.id}' could not update runtime service '${name}'.`, error),
+                    },
+                );
+                const cleanup = () => {
+                    unwatch();
+                    disconnect?.();
+                };
+                entry.cleanups.add(cleanup);
+                return () => {
+                    if (entry.cleanups.delete(cleanup)) cleanup();
+                };
             },
             on: (key, listener) => {
                 assertCanRegister();
@@ -280,7 +312,7 @@ export class Visloom {
         const errors: unknown[] = [];
         for (const entry of entries) await this.dispose(entry, errors);
         if (scope === 'application') {
-            this.running = false;
+            runInAction(() => this.running.set(false));
             this.providers.setDeclarations([]);
             clearContext(this.context);
         }

@@ -14,7 +14,7 @@ export function createEditorThemeSettingsPlugin(): Plugin {
         id: 'editor-theme-settings',
         version: '0.1.0',
         requires: [editorShellKey],
-        optionalRequires: [editorShortcutsKey, editorToolbarKey],
+        runtimeRequires: [editorShortcutsKey, editorToolbarKey],
         provides: [],
         activate(context) {
             const id = 'project.theme';
@@ -51,8 +51,7 @@ export function createEditorThemeSettingsPlugin(): Plugin {
             const toggle = () => {
                 if (canEdit()) toggleCurrentProject?.();
             };
-            const toolbar = context.getOptional(editorToolbarKey);
-            if (toolbar) context.onDispose(toolbar.registerButton({
+            context.onRuntimeService(editorToolbarKey, toolbar => toolbar.registerButton({
                 id,
                 group: 'settings',
                 label: '主题设置',
@@ -60,8 +59,7 @@ export function createEditorThemeSettingsPlugin(): Plugin {
                 icon: <IconSwatches size={19}/>,
                 onClick: toggle,
             }));
-            const shortcuts = context.getOptional(editorShortcutsKey);
-            if (shortcuts) context.onDispose(shortcuts.registerHandler(SHORTCUT_ACTION_IDS.TOGGLE_THEME_PANEL, toggle));
+            context.onRuntimeService(editorShortcutsKey, shortcuts => shortcuts.registerHandler(SHORTCUT_ACTION_IDS.TOGGLE_THEME_PANEL, toggle));
         },
     };
 }

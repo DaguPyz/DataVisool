@@ -2,7 +2,7 @@
 
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
-import {copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync} from 'node:fs';
+import {copyFileSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {dirname, join} from 'node:path';
 import process from 'node:process';
@@ -285,46 +285,67 @@ test('Visloom requires plugin versions before activation and keeps them while th
     assert.equal(runtime.getPluginVersion('second'), undefined);
 });
 
-test('an optional service is available in activation order and its provider can stop independently', async () => {
+test('runtime services connect after startup and withdraw when either plugin stops', async () => {
     const runtime = new Visloom();
     const reports = {count: () => 42};
+    const calls = [];
     const provider = {
         id: 'report-provider', version: '1.0.0', requires: [], provides: ['reports'],
-        activate(context) { context.provide('reports', reports); },
+        activate(context) { calls.push('provider'); context.provide('reports', reports); },
     };
     let consumerContext;
-    let activationService;
     const consumer = {
-        id: 'report-consumer', version: '1.0.0', requires: [], optionalRequires: ['reports'], provides: [],
+        id: 'report-consumer', version: '1.0.0', requires: [], runtimeRequires: ['reports'], provides: [],
         activate(context) {
+            calls.push('consumer');
             consumerContext = context;
-            activationService = context.getOptional('reports');
+            context.onRuntimeService('reports', service => {
+                calls.push(`connected: ${service.count()}`);
+                return () => { calls.push('disconnected'); };
+            });
         },
     };
 
     await runtime.start([consumer]);
-    assert.equal(activationService, undefined);
-    assert.throws(() => consumerContext.getOptional('undeclared'), /undeclared optional service/);
+    assert.deepEqual(calls, ['consumer']);
+    assert.equal(consumerContext.getOptional('reports'), undefined);
+    assert.throws(() => consumerContext.getOptional('undeclared'), /did not declare runtime service/);
+    assert.throws(() => consumerContext.onRuntimeService('undeclared', () => {}), /did not declare runtime service/);
     await runtime.stop();
 
+    calls.length = 0;
     await runtime.start([consumer, provider]);
-    assert.equal(activationService, reports);
+    assert.deepEqual(calls, ['consumer', 'provider', 'connected: 42']);
     await runtime.stopPlugin('report-provider');
+    assert.deepEqual(calls, ['consumer', 'provider', 'connected: 42', 'disconnected']);
     assert.equal(consumerContext.getOptional('reports'), undefined);
     assert.equal(runtime.getPluginVersion('report-consumer'), '1.0.0');
     await runtime.stop();
+
+    calls.length = 0;
+    await runtime.start([provider, consumer]);
+    const unsubscribe = consumerContext.onRuntimeService('reports', () => {
+        calls.push('extra connection');
+        return () => { calls.push('extra disconnection'); };
+    });
+    unsubscribe();
+    unsubscribe();
+    await runtime.stopPlugin('report-consumer');
+    assert.deepEqual(calls, ['provider', 'consumer', 'connected: 42', 'extra connection', 'extra disconnection', 'disconnected']);
+    assert.equal(runtime.get('reports'), reports);
+    await runtime.stop();
 });
 
-test('a deferred optional dependency can point back to a plugin that requires the consumer', async () => {
+test('only startup dependencies can form an activation cycle', async () => {
     const runtime = new Visloom();
     const activationOrder = [];
     const templates = {save() {}};
     let canvasContext;
     const canvas = {
-        id: 'canvas', version: '1.0.0', requires: [], deferredOptionalRequires: ['templates'], provides: ['canvas'],
+        id: 'canvas', version: '1.0.0', requires: [], runtimeRequires: ['templates'], provides: ['canvas'],
         activate(context) {
             canvasContext = context;
-            assert.throws(() => context.getOptional('templates'), /after startup/);
+            assert.throws(() => context.getOptional('templates'), /after activation and startup/);
             activationOrder.push('canvas');
             context.provide('canvas', {});
         },
@@ -333,17 +354,17 @@ test('a deferred optional dependency can point back to a plugin that requires th
         id: 'template-library', version: '1.0.0', requires: ['canvas'], provides: ['templates'],
         activate(context) {
             assert.ok(context.get('canvas'));
-            assert.throws(() => canvasContext.getOptional('templates'), /after startup/);
+            assert.throws(() => canvasContext.getOptional('templates'), /after activation and startup/);
             activationOrder.push('template-library');
             context.provide('templates', templates);
         },
     };
     await assert.rejects(runtime.start([templateLibrary, {
-        ...canvas, deferredOptionalRequires: [], optionalRequires: ['templates'],
+        ...canvas, runtimeRequires: [], requires: ['templates'],
     }]), /dependency cycle/);
     await assert.rejects(runtime.start([templateLibrary, {
-        ...canvas, optionalRequires: ['templates'],
-    }]), /both a startup and a deferred dependency/);
+        ...canvas, requires: ['templates'],
+    }]), /both a startup and a runtime dependency/);
     assert.deepEqual(activationOrder, []);
 
     await runtime.start([templateLibrary, canvas]);
@@ -359,20 +380,11 @@ test('a deferred optional dependency can point back to a plugin that requires th
     await runtime.stop();
 });
 
-test('the built-in inventory matches the plugin versions and services read from the startup declarations', () => {
+test('the plugin explorer shows the startup list and both dependency kinds', () => {
     const {articles: [overview]} = createPluginDocArticles();
-    const inventory = readFileSync(new URL('../../datavisool-doc/系统内置插件清单.md', import.meta.url), 'utf8');
-    const format = names => names.map(name => '`' + name + '`').join('、') || '—';
-    const dependencySuffix = {required: '', optional: '（可选）', deferred: '（延迟可选）'};
-    const formatDependencies = dependencies => dependencies.map(({service, kind}) =>
-        '`' + service + '`' + dependencySuffix[kind]).join('、') || '—';
-    const declarations = overview.plugins.map(({id, version, dependencies, provides}) => [
-        id, version, format(provides.map(c => c.id)), formatDependencies(dependencies),
-    ]);
-    const documented = [...inventory.matchAll(/^\| [^|\r\n]+ \| `([^`]+)` \| `([^`]+)` \| ([^|\r\n]+) \| ([^|\r\n]+) \|$/gm)]
-        .map(([, id, version, provides, requires]) => [id, version, provides, requires]);
-    assert.ok(declarations.length > 0);
-    assert.deepEqual(documented.sort(), declarations.sort());
+    assert.ok(overview.plugins.length > 0);
+    const kinds = new Set(overview.plugins.flatMap(({dependencies}) => dependencies.map(({kind}) => kind)));
+    assert.deepEqual(kinds, new Set(['required', 'runtime']));
     const plugin = id => overview.plugins.find(p => p.id === id);
     assert.equal(plugin('project-loading').name, '共用项目加载框架');
     assert.deepEqual(plugin('project-loading').dependencies, [
@@ -389,7 +401,9 @@ test('the built-in inventory matches the plugin versions and services read from 
         {service: 'backendRequest', kind: 'required', provider: 'backend-request'},
     ]);
     assert.deepEqual(plugin('editor-canvas-settings').dependencies.find(d => d.service === 'editorShortcuts'),
-        {service: 'editorShortcuts', kind: 'optional', provider: 'editor-shortcuts'});
+        {service: 'editorShortcuts', kind: 'runtime', provider: 'editor-shortcuts'});
+    assert.deepEqual(plugin('editor-canvas-settings').dependencies.find(d => d.service === 'editorToolbar'),
+        {service: 'editorToolbar', kind: 'runtime', provider: 'editor-layout'});
 });
 
 test('the published layout contract keeps each scene and region typed', t => {

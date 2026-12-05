@@ -24,7 +24,7 @@ export function createDataVisoolEditorPlugin(): Plugin {
         id: 'datavisool-editor',
         version: '0.1.0',
         requires: [editProjectLoaderKey, editorLayoutKey, layoutKey, routerKey],
-        optionalRequires: [editorToolbarKey],
+        runtimeRequires: [editorToolbarKey],
         provides: [editorShellKey],
         activate(context) {
             const editProjectLoader = context.get(editProjectLoaderKey);
@@ -69,8 +69,7 @@ export function createDataVisoolEditorPlugin(): Plugin {
                     };
                 },
             });
-            const toolbar = context.getOptional(editorToolbarKey);
-            if (toolbar) context.onDispose(toolbar.registerButton({
+            context.onRuntimeService(editorToolbarKey, toolbar => toolbar.registerButton({
                 id: 'editor-return-home',
                 group: 'navigation',
                 order: 0,

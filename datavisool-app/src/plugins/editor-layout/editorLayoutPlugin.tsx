@@ -1,6 +1,6 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
-import {lazy} from 'react';
+import {createElement, lazy, useContext} from 'react';
 import {observable, reaction, runInAction} from 'mobx';
 import {observer} from 'mobx-react';
 import type {Plugin} from '@datavisool/sdk/plugin';
@@ -9,6 +9,9 @@ import type {ShortcutActionId} from '@datavisool/sdk/plugin/contracts/editorShor
 import {SceneLayout} from '@/shared/components/SceneLayout.tsx';
 import {DesignerDockState} from './dock/DesignerDockState.ts';
 import {layoutKey} from '@datavisool/sdk/plugin/contracts/layout';
+import {editorToolbarKey} from '@datavisool/sdk/plugin/contracts/editorToolbar';
+import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
+import {EditorProjectContext} from '@/shared/designer/EditorProjectContext.ts';
 
 const LayoutHost = lazy(() => import('./EditorLayoutHost.tsx'));
 
@@ -74,7 +77,7 @@ export function createEditorLayoutPlugin(): Plugin {
         id: 'editor-layout',
         version: '0.1.0',
         requires: [layoutKey],
-        provides: [editorLayoutKey],
+        provides: [editorLayoutKey, editorToolbarKey],
         activate(context) {
             const layout = context.get(layoutKey);
             let active = true;
@@ -240,6 +243,37 @@ export function createEditorLayoutPlugin(): Plugin {
                 },
             };
             context.provide(editorLayoutKey, editorLayout);
+            context.provide(editorToolbarKey, {
+                registerButton(button) {
+                    const {id, group, order, position, label, icon, shortcut} = button;
+                    const groupClassName = `workspace-toolbar-${group === 'scene' ? 'secondary' : group}`;
+                    return editorLayout.registerToolbarItem({
+                        id,
+                        group,
+                        order,
+                        position,
+                        groupClassName,
+                        dividerClassName: group === 'history' ? `${groupClassName}-divider` : groupClassName,
+                        View: observer(function ToolbarIconButton() {
+                            const translate = useDataVisoolUITranslate();
+                            const buttonContext = {project: useContext(EditorProjectContext)};
+                            if (button.isVisible?.() === false) return null;
+                            const title = button.title ?? label;
+                            const pressed = button.isPressed?.();
+                            const hint = shortcut && (editorLayout.readShortcutHint(shortcut)?.join(' + ') || '已禁用');
+                            return createElement('button', {
+                                type: 'button',
+                                className: pressed ? 'workspace-icon-button is-active' : 'workspace-icon-button',
+                                'aria-label': translate(label),
+                                'aria-pressed': pressed,
+                                disabled: button.isDisabled?.(buttonContext),
+                                title: hint ? translate(title, {shortcut: translate(hint)}) : translate(title),
+                                onClick: () => button.onClick(buttonContext),
+                            }, icon);
+                        }),
+                    });
+                },
+            });
         },
     };
 }

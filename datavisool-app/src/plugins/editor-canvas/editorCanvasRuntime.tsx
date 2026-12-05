@@ -52,7 +52,7 @@ import {globalMessageKey} from '@datavisool/sdk/plugin/contracts/globalMessage';
 import {editorTemplatesKey} from '@datavisool/sdk/plugin/contracts/editorTemplates';
 import {contextMenuKey} from '@datavisool/sdk/plugin/contracts/contextMenu';
 import {editorProjectActionsKey} from '@datavisool/sdk/plugin/contracts/editorProjectActions';
-import type {EditorToolbarService} from '@datavisool/sdk/plugin/contracts/editorToolbar';
+import {editorToolbarKey} from '@datavisool/sdk/plugin/contracts/editorToolbar';
 import {createCanvasToolbarButtons, type CanvasQuickComponentType} from './CanvasToolbar.tsx';
 
 const deepFreeze = <T,>(value: T, seen = new WeakSet<object>()): T => {
@@ -84,11 +84,10 @@ export function createEditorCanvasRuntime(
     context: PluginContext,
     shortcutInput: EditorCanvasShortcutInput,
     readSelectionMenuItems: () => readonly EditorCanvasSelectionMenuItem[],
-    toolbar?: EditorToolbarService,
 ): EditorCanvasRuntime {
     const cleanups: Array<() => void> = [];
     try {
-        return createEditorCanvasRuntimeImpl(context, shortcutInput, readSelectionMenuItems, cleanups, toolbar);
+        return createEditorCanvasRuntimeImpl(context, shortcutInput, readSelectionMenuItems, cleanups);
     } catch (error) {
         const cleanupErrors: unknown[] = [];
         for (const cleanup of [...cleanups].reverse()) {
@@ -106,7 +105,6 @@ function createEditorCanvasRuntimeImpl(
     shortcutInput: EditorCanvasShortcutInput,
     readSelectionMenuItems: () => readonly EditorCanvasSelectionMenuItem[],
     cleanups: Array<() => void>,
-    toolbar: EditorToolbarService | undefined,
 ): EditorCanvasRuntime {
     let pluginActive = true;
     let disposed = false;
@@ -694,7 +692,7 @@ function createEditorCanvasRuntimeImpl(
         isVisible: () => sceneStore.readVersion() >= 0,
         onSelect: addLoopContainer,
     }));
-    if (toolbar) {
+    own(context.onRuntimeService(editorToolbarKey, toolbar => {
         const buttons = createCanvasToolbarButtons({
             viewport: viewportStore,
             addComponent: addQuickComponent,
@@ -702,8 +700,18 @@ function createEditorCanvasRuntimeImpl(
             undo: () => history.undo(),
             redo: () => history.redo(),
         });
-        for (const button of buttons) own(toolbar.registerButton(button));
-    }
+        const registrations: Array<() => void> = [];
+        const withdraw = () => {
+            for (const unregister of registrations.reverse()) unregister();
+        };
+        try {
+            for (const button of buttons) registrations.push(toolbar.registerButton(button));
+        } catch (error) {
+            withdraw();
+            throw error;
+        }
+        return withdraw;
+    }));
     const contribution: EditorCanvasContribution = {
         Canvas: lazy(async () => {
             const [{default: DesignerCanvas}, {readSelectionTemplateSnapshot}, {getMainCanvasDropPoint}] = await Promise.all([

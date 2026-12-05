@@ -21,7 +21,7 @@ export function createEditorProjectPlugin(): Plugin {
         id: 'editor-project',
         version: '0.1.0',
         requires: [backendRequestKey, globalMessageKey, designerRuntimeKey, editorShellKey, editorProjectActionsKey],
-        optionalRequires: [editorShortcutsKey],
+        runtimeRequires: [editorShortcutsKey],
         provides: [editorProjectKey],
         activate(context) {
             const editorShell = context.get(editorShellKey);
@@ -96,8 +96,7 @@ export function createEditorProjectPlugin(): Plugin {
                 ({onClose}) => createElement(ProjectSettings, {onClose, projectManager, canEdit}), canEdit,
             );
             context.onDispose(editorShell.registerProjectView({id: 'project.project', View: projectSettings.View}));
-            const shortcuts = context.getOptional(editorShortcutsKey);
-            if (shortcuts) context.onDispose(shortcuts.registerHandler(SHORTCUT_ACTION_IDS.TOGGLE_PROJECT_PANEL, projectSettings.toggle));
+            context.onRuntimeService(editorShortcutsKey, shortcuts => shortcuts.registerHandler(SHORTCUT_ACTION_IDS.TOGGLE_PROJECT_PANEL, projectSettings.toggle));
 
             const service: EditorProjectService = {
                 registerSave(prepareSave) {

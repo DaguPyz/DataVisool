@@ -19,7 +19,7 @@ export function createEditorLayersPlugin(): Plugin {
         id: 'editor-layers',
         version: '0.1.0',
         requires: [globalMessageKey, editorCanvasKey, designerCatalogKey, editorLayoutKey, i18nKey],
-        optionalRequires: [editorShortcutsKey],
+        runtimeRequires: [editorShortcutsKey],
         provides: [],
         activate(context) {
             const editorCanvas = context.get(editorCanvasKey);
@@ -42,8 +42,7 @@ export function createEditorLayersPlugin(): Plugin {
             const toggleLayerSearch = () => {
                 if (active && state.isAccepting()) state.toggleSearch();
             };
-            const shortcuts = context.getOptional(editorShortcutsKey);
-            if (shortcuts) context.onDispose(shortcuts.registerHandler(SHORTCUT_ACTION_IDS.SEARCH_LAYER, toggleLayerSearch));
+            context.onRuntimeService(editorShortcutsKey, shortcuts => shortcuts.registerHandler(SHORTCUT_ACTION_IDS.SEARCH_LAYER, toggleLayerSearch));
             context.onDispose(context.on(designerWorkspaceChangedKey, () => state.resetScene()));
             context.onDispose(context.on(editorSelectionChangedKey, () => state.refresh()));
             context.onDispose(context.on(editorLayerUiEventKey, event => state.acceptUiEvent(event)));
