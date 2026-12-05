@@ -279,6 +279,10 @@ public class AppBaseConfig {
         return ROOT_PATH;
     }
 
+    public Path getAppPluginsPath() {
+        return Path.of(ROOT_PATH, "app-plugins").toAbsolutePath().normalize();
+    }
+
     public static String getImagePath() {
         return Path.of(ROOT_PATH, IMAGE_PATH).toString();
     }

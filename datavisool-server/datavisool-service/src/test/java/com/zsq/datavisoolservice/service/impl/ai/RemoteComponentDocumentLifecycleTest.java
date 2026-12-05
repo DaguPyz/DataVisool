@@ -54,7 +54,7 @@ class RemoteComponentDocumentLifecycleTest {
         components = new RemoteComponentServiceImpl();
         ReflectionTestUtils.setField(components, "remoteComponentMapper", session.getMapper(RemoteComponentMapper.class));
         ReflectionTestUtils.setField(components, "componentDocuments", documents);
-        source = Files.readString(Path.of("../../datavisool-app/src/comps/builtin/base-text/BaseText.md")).replace("BaseText", "RemoteText");
+        source = Files.readString(Path.of("../../datavisool-app/src/plugins/components/base-text/BaseText.md")).replace("BaseText", "RemoteText");
         login(7L);
     }
     @AfterEach void cleanup() {

@@ -107,24 +107,24 @@ class AiAgentWriteValidationTest {
     }
     private Map<String, Object> schema(String componentDirectory, String type) throws Exception {
         return ComponentDocumentParser.firstJson(ComponentDocumentParser.section(Files.readString(
-                Path.of("../../datavisool-app/src/comps/" + componentDirectory + "/" + type + ".md")), "校验规则"));
+                Path.of("../../datavisool-app/src/plugins/components/" + componentDirectory + "/" + type + ".md")), "校验规则"));
     }
     @Test void actualChartRulesRejectMixedNumericArraysAndValuesOutsideTheRange() throws Exception {
-        var schema = schema("antd/column-base", "AntdBaseColumn");
+        var schema = schema("antd-base-column", "AntdBaseColumn");
         assertDoesNotThrow(() -> AiAgentStyleValidation.validate(Map.of("padding", "auto", "appendPadding", List.of(10, 20), "color", List.of("#fff", "#000")), schema));
         for (Map<String, Object> style : List.of(Map.<String, Object>of("padding", List.of(10, "auto")), Map.<String, Object>of("appendPadding", List.of(10, 600)),
                 Map.<String, Object>of("color", List.of("#fff", 1)), Map.<String, Object>of("color", Map.of("value", "#fff"))))
             assertThrows(Violation.class, () -> AiAgentStyleValidation.validate(style, schema));
     }
     @Test void actualTableRulesCheckArrayElementsAndNestedAllowedFields() throws Exception {
-        var schema = schema("builtin/base-table", "LcBaseTable");
+        var schema = schema("base-table", "LcBaseTable");
         assertDoesNotThrow(() -> AiAgentStyleValidation.validate(Map.of("columns", List.of(Map.of("key", "name", "label", "名称", "width", 120))), schema));
         assertThrows(Violation.class, () -> AiAgentStyleValidation.validate(Map.of("columns", List.of("name")), schema));
         assertThrows(Violation.class, () -> AiAgentStyleValidation.validate(Map.of("columns", List.of(Map.of("key", "name", "unregistered", true))), schema));
         assertThrows(Violation.class, () -> AiAgentStyleValidation.validate(Map.of("header", Map.of()), schema));
     }
     @Test void functionConfigEnumsNullAndArrayCountAreEnforced() throws Exception {
-        var schema = schema("builtin/base-text", "BaseText");
+        var schema = schema("base-text", "BaseText");
         assertThrows(Violation.class, () -> AiAgentStyleValidation.validate(Map.of("fontFamily", "value => value"), schema));
         assertThrows(Violation.class, () -> AiAgentStyleValidation.validate(Map.of("textAlign", "wrong"), schema));
         var arraySchema = Map.<String, Object>of("schemaVersion", "component-style-doc/v1", "allowedStylePaths", List.of(Map.of("path", "style.items", "type", "array", "minItems", 1, "maxItems", 2)));

@@ -18,6 +18,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.dao.DataAccessException;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -54,6 +55,7 @@ public class SecurityConfig {
                         session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 // 权限配置
                 .authorizeHttpRequests(auth -> auth
+                        .requestMatchers(HttpMethod.GET, "/api/app-plugins/enabled").permitAll()
                         .requestMatchers(SecurityPathConfig.getPermitAllPaths()).permitAll()
                         .requestMatchers(request -> RequestPathClassifier.isFrontendRoutePath(request.getRequestURI())).permitAll()
                         .anyRequest().authenticated())
