@@ -174,7 +174,7 @@ export function createEditorCanvasPlugin(): Plugin {
                 prepareLayerEditing() { return loadThen(captureScene(), service => service.prepareLayerEditing()); },
                 async prepareRepair() { return getContext().get(editorCanvasRepairKey).prepare(); },
             };
-            context.provide(editorCanvasKey, canvas);
+            context.provide(editorCanvasKey, canvas, {registerShortcutInput: 'cleanup', registerSelectionMenuItem: 'cleanup'});
 
             const editorLayout = context.get(editorLayoutKey);
             const CanvasRegion = observer((props: EditorRegionProps) => {

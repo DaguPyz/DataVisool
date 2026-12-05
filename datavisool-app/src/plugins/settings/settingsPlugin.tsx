@@ -1,7 +1,9 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
 import {IconSettings as SettingsIcon} from '@datavisool/icons';
-import {lazy, useSyncExternalStore} from 'react';
+import {lazy} from 'react';
+import {observable, runInAction} from 'mobx';
+import {observer} from 'mobx-react';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import {RoleType} from '@datavisool/sdk/plugin/contracts/session';
 import {settingsKey, type SettingsSection} from '@datavisool/sdk/plugin/contracts/settings';
@@ -22,25 +24,15 @@ export function createSettingsPlugin(): Plugin {
         activate(context) {
             const i18n = createI18nBinding(context);
             const sections = new Map<string, SettingsSection>();
-            let snapshot: readonly SettingsSection[] = [];
-            const listeners = new Set<() => void>();
+            const snapshot = observable.box<readonly SettingsSection[]>([], {deep: false});
             let accepting = true;
 
             function publish() {
                 // Keep the current view mounted until shutdown commits or is cancelled.
                 if (!accepting) return;
-                snapshot = [...sections.values()].sort((a, b) => a.order - b.order || a.id.localeCompare(b.id));
-                for (const listener of listeners) listener();
+                runInAction(() => snapshot.set([...sections.values()].sort((a, b) => a.order - b.order || a.id.localeCompare(b.id))));
             }
-            const subscribe = (listener: () => void) => {
-                listeners.add(listener);
-                return () => { listeners.delete(listener); };
-            };
-            const getSections = () => snapshot;
-            function SettingsPage() {
-                const registered = useSyncExternalStore(subscribe, getSections);
-                return <Setting {...i18n} sections={registered}/>;
-            }
+            const SettingsPage = observer(() => <Setting {...i18n} sections={snapshot.get()}/>);
 
             context.onStop({
                 pause() { accepting = false; },
@@ -48,9 +40,8 @@ export function createSettingsPlugin(): Plugin {
             });
             context.onDispose(() => {
                 accepting = false;
-                listeners.clear();
                 sections.clear();
-                snapshot = [];
+                runInAction(() => snapshot.set([]));
             });
             context.provide(settingsKey, {
                 registerSection(section) {
@@ -67,7 +58,7 @@ export function createSettingsPlugin(): Plugin {
                         publish();
                     };
                 },
-            });
+            }, {registerSection: 'cleanup'});
             registerWorkbenchPage(context, {
                 key: 'setting',
                 aliases: ['userInfo'],

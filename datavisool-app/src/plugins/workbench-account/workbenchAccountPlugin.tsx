@@ -81,7 +81,7 @@ export function createWorkbenchAccountPlugin({loginPath}: WorkbenchAccountOption
                     };
                     return {withdraw: dispose, dispose};
                 },
-            });
+            }, {registerAccountEntries: 'registration'});
         },
     };
 }

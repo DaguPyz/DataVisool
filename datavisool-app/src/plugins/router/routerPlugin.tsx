@@ -131,7 +131,7 @@ export function createRouterPlugin({homePath, errorPath}: RouterPluginOptions): 
                     await router.navigate(to, options);
                 },
             };
-            context.provide(routerKey, service);
+            context.provide(routerKey, service, {registerRoutes: 'registration'});
         },
     };
 }

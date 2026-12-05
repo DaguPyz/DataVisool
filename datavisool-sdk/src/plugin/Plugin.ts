@@ -30,9 +30,25 @@ export interface PluginStopParticipant {
     withdraw?(scope: PluginStopScope): void | Promise<void>;
 }
 
+type RegistrationKind<Handle> = Exclude<keyof Handle, keyof PluginStopParticipant | 'dispose'> extends never
+    ? 'registration' : never;
+
+type ContributionKind<Handle> = Handle extends () => Promise<void> ? 'asyncCleanup'
+    : Handle extends Action ? 'cleanup'
+    : Handle extends {dispose(): void} ? RegistrationKind<Handle>
+    : never;
+
+/** Mark registration methods whose effects should become visible when the consuming plugin activates. */
+export type PluginContributionMethods<Service> = {
+    readonly [Method in keyof Service]?: Service[Method] extends (...args: never[]) => infer Handle
+        ? ContributionKind<Handle> : never;
+};
+
 export interface PluginContextApi {
     /** Stage a capability declared in provides. Available during activate. */
-    provide<Key extends CapabilityKey>(key: Key, service: ServiceType<Key>): void;
+    provide<Key extends CapabilityKey>(
+        key: Key, service: ServiceType<Key>, contributions?: PluginContributionMethods<ServiceType<Key>>,
+    ): void;
     /** Read a declared dependency or a capability already provided by this plugin. */
     get<Key extends CapabilityKey>(key: Key): ServiceType<Key>;
     /** Read a service declared in runtimeRequires after startup. */

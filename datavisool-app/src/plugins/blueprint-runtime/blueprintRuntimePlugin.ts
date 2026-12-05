@@ -17,7 +17,7 @@ export function createBlueprintRuntimePlugin(): Plugin {
             const blueprint = createBlueprintRuntime();
             context.onDispose(blueprint.dispose);
             context.provide(blueprintRuntimeKey, blueprint.runtime);
-            context.provide(blueprintNodesKey, {register: blueprint.register});
+            context.provide(blueprintNodesKey, {register: blueprint.register}, {register: 'cleanup'});
         },
     };
 }

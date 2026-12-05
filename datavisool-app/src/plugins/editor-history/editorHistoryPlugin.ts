@@ -22,7 +22,7 @@ export function createEditorHistoryPlugin(): Plugin {
                 undo: () => history.undo(),
                 redo: () => history.redo(),
                 reset: () => history.reset(),
-            });
+            }, {register: 'cleanup'});
             context.onStop({
                 pause() { paused = true; },
                 cancel() { paused = false; },

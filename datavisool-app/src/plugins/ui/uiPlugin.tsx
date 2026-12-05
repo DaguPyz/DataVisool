@@ -116,7 +116,7 @@ export function createUiPlugin({homePath}: UiPluginOptions): Plugin {
                         </LocalizedUiProvider>,
                     );
                 },
-            });
+            }, {registerOverlay: 'registration', registerProvider: 'registration'});
         },
     };
 }

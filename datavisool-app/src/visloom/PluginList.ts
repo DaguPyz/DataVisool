@@ -14,7 +14,11 @@ export interface PluginListEntry {
 
 /** Validate the entire list and keep the original order among plugins that are ready. */
 export function createPluginList(plugins: readonly Plugin[]): readonly PluginListEntry[] {
-    const entries = plugins.map(readPlugin);
+    return orderPluginEntries(plugins.map(readPlugin), false);
+}
+
+/** Missing external providers may arrive later. Edges between registered plugins must still be acyclic. */
+export function orderPluginEntries(entries: readonly PluginListEntry[], allowMissing: boolean): readonly PluginListEntry[] {
     const ids = new Set<string>();
     const providers = new Map<string, string>();
     for (const entry of entries) {
@@ -36,6 +40,7 @@ export function createPluginList(plugins: readonly Plugin[]): readonly PluginLis
         for (const name of entry.requires) {
             const provider = providers.get(name);
             if (provider === undefined) {
+                if (allowMissing) continue;
                 throw new Error(`Plugin '${entry.id}' requires service '${name}', which has no provider.`);
             }
             requiredPlugins.add(provider);
@@ -61,7 +66,7 @@ export function createPluginList(plugins: readonly Plugin[]): readonly PluginLis
     return ordered;
 }
 
-function readPlugin(plugin: Plugin): PluginListEntry {
+export function readPlugin(plugin: Plugin): PluginListEntry {
     const {id, version, requires, runtimeRequires = [], provides, activate, deactivate} = plugin;
     if (typeof id !== 'string' || !id.trim()) throw new Error('Plugin ID cannot be empty.');
     if (typeof version !== 'string' || !version || version !== version.trim()) {

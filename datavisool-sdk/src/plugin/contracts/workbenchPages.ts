@@ -30,7 +30,7 @@ export type WorkbenchPageDefinition = {
 );
 
 export interface WorkbenchPagesService {
-    /** Register during activation. Dispose after the UI unmounts. */
+    /** Register a page during activation. Pages installed after mounting can be removed from the running workbench. */
     registerPage(page: WorkbenchPageDefinition): PluginStopParticipant & {dispose(): void};
     getMenuEntries(): readonly NavigationMenuEntry[];
     getPageKey(location: RouteLocation | undefined): string | undefined;

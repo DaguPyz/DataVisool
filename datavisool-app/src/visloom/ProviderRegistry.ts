@@ -2,9 +2,15 @@
 
 import {observable, runInAction} from 'mobx';
 import type {ServiceType} from '@datavisool/sdk/plugin';
+import type {ActivationContributions, ContributionMethods} from './ActivationContributions.ts';
+
+export interface ProvidedService {
+    readonly service: unknown;
+    readonly contributions?: ContributionMethods;
+}
 
 export class ProviderRegistry {
-    private readonly providers = observable.map<string, {pluginId: string; service: unknown}>(undefined, {deep: false});
+    private readonly providers = observable.map<string, ProvidedService & {pluginId: string}>(undefined, {deep: false});
     private readonly declaredProviders = new Map<string, Set<string>>();
 
     /** Keep provider names for diagnostics after a plugin is disabled or stopped. */
@@ -19,18 +25,25 @@ export class ProviderRegistry {
         }
     }
 
-    commit(pluginId: string, pending: ReadonlyMap<string, unknown>): void {
+    commit(pluginId: string, pending: ReadonlyMap<string, ProvidedService>): void {
         for (const name of pending.keys()) {
             if (this.providers.has(name)) throw new Error(`Service '${name}' is already registered.`);
         }
         runInAction(() => {
-            for (const [name, service] of pending) this.providers.set(name, {pluginId, service});
+            for (const [name, service] of pending) this.providers.set(name, {pluginId, ...service});
         });
     }
 
-    get<Name extends string>(name: Name): ServiceType<Name> {
+    has(name: string): boolean {
+        return this.providers.has(name);
+    }
+
+    get<Name extends string>(name: Name, scope?: ActivationContributions): ServiceType<Name> {
         const provider = this.providers.get(name);
-        if (provider) return provider.service as ServiceType<Name>;
+        if (provider) {
+            if (scope && provider.contributions) return scope.view(name, provider.service as object, provider.contributions) as ServiceType<Name>;
+            return provider.service as ServiceType<Name>;
+        }
 
         const declared = this.declaredProviders.get(name);
         if (declared) {

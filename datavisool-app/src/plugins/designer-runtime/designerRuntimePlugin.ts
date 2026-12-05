@@ -118,7 +118,7 @@ export function createDesignerRuntimePlugin(): Plugin {
                     if (paused) throw createAbortError();
                     return runtimeContext.registry.registerReactComponent(component);
                 },
-            });
+            }, {register: 'cleanup', registerComponent: 'cleanup', registerReactComponent: 'asyncCleanup'});
             const prepareProject = async (binding: ProjectLoadBinding, options?: DesignerProjectEditOptions) => {
                 const ensureReady = () => {
                     if (!active || paused) throw createAbortError();
@@ -265,7 +265,7 @@ export function createDesignerRuntimePlugin(): Plugin {
                     };
                 },
                 registerHostConfigPanels: registerHostPanels,
-            });
+            }, {registerHostConfigPanels: 'cleanup'});
             context.provide(designerCatalogKey, {
                 prepare() {
                     return prepareCatalog();

@@ -32,7 +32,7 @@ export function createEditorProjectActionsPlugin(): Plugin {
             context.provide(editorProjectActionsKey, {
                 registerProjectMenuItem: item => register(menuItems, 'menu item', item),
                 registerProjectHeaderAction: action => register(headerActions, 'header action', action),
-            });
+            }, {registerProjectMenuItem: 'cleanup', registerProjectHeaderAction: 'cleanup'});
             context.onDispose(() => {
                 active = false;
                 runInAction(() => {

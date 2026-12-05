@@ -244,7 +244,15 @@ export function createEditorLayoutPlugin(): Plugin {
                     return parts && Object.freeze([...parts]);
                 },
             };
-            context.provide(editorLayoutKey, editorLayout);
+            context.provide(editorLayoutKey, editorLayout, {
+                registerLayout: 'registration',
+                registerFallback: 'registration',
+                registerView: 'cleanup',
+                registerDockPanel: 'cleanup',
+                registerToolbarItem: 'cleanup',
+                registerSidePanel: 'cleanup',
+                registerShortcutHints: 'cleanup',
+            });
             context.provide(editorToolbarKey, {
                 registerButton(button) {
                     const {id, group, order, position, label, icon, shortcut} = button;
@@ -275,7 +283,7 @@ export function createEditorLayoutPlugin(): Plugin {
                         }),
                     });
                 },
-            });
+            }, {registerButton: 'cleanup'});
         },
     };
 }

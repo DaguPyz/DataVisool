@@ -43,7 +43,7 @@ export function createEditorShortcutsPlugin(): Plugin {
                     return store.registerHandler(actionId, event =>
                         effects.run(() => handler(event)).catch(error => console.error('执行快捷键操作失败', error)));
                 },
-            });
+            }, {registerHandler: 'cleanup'});
             context.onStop({
                 pause() { accepting = false; store.pause(); effects.pause(); },
                 async prepare() {

@@ -158,7 +158,10 @@ export function createEditorProjectPlugin(): Plugin {
                     return preparation;
                 },
             };
-            context.provide(editorProjectKey, service);
+            context.provide(editorProjectKey, service, {
+                registerSave: 'cleanup', registerAutoSave: 'cleanup',
+                registerImport: 'registration', registerExport: 'registration', registerPublish: 'registration',
+            });
             context.onDispose(editorShell.registerProject(service));
         },
     };

@@ -70,7 +70,7 @@ export function createDataVisoolEditorPlugin(): Plugin {
                         if (projectViews.get(view.id) === registration) runInAction(() => projectViews.delete(view.id));
                     };
                 },
-            });
+            }, {registerProject: 'cleanup', registerProjectView: 'cleanup'});
             context.onRuntimeService(editorToolbarKey, toolbar => toolbar.registerButton({
                 id: 'editor-return-home',
                 group: 'navigation',

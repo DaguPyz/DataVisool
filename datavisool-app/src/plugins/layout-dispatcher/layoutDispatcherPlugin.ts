@@ -337,7 +337,7 @@ export function createLayoutDispatcherPlugin({scenes, layouts = {}}: LayoutDispa
                     });
                     return preparation;
                 },
-            });
+            }, {registerLayout: 'registration', registerFallback: 'registration'});
         },
     };
 }

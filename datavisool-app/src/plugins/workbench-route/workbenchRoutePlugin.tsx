@@ -58,7 +58,8 @@ export function createWorkbenchRoutePlugin({homePage, loginPath}: WorkbenchRoute
 
             const workbenchPages: WorkbenchPagesService = {
                 registerPage(page) {
-                    if (!active || router.getLocation()) throw new Error('Register workbench pages before mounting the UI.');
+                    if (!active) throw new Error('The workbench page registry is stopped.');
+                    const registeredBeforeMount = !router.getLocation();
                     const registeredKeys = new Set<string>();
                     for (const key of [page.key, ...(page.aliases ?? [])]) {
                         if (!/^[a-z0-9_-]+$/i.test(key)) throw new Error(`Invalid workbench page key '${key}'.`);
@@ -76,13 +77,13 @@ export function createWorkbenchRoutePlugin({homePage, loginPath}: WorkbenchRoute
                     for (const alias of registeredKeys) aliases.set(alias, entry);
                     return {
                         prepare(scope) {
-                            if (scope === 'plugin' && router.getLocation() && pages.get(normalized) === entry) {
+                            if (registeredBeforeMount && scope === 'plugin' && router.getLocation() && pages.get(normalized) === entry) {
                                 throw new Error('Registered workbench pages stop with the mounted application.');
                             }
                         },
                         dispose() {
                             if (pages.get(normalized) !== entry) return;
-                            if (router.getLocation()) throw new Error('Unmount the UI before removing workbench pages.');
+                            if (registeredBeforeMount && router.getLocation()) throw new Error('Unmount the UI before removing workbench pages.');
                             pages.delete(normalized);
                             for (const alias of registeredKeys) aliases.delete(alias);
                         },
@@ -99,7 +100,7 @@ export function createWorkbenchRoutePlugin({homePage, loginPath}: WorkbenchRoute
                     return pagePath(page.key, id);
                 },
             };
-            context.provide(workbenchPagesKey, workbenchPages);
+            context.provide(workbenchPagesKey, workbenchPages, {registerPage: 'registration'});
 
             const routes = router.registerRoutes([
                 {id: homeRouteId, path: '/home', redirectTo: pagePath(homePage)},
