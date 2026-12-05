@@ -1,6 +1,6 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
-import type {ComponentType, CSSProperties, ForwardRefExoticComponent, ReactNode, RefAttributes} from 'react';
+import type {ComponentType, CSSProperties, FunctionComponent, ForwardRefExoticComponent, ReactNode, RefAttributes} from 'react';
 import type {AbstractDesignerController, AbstractDesignerDefinition, DesignerController, MenuInfo} from '../../core.js';
 import type {ConfigPanelProps} from '../../host.js';
 import type {
@@ -114,7 +114,8 @@ export interface DesignerReactComponent<C extends ComponentBaseProps = Component
     /** The declaration order determines the order of component-provided menus. */
     readonly configPanels?: readonly DesignerReactConfigPanel[];
     createInitialConfig(): C;
-    loadView(): Promise<{default: DesignerReactView}>;
+    /** Plain function views receive config and emit. The host supplies their canvas controller. */
+    loadView(): Promise<{default: DesignerReactView | FunctionComponent<DesignerReactViewProps>}>;
     getAiFeatureInfo?(): ComponentAiFeatureInfo;
     getAiStylePromptTs?(): string;
 }

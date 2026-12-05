@@ -75,7 +75,8 @@ test('all declarations selected by P have a display name and a protocol category
     const metadata = await page.evaluate(async () => {
         const {createAppPlugins} = await import('/src/bootstrap/appPlugins.ts');
         const {pluginCategories} = await import('@datavisool/sdk/plugin');
-        return createAppPlugins().map(({id, name, category}) => ({id, valid: !!name?.trim() && pluginCategories.includes(category)}));
+        const {Visloom} = await import('/src/visloom/index.ts');
+        return createAppPlugins(new Visloom()).map(({id, name, category}) => ({id, valid: !!name?.trim() && pluginCategories.includes(category)}));
     });
     expect(metadata.length).toBeGreaterThan(0);
     expect(metadata.filter(plugin => !plugin.valid)).toEqual([]);

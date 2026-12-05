@@ -74,6 +74,12 @@ export type PluginContext = PluginContextApi & Readonly<PluginServices>;
 export const pluginCategories = ['system', 'editor', 'workbench', 'component', 'service'] as const;
 export type PluginCategory = typeof pluginCategories[number];
 
+export type PluginRuntimeStatus = Readonly<{id: string; version: string} & (
+    | {state: 'activating' | 'active' | 'stopping' | 'inactive'}
+    | {state: 'waiting'; missingRequires: readonly string[]}
+    | {state: 'failed'; error: unknown}
+)>;
+
 export interface Plugin {
     readonly id: string;
     readonly name?: string;

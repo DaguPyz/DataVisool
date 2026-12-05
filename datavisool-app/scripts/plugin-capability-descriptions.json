@@ -1,4 +1,8 @@
 {
+  "appPluginLoader": {
+    "zh-CN": "安装、启用并恢复应用插件，提供入口加载错误。",
+    "en-US": "Installs, enables and restores application plugins and reports entry loading errors."
+  },
   "backendRequest": {
     "zh-CN": "向应用后端发送 GET、POST 请求或上传文件，可选择在请求失败时抛出错误。",
     "en-US": "Sends GET and POST requests or uploads files to the application backend, with methods that throw on request failure."

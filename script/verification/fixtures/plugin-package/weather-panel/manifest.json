@@ -1,0 +1,12 @@
+{
+  "protocolVersion": 1,
+  "id": "acme.weather-panel",
+  "name": "天气面板",
+  "category": "workbench",
+  "version": "1.0.0",
+  "sdk": "^0.1.1",
+  "entry": "./entry.js",
+  "requires": ["workbenchPages"],
+  "runtimeRequires": ["acme.weatherQuery"],
+  "provides": []
+}

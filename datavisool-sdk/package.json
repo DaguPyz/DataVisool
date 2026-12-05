@@ -43,6 +43,10 @@
       "types": "./dist/plugin-package/archive.d.ts",
       "import": "./dist/plugin-package/archive.js"
     },
+    "./plugin/contracts/appPluginLoader": {
+      "types": "./dist/plugin/contracts/appPluginLoader.d.ts",
+      "import": "./dist/plugin/contracts/appPluginLoader.js"
+    },
     "./plugin/contracts/backendRequest": {
       "types": "./dist/plugin/contracts/backendRequest.d.ts",
       "import": "./dist/plugin/contracts/backendRequest.js"

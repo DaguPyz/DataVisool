@@ -157,11 +157,10 @@ async function mountFixture() {
     const candidates = choices[scenario ?? ''] ?? [];
     if (options.has('reverse')) candidates.reverse();
 
-    const plugins = createAppPlugins({workbench: preference}).map(plugin => {
+    const runtime = await createAppRuntime(host => [createReportsPlugin(), ...createAppPlugins(host, {workbench: preference}).map(plugin => {
         if (options.get('navigation') === 'alternate' && plugin.provides.includes('navigation')) return createAlternateNavigationPlugin();
         return plugin;
-    });
-    const runtime = await createAppRuntime([createReportsPlugin(), ...plugins, ...candidates]);
+    }), ...candidates]);
     await mountAppRuntime(runtime, document.getElementById('root')!);
     Object.assign(window, {readLayoutDiagnostics: runtime.get('layout').getDiagnostics});
 }

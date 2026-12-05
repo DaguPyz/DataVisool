@@ -32,6 +32,9 @@ export type WorkbenchPageDefinition = {
 export interface WorkbenchPagesService {
     /** Register a page during activation. Pages installed after mounting can be removed from the running workbench. */
     registerPage(page: WorkbenchPageDefinition): PluginStopParticipant & {dispose(): void};
+    /** Notify mounted views when a page or alias is registered or removed. */
+    subscribe(listener: () => void): () => void;
+    /** Stable snapshot until the next page change. */
     getMenuEntries(): readonly NavigationMenuEntry[];
     getPageKey(location: RouteLocation | undefined): string | undefined;
     pathFor(pageKey: string, id?: string): string;

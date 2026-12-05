@@ -9,12 +9,15 @@ import {observable, reaction, runInAction} from 'mobx';
 import {
     PluginStopCancelledError,
     type Plugin,
+    type PluginRuntimeStatus,
     type PluginContext,
     type PluginContextApi,
     type PluginStopParticipant,
     type PluginStopScope,
     type ServiceType,
 } from '@datavisool/sdk/plugin';
+
+export type {PluginRuntimeStatus} from '@datavisool/sdk/plugin';
 
 type Cleanup = () => void | Promise<void>;
 type StopHook = keyof PluginStopParticipant;
@@ -49,12 +52,6 @@ export class PluginLifecycleError extends Error {
         this.cause = cause;
     }
 }
-
-export type PluginRuntimeStatus = Readonly<{id: string; version: string} & (
-    | {state: 'activating' | 'active' | 'stopping' | 'inactive'}
-    | {state: 'waiting'; missingRequires: readonly string[]}
-    | {state: 'failed'; error: unknown}
-)>;
 
 export class PluginStopBlockedError extends Error {
     readonly pluginId: string;

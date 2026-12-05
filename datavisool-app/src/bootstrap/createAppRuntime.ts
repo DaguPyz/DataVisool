@@ -7,11 +7,11 @@ import {layoutKey} from '@datavisool/sdk/plugin/contracts/layout';
 import {uiKey} from '@datavisool/sdk/plugin/contracts/ui';
 
 export async function createAppRuntime(
-    plugins: readonly Plugin[],
+    plugins: readonly Plugin[] | ((runtime: Visloom) => readonly Plugin[]),
     knownPlugins?: readonly Pick<Plugin, 'id' | 'provides'>[],
 ): Promise<Visloom> {
     const runtime = new Visloom();
-    await runtime.start(plugins, knownPlugins);
+    await runtime.start(typeof plugins === 'function' ? plugins(runtime) : plugins, knownPlugins);
     return runtime;
 }
 

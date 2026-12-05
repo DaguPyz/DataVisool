@@ -154,7 +154,9 @@ import {createBlueprintPopupBoxNodePlugin} from '@/plugins/blueprint-node-popup-
 import {createEditorInspectorPlugin} from '@/plugins/editor-inspector/editorInspectorPlugin.tsx';
 import {createEditorShortcutsPlugin} from '@/plugins/editor-shortcuts/editorShortcutsPlugin.tsx';
 import {createEditorAiPlugin} from '@/plugins/editor-ai/editorAiPlugin.tsx';
+import {createAppPluginLoaderPlugin} from '@/plugins/app-plugin-loader/appPluginLoaderPlugin.ts';
 import type {Plugin} from '@datavisool/sdk/plugin';
+import type {PluginRegistrationHost} from '@datavisool/sdk/plugin/contracts/appPluginLoader';
 import type {LocaleCode} from '@datavisool/sdk/plugin/contracts/i18n';
 import type {LayoutPreferences} from '@datavisool/sdk/plugin/contracts/layout';
 import {editorLayoutInterfaceVersion} from '@datavisool/sdk/plugin/contracts/editorLayout';
@@ -162,7 +164,9 @@ import {blueprintLayoutInterfaceVersion} from '@datavisool/sdk/plugin/contracts/
 import {workbenchLayoutInterfaceVersion} from '@datavisool/sdk/plugin/contracts/workbenchLayout';
 
 /** Select the built-in plugins for this application. */
-export function createAppPlugins(layouts: LayoutPreferences = {}, onInitialLocale?: (locale: LocaleCode) => void): readonly Plugin[] {
+export function createAppPlugins(
+    host: PluginRegistrationHost, layouts: LayoutPreferences = {}, onInitialLocale?: (locale: LocaleCode) => void,
+): readonly Plugin[] {
     const homePage = 'console';
     const homePath = `/home/${homePage}`;
     const loginPath = '/login';
@@ -179,6 +183,7 @@ export function createAppPlugins(layouts: LayoutPreferences = {}, onInitialLocal
         createDocsPlugin({workbenchPath: homePath}),
         createSessionPlugin(),
         createBackendRequestPlugin({loginPath}),
+        createAppPluginLoaderPlugin(host),
         createLoginPlugin({successPath: homePath}),
         createLayoutDispatcherPlugin({
             layouts,

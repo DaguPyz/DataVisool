@@ -1,9 +1,9 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
-import {useEffect} from 'react';
+import {useEffect, useSyncExternalStore} from 'react';
 import {SceneLayout} from '@/shared/components/SceneLayout.tsx';
 import {notFoundPageKey} from '@datavisool/sdk/plugin/contracts/notFoundPage';
-import {routerKey, homeRouteId, type RouterService} from '@datavisool/sdk/plugin/contracts/router';
+import {routerKey, homeRouteId, type RouteRenderContext, type RouterService} from '@datavisool/sdk/plugin/contracts/router';
 import {registerWorkbenchRegion, type WorkbenchRouteViewProps} from '@datavisool/sdk/plugin/contracts/workbenchLayout';
 import {workbenchPagesKey, type WorkbenchPageDefinition, type WorkbenchPagesService} from '@datavisool/sdk/plugin/contracts/workbenchPages';
 import type {Plugin} from '@datavisool/sdk/plugin';
@@ -47,7 +47,21 @@ export function createWorkbenchRoutePlugin({homePage, loginPath}: WorkbenchRoute
             const router = context.get(routerKey);
             const pages = new Map<string, WorkbenchPageDefinition>();
             const aliases = new Map<string, WorkbenchPageDefinition>();
+            const listeners = new Set<() => void>();
+            let menuEntries: ReturnType<WorkbenchPagesService['getMenuEntries']> | undefined;
+            let notificationPending = false;
             let active = true;
+
+            function pagesChanged() {
+                menuEntries = undefined;
+                if (notificationPending || !listeners.size) return;
+                // Read the final page table after Visloom commits or rolls back all contributions.
+                notificationPending = true;
+                queueMicrotask(() => {
+                    notificationPending = false;
+                    for (const notify of listeners) notify();
+                });
+            }
 
             function findPage(key: string | undefined, id: string | undefined) {
                 if (!key) return;
@@ -75,6 +89,7 @@ export function createWorkbenchRoutePlugin({homePage, loginPath}: WorkbenchRoute
                     pages.set(normalized, entry);
                     registeredKeys.delete(normalized);
                     for (const alias of registeredKeys) aliases.set(alias, entry);
+                    pagesChanged();
                     return {
                         prepare(scope) {
                             if (registeredBeforeMount && scope === 'plugin' && router.getLocation() && pages.get(normalized) === entry) {
@@ -86,10 +101,15 @@ export function createWorkbenchRoutePlugin({homePage, loginPath}: WorkbenchRoute
                             if (registeredBeforeMount && router.getLocation()) throw new Error('Unmount the UI before removing workbench pages.');
                             pages.delete(normalized);
                             for (const alias of registeredKeys) aliases.delete(alias);
+                            pagesChanged();
                         },
                     };
                 },
-                getMenuEntries: () => [...pages.values()].flatMap(({key, menu}) => menu ? [{...menu, pageKey: key}] : []),
+                subscribe(listener) {
+                    listeners.add(listener);
+                    return () => { listeners.delete(listener); };
+                },
+                getMenuEntries: () => menuEntries ??= [...pages.values()].flatMap(({key, menu}) => menu ? [{...menu, pageKey: key}] : []),
                 getPageKey(location) {
                     if (!location?.matchedRouteIds.includes(pageRouteId)) return;
                     return findPage(location.params?.page, location.params?.id)?.key;
@@ -102,25 +122,28 @@ export function createWorkbenchRoutePlugin({homePage, loginPath}: WorkbenchRoute
             };
             context.provide(workbenchPagesKey, workbenchPages, {registerPage: 'registration'});
 
+            function WorkbenchPage({params: {page: key, id}, location}: RouteRenderContext) {
+                useSyncExternalStore(workbenchPages.subscribe, workbenchPages.getMenuEntries);
+                // The default page is registered by another plugin during activation.
+                workbenchPages.pathFor(homePage);
+                const page = findPage(key, id);
+                if (!page) return notFoundPage.render();
+                if (page.key.toLowerCase() !== key?.toLowerCase()) {
+                    const to = pagePath(page.key, id) + location.search + location.hash;
+                    return <PageRedirect to={to} navigate={router.navigate}/>;
+                }
+                const outlet = id === undefined ? page.render?.({location}) : page.renderDetail?.({location, id});
+                return <SceneLayout service={layout} sceneId="workbench">
+                    {({View}) => <View outlet={outlet} location={location}/>}
+                </SceneLayout>;
+            }
+
             const routes = router.registerRoutes([
                 {id: homeRouteId, path: '/home', redirectTo: pagePath(homePage)},
                 {
                     id: pageRouteId,
                     path: '/home/:page/:id?',
-                    render: ({params: {page: key, id}, location}) => {
-                        // The default page is registered by another plugin during activation.
-                        workbenchPages.pathFor(homePage);
-                        const page = findPage(key, id);
-                        if (!page) return notFoundPage.render();
-                        if (page.key.toLowerCase() !== key?.toLowerCase()) {
-                            const to = pagePath(page.key, id) + location.search + location.hash;
-                            return <PageRedirect to={to} navigate={router.navigate}/>;
-                        }
-                        const outlet = id === undefined ? page.render?.({location}) : page.renderDetail?.({location, id});
-                        return <SceneLayout service={layout} sceneId="workbench">
-                            {({View}) => <View outlet={outlet} location={location}/>}
-                        </SceneLayout>;
-                    },
+                    render: props => <WorkbenchPage {...props}/>,
                 },
             ], [loginPath]);
 
@@ -130,6 +153,7 @@ export function createWorkbenchRoutePlugin({homePage, loginPath}: WorkbenchRoute
                 active = false;
                 pages.clear();
                 aliases.clear();
+                listeners.clear();
             });
 
             registerWorkbenchRegion(context, 'content', {id: 'workbench-content', View: WorkbenchContent});

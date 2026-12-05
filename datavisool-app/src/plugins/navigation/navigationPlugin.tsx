@@ -71,7 +71,8 @@ export function createNavigationPlugin(): Plugin {
             function Navigation({runTransition}: NavigationProps) {
                 useSyncExternalStore(subscribe, getRevision);
                 const roles = getRoles();
-                const visible = workbenchPages.getMenuEntries().filter(entry => isVisible(entry, roles));
+                const entries = useSyncExternalStore(workbenchPages.subscribe, workbenchPages.getMenuEntries);
+                const visible = entries.filter(entry => isVisible(entry, roles));
                 const location = router.getLocation();
                 return <NavigationMenu entries={visible} currentPage={workbenchPages.getPageKey(location)} locationKey={location?.key}
                                        navigate={navigate} canNavigate={canNavigate} runTransition={runTransition}/>;

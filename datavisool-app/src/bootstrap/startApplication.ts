@@ -2,6 +2,7 @@
 
 import logo from '@/shared/assets/datavisool-logo.webp';
 import {setFavicon} from '@/util/LogoUtil.ts';
+import {appPluginLoaderKey} from '@datavisool/sdk/plugin/contracts/appPluginLoader';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import type {LayoutPreferences} from '@datavisool/sdk/plugin/contracts/layout';
 import {createAppPlugins} from './appPlugins.ts';
@@ -19,13 +20,19 @@ interface ApplicationOptions {
 /** Start the browser application once and mount the view after its plugins are ready. */
 export function startApplication({layouts, layoutPlugins = []}: ApplicationOptions = {}): Promise<Visloom> {
     startup ??= Promise.resolve().then(async () => {
-        const plugins = createAppPlugins(layouts, locale => { startupLocale = locale; });
         const container = document.getElementById('root');
         if (!container) throw new Error("Application root '#root' was not found.");
 
         setFavicon('/static/logo/logo.png', logo);
-        const runtime = await createAppRuntime([...plugins, ...layoutPlugins]);
+        const runtime = await createAppRuntime(host => [
+            ...createAppPlugins(host, layouts, locale => { startupLocale = locale; }), ...layoutPlugins,
+        ]);
         await mountAppRuntime(runtime, container);
+        try {
+            await runtime.get(appPluginLoaderKey).restoreEnabled();
+        } catch (error) {
+            console.error('恢复已启用应用插件失败。', error);
+        }
         return runtime;
     });
     return startup;

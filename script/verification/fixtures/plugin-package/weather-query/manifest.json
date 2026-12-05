@@ -1,0 +1,12 @@
+{
+  "protocolVersion": 1,
+  "id": "acme.weather-query",
+  "name": "天气查询",
+  "category": "service",
+  "version": "1.0.0",
+  "sdk": "^0.1.1",
+  "entry": "./entry.js",
+  "requires": [],
+  "runtimeRequires": [],
+  "provides": ["acme.weatherQuery"]
+}
