@@ -10,6 +10,8 @@ const NotFound = lazy(() => import('./NotFound.tsx'));
 export function createNotFoundPlugin({homePath}: {homePath: string}): Plugin {
     return {
         id: 'not-found',
+        name: '页面未找到',
+        category: 'system',
         version: '0.1.0',
         requires: [routerKey],
         provides: [notFoundPageKey],

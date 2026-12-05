@@ -12,6 +12,8 @@ import {routerKey} from '@datavisool/sdk/plugin/contracts/router';
 export function createReleaseAccessPlugin(): Plugin {
     return {
         id: 'release-access',
+        name: '发布项目访问',
+        category: 'editor',
         version: '0.1.0',
         requires: [backendRequestKey, releaseProjectLoaderKey, globalMessageKey, globalModalKey, routerKey, screenFitKey],
         provides: [],

@@ -10,6 +10,8 @@ import {createContextMenuScope, createMenuCoordinator} from './menuCoordinator.t
 export function createContextMenuPlugin(): Plugin {
     return {
         id: 'context-menu',
+        name: '右键菜单',
+        category: 'system',
         version: '0.1.0',
         requires: [globalMessageKey, i18nKey],
         provides: [contextMenuKey],

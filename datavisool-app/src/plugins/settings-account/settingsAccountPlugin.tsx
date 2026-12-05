@@ -17,6 +17,8 @@ const AccountSettings = lazy(() => import('./AccountSettings.tsx'));
 export function createSettingsAccountPlugin(): Plugin {
     return {
         id: 'settings-account',
+        name: '账号设置',
+        category: 'workbench',
         version: '0.1.0',
         requires: [backendRequestKey, globalMessageKey, sessionKey, settingsKey, workbenchSidebarKey],
         provides: [],

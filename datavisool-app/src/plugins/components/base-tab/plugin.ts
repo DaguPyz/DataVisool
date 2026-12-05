@@ -211,6 +211,8 @@ const component: DesignerReactComponent<TabComponentProps, TabComponentRef> = {
 export function createBaseTabPlugin(): Plugin {
     return {
         id: 'base-tab',
+        name: component.baseInfo.compName,
+        category: 'component',
         version: '0.1.0',
         requires: [designerLayerRenderersKey],
         provides: [],

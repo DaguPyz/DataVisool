@@ -35,6 +35,8 @@ const sameWorkspace = (left: DesignerWorkspaceIdentity | undefined, right: Desig
 export function createEditorAiPlugin(): Plugin {
     return {
         id: 'editor-ai',
+        name: '编辑器AI助手',
+        category: 'editor',
         version: '0.1.0',
         requires: [backendRequestKey, globalMessageKey, globalModalKey, designerRuntimeKey, editorCanvasKey, designerCatalogKey, editorLayoutKey, i18nKey],
         runtimeRequires: [editorShortcutsKey],

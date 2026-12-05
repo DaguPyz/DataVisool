@@ -288,6 +288,8 @@ const component: DesignerReactComponent<AntdScatterProps, G2PlotViewHandle> = {
 export function createAntdScatterPointPlugin(): Plugin {
     return {
         id: 'antd-scatter-point',
+        name: baseInfo.compName,
+        category: 'component',
         version: '0.1.0',
         requires: [designerLayerRenderersKey],
         provides: [],

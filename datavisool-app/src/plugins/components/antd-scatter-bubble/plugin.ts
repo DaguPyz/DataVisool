@@ -337,6 +337,8 @@ const component: DesignerReactComponent<AntdScatterProps, G2PlotViewHandle> = {
 export function createAntdScatterBubblePlugin(): Plugin {
     return {
         id: 'antd-scatter-bubble',
+        name: baseInfo.compName,
+        category: 'component',
         version: '0.1.0',
         requires: [designerLayerRenderersKey],
         provides: [],

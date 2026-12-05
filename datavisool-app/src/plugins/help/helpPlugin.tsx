@@ -13,6 +13,8 @@ const MoreInfo = lazy(() => import('./MoreInfo.tsx'));
 export function createHelpPlugin(): Plugin {
     return {
         id: 'help',
+        name: '帮助',
+        category: 'workbench',
         version: '0.1.0',
         requires: [globalMessageKey, i18nKey, workbenchPagesKey],
         provides: [],

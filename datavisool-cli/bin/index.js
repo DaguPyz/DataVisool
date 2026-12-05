@@ -250,6 +250,18 @@ const createRemoteAssetPlugin = (componentName) => {
 program.name(Pack.name).usage('<command> [options]')
 //版本号
 program.version(Pack.version);
+
+program.command('plugin').description('应用插件')
+    .command('validate <zip>').description('按协议 G 检查插件 ZIP')
+    .action(async zip => {
+        try {
+            const {validatePluginZip} = await import('./validate-plugin.mjs');
+            const manifest = await validatePluginZip(zip);
+            console.log(`插件包校验通过：${manifest.name} (${manifest.id}@${manifest.version})`);
+        } catch (error) {
+            program.error(`插件包校验失败：${error.message}`);
+        }
+    });
 //命令
 program.command('create <name> [destination]')
     .description('create a new DataVisool component')
@@ -409,5 +421,4 @@ program.command('build [names...]')
 
 
 // 解析命令行参数
-program.parse(process.argv)
-const options = program.opts();
+program.parseAsync(process.argv).catch(error => program.error(error.message));

@@ -122,6 +122,8 @@ const component: DesignerReactComponent<BaseTextComponentProps, BaseTextComponen
 export function createBaseTextPlugin(): Plugin {
     return {
         id: 'base-text',
+        name: component.baseInfo.compName,
+        category: 'component',
         version: '0.1.0',
         requires: [designerLayerRenderersKey],
         provides: [],

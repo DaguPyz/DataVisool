@@ -18,6 +18,8 @@ const DataBaseList = lazy(() => import('./DataBaseList.tsx'));
 export function createDatabasePlugin(): Plugin {
     return {
         id: 'database',
+        name: '数据库管理',
+        category: 'workbench',
         version: '0.1.0',
         requires: [backendRequestKey, globalMessageKey, globalModalKey, i18nKey, sessionKey, workbenchPagesKey],
         provides: [],

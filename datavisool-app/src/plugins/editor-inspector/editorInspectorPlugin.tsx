@@ -35,6 +35,8 @@ const waitForAbortableRead = <T,>(read: Promise<T>, signal: AbortSignal): Promis
 export function createEditorInspectorPlugin(): Plugin {
     return {
         id: 'editor-inspector',
+        name: '属性面板',
+        category: 'editor',
         version: '0.1.0',
         requires: [globalMessageKey, designerRuntimeKey, dataSourcesKey, editorCanvasKey, editorLayoutKey, i18nKey],
         provides: [],

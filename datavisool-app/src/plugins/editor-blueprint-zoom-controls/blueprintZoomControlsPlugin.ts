@@ -8,6 +8,8 @@ import {editorLayoutKey} from '@datavisool/sdk/plugin/contracts/editorLayout';
 export function createEditorBlueprintZoomControlsPlugin(): Plugin {
     return {
         id: 'editor-blueprint-zoom-controls',
+        name: '蓝图缩放',
+        category: 'editor',
         version: '0.1.0',
         requires: [editorLayoutKey],
         provides: [],

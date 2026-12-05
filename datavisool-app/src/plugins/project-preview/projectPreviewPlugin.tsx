@@ -10,6 +10,8 @@ import {sessionKey} from '@datavisool/sdk/plugin/contracts/session';
 export function createProjectPreviewPlugin(): Plugin {
     return {
         id: 'project-preview',
+        name: '项目预览',
+        category: 'editor',
         version: '0.1.0',
         requires: [previewProjectLoaderKey, routerKey, sessionKey, screenFitKey],
         provides: [],

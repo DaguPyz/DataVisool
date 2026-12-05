@@ -18,6 +18,8 @@ const ApiManagement = lazy(() => import('./ApiManagement.tsx'));
 export function createApiManagementPlugin(): Plugin {
     return {
         id: 'api-management',
+        name: 'API管理',
+        category: 'workbench',
         version: '0.1.0',
         requires: [backendRequestKey, globalMessageKey, globalModalKey, i18nKey, sessionKey, workbenchPagesKey],
         provides: [],

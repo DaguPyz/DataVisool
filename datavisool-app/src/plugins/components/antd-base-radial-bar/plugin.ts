@@ -214,6 +214,8 @@ const component: DesignerReactComponent<AntdRadialBarProps, G2PlotViewHandle> = 
 export function createAntdBaseRadialBarPlugin(): Plugin {
     return {
         id: 'antd-base-radial-bar',
+        name: baseInfo.compName,
+        category: 'component',
         version: '0.1.0',
         requires: [designerLayerRenderersKey],
         provides: [],

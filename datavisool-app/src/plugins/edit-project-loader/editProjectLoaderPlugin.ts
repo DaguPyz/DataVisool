@@ -8,6 +8,8 @@ import {backendRequestKey} from '@datavisool/sdk/plugin/contracts/backendRequest
 export function createEditProjectLoaderPlugin(): Plugin {
     return {
         id: 'edit-project-loader',
+        name: '编辑项目加载',
+        category: 'service',
         version: '0.1.0',
         requires: [projectLoadingKey, backendRequestKey, designerSessionKey],
         provides: [editProjectLoaderKey],

@@ -41,6 +41,8 @@ async function readResponse<T>(response: AxiosResponse<Blob>): Promise<BackendRe
 export function createBackendRequestPlugin({loginPath}: {readonly loginPath: string}): Plugin {
     return {
         id: 'backend-request',
+        name: '后端请求',
+        category: 'service',
         version: '0.1.0',
         requires: [globalMessageKey, routerKey, sessionKey],
         provides: [backendRequestKey],

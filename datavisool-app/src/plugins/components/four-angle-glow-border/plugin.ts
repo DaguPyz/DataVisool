@@ -108,6 +108,8 @@ const component: DesignerReactComponent<FourAngleGlowProps, FourAngleGlowBorderR
 export function createFourAngleGlowBorderPlugin(): Plugin {
     return {
         id: 'four-angle-glow-border',
+        name: component.baseInfo.compName,
+        category: 'component',
         version: '0.1.0',
         requires: [designerLayerRenderersKey],
         provides: [],

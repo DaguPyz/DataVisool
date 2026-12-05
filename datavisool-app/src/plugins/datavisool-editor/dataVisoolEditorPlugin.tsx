@@ -22,6 +22,8 @@ interface ProjectRegistration {
 export function createDataVisoolEditorPlugin(): Plugin {
     return {
         id: 'datavisool-editor',
+        name: 'DataVisool编辑器',
+        category: 'editor',
         version: '0.1.0',
         requires: [editProjectLoaderKey, editorLayoutKey, layoutKey, routerKey],
         runtimeRequires: [editorToolbarKey],

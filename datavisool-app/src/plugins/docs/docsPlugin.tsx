@@ -15,6 +15,8 @@ export function createDocsPlugin({workbenchPath}: DocsPluginOptions = {}): Plugi
 
     return {
         id: 'docs',
+        name: '使用文档',
+        category: 'workbench',
         version: '0.1.0',
         requires: [i18nKey, routerKey],
         provides: [],

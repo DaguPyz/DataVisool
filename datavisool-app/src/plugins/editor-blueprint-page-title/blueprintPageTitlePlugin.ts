@@ -8,6 +8,8 @@ import {editorLayoutKey} from '@datavisool/sdk/plugin/contracts/editorLayout';
 export function createEditorBlueprintPageTitlePlugin(): Plugin {
     return {
         id: 'editor-blueprint-page-title',
+        name: '蓝图页面标题',
+        category: 'editor',
         version: '0.1.0',
         requires: [editorLayoutKey],
         provides: [],

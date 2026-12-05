@@ -17,6 +17,8 @@ const dialogId = 'project.release';
 export function createEditorProjectReleasePlugin(): Plugin {
     return {
         id: 'editor-project-release',
+        name: '项目发布',
+        category: 'editor',
         version: '0.1.0',
         requires: [editorProjectKey, editorProjectActionsKey, editorShellKey, backendRequestKey, globalMessageKey],
         provides: [],

@@ -8,6 +8,8 @@ import {editorLayoutKey} from '@datavisool/sdk/plugin/contracts/editorLayout';
 export function createEditorToolbarPlugin(): Plugin {
     return {
         id: 'editor-toolbar',
+        name: '编辑器工具栏',
+        category: 'editor',
         version: '0.1.0',
         requires: [editorLayoutKey],
         provides: [],

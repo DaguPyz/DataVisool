@@ -9,6 +9,8 @@ import {globalMessageKey} from '@datavisool/sdk/plugin/contracts/globalMessage';
 export function createBlueprintMqttNodePlugin(): Plugin {
     return {
         id: 'blueprint-node-mqtt',
+        name: '蓝图MQTT节点',
+        category: 'editor',
         version: '0.1.0',
         requires: [blueprintNodesKey, globalMessageKey],
         provides: [],

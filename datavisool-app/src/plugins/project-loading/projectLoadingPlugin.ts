@@ -14,6 +14,8 @@ interface SessionEntry {
 export function createProjectLoadingPlugin(): Plugin {
     return {
         id: 'project-loading',
+        name: '项目加载',
+        category: 'service',
         version: '0.1.0',
         requires: [designerProjectHostKey, backendRequestKey, blueprintRuntimeKey],
         provides: [projectLoadingKey],

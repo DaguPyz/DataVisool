@@ -185,6 +185,11 @@
         <finalName>server</finalName>
         <resources>
             <resource>
+                <directory>${frontend.workspace.dir}/datavisool-sdk/target/plugin-package</directory>
+                <targetPath>plugin-package</targetPath>
+                <includes><include>protocol.js</include></includes>
+            </resource>
+            <resource>
                 <directory>src/main/resources</directory>
             </resource>
             <resource>

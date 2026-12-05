@@ -1,11 +1,6 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
-import type {Plugin} from '@datavisool/sdk/plugin';
-
-const reservedServiceNames = new Set([
-    'provide', 'get', 'getOptional', 'onRuntimeService', 'on', 'emit', 'onDispose', 'onStop', 'then',
-    ...Object.getOwnPropertyNames(Object.prototype),
-]);
+import {isReservedServiceName, type Plugin} from '@datavisool/sdk/plugin';
 
 export interface PluginListEntry {
     readonly id: string;
@@ -108,7 +103,7 @@ function readDeclaration(
         if (typeof name !== 'string' || !name.trim()) {
             throw new TypeError(`Plugin '${pluginId}' declares an invalid service name in '${field}'.`);
         }
-        if (reservedServiceNames.has(name)) {
+        if (isReservedServiceName(name)) {
             throw new Error(`Plugin '${pluginId}' declares reserved service name '${name}' in '${field}'.`);
         }
         if (declaration.has(name)) {

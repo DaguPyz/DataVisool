@@ -27,6 +27,8 @@ export function createLoginPlugin({successPath}: LoginPluginOptions): Plugin {
 
     return {
         id: 'login',
+        name: '登录',
+        category: 'system',
         version: '0.1.0',
         requires: [backendRequestKey, routerKey, sessionKey],
         provides: [],

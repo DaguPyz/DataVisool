@@ -375,6 +375,8 @@ const component: DesignerReactComponent<AntdRadarProps, G2PlotViewHandle> = {
 export function createAntdRadarPlugin(): Plugin {
     return {
         id: 'antd-radar',
+        name: baseInfo.compName,
+        category: 'component',
         version: '0.1.0',
         requires: [designerLayerRenderersKey],
         provides: [],

@@ -169,6 +169,8 @@ interface Scene {
 export function createLayoutDispatcherPlugin({scenes, layouts = {}}: LayoutDispatcherOptions): Plugin {
     return {
         id: 'layout-dispatcher',
+        name: '布局调度',
+        category: 'system',
         version: '0.1.0',
         requires: [],
         provides: [layoutKey],

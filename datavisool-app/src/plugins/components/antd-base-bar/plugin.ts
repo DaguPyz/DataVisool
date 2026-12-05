@@ -281,6 +281,8 @@ const component: DesignerReactComponent<AntdBarProps, G2PlotViewHandle> = {
 export function createAntdBaseBarPlugin(): Plugin {
     return {
         id: 'antd-base-bar',
+        name: baseInfo.compName,
+        category: 'component',
         version: '0.1.0',
         requires: [designerLayerRenderersKey],
         provides: [],

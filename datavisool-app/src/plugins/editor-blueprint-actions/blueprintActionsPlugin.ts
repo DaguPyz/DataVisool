@@ -8,6 +8,8 @@ import {editorLayoutKey} from '@datavisool/sdk/plugin/contracts/editorLayout';
 export function createEditorBlueprintActionsPlugin(): Plugin {
     return {
         id: 'editor-blueprint-actions',
+        name: '蓝图操作',
+        category: 'editor',
         version: '0.1.0',
         requires: [editorLayoutKey],
         provides: [],

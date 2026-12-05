@@ -17,6 +17,8 @@ const unavailable = () => new DOMException('画布修复已暂停或当前场景
 export function createEditorCanvasRepairPlugin(): Plugin {
     return {
         id: 'editor-canvas-repair',
+        name: '画布修复',
+        category: 'editor',
         version: '0.1.0',
         requires: [editorCanvasKey, editorShellKey, editorProjectActionsKey, globalMessageKey],
         provides: [editorCanvasRepairKey],

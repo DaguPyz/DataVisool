@@ -227,6 +227,8 @@ const component: DesignerReactComponent<AntdWordCloudProps, G2PlotViewHandle> = 
 export function createAntdWordCloudPlugin(): Plugin {
     return {
         id: 'antd-word-cloud',
+        name: baseInfo.compName,
+        category: 'component',
         version: '0.1.0',
         requires: [designerLayerRenderersKey],
         provides: [],

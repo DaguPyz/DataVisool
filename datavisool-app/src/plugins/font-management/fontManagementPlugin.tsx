@@ -18,6 +18,8 @@ const FontManagement = lazy(() => import('./FontManagement.tsx'));
 export function createFontManagementPlugin(): Plugin {
     return {
         id: 'font-management',
+        name: '字体管理',
+        category: 'workbench',
         version: '0.1.0',
         requires: [backendRequestKey, globalMessageKey, globalModalKey, i18nKey, sessionKey, workbenchPagesKey],
         provides: [],

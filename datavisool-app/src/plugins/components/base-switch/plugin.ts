@@ -221,6 +221,8 @@ const component: DesignerReactComponent<SwitchComponentProps, SwitchComponentRef
 export function createBaseSwitchPlugin(): Plugin {
     return {
         id: 'base-switch',
+        name: component.baseInfo.compName,
+        category: 'component',
         version: '0.1.0',
         requires: [designerLayerRenderersKey],
         provides: [],

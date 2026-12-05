@@ -18,6 +18,8 @@ const VideoResourceManagement = lazy(() => import('./VideoResourceManagement.tsx
 export function createVideoResourcePlugin(): Plugin {
     return {
         id: 'video-resource',
+        name: '视频资源',
+        category: 'workbench',
         version: '0.1.0',
         requires: [backendRequestKey, globalMessageKey, globalModalKey, i18nKey, sessionKey, workbenchPagesKey],
         provides: [],

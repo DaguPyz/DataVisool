@@ -303,6 +303,8 @@ const component: DesignerReactComponent<AntdColumnProps, G2PlotViewHandle> = {
 export function createAntdStackColumnPlugin(): Plugin {
     return {
         id: 'antd-stack-column',
+        name: baseInfo.compName,
+        category: 'component',
         version: '0.1.0',
         requires: [designerLayerRenderersKey],
         provides: [],

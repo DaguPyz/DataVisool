@@ -10,6 +10,8 @@ const USER_INFO_KEY = 'DATAVISOOL_USER_INFO';
 export function createSessionPlugin(): Plugin {
     return {
         id: 'session',
+        name: '登录会话',
+        category: 'system',
         version: '0.1.0',
         requires: [],
         provides: [sessionKey],

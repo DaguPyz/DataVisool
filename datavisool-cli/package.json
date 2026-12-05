@@ -33,6 +33,8 @@
   "author": "DAGU",
   "license": "SEE LICENSE IN LICENSE",
   "dependencies": {
+    "@datavisool/sdk": "workspace:^",
+    "fflate": "^0.8.2",
     "chalk": "^4.0.0",
     "commander": "^12.1.0",
     "fs-extra": "^11.2.0",

@@ -17,6 +17,8 @@ import {i18nKey} from '@datavisool/sdk/plugin/contracts/i18n';
 export function createEditorLayersPlugin(): Plugin {
     return {
         id: 'editor-layers',
+        name: '图层面板',
+        category: 'editor',
         version: '0.1.0',
         requires: [globalMessageKey, editorCanvasKey, designerCatalogKey, editorLayoutKey, i18nKey],
         runtimeRequires: [editorShortcutsKey],

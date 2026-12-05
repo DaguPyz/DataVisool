@@ -15,6 +15,8 @@ export function createHomeLayoutPlugin(): Plugin {
     const HomeLayout = lazy(() => import('./HomeLayout.tsx'));
     return {
         id: 'home-layout',
+        name: '工作台布局',
+        category: 'workbench',
         version: '0.1.0',
         requires: [layoutKey],
         provides: [],

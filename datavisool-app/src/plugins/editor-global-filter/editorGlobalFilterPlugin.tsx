@@ -9,6 +9,8 @@ import {registerWorkspaceSetting} from '@/shared/designer/registerWorkspaceSetti
 export function createEditorGlobalFilterPlugin(): Plugin {
     return {
         id: 'editor-global-filter',
+        name: '全局过滤器',
+        category: 'editor',
         version: '0.1.0',
         requires: [editorShellKey],
         runtimeRequires: [editorToolbarKey],

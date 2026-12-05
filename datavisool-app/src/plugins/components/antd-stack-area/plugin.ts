@@ -377,6 +377,8 @@ const component: DesignerReactComponent<AntdAreaProps, G2PlotViewHandle> = {
 export function createAntdStackAreaPlugin(): Plugin {
     return {
         id: 'antd-stack-area',
+        name: baseInfo.compName,
+        category: 'component',
         version: '0.1.0',
         requires: [designerLayerRenderersKey],
         provides: [],

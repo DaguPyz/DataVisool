@@ -14,6 +14,8 @@ const layoutId = 'editor.floating';
 export function createEditorFloatingLayoutPlugin(): Plugin {
     return {
         id: 'editor-floating-layout',
+        name: '编辑器悬浮布局',
+        category: 'editor',
         version: '0.1.0',
         requires: [editorLayoutKey],
         provides: [],

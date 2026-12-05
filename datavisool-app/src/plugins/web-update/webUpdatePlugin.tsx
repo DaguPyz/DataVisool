@@ -24,6 +24,8 @@ export function createWebUpdatePlugin(): Plugin {
     const WebUpdateNotice = lazy(() => import('./WebUpdateNotice.tsx'));
     return {
         id: 'web-update',
+        name: '应用更新',
+        category: 'system',
         version: '0.1.0',
         requires: [backendRequestKey, routerKey, sessionKey, uiKey, workbenchPagesKey],
         provides: [],

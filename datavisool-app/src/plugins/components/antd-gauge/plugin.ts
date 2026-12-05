@@ -314,6 +314,8 @@ const component: DesignerReactComponent<AntdGaugeProps, G2PlotViewHandle> = {
 export function createAntdGaugePlugin(): Plugin {
     return {
         id: 'antd-gauge',
+        name: baseInfo.compName,
+        category: 'component',
         version: '0.1.0',
         requires: [designerLayerRenderersKey],
         provides: [],

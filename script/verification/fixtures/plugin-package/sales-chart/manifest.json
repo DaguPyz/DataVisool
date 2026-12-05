@@ -1,0 +1,12 @@
+{
+  "protocolVersion": 1,
+  "id": "acme.sales-chart",
+  "name": "销售条形图",
+  "category": "component",
+  "version": "1.0.0",
+  "sdk": "^0.1.1",
+  "entry": "./esm/entry.js",
+  "requires": ["designerLayerRenderers"],
+  "runtimeRequires": [],
+  "provides": []
+}

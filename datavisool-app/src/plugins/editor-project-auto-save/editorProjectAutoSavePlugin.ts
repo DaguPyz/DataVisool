@@ -16,6 +16,8 @@ const dialogId = 'project.restore';
 export function createEditorProjectAutoSavePlugin(): Plugin {
     return {
         id: 'editor-project-auto-save',
+        name: '自动保存',
+        category: 'editor',
         version: '0.1.0',
         requires: [editorProjectKey, editorShellKey, editorProjectActionsKey, globalMessageKey],
         provides: [],

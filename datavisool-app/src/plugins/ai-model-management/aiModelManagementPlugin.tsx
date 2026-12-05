@@ -17,6 +17,8 @@ const AiModelManagement = lazy(() => import('./AiModelManagement.tsx'));
 export function createAiModelManagementPlugin(): Plugin {
     return {
         id: 'ai-model-management',
+        name: 'AI模型管理',
+        category: 'workbench',
         version: '0.1.0',
         requires: [backendRequestKey, globalMessageKey, globalModalKey, i18nKey, sessionKey, workbenchPagesKey],
         provides: [],

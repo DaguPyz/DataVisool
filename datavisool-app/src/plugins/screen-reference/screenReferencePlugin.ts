@@ -9,6 +9,8 @@ import {i18nKey} from '@datavisool/sdk/plugin/contracts/i18n';
 export function createScreenReferencePlugin(): Plugin {
     return {
         id: 'screen-reference',
+        name: '子屏引用',
+        category: 'component',
         version: '0.1.0',
         requires: [designerLayerRenderersKey, backendRequestKey, globalMessageKey, i18nKey],
         provides: [],

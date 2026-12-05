@@ -189,6 +189,8 @@ function createSceneModel(scenes: Set<DesignerSceneModel>, parents: Map<Designer
 export function createDesignerModelPlugin(): Plugin {
     return {
         id: 'designer-model',
+        name: '设计器模型',
+        category: 'service',
         version: '0.1.0',
         requires: [],
         provides: [designerModelKey],

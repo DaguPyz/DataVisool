@@ -13,6 +13,8 @@ import {confirmUntilAborted} from './confirmUntilAborted.ts';
 export function createGlobalModalPlugin(): Plugin {
     return {
         id: 'global-modal',
+        name: '全局对话框',
+        category: 'system',
         version: '0.1.0',
         requires: [uiKey],
         provides: [globalModalKey],

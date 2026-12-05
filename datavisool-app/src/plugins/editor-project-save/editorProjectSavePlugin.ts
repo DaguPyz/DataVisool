@@ -12,6 +12,8 @@ import {globalMessageKey} from '@datavisool/sdk/plugin/contracts/globalMessage';
 export function createEditorProjectSavePlugin(): Plugin {
     return {
         id: 'editor-project-save',
+        name: '项目保存',
+        category: 'editor',
         version: '0.1.0',
         requires: [editorProjectKey, backendRequestKey, globalMessageKey, editorProjectActionsKey],
         provides: [],

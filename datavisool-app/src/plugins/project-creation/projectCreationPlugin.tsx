@@ -29,6 +29,8 @@ interface CreationDialog {
 export function createProjectCreationPlugin(): Plugin {
     return {
         id: 'project-creation',
+        name: '创建项目',
+        category: 'workbench',
         version: '0.1.0',
         requires: [backendRequestKey, globalMessageKey, uiKey],
         provides: [projectCreationKey, newProjectDialogKey],

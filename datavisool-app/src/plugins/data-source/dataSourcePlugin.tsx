@@ -8,6 +8,8 @@ import {createBuiltinSources} from './builtinSources.ts';
 export function createDataSourcePlugin(): Plugin {
     return {
         id: 'data-source',
+        name: '数据源',
+        category: 'service',
         version: '0.1.0',
         requires: [],
         provides: [dataSourcesKey],

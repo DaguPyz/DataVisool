@@ -72,6 +72,8 @@ const component: DesignerReactComponent<HlsPlayerComponentProps, HlsPlayerCompon
 export function createHlsPlayerPlugin(): Plugin {
     return {
         id: 'hls-player',
+        name: component.baseInfo.compName,
+        category: 'component',
         version: '0.1.0',
         requires: [designerLayerRenderersKey],
         provides: [],

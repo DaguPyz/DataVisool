@@ -16,6 +16,8 @@ export function createWorkbenchLogoPlugin(): Plugin {
 
     return {
         id: 'workbench-logo',
+        name: '工作台标志',
+        category: 'workbench',
         version: '0.1.0',
         requires: [layoutKey],
         provides: [],

@@ -11,6 +11,8 @@ const AboutSettings = lazy(() => import('./AboutSettings.tsx'));
 export function createSettingsAboutPlugin(): Plugin {
     return {
         id: 'settings-about',
+        name: '关于',
+        category: 'workbench',
         version: '0.1.0',
         requires: [globalMessageKey, settingsKey],
         provides: [],

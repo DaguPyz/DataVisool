@@ -8,6 +8,8 @@ import {blueprintNodesKey, type BPTimerNodeConfig} from '@datavisool/sdk/plugin/
 export function createBlueprintTimerNodePlugin(): Plugin {
     return {
         id: 'blueprint-node-timer',
+        name: '蓝图定时器节点',
+        category: 'editor',
         version: '0.1.0',
         requires: [blueprintNodesKey],
         provides: [],

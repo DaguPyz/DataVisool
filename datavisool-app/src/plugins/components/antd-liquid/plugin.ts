@@ -233,6 +233,8 @@ const component: DesignerReactComponent<AntdLiquidProps, G2PlotViewHandle> = {
 export function createAntdLiquidPlugin(): Plugin {
     return {
         id: 'antd-liquid',
+        name: baseInfo.compName,
+        category: 'component',
         version: '0.1.0',
         requires: [designerLayerRenderersKey],
         provides: [],

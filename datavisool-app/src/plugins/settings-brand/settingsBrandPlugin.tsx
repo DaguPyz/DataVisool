@@ -20,6 +20,8 @@ const logos = {
 export function createSettingsBrandPlugin(): Plugin {
     return {
         id: 'settings-brand',
+        name: '品牌设置',
+        category: 'workbench',
         version: '0.1.0',
         requires: [backendRequestKey, globalMessageKey, settingsKey],
         provides: [],

@@ -24,6 +24,8 @@ export function createWorkbenchAccountPlugin({loginPath}: WorkbenchAccountOption
 
     return {
         id: 'workbench-account',
+        name: '工作台账号菜单',
+        category: 'workbench',
         version: '0.1.0',
         requires: [backendRequestKey, globalMessageKey, layoutKey, routerKey, sessionKey, workbenchPagesKey],
         provides: [workbenchSidebarKey],

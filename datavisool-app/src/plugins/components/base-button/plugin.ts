@@ -175,6 +175,8 @@ const component: DesignerReactComponent = {
 export function createBaseButtonPlugin(): Plugin {
     return {
         id: 'base-button',
+        name: baseInfo.compName,
+        category: 'component',
         version: '0.1.0',
         requires: [designerLayerRenderersKey],
         provides: [],

@@ -174,6 +174,8 @@ function createComponent(globalMessage: GlobalMessageService): DesignerReactComp
 export function createEChartsPlugin(): Plugin {
     return {
         id: 'echarts',
+        name: baseInfo.compName,
+        category: 'component',
         version: '0.1.0',
         requires: [designerLayerRenderersKey, globalMessageKey],
         provides: [],

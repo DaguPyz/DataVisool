@@ -16,6 +16,8 @@ import {i18nKey} from '@datavisool/sdk/plugin/contracts/i18n';
 export function createEditorComponentLibraryPlugin(): Plugin {
     return {
         id: 'editor-component-library',
+        name: '组件库',
+        category: 'editor',
         version: '0.1.0',
         requires: [designerCatalogKey, designerSessionKey, editorCanvasKey, editorLayoutKey, i18nKey],
         runtimeRequires: [editorToolbarKey],

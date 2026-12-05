@@ -127,6 +127,8 @@ const component: DesignerReactComponent<DigitalFlipperComponentProps, DigitalFli
 export function createDigitalFlipperPlugin(): Plugin {
     return {
         id: 'digital-flipper',
+        name: component.baseInfo.compName,
+        category: 'component',
         version: '0.1.0',
         requires: [designerLayerRenderersKey],
         provides: [],

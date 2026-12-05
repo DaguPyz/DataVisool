@@ -19,6 +19,8 @@ import {createProjectDialog} from '@/shared/designer/createProjectDialog.tsx';
 export function createEditorProjectPlugin(): Plugin {
     return {
         id: 'editor-project',
+        name: '项目编辑',
+        category: 'editor',
         version: '0.1.0',
         requires: [backendRequestKey, globalMessageKey, designerRuntimeKey, editorShellKey, editorProjectActionsKey],
         runtimeRequires: [editorShortcutsKey],

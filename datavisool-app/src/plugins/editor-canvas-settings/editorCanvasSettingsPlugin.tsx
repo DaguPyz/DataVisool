@@ -10,6 +10,8 @@ import {registerWorkspaceSetting} from '@/shared/designer/registerWorkspaceSetti
 export function createEditorCanvasSettingsPlugin(): Plugin {
     return {
         id: 'editor-canvas-settings',
+        name: '画布设置',
+        category: 'editor',
         version: '0.1.0',
         requires: [editorShellKey],
         runtimeRequires: [editorShortcutsKey, editorToolbarKey],

@@ -10,6 +10,8 @@ import {editorCanvasKey} from '@datavisool/sdk/plugin/contracts/editorCanvas';
 export function createEditorEditControlsPlugin(): Plugin {
     return {
         id: 'editor-edit-controls',
+        name: '编辑工具',
+        category: 'editor',
         version: '0.1.0',
         requires: [editorLayoutKey, editorCanvasKey],
         provides: [],

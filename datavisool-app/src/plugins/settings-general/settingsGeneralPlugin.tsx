@@ -12,6 +12,8 @@ const GeneralSettings = lazy(() => import('./GeneralSettings.tsx'));
 export function createSettingsGeneralPlugin(): Plugin {
     return {
         id: 'settings-general',
+        name: '通用设置',
+        category: 'workbench',
         version: '0.1.0',
         requires: [globalMessageKey, i18nKey, settingsKey],
         provides: [],

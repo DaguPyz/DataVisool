@@ -12,6 +12,8 @@ const ThemeDialog = lazy(() => import('./ThemeHdItemImpl.tsx'));
 export function createEditorThemeSettingsPlugin(): Plugin {
     return {
         id: 'editor-theme-settings',
+        name: '主题设置',
+        category: 'editor',
         version: '0.1.0',
         requires: [editorShellKey],
         runtimeRequires: [editorShortcutsKey, editorToolbarKey],

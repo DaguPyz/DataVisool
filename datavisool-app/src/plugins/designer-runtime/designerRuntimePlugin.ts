@@ -29,6 +29,8 @@ function createAbortError(): Error {
 export function createDesignerRuntimePlugin(): Plugin {
     return {
         id: 'designer-runtime',
+        name: '设计器运行时',
+        category: 'service',
         version: '0.1.0',
         requires: [backendRequestKey, globalMessageKey, blueprintRuntimeKey, dataSourcesKey, i18nKey],
         provides: [designerRuntimeKey, designerCatalogKey, designerProjectHostKey, designerLayerRenderersKey],

@@ -14,6 +14,8 @@ const Setting = lazy(() => import('./Setting.tsx'));
 export function createSettingsPlugin(): Plugin {
     return {
         id: 'settings',
+        name: '设置',
+        category: 'workbench',
         version: '0.1.0',
         requires: [i18nKey, workbenchPagesKey],
         provides: [settingsKey],

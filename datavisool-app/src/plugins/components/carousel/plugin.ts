@@ -89,6 +89,8 @@ const component: DesignerReactComponent<CarouselComponentProps, CarouselComponen
 export function createCarouselPlugin(): Plugin {
     return {
         id: 'carousel',
+        name: component.baseInfo.compName,
+        category: 'component',
         version: '0.1.0',
         requires: [designerLayerRenderersKey],
         provides: [],

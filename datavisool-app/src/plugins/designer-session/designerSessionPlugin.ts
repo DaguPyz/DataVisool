@@ -12,6 +12,8 @@ import {backendRequestKey} from '@datavisool/sdk/plugin/contracts/backendRequest
 export function createDesignerSessionPlugin(): Plugin {
     return {
         id: 'designer-session',
+        name: '设计器会话',
+        category: 'service',
         version: '0.1.0',
         requires: [designerRuntimeKey, designerProjectHostKey, designerModelKey, backendRequestKey],
         provides: [designerSessionKey],

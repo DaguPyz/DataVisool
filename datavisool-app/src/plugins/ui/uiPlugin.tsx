@@ -16,6 +16,8 @@ interface UiPluginOptions {
 export function createUiPlugin({homePath}: UiPluginOptions): Plugin {
     return {
         id: 'ui',
+        name: '全局界面',
+        category: 'system',
         version: '0.1.0',
         requires: [errorUiKey, localizedUiProviderKey, routerKey],
         provides: [uiKey],

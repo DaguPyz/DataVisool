@@ -7,6 +7,8 @@ import {editorHistoryKey} from '@datavisool/sdk/plugin/contracts/editorHistory';
 export function createEditorHistoryPlugin(): Plugin {
     return {
         id: 'editor-history',
+        name: '编辑历史',
+        category: 'editor',
         version: '0.1.0',
         requires: [],
         provides: [editorHistoryKey],

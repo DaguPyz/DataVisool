@@ -5,6 +5,7 @@
  */
 
 import {defineConfig} from 'vite'
+import pluginHostModulesMap from './scripts/plugin-host-modules';
 import react from '@vitejs/plugin-react'
 import path from 'path'
 import componentDocsPlugin from './scripts/component-docs-plugin'
@@ -16,5 +17,5 @@ export default defineConfig({
             '@': path.resolve(__dirname, './src'),
         },
     },
-    plugins: [componentDocsPlugin(), userGuidePlugin(), react()],
+    plugins: [pluginHostModulesMap(), componentDocsPlugin(), userGuidePlugin(), react()],
 })

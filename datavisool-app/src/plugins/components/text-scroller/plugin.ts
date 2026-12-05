@@ -102,6 +102,8 @@ const component: DesignerReactComponent<TextScrollerComponentProps, TextScroller
 export function createTextScrollerPlugin(): Plugin {
     return {
         id: 'text-scroller',
+        name: component.baseInfo.compName,
+        category: 'component',
         version: '0.1.0',
         requires: [designerLayerRenderersKey],
         provides: [],

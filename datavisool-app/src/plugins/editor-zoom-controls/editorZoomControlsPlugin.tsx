@@ -10,6 +10,8 @@ import {editorCanvasKey} from '@datavisool/sdk/plugin/contracts/editorCanvas';
 export function createEditorZoomControlsPlugin(): Plugin {
     return {
         id: 'editor-zoom-controls',
+        name: '画布缩放',
+        category: 'editor',
         version: '0.1.0',
         requires: [editorLayoutKey, editorCanvasKey],
         provides: [],

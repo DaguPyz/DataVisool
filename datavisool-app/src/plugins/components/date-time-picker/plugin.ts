@@ -260,6 +260,8 @@ const component: DesignerReactComponent<DateTimePickerComponentProps, DateTimePi
 export function createDateTimePickerPlugin(): Plugin {
     return {
         id: 'date-time-picker',
+        name: component.baseInfo.compName,
+        category: 'component',
         version: '0.1.0',
         requires: [designerLayerRenderersKey],
         provides: [],

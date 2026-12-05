@@ -239,6 +239,8 @@ export interface ComponentStyle {
 export function createBaseTablePlugin(): Plugin {
     return {
         id: 'base-table',
+        name: component.baseInfo.compName,
+        category: 'component',
         version: '0.1.0',
         requires: [designerLayerRenderersKey],
         provides: [],

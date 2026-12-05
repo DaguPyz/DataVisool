@@ -11,6 +11,8 @@ const errorUi: ErrorUiService = Object.freeze({ErrorBoundary: AppErrorBoundary, 
 export function createErrorUiPlugin(): Plugin {
     return {
         id: 'error-ui',
+        name: '错误提示',
+        category: 'system',
         version: '0.1.0',
         requires: [],
         provides: [errorUiKey],

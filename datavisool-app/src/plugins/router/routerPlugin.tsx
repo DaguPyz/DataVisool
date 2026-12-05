@@ -18,6 +18,8 @@ interface RouterPluginOptions {
 export function createRouterPlugin({homePath, errorPath}: RouterPluginOptions): Plugin {
     return {
         id: 'router',
+        name: '应用路由',
+        category: 'system',
         version: '0.1.0',
         requires: [errorUiKey],
         provides: [routerKey],

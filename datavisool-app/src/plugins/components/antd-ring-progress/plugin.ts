@@ -197,6 +197,8 @@ const component: DesignerReactComponent<AntdRingProgressProps, G2PlotViewHandle>
 export function createAntdRingProgressPlugin(): Plugin {
     return {
         id: 'antd-ring-progress',
+        name: baseInfo.compName,
+        category: 'component',
         version: '0.1.0',
         requires: [designerLayerRenderersKey],
         provides: [],

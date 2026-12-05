@@ -396,6 +396,8 @@ const component: DesignerReactComponent<AntdLineProps, G2PlotViewHandle> = {
 export function createAntdMultiLinePlugin(): Plugin {
     return {
         id: 'antd-multi-line',
+        name: baseInfo.compName,
+        category: 'component',
         version: '0.1.0',
         requires: [designerLayerRenderersKey],
         provides: [],

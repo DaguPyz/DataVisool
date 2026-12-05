@@ -7,6 +7,8 @@ import {backendRequestKey} from '@datavisool/sdk/plugin/contracts/backendRequest
 export function createPreviewProjectLoaderPlugin(): Plugin {
     return {
         id: 'preview-project-loader',
+        name: '预览项目加载',
+        category: 'service',
         version: '0.1.0',
         requires: [projectLoadingKey, backendRequestKey],
         provides: [previewProjectLoaderKey],

@@ -8,6 +8,8 @@ import {blueprintNodesKey, type BPLogicalProcessNodeConfig} from '@datavisool/sd
 export function createBlueprintLogicalProcessNodePlugin(): Plugin {
     return {
         id: 'blueprint-node-logical-process',
+        name: '蓝图逻辑处理节点',
+        category: 'editor',
         version: '0.1.0',
         requires: [blueprintNodesKey],
         provides: [],

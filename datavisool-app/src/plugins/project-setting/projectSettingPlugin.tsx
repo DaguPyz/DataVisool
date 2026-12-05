@@ -15,6 +15,8 @@ const ProjectSetting = lazy(() => import('./ProjectSetting.tsx'));
 export function createProjectSettingPlugin(): Plugin {
     return {
         id: 'project-setting',
+        name: '项目设置',
+        category: 'workbench',
         version: '0.1.0',
         requires: [dynamicScriptsKey, workbenchPagesKey],
         provides: [],

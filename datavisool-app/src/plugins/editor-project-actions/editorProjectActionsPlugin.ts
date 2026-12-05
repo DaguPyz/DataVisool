@@ -10,6 +10,8 @@ import {editorProjectActionsKey, type EditorProjectHeaderAction, type EditorProj
 export function createEditorProjectActionsPlugin(): Plugin {
     return {
         id: 'editor-project-actions',
+        name: '项目操作',
+        category: 'editor',
         version: '0.1.0',
         requires: [editorLayoutKey],
         provides: [editorProjectActionsKey],

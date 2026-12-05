@@ -748,6 +748,8 @@ function createConfigPanels(
 export function createMapLibreGisPlugin(): Plugin {
     return {
         id: 'maplibre-gis',
+        name: component.baseInfo.compName,
+        category: 'component',
         version: '0.1.0',
         requires: [designerLayerRenderersKey, globalMessageKey, dataSourcesKey],
         provides: [],

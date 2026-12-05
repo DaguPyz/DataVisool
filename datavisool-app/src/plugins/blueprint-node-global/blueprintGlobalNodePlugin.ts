@@ -7,6 +7,8 @@ import {blueprintNodesKey} from '@datavisool/sdk/plugin/contracts/editorBlueprin
 export function createBlueprintGlobalNodePlugin(): Plugin {
     return {
         id: 'blueprint-node-global',
+        name: '蓝图全局节点',
+        category: 'editor',
         version: '0.1.0',
         requires: [blueprintNodesKey],
         provides: [],

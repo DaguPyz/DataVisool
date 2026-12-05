@@ -75,6 +75,8 @@ const once = (cleanup: () => void) => {
 export function createEditorLayoutPlugin(): Plugin {
     return {
         id: 'editor-layout',
+        name: '编辑器布局',
+        category: 'editor',
         version: '0.1.0',
         requires: [layoutKey],
         provides: [editorLayoutKey, editorToolbarKey],

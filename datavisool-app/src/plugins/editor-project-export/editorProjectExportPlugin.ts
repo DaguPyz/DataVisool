@@ -13,6 +13,8 @@ import {globalModalKey} from '@datavisool/sdk/plugin/contracts/globalModal';
 export function createEditorProjectExportPlugin(): Plugin {
     return {
         id: 'editor-project-export',
+        name: '项目导出',
+        category: 'editor',
         version: '0.1.0',
         requires: [editorProjectKey, backendRequestKey, globalMessageKey, globalModalKey, editorProjectActionsKey],
         provides: [],

@@ -7,6 +7,8 @@ import {blueprintNodesKey} from '@datavisool/sdk/plugin/contracts/editorBlueprin
 export function createBlueprintRuntimePlugin(): Plugin {
     return {
         id: 'blueprint-runtime',
+        name: '蓝图运行时',
+        category: 'service',
         version: '0.1.0',
         requires: [],
         provides: [blueprintRuntimeKey, blueprintNodesKey],

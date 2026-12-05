@@ -18,6 +18,8 @@ import {editorHistoryKey} from '@datavisool/sdk/plugin/contracts/editorHistory';
 export function createEditorShortcutsPlugin(): Plugin {
     return {
         id: 'editor-shortcuts',
+        name: '编辑器快捷键',
+        category: 'editor',
         version: '0.1.0',
         requires: [editorCanvasKey, editorLayoutKey, editorHistoryKey, editorProjectActionsKey],
         runtimeRequires: [editorToolbarKey],

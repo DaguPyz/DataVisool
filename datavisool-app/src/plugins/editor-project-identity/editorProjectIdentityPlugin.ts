@@ -8,6 +8,8 @@ import {editorLayoutKey} from '@datavisool/sdk/plugin/contracts/editorLayout';
 export function createEditorProjectIdentityPlugin(): Plugin {
     return {
         id: 'editor-project-identity',
+        name: '项目标题',
+        category: 'editor',
         version: '0.1.0',
         requires: [editorLayoutKey],
         provides: [],

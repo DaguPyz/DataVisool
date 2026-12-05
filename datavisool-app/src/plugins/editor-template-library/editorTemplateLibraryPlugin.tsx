@@ -16,6 +16,8 @@ import {i18nKey} from '@datavisool/sdk/plugin/contracts/i18n';
 export function createEditorTemplateLibraryPlugin(): Plugin {
     return {
         id: 'editor-template-library',
+        name: '模板库',
+        category: 'editor',
         version: '0.1.0',
         requires: [backendRequestKey, globalMessageKey, globalModalKey, designerRuntimeKey, editorCanvasKey, editorLayoutKey, i18nKey],
         provides: [editorTemplatesKey],

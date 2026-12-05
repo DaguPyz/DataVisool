@@ -22,6 +22,8 @@ import {createProjectDialog, type ProjectDialogProps} from '@/shared/designer/cr
 export function createEditorBlueprintPlugin(): Plugin {
     return {
         id: 'editor-blueprint',
+        name: '蓝图编辑器',
+        category: 'editor',
         version: '0.1.0',
         requires: [designerRuntimeKey, editorCanvasKey, editorLayoutKey, editorShellKey, editorBlueprintLayoutKey, contextMenuKey, editorHistoryKey, editorProjectActionsKey],
         runtimeRequires: [editorShortcutsKey, editorToolbarKey],

@@ -17,6 +17,8 @@ const ReleaseManagement = lazy(() => import('./ReleaseManagement.tsx'));
 export function createReleaseManagementPlugin(): Plugin {
     return {
         id: 'release-management',
+        name: '发布管理',
+        category: 'workbench',
         version: '0.1.0',
         requires: [backendRequestKey, globalMessageKey, globalModalKey, i18nKey, sessionKey, workbenchPagesKey],
         provides: [],

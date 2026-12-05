@@ -9,6 +9,8 @@ const NoAuth = lazy(() => import('./NoAuth.tsx'));
 export function createAccessDeniedPlugin({homePath}: {homePath: string}): Plugin {
     return {
         id: 'access-denied',
+        name: '访问受限页',
+        category: 'system',
         version: '0.1.0',
         requires: [routerKey],
         provides: [],

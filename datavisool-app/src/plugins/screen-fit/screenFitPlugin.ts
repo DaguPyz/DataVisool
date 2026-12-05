@@ -12,6 +12,8 @@ import {screenFitKey} from '@datavisool/sdk/plugin/contracts/screenFit';
 export function createScreenFitPlugin(): Plugin {
     return {
         id: 'screen-fit',
+        name: '画布适配',
+        category: 'service',
         version: '0.1.0',
         requires: [],
         provides: [screenFitKey],

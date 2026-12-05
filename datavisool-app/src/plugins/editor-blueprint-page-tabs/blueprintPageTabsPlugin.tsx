@@ -9,6 +9,8 @@ import {globalModalKey} from '@datavisool/sdk/plugin/contracts/globalModal';
 export function createEditorBlueprintPageTabsPlugin(): Plugin {
     return {
         id: 'editor-blueprint-page-tabs',
+        name: '蓝图页签',
+        category: 'editor',
         version: '0.1.0',
         requires: [editorLayoutKey, globalModalKey],
         provides: [],

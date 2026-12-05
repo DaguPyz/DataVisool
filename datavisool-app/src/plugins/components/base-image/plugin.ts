@@ -118,6 +118,8 @@ function createComponent(request: Pick<BackendRequestService, 'upload'>): Design
 export function createBaseImagePlugin(): Plugin {
     return {
         id: 'base-image',
+        name: '基础图片',
+        category: 'component',
         version: '0.1.0',
         requires: [designerLayerRenderersKey, backendRequestKey],
         provides: [],

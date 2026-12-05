@@ -319,6 +319,8 @@ const component: DesignerReactComponent<AntdPieProps, G2PlotViewHandle> = {
 export function createAntdPiePlugin(): Plugin {
     return {
         id: 'antd-pie',
+        name: baseInfo.compName,
+        category: 'component',
         version: '0.1.0',
         requires: [designerLayerRenderersKey],
         provides: [],

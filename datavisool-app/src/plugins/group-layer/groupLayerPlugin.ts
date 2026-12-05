@@ -7,6 +7,8 @@ import {designerLayerRenderersKey} from '@datavisool/sdk/plugin/contracts/design
 export function createGroupLayerPlugin(): Plugin {
     return {
         id: 'group-layer',
+        name: '图层组',
+        category: 'component',
         version: '0.1.0',
         requires: [designerLayerRenderersKey],
         provides: [],

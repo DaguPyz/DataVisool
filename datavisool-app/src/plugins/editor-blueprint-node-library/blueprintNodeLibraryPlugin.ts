@@ -8,6 +8,8 @@ import {editorLayoutKey} from '@datavisool/sdk/plugin/contracts/editorLayout';
 export function createEditorBlueprintNodeLibraryPlugin(): Plugin {
     return {
         id: 'editor-blueprint-node-library',
+        name: '蓝图节点库',
+        category: 'editor',
         version: '0.1.0',
         requires: [editorLayoutKey],
         provides: [],

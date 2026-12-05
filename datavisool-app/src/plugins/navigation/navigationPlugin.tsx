@@ -23,6 +23,8 @@ export function createNavigationPlugin(): Plugin {
 
     return {
         id: 'navigation',
+        name: '导航',
+        category: 'system',
         version: '0.1.0',
         requires: [globalMessageKey, layoutKey, routerKey, sessionKey, workbenchPagesKey],
         provides: [navigationKey],

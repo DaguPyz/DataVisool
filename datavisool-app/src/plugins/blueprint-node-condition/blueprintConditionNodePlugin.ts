@@ -8,6 +8,8 @@ import {blueprintNodesKey, type BPConditionNodeConfig} from '@datavisool/sdk/plu
 export function createBlueprintConditionNodePlugin(): Plugin {
     return {
         id: 'blueprint-node-condition',
+        name: '蓝图条件节点',
+        category: 'editor',
         version: '0.1.0',
         requires: [blueprintNodesKey],
         provides: [],

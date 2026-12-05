@@ -14,6 +14,8 @@ const dialogId = 'project.cover';
 export function createEditorProjectCoverPlugin(): Plugin {
     return {
         id: 'editor-project-cover',
+        name: '项目封面',
+        category: 'editor',
         version: '0.1.0',
         requires: [editorShellKey, backendRequestKey, globalMessageKey, editorProjectActionsKey],
         provides: [],

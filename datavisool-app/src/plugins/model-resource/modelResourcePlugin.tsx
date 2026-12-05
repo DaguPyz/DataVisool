@@ -18,6 +18,8 @@ const ThreeDModelResourceManagement = lazy(() => import('./ThreeDModelResourceMa
 export function createModelResourcePlugin(): Plugin {
     return {
         id: 'model-resource',
+        name: '模型资源',
+        category: 'workbench',
         version: '0.1.0',
         requires: [backendRequestKey, globalMessageKey, globalModalKey, i18nKey, sessionKey, workbenchPagesKey],
         provides: [],

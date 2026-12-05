@@ -52,7 +52,7 @@ try {
     }
 
     // Only third-party dependencies are linked. Workspace packages come from their tarballs.
-    for (const dependency of ['react', 'react-dom', 'nanoid', 'react-router-dom', 'vite', 'less', 'chalk', 'commander', 'fs-extra', 'inquirer', '@vitejs/plugin-react']) {
+    for (const dependency of ['react', 'react-dom', 'nanoid', 'acorn', 'semver', 'fflate', 'react-router-dom', 'vite', 'less', 'chalk', 'commander', 'fs-extra', 'inquirer', '@vitejs/plugin-react']) {
         let source;
         const owners = ['chalk', 'commander', 'fs-extra', 'inquirer', '@vitejs/plugin-react', 'vite'].includes(dependency)
             ? ['datavisool-cli', 'datavisool-app', 'datavisool-sdk', 'datavisool-ui']
@@ -176,6 +176,15 @@ export {editorSelectionChangedKey, editorTemplateCreatedKey, localeChangedKey};
         const mappings = require('datavisool-cli/config/externals.js').externalGlobals;
         if (mappings['lcp-sdk'] || mappings['@zhensq/lcp-ui']) throw new Error('Legacy component mapping must not be included');
     `]);
+    const fixture = path.join(root, 'script/verification/fixtures/plugin-package/sales-chart');
+    const modules = {};
+    for (const file of await readdir(path.join(fixture, 'esm'))) {
+        modules[file] = await readFile(path.join(fixture, 'esm', file));
+    }
+    await writeFile(path.join(staging, 'sales-chart.zip'), appRequire('fflate').zipSync({
+        'manifest.json': await readFile(path.join(fixture, 'manifest.json')), esm: modules,
+    }));
+    run(process.execPath, [cli, 'plugin', 'validate', 'sales-chart.zip']);
     run(process.execPath, [cli, 'build', 'remote-button']);
 
     // Entry splitting must actually exclude the editor's modules, not just rename a barrel.

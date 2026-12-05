@@ -150,6 +150,8 @@ const component: DesignerReactComponent<G2PlotCustomProps, G2PlotViewHandle> = {
 export function createG2PlotCustomPlugin(): Plugin {
     return {
         id: 'g2plot-custom',
+        name: baseInfo.compName,
+        category: 'component',
         version: '0.1.0',
         requires: [designerLayerRenderersKey],
         provides: [],

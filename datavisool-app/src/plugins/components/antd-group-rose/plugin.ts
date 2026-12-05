@@ -226,6 +226,8 @@ const component: DesignerReactComponent<AntdRoseProps, G2PlotViewHandle> = {
 export function createAntdGroupRosePlugin(): Plugin {
     return {
         id: 'antd-group-rose',
+        name: baseInfo.compName,
+        category: 'component',
         version: '0.1.0',
         requires: [designerLayerRenderersKey],
         provides: [],

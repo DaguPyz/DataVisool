@@ -108,6 +108,8 @@ const component: DesignerReactComponent = {
 export function createBaseColorBlockPlugin(): Plugin {
     return {
         id: 'base-color-block',
+        name: baseInfo.compName,
+        category: 'component',
         version: '0.1.0',
         requires: [designerLayerRenderersKey],
         provides: [],

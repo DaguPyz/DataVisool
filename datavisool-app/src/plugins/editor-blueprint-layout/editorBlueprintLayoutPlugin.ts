@@ -11,6 +11,8 @@ const layoutId = 'blueprint.workspace';
 export function createEditorBlueprintLayoutPlugin(): Plugin {
     return {
         id: 'editor-blueprint-layout',
+        name: '蓝图布局',
+        category: 'editor',
         version: '0.1.0',
         requires: [layoutKey],
         provides: [editorBlueprintLayoutKey],

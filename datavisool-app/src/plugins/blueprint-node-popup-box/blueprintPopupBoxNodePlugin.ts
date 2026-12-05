@@ -8,6 +8,8 @@ import {blueprintNodesKey, type BPPopupBoxNodeConfig} from '@datavisool/sdk/plug
 export function createBlueprintPopupBoxNodePlugin(): Plugin {
     return {
         id: 'blueprint-node-popup-box',
+        name: '蓝图弹框节点',
+        category: 'editor',
         version: '0.1.0',
         requires: [blueprintNodesKey],
         provides: [],

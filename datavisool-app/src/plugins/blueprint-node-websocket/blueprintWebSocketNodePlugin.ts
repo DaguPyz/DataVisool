@@ -9,6 +9,8 @@ import {globalMessageKey} from '@datavisool/sdk/plugin/contracts/globalMessage';
 export function createBlueprintWebSocketNodePlugin(): Plugin {
     return {
         id: 'blueprint-node-websocket',
+        name: '蓝图WebSocket节点',
+        category: 'editor',
         version: '0.1.0',
         requires: [blueprintNodesKey, globalMessageKey],
         provides: [],

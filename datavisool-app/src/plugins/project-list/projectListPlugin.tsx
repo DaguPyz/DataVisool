@@ -21,6 +21,8 @@ const ProjectList = lazy(() => import('./ProjectList.tsx'));
 export function createProjectListPlugin(): Plugin {
     return {
         id: 'project-list',
+        name: '项目列表',
+        category: 'workbench',
         version: '0.1.0',
         requires: [backendRequestKey, globalMessageKey, i18nKey, projectCreationKey, routerKey, workbenchPagesKey],
         provides: [],

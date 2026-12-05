@@ -7,6 +7,8 @@ import {i18nKey} from '@datavisool/sdk/plugin/contracts/i18n';
 export function createLoopContainerPlugin(): Plugin {
     return {
         id: 'loop-container',
+        name: '循环容器',
+        category: 'component',
         version: '0.1.0',
         requires: [designerLayerRenderersKey, i18nKey],
         provides: [],

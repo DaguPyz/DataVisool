@@ -35,6 +35,14 @@
       "types": "./dist/plugin.d.ts",
       "import": "./dist/plugin.js"
     },
+    "./plugin-package": {
+      "types": "./dist/plugin-package.d.ts",
+      "import": "./dist/plugin-package.js"
+    },
+    "./plugin-package/archive": {
+      "types": "./dist/plugin-package/archive.d.ts",
+      "import": "./dist/plugin-package/archive.js"
+    },
     "./plugin/contracts/backendRequest": {
       "types": "./dist/plugin/contracts/backendRequest.d.ts",
       "import": "./dist/plugin/contracts/backendRequest.js"
@@ -212,20 +220,23 @@
     "dist"
   ],
   "scripts": {
-    "build": "tsc -p tsconfig-build.json && vite build",
+    "build": "tsc -p tsconfig-build.json && vite build && vite build --mode server-protocol",
     "prepublishOnly": "pnpm run build",
     "release": "node ./scripts/publish.mjs",
     "check": "tsc --noEmit"
   },
   "dependencies": {
     "@datavisool/icons": "workspace:^",
-    "nanoid": "3"
+    "acorn": "8.16.0",
+    "nanoid": "3",
+    "semver": "7.7.4"
   },
   "peerDependencies": {
     "react": "18.2.0",
     "react-dom": "18.2.0"
   },
   "devDependencies": {
+    "@types/semver": "7.7.1",
     "@types/node": "^20.10.4",
     "@types/react": "^18.2.45",
     "@types/react-dom": "^18.2.18",

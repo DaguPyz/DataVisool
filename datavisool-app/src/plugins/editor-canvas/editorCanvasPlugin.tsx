@@ -36,6 +36,8 @@ type CanvasRuntimeLoader = {
 export function createEditorCanvasPlugin(): Plugin {
     return {
         id: 'editor-canvas',
+        name: '编辑画布',
+        category: 'editor',
         version: '0.1.0',
         requires: [globalMessageKey, i18nKey, designerSessionKey, designerCatalogKey, editorLayoutKey, contextMenuKey, editorHistoryKey, editorProjectActionsKey],
         runtimeRequires: [editorTemplatesKey, editorToolbarKey],

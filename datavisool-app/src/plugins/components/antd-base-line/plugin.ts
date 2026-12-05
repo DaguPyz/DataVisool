@@ -294,6 +294,8 @@ const component: DesignerReactComponent<AntdLineProps, G2PlotViewHandle> = {
 export function createAntdBaseLinePlugin(): Plugin {
     return {
         id: 'antd-base-line',
+        name: baseInfo.compName,
+        category: 'component',
         version: '0.1.0',
         requires: [designerLayerRenderersKey],
         provides: [],

@@ -194,6 +194,8 @@ function createComponent(request: Pick<BackendRequestService, 'post'>): Designer
 export function createThreeModelPlugin(): Plugin {
     return {
         id: '3d-model',
+        name: '3D模型',
+        category: 'component',
         version: '0.1.0',
         requires: [designerLayerRenderersKey, backendRequestKey],
         provides: [],

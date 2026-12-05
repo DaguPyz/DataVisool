@@ -12,6 +12,8 @@ import {uiKey} from '@datavisool/sdk/plugin/contracts/ui';
 export function createGlobalMessagePlugin(): Plugin {
     return {
         id: 'global-message',
+        name: '全局消息',
+        category: 'system',
         version: '0.1.0',
         requires: [uiKey],
         provides: [globalMessageKey],

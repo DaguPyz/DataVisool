@@ -7,6 +7,8 @@ import {backendRequestKey} from '@datavisool/sdk/plugin/contracts/backendRequest
 export function createReleaseProjectLoaderPlugin(): Plugin {
     return {
         id: 'release-project-loader',
+        name: '发布项目加载',
+        category: 'service',
         version: '0.1.0',
         requires: [projectLoadingKey, backendRequestKey],
         provides: [releaseProjectLoaderKey],

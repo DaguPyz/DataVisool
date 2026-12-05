@@ -8,6 +8,8 @@ import {blueprintNodesKey, type BPVisibleNodeConfig} from '@datavisool/sdk/plugi
 export function createBlueprintVisibleNodePlugin(): Plugin {
     return {
         id: 'blueprint-node-visible',
+        name: '蓝图显隐节点',
+        category: 'editor',
         version: '0.1.0',
         requires: [blueprintNodesKey],
         provides: [],

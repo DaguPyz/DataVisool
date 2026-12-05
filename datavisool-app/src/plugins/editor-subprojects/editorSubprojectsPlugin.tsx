@@ -14,6 +14,8 @@ import {i18nKey} from '@datavisool/sdk/plugin/contracts/i18n';
 export function createEditorSubprojectsPlugin(): Plugin {
     return {
         id: 'editor-subprojects',
+        name: '子项目',
+        category: 'editor',
         version: '0.1.0',
         requires: [backendRequestKey, globalMessageKey, globalModalKey, editorProjectKey, editorLayoutKey, i18nKey, newProjectDialogKey],
         provides: [],

@@ -19,6 +19,8 @@ const ConsoleDashboard = lazy(() => import('./ConsoleDashboard.tsx'));
 export function createConsolePlugin(): Plugin {
     return {
         id: 'console',
+        name: '控制台',
+        category: 'workbench',
         version: '0.1.0',
         requires: [backendRequestKey, i18nKey, projectCreationKey, routerKey, workbenchPagesKey],
         provides: [],

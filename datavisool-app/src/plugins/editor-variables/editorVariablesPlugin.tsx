@@ -13,6 +13,8 @@ import {i18nKey} from '@datavisool/sdk/plugin/contracts/i18n';
 export function createEditorVariablesPlugin(): Plugin {
     return {
         id: 'editor-variables',
+        name: '全局变量',
+        category: 'editor',
         version: '0.1.0',
         requires: [globalMessageKey, globalModalKey, designerRuntimeKey, dataSourcesKey, editorLayoutKey, i18nKey],
         provides: [],

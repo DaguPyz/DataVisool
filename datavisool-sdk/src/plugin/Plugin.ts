@@ -55,8 +55,13 @@ export interface PluginContextApi {
 /** Service properties are available to plugins that declare them in requires or provides. */
 export type PluginContext = PluginContextApi & Readonly<PluginServices>;
 
+export const pluginCategories = ['system', 'editor', 'workbench', 'component', 'service'] as const;
+export type PluginCategory = typeof pluginCategories[number];
+
 export interface Plugin {
     readonly id: string;
+    readonly name?: string;
+    readonly category?: PluginCategory;
     /** Declared release version. */
     readonly version: string;
     /** Required services whose providers must activate first. */

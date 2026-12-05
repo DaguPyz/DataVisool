@@ -21,6 +21,8 @@ export function createI18nPlugin({onInitialLocale}: I18nPluginOptions = {}): Plu
     onInitialLocale?.(readInitialLocale());
     return {
         id: 'i18n',
+        name: '国际化',
+        category: 'system',
         version: '0.1.0',
         requires: [],
         provides: [i18nKey, localizedUiProviderKey],

@@ -336,6 +336,8 @@ const component: DesignerReactComponent<AntdLineProps, G2PlotViewHandle> = {
 export function createAntdStepLinePlugin(): Plugin {
     return {
         id: 'antd-step-line',
+        name: baseInfo.compName,
+        category: 'component',
         version: '0.1.0',
         requires: [designerLayerRenderersKey],
         provides: [],

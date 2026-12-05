@@ -41,6 +41,8 @@ function selectProjectPackage(signal: AbortSignal): Promise<File | undefined> {
 export function createEditorProjectImportPlugin(): Plugin {
     return {
         id: 'editor-project-import',
+        name: '项目导入',
+        category: 'editor',
         version: '0.1.0',
         requires: [editorProjectKey, backendRequestKey, globalMessageKey, globalModalKey, editorProjectActionsKey],
         provides: [],

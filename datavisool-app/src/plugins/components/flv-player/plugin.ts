@@ -73,6 +73,8 @@ const component: DesignerReactComponent<FlvPlayerComponentProps, FlvPlayerCompon
 export function createFlvPlayerPlugin(): Plugin {
     return {
         id: 'flv-player',
+        name: component.baseInfo.compName,
+        category: 'component',
         version: '0.1.0',
         requires: [designerLayerRenderersKey],
         provides: [],

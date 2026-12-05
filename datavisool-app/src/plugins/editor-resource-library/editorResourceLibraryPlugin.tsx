@@ -16,6 +16,8 @@ import {i18nKey} from '@datavisool/sdk/plugin/contracts/i18n';
 export function createEditorResourceLibraryPlugin(): Plugin {
     return {
         id: 'editor-resource-library',
+        name: '资源库',
+        category: 'editor',
         version: '0.1.0',
         requires: [backendRequestKey, globalMessageKey, globalModalKey, designerCatalogKey, editorCanvasKey, editorLayoutKey, i18nKey],
         provides: [],
