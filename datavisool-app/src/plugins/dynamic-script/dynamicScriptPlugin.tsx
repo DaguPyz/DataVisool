@@ -32,7 +32,7 @@ export function createDynamicScriptPlugin(): Plugin {
             context.provide(dynamicScriptsKey, {ScriptList});
             registerWorkbenchPage(context, {
                 key: 'dynamicScript',
-                render: () => <ScriptList title="动态脚本管理" variant="resource"/>,
+                render: () => <DynamicScriptList title="动态脚本管理" variant="resource" services={services} workbenchPage/>,
                 menu: {label: '动态脚本', order: 20, icon: <IconCodeFile {...workbenchIconProps}/>, group: resources},
             });
         },

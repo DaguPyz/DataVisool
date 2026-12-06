@@ -69,7 +69,7 @@ test('非空项目列表的操作菜单和删除确认随语言更新，项目�
     await expect(card).toContainText(projectDescription);
 });
 
-test('非空数据源卡片的名称和描述保持原值，已打开删除确认框随语言更新', async ({page}) => {
+test('数据库列表的名称和描述保持原值，视图切换和删除确认随语言更新', async ({page}) => {
     const sourceName = '业务报表数据源';
     const sourceDescription = '客户提供的生产库连接';
     await installWorkbenchMocks(page, {
@@ -82,6 +82,7 @@ test('非空数据源卡片的名称和描述保持原值，已打开删除确�
     });
 
     await page.goto('/home/database');
+    await page.getByRole('button', {name: '列表视图'}).click();
     const card = page.locator('article').filter({hasText: sourceName});
     await expect(card).toContainText(sourceDescription);
     await card.getByRole('button', {name: '删除', exact: true}).click();
@@ -90,6 +91,8 @@ test('非空数据源卡片的名称和描述保持原值，已打开删除确�
     await expect(confirmation).toHaveCount(1);
     await expect(confirmation).toContainText('确定删除该数据库链接吗？');
     await switchLocale(page, 'en-US');
+    await expect(page.getByRole('group', {name: 'Database view'}).getByRole('button', {name: 'List view'}))
+        .toHaveAttribute('aria-pressed', 'true');
     await expect(confirmation).toContainText('Delete this database connection?');
     await expect(confirmation.getByRole('button', {name: 'Cancel', exact: true})).toBeVisible();
     await expect(card).toContainText(sourceName);
@@ -112,6 +115,7 @@ test('非空公共 API 的名称和 URL 保持原值，行内操作及确认框�
     });
 
     await page.goto('/home/api');
+    await page.getByRole('button', {name: '列表视图'}).click();
     const card = page.locator('article').filter({hasText: apiName});
     await expect(card).toContainText(apiName);
     await expect(card).toContainText(apiUrl);
@@ -122,6 +126,8 @@ test('非空公共 API 的名称和 URL 保持原值，行内操作及确认框�
     const confirmation = page.locator('.datavisool-global-modal-card').last();
     await expect(confirmation).toContainText('确定删除该公共API吗？');
     await switchLocale(page, 'en-US');
+    await expect(page.getByRole('group', {name: 'Switch view'}).getByRole('button', {name: 'List view'}))
+        .toHaveAttribute('aria-pressed', 'true');
     await expect(card.getByRole('button', {name: 'Edit', exact: true})).toBeVisible();
     await expect(card.getByRole('button', {name: 'Copy', exact: true})).toBeVisible();
     await expect(confirmation).toContainText('Delete this public API?');

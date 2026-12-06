@@ -1,19 +1,20 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
+import {WorkbenchManagementHeader} from "@/shared/workbench/WorkbenchManagementHeader";
+import {useWorkbenchListView} from "@/shared/workbench/useWorkbenchListView";
+import workbench from "@/shared/workbench/WorkbenchManagement.module.less";
 import type {IAiModel} from "@/api/AiModelApi.ts";
 import {useWorkbenchLocale, type WorkbenchPageServices} from "@/shared/workbench/pageServices.ts";
 import {LocalizedText} from "@datavisool/ui/basic";
 import { observer } from "mobx-react";
 import { useEffect, useState } from "react";
 import type { MouseEvent } from "react";
-import { Button, Dropdown, Input, Pagination } from "@datavisool/ui";
+import { Button, Dropdown, Empty, Input, Pagination } from "@datavisool/ui";
 import type { DropdownMenuItem } from "@datavisool/ui";
-import { IconBrain, IconCheck, IconCopyDocument, IconTrash, IconPencil, IconEllipsis, IconPlus, IconSearch } from "@datavisool/icons";
+import { IconBrain, IconCopyDocument, IconTrash, IconPencil, IconEllipsis, IconPlus, IconSearch } from "@datavisool/icons";
 import {AiModelManagementStore} from "./AiModelManagementStore.ts";
 import AiModelEditPanel from "./AiModelEditPanel.tsx";
 import styles from "./AiModelManagement.module.less";
-import { getAiModelProviderLabel, getAiModelProviderTone, normalizeAiModelProviderId } from "@/util/ai-model-provider/AiModelProviderRegistry.ts";
-import titleCube from "./assets/ai-model-title-cube.webp";
-import cardWave from "./assets/ai-card-wave.webp";
+import { getAiModelProviderLabel, normalizeAiModelProviderId } from "@/util/ai-model-provider/AiModelProviderRegistry.ts";
 import openAiIcon from "./assets/providers/openai.svg";
 import qwenIcon from "./assets/providers/qwen.svg";
 import kimiIcon from "./assets/providers/kimi.svg";
@@ -52,10 +53,6 @@ const providerIconMap: Partial<Record<ReturnType<typeof normalizeAiModelProvider
     mimo: mimoIcon,
     anthropic: anthropicIcon,
     ollama: ollamaIcon,
-};
-
-const providerIconStyle = {
-    filter: "brightness(0) invert(1) drop-shadow(0 0 18px rgba(71, 100, 255, 0.28))",
 };
 
 const AiModelManagement = observer(({services}: {services: WorkbenchPageServices}) => {
@@ -100,6 +97,7 @@ const AiModelManagement = observer(({services}: {services: WorkbenchPageServices
 
     const { pageData, setCurrentItem, setModalVisible } = aiModelManagementStore;
     const { records, current, size, total } = pageData;
+    const [view, setView] = useWorkbenchListView("datavisool-ai-model-view");
     const [selectedIds, setSelectedIds] = useState<string[]>([]);
 
     useEffect(() => {
@@ -189,75 +187,56 @@ const AiModelManagement = observer(({services}: {services: WorkbenchPageServices
     };
 
     return (
-        <div className={styles.aiModelPage}>
-            <header className={styles.pageHeader}>
-                <div className={styles.headerTitleArea}>
-                    <IconBrain className={styles.titleIcon} size={58}/>
-                    <div className={styles.titleText}>
-                        <h1>{tx("AI模型管理")}</h1>
-                        <p>{tx("管理自己的 AI 接入配置，灵活配置厂商、地址与密钥")}</p>
-                    </div>
-                </div>
+        <div className={`${workbench.page} ${styles.aiModelPage}`}>
+            <WorkbenchManagementHeader
+                title={tx("AI模型管理")} total={total} view={view} onViewChange={setView} translate={tx}
+            >
+                <Input
+                    className={workbench.searchField}
+                    controlClassName={workbench.searchControl}
+                    placeholder={tx("搜索名称 / 提供商 / 接入地址")}
+                    prefix={<IconSearch size={16}/>}
+                    onPressEnter={(event) => doSearch(event.currentTarget.value)}
+                />
+                <Button
+                    className={workbench.primaryButton}
+                    type="primary"
+                    icon={<IconPlus size={18} />}
+                    onClick={() => setModalVisible(true)}
+                >
+                    {tx("新建模型")}
+                </Button>
+                <Button
+                    className={workbench.secondaryButton}
+                    type="default"
+                    icon={<IconTrash size={18} />}
+                    onClick={handleBatchDelete}
+                >
+                    {tx("删除")}
+                </Button>
+            </WorkbenchManagementHeader>
 
-                <div className={styles.headerTools}>
-                    <Input
-                        className={styles.searchInputField}
-                        controlClassName={styles.searchInput}
-                        placeholder={tx("搜索名称 / 提供商 / 接入地址")}
-                        prefix={<IconSearch size={18} color="#A7B4D6" />}
-                        onPressEnter={(event) => doSearch(event.currentTarget.value)}
-                    />
-                    <Button
-                        className={styles.createButton}
-                        type="primary"
-                        icon={<IconPlus size={18} />}
-                        onClick={() => setModalVisible(true)}
-                    >
-                        {tx("新建模型")}
-                    </Button>
-                    <Button
-                        className={styles.batchDeleteButton}
-                        type="default"
-                        icon={<IconTrash size={18} />}
-                        onClick={handleBatchDelete}
-                    >
-                        {tx("删除")}
-                    </Button>
-                </div>
-            </header>
-
-            <main className={styles.pageBody}>
+            <main>
                 {records.length === 0 ? (
-                    <div className={styles.emptyWrap}>
-                        <div className={styles.emptyContent}>
-                            <div className={styles.emptyIcon}>
-                                <IconBrain size={34} />
-                            </div>
-                            <div className={styles.emptyTitle}>{tx("还没有 AI 模型配置")}</div>
-                            <div className={styles.emptyDescription}>
-                                {tx("创建一个配置后，可在这里统一维护接入地址、密钥和默认策略。")}
-                            </div>
-                            <Button
-                                className={styles.createButton}
-                                type="primary"
-                                icon={<IconPlus size={16} />}
-                                onClick={() => setModalVisible(true)}
-                            >
+                    <div className={workbench.empty}>
+                        <Empty title={null} description={tx("还没有 AI 模型配置")}>
+                            <Button className={workbench.primaryButton} type="primary" icon={<IconPlus size={16}/>}
+                                    onClick={() => setModalVisible(true)}>
                                 {tx("新建模型")}
                             </Button>
-                        </div>
+                        </Empty>
                     </div>
                 ) : (
-                    <div className={styles.modelGrid}>
+                    <div className={`${workbench.collection} ${styles.models}`} data-view={view}>
                         {records.map((item) => {
                             const id = item.id!;
                             const isSelected = selectedIds.includes(id);
                             const providerId = normalizeAiModelProviderId(item.provider);
                             const providerLabel = tx(item.providerLabel || getAiModelProviderLabel(item.provider));
-                            const providerTone = getAiModelProviderTone(providerId);
-                            const providerIcon = providerIconMap[providerId] ?? titleCube;
+                            const providerIcon = providerIconMap[providerId];
                             const hasApiKey = Boolean(item.hasApiKey || item.apiKey?.trim());
                             const description = item.description?.trim();
+                            const name = item.name || getUnnamedModelName();
                             const actionMenuItems: DropdownMenuItem[] = [
                                 {
                                     key: "copy",
@@ -281,102 +260,59 @@ const AiModelManagement = observer(({services}: {services: WorkbenchPageServices
                             ];
 
                             return (
-                                <article
-                                    key={id}
-                                    className={`${styles.modelCard} ${isSelected ? styles.modelCardSelected : ""}`}
-                                >
-                                    <img className={styles.cardWave} src={cardWave} alt="" />
-                                    <div className={styles.cardHeader}>
-                                        <img className={styles.providerIcon} src={providerIcon} alt="" style={providerIconStyle} />
-                                        <div className={styles.titleBlock}>
-                                            <div className={styles.cardTitle} title={item.name}>
-                                                {item.name || getUnnamedModelName()}
-                                            </div>
-                                            <div className={styles.cardSubtitle} title={item.baseUrl || providerLabel}>
-                                                {item.baseUrl || providerLabel}
-                                            </div>
-                                        </div>
-                                        <div className={styles.cardControls}>
-                                            <button
-                                                type="button"
-                                                className={`${styles.selectionControl} ${isSelected ? styles.selectionControlSelected : ""}`}
+                                <article key={id} className={workbench.record} data-selected={isSelected}>
+                                    <div className={workbench.recordHeader}>
+                                        <button type="button"
+                                                className={`${workbench.recordChoice} ${workbench.selectionButton}`}
                                                 aria-label={isSelected ? tx("取消选择") : tx("选择模型")}
-                                                aria-pressed={isSelected}
-                                                onClick={() => toggleSelection(id)}
-                                            >
-                                                {isSelected && <IconCheck size={14} />}
-                                            </button>
-                                            <Dropdown menu={{ items: actionMenuItems }} trigger={["click"]} placement="bottomRight">
-                                                <button
-                                                    type="button"
-                                                    className={styles.moreButton}
-                                                    aria-label={tx("更多操作")}
-                                                >
-                                                    <IconEllipsis size={20} />
-                                                </button>
-                                            </Dropdown>
+                                                aria-pressed={isSelected} onClick={() => toggleSelection(id)}/>
+                                        <div className={workbench.recordTags}>
+                                            <span className={workbench.badge} data-tone="accent">{providerLabel}</span>
+                                            <span className={workbench.badge} data-tone={item.enabled !== 0 ? "positive" : undefined}>
+                                                {item.enabled !== 0 ? tx("已启用") : tx("已停用")}
+                                            </span>
+                                            {item.isDefault === 1 && (
+                                                <span className={workbench.badge} data-tone="warning">{tx("默认模型")}</span>
+                                            )}
                                         </div>
                                     </div>
-
-                                    <div className={styles.tagRow}>
-                                        {item.isDefault === 1 && (
-                                            <span className={`${styles.modelTag} ${styles.defaultTag}`}>{tx("默认模型")}</span>
-                                        )}
-                                        <span className={`${styles.modelTag} ${item.enabled !== 0 ? styles.enabledTag : styles.disabledTag}`}>
-                                            {item.enabled !== 0 ? tx("已启用") : tx("已停用")}
+                                    <div className={workbench.recordMain}>
+                                        <span className={workbench.recordIcon} aria-hidden="true">
+                                            {providerIcon ? <img className={styles.providerIcon} src={providerIcon} alt=""/> : <IconBrain size={22}/>}
                                         </span>
-                                        <span className={styles.providerTag} data-tone={providerTone}>
-                                            {providerLabel}
-                                        </span>
-                                    </div>
-
-                                    <div className={styles.connectionLine}>
-                                        <span>{tx("接入地址")}</span>
-                                        <strong title={item.baseUrl || ""}>{item.baseUrl || tx("未设置")}</strong>
+                                        <div className={workbench.recordText}>
+                                            <h2 title={name}>{name}</h2>
+                                            <p title={item.baseUrl || ""}>{item.baseUrl || tx("未设置")}</p>
+                                        </div>
                                         {item.baseUrl && (
-                                            <button
-                                                className={styles.metaIconButton}
-                                                type="button"
-                                                aria-label={tx("复制地址")}
-                                                onClick={(event) => copyText(event, item.baseUrl)}
-                                            >
-                                                <IconCopyDocument size={17} />
+                                            <button type="button" className={workbench.actionButton} aria-label={tx("复制地址")}
+                                                    title={tx("复制地址")} onClick={(event) => copyText(event, item.baseUrl)}>
+                                                <IconCopyDocument size={16}/>
                                             </button>
                                         )}
                                     </div>
-
-                                    <div className={styles.summaryRow}>
-                                        <div className={styles.summaryItem}>
-                                            <span>API Key</span>
-                                            <strong data-ready={hasApiKey}>{hasApiKey ? tx("已配置") : tx("未设置")}</strong>
-                                        </div>
-                                        <div className={styles.summaryItem}>
-                                            <span>{tx("温度")}</span>
-                                            <strong>{formatTemperature(item.temperature)}</strong>
-                                        </div>
-                                        <div className={styles.summaryItem}>
-                                            <span>Token</span>
-                                            <strong>{item.maxTokens ?? tx("按型号默认")}</strong>
-                                        </div>
-                                    </div>
-
-                                    <p className={`${styles.description} ${description ? "" : styles.descriptionEmpty}`}>
-                                        {description || tx("未添加说明")}
-                                    </p>
-
-                                    <div className={styles.cardFooter}>
+                                    <div className={styles.details}>
+                                        <dl className={styles.metrics}>
+                                            <div><dt>API Key</dt><dd data-ready={hasApiKey}>{hasApiKey ? tx("已配置") : tx("未设置")}</dd></div>
+                                            <div><dt>{tx("温度")}</dt><dd>{formatTemperature(item.temperature)}</dd></div>
+                                            <div><dt>Token</dt><dd>{item.maxTokens ?? tx("按型号默认")}</dd></div>
+                                        </dl>
+                                        {description && <p className={styles.description} title={description}>{description}</p>}
                                         <span className={styles.footerTime}>{tx("更新于")} {formatTime(item.updateTime || item.createTime)}</span>
-                                        <button
-                                            type="button"
-                                            className={styles.editAction}
-                                            onClick={() => {
-                                                setCurrentItem(item);
-                                                setModalVisible(true);
-                                            }}
-                                        >
-                                            <IconPencil size={16} />
+                                    </div>
+                                    <div className={workbench.recordActions}>
+                                        <button type="button" className={workbench.actionPrimary} onClick={() => {
+                                            setCurrentItem(item);
+                                            setModalVisible(true);
+                                        }}>
+                                            <IconPencil size={16}/>
                                             {tx("编辑")}
                                         </button>
+                                        <Dropdown menu={{items: actionMenuItems}} trigger={["click"]} placement="bottomRight">
+                                            <button type="button" className={workbench.actionButton} aria-label={tx("更多操作")} title={tx("更多操作")}>
+                                                <IconEllipsis size={18}/>
+                                            </button>
+                                        </Dropdown>
                                     </div>
                                 </article>
                             );
@@ -384,7 +320,7 @@ const AiModelManagement = observer(({services}: {services: WorkbenchPageServices
                     </div>
                 )}
 
-                <div className={styles.paginationContainer}>
+                <div className={workbench.paginationBar}>
                     <Pagination
                         current={current}
                         pageSize={size}
@@ -392,7 +328,7 @@ const AiModelManagement = observer(({services}: {services: WorkbenchPageServices
                         onChange={(page) => aiModelManagementStore.changeCurrentPage(page)}
                         showSizeChanger={false}
                         showTotal={(totalCount, range) => tx(`第 ${range[0]}-${range[1]} 条，共 ${totalCount} 条`)}
-                        controlClassName={styles.pagination}
+                        controlClassName={workbench.pagination}
                     />
                 </div>
             </main>

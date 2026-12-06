@@ -4,6 +4,9 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
+import {WorkbenchManagementHeader} from "@/shared/workbench/WorkbenchManagementHeader";
+import {useWorkbenchListView} from "@/shared/workbench/useWorkbenchListView";
+import workbench from "@/shared/workbench/WorkbenchManagement.module.less";
 import {useWorkbenchLocale, type WorkbenchPageServices} from "@/shared/workbench/pageServices.ts";
 import {LocalizedText} from "@datavisool/ui/basic";
 import {useDataVisoolUITranslate} from "@datavisool/ui/basic";
@@ -16,8 +19,6 @@ import {IconServer, IconTrash, IconPencil, IconSearch, IconSwap, IconUpload as U
 import {BaseApi} from "@/api/engineering/BaseApi.ts";
 import {RemoteComponentStore, type IRemoteComponent} from "./RemoteComponentStore.ts";
 import styles from "./RemoteComponentManagement.module.less";
-import serverIcon from "./assets/remote-component-server.webp";
-import sceneBg from "./assets/remote-component-bg.webp";
 
 const {Dragger} = DatavisoolUpload;
 
@@ -51,6 +52,7 @@ const RemoteComponentManagement = observer(({services}: {services: WorkbenchPage
 
     const {pageData, modalVisible, currentItem} = remoteComponentStore;
     const {records, current, size, total} = pageData;
+    const [view, setView] = useWorkbenchListView("datavisool-remote-component-view");
     const [selectedIds, setSelectedIds] = useState<string[]>([]);
     const [fileList, setFileList] = useState<UploadFile[]>([]);
     const [uploadProgress, setUploadProgress] = useState<number>(0);
@@ -205,54 +207,42 @@ const RemoteComponentManagement = observer(({services}: {services: WorkbenchPage
     const uploadModeText = currentItem.id ? tx("替换") : tx("上传");
 
     return (
-        <div className={styles.remoteComponentPage}>
-            <img className={styles.sceneBackground} src={sceneBg} alt="" />
+        <div className={`${workbench.page} ${styles.remoteComponentPage}`}>
+            <WorkbenchManagementHeader
+                title={tx("服务器组件")} total={total} view={view} onViewChange={setView} translate={tx}
+            >
+                <Input
+                    className={workbench.searchField}
+                    controlClassName={workbench.searchControl}
+                    placeholder={tx("搜索服务器组件")}
+                    prefix={<IconSearch size={16}/>}
+                    onPressEnter={(event) => doSearch(event.currentTarget.value)}
+                />
+                <Button
+                    className={workbench.primaryButton}
+                    type="primary"
+                    icon={<UploadIcon size={19} />}
+                    onClick={openUploadModal}
+                >
+                    {tx("上传")}
+                </Button>
+                <Button
+                    className={workbench.secondaryButton}
+                    type="default"
+                    icon={<IconTrash size={19} />}
+                    onClick={handleBatchDelete}
+                >
+                    {tx("删除")}
+                </Button>
+            </WorkbenchManagementHeader>
 
-            <header className={styles.pageHeader}>
-                <div className={styles.headerTitleArea}>
-                    <span className={styles.titleIcon} aria-hidden="true">
-                        <IconServer size={56} color="#6e8dff" />
-                    </span>
-                    <div className={styles.titleText}>
-                        <h1>{tx("服务器组件")}</h1>
-                        <p>{tx("集中管理和维护所有服务器组件，保障系统稳定与高效运行")}</p>
-                    </div>
-                </div>
-
-                <div className={styles.headerTools}>
-                    <Input
-                        className={styles.searchInputField}
-                        controlClassName={styles.searchInput}
-                        placeholder={tx("搜索服务器组件")}
-                        prefix={<IconSearch size={20} color="#9EABC8" />}
-                        onPressEnter={(event) => doSearch(event.currentTarget.value)}
-                    />
-                    <Button
-                        className={styles.uploadButton}
-                        type="primary"
-                        icon={<UploadIcon size={19} />}
-                        onClick={openUploadModal}
-                    >
-                        {tx("上传")}
-                    </Button>
-                    <Button
-                        className={styles.batchDeleteButton}
-                        type="default"
-                        icon={<IconTrash size={19} />}
-                        onClick={handleBatchDelete}
-                    >
-                        {tx("删除")}
-                    </Button>
-                </div>
-            </header>
-
-            <main className={styles.pageBody}>
-                <section className={styles.componentListPane}>
+            <main>
+                <section>
                     {records.length === 0 ? (
-                        <div className={styles.emptyWrap}>
+                        <div className={workbench.empty}>
                             <Empty title={null} description={tx("暂无服务器组件")}>
                                 <Button
-                                    className={styles.uploadButton}
+                                    className={workbench.primaryButton}
                                     type="primary"
                                     icon={<UploadIcon size={16} />}
                                     onClick={openUploadModal}
@@ -262,53 +252,42 @@ const RemoteComponentManagement = observer(({services}: {services: WorkbenchPage
                             </Empty>
                         </div>
                     ) : (
-                        <div className={styles.componentGrid}>
+                        <div className={workbench.collection} data-view={view}>
                             {records.map((record, index) => {
                                 const id = record.id;
                                 const componentName = getComponentName(record, tx);
                                 const isSelected = selectedIds.includes(id || "");
-                                const toneClass = index % 2 === 0 ? styles.purpleCard : styles.blueCard;
-
                                 return (
-                                    <article
-                                        key={id || `${componentName}-${index}`}
-                                        className={`${styles.componentCard} ${toneClass} ${isSelected ? styles.selectedCard : ""}`}
-                                        onClick={() => toggleSelection(id)}
-                                    >
-                                        <button
-                                            type="button"
-                                            className={`${styles.cardCheckbox} ${isSelected ? styles.cardCheckboxChecked : ""}`}
-                                            aria-label={isSelected ? tx("取消选择组件") : tx("选择组件")}
-                                            onClick={(event) => {
-                                                event.stopPropagation();
-                                                toggleSelection(id);
-                                            }}
-                                        />
-
-                                        <div className={styles.cardTop}>
-                                            <img className={styles.cardIcon} src={serverIcon} alt="" />
-                                            <div className={styles.cardTitleBlock}>
-                                                <h2 title={componentName}>{componentName}</h2>
-                                                <p title={record.url || ""}>{record.url || tx("未配置组件地址")}</p>
-                                                <span>{tx("远程组件")}</span>
+                                    <article key={id || `${componentName}-${index}`} className={workbench.record}
+                                             data-selectable="true" data-selected={isSelected} onClick={() => toggleSelection(id)}>
+                                        <div className={workbench.recordHeader}>
+                                            <button type="button"
+                                                    className={`${workbench.recordChoice} ${workbench.selectionButton}`}
+                                                    aria-label={isSelected ? tx("取消选择组件") : tx("选择组件")}
+                                                    aria-pressed={isSelected}
+                                                    onClick={(event) => { event.stopPropagation(); toggleSelection(id); }}/>
+                                            <div className={workbench.recordTags}>
+                                                <span className={workbench.badge} data-tone="accent">{tx("远程组件")}</span>
                                             </div>
                                         </div>
-
-                                        <div className={styles.cardDivider} />
-
-                                        <div className={styles.cardActions}>
-                                            <button type="button" onClick={(event) => editComponent(event, record)}>
-                                                <IconPencil size={20} />
+                                        <div className={workbench.recordMain}>
+                                            <span className={workbench.recordIcon} aria-hidden="true"><IconServer size={22}/></span>
+                                            <div className={workbench.recordText}>
+                                                <h2 title={componentName}>{componentName}</h2>
+                                                <p title={record.url || ""}>{record.url || tx("未配置组件地址")}</p>
+                                            </div>
+                                        </div>
+                                        <div className={workbench.recordActions}>
+                                            <button type="button" className={workbench.actionPrimary} onClick={(event) => editComponent(event, record)}>
+                                                <IconPencil size={16}/>
                                                 {tx("编辑")}
                                             </button>
-                                            <i />
                                             <button type="button" onClick={(event) => openReplaceModal(event, record)}>
-                                                <IconSwap size={20} />
+                                                <IconSwap size={16}/>
                                                 {tx("替换")}
                                             </button>
-                                            <i />
-                                            <button type="button" className={styles.deleteAction} onClick={(event) => deleteComponent(event, id)}>
-                                                <IconTrash size={20} />
+                                            <button type="button" className={workbench.actionDanger} onClick={(event) => deleteComponent(event, id)}>
+                                                <IconTrash size={16}/>
                                                 {tx("删除")}
                                             </button>
                                         </div>
@@ -318,7 +297,7 @@ const RemoteComponentManagement = observer(({services}: {services: WorkbenchPage
                         </div>
                     )}
 
-                    <div className={styles.paginationContainer}>
+                    <div className={workbench.paginationBar}>
                         <Pagination
                             current={current}
                             pageSize={size}
@@ -326,7 +305,7 @@ const RemoteComponentManagement = observer(({services}: {services: WorkbenchPage
                             onChange={(page) => remoteComponentStore.changeCurrentPage(page)}
                             showSizeChanger={false}
                             showTotal={(totalCount, range) => tx(`第 ${range[0]}-${range[1]} 条，共 ${totalCount} 条`)}
-                            controlClassName={styles.pagination}
+                            controlClassName={workbench.pagination}
                         />
                     </div>
                 </section>

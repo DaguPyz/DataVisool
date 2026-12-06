@@ -1,19 +1,22 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 import {useEffect, useReducer, useRef, useState} from 'react';
-import {IconSearch, IconUpload, IconX} from '@datavisool/icons';
+import {IconPuzzle, IconSearch, IconUpload, IconX} from '@datavisool/icons';
 import {Button, Input, Select, useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import type {AppPluginLoaderService, InstalledAppPlugin} from '@datavisool/sdk/plugin/contracts/appPluginLoader';
+import {WorkbenchManagementHeader} from '@/shared/workbench/WorkbenchManagementHeader';
+import {useWorkbenchListView} from '@/shared/workbench/useWorkbenchListView';
+import workbench from '@/shared/workbench/WorkbenchManagement.module.less';
 import {catalog, categoryNames, sourceNames, stateNames, type CatalogRow} from './catalog.ts';
 import styles from './PluginManagement.module.less';
 
 const pageSize = 20;
 type Operation = (work: () => Promise<unknown>) => Promise<boolean>;
 
-function UploadButton({label, disabled, onFile, primary}: {
-    label: string; disabled: boolean; onFile(file: File): void; primary?: boolean;
+function UploadButton({label, disabled, onFile, primary, className}: {
+    label: string; disabled: boolean; onFile(file: File): void; primary?: boolean; className?: string;
 }) {
     const input = useRef<HTMLInputElement>(null);
-    return <><Button type={primary ? 'primary' : 'default'} disabled={disabled} icon={<IconUpload size={16}/>}
+    return <><Button type={primary ? 'primary' : 'default'} className={className} disabled={disabled} icon={<IconUpload size={16}/>}
         onClick={() => input.current?.click()}>{label}</Button>
         <input hidden ref={input} type="file" aria-label={label} accept=".zip,application/zip" onChange={event => {
             const file = event.currentTarget.files?.[0];
@@ -25,7 +28,7 @@ function UploadButton({label, disabled, onFile, primary}: {
 function Filter({label, values, value, set}: {label: string; values: Record<string, string>; value: string; set(value: string): void}) {
     const tx = useDataVisoolUITranslate();
     const id = 'plugin-filter-' + label;
-    return <div><label htmlFor={id}>{tx(label)}</label><Select id={id} block value={value}
+    return <div><label htmlFor={id}>{tx(label)}</label><Select id={id} block value={value} controlClassName={styles.filterControl}
         options={[{value: 'all', label: tx('全部')}, ...Object.entries(values).map(([key, name]) => ({value: key, label: tx(name)}))]}
         onChange={next => set(String(next))}/></div>;
 }
@@ -85,6 +88,7 @@ function PluginDetail({row, rows, close, loader, run, busy, notice}: {
 
 export default function PluginManagement({loader}: {loader: AppPluginLoaderService}) {
     const tx = useDataVisoolUITranslate();
+    const [view, setView] = useWorkbenchListView('datavisool-plugin-view', 'list');
     const [, changed] = useReducer(n => n + 1, 0);
     const [refresh, reload] = useReducer(n => n + 1, 0);
     const [records, setRecords] = useState<readonly InstalledAppPlugin[]>([]);
@@ -133,16 +137,32 @@ export default function PluginManagement({loader}: {loader: AppPluginLoaderServi
     const pages = Math.max(1, Math.ceil(matches.length / pageSize));
     const current = Math.min(page, pages);
     const selected = rows.find(row => row.key === selection);
-    const columns = ['插件', '分类', '来源', '版本', '启用设置', '当前运行状态'];
-    return <section className={styles.page}>
-        <header className={styles.header}><h1>{tx('插件管理')}</h1>
-            <UploadButton label={tx('上传插件')} primary disabled={busy} onFile={file => run(async () => {
+    const columns = ['分类', '来源', '版本', '启用设置', '当前运行状态'];
+    const pageRows = matches.slice((current - 1) * pageSize, current * pageSize);
+    const renderName = (row: CatalogRow) => <div className={styles.identity}>
+        <button type="button" className={styles.name} onClick={() => { setNotice(''); select(row.key); }}>{tx(row.name)}</button>
+        <code>{row.id}</code>
+    </div>;
+    const renderFields = (row: CatalogRow) => [
+        tx(categoryNames[row.category]),
+        tx(sourceNames[row.source]),
+        row.version,
+        tx(row.record ? (row.record.enabled ? '已启用' : '已停用') : '随应用启动'),
+        <><span className={styles.state} data-state={row.state}>{tx(stateNames[row.state])}</span>
+            {row.reason && <small title={row.reason}>{row.reason}</small>}</>,
+    ];
+
+    return <section className={workbench.page}>
+        <WorkbenchManagementHeader title={tx('插件管理')} total={matches.length} view={view} onViewChange={setView} translate={tx}>
+            <UploadButton label={tx('上传插件')} primary className={workbench.primaryButton} disabled={busy} onFile={file => run(async () => {
                 const installed = await loader.install(file);
                 setInstalledId(installed.id);
-            })}/></header>
+            })}/>
+        </WorkbenchManagementHeader>
         <div className={styles.filters}>
             <div><label htmlFor="plugin-search">{tx('搜索插件')}</label><Input id="plugin-search" value={query}
-                placeholder={tx('名称或 ID')} prefix={<IconSearch size={16}/>} onChange={value => { setQuery(value); setPage(1); }}/></div>
+                controlClassName={workbench.searchControl} placeholder={tx('名称或 ID')} prefix={<IconSearch size={16}/>}
+                onChange={value => { setQuery(value); setPage(1); }}/></div>
             <Filter label="分类" values={categoryNames} value={category} set={value => { setCategory(value); setPage(1); }}/>
             <Filter label="来源" values={sourceNames} value={source} set={value => { setSource(value); setPage(1); }}/>
             <Filter label="当前运行状态" values={stateNames} value={status} set={value => { setStatus(value); setPage(1); }}/>
@@ -150,19 +170,42 @@ export default function PluginManagement({loader}: {loader: AppPluginLoaderServi
         {listError && <div role="alert" className={styles.error}>{listError} <Button type="default" onClick={reload}>{tx('重试')}</Button></div>}
         {!selected && notice && <p role="alert" className={styles.error}>{notice}</p>}
         {installedId && <p role="status">{tx('已安装')} · {installedId}</p>}
-        <div className={styles.list}><table><thead><tr>{columns.map(label => <th key={label}>{tx(label)}</th>)}</tr></thead>
-            <tbody>{matches.slice((current - 1) * pageSize, current * pageSize).map(row => <tr key={row.key}>
-                <td><button className={styles.name} onClick={() => { setNotice(''); select(row.key); }}>{tx(row.name)}</button><code>{row.id}</code></td>
-                <td data-label={tx('分类')}>{tx(categoryNames[row.category])}</td><td data-label={tx('来源')}>{tx(sourceNames[row.source])}</td>
-                <td data-label={tx('版本')}>{row.version}</td><td data-label={tx('启用设置')}>{tx(row.record ? (row.record.enabled ? '已启用' : '已停用') : '随应用启动')}</td>
-                <td data-label={tx('当前运行状态')}><span className={styles.state} data-state={row.state}>{tx(stateNames[row.state])}</span>
-                    {row.reason && <small title={row.reason}>{row.reason}</small>}</td>
-            </tr>)}</tbody></table>
-            {!matches.length && <p className={styles.empty}>{tx(loading ? '正在读取安装记录' : '没有匹配的插件')}</p>}
-            <nav className={styles.pages} aria-label={tx('分页')}><span>{tx('插件数量')} · {matches.length}</span>
-                <Button type="default" disabled={current <= 1} onClick={() => setPage(current - 1)}>{tx('上一页')}</Button>
-                <span>{current} / {pages}</span><Button type="default" disabled={current >= pages} onClick={() => setPage(current + 1)}>{tx('下一页')}</Button></nav>
-        </div>
+        {matches.length === 0 ? <div className={workbench.empty}>
+            {tx(loading ? '正在读取安装记录' : '没有匹配的插件')}
+        </div> : view === 'cards' ? (
+            <div className={workbench.collection} data-view={view}>
+                {pageRows.map(row => <article className={workbench.record} key={row.key}>
+                    <div className={workbench.recordMain}>
+                        <span className={workbench.recordIcon} aria-hidden="true"><IconPuzzle size={21}/></span>
+                        {renderName(row)}
+                    </div>
+                    <dl className={styles.details}>
+                        {renderFields(row).map((field, index) => <div key={columns[index]}>
+                            <dt>{tx(columns[index])}</dt><dd>{field}</dd>
+                        </div>)}
+                    </dl>
+                </article>)}
+            </div>
+        ) : (
+            <div className={styles.list} data-view={view}>
+                <table>
+                    <thead><tr><th scope="col">{tx('插件')}</th>{columns.map(label => <th scope="col" key={label}>{tx(label)}</th>)}</tr></thead>
+                    <tbody>{pageRows.map(row => <tr key={row.key}>
+                        <td>{renderName(row)}</td>
+                        {renderFields(row).map((field, index) => <td key={columns[index]} data-label={tx(columns[index])}>{field}</td>)}
+                    </tr>)}</tbody>
+                </table>
+            </div>
+        )}
+        <nav className={styles.pages} aria-label={tx('分页')}>
+            <Button type="default" className={workbench.secondaryButton} disabled={current <= 1} onClick={() => setPage(current - 1)}>
+                {tx('上一页')}
+            </Button>
+            <span>{current} / {pages}</span>
+            <Button type="default" className={workbench.secondaryButton} disabled={current >= pages} onClick={() => setPage(current + 1)}>
+                {tx('下一页')}
+            </Button>
+        </nav>
         {selected && <PluginDetail key={selected.key} row={selected} rows={rows} loader={loader} run={run} busy={busy}
             notice={notice} close={() => { select(''); setNotice(''); }}/>}
     </section>;

@@ -4,23 +4,19 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
+import {WorkbenchManagementHeader} from "@/shared/workbench/WorkbenchManagementHeader";
+import {useWorkbenchListView} from "@/shared/workbench/useWorkbenchListView";
+import workbench from "@/shared/workbench/WorkbenchManagement.module.less";
 import {useWorkbenchLocale, type WorkbenchPageServices} from "@/shared/workbench/pageServices.ts";
 import {LocalizedText} from "@datavisool/ui/basic";
 import {useEffect, useState} from "react";
 import type {MouseEvent} from "react";
 import {observer} from "mobx-react";
-import {IconApi, IconCopy, IconTrash, IconPencil, IconLink, IconPlus, IconSearch} from "@datavisool/icons";
+import {IconApi, IconCopy, IconTrash, IconPencil, IconPlus, IconSearch} from "@datavisool/icons";
 import {ApiManagementStore, type ICommonApi} from "./ApiManagementStore.ts";
 import ApiEditPanel from "./ApiEditPanel.tsx";
 import styles from "./ApiManagement.module.less";
-import {Button, Input, Pagination} from "@datavisool/ui";
-import usersIcon from "./assets/api-users-icon.webp";
-import vehicleIcon from "./assets/api-vehicle-icon.webp";
-import bottomWave from "./assets/api-bottom-wave.webp";
-
-type ApiCardTone = "users" | "vehicle";
-
-const vehicleNamePattern = /(车|车辆|汽车|轨迹|fleet|vehicle|car)/i;
+import {Button, Empty, Input, Pagination} from "@datavisool/ui";
 
 const getMethod = (record: ICommonApi) => (record.method?.trim() || "GET").toUpperCase();
 
@@ -31,13 +27,10 @@ const ApiManagement = observer(({services}: {services: WorkbenchPageServices}) =
     const [apiManagementStore] = useState(() => new ApiManagementStore(services));
 
     const getDisplayName = (record: ICommonApi) => record.name?.trim() || tx("未命名API");
-    const getCardTone = (record: ICommonApi, index: number): ApiCardTone => {
-        if (vehicleNamePattern.test(getDisplayName(record))) return "vehicle";
-        return index % 2 === 1 ? "vehicle" : "users";
-    };
 
     const {doBatchDelete, copyItem, fetchAndEdit, pageData, setModalVisible} = apiManagementStore;
     const {records, current, size, total} = pageData;
+    const [view, setView] = useWorkbenchListView("datavisool-api-view");
     const [selectedIds, setSelectedIds] = useState<string[]>([]);
 
     useEffect(() => {
@@ -127,118 +120,91 @@ const ApiManagement = observer(({services}: {services: WorkbenchPageServices}) =
     };
 
     return (
-        <div className={styles.apiPage}>
-            <header className={styles.pageHeader}>
-                <div className={styles.headerTitleArea}>
-                    <span className={styles.titleIcon} aria-hidden="true">
-                        <IconApi size={40} color="#ffffff" />
-                    </span>
-                    <div className={styles.titleText}>
-                <h1>{tx("API管理")}</h1>
-                <p>{tx("集中管理所有公共API，保障服务的可用性与安全性")}</p>
-                    </div>
-                </div>
+        <div className={workbench.page}>
+            <WorkbenchManagementHeader
+                title={tx("API管理")} total={total} view={view} onViewChange={setView} translate={tx}
+            >
+                <Input
+                    className={workbench.searchField}
+                    controlClassName={workbench.searchControl}
+                    placeholder={tx("搜索公共API")}
+                    prefix={<IconSearch size={16}/>}
+                    onPressEnter={(event) => doSearch(event.currentTarget.value)}
+                />
+                <Button
+                    className={workbench.primaryButton}
+                    type="primary"
+                    icon={<IconPlus size={19} />}
+                    onClick={() => setModalVisible(true)}
+                >
+                    {tx("新建API")}
+                </Button>
+                <Button
+                    className={workbench.secondaryButton}
+                    icon={<IconTrash size={19} />}
+                    onClick={handleBatchDelete}
+                >
+                    {tx("删除")}
+                </Button>
+            </WorkbenchManagementHeader>
 
-                <div className={styles.headerTools}>
-                    <Input
-                        className={styles.searchInputField}
-                        controlClassName={styles.searchInput}
-                        placeholder={tx("搜索公共API")}
-                        prefix={<IconSearch size={20} color="#9EABC8" />}
-                        onPressEnter={(event) => doSearch(event.currentTarget.value)}
-                    />
-                    <Button
-                        className={styles.createButton}
-                        type="primary"
-                        icon={<IconPlus size={19} />}
-                        onClick={() => setModalVisible(true)}
-                    >
-                        {tx("新建API")}
-                    </Button>
-                    <Button
-                        className={styles.batchDeleteButton}
-                        icon={<IconTrash size={19} />}
-                        onClick={handleBatchDelete}
-                    >
-                        {tx("删除")}
-                    </Button>
-                </div>
-            </header>
-
-            <main className={styles.pageBody}>
-                <section className={styles.apiListPane}>
+            <main>
+                <section>
                     {records.length === 0 ? (
-                        <div className={styles.emptyWrap}>
-                            <div className={styles.emptyState}>
-                                <div className={styles.emptyIcon} aria-hidden="true">API</div>
-                        <div className={styles.emptyDescription}>{tx("暂无公共API")}</div>
-                                <Button
-                                    className={styles.createButton}
-                                    type="primary"
-                                    icon={<IconPlus size={16} />}
-                                    onClick={() => setModalVisible(true)}
-                                >
-                            {tx("新建API")}
+                        <div className={workbench.empty}>
+                            <Empty title={null} description={tx("暂无公共API")}>
+                                <Button className={workbench.primaryButton} type="primary" icon={<IconPlus size={16}/>}
+                                        onClick={() => setModalVisible(true)}>
+                                    {tx("新建API")}
                                 </Button>
-                            </div>
+                            </Empty>
                         </div>
                     ) : (
-                        <div className={styles.apiGrid}>
+                        <div className={workbench.collection} data-view={view}>
                             {records.map((record, index) => {
                                 const id = record.id;
-                                const tone = getCardTone(record, index);
                                 const method = getMethod(record);
+                                const name = getDisplayName(record);
                                 const isSelected = selectedIds.includes(id || "");
-                                const toneClass = tone === "vehicle" ? styles.vehicleCard : styles.usersCard;
-                                const icon = tone === "vehicle" ? vehicleIcon : usersIcon;
 
                                 return (
-                                    <article
-                                        key={id || `${record.url}-${index}`}
-                                        className={`${styles.apiCard} ${toneClass} ${isSelected ? styles.selectedCard : ""}`}
-                                        onClick={() => toggleSelection(id)}
-                                    >
-                                        <div className={styles.cardTop}>
-                                            <img className={styles.cardIcon} src={icon} alt="" />
-                                            <div className={styles.cardTitleBlock}>
-                                                <h2 title={getDisplayName(record)}>{getDisplayName(record)}</h2>
-                                                <span className={styles.methodTag} data-method={method}>{method}</span>
+                                    <article key={id || `${record.url}-${index}`} className={workbench.record}
+                                             data-selectable="true" data-selected={isSelected} onClick={() => toggleSelection(id)}>
+                                        <div className={workbench.recordHeader}>
+                                            <button type="button"
+                                                    className={`${workbench.recordChoice} ${workbench.selectionButton}`}
+                                                    aria-label={tx("选择 API")} aria-pressed={isSelected}
+                                                    onClick={event => { event.stopPropagation(); toggleSelection(id); }}/>
+                                            <div className={workbench.recordTags}>
+                                                <span className={`${workbench.badge} ${styles.methodTag}`} data-method={method}>{method}</span>
+                                                <span className={workbench.badge} data-tone="positive">{tx("已发布")}</span>
                                             </div>
-                                            <span className={styles.publishStatus}>
-                                                <i />
-                                                {tx("已发布")}
-                                            </span>
                                         </div>
 
-                                        <div className={styles.cardDivider} />
-
-                                        <div className={styles.urlRow}>
-                                            <IconLink size={20} className={styles.urlIcon} />
-                            <span title={record.url || ""}>{record.url || tx("未配置URL")}</span>
-                                            <button
-                                                type="button"
-                                                className={styles.copyUrlButton}
-                                    aria-label={tx("复制URL")}
-                                                onClick={(event) => copyUrl(event, record.url)}
-                                            >
-                                                <IconCopy size={21} />
+                                        <div className={workbench.recordMain}>
+                                            <span className={workbench.recordIcon} aria-hidden="true"><IconApi size={22}/></span>
+                                            <div className={workbench.recordText}>
+                                                <h2 title={name}>{name}</h2>
+                                                <p title={record.url || ""}>{record.url || tx("未配置URL")}</p>
+                                            </div>
+                                            <button type="button" className={workbench.actionButton} aria-label={tx("复制URL")}
+                                                    title={tx("复制URL")} onClick={(event) => copyUrl(event, record.url)}>
+                                                <IconCopy size={16}/>
                                             </button>
                                         </div>
 
-                                        <div className={styles.cardDivider} />
-
-                                        <div className={styles.cardActions}>
-                                            <button type="button" onClick={(event) => editApi(event, id)}>
-                                                <IconPencil size={19} />
-                                        {tx("编辑")}
+                                        <div className={workbench.recordActions}>
+                                            <button type="button" className={workbench.actionPrimary} onClick={(event) => editApi(event, id)}>
+                                                <IconPencil size={16}/>
+                                                {tx("编辑")}
                                             </button>
                                             <button type="button" onClick={(event) => duplicateApi(event, id)}>
-                                                <IconCopy size={19} />
-                                        {tx("复制")}
+                                                <IconCopy size={16}/>
+                                                {tx("复制")}
                                             </button>
-                                            <button type="button" onClick={(event) => deleteApi(event, id)}>
-                                                <IconTrash size={19} />
-                                        {tx("删除")}
+                                            <button type="button" className={workbench.actionDanger} onClick={(event) => deleteApi(event, id)}>
+                                                <IconTrash size={16}/>
+                                                {tx("删除")}
                                             </button>
                                         </div>
                                     </article>
@@ -247,7 +213,7 @@ const ApiManagement = observer(({services}: {services: WorkbenchPageServices}) =
                         </div>
                     )}
 
-                    <div className={styles.paginationContainer}>
+                    <div className={workbench.paginationBar}>
                         <Pagination
                             current={current}
                             pageSize={size}
@@ -255,13 +221,9 @@ const ApiManagement = observer(({services}: {services: WorkbenchPageServices}) =
                             onChange={(page) => apiManagementStore.changeCurrentPage(page)}
                             showSizeChanger={false}
                             showTotal={(totalCount, range) => tx(`第 ${range[0]}-${range[1]} 条，共 ${totalCount} 条`)}
-                            controlClassName={styles.pagination}
+                            controlClassName={workbench.pagination}
                         />
                     </div>
-                </section>
-
-                <section className={styles.wavePane} aria-hidden="true">
-                    <img className={styles.bottomWave} src={bottomWave} alt="" />
                 </section>
             </main>
 

@@ -26,6 +26,8 @@ export class DataBaseStore extends BaseResourceStore<IDataSource> {
 
     getListApiUrl = '/api/commonDatabase/pageList';
     deleteApiUrl = '/api/commonDatabase/batchDel';
+    protected retainSearchValue = true;
+    protected correctOutOfRangePage = true;
 
     protected processRecords(records: IDataSource[]): void {
         super.processRecords(records);

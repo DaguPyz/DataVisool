@@ -1,4 +1,7 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
+import {WorkbenchManagementHeader} from "@/shared/workbench/WorkbenchManagementHeader";
+import {useWorkbenchListView} from "@/shared/workbench/useWorkbenchListView";
+import workbench from "@/shared/workbench/WorkbenchManagement.module.less";
 import {useWorkbenchLocale, type WorkbenchPageServices} from "@/shared/workbench/pageServices.ts";
 import {LocalizedText} from "@datavisool/ui/basic";
 import {useDataVisoolUITranslate} from "@datavisool/ui/basic";
@@ -7,13 +10,10 @@ import type {MouseEvent} from "react";
 import {observer} from "mobx-react";
 import {Button, Dialog, Dropdown, Empty, Input, Pagination, Progress, Upload as DatavisoolUpload} from "@datavisool/ui";
 import type {DropdownMenuItem, UploadFile} from "@datavisool/ui";
-import {IconCheck, IconCopy, IconTrash, IconPencil, IconEllipsis, IconPlay, IconSearch, IconUpload, IconFilm} from "@datavisool/icons";
+import {IconCopy, IconTrash, IconPencil, IconEllipsis, IconPlay, IconSearch, IconUpload, IconFilm} from "@datavisool/icons";
 import {VideoResourceStore, type IVideoResource} from "./VideoResourceStore";
 import AssetUrlUtil from "@/util/AssetUrlUtil.ts";
 import styles from "./VideoResourceManagement.module.less";
-import fileIcon from "./assets/video-file-icon.webp";
-import thumbPurple from "./assets/video-thumb-purple.webp";
-import thumbCyan from "./assets/video-thumb-cyan.webp";
 
 const {Dragger} = DatavisoolUpload;
 
@@ -42,14 +42,17 @@ const getVideoType = (item: IVideoResource) => {
 
 const VideoResourceManagement = observer(({services}: {services: WorkbenchPageServices}) => {
     const {globalMessage} = services;
-    const locale = useWorkbenchLocale(services);
+    useWorkbenchLocale(services);
     const tx = services.i18n.translate;
     const [videoResourceStore] = useState(() => new VideoResourceStore(services));
 
-    const getDisplayName = (item: IVideoResource) => item.name?.trim() || tx("未命名视频");
+    const unnamedVideo = tx("未命名视频");
+    const previewVideoLabel = tx("预览视频");
+    const getDisplayName = useCallback((item: IVideoResource) => item.name?.trim() || unnamedVideo, [unnamedVideo]);
 
     const {pageData, modalVisible} = videoResourceStore;
     const {records, current, size, total} = pageData;
+    const [view, setView] = useWorkbenchListView("datavisool-video-view");
     const [selectedIds, setSelectedIds] = useState<string[]>([]);
     const [fileList, setFileList] = useState<UploadFile[]>([]);
     const [uploadProgress, setUploadProgress] = useState(0);
@@ -61,9 +64,9 @@ const VideoResourceManagement = observer(({services}: {services: WorkbenchPageSe
     const preparePreview = useCallback((node: HTMLDivElement | null) => {
         if (!node || !previewItem) return;
         const dialog = node.closest<HTMLElement>('[role="dialog"]');
-        dialog?.setAttribute("aria-label", `${tx("预览视频")} ${getDisplayName(previewItem)}`);
+        dialog?.setAttribute("aria-label", `${previewVideoLabel} ${getDisplayName(previewItem)}`);
         dialog?.querySelector<HTMLButtonElement>(".datavisool-dialog-close")?.focus();
-    }, [previewItem, locale, tx]);
+    }, [previewItem, previewVideoLabel, getDisplayName]);
 
     useEffect(() => {
         if (!previewItem) return;
@@ -251,7 +254,6 @@ const VideoResourceManagement = observer(({services}: {services: WorkbenchPageSe
     const renderVideoCard = (item: IVideoResource, index: number) => {
         const id = item.id;
         const isSelected = selectedIds.includes(id || "");
-        const isCyan = index % 2 === 1;
         const menuItems: DropdownMenuItem[] = [
             {
                 key: "rename",
@@ -277,102 +279,81 @@ const VideoResourceManagement = observer(({services}: {services: WorkbenchPageSe
             }
         ];
 
+        const name = getDisplayName(item);
+        const previewLabel = `${previewVideoLabel} ${name}`;
         return (
-            <article
-                key={id || `${item.url}-${index}`}
-                className={`${styles.videoCard} ${isCyan ? styles.cyanCard : styles.purpleCard} ${isSelected ? styles.selectedCard : ""}`}
-                onClick={() => openPreview(item)}
-            >
-                <div className={styles.thumbnailWrap}>
-                    <img
-                        className={styles.thumbnailImage}
-                        src={isCyan ? thumbCyan : thumbPurple}
-                        alt=""
-                    />
-                    <div className={styles.videoTag}>{getVideoType(item)}</div>
-                    <button
-                        type="button"
-                        role="checkbox"
-                        aria-checked={isSelected}
-                        aria-label={`${tx("选择视频")} ${getDisplayName(item)}`}
-                        className={`${styles.selectionControl} ${isSelected ? styles.selectionControlChecked : ""}`}
-                        onClick={(event) => { event.stopPropagation(); toggleSelection(id); }}
-                    >
-                        {isSelected && <IconCheck size={16} />}
-                    </button>
-                    <button type="button" className={styles.playControl} aria-label={`${tx("预览视频")} ${getDisplayName(item)}`}>
-                        <IconPlay variant="solid" size={38} color="#ffffff" />
-                    </button>
+            <article key={id || `${item.url}-${index}`} className={workbench.record}
+                     data-selectable="true" data-selected={isSelected} onClick={() => openPreview(item)}>
+                <div className={workbench.recordHeader}>
+                    <button type="button" role="checkbox" aria-checked={isSelected}
+                            aria-label={`${tx("选择视频")} ${name}`}
+                            className={`${workbench.recordChoice} ${workbench.selectionButton}`}
+                            onClick={event => { event.stopPropagation(); toggleSelection(id); }}/>
+                    <div className={workbench.recordTags}>
+                        <span className={workbench.badge} data-tone="accent">{getVideoType(item)}</span>
+                    </div>
                 </div>
-
-                <footer className={styles.cardFooter}>
-                    <img className={styles.fileIcon} src={fileIcon} alt="" />
-                    <div className={styles.fileInfo}>
-                        <h2 title={getDisplayName(item)}>{getDisplayName(item)}</h2>
+                <div className={workbench.recordMain}>
+                    <span className={workbench.recordIcon} aria-hidden="true"><IconFilm size={22}/></span>
+                    <div className={workbench.recordText}>
+                        <h2 title={name}>{name}</h2>
                         <p>{formatFileSize(item.size, tx)}</p>
                     </div>
+                </div>
+                <div className={workbench.recordActions}>
+                    <button type="button" className={workbench.actionPrimary} aria-label={previewLabel}
+                            onClick={event => { event.stopPropagation(); openPreview(item); }}>
+                        <IconPlay size={16}/>
+                        {tx("预览")}
+                    </button>
                     <Dropdown menu={{items: menuItems}} trigger={["click"]} placement="bottomRight">
-                        <button
-                            type="button"
-                            className={styles.moreButton}
-                            aria-label={tx("更多操作")}
-                            onClick={(event) => event.stopPropagation()}
-                        >
-                            <IconEllipsis size={24} />
+                        <button type="button" className={workbench.actionButton} aria-label={tx("更多操作")}
+                                title={tx("更多操作")} onClick={event => event.stopPropagation()}>
+                            <IconEllipsis size={18}/>
                         </button>
                     </Dropdown>
-                </footer>
+                </div>
             </article>
         );
     };
 
     return (
-        <div className={styles.videoResourcePage}>
-            <header className={styles.pageHeader}>
-                <div className={styles.headerTitleArea}>
-                    <span className={styles.titleIcon}>
-                        <IconFilm size={56} color="#6e8dff" />
-                    </span>
-                    <div className={styles.titleText}>
-                        <h1>{tx("视频资源管理")}</h1>
-                        <p>{tx("集中管理和维护所有视频资源，高效组织与快速访问")}</p>
-                    </div>
-                </div>
+        <div className={`${workbench.page} ${styles.videoResourcePage}`}>
+            <WorkbenchManagementHeader
+                title={tx("视频资源管理")} total={total} view={view} onViewChange={setView} translate={tx}
+            >
+                <Input
+                    className={workbench.searchField}
+                    controlClassName={workbench.searchControl}
+                    placeholder={tx("搜索视频名称")}
+                    prefix={<IconSearch size={16}/>}
+                    onPressEnter={(event) => doSearch(event.currentTarget.value)}
+                />
+                <Button
+                    className={workbench.primaryButton}
+                    type="primary"
+                    icon={<IconUpload size={18} />}
+                    onClick={() => videoResourceStore.setModalVisible(true)}
+                >
+                    {tx("上传")}
+                </Button>
+                <Button
+                    className={workbench.secondaryButton}
+                    type="default"
+                    icon={<IconTrash size={18} />}
+                    onClick={handleBatchDelete}
+                >
+                    {tx("删除")}
+                </Button>
+            </WorkbenchManagementHeader>
 
-                <div className={styles.headerTools}>
-                    <Input
-                        className={styles.searchInputField}
-                        controlClassName={styles.searchInput}
-                        placeholder={tx("搜索视频名称")}
-                        prefix={<IconSearch size={20} color="#9EABC8" />}
-                        onPressEnter={(event) => doSearch(event.currentTarget.value)}
-                    />
-                    <Button
-                        className={styles.uploadButton}
-                        type="primary"
-                        icon={<IconUpload size={18} />}
-                        onClick={() => videoResourceStore.setModalVisible(true)}
-                    >
-                        {tx("上传")}
-                    </Button>
-                    <Button
-                        className={styles.deleteButton}
-                        type="default"
-                        icon={<IconTrash size={18} />}
-                        onClick={handleBatchDelete}
-                    >
-                        {tx("删除")}
-                    </Button>
-                </div>
-            </header>
-
-            <main className={styles.pageBody}>
-                <section className={styles.resourcePane}>
+            <main>
+                <section>
                     {records.length === 0 ? (
-                        <div className={styles.emptyWrap}>
+                        <div className={workbench.empty}>
                             <Empty title={null} description={tx("暂无视频资源")}>
                                 <Button
-                                    className={styles.uploadButton}
+                                    className={workbench.primaryButton}
                                     type="primary"
                                     icon={<IconUpload size={16} />}
                                     onClick={() => videoResourceStore.setModalVisible(true)}
@@ -382,12 +363,12 @@ const VideoResourceManagement = observer(({services}: {services: WorkbenchPageSe
                             </Empty>
                         </div>
                     ) : (
-                        <div className={styles.videoGrid}>
+                        <div className={workbench.collection} data-view={view}>
                             {records.map((item, index) => renderVideoCard(item, index))}
                         </div>
                     )}
 
-                    <div className={styles.paginationContainer}>
+                    <div className={workbench.paginationBar}>
                         <Pagination
                             current={current}
                             pageSize={size}
@@ -395,7 +376,7 @@ const VideoResourceManagement = observer(({services}: {services: WorkbenchPageSe
                             onChange={(page) => videoResourceStore.changeCurrentPage(page)}
                             showSizeChanger={false}
                             showTotal={(totalCount, range) => tx(`第 ${range[0]}-${range[1]} 条，共 ${totalCount} 条`)}
-                            controlClassName={styles.pagination}
+                            controlClassName={workbench.pagination}
                         />
                     </div>
                 </section>

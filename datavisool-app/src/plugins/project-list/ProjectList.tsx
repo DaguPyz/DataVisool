@@ -12,9 +12,11 @@ import {Button, Input, Pagination} from "@datavisool/ui";
 import type {ProjectCreationService} from "@datavisool/sdk/plugin/contracts/projectCreation";
 import type {RouterService} from "@datavisool/sdk/plugin/contracts/router";
 import type {I18nBinding} from "@datavisool/sdk/plugin/contracts/i18n";
-import {IconGrid, IconList, IconPlus, IconSearch} from "@datavisool/icons";
+import {IconPlus, IconSearch} from "@datavisool/icons";
 import type {BaseApi} from "@/api/engineering/BaseApi.ts";
 import type {IPage, IProjectInfoManager} from "@datavisool/sdk/types";
+import {WorkbenchListViewSwitch} from "@/shared/workbench/WorkbenchListViewSwitch.tsx";
+import {useWorkbenchListView, type WorkbenchListView} from "@/shared/workbench/useWorkbenchListView.ts";
 import DelProjectDialog from "./DelProjectDialog.tsx";
 import CloneProjectDialog from "./CloneProjectDialog.tsx";
 import ProjectItem from "./ProjectItem.tsx";
@@ -28,17 +30,7 @@ interface ProjectListProps extends I18nBinding {
     readonly trackWrite: <T>(request: Promise<T>) => Promise<T>;
 }
 
-type ProjectListView = "cards" | "list";
-
 const PROJECT_LIST_VIEW_KEY = "datavisool-project-list-view";
-
-function readProjectListView(): ProjectListView {
-    try {
-        return localStorage.getItem(PROJECT_LIST_VIEW_KEY) === "list" ? "list" : "cards";
-    } catch {
-        return "cards";
-    }
-}
 
 const formatProjectDate = (value?: unknown) => {
     if (!value) return "";
@@ -61,9 +53,7 @@ const ProjectList = memo(({i18n, subscribeLocale, canOperate, openProjectCreatio
     useSyncExternalStore(subscribeLocale, i18n.getLocale);
     const tx = i18n.translate;
     const searchId = useId();
-    const [view, setView] = React.useState(readProjectListView);
-    const cardViewLabel = tx("卡片视图");
-    const listViewLabel = tx("列表视图");
+    const [view, setView] = useWorkbenchListView(PROJECT_LIST_VIEW_KEY);
     const [delDialog, setDelDialog] = React.useState(false);
     const [cloneDialog, setCloneDialog] = React.useState(false);
     const [searchValue, setSearchValue] = React.useState("");
@@ -185,15 +175,10 @@ const ProjectList = memo(({i18n, subscribeLocale, canOperate, openProjectCreatio
         void getProjectPageList({...latestQuery.current, current: 1, searchValue: value.trim()});
     };
 
-    const changeView = (nextView: ProjectListView) => {
+    const changeView = (nextView: WorkbenchListView) => {
         if (nextView === view) return;
         setView(nextView);
         viewportRef.current?.scrollTo({top: 0});
-        try {
-            localStorage.setItem(PROJECT_LIST_VIEW_KEY, nextView);
-        } catch {
-            // The selected view still applies while this page is open.
-        }
     };
 
     useEffect(() => {
@@ -248,16 +233,7 @@ const ProjectList = memo(({i18n, subscribeLocale, canOperate, openProjectCreatio
                         </p>
                     )}
                 </div>
-                <div className="project-list-view-switch" role="group" aria-label={tx("项目视图")}>
-                    <button type="button" aria-pressed={view === "cards"} aria-label={cardViewLabel} title={cardViewLabel}
-                            onClick={() => changeView("cards")}>
-                        <IconGrid size={16}/>
-                    </button>
-                    <button type="button" aria-pressed={view === "list"} aria-label={listViewLabel} title={listViewLabel}
-                            onClick={() => changeView("list")}>
-                        <IconList size={16}/>
-                    </button>
-                </div>
+                <WorkbenchListViewSwitch value={view} onChange={changeView} label={tx("项目视图")} translate={tx}/>
                 <div className="project-list-actions">
                     <Input id={searchId}
                            label={tx("搜索项目")}

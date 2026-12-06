@@ -4,6 +4,9 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
+import {WorkbenchManagementHeader} from "@/shared/workbench/WorkbenchManagementHeader";
+import {useWorkbenchListView} from "@/shared/workbench/useWorkbenchListView";
+import workbench from "@/shared/workbench/WorkbenchManagement.module.less";
 import {observer} from "mobx-react";
 import {ChangeEvent, DragEvent, useEffect, useRef, useState} from "react";
 import {Button, Dialog, Empty, Input, Pagination, Select} from "@datavisool/ui";
@@ -21,7 +24,10 @@ function LocalizedInput({source, ...props}: {source: string; defaultValue?: stri
     return <Input {...props} placeholder={tx(source)}/>;
 }
 
-const DynamicScriptList = observer(({projectId, title, variant, services}: DynamicScriptListProps & {services: WorkbenchPageServices}) => {
+const DynamicScriptList = observer(({projectId, title, variant, services, workbenchPage}: DynamicScriptListProps & {
+    services: WorkbenchPageServices;
+    workbenchPage?: boolean;
+}) => {
     const {globalMessage} = services;
     useWorkbenchLocale(services);
     const tx = services.i18n.translate;
@@ -39,6 +45,7 @@ const DynamicScriptList = observer(({projectId, title, variant, services}: Dynam
         saveOrUpdateDynamicScript
     } = scriptManagementStore;
     const {records, current, size, total} = scriptManagementStore.pageData;
+    const [view, setView] = useWorkbenchListView("datavisool-dynamic-script-view");
     const [selectedIds, setSelectedIds] = useState<string[]>([]);
     const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -128,56 +135,61 @@ const DynamicScriptList = observer(({projectId, title, variant, services}: Dynam
         });
     };
 
-    const renderScriptIcon = (record: IDynamicScript) => (
-        <div className={`${styles.scriptIcon} ${record.type === "REMOTE" ? styles.remoteIcon : styles.localIcon}`}>
-            {record.type === "REMOTE" ? <IconEarth size={34}/> : <IconCode size={34}/>}
-        </div>
-    );
-
     const renderCard = (record: IDynamicScript) => {
         const id = record.id!;
         const isSelected = selectedIds.includes(id);
         const isRemote = record.type === "REMOTE";
+        const iconSize = workbenchPage ? 22 : 34;
+        const icon = (
+            <div className={workbenchPage ? workbench.recordIcon : `${styles.scriptIcon} ${isRemote ? styles.remoteIcon : styles.localIcon}`}>
+                {isRemote ? <IconEarth size={iconSize}/> : <IconCode size={iconSize}/>}
+            </div>
+        );
+        const text = (
+            <div className={workbenchPage ? workbench.recordText : styles.cardTitleBlock}>
+                <h2 title={getScriptTitle(record)}>{getScriptTitle(record)}</h2>
+                <p title={getScriptUrl(record)}>{getScriptUrl(record)}</p>
+            </div>
+        );
+        const selection = (
+            <button
+                className={workbenchPage ? `${workbench.recordChoice} ${workbench.selectionButton}`
+                    : `${styles.selectBox} ${isSelected ? styles.selectBoxActive : ""}`}
+                type="button"
+                aria-label={isSelected ? tx("取消选择") : tx("选择脚本")}
+                aria-pressed={isSelected}
+                onClick={(event) => {
+                    event.stopPropagation();
+                    toggleSelection(id);
+                }}
+            >
+                {!workbenchPage && isSelected && <IconCheck size={18}/>}
+            </button>
+        );
+        const tags = (
+            <div className={workbenchPage ? workbench.recordTags : styles.tagRow}>
+                <span className={workbenchPage ? workbench.badge : isRemote ? styles.remoteTag : styles.localTag}
+                      data-tone={isRemote ? "accent" : "positive"}>
+                    {isRemote ? tx("在线脚本") : tx("本地脚本")}
+                </span>
+            </div>
+        );
 
         return (
-            <article
-                key={id}
-                className={`${styles.scriptCard} ${isSelected ? styles.selectedCard : ""}`}
-                onClick={() => toggleSelection(id)}
-            >
-                <div className={styles.cardHeader}>
-                    {renderScriptIcon(record)}
-                    <div className={styles.cardTitleBlock}>
-                        <h2 title={getScriptTitle(record)}>{getScriptTitle(record)}</h2>
-                        <p title={getScriptUrl(record)}>{getScriptUrl(record)}</p>
-                    </div>
-                    <button
-                        className={`${styles.selectBox} ${isSelected ? styles.selectBoxActive : ""}`}
-                        type="button"
-                        aria-label={isSelected ? tx("取消选择") : tx("选择脚本")}
-                        onClick={(event) => {
-                            event.stopPropagation();
-                            toggleSelection(id);
-                        }}
-                    >
-                        {isSelected && <IconCheck size={18}/>}
-                    </button>
-                </div>
-
-                <div className={styles.tagRow}>
-                    <span className={isRemote ? styles.remoteTag : styles.localTag}>
-                        {isRemote ? tx("在线脚本") : tx("本地脚本")}
-                    </span>
-                </div>
-
-                <div className={styles.cardDivider}/>
-
-                <div
-                    className={styles.cardActions}
-                    onClick={(event) => event.stopPropagation()}
-                >
-                    <button type="button" onClick={() => handleEditName(record)}>
-                        <IconPencil size={19}/>
+            <article key={id} className={workbenchPage ? workbench.record : `${styles.scriptCard} ${isSelected ? styles.selectedCard : ""}`}
+                     data-selectable="true" data-selected={isSelected} onClick={() => toggleSelection(id)}>
+                {workbenchPage ? <>
+                    <div className={workbench.recordHeader}>{selection}{tags}</div>
+                    <div className={workbench.recordMain}>{icon}{text}</div>
+                </> : <>
+                    <div className={styles.cardHeader}>{icon}{text}{selection}</div>
+                    {tags}
+                    <div className={styles.cardDivider}/>
+                </>}
+                <div className={workbenchPage ? workbench.recordActions : styles.cardActions}
+                     onClick={(event) => event.stopPropagation()}>
+                    <button type="button" className={workbenchPage ? workbench.actionPrimary : undefined} onClick={() => handleEditName(record)}>
+                        <IconPencil size={workbenchPage ? 16 : 19}/>
                         {tx("编辑")}
                     </button>
                     <button
@@ -187,15 +199,12 @@ const DynamicScriptList = observer(({projectId, title, variant, services}: Dynam
                             setModalVisible(true);
                         }}
                     >
-                        <IconSwap size={19}/>
+                        <IconSwap size={workbenchPage ? 16 : 19}/>
                         {tx("替换")}
                     </button>
-                    <button
-                        type="button"
-                        className={styles.deleteAction}
-                        onClick={() => handleDelete(id)}
-                    >
-                        <IconTrash size={19}/>
+                    <button type="button" className={workbenchPage ? workbench.actionDanger : styles.deleteAction}
+                            onClick={() => handleDelete(id)}>
+                        <IconTrash size={workbenchPage ? 16 : 19}/>
                         {tx("删除")}
                     </button>
                 </div>
@@ -400,54 +409,52 @@ const DynamicScriptList = observer(({projectId, title, variant, services}: Dynam
         </Dialog>
     );
 
+    const pageTitle = tx(title || "动态脚本管理");
+    const createClass = workbenchPage ? workbench.primaryButton : styles.createButton;
+    const toolbar = <>
+        <Input
+            className={workbenchPage ? workbench.searchField : styles.searchInputField}
+            controlClassName={workbenchPage ? workbench.searchControl : styles.searchInput}
+            placeholder={tx("搜索动态脚本")}
+            prefix={workbenchPage ? <IconSearch size={16}/> : <IconSearch size={19} color="#9aaad0"/>}
+            onPressEnter={(event) => doSearch(event.currentTarget.value)}
+        />
+        <Button className={createClass} type="primary" icon={<IconPlus size={workbenchPage ? 18 : 22}/>}
+                onClick={() => setModalVisible(true)}>
+            {tx("创建")}
+        </Button>
+        <Button className={workbenchPage ? workbench.secondaryButton : styles.batchDeleteButton}
+                type="default" icon={<IconTrash size={18}/>} onClick={handleBatchDelete}>
+            {tx("删除")}
+        </Button>
+    </>;
+
     return (
-        <div className={`${styles.dynamicScriptPage} ${variant === "resource" ? styles.resourceManagementPage : ""}`}>
-            <img className={styles.waveBackground} src={waveBg} alt=""/>
-
-            <header className={styles.pageHeader}>
-                <div className={styles.headerTitleArea}>
-                    <span className={styles.titleIcon}>
-                        <IconCode size={56} color="#6e8dff" />
-                    </span>
-                    <div className={styles.titleText}>
-                        <h1>{tx(title || "动态脚本管理")}</h1>
-                        <p>{tx("集中管理和维护所有动态脚本，灵活配置与高效执行")}</p>
+        <div className={workbenchPage ? workbench.page : `${styles.dynamicScriptPage} ${variant === "resource" ? styles.resourceManagementPage : ""}`}>
+            {workbenchPage ? (
+                <WorkbenchManagementHeader title={pageTitle} total={total} view={view} onViewChange={setView} translate={tx}>
+                    {toolbar}
+                </WorkbenchManagementHeader>
+            ) : <>
+                <img className={styles.waveBackground} src={waveBg} alt=""/>
+                <header className={styles.pageHeader}>
+                    <div className={styles.headerTitleArea}>
+                        <span className={styles.titleIcon}><IconCode size={56} color="#6e8dff"/></span>
+                        <div className={styles.titleText}>
+                            <h1>{pageTitle}</h1>
+                            <p>{tx("集中管理和维护所有动态脚本，灵活配置与高效执行")}</p>
+                        </div>
                     </div>
-                </div>
+                    <div className={styles.headerTools}>{toolbar}</div>
+                </header>
+            </>}
 
-                <div className={styles.headerTools}>
-                    <Input
-                        className={styles.searchInputField}
-                        controlClassName={styles.searchInput}
-                        placeholder={tx("搜索动态脚本")}
-                        prefix={<IconSearch size={19} color="#9aaad0"/>}
-                        onPressEnter={(event) => doSearch(event.currentTarget.value)}
-                    />
-                    <Button
-                        className={styles.createButton}
-                        type="primary"
-                        icon={<IconPlus size={22}/>}
-                        onClick={() => setModalVisible(true)}
-                    >
-                        {tx("创建")}
-                    </Button>
-                    <Button
-                        className={styles.batchDeleteButton}
-                        type="default"
-                        icon={<IconTrash size={18}/>}
-                        onClick={handleBatchDelete}
-                    >
-                        {tx("删除")}
-                    </Button>
-                </div>
-            </header>
-
-            <main className={styles.pageBody}>
+            <main className={workbenchPage ? undefined : styles.pageBody}>
                 {records.length === 0 ? (
-                    <div className={styles.emptyWrap}>
+                    <div className={workbenchPage ? workbench.empty : styles.emptyWrap}>
                         <Empty title={null} description={tx("暂无动态脚本")}>
                             <Button
-                                className={styles.createButton}
+                                className={createClass}
                                 type="primary"
                                 icon={<IconPlus size={18}/>}
                                 onClick={() => setModalVisible(true)}
@@ -457,12 +464,12 @@ const DynamicScriptList = observer(({projectId, title, variant, services}: Dynam
                         </Empty>
                     </div>
                 ) : (
-                    <div className={styles.scriptGrid}>
+                    <div className={workbenchPage ? workbench.collection : styles.scriptGrid} data-view={workbenchPage ? view : undefined}>
                         {records.map(renderCard)}
                     </div>
                 )}
 
-                <div className={styles.paginationContainer}>
+                <div className={workbenchPage ? workbench.paginationBar : styles.paginationContainer}>
                     <Pagination
                         current={current}
                         pageSize={size}
@@ -470,7 +477,7 @@ const DynamicScriptList = observer(({projectId, title, variant, services}: Dynam
                         onChange={(page) => scriptManagementStore.changeCurrentPage(page)}
                         showSizeChanger={false}
                         showTotal={(totalCount, range) => tx(`第 ${range[0]}-${range[1]} 条，共 ${totalCount} 条`)}
-                        controlClassName={styles.pagination}
+                        controlClassName={workbenchPage ? workbench.pagination : styles.pagination}
                     />
                 </div>
             </main>

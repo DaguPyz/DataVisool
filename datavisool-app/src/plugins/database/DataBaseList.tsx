@@ -6,10 +6,12 @@
 
 import type {IDataSource} from "@/api/DatabaseTypes.ts";
 import {useWorkbenchLocale, type WorkbenchPageServices} from "@/shared/workbench/pageServices.ts";
+import {WorkbenchListViewSwitch} from "@/shared/workbench/WorkbenchListViewSwitch.tsx";
+import {useWorkbenchListView, type WorkbenchListView} from "@/shared/workbench/useWorkbenchListView.ts";
 import {LocalizedText} from "@datavisool/ui/basic";
-import {useEffect, useState} from "react";
+import {useEffect, useId, useRef, useState} from "react";
 import {observer} from "mobx-react";
-import {IconCopy, IconDatabase, IconTrash, IconPencil, IconLink, IconPlus, IconSearch} from "@datavisool/icons";
+import {IconCopy, IconTrash, IconPencil, IconLink, IconPlus, IconSearch} from "@datavisool/icons";
 import {DataBaseStore} from "./DataBaseStore.ts";
 import DataBasePanel from "./DataBasePanel.tsx";
 import styles from "./DataBaseList.module.less";
@@ -21,10 +23,10 @@ import mysqlLogo from "./assets/database-logo-mysql.webp";
 import sqlserverLogo from "./assets/database-logo-sqlserver.webp";
 
 type DataSourceTone = "oracle" | "postgresql" | "mysql" | "sqlserver" | "default";
+const DATABASE_VIEW_KEY = "datavisool-database-view";
 
 interface DataSourceMeta {
     label: string;
-    description: string;
     icon: string;
     tone: DataSourceTone;
 }
@@ -33,13 +35,12 @@ const normalizeType = (type?: string) => (type || "")
     .toLowerCase()
     .replace(/[\s_-]/g, "");
 
-const getDataSourceMeta = (item: IDataSource): DataSourceMeta => {
-    const normalizedType = normalizeType(item.type);
+const getDataSourceMeta = (type: IDataSource["type"]): DataSourceMeta => {
+    const normalizedType = normalizeType(type);
 
     if (normalizedType.includes("oracle")) {
         return {
-            label: "ORACLE",
-            description: item.des || "Oracle Database",
+            label: "Oracle",
             icon: oracleLogo,
             tone: "oracle",
         };
@@ -47,8 +48,7 @@ const getDataSourceMeta = (item: IDataSource): DataSourceMeta => {
 
     if (normalizedType.includes("postgres")) {
         return {
-            label: "POSTGRESQL",
-            description: item.des || "PostgreSQL Database",
+            label: "PostgreSQL",
             icon: postgresqlLogo,
             tone: "postgresql",
         };
@@ -56,8 +56,7 @@ const getDataSourceMeta = (item: IDataSource): DataSourceMeta => {
 
     if (normalizedType.includes("mysql")) {
         return {
-            label: "MYSQL",
-            description: item.des || "MySQL Database",
+            label: "MySQL",
             icon: mysqlLogo,
             tone: "mysql",
         };
@@ -65,16 +64,14 @@ const getDataSourceMeta = (item: IDataSource): DataSourceMeta => {
 
     if (normalizedType.includes("sqlserver") || normalizedType.includes("mssql")) {
         return {
-            label: "SQLSERVER",
-            description: item.des || "SQL Server Database",
+            label: "SQL Server",
             icon: sqlserverLogo,
             tone: "sqlserver",
         };
     }
 
     return {
-        label: item.type?.toUpperCase() || "DATABASE",
-        description: item.des || "Database",
+        label: type?.trim() || "",
         icon: titleEmblem,
         tone: "default",
     };
@@ -85,6 +82,13 @@ const DataBaseList = observer(({services}: {services: WorkbenchPageServices}) =>
     useWorkbenchLocale(services);
     const tx = services.i18n.translate;
     const [dataSourceStore] = useState(() => new DataBaseStore(services));
+    const [view, setView] = useWorkbenchListView(DATABASE_VIEW_KEY);
+    const searchId = useId();
+    const bodyRef = useRef<HTMLElement>(null);
+    const editLabel = tx("编辑");
+    const copyLabel = tx("复制");
+    const testLabel = tx("测试");
+    const deleteLabel = tx("删除");
     const {
         doBatchDelete,
         setModalVisible,
@@ -111,10 +115,20 @@ const DataBaseList = observer(({services}: {services: WorkbenchPageServices}) =>
         });
     }, [records]);
 
+    const changePage = (page: number) => {
+        bodyRef.current?.scrollTo({top: 0});
+        dataSourceStore.changeCurrentPage(page);
+    };
+
     const doSearch = (value?: string) => {
         dataSourceStore.searchValue = value?.trim() ?? "";
-        dataSourceStore.pageData.current = 1;
-        dataSourceStore.getList();
+        changePage(1);
+    };
+
+    const changeView = (nextView: WorkbenchListView) => {
+        if (nextView === view) return;
+        setView(nextView);
+        bodyRef.current?.scrollTo({top: 0});
     };
 
     const toggleSelection = (id: string) => {
@@ -187,43 +201,44 @@ const DataBaseList = observer(({services}: {services: WorkbenchPageServices}) =>
     return (
         <div className={styles.databasePage}>
             <header className={styles.pageHeader}>
-                <div className={styles.headerTitleArea}>
-                    <span className={styles.titleIcon} aria-hidden="true">
-                        <IconDatabase size={56} color="#6e8dff" />
-                    </span>
-                    <div className={styles.titleText}>
-                        <h1>{tx("数据源管理")}</h1>
-                        <p>{tx("集中管理和维护所有数据源连接，保障数据访问的安全与高效")}</p>
-                    </div>
+                <div className={styles.titleText}>
+                    <h1>{tx("数据源管理")}</h1>
+                    <p>{tx("共 {total} 条").replace("{total}", String(total))}</p>
                 </div>
 
+                <WorkbenchListViewSwitch value={view} onChange={changeView} label={tx("数据库视图")} translate={tx}/>
                 <div className={styles.headerTools}>
                     <Input
+                        id={searchId}
+                        labelFor={searchId}
+                        label={tx("搜索数据源名称/类型/描述")}
+                        labelClassName={styles.visuallyHidden}
                         className={styles.searchInputField}
                         controlClassName={styles.searchInput}
                         placeholder={tx("搜索数据源名称/类型/描述")}
-                        prefix={<IconSearch size={18} color="#B6C2E2" />}
+                        prefix={<IconSearch size={16} />}
                         onPressEnter={(event) => doSearch(event.currentTarget.value)}
                     />
                     <Button
                         className={styles.createButton}
                         type="primary"
-                        icon={<IconPlus size={18} />}
+                        icon={<IconPlus size={16} />}
                         onClick={() => setModalVisible(true)}
                     >
                         {tx("新建数据源")}
                     </Button>
                     <Button
                         className={styles.batchDeleteButton}
-                        icon={<IconTrash size={18} />}
+                        type="default"
+                        icon={<IconTrash size={16} />}
                         onClick={doBatchDeleteDataSource}
                     >
-                        {tx("删除")}
+                        {deleteLabel}
                     </Button>
                 </div>
             </header>
 
-            <main className={styles.pageBody}>
+            <main className={styles.pageBody} ref={bodyRef}>
                 {records.length === 0 ? (
                     <div className={styles.emptyWrap}>
                         <Empty
@@ -242,11 +257,13 @@ const DataBaseList = observer(({services}: {services: WorkbenchPageServices}) =>
                         />
                     </div>
                 ) : (
-                    <div className={styles.cardGrid}>
+                    <div className={styles.cardGrid} data-view={view}>
                         {records.map((item) => {
                             const id = item.id!;
                             const isSelected = selectedIds.includes(id);
-                            const meta = getDataSourceMeta(item);
+                            const meta = getDataSourceMeta(item.type);
+                            const name = item.name || tx("未命名数据源");
+                            const typeLabel = meta.label || tx("数据库");
 
                             return (
                                 <article
@@ -259,10 +276,11 @@ const DataBaseList = observer(({services}: {services: WorkbenchPageServices}) =>
                                             <CheckBox
                                                 value={isSelected}
                                                 onChange={(checked) => updateSelection(id, checked)}
+                                                text={tx("选择数据源 {name}").replace("{name}", name)}
                                             />
                                         </div>
                                         <div className={styles.tags}>
-                                            <span className={`${styles.typeTag} ${styles[meta.tone]}`}>{meta.label}</span>
+                                            <span className={styles.typeTag} title={typeLabel}>{typeLabel}</span>
                                             {item.allowSqlScript && (
                                                 <span className={styles.scriptTag}>{tx("SQL脚本")}</span>
                                             )}
@@ -272,29 +290,31 @@ const DataBaseList = observer(({services}: {services: WorkbenchPageServices}) =>
                                     <div className={styles.cardMain}>
                                         <img className={styles.vendorLogo} src={meta.icon} alt="" />
                                         <div className={styles.cardText}>
-                                            <h2 title={item.name}>{item.name || tx("未命名数据源")}</h2>
-                                            <p title={meta.description}>{meta.description}</p>
+                                            <h2 title={name}>{name}</h2>
+                                            {item.des?.trim() && <p title={item.des}>{item.des}</p>}
                                         </div>
                                     </div>
 
-                                    <div className={styles.cardDivider} />
-
                                     <div className={styles.cardActions} onClick={(event) => event.stopPropagation()}>
-                                        <button type="button" onClick={() => openDataSourceEditor(id)}>
-                                            <IconPencil size={18} />
-                                            {tx("编辑")}
+                                        <button type="button" aria-label={editLabel} title={editLabel}
+                                                onClick={() => openDataSourceEditor(id)}>
+                                            <IconPencil size={16} />
+                                            <span>{editLabel}</span>
                                         </button>
-                                        <button type="button" onClick={() => doCopyDataSource(id)}>
-                                            <IconCopy size={18} />
-                                            {tx("复制")}
+                                        <button type="button" aria-label={copyLabel} title={copyLabel}
+                                                onClick={() => doCopyDataSource(id)}>
+                                            <IconCopy size={16} />
+                                            <span>{copyLabel}</span>
                                         </button>
-                                        <button type="button" onClick={() => testConnect(id)}>
-                                            <IconLink size={18} />
-                                            {tx("测试")}
+                                        <button type="button" aria-label={testLabel} title={testLabel}
+                                                onClick={() => testConnect(id)}>
+                                            <IconLink size={16} />
+                                            <span>{testLabel}</span>
                                         </button>
-                                        <button type="button" onClick={() => doDeleteDataSource(id)}>
-                                            <IconTrash size={18} />
-                                            {tx("删除")}
+                                        <button type="button" aria-label={deleteLabel} title={deleteLabel}
+                                                onClick={() => doDeleteDataSource(id)}>
+                                            <IconTrash size={16} />
+                                            <span>{deleteLabel}</span>
                                         </button>
                                     </div>
                                 </article>
@@ -303,17 +323,18 @@ const DataBaseList = observer(({services}: {services: WorkbenchPageServices}) =>
                     </div>
                 )}
 
-                <div className={styles.paginationContainer}>
-                    <Pagination
-                        current={current}
-                        pageSize={size}
-                        total={total}
-                        onChange={(page) => dataSourceStore.changeCurrentPage(page)}
-                        showSizeChanger={false}
-                        showTotal={(totalCount, range) => tx(`第 ${range[0]}-${range[1]} 条，共 ${totalCount} 条`)}
-                        controlClassName={styles.pagination}
-                    />
-                </div>
+                <Pagination
+                    current={current}
+                    pageSize={size}
+                    total={total}
+                    onChange={changePage}
+                    size="sm"
+                    hideOnSinglePage
+                    showSizeChanger={false}
+                    showTotal={(totalCount, range) => tx(`第 ${range[0]}-${range[1]} 条，共 ${totalCount} 条`)}
+                    className={styles.paginationContainer}
+                    controlClassName={styles.pagination}
+                />
             </main>
 
             {renderEditPanel()}

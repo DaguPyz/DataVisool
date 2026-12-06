@@ -1,4 +1,7 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
+import {WorkbenchManagementHeader} from "@/shared/workbench/WorkbenchManagementHeader";
+import {useWorkbenchListView} from "@/shared/workbench/useWorkbenchListView";
+import workbench from "@/shared/workbench/WorkbenchManagement.module.less";
 import type {IThreeDModelResource} from "@/api/ModelResourceApi.ts";
 import {useWorkbenchLocale, type WorkbenchPageServices} from "@/shared/workbench/pageServices.ts";
 import {LocalizedText} from "@datavisool/ui/basic";
@@ -12,9 +15,6 @@ import {IconCopy, IconCube, IconTrash, IconPencil, IconEllipsis, IconRefresh, Ic
 import {ThreeDModelResourceStore} from "./ThreeDModelResourceStore";
 import AssetUrlUtil from "@/util/AssetUrlUtil.ts";
 import styles from "./ThreeDModelResourceManagement.module.less";
-import thumbGreen from "./assets/model-thumb-green.webp";
-import thumbRed from "./assets/model-thumb-red.webp";
-
 const {Dragger} = DatavisoolUpload;
 
 function LocalizedInput({source, ...props}: {source: string; defaultValue?: string; maxLength?: number; onChange: (value: string) => void}) {
@@ -54,6 +54,7 @@ const ThreeDModelResourceManagement = observer(({services}: {services: Workbench
 
     const {pageData, modalVisible, currentItem} = threeDModelResourceStore;
     const {records, current, size, total} = pageData;
+    const [view, setView] = useWorkbenchListView("datavisool-model-view");
     const [selectedIds, setSelectedIds] = useState<string[]>([]);
     const [fileList, setFileList] = useState<UploadFile[]>([]);
     const [uploadProgress, setUploadProgress] = useState(0);
@@ -250,53 +251,46 @@ const ThreeDModelResourceManagement = observer(({services}: {services: Workbench
             }
         ];
 
+        const name = getDisplayName(item);
         return (
-            <article
-                key={id || `${item.url}-${index}`}
-                className={`${styles.modelCard} ${zipCard ? styles.redCard : styles.greenCard} ${isSelected ? styles.selectedCard : ""}`}
-                onClick={() => toggleSelection(id)}
-            >
-                <div className={styles.thumbnailWrap}>
-                    <img className={styles.thumbnailImage} src={zipCard ? thumbRed : thumbGreen} alt="" />
-                    <div className={styles.typeTag}>{typeLabel}</div>
-                </div>
-
-                <div className={styles.cardInfo}>
-                    <div className={styles.fileInfo}>
-                        <h2 title={getDisplayName(item)}>{getDisplayName(item)}</h2>
-                        <p>
-                            <span>{formatFileSize(item.size, tx)}</span>
-                            <span className={styles.dot} />
-                            <span>{typeLabel}</span>
-                        </p>
+            <article key={id || `${item.url}-${index}`} className={workbench.record}
+                     data-selectable="true" data-selected={isSelected} onClick={() => toggleSelection(id)}>
+                <div className={workbench.recordHeader}>
+                    <button type="button" className={`${workbench.recordChoice} ${workbench.selectionButton}`}
+                            aria-label={tx("选择模型")} aria-pressed={isSelected}
+                            onClick={event => { event.stopPropagation(); toggleSelection(id); }}/>
+                    <div className={workbench.recordTags}>
+                        <span className={workbench.badge} data-tone={zipCard ? "warning" : "accent"}>{typeLabel}</span>
                     </div>
-                    <Dropdown menu={{items: menuItems}} trigger={["click"]} placement="bottomRight">
-                        <button
-                            type="button"
-                            className={styles.moreButton}
-                            aria-label={tx("更多操作")}
-                            onClick={(event) => event.stopPropagation()}
-                        >
-                            <IconEllipsis size={22} />
-                        </button>
-                    </Dropdown>
                 </div>
-
-                <div className={styles.actionBar}>
-                    <button type="button" onClick={(event) => {
+                <div className={workbench.recordMain}>
+                    <span className={workbench.recordIcon} aria-hidden="true"><IconCube size={22}/></span>
+                    <div className={workbench.recordText}>
+                        <h2 title={name}>{name}</h2>
+                        <p>{formatFileSize(item.size, tx)}</p>
+                    </div>
+                </div>
+                <div className={workbench.recordActions}>
+                    <button type="button" className={workbench.actionPrimary} onClick={(event) => {
                         event.stopPropagation();
                         handleRename(item);
                     }}>
-                        <IconPencil size={18} />
-                        <span>{tx("编辑")}</span>
+                        <IconPencil size={16}/>
+                        {tx("编辑")}
                     </button>
                     <button type="button" onClick={(event) => openReplaceModal(event, item)}>
-                        <IconRefresh size={18} />
-                        <span>{tx("替换")}</span>
+                        <IconRefresh size={16}/>
+                        {tx("替换")}
                     </button>
-                    <button type="button" className={styles.deleteAction} onClick={(event) => handleSingleDelete(event, id)}>
-                        <IconTrash size={18} />
-                        <span>{tx("删除")}</span>
+                    <Dropdown menu={{items: menuItems}} trigger={["click"]} placement="bottomRight">
+                        <button type="button" className={workbench.actionButton} aria-label={tx("更多操作")}
+                                title={tx("更多操作")} onClick={event => event.stopPropagation()}>
+                            <IconEllipsis size={18}/>
+                        </button>
+                    </Dropdown>
+                    <button type="button" className={workbench.actionDanger} onClick={(event) => handleSingleDelete(event, id)}>
+                        <IconTrash size={16}/>
+                        {tx("删除")}
                     </button>
                 </div>
             </article>
@@ -304,52 +298,42 @@ const ThreeDModelResourceManagement = observer(({services}: {services: Workbench
     };
 
     return (
-        <div className={styles.modelResourcePage}>
-            <header className={styles.pageHeader}>
-                <div className={styles.headerTitleArea}>
-                    <span className={styles.titleIcon}>
-                        <IconCube size={56} color="#6e8dff" />
-                    </span>
-                    <div className={styles.titleText}>
-                        <h1>{tx("3D模型资源管理")}</h1>
-                        <p>{tx("集中管理和维护所有3D模型资源，便于高效复用与协作")}</p>
-                    </div>
-                </div>
+        <div className={`${workbench.page} ${styles.modelResourcePage}`}>
+            <WorkbenchManagementHeader
+                title={tx("3D模型资源管理")} total={total} view={view} onViewChange={setView} translate={tx}
+            >
+                <Input
+                    className={workbench.searchField}
+                    controlClassName={workbench.searchControl}
+                    placeholder={tx("搜索模型名称")}
+                    prefix={<IconSearch size={16}/>}
+                    onPressEnter={(event) => doSearch(event.currentTarget.value)}
+                />
+                <Button
+                    className={workbench.primaryButton}
+                    type="primary"
+                    icon={<IconUpload size={18} />}
+                    onClick={openUploadModal}
+                >
+                    {tx("上传模型")}
+                </Button>
+                <Button
+                    className={workbench.secondaryButton}
+                    type="default"
+                    icon={<IconTrash size={18} />}
+                    onClick={handleBatchDelete}
+                >
+                    {tx("删除")}
+                </Button>
+            </WorkbenchManagementHeader>
 
-                <div className={styles.headerTools}>
-                    <Input
-                        className={styles.searchInputField}
-                        controlClassName={styles.searchInput}
-                        placeholder={tx("搜索模型名称")}
-                        prefix={<IconSearch size={20} color="#9EABC8" />}
-                        onPressEnter={(event) => doSearch(event.currentTarget.value)}
-                    />
-                    <Button
-                        className={styles.uploadButton}
-                        type="primary"
-                        icon={<IconUpload size={18} />}
-                        onClick={openUploadModal}
-                    >
-                        {tx("上传模型")}
-                    </Button>
-                    <Button
-                        className={styles.deleteButton}
-                        type="default"
-                        icon={<IconTrash size={18} />}
-                        onClick={handleBatchDelete}
-                    >
-                        {tx("删除")}
-                    </Button>
-                </div>
-            </header>
-
-            <main className={styles.pageBody}>
-                <section className={styles.resourcePane}>
+            <main>
+                <section>
                     {records.length === 0 ? (
-                        <div className={styles.emptyWrap}>
+                        <div className={workbench.empty}>
                             <Empty title={null} description={tx("暂无3D模型资源")}>
                                 <Button
-                                    className={styles.uploadButton}
+                                    className={workbench.primaryButton}
                                     type="primary"
                                     icon={<IconUpload size={16} />}
                                     onClick={openUploadModal}
@@ -359,12 +343,12 @@ const ThreeDModelResourceManagement = observer(({services}: {services: Workbench
                             </Empty>
                         </div>
                     ) : (
-                        <div className={styles.modelGrid}>
+                        <div className={workbench.collection} data-view={view}>
                             {records.map((item, index) => renderModelCard(item, index))}
                         </div>
                     )}
 
-                    <div className={styles.paginationContainer}>
+                    <div className={workbench.paginationBar}>
                         <Pagination
                             current={current}
                             pageSize={size}
@@ -372,7 +356,7 @@ const ThreeDModelResourceManagement = observer(({services}: {services: Workbench
                             onChange={(page) => threeDModelResourceStore.changeCurrentPage(page)}
                             showSizeChanger={false}
                             showTotal={(totalCount, range) => tx(`第 ${range[0]}-${range[1]} 条，共 ${totalCount} 条`)}
-                            controlClassName={styles.pagination}
+                            controlClassName={workbench.pagination}
                         />
                     </div>
                 </section>

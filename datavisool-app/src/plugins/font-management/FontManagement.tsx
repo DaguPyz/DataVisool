@@ -4,14 +4,17 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
+import {WorkbenchManagementHeader} from "@/shared/workbench/WorkbenchManagementHeader";
+import {useWorkbenchListView} from "@/shared/workbench/useWorkbenchListView";
+import workbench from "@/shared/workbench/WorkbenchManagement.module.less";
 import {useWorkbenchLocale, type WorkbenchPageServices} from "@/shared/workbench/pageServices.ts";
 import {LocalizedText} from "@datavisool/ui/basic";
 import {useDataVisoolUITranslate} from "@datavisool/ui/basic";
 import {useEffect, useRef, useState} from "react";
 import type {ChangeEvent, DragEvent, KeyboardEvent, MouseEvent} from "react";
 import {observer} from "mobx-react";
-import {IconTrash, IconPencil, IconFontSize, IconSearch, IconUpload} from "@datavisool/icons";
-import {Button, CheckBox, Dialog, Input, Pagination} from "@datavisool/ui";
+import {IconTrash, IconPencil, IconSearch, IconUpload} from "@datavisool/icons";
+import {Button, CheckBox, Dialog, Empty, Input, Pagination} from "@datavisool/ui";
 import {FontManagementStore, type IFont} from "./FontManagementStore.ts";
 import styles from "./FontManagement.module.less";
 
@@ -50,6 +53,7 @@ const FontManagement = observer(({services}: {services: WorkbenchPageServices}) 
 
     const {pageData, modalVisible} = fontManagementStore;
     const {records, current, size, total} = pageData;
+    const [view, setView] = useWorkbenchListView("datavisool-font-view");
 
     const [selectedIds, setSelectedIds] = useState<string[]>([]);
     const [fileList, setFileList] = useState<FontUploadItem[]>([]);
@@ -219,105 +223,82 @@ const FontManagement = observer(({services}: {services: WorkbenchPageServices}) 
     };
 
     return (
-        <div className={styles.fontPage}>
-            <header className={styles.pageHeader}>
-                <div className={styles.headerTitleArea}>
-                    <span className={styles.titleIcon} aria-hidden="true">
-                        <IconFontSize size={24} color="#6e8dff" />
-                    </span>
-                    <div className={styles.titleText}>
-                        <h1>{tx("字体管理")}</h1>
-                        <p>{tx("集中管理和维护所有字体资源，保证项目中字体的统一性和可用性")}</p>
-                    </div>
-                </div>
+        <div className={`${workbench.page} ${styles.fontPage}`}>
+            <WorkbenchManagementHeader
+                title={tx("字体管理")} total={total} view={view} onViewChange={setView} translate={tx}
+            >
+                <Input
+                    className={workbench.searchField}
+                    controlClassName={workbench.searchControl}
+                    placeholder={tx("搜索字体名称 / 预览内容")}
+                    prefix={<IconSearch size={16}/>}
+                    onPressEnter={(event) => doSearch(event.currentTarget.value)}
+                />
+                <Button
+                    className={workbench.primaryButton}
+                    type="primary"
+                    icon={<IconUpload size={18} />}
+                    onClick={() => fontManagementStore.setModalVisible(true)}
+                >
+                    {tx("上传字体")}
+                </Button>
+                <Button
+                    className={workbench.secondaryButton}
+                    icon={<IconTrash size={18} />}
+                    onClick={handleBatchDelete}
+                >
+                    {tx("删除")}
+                </Button>
+            </WorkbenchManagementHeader>
 
-                <div className={styles.headerTools}>
-                    <Input
-                        className={styles.searchInputField}
-                        controlClassName={styles.searchInput}
-                        placeholder={tx("搜索字体名称 / 预览内容")}
-                        prefix={<IconSearch size={18} color="#9EABC8" />}
-                        onPressEnter={(event) => doSearch(event.currentTarget.value)}
-                    />
-                    <Button
-                        className={styles.uploadButton}
-                        type="primary"
-                        icon={<IconUpload size={18} />}
-                        onClick={() => fontManagementStore.setModalVisible(true)}
-                    >
-                        {tx("上传字体")}
-                    </Button>
-                    <Button
-                        className={styles.batchDeleteButton}
-                        icon={<IconTrash size={18} />}
-                        onClick={handleBatchDelete}
-                    >
-                        {tx("删除")}
-                    </Button>
-                </div>
-            </header>
-
-            <main className={styles.pageBody}>
-                <section className={styles.fontListPane}>
+            <main>
+                <section>
                     {records.length === 0 ? (
-                        <div className={styles.emptyWrap}>
-                            <div className={styles.emptyState}>
-                                <div className={styles.emptyIcon} aria-hidden="true">Aa</div>
-                                <div className={styles.emptyDescription}>{tx("暂无字体")}</div>
-                                <Button
-                                    className={styles.uploadButton}
-                                    type="primary"
-                                    icon={<IconUpload size={16} />}
-                                    onClick={() => fontManagementStore.setModalVisible(true)}
-                                >
+                        <div className={workbench.empty}>
+                            <Empty title={null} description={tx("暂无字体")}>
+                                <Button className={workbench.primaryButton} type="primary" icon={<IconUpload size={16}/>}
+                                        onClick={() => fontManagementStore.setModalVisible(true)}>
                                     {tx("上传字体")}
                                 </Button>
-                            </div>
+                            </Empty>
                         </div>
                     ) : (
-                        <div className={styles.fontGrid}>
+                        <div className={workbench.collection} data-view={view}>
                             {records.map((record, index) => {
                                 const id = record.id;
                                 const fontName = getFontName(record, tx);
                                 const isSelected = selectedIds.includes(id || "");
-                                const toneClass = index % 2 === 0 ? styles.purpleCard : styles.blueCard;
 
                                 return (
-                                    <article
-                                        key={id || `${fontName}-${index}`}
-                                        className={`${styles.fontCard} ${toneClass} ${isSelected ? styles.selectedCard : ""}`}
-                                        onClick={() => toggleSelection(id)}
-                                    >
-                                        <div className={styles.cardCheckbox} onClick={(event) => event.stopPropagation()}>
-                                            <CheckBox
-                                                value={isSelected}
-                                                onChange={() => toggleSelection(id)}
-                                            />
+                                    <article key={id || `${fontName}-${index}`} className={workbench.record}
+                                             data-selectable="true" data-selected={isSelected} onClick={() => toggleSelection(id)}>
+                                        <div className={workbench.recordHeader}>
+                                            <div className={`${workbench.recordChoice} ${styles.fontChoice}`}
+                                                 onClick={(event) => event.stopPropagation()}>
+                                                <CheckBox value={isSelected} onChange={() => toggleSelection(id)}>
+                                                    {tx("选择字体")}
+                                                </CheckBox>
+                                            </div>
+                                            <div className={workbench.recordTags}>
+                                                <span className={workbench.badge} data-tone="positive">{tx("已启用")}</span>
+                                            </div>
                                         </div>
-
-                                        <div className={styles.cardTop}>
-                                            <div className={styles.fontBadge}>Aa</div>
-                                            <div className={styles.cardTitleBlock}>
+                                        <div className={workbench.recordMain}>
+                                            <span className={workbench.recordIcon} aria-hidden="true">Aa</span>
+                                            <div className={workbench.recordText}>
                                                 <h2 title={fontName}>{fontName}</h2>
-                                                <span>{tx("已启用")}</span>
+                                                <p className={styles.previewLine} style={{fontFamily: `"${fontName}"`}}>
+                                                    {tx("字体预览")} AaBbCc123
+                                                </p>
                                             </div>
                                         </div>
-
-                                        <div className={styles.previewBox}>
-                                            <span className={styles.previewLabel}>{tx("字体预览")}</span>
-                                            <div className={styles.previewLine} style={{fontFamily: `"${fontName}"`}}>
-                                                {tx("字体预览")} <em> AaBbCc123</em>
-                                            </div>
-                                            <strong aria-hidden="true">Aa</strong>
-                                        </div>
-
-                                        <div className={styles.cardActions}>
-                                            <button type="button" onClick={(event) => editFont(event, record)}>
-                                                <IconPencil size={17} />
+                                        <div className={workbench.recordActions}>
+                                            <button type="button" className={workbench.actionPrimary} onClick={(event) => editFont(event, record)}>
+                                                <IconPencil size={16}/>
                                                 {tx("编辑")}
                                             </button>
-                                            <button type="button" onClick={(event) => deleteFont(event, id)}>
-                                                <IconTrash size={17} />
+                                            <button type="button" className={workbench.actionDanger} onClick={(event) => deleteFont(event, id)}>
+                                                <IconTrash size={16}/>
                                                 {tx("删除")}
                                             </button>
                                         </div>
@@ -327,7 +308,7 @@ const FontManagement = observer(({services}: {services: WorkbenchPageServices}) 
                         </div>
                     )}
 
-                    <div className={styles.paginationContainer}>
+                    <div className={workbench.paginationBar}>
                         <Pagination
                             current={current}
                             pageSize={size}
@@ -335,12 +316,10 @@ const FontManagement = observer(({services}: {services: WorkbenchPageServices}) 
                             onChange={(page) => fontManagementStore.changeCurrentPage(page)}
                             showSizeChanger={false}
                             showTotal={(totalCount, range) => tx(`第 ${range[0]}-${range[1]} 条，共 ${totalCount} 条`)}
-                            controlClassName={styles.pagination}
+                            controlClassName={workbench.pagination}
                         />
                     </div>
                 </section>
-
-                <section className={styles.wavePane} aria-hidden="true" />
             </main>
 
             <Dialog
