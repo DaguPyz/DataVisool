@@ -9,6 +9,8 @@ export function createEditorProjectStatusPlugin(): Plugin {
     return {
         id: 'editor-project-status',
         name: '项目状态',
+        description: '在编辑器底部显示当前场景和图层数量。',
+        logo: {type: 'icon', name: 'IconInfo'},
         category: 'editor',
         version: '0.1.0',
         requires: [editorLayoutKey],

@@ -9,6 +9,8 @@ export function createEditorBlueprintNodeLibraryPlugin(): Plugin {
     return {
         id: 'editor-blueprint-node-library',
         name: '蓝图节点库',
+        description: '在蓝图编辑器中列出可添加的节点。',
+        logo: {type: 'icon', name: 'IconNode'},
         category: 'editor',
         version: '0.1.0',
         requires: [editorLayoutKey],

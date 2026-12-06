@@ -4,269 +4,106 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
-.page {
-  --setting-bg: #0a1020;
-  --setting-surface: #111a2e;
-  --setting-surface-raised: #162238;
-  --setting-hover: #1a2740;
-  --setting-active: #1d3155;
-  --setting-border-subtle: rgba(255, 255, 255, 0.06);
-  --setting-border: rgba(255, 255, 255, 0.08);
-  --setting-border-strong: rgba(255, 255, 255, 0.12);
-  --setting-focus: rgba(59, 130, 246, 0.45);
-  --setting-text: #f3f7ff;
-  --setting-text-secondary: #aab7d1;
-  --setting-text-tertiary: #7c8aa5;
-  --setting-primary: #3b82f6;
-
-  min-height: 100%;
-  padding: 24px;
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-  box-sizing: border-box;
-  background: var(--setting-bg);
-  color: var(--setting-text);
-}
-
-.hero {
-  position: relative;
-  min-height: 64px;
-  padding: 0;
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  flex: 0 0 auto;
-}
-
-.heroBadge {
-  width: 56px;
-  height: 56px;
-  object-fit: contain;
-  flex: 0 0 auto;
-  transform: translateY(1px);
-  opacity: 0.88;
-  filter: drop-shadow(0 8px 18px rgba(59, 130, 246, 0.16));
-}
-
-.heroText {
-  min-width: 0;
-}
-
-.heroTitle {
-  position: relative;
-  font-size: 32px;
-  line-height: 40px;
-  font-weight: 700;
-  letter-spacing: 0;
-  color: var(--setting-text);
-}
-
-.heroSubtitle {
-  position: relative;
-  margin-top: 8px;
-  font-size: 14px;
-  line-height: 22px;
-  font-weight: 400;
-  color: var(--setting-text-secondary);
-}
-
-.main {
+.panel {
+  --settings-inset: 20px;
   display: grid;
-  grid-template-columns: 240px minmax(0, 1fr);
-  gap: 24px;
-  align-items: stretch;
-  flex: 1;
-  min-height: 0;
-}
-
-.navCard,
-.contentCard {
-  border-radius: 16px;
-  background: var(--setting-surface);
-  border: 1px solid var(--setting-border);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.24);
-  overflow: hidden;
-}
-
-.navCard :global(.datavisool-card-body),
-.contentCard :global(.datavisool-card-body) {
-  height: 100%;
-  box-sizing: border-box;
+  grid-template-columns: 210px minmax(0, 1fr);
+  border: 1px solid var(--management-border);
+  border-radius: var(--management-panel-radius);
+  background: var(--management-surface);
 }
 
 .navCard {
-  align-self: start;
-  height: auto;
-  max-height: 360px;
-  overflow: auto;
-}
+  box-sizing: border-box;
+  min-width: 0;
+  padding: 8px;
+  border-inline-end: 1px solid var(--management-border);
+  background: transparent;
 
-.navCard :global(.datavisool-card-body) {
-  position: relative;
-  height: auto;
-  padding: 12px;
+  :global(.datavisool-menu-list) {
+    flex-flow: column;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+  }
+  :global(.datavisool-menu-node) { min-width: 0; max-width: 100%; }
+  :global(.datavisool-menu-active-indicator) { display: none; }
+
+  :global(.datavisool-menu-item) {
+    height: auto;
+    min-height: 44px;
+    gap: 8px;
+    padding: 8px 12px;
+    border: 1px solid transparent;
+    border-radius: var(--management-control-radius);
+    color: var(--management-secondary);
+    font-size: 14px;
+    line-height: 20px;
+  }
+
+  :global(.datavisool-menu-item-icon) { width: 16px; height: 16px; flex-basis: 16px; color: currentColor; }
+  :global(.datavisool-menu-item-label) { white-space: normal; overflow-wrap: anywhere; }
+
+  :global(.datavisool-menu-item:hover:not(:disabled)) {
+    background: var(--management-hover);
+    color: var(--management-text);
+  }
+
+  :global(.datavisool-menu-item[aria-current="page"]) {
+    border-color: var(--management-border);
+    background: var(--management-hover);
+    color: var(--management-accent);
+    font-weight: 600;
+  }
+
+  :global(.datavisool-menu-item:focus-visible) {
+    outline: 2px solid var(--management-primary);
+    outline-offset: -2px;
+    box-shadow: none;
+  }
 }
 
 .contentCard {
-  min-height: 0;
+  min-width: 0;
+  padding: 16px var(--settings-inset) 20px;
 }
 
-.contentCard :global(.datavisool-card-body) {
-  padding: 24px;
-}
-
-.navCard :global(.datavisool-menu) {
+.panel .empty {
+  grid-column: 1 / -1;
+  border: 0;
   background: transparent;
-  position: relative;
-  z-index: 2;
-}
-
-.navCard :global(.datavisool-menu-list) {
-  gap: 4px;
-}
-
-.navCard :global(.datavisool-menu-active-indicator) {
-  border-radius: 10px;
-  background: rgba(59, 130, 246, 0.14);
-  box-shadow: none;
-}
-
-.navCard :global(.datavisool-menu-active-indicator::before) {
-  display: none;
-}
-
-.navCard :global(.datavisool-menu-active-indicator::after) {
-  top: 5px;
-  right: auto;
-  bottom: 5px;
-  left: 0;
-  width: 2px;
-  border-radius: 0 999px 999px 0;
-  padding: 0;
-  background: var(--setting-primary);
-  -webkit-mask: none;
-  mask: none;
-}
-
-.navCard :global(.datavisool-menu-item) {
-  width: 100%;
-  height: 44px;
-  line-height: 20px;
-  border: 1px solid transparent;
-  border-radius: 10px;
-  padding: 0 16px;
-  color: var(--setting-text-secondary);
-  font-size: 14px;
-  font-weight: 400;
-  gap: 12px;
-}
-
-.navCard :global(.datavisool-menu-item .datavisool-icon) {
-  color: currentColor;
-  display: inline-block;
-  width: 18px;
-  height: 18px;
-}
-
-.navCard :global(.datavisool-menu-item-icon) {
-  width: 18px;
-  height: 18px;
-  flex-basis: 18px;
-}
-
-.navCard :global(.datavisool-menu-item:hover) {
-  background: var(--setting-hover);
-  color: var(--setting-text);
-}
-
-.navCard :global(.datavisool-menu-item:focus-visible) {
-  border-color: var(--setting-focus);
-  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.14);
-  color: var(--setting-text);
-}
-
-.navCard :global(.datavisool-menu-selected > .datavisool-menu-item) {
-  color: var(--setting-text);
-  background: transparent;
-  font-weight: 500;
-}
-
-.navCard :global(.datavisool-menu-selected > .datavisool-menu-item .datavisool-icon) {
-  color: var(--setting-text);
-}
-
-.navArtwork {
-  display: none;
 }
 
 .sectionHead {
   display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding-bottom: 24px;
-  border-bottom: 0;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  margin-bottom: 12px;
+  overflow-wrap: anywhere;
+
+  p { margin: 0; color: var(--management-muted); font-size: 13px; line-height: 20px; }
 }
 
-.sectionTitle {
-  font-size: 24px;
-  line-height: 32px;
-  font-weight: 600;
-  letter-spacing: 0;
-  color: var(--setting-text);
-}
+.sectionTitle { margin: 0; color: var(--management-text); font-size: 18px; font-weight: 600; line-height: 26px; }
 
-.sectionSubtitle {
-  font-size: 13px;
-  line-height: 20px;
-  font-weight: 400;
-  color: var(--setting-text-tertiary);
-}
+.sectionBody { container: settings-section / inline-size; min-width: 0; }
 
-.sectionBody {
-  padding-top: 0;
-}
+@container management (max-width: 640px) {
+  .panel { grid-template-columns: minmax(0, 1fr); }
 
-@media (max-width: 980px) {
-  .main {
-    grid-template-columns: 1fr;
+  .navCard {
+    border-inline-end: 0;
+    border-block-end: 1px solid var(--management-border);
+
+    :global(.datavisool-menu-list) { flex-flow: row wrap; }
   }
 }
 
-@media (max-width: 767px) {
-  .page {
-    padding: 20px 16px;
-    gap: 20px;
-  }
-
-  .hero {
-    min-height: 56px;
-    gap: 12px;
-  }
-
-  .heroBadge {
-    width: 48px;
-    height: 48px;
-  }
-
-  .heroTitle {
-    font-size: 28px;
-    line-height: 36px;
-  }
-
-  .heroSubtitle {
-    margin-top: 4px;
-    font-size: 13px;
-    line-height: 20px;
-  }
-
-  .contentCard :global(.datavisool-card-body) {
-    padding: 20px;
-  }
+@container management (max-width: 480px) {
+  .panel { --settings-inset: 16px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .navCard :global(.datavisool-menu-item) {
-    transition: none;
-  }
+  .navCard :global(.datavisool-menu-item) { transition: none; }
 }

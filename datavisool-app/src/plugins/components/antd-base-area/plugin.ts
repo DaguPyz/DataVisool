@@ -433,6 +433,8 @@ export function createAntdBaseAreaPlugin(): Plugin {
     return {
         id: 'antd-base-area',
         name: baseInfo.compName,
+        description: '用填充区域显示单个数据系列随时间或类别的变化。',
+        logo: {type: 'icon', name: 'IconAreaChart'},
         category: 'component',
         version: '0.1.0',
         requires: [designerLayerRenderersKey],

@@ -310,6 +310,8 @@ export function createAntdGroupColumnPlugin(): Plugin {
     return {
         id: 'antd-group-column',
         name: baseInfo.compName,
+        description: '用并排的柱形比较每个类别下的多个系列。',
+        logo: {type: 'icon', name: 'IconGroupedColumnChart'},
         category: 'component',
         version: '0.1.0',
         requires: [designerLayerRenderersKey],

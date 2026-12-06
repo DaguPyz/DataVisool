@@ -12,6 +12,8 @@ export function createEditorBlueprintLayoutPlugin(): Plugin {
     return {
         id: 'editor-blueprint-layout',
         name: '蓝图布局',
+        description: '组织蓝图工作区的节点画布、工具栏和各编辑区域。',
+        logo: {type: 'icon', name: 'IconPanels'},
         category: 'editor',
         version: '0.1.0',
         requires: [layoutKey],

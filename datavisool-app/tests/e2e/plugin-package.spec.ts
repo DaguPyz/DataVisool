@@ -1,6 +1,7 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 import {readFile} from 'node:fs/promises';
 import {test, expect} from '@playwright/test';
+import * as icons from '@datavisool/icons';
 
 const root = new URL('../../../script/verification/fixtures/plugin-package/sales-chart/', import.meta.url);
 const manifest = JSON.parse(await readFile(new URL('manifest.json', root), 'utf8'));
@@ -18,7 +19,8 @@ test('host renders an external ESM view with its React, SDK contract, stylesheet
         const {loadPluginEntry} = await import('@datavisool/sdk/plugin-package');
         const {createElement} = await import('react');
         const {createRoot} = await import('react-dom/client');
-        const plugin = await loadPluginEntry(manifest, url);
+        const plugin = await loadPluginEntry({...manifest, description: '在画布中用条形图展示销售数据。',
+            logo: {type: 'image', src: './esm/bars.svg'}}, url);
         const target = document.body.appendChild(document.createElement('div'));
         const reactRoot = createRoot(target);
         let mounted: Promise<void>;
@@ -34,9 +36,10 @@ test('host renders an external ESM view with its React, SDK contract, stylesheet
             onDispose() {},
         } as Parameters<typeof plugin.activate>[0]);
         await mounted!;
-        return [plugin.id, plugin.name, plugin.category];
+        return [plugin.id, plugin.name, plugin.category, plugin.description, plugin.logo];
     }, {manifest, url: packageUrl + 'esm/entry.js'});
-    expect(meta).toEqual(['acme.sales-chart', '销售条形图', 'component']);
+    expect(meta).toEqual(['acme.sales-chart', '销售条形图', 'component', '在画布中用条形图展示销售数据。',
+        {type: 'image', src: new URL(packageUrl + 'esm/bars.svg', page.url()).href}]);
     const image = page.getByRole('img', {name: '销售条形图'});
     await expect(image).toBeVisible();
     await expect(image).toHaveCSS('width', '160px');
@@ -70,14 +73,18 @@ test('rejects invalid manifest, incompatible SDK, missing entry and invalid runt
     expect(errors).toEqual(['category', 'sdk', '入口加载失败', 'activate', 'activate', 'deactivate'].map(text => expect.stringContaining(text)));
 });
 
-test('all declarations selected by P have a display name and a protocol category', async ({page}) => {
+test('all built-in plugins have display metadata and an icon from the library', async ({page}) => {
     await page.goto('/login');
     const metadata = await page.evaluate(async () => {
         const {createAppPlugins} = await import('/src/bootstrap/appPlugins.ts');
         const {pluginCategories} = await import('@datavisool/sdk/plugin');
         const {Visloom} = await import('/src/visloom/index.ts');
-        return createAppPlugins(new Visloom()).map(({id, name, category}) => ({id, valid: !!name?.trim() && pluginCategories.includes(category)}));
+        return createAppPlugins(new Visloom()).map(({id, name, description, category, logo}) => ({
+            id, valid: !!name?.trim() && !!description?.trim() && pluginCategories.includes(category),
+            icon: logo?.type === 'icon' ? logo.name : '',
+        }));
     });
+    const iconNames = new Set(Object.entries(icons).filter(([, icon]) => typeof icon === 'function').map(([name]) => name));
     expect(metadata.length).toBeGreaterThan(0);
-    expect(metadata.filter(plugin => !plugin.valid)).toEqual([]);
+    expect(metadata.filter(plugin => !plugin.valid || !iconNames.has(plugin.icon))).toEqual([]);
 });

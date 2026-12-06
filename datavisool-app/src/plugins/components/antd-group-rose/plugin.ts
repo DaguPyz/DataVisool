@@ -227,6 +227,8 @@ export function createAntdGroupRosePlugin(): Plugin {
     return {
         id: 'antd-group-rose',
         name: baseInfo.compName,
+        description: '在各类别的极坐标分组内比较多个数据系列。',
+        logo: {type: 'icon', name: 'IconRoseChart'},
         category: 'component',
         version: '0.1.0',
         requires: [designerLayerRenderersKey],

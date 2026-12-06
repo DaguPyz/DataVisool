@@ -1,11 +1,12 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
-import {IconSettings} from '@datavisool/icons';
+import {IconLandscape, IconUpload} from '@datavisool/icons';
 import {observer} from 'mobx-react';
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import type {BrandLogo} from '@datavisool/sdk/plugin/contracts/brand';
 import defaultBrand from './assets/datavisool-brand.png';
 import defaultLogo from '@/shared/assets/datavisool-logo.webp';
+import workbench from '@/shared/workbench/WorkbenchManagement.module.less';
 import styles from './BrandSettings.module.less';
 
 const choices = [
@@ -18,7 +19,7 @@ interface BrandSettingsProps {
     upload(logo: BrandLogo, file: File): Promise<void>;
 }
 
-export default observer(function BrandSettings({images, upload}: BrandSettingsProps) {
+const BrandSettings = observer(function BrandSettings({images, upload}: BrandSettingsProps) {
     const tx = useDataVisoolUITranslate();
     function chooseImage(logo: BrandLogo) {
         const input = document.createElement('input');
@@ -32,31 +33,33 @@ export default observer(function BrandSettings({images, upload}: BrandSettingsPr
     }
 
     return (
-        <div className={styles.generalWrap}>
-            <div className={`${styles.generalBlock} ${styles.brandBlock}`}>
-                <div className={styles.brandHeader}>
-                    <div className={styles.generalIcon} aria-hidden="true"><IconSettings size={34}/></div>
-                    <div className={styles.generalMeta}>
-                        <div className={styles.generalTitle}>{tx('品牌设置')}</div>
-                        <div className={styles.generalDesc}>{tx('支持 PNG、JPEG、GIF 或 BMP 图片。')}</div>
-                    </div>
+        <div className={styles.brandBlock}>
+            <div className={styles.brandHeader}>
+                <span className={workbench.recordIcon} aria-hidden="true"><IconLandscape size={20}/></span>
+                <div className={styles.generalMeta}>
+                    <h2 className={styles.generalTitle}>{tx('品牌设置')}</h2>
+                    <p className={styles.generalDesc}>{tx('支持 PNG、JPEG、GIF 或 BMP 图片。')}</p>
                 </div>
-                <div className={styles.brandGrid}>
-                    {choices.map(({logo, title, size, fallback}) => (
-                        <button key={logo} type="button" onClick={() => chooseImage(logo)}
-                                className={logo === 'icon' ? `${styles.brandUploadCard} ${styles.logoCard}` : styles.brandUploadCard}>
-                            <span className={styles.brandUploadTitle}>{tx(title)}</span>
-                            <span className={styles.brandUploadDesc}>{tx(size)}</span>
-                            <span className={styles.brandImageBox}>
-                                <img src={images[logo]} alt={tx(title)} onError={({currentTarget}) => {
-                                    if (currentTarget.getAttribute('src') !== fallback) currentTarget.src = fallback;
-                                }}/>
-                            </span>
-                            <span className={styles.brandUploadAction}>{tx('点击上传')}</span>
-                        </button>
-                    ))}
-                </div>
+            </div>
+            <div className={styles.brandGrid}>
+                {choices.map(({logo, title, size, fallback}) => (
+                    <button key={logo} type="button" onClick={() => chooseImage(logo)}
+                            className={`${workbench.record} ${styles.brandUploadCard}`} data-logo={logo}>
+                        <span className={styles.generalMeta}>
+                            <span className={styles.generalTitle}>{tx(title)}</span>
+                            <span className={styles.generalDesc}>{tx(size)}</span>
+                        </span>
+                        <span className={styles.brandImageBox}>
+                            <img src={images[logo]} alt={tx(title)} onError={({currentTarget}) => {
+                                if (currentTarget.getAttribute('src') !== fallback) currentTarget.src = fallback;
+                            }}/>
+                        </span>
+                        <span className={styles.brandUploadAction}><IconUpload size={15} aria-hidden="true"/>{tx('点击上传')}</span>
+                    </button>
+                ))}
             </div>
         </div>
     );
 });
+
+export default BrandSettings;

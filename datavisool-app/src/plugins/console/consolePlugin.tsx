@@ -22,6 +22,8 @@ export function createConsolePlugin(): Plugin {
     return {
         id: 'console',
         name: '控制台',
+        description: '在工作台首页展示项目、资源和发布概览，并提供新建项目入口。',
+        logo: {type: 'icon', name: 'IconDashboard'},
         category: 'workbench',
         version: '0.1.0',
         requires: [appPluginLoaderKey, backendRequestKey, i18nKey, projectCreationKey, routerKey, sessionKey, workbenchPagesKey],

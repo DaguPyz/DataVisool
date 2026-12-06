@@ -295,6 +295,8 @@ export function createAntdBaseLinePlugin(): Plugin {
     return {
         id: 'antd-base-line',
         name: baseInfo.compName,
+        description: '用单条折线显示数据随时间或类别变化的趋势。',
+        logo: {type: 'icon', name: 'IconLineChart'},
         category: 'component',
         version: '0.1.0',
         requires: [designerLayerRenderersKey],

@@ -198,6 +198,8 @@ export function createAntdBaseRosePlugin(): Plugin {
     return {
         id: 'antd-base-rose',
         name: baseInfo.compName,
+        description: '用极坐标扇区比较各类别数值的大小。',
+        logo: {type: 'icon', name: 'IconRoseChart'},
         category: 'component',
         version: '0.1.0',
         requires: [designerLayerRenderersKey],

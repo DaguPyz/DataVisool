@@ -16,6 +16,8 @@ export function createDocsPlugin({workbenchPath}: DocsPluginOptions = {}): Plugi
     return {
         id: 'docs',
         name: '使用文档',
+        description: '提供使用文档的浏览、搜索和站内入口。',
+        logo: {type: 'icon', name: 'IconBookOpen'},
         category: 'workbench',
         version: '0.1.0',
         requires: [i18nKey, routerKey],

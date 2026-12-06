@@ -42,6 +42,8 @@ export function createEditorProjectImportPlugin(): Plugin {
     return {
         id: 'editor-project-import',
         name: '项目导入',
+        description: '在编辑器中导入本地项目文件。',
+        logo: {type: 'icon', name: 'IconImport'},
         category: 'editor',
         version: '0.1.0',
         requires: [editorProjectKey, backendRequestKey, globalMessageKey, globalModalKey, editorProjectActionsKey],

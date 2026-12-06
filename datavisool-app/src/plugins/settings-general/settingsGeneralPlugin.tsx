@@ -13,6 +13,8 @@ export function createSettingsGeneralPlugin(): Plugin {
     return {
         id: 'settings-general',
         name: '通用设置',
+        description: '管理语言、外观、性能和缓存等应用偏好。',
+        logo: {type: 'icon', name: 'IconSliders'},
         category: 'workbench',
         version: '0.1.0',
         requires: [globalMessageKey, i18nKey, settingsKey],

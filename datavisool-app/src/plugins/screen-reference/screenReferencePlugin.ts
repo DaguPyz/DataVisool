@@ -10,6 +10,8 @@ export function createScreenReferencePlugin(): Plugin {
     return {
         id: 'screen-reference',
         name: '子屏引用',
+        description: '在当前画布中引用并显示项目中的其他子屏。',
+        logo: {type: 'icon', name: 'IconLinkTarget'},
         category: 'component',
         version: '0.1.0',
         requires: [designerLayerRenderersKey, backendRequestKey, globalMessageKey, i18nKey],

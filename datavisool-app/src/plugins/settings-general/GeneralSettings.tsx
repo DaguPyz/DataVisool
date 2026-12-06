@@ -5,12 +5,13 @@
  */
 
 import {Select} from '@datavisool/ui';
+import {IconEarth} from '@datavisool/icons';
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import type {I18nService} from '@datavisool/sdk/plugin/contracts/i18n';
 import {LocalizedText} from '@datavisool/ui/basic';
 import {getContext} from '@/visloom/index.ts';
 import {globalMessageKey} from '@datavisool/sdk/plugin/contracts/globalMessage';
-import generalGlobeArt from './assets/general-globe-art.webp';
+import workbench from '@/shared/workbench/WorkbenchManagement.module.less';
 import styles from './GeneralSettings.module.less';
 
 export default function GeneralSettings({i18n}: {i18n: I18nService}) {
@@ -30,27 +31,21 @@ export default function GeneralSettings({i18n}: {i18n: I18nService}) {
     }
 
     return (
-        <div className={styles.generalWrap}>
-            <div className={`${styles.generalBlock} ${styles.languageBlock}`}>
-                <img className={styles.languageArtwork} src={generalGlobeArt} alt="" draggable={false}/>
-                <div className={styles.languageRow}>
-                    <div className={styles.generalIcon} aria-hidden={true}>
-                        <span>A文</span>
-                    </div>
-                    <div className={styles.generalMeta}>
-                        <div className={styles.generalTitle}>{tx('界面语言')}</div>
-                        <div className={styles.generalDesc}>{tx('切换应用界面的显示语言。')}</div>
-                    </div>
-                    <div className={styles.languageControl}>
-                        <Select
-                            value={locale}
-                            options={languageOptions}
-                            className={styles.languageSelect}
-                            onChange={handleLocaleChange}
-                        />
-                    </div>
-                </div>
+        <div className={styles.languageRow}>
+            <span className={workbench.recordIcon} aria-hidden="true"><IconEarth size={20}/></span>
+            <div className={styles.generalMeta}>
+                <label className={styles.generalTitle} htmlFor="settings-language">{tx('界面语言')}</label>
+                <p className={styles.generalDesc}>{tx('切换应用界面的显示语言。')}</p>
             </div>
+            <Select
+                id="settings-language"
+                value={locale}
+                options={languageOptions}
+                className={styles.languageControl}
+                controlClassName={workbench.searchControl}
+                block
+                onChange={handleLocaleChange}
+            />
         </div>
     );
 }

@@ -320,6 +320,8 @@ export function createAntdPercentColumnPlugin(): Plugin {
     return {
         id: 'antd-percent-column',
         name: baseInfo.compName,
+        description: '用等高的堆积柱显示每个类别内各系列的百分比。',
+        logo: {type: 'icon', name: 'IconPercentColumnChart'},
         category: 'component',
         version: '0.1.0',
         requires: [designerLayerRenderersKey],

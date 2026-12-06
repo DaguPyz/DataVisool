@@ -190,6 +190,8 @@ export function createDesignerModelPlugin(): Plugin {
     return {
         id: 'designer-model',
         name: '设计器模型',
+        description: '提供设计器的项目与图层数据模型。',
+        logo: {type: 'icon', name: 'IconHierarchy'},
         category: 'service',
         version: '0.1.0',
         requires: [],

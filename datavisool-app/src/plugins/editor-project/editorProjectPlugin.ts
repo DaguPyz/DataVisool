@@ -20,6 +20,8 @@ export function createEditorProjectPlugin(): Plugin {
     return {
         id: 'editor-project',
         name: '项目编辑',
+        description: '管理编辑器当前打开的项目及其编辑状态。',
+        logo: {type: 'icon', name: 'IconPencil'},
         category: 'editor',
         version: '0.1.0',
         requires: [backendRequestKey, globalMessageKey, designerRuntimeKey, editorShellKey, editorProjectActionsKey],

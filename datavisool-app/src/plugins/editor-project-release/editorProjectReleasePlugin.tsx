@@ -18,6 +18,8 @@ export function createEditorProjectReleasePlugin(): Plugin {
     return {
         id: 'editor-project-release',
         name: '项目发布',
+        description: '在编辑器中将项目发布为可访问的版本。',
+        logo: {type: 'icon', name: 'IconSend'},
         category: 'editor',
         version: '0.1.0',
         requires: [editorProjectKey, editorProjectActionsKey, editorShellKey, backendRequestKey, globalMessageKey],

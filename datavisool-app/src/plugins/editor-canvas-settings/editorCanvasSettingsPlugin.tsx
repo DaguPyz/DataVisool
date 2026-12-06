@@ -11,6 +11,8 @@ export function createEditorCanvasSettingsPlugin(): Plugin {
     return {
         id: 'editor-canvas-settings',
         name: '画布设置',
+        description: '在编辑器中配置画布尺寸、背景等属性。',
+        logo: {type: 'icon', name: 'IconRuler'},
         category: 'editor',
         version: '0.1.0',
         requires: [editorShellKey],

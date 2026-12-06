@@ -242,6 +242,8 @@ export function createAntdStackRosePlugin(): Plugin {
     return {
         id: 'antd-stack-rose',
         name: baseInfo.compName,
+        description: '用堆积的极坐标扇区显示各类别的总量及组成。',
+        logo: {type: 'icon', name: 'IconRoseChart'},
         category: 'component',
         version: '0.1.0',
         requires: [designerLayerRenderersKey],

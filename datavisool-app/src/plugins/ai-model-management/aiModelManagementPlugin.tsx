@@ -18,6 +18,8 @@ export function createAiModelManagementPlugin(): Plugin {
     return {
         id: 'ai-model-management',
         name: 'AI模型管理',
+        description: '配置工作台中的 AI 模型及其连接参数。',
+        logo: {type: 'icon', name: 'IconBrain'},
         category: 'workbench',
         version: '0.1.0',
         requires: [backendRequestKey, globalMessageKey, globalModalKey, i18nKey, sessionKey, workbenchPagesKey],

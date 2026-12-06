@@ -13,6 +13,8 @@ export function createEditorThemeSettingsPlugin(): Plugin {
     return {
         id: 'editor-theme-settings',
         name: '主题设置',
+        description: '在编辑器中配置项目使用的主题。',
+        logo: {type: 'icon', name: 'IconSwatches'},
         category: 'editor',
         version: '0.1.0',
         requires: [editorShellKey],

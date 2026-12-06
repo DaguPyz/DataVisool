@@ -18,6 +18,8 @@ export function createEditorLayersPlugin(): Plugin {
     return {
         id: 'editor-layers',
         name: '图层面板',
+        description: '显示画布的图层结构，并提供选择、排序等操作。',
+        logo: {type: 'icon', name: 'IconLayers'},
         category: 'editor',
         version: '0.1.0',
         requires: [globalMessageKey, editorCanvasKey, designerCatalogKey, editorLayoutKey, i18nKey],

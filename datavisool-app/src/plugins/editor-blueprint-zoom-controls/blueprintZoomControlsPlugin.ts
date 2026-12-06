@@ -9,6 +9,8 @@ export function createEditorBlueprintZoomControlsPlugin(): Plugin {
     return {
         id: 'editor-blueprint-zoom-controls',
         name: '蓝图缩放',
+        description: '提供蓝图画布的缩放和视图调整操作。',
+        logo: {type: 'icon', name: 'IconZoomIn'},
         category: 'editor',
         version: '0.1.0',
         requires: [editorLayoutKey],

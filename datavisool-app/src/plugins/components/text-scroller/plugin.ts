@@ -103,6 +103,8 @@ export function createTextScrollerPlugin(): Plugin {
     return {
         id: 'text-scroller',
         name: component.baseInfo.compName,
+        description: '在画布中以滚动方式展示文本内容。',
+        logo: {type: 'icon', name: 'IconAlignLeft'},
         category: 'component',
         version: '0.1.0',
         requires: [designerLayerRenderersKey],

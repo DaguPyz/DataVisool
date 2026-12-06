@@ -11,6 +11,8 @@ export function createContextMenuPlugin(): Plugin {
     return {
         id: 'context-menu',
         name: '右键菜单',
+        description: '为应用提供可配置的右键菜单。',
+        logo: {type: 'icon', name: 'IconPointer'},
         category: 'system',
         version: '0.1.0',
         requires: [globalMessageKey, i18nKey],

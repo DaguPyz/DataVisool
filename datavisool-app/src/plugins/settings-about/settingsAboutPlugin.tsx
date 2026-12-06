@@ -12,6 +12,8 @@ export function createSettingsAboutPlugin(): Plugin {
     return {
         id: 'settings-about',
         name: '关于',
+        description: '在设置中展示应用版本、文档和声明。',
+        logo: {type: 'icon', name: 'IconInfo'},
         category: 'workbench',
         version: '0.1.0',
         requires: [globalMessageKey, settingsKey],

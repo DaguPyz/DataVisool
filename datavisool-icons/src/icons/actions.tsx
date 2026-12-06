@@ -150,6 +150,13 @@ export function IconUnlock(props: IconProps) {
     );
 }
 
+export function IconToggle(props: IconProps) {
+    return <IconBase {...props}>
+        <rect x="3" y="7" width="18" height="10" rx="5"/>
+        <circle cx="16" cy="12" r="2" fill="currentColor" stroke="none"/>
+    </IconBase>;
+}
+
 export function IconEye(props: IconProps) {
     return (
         <IconBase {...props}>

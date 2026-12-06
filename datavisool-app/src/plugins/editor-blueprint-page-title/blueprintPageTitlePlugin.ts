@@ -9,6 +9,8 @@ export function createEditorBlueprintPageTitlePlugin(): Plugin {
     return {
         id: 'editor-blueprint-page-title',
         name: '蓝图页面标题',
+        description: '在蓝图编辑器顶部显示当前页面的名称。',
+        logo: {type: 'icon', name: 'IconText'},
         category: 'editor',
         version: '0.1.0',
         requires: [editorLayoutKey],

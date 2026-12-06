@@ -289,6 +289,8 @@ export function createAntdScatterPointPlugin(): Plugin {
     return {
         id: 'antd-scatter-point',
         name: baseInfo.compName,
+        description: '把成对的数值绘成散点，用于观察分布及相关性。',
+        logo: {type: 'icon', name: 'IconScatterChart'},
         category: 'component',
         version: '0.1.0',
         requires: [designerLayerRenderersKey],

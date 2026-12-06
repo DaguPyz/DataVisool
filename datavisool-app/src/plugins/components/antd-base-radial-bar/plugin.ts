@@ -215,6 +215,8 @@ export function createAntdBaseRadialBarPlugin(): Plugin {
     return {
         id: 'antd-base-radial-bar',
         name: baseInfo.compName,
+        description: '用径向条形比较各类别的数值。',
+        logo: {type: 'icon', name: 'IconRadialBarChart'},
         category: 'component',
         version: '0.1.0',
         requires: [designerLayerRenderersKey],

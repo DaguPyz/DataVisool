@@ -11,6 +11,8 @@ export function createProjectPreviewPlugin(): Plugin {
     return {
         id: 'project-preview',
         name: '项目预览',
+        description: '把编辑中的项目加载到独立页面，供用户查看运行效果。',
+        logo: {type: 'icon', name: 'IconEye'},
         category: 'editor',
         version: '0.1.0',
         requires: [previewProjectLoaderKey, routerKey, sessionKey, screenFitKey],

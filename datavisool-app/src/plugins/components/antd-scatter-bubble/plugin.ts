@@ -338,6 +338,8 @@ export function createAntdScatterBubblePlugin(): Plugin {
     return {
         id: 'antd-scatter-bubble',
         name: baseInfo.compName,
+        description: '用点的位置和大小同时显示三个数值维度。',
+        logo: {type: 'icon', name: 'IconBubbleChart'},
         category: 'component',
         version: '0.1.0',
         requires: [designerLayerRenderersKey],

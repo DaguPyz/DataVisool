@@ -166,6 +166,13 @@ export function IconStopwatch(props: IconProps) {
     );
 }
 
+export function IconCalendar(props: IconProps) {
+    return <IconBase {...props}>
+        <rect x="3" y="5" width="18" height="16" rx="2"/>
+        <path d="M8 3v4m8-4v4M3 10h18M8 15h2m4 0h2"/>
+    </IconBase>;
+}
+
 export function IconBell(props: IconProps) {
     return (
         <IconBase {...props}>

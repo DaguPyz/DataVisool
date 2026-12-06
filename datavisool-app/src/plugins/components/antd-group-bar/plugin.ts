@@ -310,6 +310,8 @@ export function createAntdGroupBarPlugin(): Plugin {
     return {
         id: 'antd-group-bar',
         name: baseInfo.compName,
+        description: '用并排的水平条形比较每个类别下的多个系列。',
+        logo: {type: 'icon', name: 'IconGroupedBarChart'},
         category: 'component',
         version: '0.1.0',
         requires: [designerLayerRenderersKey],

@@ -9,6 +9,8 @@ export function createEditorProjectIdentityPlugin(): Plugin {
     return {
         id: 'editor-project-identity',
         name: '项目标题',
+        description: '在编辑器顶部显示当前项目的名称。',
+        logo: {type: 'icon', name: 'IconText'},
         category: 'editor',
         version: '0.1.0',
         requires: [editorLayoutKey],

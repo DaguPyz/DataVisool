@@ -13,6 +13,8 @@ export function createGlobalMessagePlugin(): Plugin {
     return {
         id: 'global-message',
         name: '全局消息',
+        description: '提供可在应用任意页面使用的提示消息。',
+        logo: {type: 'icon', name: 'IconMessage'},
         category: 'system',
         version: '0.1.0',
         requires: [uiKey],

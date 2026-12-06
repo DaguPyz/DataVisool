@@ -378,6 +378,8 @@ export function createAntdStackAreaPlugin(): Plugin {
     return {
         id: 'antd-stack-area',
         name: baseInfo.compName,
+        description: '用堆积面积同时显示多个系列的变化和合计值。',
+        logo: {type: 'icon', name: 'IconStackedAreaChart'},
         category: 'component',
         version: '0.1.0',
         requires: [designerLayerRenderersKey],

@@ -222,6 +222,8 @@ export function createBaseSwitchPlugin(): Plugin {
     return {
         id: 'base-switch',
         name: component.baseInfo.compName,
+        description: '在画布中提供开关，并把开关状态交给交互逻辑。',
+        logo: {type: 'icon', name: 'IconToggle'},
         category: 'component',
         version: '0.1.0',
         requires: [designerLayerRenderersKey],

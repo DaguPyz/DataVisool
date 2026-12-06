@@ -8,6 +8,8 @@ export function createEditorHistoryPlugin(): Plugin {
     return {
         id: 'editor-history',
         name: '编辑历史',
+        description: '记录编辑操作并提供撤销和重做。',
+        logo: {type: 'icon', name: 'IconHistory'},
         category: 'editor',
         version: '0.1.0',
         requires: [],

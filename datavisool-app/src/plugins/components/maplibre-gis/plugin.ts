@@ -749,6 +749,8 @@ export function createMapLibreGisPlugin(): Plugin {
     return {
         id: 'maplibre-gis',
         name: component.baseInfo.compName,
+        description: '在画布中使用 MapLibre 渲染地图与地理数据。',
+        logo: {type: 'icon', name: 'IconEarth'},
         category: 'component',
         version: '0.1.0',
         requires: [designerLayerRenderersKey, globalMessageKey, dataSourcesKey],

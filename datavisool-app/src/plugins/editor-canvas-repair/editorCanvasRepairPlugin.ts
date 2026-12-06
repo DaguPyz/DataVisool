@@ -18,6 +18,8 @@ export function createEditorCanvasRepairPlugin(): Plugin {
     return {
         id: 'editor-canvas-repair',
         name: '画布修复',
+        description: '检查项目画布的图层结构，并为可修复的问题提供处理入口。',
+        logo: {type: 'icon', name: 'IconWrench'},
         category: 'editor',
         version: '0.1.0',
         requires: [editorCanvasKey, editorShellKey, editorProjectActionsKey, globalMessageKey],

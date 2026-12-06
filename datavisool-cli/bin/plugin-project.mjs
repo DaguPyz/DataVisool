@@ -11,18 +11,18 @@ import {validatePluginArchive} from '@datavisool/sdk/plugin-package/archive';
 const cli = createRequire(import.meta.url)('../package.json');
 const templates = new URL('../plugin-templates/', import.meta.url);
 const templateInfo = new Map([
-    ['component', ['销售条形图', 'component', ['designerLayerRenderers'], [], []]],
-    ['service', ['天气查询', 'service', [], [], ['acme.weatherQuery']]],
-    ['workbench', ['天气面板', 'workbench', ['workbenchPages'], ['acme.weatherQuery'], []]],
-    ['blank', ['空白插件', 'system', [], [], []]],
+    ['component', ['销售条形图', '在画布中用条形图展示销售数据。', 'component', ['designerLayerRenderers'], [], [], {type: 'image', src: './src/bars.svg'}]],
+    ['service', ['天气查询', '提供按城市查询示例天气的服务。', 'service', [], [], ['acme.weatherQuery'], {type: 'icon', name: 'IconSearch'}]],
+    ['workbench', ['天气面板', '在工作台中查询并显示城市天气。', 'workbench', ['workbenchPages'], ['acme.weatherQuery'], [], {type: 'icon', name: 'IconChartScreen'}]],
+    ['blank', ['空白插件', '', 'system', [], [], []]],
 ]);
 const json = value => JSON.stringify(value, null, 2) + '\n';
 
-export async function createPluginProject(id, destination = id, {template, name}) {
+export async function createPluginProject(id, destination = id, {template, name, description}) {
     const info = templateInfo.get(template);
     if (!info) throw new Error('未知模板，可选 ' + [...templateInfo.keys()].join('、'));
-    const [title, category, requires, runtimeRequires, provides] = info;
-    const manifest = validatePluginManifest({protocolVersion: 1, id, name: name ?? title, category,
+    const [title, defaultDescription, category, requires, runtimeRequires, provides, logo] = info;
+    const manifest = validatePluginManifest({protocolVersion: 1, id, name: name ?? title, description: description ?? defaultDescription, category, logo,
         version: '1.0.0', sdk: '^0.1.1', entry: './esm/entry.js', requires, runtimeRequires, provides});
     const root = path.resolve(destination);
     await mkdir(path.dirname(root), {recursive: true});
@@ -46,12 +46,19 @@ export async function createPluginProject(id, destination = id, {template, name}
 export async function compilePlugin(root, {watch = false, outDir, publish}) {
     const manifestPath = path.join(root, 'manifest.json');
     let manifest;
+    let logoPath;
     async function publishBundle(output) {
         const files = new Map([['manifest.json', Buffer.from(json(manifest))]]);
         for (const item of output) {
             const content = item.type === 'chunk' ? item.code : item.source;
             if (files.has(item.fileName)) throw new Error('插件包文件重名：' + item.fileName);
             files.set(item.fileName, Buffer.from(content));
+        }
+        if (logoPath && !files.has(logoPath)) {
+            const logo = await readFile(path.join(root, logoPath)).catch(error => {
+                throw new Error(`读取 logo 图片 '${logoPath}' 失败：${error.message}`, {cause: error});
+            });
+            files.set(logoPath, logo);
         }
         validatePluginArchive([...files.keys()], name => files.get(name).toString('utf8'));
         await publish(manifest, files);
@@ -78,6 +85,8 @@ export async function compilePlugin(root, {watch = false, outDir, publish}) {
             async buildStart() {
                 this.addWatchFile(manifestPath);
                 manifest = validatePluginManifest(JSON.parse(await readFile(manifestPath, 'utf8')));
+                logoPath = manifest.logo?.type === 'image' ? manifest.logo.src.replace(/^\.\//, '') : undefined;
+                if (logoPath) this.addWatchFile(path.join(root, logoPath));
             },
             writeBundle(_options, bundle) { return publishBundle(Object.values(bundle)); },
         }],

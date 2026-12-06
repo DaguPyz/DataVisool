@@ -66,6 +66,8 @@ export function createBaseIframePlugin(): Plugin {
     return {
         id: 'base-iframe',
         name: component.baseInfo.compName,
+        description: '把指定 URL 的网页嵌入画布。',
+        logo: {type: 'icon', name: 'IconBrowser'},
         category: 'component',
         version: '0.1.0',
         requires: [designerLayerRenderersKey],

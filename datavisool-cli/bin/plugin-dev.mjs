@@ -5,11 +5,12 @@ import {mkdtemp, mkdir, readFile, rm, writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {randomUUID} from 'node:crypto';
+import {pluginImageMediaTypes} from '@datavisool/sdk/plugin-package';
 import {compilePlugin} from './plugin-project.mjs';
 
 const loopback = new Set(['localhost', '127.0.0.1', '[::1]']);
 const mime = {'.js': 'text/javascript', '.mjs': 'text/javascript', '.map': 'application/json', '.json': 'application/json',
-    '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp',
+    '.css': 'text/css', ...pluginImageMediaTypes,
     '.woff2': 'font/woff2', '.wasm': 'application/wasm'};
 
 export async function servePlugin(root, {port, origin}) {
@@ -60,7 +61,7 @@ export async function servePlugin(root, {port, origin}) {
             const file = decodeURIComponent(segments.join('/'));
             if (prefix !== 'builds' || !filesByBuild.get(buildId)?.has(file)) return res.writeHead(404).end();
             const body = await readFile(path.join(temp, buildId, file));
-            res.writeHead(200, {'Content-Type': mime[path.extname(file)] ?? 'application/octet-stream'}).end(body);
+            res.writeHead(200, {'Content-Type': mime[path.extname(file).toLowerCase()] ?? 'application/octet-stream'}).end(body);
         } catch {
             if (!res.headersSent) res.writeHead(400);
             res.end();

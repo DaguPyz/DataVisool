@@ -16,6 +16,8 @@ export function createHomeLayoutPlugin(): Plugin {
     return {
         id: 'home-layout',
         name: '工作台布局',
+        description: '提供工作台页面的侧栏与内容区布局。',
+        logo: {type: 'icon', name: 'IconPanels'},
         category: 'workbench',
         version: '0.1.0',
         requires: [layoutKey],

@@ -2,6 +2,7 @@
 import {useState, useSyncExternalStore} from 'react';
 import {Button, Input} from '@datavisool/ui';
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
+import workbench from '@/shared/workbench/WorkbenchManagement.module.less';
 import type {DevelopmentConnection} from './DevelopmentConnection.ts';
 import styles from './DevelopmentSettings.module.less';
 
@@ -19,13 +20,14 @@ export default function DevelopmentSettings({connection}: {connection: Developme
         <label htmlFor="plugin-dev-address">{tx('本机开发地址')}</label>
         <div className={styles.controls}>
             <Input id="plugin-dev-address" value={address ?? input} disabled={!!address}
-                   onChange={setInput} autoComplete="off" inputMode="url"/>
-            <Button type={address ? 'default' : 'primary'} htmlType="submit" disabled={stage === 'disconnecting'}>
+                   onChange={setInput} autoComplete="off" inputMode="url" controlClassName={workbench.searchControl}/>
+            <Button className={address ? workbench.secondaryButton : workbench.primaryButton}
+                    type={address ? 'default' : 'primary'} htmlType="submit" disabled={stage === 'disconnecting'}>
                 {tx(address ? '断开连接' : '连接')}
             </Button>
         </div>
         <small>{tx('在插件项目中运行 datavisool-cli plugin dev，复制终端输出的地址。')}</small>
-        {stage !== 'idle' && <div role="status">{tx(stages[stage])}
+        {stage !== 'idle' && <div className={styles.status} role="status">{tx(stages[stage])}
             {runtime && <div>{runtime.id} · {tx(runtime.state === 'waiting' ? '等待依赖' : runtime.state === 'active' ? '已激活'
                 : runtime.state === 'failed' ? '激活失败' : runtime.state)}
                 {runtime.state === 'waiting' && ' · ' + runtime.missingRequires.join(', ')}

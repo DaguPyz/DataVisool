@@ -9,6 +9,8 @@ export function createBlueprintPopupBoxNodePlugin(): Plugin {
     return {
         id: 'blueprint-node-popup-box',
         name: '蓝图弹框节点',
+        description: '在蓝图中把指定图层作为弹框打开。',
+        logo: {type: 'icon', name: 'IconChat'},
         category: 'editor',
         version: '0.1.0',
         requires: [blueprintNodesKey],

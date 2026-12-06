@@ -25,6 +25,8 @@ export function createWorkbenchAccountPlugin({loginPath}: WorkbenchAccountOption
     return {
         id: 'workbench-account',
         name: '工作台账号菜单',
+        description: '显示工作台的账号菜单、设置快捷入口和退出登录操作。',
+        logo: {type: 'icon', name: 'IconUser'},
         category: 'workbench',
         version: '0.1.0',
         requires: [backendRequestKey, globalMessageKey, layoutKey, routerKey, sessionKey, workbenchPagesKey],

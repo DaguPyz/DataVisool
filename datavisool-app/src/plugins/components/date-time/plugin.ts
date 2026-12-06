@@ -109,6 +109,8 @@ export function createDateTimePlugin(): Plugin {
     return {
         id: 'date-time',
         name: component.baseInfo.compName,
+        description: '在画布中显示按指定格式更新的当前日期和时间。',
+        logo: {type: 'icon', name: 'IconClock'},
         category: 'component',
         version: '0.1.0',
         requires: [designerLayerRenderersKey],

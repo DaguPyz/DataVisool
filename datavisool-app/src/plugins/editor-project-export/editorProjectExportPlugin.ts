@@ -14,6 +14,8 @@ export function createEditorProjectExportPlugin(): Plugin {
     return {
         id: 'editor-project-export',
         name: '项目导出',
+        description: '在编辑器中将项目导出为本地文件。',
+        logo: {type: 'icon', name: 'IconExport'},
         category: 'editor',
         version: '0.1.0',
         requires: [editorProjectKey, backendRequestKey, globalMessageKey, globalModalKey, editorProjectActionsKey],

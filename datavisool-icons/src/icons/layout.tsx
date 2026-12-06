@@ -81,6 +81,13 @@ export function IconPanels(props: IconProps) {
     );
 }
 
+export function IconTabs(props: IconProps) {
+    return <IconBase {...props}>
+        <rect x="3" y="5" width="18" height="14" rx="2"/>
+        <path d="M3 10h18M10 5v5m6-5v5"/>
+    </IconBase>;
+}
+
 export function IconCards(props: IconProps) {
     return (
         <IconBase {...props}>

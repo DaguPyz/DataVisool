@@ -19,6 +19,8 @@ export function createRouterPlugin({homePath, errorPath}: RouterPluginOptions): 
     return {
         id: 'router',
         name: '应用路由',
+        description: '注册应用页面路由，并提供页面跳转和默认入口。',
+        logo: {type: 'icon', name: 'IconLink'},
         category: 'system',
         version: '0.1.0',
         requires: [errorUiKey],

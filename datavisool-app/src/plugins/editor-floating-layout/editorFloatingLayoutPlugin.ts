@@ -15,6 +15,8 @@ export function createEditorFloatingLayoutPlugin(): Plugin {
     return {
         id: 'editor-floating-layout',
         name: '编辑器悬浮布局',
+        description: '为编辑器提供围绕画布布置的悬浮面板布局。',
+        logo: {type: 'icon', name: 'IconCards'},
         category: 'editor',
         version: '0.1.0',
         requires: [editorLayoutKey],

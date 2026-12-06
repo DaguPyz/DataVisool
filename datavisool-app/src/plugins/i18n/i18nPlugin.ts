@@ -22,6 +22,8 @@ export function createI18nPlugin({onInitialLocale}: I18nPluginOptions = {}): Plu
     return {
         id: 'i18n',
         name: '国际化',
+        description: '管理应用语言偏好，并为界面和组件提供翻译。',
+        logo: {type: 'icon', name: 'IconGlobe'},
         category: 'system',
         version: '0.1.0',
         requires: [],

@@ -23,6 +23,8 @@ export function createDataVisoolEditorPlugin(): Plugin {
     return {
         id: 'datavisool-editor',
         name: 'DataVisool编辑器',
+        description: '装配编辑器页面，组织项目、画布和蓝图等编辑视图。',
+        logo: {type: 'icon', name: 'IconEditDocument'},
         category: 'editor',
         version: '0.1.0',
         requires: [editProjectLoaderKey, editorLayoutKey, layoutKey, routerKey],

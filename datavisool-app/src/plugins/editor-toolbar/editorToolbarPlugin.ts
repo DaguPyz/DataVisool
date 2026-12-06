@@ -9,6 +9,8 @@ export function createEditorToolbarPlugin(): Plugin {
     return {
         id: 'editor-toolbar',
         name: '编辑器工具栏',
+        description: '在编辑器顶部组织并显示各功能提供的工具栏入口。',
+        logo: {type: 'icon', name: 'IconControls'},
         category: 'editor',
         version: '0.1.0',
         requires: [editorLayoutKey],

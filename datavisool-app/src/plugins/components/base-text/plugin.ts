@@ -123,6 +123,8 @@ export function createBaseTextPlugin(): Plugin {
     return {
         id: 'base-text',
         name: component.baseInfo.compName,
+        description: '在画布中显示可配置内容与样式的文本。',
+        logo: {type: 'icon', name: 'IconText'},
         category: 'component',
         version: '0.1.0',
         requires: [designerLayerRenderersKey],

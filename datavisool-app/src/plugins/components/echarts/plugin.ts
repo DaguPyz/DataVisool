@@ -175,6 +175,8 @@ export function createEChartsPlugin(): Plugin {
     return {
         id: 'echarts',
         name: baseInfo.compName,
+        description: '用 ECharts 配置在画布中绘制自定义图表。',
+        logo: {type: 'icon', name: 'IconChartScreen'},
         category: 'component',
         version: '0.1.0',
         requires: [designerLayerRenderersKey, globalMessageKey],

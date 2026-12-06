@@ -20,6 +20,8 @@ export function createDynamicScriptPlugin(): Plugin {
     return {
         id: 'dynamic-script',
         name: '动态脚本管理',
+        description: '在工作台配置动态脚本，并向项目提供脚本访问能力。',
+        logo: {type: 'icon', name: 'IconCodeFile'},
         category: 'workbench',
         version: '0.1.0',
         requires: [backendRequestKey, globalMessageKey, globalModalKey, i18nKey, sessionKey, workbenchPagesKey],

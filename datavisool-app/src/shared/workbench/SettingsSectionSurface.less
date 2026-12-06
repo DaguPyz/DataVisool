@@ -4,89 +4,22 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
-.generalWrap {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.generalBlock {
-  position: relative;
-  overflow: hidden;
-  border-radius: 12px;
-  background: var(--setting-surface-raised);
-  border: 1px solid var(--setting-border);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.20);
-}
-
-.generalBlock::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.02), transparent 44%);
-  opacity: 1;
-  pointer-events: none;
-}
-
-.generalIcon {
-  width: 52px;
-  height: 52px;
-  border-radius: 50%;
-  flex: 0 0 auto;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  background: rgba(59, 130, 246, 0.14);
-  border: 1px solid rgba(59, 130, 246, 0.26);
-  color: var(--setting-primary);
-  box-shadow: none;
-  line-height: 0;
-}
-
-.generalIcon span {
-  display: inline-block;
-  font-size: 18px;
-  line-height: 1;
-  font-weight: 900;
-  letter-spacing: 0;
-  transform: translateY(1px);
-}
-
-.generalIcon :global(.datavisool-icon) {
-  display: block;
-  flex: 0 0 26px;
-  width: 26px;
-  height: 26px;
-  color: var(--setting-primary);
-  transform: translateY(-1px);
-}
-
-.generalMeta {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-}
+.generalMeta { display: grid; min-width: 0; gap: 3px; }
 
 .generalTitle {
-  font-size: 16px;
-  line-height: 24px;
-  font-weight: 500;
-  letter-spacing: 0;
-  color: var(--setting-text);
+  display: block;
+  margin: 0;
+  color: var(--management-text);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+  overflow-wrap: anywhere;
 }
 
 .generalDesc {
-  font-size: 13px;
-  line-height: 20px;
-  font-weight: 400;
-  color: var(--setting-text-tertiary);
-}
-
-@media (max-width: 767px) {
-  .generalIcon {
-    width: 44px;
-    height: 44px;
-  }
+  margin: 0;
+  color: var(--management-muted);
+  font-size: 12px;
+  line-height: 18px;
+  overflow-wrap: anywhere;
 }

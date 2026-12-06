@@ -212,6 +212,8 @@ export function createBaseTabPlugin(): Plugin {
     return {
         id: 'base-tab',
         name: component.baseInfo.compName,
+        description: '在画布中提供标签页切换，并输出选中的项。',
+        logo: {type: 'icon', name: 'IconTabs'},
         category: 'component',
         version: '0.1.0',
         requires: [designerLayerRenderersKey],

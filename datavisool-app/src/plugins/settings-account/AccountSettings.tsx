@@ -16,7 +16,7 @@ import {getContext} from '@/visloom/index.ts';
 import {globalMessageKey} from '@datavisool/sdk/plugin/contracts/globalMessage';
 import type {WorkbenchRequests} from '@/shared/workbench/pageServices.ts';
 import {HybridCryptoUtil} from '@/util/HybridCryptoUtil.ts';
-import accountWaveBg from './assets/account-wave-bg.webp';
+import workbench from '@/shared/workbench/WorkbenchManagement.module.less';
 import styles from './AccountSettings.module.less';
 
 type AccountFieldKey = 'name' | 'phone' | 'email' | 'password';
@@ -32,7 +32,7 @@ interface AccountSettingsProps {
     requests: WorkbenchRequests;
 }
 
-export default observer(function AccountSettings({state, session, requests}: AccountSettingsProps) {
+const AccountSettings = observer(function AccountSettings({state, session, requests}: AccountSettingsProps) {
     const tx = useDataVisoolUITranslate();
     const globalMessage = getContext().get(globalMessageKey);
     const sessionUser = session.getUserInfo();
@@ -128,96 +128,82 @@ export default observer(function AccountSettings({state, session, requests}: Acc
             label: tx('显示名称'),
             value: userInfo?.name || '',
             placeholder: tx('请输入显示名称'),
-            icon: <IconUser size={22}/>
+            icon: <IconUser size={16}/>
         },
         {
             key: 'phone',
             label: tx('电话'),
             value: userInfo?.phone || '',
             placeholder: tx('请输入电话号码'),
-            icon: <IconPhone size={22}/>
+            icon: <IconPhone size={16}/>
         },
         {
             key: 'email',
             label: tx('邮箱'),
             value: userInfo?.email || '',
             placeholder: tx('请输入邮箱地址'),
-            icon: <IconMail size={22}/>
+            icon: <IconMail size={16}/>
         }
     ];
 
     return (
         <div className={styles.accountWrap}>
-            <div className={styles.accountCard}>
-                <div
-                    className={styles.accountTop}
-                    style={{backgroundImage: `url(${accountWaveBg})`}}
-                >
-                    <div className={styles.accountLeft}>
-                        <Avatar
-                            size={72}
-                            className={styles.accountAvatar}
-                            src={userInfo?.avatar}
-                            alt={tx('头像')}
-                        >
-                            {(displayName || 'U').slice(0, 1).toUpperCase()}
-                        </Avatar>
-                        <div className={styles.accountMeta}>
-                            <div className={styles.accountNameRow}>
-                                <span className={styles.accountName}>{displayName}</span>
-                                <Tag className={styles.accountIdTag} bordered={false}>ID {userId}</Tag>
-                            </div>
-                            <div className={styles.accountSub}>
-                                <span className={styles.accountStatusDot} aria-hidden={true}/>
-                                <span className={styles.accountStatusText}>{tx('已登录')}</span>
-                                <span>{tx('用户名')}：<span>{userInfo?.username || '-'}</span></span>
-                            </div>
-                        </div>
+            <div className={styles.accountTop}>
+                <Avatar size={38} className={styles.accountAvatar} src={userInfo?.avatar} alt={tx('头像')}>
+                    {(displayName || 'U').slice(0, 1).toUpperCase()}
+                </Avatar>
+                <div className={styles.accountMeta}>
+                    <div className={styles.accountNameRow}>
+                        <span className={styles.accountName}>{displayName}</span>
+                        <Tag className={styles.accountIdTag} bordered={false}>ID {userId}</Tag>
+                    </div>
+                    <div className={styles.accountSub}>
+                        <span className={styles.accountStatus}>{tx('已登录')}</span>
+                        <span>{tx('用户名')}：<span>{userInfo?.username || '-'}</span></span>
                     </div>
                 </div>
-
-                <div className={styles.accountSections}>
-                    <section className={styles.accountSection}>
-                        <div className={styles.accountSectionTitle}>{tx('基本信息')}</div>
-                        <div className={styles.accountFieldGrid}>
-                            {accountRows.map((row) => (
-                                <AccountEditableField
-                                    key={row.key}
-                                    tx={tx}
-                                    label={row.label}
-                                    value={row.value}
-                                    placeholder={row.placeholder}
-                                    type={row.type}
-                                    icon={row.icon}
-                                    loading={state.savingField === row.key}
-                                    onSave={(value) => updateAccountField(row.key, value)}
-                                />
-                            ))}
-                        </div>
-                    </section>
-                    <section className={styles.accountSection}>
-                        <div className={styles.accountSectionTitle}>{tx('安全设置')}</div>
-                        <div className={styles.accountFieldGrid}>
-                            <AccountEditableField
-                                tx={tx}
-                                label={tx('密码')}
-                                value="******"
-                                displayValue="******"
-                                editValue=""
-                                placeholder={tx('请输入新密码')}
-                                type="password"
-                                icon={<IconShield size={22}/>}
-                                wide
-                                loading={state.savingField === 'password'}
-                                onSave={(value) => updateAccountField('password', value)}
-                            />
-                        </div>
-                    </section>
-                </div>
             </div>
+
+            <section>
+                <h2 className={styles.accountSectionTitle}>{tx('基本信息')}</h2>
+                <div className={styles.accountFieldGroup}>
+                    {accountRows.map(row => (
+                        <AccountEditableField
+                            key={row.key}
+                            tx={tx}
+                            label={row.label}
+                            value={row.value}
+                            placeholder={row.placeholder}
+                            type={row.type}
+                            icon={row.icon}
+                            loading={state.savingField === row.key}
+                            onSave={(value) => updateAccountField(row.key, value)}
+                        />
+                    ))}
+                </div>
+            </section>
+            <section>
+                <h2 className={styles.accountSectionTitle}>{tx('安全设置')}</h2>
+                <div className={styles.accountFieldGroup}>
+                    <AccountEditableField
+                        tx={tx}
+                        label={tx('密码')}
+                        value="******"
+                        displayValue="******"
+                        editValue=""
+                        placeholder={tx('请输入新密码')}
+                        type="password"
+                        icon={<IconShield size={16}/>}
+                        loading={state.savingField === 'password'}
+                        onSave={(value) => updateAccountField('password', value)}
+                    />
+                </div>
+            </section>
         </div>
     );
 });
+
+export default AccountSettings;
 
 interface AccountEditableFieldProps {
     tx: (source: string) => string;
@@ -228,13 +214,12 @@ interface AccountEditableFieldProps {
     placeholder?: string;
     type?: string;
     icon: JSX.Element;
-    wide?: boolean;
     loading?: boolean;
     onSave: (value: string) => Promise<boolean>;
 }
 
 function AccountEditableField(props: AccountEditableFieldProps) {
-    const {tx, label, value, displayValue, editValue, placeholder, type, icon, wide, loading, onSave} = props;
+    const {tx, label, value, displayValue, editValue, placeholder, type, icon, loading, onSave} = props;
     const [editing, setEditing] = useState(false);
     const [draft, setDraft] = useState(editValue ?? value);
     const shownValue = displayValue ?? value;
@@ -264,26 +249,26 @@ function AccountEditableField(props: AccountEditableFieldProps) {
     };
 
     return (
-        <div className={`${styles.accountFieldCard} ${wide ? styles.accountFieldCardWide : ''}`}
-             data-editing={editing ? 'true' : undefined}>
+        <div className={styles.accountFieldCard} data-editing={editing ? 'true' : undefined}>
             <div className={styles.accountFieldHeader}>
-                <span className={styles.accountFieldIcon} aria-hidden={true}>{icon}</span>
+                <span className={styles.accountFieldIcon} aria-hidden="true">{icon}</span>
                 <span className={styles.accountFieldLabel}>{label}</span>
-                {!editing ? (
+            </div>
+            {!editing ? (
+                <>
+                    <div className={`${styles.accountFieldValue} ${shownValue ? '' : styles.accountFieldPlaceholder}`}>
+                        {shownValue || '-'}
+                    </div>
                     <button
-                        className={styles.accountFieldEditButton}
+                        className={`${workbench.actionButton} ${styles.accountFieldEditButton}`}
                         type="button"
                         onClick={beginEdit}
                         aria-label={`${tx('编辑')}${label}`}
+                        title={`${tx('编辑')}${label}`}
                     >
-                        <IconPencil size={18}/>
+                        <IconPencil size={16}/>
                     </button>
-                ) : null}
-            </div>
-            {!editing ? (
-                <div className={`${styles.accountFieldValue} ${shownValue ? '' : styles.accountFieldPlaceholder}`}>
-                    {shownValue || '-'}
-                </div>
+                </>
             ) : (
                 <div className={styles.accountFieldEditor}>
                     <Input
@@ -294,12 +279,12 @@ function AccountEditableField(props: AccountEditableFieldProps) {
                         autoFocus
                         onPressEnter={() => void save()}
                         onKeyDown={onKeyDown}
-                        controlClassName={styles.accountFieldInput}
+                        controlClassName={workbench.searchControl}
                     />
                     <div className={styles.accountFieldActions}>
                         <Button
                             type="primary"
-                            className={styles.accountSaveButton}
+                            className={workbench.primaryButton}
                             loading={loading}
                             icon={<IconCheck size={14}/>}
                             onClick={() => void save()}
@@ -308,7 +293,7 @@ function AccountEditableField(props: AccountEditableFieldProps) {
                         </Button>
                         <Button
                             type="default"
-                            className={styles.accountCancelButton}
+                            className={workbench.secondaryButton}
                             disabled={loading}
                             icon={<IconX size={14}/>}
                             onClick={cancelEdit}

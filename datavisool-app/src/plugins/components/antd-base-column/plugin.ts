@@ -299,6 +299,8 @@ export function createAntdBaseColumnPlugin(): Plugin {
     return {
         id: 'antd-base-column',
         name: baseInfo.compName,
+        description: '用垂直柱形比较各类别的数值。',
+        logo: {type: 'icon', name: 'IconColumnChart'},
         category: 'component',
         version: '0.1.0',
         requires: [designerLayerRenderersKey],

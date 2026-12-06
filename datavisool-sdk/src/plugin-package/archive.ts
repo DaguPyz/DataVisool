@@ -170,6 +170,9 @@ export function validatePluginArchive(paths: string[], readText: (path: string) 
     const manifest = validatePluginManifest(json);
     const entry = manifest.entry.replace(/^\.\//, '');
     if (!files.has(entry)) throw new Error(`缺少入口文件 '${entry}'`);
+    if (manifest.logo?.type === 'image' && !files.has(manifest.logo.src.replace(/^\.\//, ''))) {
+        throw new Error(`缺少 logo 图片 '${manifest.logo.src}'`);
+    }
     try { checkLifecycle(entry, files, readText); }
     catch (error) { throw new Error(`入口 '${entry}' 无效：${error}`); }
     return manifest;

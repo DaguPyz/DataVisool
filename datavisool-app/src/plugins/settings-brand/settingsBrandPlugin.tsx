@@ -21,6 +21,8 @@ export function createSettingsBrandPlugin(): Plugin {
     return {
         id: 'settings-brand',
         name: '品牌设置',
+        description: '配置主界面及登录页显示的品牌图片。',
+        logo: {type: 'icon', name: 'IconLandscape'},
         category: 'workbench',
         version: '0.1.0',
         requires: [backendRequestKey, globalMessageKey, settingsKey],

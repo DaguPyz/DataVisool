@@ -17,6 +17,8 @@ export function createEditorResourceLibraryPlugin(): Plugin {
     return {
         id: 'editor-resource-library',
         name: '资源库',
+        description: '在编辑器中浏览项目可用的图片、视频等资源。',
+        logo: {type: 'icon', name: 'IconBox'},
         category: 'editor',
         version: '0.1.0',
         requires: [backendRequestKey, globalMessageKey, globalModalKey, designerCatalogKey, editorCanvasKey, editorLayoutKey, i18nKey],

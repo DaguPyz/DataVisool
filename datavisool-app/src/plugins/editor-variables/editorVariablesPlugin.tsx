@@ -14,6 +14,8 @@ export function createEditorVariablesPlugin(): Plugin {
     return {
         id: 'editor-variables',
         name: '全局变量',
+        description: '在编辑器中查看和配置项目的全局变量。',
+        logo: {type: 'icon', name: 'IconBraces'},
         category: 'editor',
         version: '0.1.0',
         requires: [globalMessageKey, globalModalKey, designerRuntimeKey, dataSourcesKey, editorLayoutKey, i18nKey],

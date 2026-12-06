@@ -24,6 +24,8 @@ export function createNavigationPlugin(): Plugin {
     return {
         id: 'navigation',
         name: '导航',
+        description: '管理应用导航条目及其显示规则。',
+        logo: {type: 'icon', name: 'IconMenu'},
         category: 'system',
         version: '0.1.0',
         requires: [globalMessageKey, layoutKey, routerKey, sessionKey, workbenchPagesKey],

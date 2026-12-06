@@ -15,6 +15,8 @@ export function createEditorSubprojectsPlugin(): Plugin {
     return {
         id: 'editor-subprojects',
         name: '子项目',
+        description: '在编辑器中管理和切换项目内的子屏。',
+        logo: {type: 'icon', name: 'IconFolder'},
         category: 'editor',
         version: '0.1.0',
         requires: [backendRequestKey, globalMessageKey, globalModalKey, editorProjectKey, editorLayoutKey, i18nKey, newProjectDialogKey],

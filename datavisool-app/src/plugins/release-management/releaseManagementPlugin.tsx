@@ -18,6 +18,8 @@ export function createReleaseManagementPlugin(): Plugin {
     return {
         id: 'release-management',
         name: '发布管理',
+        description: '在工作台查看和维护项目发布记录及其访问设置。',
+        logo: {type: 'icon', name: 'IconSend'},
         category: 'workbench',
         version: '0.1.0',
         requires: [backendRequestKey, globalMessageKey, globalModalKey, i18nKey, sessionKey, workbenchPagesKey],

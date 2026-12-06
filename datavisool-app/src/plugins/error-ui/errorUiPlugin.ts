@@ -12,6 +12,8 @@ export function createErrorUiPlugin(): Plugin {
     return {
         id: 'error-ui',
         name: '错误提示',
+        description: '为应用提供通用错误页和捕获界面渲染异常的错误边界。',
+        logo: {type: 'icon', name: 'IconAlertCircle'},
         category: 'system',
         version: '0.1.0',
         requires: [],

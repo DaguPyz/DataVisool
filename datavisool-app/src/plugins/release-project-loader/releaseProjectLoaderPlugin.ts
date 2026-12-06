@@ -8,6 +8,8 @@ export function createReleaseProjectLoaderPlugin(): Plugin {
     return {
         id: 'release-project-loader',
         name: '发布项目加载',
+        description: '为发布访问页加载已发布的项目内容。',
+        logo: {type: 'icon', name: 'IconGlobe'},
         category: 'service',
         version: '0.1.0',
         requires: [projectLoadingKey, backendRequestKey],

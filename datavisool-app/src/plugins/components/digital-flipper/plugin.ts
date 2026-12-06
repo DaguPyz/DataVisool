@@ -128,6 +128,8 @@ export function createDigitalFlipperPlugin(): Plugin {
     return {
         id: 'digital-flipper',
         name: component.baseInfo.compName,
+        description: '用翻牌动画显示数字变化。',
+        logo: {type: 'icon', name: 'IconRotate'},
         category: 'component',
         version: '0.1.0',
         requires: [designerLayerRenderersKey],

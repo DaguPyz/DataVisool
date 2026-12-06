@@ -18,6 +18,8 @@ export function createUserManagementPlugin(): Plugin {
     return {
         id: 'user-management',
         name: '用户管理',
+        description: '在工作台查看和管理系统用户。',
+        logo: {type: 'icon', name: 'IconUsers'},
         category: 'workbench',
         version: '0.1.0',
         requires: [backendRequestKey, globalMessageKey, globalModalKey, i18nKey, sessionKey, workbenchPagesKey],

@@ -19,6 +19,8 @@ export function createApiManagementPlugin(): Plugin {
     return {
         id: 'api-management',
         name: 'API管理',
+        description: '在工作台配置和维护可供项目使用的 API 数据源。',
+        logo: {type: 'icon', name: 'IconApi'},
         category: 'workbench',
         version: '0.1.0',
         requires: [backendRequestKey, globalMessageKey, globalModalKey, i18nKey, sessionKey, workbenchPagesKey],

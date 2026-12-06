@@ -119,6 +119,8 @@ export function createBaseImagePlugin(): Plugin {
     return {
         id: 'base-image',
         name: '基础图片',
+        description: '在画布中展示图片并控制其显示样式。',
+        logo: {type: 'icon', name: 'IconImage'},
         category: 'component',
         version: '0.1.0',
         requires: [designerLayerRenderersKey, backendRequestKey],

@@ -15,6 +15,8 @@ export function createEditorProjectCoverPlugin(): Plugin {
     return {
         id: 'editor-project-cover',
         name: '项目封面',
+        description: '从项目画布生成并更新项目列表所用的封面。',
+        logo: {type: 'icon', name: 'IconImage'},
         category: 'editor',
         version: '0.1.0',
         requires: [editorShellKey, backendRequestKey, globalMessageKey, editorProjectActionsKey],

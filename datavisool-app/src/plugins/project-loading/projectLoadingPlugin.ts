@@ -15,6 +15,8 @@ export function createProjectLoadingPlugin(): Plugin {
     return {
         id: 'project-loading',
         name: '项目加载',
+        description: '提供编辑、预览和发布场景共用的项目加载流程。',
+        logo: {type: 'icon', name: 'IconFolderOpen'},
         category: 'service',
         version: '0.1.0',
         requires: [designerProjectHostKey, backendRequestKey, blueprintRuntimeKey],

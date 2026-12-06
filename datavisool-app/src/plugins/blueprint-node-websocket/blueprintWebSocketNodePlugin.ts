@@ -10,6 +10,8 @@ export function createBlueprintWebSocketNodePlugin(): Plugin {
     return {
         id: 'blueprint-node-websocket',
         name: '蓝图WebSocket节点',
+        description: '将 WebSocket 连接和消息接入蓝图流程。',
+        logo: {type: 'icon', name: 'IconLinkedNodes'},
         category: 'editor',
         version: '0.1.0',
         requires: [blueprintNodesKey, globalMessageKey],

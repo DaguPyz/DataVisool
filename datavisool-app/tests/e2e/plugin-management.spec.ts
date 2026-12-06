@@ -30,6 +30,63 @@ const close = (page: Page) => detail(page).getByRole('button', {name: '关闭', 
 
 test.use({trace: 'off'});
 
+test('插件卡片显示自定义图标和停用插件的包内图片，图片损坏时收起标识', async ({page}) => {
+    const samples = [
+        {id: 'demo.image-logo', name: '图片标识示例', logo: {type: 'image', src: './assets/中文 标识.svg'}},
+        {id: 'demo.icon-logo', name: '图标标识示例', logo: {type: 'icon', name: 'IconChartScreen'}},
+        {id: 'demo.broken-logo', name: '图片不可用示例', logo: {type: 'image', src: './assets/missing.svg'}},
+        {id: 'demo.no-logo', name: '未配置标识示例', logo: undefined},
+    ];
+    const packagePath = (id: string) => '/static/app-plugins/' + id + '/1.0.0/';
+    const records = samples.map(({id, name, logo}) => ({
+        pluginId: id, pluginVersion: '1.0.0', enabled: false, createTime: '2026-12-05T08:00:00',
+        entryUrl: packagePath(id) + 'esm/view/entry.js',
+        manifest: {protocolVersion: 1, id, name, logo, category: 'service', version: '1.0.0', sdk: '^0.1.1',
+            entry: './esm/view/entry.js', requires: [], runtimeRequires: [], provides: []},
+    }));
+    await page.addInitScript(() => {
+        localStorage.setItem('datavisool-i18n-locale', 'zh-CN');
+        localStorage.setItem('datavisool-plugin-view', 'cards');
+        localStorage.setItem('DATAVISOOL_USER_INFO', JSON.stringify({id: 'tester', username: 'user', token: 'test', roles: ['ROLE_SYSTEM_ADMIN']}));
+    });
+    await page.route(url => url.pathname.startsWith('/api/'), route => route.fulfill({json: {
+        code: 200, msg: '', data: new URL(route.request().url()).pathname === '/api/app-plugins' ? records : [],
+    }}));
+    const image = await readFile(new URL('../../../script/verification/fixtures/plugin-package/sales-chart/esm/bars.svg', import.meta.url));
+    let brokenImageRequests = 0;
+    let entryRequests = 0;
+    await page.route('**/static/app-plugins/**', route => {
+        const path = decodeURIComponent(new URL(route.request().url()).pathname);
+        if (path === packagePath(samples[0].id) + 'assets/中文 标识.svg') return route.fulfill({body: image, contentType: 'image/svg+xml'});
+        if (path === packagePath(samples[2].id) + 'assets/missing.svg') brokenImageRequests++;
+        if (path.endsWith('/entry.js')) entryRequests++;
+        return route.fulfill({status: 404});
+    });
+    await page.goto('/home/plugins');
+    const card = (name: string) => page.getByRole('article').filter({has: page.getByRole('heading', {name, exact: true})});
+    const logoImage = card(samples[0].name).locator('img');
+    await expect(logoImage).toBeVisible();
+    await expect.poll(() => logoImage.evaluate((element: HTMLImageElement) => element.naturalWidth)).toBe(80);
+    await expect(card(samples[0].name).getByText('未激活', {exact: true})).toBeVisible();
+    await expect(card(samples[1].name).locator('svg')).toBeVisible();
+    await expect.poll(() => brokenImageRequests).toBe(1);
+    await expect(card(samples[2].name).locator('img, svg')).toHaveCount(0);
+    await expect(card(samples[3].name).getByRole('heading')).toBeVisible();
+    await expect(card(samples[3].name).locator('img, svg')).toHaveCount(0);
+    expect(entryRequests).toBe(0);
+
+    await page.getByLabel('搜索插件').fill('plugin-management');
+    const builtinCard = card('插件管理');
+    await expect(builtinCard.locator('svg')).toBeVisible();
+    await builtinCard.getByRole('button', {name: '插件管理', exact: true}).click();
+    await expect(detail(page)).toBeVisible();
+    await expect(detail(page).locator('header > div').locator('img, svg')).toHaveCount(0);
+    await close(page);
+    await page.getByRole('button', {name: '列表视图'}).click();
+    await expect(row(page, 'plugin-management')).toBeVisible();
+    await expect(row(page, 'plugin-management').locator('img, svg')).toHaveCount(0);
+});
+
 test('管理页组合筛选、详情、等待唤醒、失败重试和持久安装操作', async ({page}) => {
     test.skip(!isolated, '需要隔离后端和系统管理员账号');
     test.setTimeout(150_000);
@@ -172,11 +229,14 @@ test('同 ID 安装记录独立于内置实例，入口可重试，停用写入�
     await page.setViewportSize({width: 390, height: 844});
     const builtinId = 'app-plugin-loader';
     const externalId = 'sample.transient';
+    const builtinDescription = '加载已启用的外部插件，并管理安装、更新和停用。';
+    const externalDescription = '提供示例服务，验证安装后可查看插件用途。';
     const base = '/api/app-plugins';
     const records = [builtinId, externalId].map(id => ({
         pluginId: id, pluginVersion: '1.0.0', enabled: true, createTime: '2026-12-05T08:00:00',
         entryUrl: '/static/app-plugins/' + id + '/entry.js',
         manifest: {protocolVersion: 1, id, name: id, category: 'service', version: '1.0.0', sdk: '^0.1.1',
+            ...(id === externalId ? {description: externalDescription} : {}),
             entry: './entry.js', requires: [], runtimeRequires: [], provides: []},
     }));
     await page.addInitScript(() => {
@@ -205,14 +265,33 @@ test('同 ID 安装记录独立于内置实例，入口可重试，停用写入�
     const bounds = await external.boundingBox();
     expect(firstCell!.width).toBeGreaterThan(bounds!.width * .8);
     await external.getByRole('button').click();
+    await expect(detail(page)).toContainText('暂无描述');
     await expect(detail(page).locator('pre')).toContainText('插件 ID 已被占用');
     await detail(page).getByRole('button', {name: '卸载', exact: true}).click();
     await detail(page).getByRole('button', {name: '确认卸载'}).click();
     await expect(external).toHaveCount(0);
     await expect(row(page, builtinId)).toContainText('已激活');
+    await expect(row(page, builtinId).getByText(builtinDescription)).toBeVisible();
     await page.getByLabel('搜索插件').fill(externalId);
     await expect(row(page, externalId)).toContainText('入口加载失败');
+    await expect(row(page, externalId).getByText(externalDescription)).toBeVisible();
+    await page.getByRole('button', {name: '卡片视图'}).click();
+    const card = page.getByRole('article');
+    await expect(card.getByRole('heading', {name: externalId})).toBeVisible();
+    await expect(card.getByText(externalDescription)).toBeVisible();
+    await expect(card.getByText('入口加载失败')).toBeVisible();
+    for (const metadata of ['应用服务', '脚手架安装', 'v1.0.0']) {
+        await expect(card.locator('footer').getByText(metadata, {exact: true})).toBeVisible();
+    }
+    await expect(card.locator('code')).toHaveCount(0);
+    await expect(card.getByText('启用设置', {exact: true})).toHaveCount(0);
+    await card.getByRole('button', {name: externalId}).click();
+    await expect(detail(page).getByText(externalDescription)).toBeVisible();
+    await close(page);
+    await page.getByRole('button', {name: '列表视图'}).click();
+    await expect(row(page, externalId).locator('code')).toHaveText(externalId);
     await open(page, externalId);
+    await expect(detail(page).getByText(externalDescription)).toBeVisible();
     await detail(page).getByRole('button', {name: '重试激活'}).click();
     await expect(detail(page)).toContainText('已激活');
     await detail(page).getByRole('button', {name: '停用', exact: true}).click();

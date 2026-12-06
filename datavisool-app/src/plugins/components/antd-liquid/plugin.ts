@@ -234,6 +234,8 @@ export function createAntdLiquidPlugin(): Plugin {
     return {
         id: 'antd-liquid',
         name: baseInfo.compName,
+        description: '用水波的填充高度显示百分比或完成进度。',
+        logo: {type: 'icon', name: 'IconLiquidChart'},
         category: 'component',
         version: '0.1.0',
         requires: [designerLayerRenderersKey],

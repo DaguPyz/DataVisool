@@ -282,6 +282,8 @@ export function createAntdStackBarPlugin(): Plugin {
     return {
         id: 'antd-stack-bar',
         name: baseInfo.compName,
+        description: '在同一水平条上堆积多个系列，比较各类别的组成和总量。',
+        logo: {type: 'icon', name: 'IconStackedBarChart'},
         category: 'component',
         version: '0.1.0',
         requires: [designerLayerRenderersKey],

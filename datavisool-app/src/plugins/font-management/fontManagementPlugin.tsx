@@ -19,6 +19,8 @@ export function createFontManagementPlugin(): Plugin {
     return {
         id: 'font-management',
         name: '字体管理',
+        description: '上传和维护项目可用的字体资源。',
+        logo: {type: 'icon', name: 'IconFontSize'},
         category: 'workbench',
         version: '0.1.0',
         requires: [backendRequestKey, globalMessageKey, globalModalKey, i18nKey, sessionKey, workbenchPagesKey],

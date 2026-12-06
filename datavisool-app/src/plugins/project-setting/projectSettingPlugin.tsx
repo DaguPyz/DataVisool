@@ -16,6 +16,8 @@ export function createProjectSettingPlugin(): Plugin {
     return {
         id: 'project-setting',
         name: '项目设置',
+        description: '提供项目级设置页面，包括项目动态脚本配置。',
+        logo: {type: 'icon', name: 'IconSettings'},
         category: 'workbench',
         version: '0.1.0',
         requires: [dynamicScriptsKey, workbenchPagesKey],

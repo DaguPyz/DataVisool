@@ -198,6 +198,8 @@ export function createAntdRingProgressPlugin(): Plugin {
     return {
         id: 'antd-ring-progress',
         name: baseInfo.compName,
+        description: '用圆环的填充长度显示一个指标的完成进度。',
+        logo: {type: 'icon', name: 'IconRingProgress'},
         category: 'component',
         version: '0.1.0',
         requires: [designerLayerRenderersKey],

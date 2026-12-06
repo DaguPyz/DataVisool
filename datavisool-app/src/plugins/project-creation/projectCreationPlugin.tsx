@@ -30,6 +30,8 @@ export function createProjectCreationPlugin(): Plugin {
     return {
         id: 'project-creation',
         name: '创建项目',
+        description: '提供新建项目表单和创建后的跳转流程。',
+        logo: {type: 'icon', name: 'IconPlusCircle'},
         category: 'workbench',
         version: '0.1.0',
         requires: [backendRequestKey, globalMessageKey, uiKey],

@@ -23,6 +23,8 @@ export function createEditorBlueprintPlugin(): Plugin {
     return {
         id: 'editor-blueprint',
         name: '蓝图编辑器',
+        description: '提供可放置和连线节点的蓝图编辑界面。',
+        logo: {type: 'icon', name: 'IconNetwork'},
         category: 'editor',
         version: '0.1.0',
         requires: [designerRuntimeKey, editorCanvasKey, editorLayoutKey, editorShellKey, editorBlueprintLayoutKey, contextMenuKey, editorHistoryKey, editorProjectActionsKey],

@@ -255,6 +255,7 @@ const plugins = program.command('plugin').description('应用插件');
 plugins.command('create <id> [destination]').description('创建应用插件项目')
     .option('-t, --template <type>', 'component、service、workbench 或 blank', 'blank')
     .option('--name <name>', '插件展示名称')
+    .option('--description <text>', '插件用途描述')
     .action(async (id, destination, options) => {
         const {createPluginProject} = await import('./plugin-project.mjs');
         await createPluginProject(id, destination, options);

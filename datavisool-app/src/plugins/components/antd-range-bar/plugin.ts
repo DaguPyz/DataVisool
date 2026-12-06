@@ -330,6 +330,8 @@ export function createAntdRangeBarPlugin(): Plugin {
     return {
         id: 'antd-range-bar',
         name: baseInfo.compName,
+        description: '用水平条形显示每个类别的两个数值端点及其区间。',
+        logo: {type: 'icon', name: 'IconRangeBarChart'},
         category: 'component',
         version: '0.1.0',
         requires: [designerLayerRenderersKey],

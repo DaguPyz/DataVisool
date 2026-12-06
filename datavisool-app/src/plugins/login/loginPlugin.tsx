@@ -28,6 +28,8 @@ export function createLoginPlugin({successPath}: LoginPluginOptions): Plugin {
     return {
         id: 'login',
         name: '登录',
+        description: '提供登录页面，并在验证账号后建立登录会话。',
+        logo: {type: 'icon', name: 'IconUnlock'},
         category: 'system',
         version: '0.1.0',
         requires: [backendRequestKey, routerKey, sessionKey],

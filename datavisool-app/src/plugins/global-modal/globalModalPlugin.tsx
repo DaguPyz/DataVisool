@@ -14,6 +14,8 @@ export function createGlobalModalPlugin(): Plugin {
     return {
         id: 'global-modal',
         name: '全局对话框',
+        description: '为应用提供可从各页面打开的对话框和确认操作。',
+        logo: {type: 'icon', name: 'IconBrowser'},
         category: 'system',
         version: '0.1.0',
         requires: [uiKey],

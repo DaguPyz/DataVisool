@@ -17,6 +17,8 @@ export function createSettingsPlugin(): Plugin {
     return {
         id: 'settings',
         name: '设置',
+        description: '组织工作台设置页面及其各功能分区。',
+        logo: {type: 'icon', name: 'IconSettings'},
         category: 'workbench',
         version: '0.1.0',
         requires: [i18nKey, workbenchPagesKey],

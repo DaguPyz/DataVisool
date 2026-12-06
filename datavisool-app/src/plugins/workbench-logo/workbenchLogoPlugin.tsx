@@ -17,6 +17,8 @@ export function createWorkbenchLogoPlugin(): Plugin {
     return {
         id: 'workbench-logo',
         name: '工作台标志',
+        description: '在工作台侧栏显示当前品牌标志。',
+        logo: {type: 'icon', name: 'IconTag'},
         category: 'workbench',
         version: '0.1.0',
         requires: [layoutKey],

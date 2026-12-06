@@ -36,6 +36,8 @@ export function createEditorAiPlugin(): Plugin {
     return {
         id: 'editor-ai',
         name: '编辑器AI助手',
+        description: '在编辑器中提供 AI 助手，辅助处理设计项目。',
+        logo: {type: 'icon', name: 'IconBrain'},
         category: 'editor',
         version: '0.1.0',
         requires: [backendRequestKey, globalMessageKey, globalModalKey, designerRuntimeKey, editorCanvasKey, designerCatalogKey, editorLayoutKey, i18nKey],

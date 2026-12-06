@@ -18,6 +18,8 @@ export function createRemoteComponentPlugin(): Plugin {
     return {
         id: 'remote-component',
         name: '服务器组件',
+        description: '在工作台管理服务器组件，供设计器加载使用。',
+        logo: {type: 'icon', name: 'IconServer'},
         category: 'workbench',
         version: '0.1.0',
         requires: [backendRequestKey, globalMessageKey, globalModalKey, i18nKey, sessionKey, workbenchPagesKey],

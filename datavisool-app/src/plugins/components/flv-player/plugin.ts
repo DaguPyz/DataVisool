@@ -74,6 +74,8 @@ export function createFlvPlayerPlugin(): Plugin {
     return {
         id: 'flv-player',
         name: component.baseInfo.compName,
+        description: '在画布中播放 FLV 视频流。',
+        logo: {type: 'icon', name: 'IconFilm'},
         category: 'component',
         version: '0.1.0',
         requires: [designerLayerRenderersKey],

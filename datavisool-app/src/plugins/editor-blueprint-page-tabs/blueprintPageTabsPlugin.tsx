@@ -10,6 +10,8 @@ export function createEditorBlueprintPageTabsPlugin(): Plugin {
     return {
         id: 'editor-blueprint-page-tabs',
         name: '蓝图页签',
+        description: '用页签在多个蓝图页面之间切换。',
+        logo: {type: 'icon', name: 'IconTabs'},
         category: 'editor',
         version: '0.1.0',
         requires: [editorLayoutKey, globalModalKey],

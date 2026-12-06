@@ -304,6 +304,8 @@ export function createAntdStackColumnPlugin(): Plugin {
     return {
         id: 'antd-stack-column',
         name: baseInfo.compName,
+        description: '在同一柱形上堆积多个系列，比较各类别的组成和总量。',
+        logo: {type: 'icon', name: 'IconStackedColumnChart'},
         category: 'component',
         version: '0.1.0',
         requires: [designerLayerRenderersKey],

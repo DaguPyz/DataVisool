@@ -19,6 +19,8 @@ export function createDatabasePlugin(): Plugin {
     return {
         id: 'database',
         name: '数据库管理',
+        description: '在工作台维护数据库连接及相关数据源配置。',
+        logo: {type: 'icon', name: 'IconDatabaseSettings'},
         category: 'workbench',
         version: '0.1.0',
         requires: [backendRequestKey, globalMessageKey, globalModalKey, i18nKey, sessionKey, workbenchPagesKey],

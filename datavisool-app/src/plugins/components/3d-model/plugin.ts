@@ -195,6 +195,8 @@ export function createThreeModelPlugin(): Plugin {
     return {
         id: '3d-model',
         name: '3D模型',
+        description: '在画布中加载并展示三维模型。',
+        logo: {type: 'icon', name: 'IconCube'},
         category: 'component',
         version: '0.1.0',
         requires: [designerLayerRenderersKey, backendRequestKey],

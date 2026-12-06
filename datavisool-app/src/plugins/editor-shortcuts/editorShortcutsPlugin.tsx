@@ -19,6 +19,8 @@ export function createEditorShortcutsPlugin(): Plugin {
     return {
         id: 'editor-shortcuts',
         name: '编辑器快捷键',
+        description: '注册和处理编辑器使用的键盘快捷键。',
+        logo: {type: 'icon', name: 'IconKeyboard'},
         category: 'editor',
         version: '0.1.0',
         requires: [editorCanvasKey, editorLayoutKey, editorHistoryKey, editorProjectActionsKey],

@@ -176,6 +176,8 @@ export function createBaseButtonPlugin(): Plugin {
     return {
         id: 'base-button',
         name: baseInfo.compName,
+        description: '在画布中添加可作为蓝图触发入口的按钮。',
+        logo: {type: 'icon', name: 'IconTap'},
         category: 'component',
         version: '0.1.0',
         requires: [designerLayerRenderersKey],

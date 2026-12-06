@@ -13,6 +13,8 @@ export function createScreenFitPlugin(): Plugin {
     return {
         id: 'screen-fit',
         name: '画布适配',
+        description: '在项目展示时按容器大小缩放画布。',
+        logo: {type: 'icon', name: 'IconMaximize'},
         category: 'service',
         version: '0.1.0',
         requires: [],

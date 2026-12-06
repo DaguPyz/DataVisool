@@ -9,6 +9,8 @@ export function createEditorBlueprintActionsPlugin(): Plugin {
     return {
         id: 'editor-blueprint-actions',
         name: '蓝图操作',
+        description: '在蓝图工具栏提供当前蓝图的操作入口。',
+        logo: {type: 'icon', name: 'IconToolbox'},
         category: 'editor',
         version: '0.1.0',
         requires: [editorLayoutKey],

@@ -25,6 +25,8 @@ export function createWebUpdatePlugin(): Plugin {
     return {
         id: 'web-update',
         name: '应用更新',
+        description: '检查 Web 应用更新并提示用户加载新版本。',
+        logo: {type: 'icon', name: 'IconRefresh'},
         category: 'system',
         version: '0.1.0',
         requires: [backendRequestKey, routerKey, sessionKey, uiKey, workbenchPagesKey],

@@ -76,6 +76,8 @@ export function createEditorLayoutPlugin(): Plugin {
     return {
         id: 'editor-layout',
         name: '编辑器布局',
+        description: '管理编辑器的视图区域、工具栏和面板注册。',
+        logo: {type: 'icon', name: 'IconPanels'},
         category: 'editor',
         version: '0.1.0',
         requires: [layoutKey],

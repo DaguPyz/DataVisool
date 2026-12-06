@@ -397,6 +397,8 @@ export function createAntdMultiLinePlugin(): Plugin {
     return {
         id: 'antd-multi-line',
         name: baseInfo.compName,
+        description: '在同一坐标系中用多条折线对比不同系列的趋势。',
+        logo: {type: 'icon', name: 'IconMultiLineChart'},
         category: 'component',
         version: '0.1.0',
         requires: [designerLayerRenderersKey],

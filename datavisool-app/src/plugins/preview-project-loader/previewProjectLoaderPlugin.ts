@@ -8,6 +8,8 @@ export function createPreviewProjectLoaderPlugin(): Plugin {
     return {
         id: 'preview-project-loader',
         name: '预览项目加载',
+        description: '为预览页面加载项目数据、资源和运行配置。',
+        logo: {type: 'icon', name: 'IconEye'},
         category: 'service',
         version: '0.1.0',
         requires: [projectLoadingKey, backendRequestKey],

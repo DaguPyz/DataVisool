@@ -401,6 +401,8 @@ export function createAntdPercentAreaPlugin(): Plugin {
     return {
         id: 'antd-percent-area',
         name: baseInfo.compName,
+        description: '用百分比堆积面积显示各系列占比随时间或类别的变化。',
+        logo: {type: 'icon', name: 'IconPercentAreaChart'},
         category: 'component',
         version: '0.1.0',
         requires: [designerLayerRenderersKey],

@@ -11,6 +11,8 @@ export function createEditorProjectActionsPlugin(): Plugin {
     return {
         id: 'editor-project-actions',
         name: '项目操作',
+        description: '汇集项目菜单和顶部操作入口，供保存、预览等功能接入。',
+        logo: {type: 'icon', name: 'IconEllipsis'},
         category: 'editor',
         version: '0.1.0',
         requires: [editorLayoutKey],

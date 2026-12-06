@@ -8,6 +8,8 @@ export function createBlueprintRuntimePlugin(): Plugin {
     return {
         id: 'blueprint-runtime',
         name: '蓝图运行时',
+        description: '注册可用的蓝图节点，并在项目运行时执行节点之间的事件和数据流。',
+        logo: {type: 'icon', name: 'IconWorkflow'},
         category: 'service',
         version: '0.1.0',
         requires: [],

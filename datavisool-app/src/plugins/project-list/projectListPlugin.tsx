@@ -22,6 +22,8 @@ export function createProjectListPlugin(): Plugin {
     return {
         id: 'project-list',
         name: '项目列表',
+        description: '在工作台浏览和管理已有项目。',
+        logo: {type: 'icon', name: 'IconFolder'},
         category: 'workbench',
         version: '0.1.0',
         requires: [backendRequestKey, globalMessageKey, i18nKey, projectCreationKey, routerKey, workbenchPagesKey],

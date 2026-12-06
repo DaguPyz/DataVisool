@@ -13,6 +13,8 @@ export function createEditorProjectSavePlugin(): Plugin {
     return {
         id: 'editor-project-save',
         name: '项目保存',
+        description: '提供手动保存操作，将编辑器中的项目修改写回后端。',
+        logo: {type: 'icon', name: 'IconSave'},
         category: 'editor',
         version: '0.1.0',
         requires: [editorProjectKey, backendRequestKey, globalMessageKey, editorProjectActionsKey],

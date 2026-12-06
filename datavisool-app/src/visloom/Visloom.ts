@@ -94,8 +94,8 @@ export class Visloom {
         this.starting = true;
         try {
             const ordered = createPluginList(plugins);
-            this.startupPlugins = Object.freeze(plugins.map(({id, name, category, version, requires, runtimeRequires, provides}) =>
-                Object.freeze({id, name, category, version, requires: Object.freeze([...requires]),
+            this.startupPlugins = Object.freeze(plugins.map(({id, name, description, logo, category, version, requires, runtimeRequires, provides}) =>
+                Object.freeze({id, name, description, logo: logo && Object.freeze({...logo}), category, version, requires: Object.freeze([...requires]),
                     runtimeRequires: Object.freeze([...(runtimeRequires ?? [])]), provides: Object.freeze([...provides])})));
             this.startupDeclarations = [...knownPlugins, ...ordered];
             this.providers.setDeclarations(this.startupDeclarations);

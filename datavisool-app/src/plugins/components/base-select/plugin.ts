@@ -218,6 +218,8 @@ export function createBaseSelectPlugin(): Plugin {
     return {
         id: 'base-select',
         name: component.baseInfo.compName,
+        description: '在画布中提供下拉选择，并把选中值交给交互逻辑。',
+        logo: {type: 'icon', name: 'IconList'},
         category: 'component',
         version: '0.1.0',
         requires: [designerLayerRenderersKey],

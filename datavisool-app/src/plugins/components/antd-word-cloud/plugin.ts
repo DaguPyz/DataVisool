@@ -228,6 +228,8 @@ export function createAntdWordCloudPlugin(): Plugin {
     return {
         id: 'antd-word-cloud',
         name: baseInfo.compName,
+        description: '按权重改变词语大小，用来突出高频或重要词语。',
+        logo: {type: 'icon', name: 'IconFontSize'},
         category: 'component',
         version: '0.1.0',
         requires: [designerLayerRenderersKey],

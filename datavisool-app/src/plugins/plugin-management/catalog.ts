@@ -1,5 +1,6 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 import type {AppPluginLoaderService, InstalledAppPlugin, PluginDeclaration} from '@datavisool/sdk/plugin/contracts/appPluginLoader';
+import {resolvePluginLogo} from '@datavisool/sdk/plugin-package';
 
 export const categoryNames = {system: '系统基础', editor: '编辑器功能', workbench: '工作台功能',
     component: '画布组件', service: '应用服务', unknown: '未分类'};
@@ -26,7 +27,9 @@ export function catalog(loader: AppPluginLoaderService, records: readonly Instal
         const failure = entryError || registrationError || (runtime?.state === 'failed' && runtime.error);
         const reason = failure ? (failure instanceof Error ? failure.message : String(failure))
             : runtime?.state === 'waiting' ? runtime.missingRequires.join(', ') : '';
-        return {id, source, key: source + '/' + id, name: declaration.name || id,
+        const description = typeof declaration.description === 'string' ? declaration.description.trim() : '';
+        const logo = record ? resolvePluginLogo(record.manifest, record.entryUrl) : declaration.logo;
+        return {id, source, key: source + '/' + id, name: declaration.name || id, description, logo,
             category: declaration.category ?? 'unknown', version: record?.pluginVersion ?? declaration.version,
             declaration, record, runtime, state, reason, error: failure ? errorText(failure) : ''} as const;
     }

@@ -170,6 +170,8 @@ export function createLayoutDispatcherPlugin({scenes, layouts = {}}: LayoutDispa
     return {
         id: 'layout-dispatcher',
         name: '布局调度',
+        description: '在工作台、编辑器和蓝图等场景为应用选择已注册的布局。',
+        logo: {type: 'icon', name: 'IconSwap'},
         category: 'system',
         version: '0.1.0',
         requires: [],

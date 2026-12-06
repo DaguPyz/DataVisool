@@ -8,6 +8,8 @@ export function createBlueprintGlobalNodePlugin(): Plugin {
     return {
         id: 'blueprint-node-global',
         name: '蓝图全局节点',
+        description: '提供在项目所有组件加载完成时触发的蓝图节点。',
+        logo: {type: 'icon', name: 'IconGlobe'},
         category: 'editor',
         version: '0.1.0',
         requires: [blueprintNodesKey],

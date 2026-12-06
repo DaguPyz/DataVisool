@@ -151,6 +151,8 @@ export function createG2PlotCustomPlugin(): Plugin {
     return {
         id: 'g2plot-custom',
         name: baseInfo.compName,
+        description: '用自定义配置在画布中绘制 G2Plot 图表。',
+        logo: {type: 'icon', name: 'IconChartScreen'},
         category: 'component',
         version: '0.1.0',
         requires: [designerLayerRenderersKey],

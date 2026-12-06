@@ -337,6 +337,8 @@ export function createAntdStepLinePlugin(): Plugin {
     return {
         id: 'antd-step-line',
         name: baseInfo.compName,
+        description: '用阶梯折线表示数值在各时间点或类别间的离散变化。',
+        logo: {type: 'icon', name: 'IconStepLineChart'},
         category: 'component',
         version: '0.1.0',
         requires: [designerLayerRenderersKey],

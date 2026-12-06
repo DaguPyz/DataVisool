@@ -109,6 +109,8 @@ export function createBaseColorBlockPlugin(): Plugin {
     return {
         id: 'base-color-block',
         name: baseInfo.compName,
+        description: '用可设置样式的色块作为画布背景或区块。',
+        logo: {type: 'icon', name: 'IconSwatches'},
         category: 'component',
         version: '0.1.0',
         requires: [designerLayerRenderersKey],

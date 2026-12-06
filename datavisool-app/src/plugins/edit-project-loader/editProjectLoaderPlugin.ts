@@ -9,6 +9,8 @@ export function createEditProjectLoaderPlugin(): Plugin {
     return {
         id: 'edit-project-loader',
         name: '编辑项目加载',
+        description: '为编辑器加载可编辑的项目数据和资源。',
+        logo: {type: 'icon', name: 'IconEditDocument'},
         category: 'service',
         version: '0.1.0',
         requires: [projectLoadingKey, backendRequestKey, designerSessionKey],

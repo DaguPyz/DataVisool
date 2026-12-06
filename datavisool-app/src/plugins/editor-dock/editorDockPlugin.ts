@@ -9,6 +9,8 @@ export function createEditorDockPlugin(): Plugin {
     return {
         id: 'editor-dock',
         name: '底部工具栏',
+        description: '在编辑器底部提供组件库、资源库等面板的切换入口。',
+        logo: {type: 'icon', name: 'IconAlignBottom'},
         category: 'editor',
         version: '0.1.0',
         requires: [editorLayoutKey],

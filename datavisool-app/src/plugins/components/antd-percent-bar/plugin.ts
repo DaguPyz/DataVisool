@@ -301,6 +301,8 @@ export function createAntdPercentBarPlugin(): Plugin {
     return {
         id: 'antd-percent-bar',
         name: baseInfo.compName,
+        description: '用等长的水平堆积条显示每个类别内各系列的百分比。',
+        logo: {type: 'icon', name: 'IconPercentBarChart'},
         category: 'component',
         version: '0.1.0',
         requires: [designerLayerRenderersKey],

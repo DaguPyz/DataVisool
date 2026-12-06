@@ -10,6 +10,8 @@ export function createBlueprintMqttNodePlugin(): Plugin {
     return {
         id: 'blueprint-node-mqtt',
         name: '蓝图MQTT节点',
+        description: '将 MQTT 连接和主题消息接入蓝图流程。',
+        logo: {type: 'icon', name: 'IconNetwork'},
         category: 'editor',
         version: '0.1.0',
         requires: [blueprintNodesKey, globalMessageKey],

@@ -37,6 +37,8 @@ export function createEditorCanvasPlugin(): Plugin {
     return {
         id: 'editor-canvas',
         name: '编辑画布',
+        description: '在编辑器中呈现可选中和操作图层的设计画布。',
+        logo: {type: 'icon', name: 'IconRectangle'},
         category: 'editor',
         version: '0.1.0',
         requires: [globalMessageKey, i18nKey, designerSessionKey, designerCatalogKey, editorLayoutKey, contextMenuKey, editorHistoryKey, editorProjectActionsKey],

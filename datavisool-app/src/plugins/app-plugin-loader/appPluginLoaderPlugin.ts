@@ -18,6 +18,8 @@ export function createAppPluginLoaderPlugin(host: PluginRegistrationHost): Plugi
     return {
         id: 'app-plugin-loader',
         name: '应用插件加载',
+        description: '加载已启用的外部插件，并管理安装、更新和停用。',
+        logo: {type: 'icon', name: 'IconPlug'},
         category: 'system',
         version: '0.1.0',
         requires: [backendRequestKey, globalMessageKey],

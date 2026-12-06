@@ -9,6 +9,8 @@ export function createBlueprintVisibleNodePlugin(): Plugin {
     return {
         id: 'blueprint-node-visible',
         name: '蓝图显隐节点',
+        description: '通过蓝图切换目标图层的显示或隐藏状态。',
+        logo: {type: 'icon', name: 'IconEye'},
         category: 'editor',
         version: '0.1.0',
         requires: [blueprintNodesKey],

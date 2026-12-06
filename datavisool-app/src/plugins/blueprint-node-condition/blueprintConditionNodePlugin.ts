@@ -9,6 +9,8 @@ export function createBlueprintConditionNodePlugin(): Plugin {
     return {
         id: 'blueprint-node-condition',
         name: '蓝图条件节点',
+        description: '按判断结果将蓝图流程分发到不同分支。',
+        logo: {type: 'icon', name: 'IconBranch'},
         category: 'editor',
         version: '0.1.0',
         requires: [blueprintNodesKey],

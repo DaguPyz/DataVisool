@@ -8,6 +8,8 @@ export function createGroupLayerPlugin(): Plugin {
     return {
         id: 'group-layer',
         name: '图层组',
+        description: '把多个图层编成一个组，以便组织和操作。',
+        logo: {type: 'icon', name: 'IconGroup'},
         category: 'component',
         version: '0.1.0',
         requires: [designerLayerRenderersKey],

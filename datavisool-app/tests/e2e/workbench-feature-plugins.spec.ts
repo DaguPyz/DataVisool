@@ -4,6 +4,7 @@ import {generateKeyPairSync} from 'node:crypto';
 import {expect, test, type Route} from '@playwright/test';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import type {} from '@datavisool/sdk/plugin/contracts/settings';
+import type {} from '@datavisool/sdk/plugin/contracts/workbenchPages';
 
 const listPages = [
     ['/home/database', '数据源管理', '/api/commonDatabase/pageList'],
@@ -58,6 +59,36 @@ test('设置保留旧地址、账号信息和帮助文档入口', async ({page})
     await expect(page.getByRole('link', {name: /使用文档/})).toHaveAttribute('href', process.env.VITE_USER_GUIDE_URL?.trim() || '/docs');
 });
 
+test('窄屏帮助页支持键盘打开视频教程和联系二维码', async ({page, context}) => {
+    await page.setViewportSize({width: 390, height: 844});
+    await context.route('https://www.bilibili.com/**', route => route.fulfill({
+        contentType: 'text/html',
+        body: '<title>教程预览</title>',
+    }));
+    await page.goto('/home/more');
+    const help = page.locator('.home-route');
+    const video = help.getByRole('button', {name: /^视频教程/});
+    const popup = context.waitForEvent('page');
+    await video.press('Enter');
+    const tutorial = await popup;
+    await expect(tutorial).toHaveURL(/^https:\/\/www\.bilibili\.com\/video\/BV1z1421m7v2\//);
+    expect(await tutorial.evaluate(() => window.opener)).toBeNull();
+    await tutorial.close();
+
+    for (const label of [/^联系支持/, /^社区交流/]) {
+        const trigger = help.getByRole('button', {name: label});
+        await trigger.press('Enter');
+        const qr = page.getByRole('dialog', {name: '微信扫码添加'});
+        await expect(qr).toBeVisible();
+        await expect.poll(() => qr.getByRole('img', {name: '联系作者'}).evaluate(image => (image as HTMLImageElement).naturalWidth))
+            .toBeGreaterThan(0);
+        await page.keyboard.press('Escape');
+        await expect(qr).toHaveCount(0);
+        await expect(trigger).toBeFocused();
+    }
+    expect(await help.evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true);
+});
+
 test('设置页校验空显示名称并支持取消编辑', async ({page}) => {
     await page.goto('/home/setting');
     await page.getByRole('button', {name: '编辑显示名称', exact: true}).click();
@@ -75,7 +106,7 @@ test('设置分区可独立停用，移除当前项后显示剩余的第一项',
     const nav = page.locator('[class*="navCard"]');
     const body = page.locator('[class*="contentCard"]');
     const items = nav.getByRole('menuitem');
-    await expect(items).toHaveText(['账号', '通用', '品牌', '关于']);
+    await expect(items).toHaveText(['账号', '通用', '品牌', '关于', '开发模式']);
     await nav.getByRole('menuitem', {name: '品牌'}).click();
     await expect(body.getByText('品牌设置', {exact: true})).toBeVisible();
 
@@ -85,7 +116,7 @@ test('设置分区可独立停用，移除当前项后显示剩余的第一项',
         await (await startApplication()).stopPlugin(id);
     }, id);
     await stop('settings-account');
-    await expect(items).toHaveText(['通用', '品牌', '关于']);
+    await expect(items).toHaveText(['通用', '品牌', '关于', '开发模式']);
     await expect(body.getByText('品牌设置', {exact: true})).toBeVisible();
     await page.getByRole('button', {name: '账号菜单'}).click();
     await expect(page.getByText('退出登录', {exact: true})).toBeVisible();
@@ -95,15 +126,15 @@ test('设置分区可独立停用，移除当前项后显示剩余的第一项',
     await stop('settings-general');
     await expect(body.getByRole('button', {name: /报告问题/})).toBeVisible();
     await stop('settings-about');
-    await expect(items).toHaveCount(0);
-    await expect(body.getByText('暂无配置项', {exact: true})).toBeVisible();
+    await expect(items).toHaveText(['开发模式']);
+    await expect(body.getByLabel('本机开发地址')).toBeVisible();
     await expect(page).toHaveURL('/home/setting');
 });
 
 test('设置页按插件声明的顺序展示分区，支持只启用部分内置插件', async ({page}) => {
     await page.route('**/src/index.tsx', route => route.abort());
     await page.goto('/home/setting');
-    await page.evaluate(async () => {
+    const runtime = await page.evaluateHandle(async () => {
         const pluginsPath = '/src/bootstrap/appPlugins.ts';
         const runtimePath = '/src/bootstrap/createAppRuntime.ts';
         const {createAppPlugins} = await import(/* @vite-ignore */ pluginsPath);
@@ -117,15 +148,33 @@ test('设置页按插件声明的顺序展示分区，支持只启用部分内�
                 context.onStop({withdraw});
             },
         };
-        const plugins = createAppPlugins().filter(({id}: Plugin) => !id.startsWith('settings-') || id === 'settings-about');
-        const runtime = await createAppRuntime([extra, ...plugins]);
+        const homeFixture: Plugin = {
+            id: 'fixture-home', version: '1.0.0', requires: ['workbenchPages'], provides: [],
+            activate(context) {
+                const page = context.workbenchPages.registerPage({key: 'console', render: () => null});
+                context.onStop(page);
+                context.onDispose(page.dispose);
+            },
+        };
+        const disabled = new Set(['app-plugin-loader', 'console', 'plugin-management']);
+        const plugins = createAppPlugins().filter(({id}: Plugin) =>
+            !disabled.has(id) && (!id.startsWith('settings-') || id === 'settings-about'));
+        const runtime = await createAppRuntime([homeFixture, extra, ...plugins]);
         await mountAppRuntime(runtime, document.getElementById('root')!);
+        return runtime;
     });
     const nav = page.locator('[class*="navCard"]');
     await expect(nav.getByRole('menuitem')).toHaveText(['关于', '测试分区']);
     await expect(page.getByRole('button', {name: /报告问题/})).toBeVisible();
     await nav.getByRole('menuitem', {name: '测试分区'}).click();
     await expect(page.getByText('扩展插件内容', {exact: true})).toBeVisible();
+    await runtime.evaluate(async app => {
+        await app.stopPlugin('settings-about');
+        await app.stopPlugin('fixture-settings');
+    });
+    await expect(nav).toHaveCount(0);
+    await expect(page.getByText('暂无配置项', {exact: true})).toBeVisible();
+    await runtime.dispose();
 });
 
 test('账号设置保存中切换分区，返回时仍能收到保存结果', async ({page}) => {

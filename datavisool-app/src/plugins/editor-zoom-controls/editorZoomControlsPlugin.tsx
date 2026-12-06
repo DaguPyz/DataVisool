@@ -11,6 +11,8 @@ export function createEditorZoomControlsPlugin(): Plugin {
     return {
         id: 'editor-zoom-controls',
         name: '画布缩放',
+        description: '提供画布缩放比例输入、适配画板和重置视图等操作。',
+        logo: {type: 'icon', name: 'IconZoomIn'},
         category: 'editor',
         version: '0.1.0',
         requires: [editorLayoutKey, editorCanvasKey],

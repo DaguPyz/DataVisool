@@ -13,6 +13,8 @@ export function createDesignerSessionPlugin(): Plugin {
     return {
         id: 'designer-session',
         name: '设计器会话',
+        description: '创建和销毁设计器会话，隔离各会话的工作状态。',
+        logo: {type: 'icon', name: 'IconCards'},
         category: 'service',
         version: '0.1.0',
         requires: [designerRuntimeKey, designerProjectHostKey, designerModelKey, backendRequestKey],

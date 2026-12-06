@@ -90,6 +90,8 @@ export function createCarouselPlugin(): Plugin {
     return {
         id: 'carousel',
         name: component.baseInfo.compName,
+        description: '在画布中轮播多张图片。',
+        logo: {type: 'icon', name: 'IconCards'},
         category: 'component',
         version: '0.1.0',
         requires: [designerLayerRenderersKey],

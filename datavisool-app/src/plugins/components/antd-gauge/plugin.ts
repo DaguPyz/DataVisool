@@ -315,6 +315,8 @@ export function createAntdGaugePlugin(): Plugin {
     return {
         id: 'antd-gauge',
         name: baseInfo.compName,
+        description: '用仪表刻度和指针显示一个数值在指定范围内的位置。',
+        logo: {type: 'icon', name: 'IconDashboard'},
         category: 'component',
         version: '0.1.0',
         requires: [designerLayerRenderersKey],

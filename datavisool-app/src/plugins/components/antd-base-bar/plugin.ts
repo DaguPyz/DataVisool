@@ -282,6 +282,8 @@ export function createAntdBaseBarPlugin(): Plugin {
     return {
         id: 'antd-base-bar',
         name: baseInfo.compName,
+        description: '用水平条形比较各类别的数值。',
+        logo: {type: 'icon', name: 'IconBarChart'},
         category: 'component',
         version: '0.1.0',
         requires: [designerLayerRenderersKey],

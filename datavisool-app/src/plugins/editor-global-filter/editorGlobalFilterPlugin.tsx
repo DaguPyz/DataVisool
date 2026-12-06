@@ -10,6 +10,8 @@ export function createEditorGlobalFilterPlugin(): Plugin {
     return {
         id: 'editor-global-filter',
         name: '全局过滤器',
+        description: '在编辑器中配置可跨组件使用的全局过滤器。',
+        logo: {type: 'icon', name: 'IconColorFilter'},
         category: 'editor',
         version: '0.1.0',
         requires: [editorShellKey],

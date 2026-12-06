@@ -60,6 +60,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class AppPluginInstallationTest {
     static final String API = "/api/app-plugins";
     static final String ID = "acme.sales-chart";
+    static final String DESCRIPTION = "在画布中用条形图展示销售数据。";
     static final Path SAMPLE = Path.of("../../script/verification/fixtures/plugin-package/sales-chart");
     static final ObjectMapper JSON = new ObjectMapper();
     static final String MYSQL = System.getenv("DV_PLUGIN_TEST_MYSQL_URL");
@@ -113,6 +114,8 @@ class AppPluginInstallationTest {
         String oldUrl = descriptor.get("entryUrl").asText();
         assertEquals("/static/app-plugins/acme.sales-chart/1.0.0/esm/entry.js", oldUrl);
         assertEquals(2, descriptor.size());
+        assertEquals(DESCRIPTION, descriptor.at("/manifest/description").asText());
+        assertEquals("./esm/bars.svg", descriptor.at("/manifest/logo/src").asText());
         assertEquals(descriptor, ok(get(API + "/enabled")).get(0));
         db.update("update app_plugin_installation set create_time='2025-03-01 12:34:56' where plugin_id=?", ID);
         String created = ok(get(API + "/" + ID + "/detail").header("Authorization", token("system"))).get("createTime").asText();
@@ -123,10 +126,13 @@ class AppPluginInstallationTest {
         }
         ok(setEnabled(false).header("Authorization", token("system")));
         assertTrue(ok(get(API + "/enabled")).isEmpty());
+        mvc.perform(get(oldUrl.replace("entry.js", "bars.svg"))).andExpect(status().isOk())
+                .andExpect(content().contentTypeCompatibleWith("image/svg+xml"));
         var next = packageFile("1.1.0", "./esm/入口 文件.mjs", Map.of("esm/入口 文件.mjs", "export function activate() {}"));
         String url = ok(upload(API + "/" + ID + "/versions", next)).get("entryUrl").asText();
         var current = ok(get(API).header("Authorization", token("system"))).get(0);
         assertEquals("1.1.0", current.get("pluginVersion").asText());
+        assertEquals(DESCRIPTION, current.at("/manifest/description").asText());
         assertFalse(current.get("enabled").asBoolean());
         assertEquals(created, current.get("createTime").asText());
         assertEquals("app-plugins/acme.sales-chart/1.1.0/", db.queryForObject("select storage_key from app_plugin_installation", String.class));
@@ -261,7 +267,8 @@ class AppPluginInstallationTest {
 
     static MockMultipartFile packageFile(String version, String entry, Map<String, String> overrides) throws Exception {
         ObjectNode manifest = (ObjectNode) JSON.readTree(SAMPLE.resolve("manifest.json").toFile());
-        manifest.put("version", version).put("entry", entry);
+        manifest.put("version", version).put("entry", entry).put("description", DESCRIPTION);
+        manifest.putObject("logo").put("type", "image").put("src", "./esm/bars.svg");
         var files = new java.util.LinkedHashMap<String, String>();
         try (var paths = Files.walk(SAMPLE)) {
             for (Path p : paths.filter(Files::isRegularFile).toList()) {

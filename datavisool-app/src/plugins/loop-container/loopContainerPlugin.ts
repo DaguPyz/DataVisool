@@ -8,6 +8,8 @@ export function createLoopContainerPlugin(): Plugin {
     return {
         id: 'loop-container',
         name: '循环容器',
+        description: '按数据项重复渲染容器中的子图层。',
+        logo: {type: 'icon', name: 'IconLoop'},
         category: 'component',
         version: '0.1.0',
         requires: [designerLayerRenderersKey, i18nKey],

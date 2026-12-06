@@ -109,6 +109,8 @@ export function createBaseVideoPlugin(): Plugin {
     return {
         id: 'base-video',
         name: component.baseInfo.compName,
+        description: '在画布中播放视频文件。',
+        logo: {type: 'icon', name: 'IconPlayCircle'},
         category: 'component',
         version: '0.1.0',
         requires: [designerLayerRenderersKey],

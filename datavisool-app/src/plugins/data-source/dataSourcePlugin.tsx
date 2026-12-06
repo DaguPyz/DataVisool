@@ -10,6 +10,8 @@ export function createDataSourcePlugin(): Plugin {
     return {
         id: 'data-source',
         name: '数据源',
+        description: '为项目和组件提供获取数据源及查询结果的能力。',
+        logo: {type: 'icon', name: 'IconDatabase'},
         category: 'service',
         version: '0.1.0',
         requires: [],

@@ -261,6 +261,8 @@ export function createDateTimePickerPlugin(): Plugin {
     return {
         id: 'date-time-picker',
         name: component.baseInfo.compName,
+        description: '在画布中让用户选择日期或时间，并输出选中的值。',
+        logo: {type: 'icon', name: 'IconCalendar'},
         category: 'component',
         version: '0.1.0',
         requires: [designerLayerRenderersKey],

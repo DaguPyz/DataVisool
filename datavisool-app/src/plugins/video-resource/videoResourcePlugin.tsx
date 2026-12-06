@@ -19,6 +19,8 @@ export function createVideoResourcePlugin(): Plugin {
     return {
         id: 'video-resource',
         name: '视频资源',
+        description: '在工作台上传和维护可用于项目的视频资源。',
+        logo: {type: 'icon', name: 'IconFilm'},
         category: 'workbench',
         version: '0.1.0',
         requires: [backendRequestKey, globalMessageKey, globalModalKey, i18nKey, sessionKey, workbenchPagesKey],

@@ -13,6 +13,8 @@ export function createReleaseAccessPlugin(): Plugin {
     return {
         id: 'release-access',
         name: '发布项目访问',
+        description: '呈现已发布的项目，并按发布配置检查访问密码。',
+        logo: {type: 'icon', name: 'IconLock'},
         category: 'editor',
         version: '0.1.0',
         requires: [backendRequestKey, releaseProjectLoaderKey, globalMessageKey, globalModalKey, routerKey, screenFitKey],

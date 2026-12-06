@@ -18,6 +18,8 @@ export function createSettingsAccountPlugin(): Plugin {
     return {
         id: 'settings-account',
         name: '账号设置',
+        description: '在工作台查看和修改当前账号资料及登录密码。',
+        logo: {type: 'icon', name: 'IconUser'},
         category: 'workbench',
         version: '0.1.0',
         requires: [backendRequestKey, globalMessageKey, sessionKey, settingsKey, workbenchSidebarKey],

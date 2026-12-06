@@ -73,6 +73,8 @@ export function createHlsPlayerPlugin(): Plugin {
     return {
         id: 'hls-player',
         name: component.baseInfo.compName,
+        description: '在画布中播放 HLS 视频流。',
+        logo: {type: 'icon', name: 'IconVideoCamera'},
         category: 'component',
         version: '0.1.0',
         requires: [designerLayerRenderersKey],

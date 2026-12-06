@@ -17,6 +17,8 @@ export function createEditorComponentLibraryPlugin(): Plugin {
     return {
         id: 'editor-component-library',
         name: '组件库',
+        description: '在编辑器中浏览可用组件并将其添加到画布。',
+        logo: {type: 'icon', name: 'IconComponents'},
         category: 'editor',
         version: '0.1.0',
         requires: [designerCatalogKey, designerSessionKey, editorCanvasKey, editorLayoutKey, i18nKey],

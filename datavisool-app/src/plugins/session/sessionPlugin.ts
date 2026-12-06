@@ -11,6 +11,8 @@ export function createSessionPlugin(): Plugin {
     return {
         id: 'session',
         name: '登录会话',
+        description: '保存并更新当前登录账号、凭证和角色信息。',
+        logo: {type: 'icon', name: 'IconContact'},
         category: 'system',
         version: '0.1.0',
         requires: [],

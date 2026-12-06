@@ -17,6 +17,8 @@ export function createUiPlugin({homePath}: UiPluginOptions): Plugin {
     return {
         id: 'ui',
         name: '全局界面',
+        description: '装配应用界面的公共容器和全局视图。',
+        logo: {type: 'icon', name: 'IconBrowser'},
         category: 'system',
         version: '0.1.0',
         requires: [errorUiKey, localizedUiProviderKey, routerKey],

@@ -130,6 +130,8 @@ export function createBaseInputPlugin(): Plugin {
     return {
         id: 'base-input',
         name: component.baseInfo.compName,
+        description: '在画布中提供文本输入，并把输入值交给交互逻辑。',
+        logo: {type: 'icon', name: 'IconKeyboard'},
         category: 'component',
         version: '0.1.0',
         requires: [designerLayerRenderersKey],

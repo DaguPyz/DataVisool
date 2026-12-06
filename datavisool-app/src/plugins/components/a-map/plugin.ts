@@ -97,6 +97,8 @@ export function createAMapPlugin(): Plugin {
     return {
         id: 'a-map',
         name: '自定义高德地图',
+        description: '在画布中显示可配置的高德地图。',
+        logo: {type: 'icon', name: 'IconMap'},
         category: 'component',
         version: '0.1.0',
         requires: [designerLayerRenderersKey, globalMessageKey],

@@ -240,6 +240,8 @@ export function createBaseTablePlugin(): Plugin {
     return {
         id: 'base-table',
         name: component.baseInfo.compName,
+        description: '将数据按配置的列以表格形式展示。',
+        logo: {type: 'icon', name: 'IconData'},
         category: 'component',
         version: '0.1.0',
         requires: [designerLayerRenderersKey],

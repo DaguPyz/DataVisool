@@ -376,6 +376,8 @@ export function createAntdRadarPlugin(): Plugin {
     return {
         id: 'antd-radar',
         name: baseInfo.compName,
+        description: '用雷达图比较多个指标上的数值分布。',
+        logo: {type: 'icon', name: 'IconRadarChart'},
         category: 'component',
         version: '0.1.0',
         requires: [designerLayerRenderersKey],

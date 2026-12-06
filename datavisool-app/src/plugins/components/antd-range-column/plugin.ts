@@ -328,6 +328,8 @@ export function createAntdRangeColumnPlugin(): Plugin {
     return {
         id: 'antd-range-column',
         name: baseInfo.compName,
+        description: '用垂直柱形显示每个类别的两个数值端点及其区间。',
+        logo: {type: 'icon', name: 'IconRangeColumnChart'},
         category: 'component',
         version: '0.1.0',
         requires: [designerLayerRenderersKey],

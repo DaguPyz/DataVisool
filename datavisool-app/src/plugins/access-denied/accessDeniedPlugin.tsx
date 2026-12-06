@@ -10,6 +10,8 @@ export function createAccessDeniedPlugin({homePath}: {homePath: string}): Plugin
     return {
         id: 'access-denied',
         name: '访问受限页',
+        description: '在当前账号缺少访问权限时显示提示和返回工作台的入口。',
+        logo: {type: 'icon', name: 'IconShield'},
         category: 'system',
         version: '0.1.0',
         requires: [routerKey],

@@ -9,6 +9,8 @@ export function createBlueprintLogicalProcessNodePlugin(): Plugin {
     return {
         id: 'blueprint-node-logical-process',
         name: '蓝图逻辑处理节点',
+        description: '在蓝图中执行自定义处理逻辑，并将结果传给后续节点。',
+        logo: {type: 'icon', name: 'IconWorkflow'},
         category: 'editor',
         version: '0.1.0',
         requires: [blueprintNodesKey],

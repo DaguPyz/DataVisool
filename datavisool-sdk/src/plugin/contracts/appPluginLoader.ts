@@ -4,7 +4,7 @@ import {createServiceKey, type Plugin, type PluginRuntimeStatus, type ServiceTyp
 import type {PluginManifest} from '../../plugin-package.js';
 import type {BackendRequestOptions} from './backendRequest.js';
 
-export type PluginDeclaration = Pick<Plugin, 'id' | 'name' | 'category' | 'version' | 'requires' | 'runtimeRequires' | 'provides'>;
+export type PluginDeclaration = Pick<Plugin, 'id' | 'name' | 'description' | 'logo' | 'category' | 'version' | 'requires' | 'runtimeRequires' | 'provides'>;
 
 export interface InstalledAppPlugin {
     readonly pluginId: string;

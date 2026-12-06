@@ -11,6 +11,8 @@ export function createNotFoundPlugin({homePath}: {homePath: string}): Plugin {
     return {
         id: 'not-found',
         name: '页面未找到',
+        description: '在访问不存在的路由时显示页面未找到提示。',
+        logo: {type: 'icon', name: 'IconXCircle'},
         category: 'system',
         version: '0.1.0',
         requires: [routerKey],

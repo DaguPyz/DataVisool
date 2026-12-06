@@ -1,16 +1,21 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 import {useEffect, useReducer, useRef, useState} from 'react';
-import {IconPuzzle, IconSearch, IconUpload, IconX} from '@datavisool/icons';
+import {IconSearch, IconUpload, IconX} from '@datavisool/icons';
 import {Button, Input, Select, useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import type {AppPluginLoaderService, InstalledAppPlugin} from '@datavisool/sdk/plugin/contracts/appPluginLoader';
 import {WorkbenchManagementHeader} from '@/shared/workbench/WorkbenchManagementHeader';
 import {useWorkbenchListView} from '@/shared/workbench/useWorkbenchListView';
 import workbench from '@/shared/workbench/WorkbenchManagement.module.less';
 import {catalog, categoryNames, sourceNames, stateNames, type CatalogRow} from './catalog.ts';
+import {PluginCardLogo} from './PluginCardLogo.tsx';
 import styles from './PluginManagement.module.less';
 
 const pageSize = 20;
 type Operation = (work: () => Promise<unknown>) => Promise<boolean>;
+
+function displayDescription(row: CatalogRow, translate: (text: string) => string) {
+    return row.source === 'builtin' && row.description ? translate(row.description) : row.description;
+}
 
 function UploadButton({label, disabled, onFile, primary, className}: {
     label: string; disabled: boolean; onFile(file: File): void; primary?: boolean; className?: string;
@@ -52,6 +57,7 @@ function PluginDetail({row, rows, close, loader, run, busy, notice}: {
         <header><div><h2 id="plugin-detail-title">{tx(row.name)}</h2><code>{id}</code></div>
             <button type="button" className={styles.close} aria-label={tx('关闭')} onClick={close}><IconX size={18}/></button></header>
         <dl>
+            <dt>{tx('描述')}</dt><dd className={styles.fullDescription}>{displayDescription(row, tx) || tx('暂无描述')}</dd>
             <dt>{tx('来源')}</dt><dd>{tx(sourceNames[row.source])}</dd>
             <dt>{tx('分类')}</dt><dd>{tx(categoryNames[row.category])}</dd>
             <dt>{tx('版本')}</dt><dd>{row.version}</dd>
@@ -139,10 +145,10 @@ export default function PluginManagement({loader}: {loader: AppPluginLoaderServi
     const selected = rows.find(row => row.key === selection);
     const columns = ['分类', '来源', '版本', '启用设置', '当前运行状态'];
     const pageRows = matches.slice((current - 1) * pageSize, current * pageSize);
-    const renderName = (row: CatalogRow) => <div className={styles.identity}>
-        <button type="button" className={styles.name} onClick={() => { setNotice(''); select(row.key); }}>{tx(row.name)}</button>
-        <code>{row.id}</code>
-    </div>;
+    const renderName = (row: CatalogRow) => <button type="button" className={styles.name}
+        onClick={() => { setNotice(''); select(row.key); }}>{tx(row.name)}</button>;
+    const renderDescription = (row: CatalogRow) => row.description &&
+        <p className={styles.description}>{displayDescription(row, tx)}</p>;
     const renderFields = (row: CatalogRow) => [
         tx(categoryNames[row.category]),
         tx(sourceNames[row.source]),
@@ -174,16 +180,20 @@ export default function PluginManagement({loader}: {loader: AppPluginLoaderServi
             {tx(loading ? '正在读取安装记录' : '没有匹配的插件')}
         </div> : view === 'cards' ? (
             <div className={workbench.collection} data-view={view}>
-                {pageRows.map(row => <article className={workbench.record} key={row.key}>
-                    <div className={workbench.recordMain}>
-                        <span className={workbench.recordIcon} aria-hidden="true"><IconPuzzle size={21}/></span>
-                        {renderName(row)}
+                {pageRows.map(row => <article className={`${workbench.record} ${styles.card}`} key={row.key}>
+                    <div className={styles.cardHeading}>
+                        <div className={styles.cardIdentity}>
+                            {row.logo && <PluginCardLogo logo={row.logo}/>}
+                            <h2 title={tx(row.name)}>{renderName(row)}</h2>
+                        </div>
+                        <span className={styles.state} data-state={row.state} title={row.reason || undefined}>{tx(stateNames[row.state])}</span>
                     </div>
-                    <dl className={styles.details}>
-                        {renderFields(row).map((field, index) => <div key={columns[index]}>
-                            <dt>{tx(columns[index])}</dt><dd>{field}</dd>
-                        </div>)}
-                    </dl>
+                    {renderDescription(row)}
+                    <footer className={styles.cardMeta}>
+                        <span>{tx(categoryNames[row.category])}</span>
+                        <span>{tx(sourceNames[row.source])}</span>
+                        <span>v{row.version}</span>
+                    </footer>
                 </article>)}
             </div>
         ) : (
@@ -191,7 +201,7 @@ export default function PluginManagement({loader}: {loader: AppPluginLoaderServi
                 <table>
                     <thead><tr><th scope="col">{tx('插件')}</th>{columns.map(label => <th scope="col" key={label}>{tx(label)}</th>)}</tr></thead>
                     <tbody>{pageRows.map(row => <tr key={row.key}>
-                        <td>{renderName(row)}</td>
+                        <td><div className={styles.identity}>{renderName(row)}<code>{row.id}</code></div>{renderDescription(row)}</td>
                         {renderFields(row).map((field, index) => <td key={columns[index]} data-label={tx(columns[index])}>{field}</td>)}
                     </tr>)}</tbody>
                 </table>

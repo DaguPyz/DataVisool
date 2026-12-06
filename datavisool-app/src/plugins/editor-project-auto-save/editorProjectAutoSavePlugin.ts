@@ -17,6 +17,8 @@ export function createEditorProjectAutoSavePlugin(): Plugin {
     return {
         id: 'editor-project-auto-save',
         name: '自动保存',
+        description: '定期在本地保存项目修改，并提供恢复入口。',
+        logo: {type: 'icon', name: 'IconMemoryCard'},
         category: 'editor',
         version: '0.1.0',
         requires: [editorProjectKey, editorShellKey, editorProjectActionsKey, globalMessageKey],

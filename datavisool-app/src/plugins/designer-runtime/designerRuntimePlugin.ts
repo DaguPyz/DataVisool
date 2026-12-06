@@ -30,6 +30,8 @@ export function createDesignerRuntimePlugin(): Plugin {
     return {
         id: 'designer-runtime',
         name: '设计器运行时',
+        description: '为编辑器和播放场景组装设计器，并管理组件及图层渲染器的注册。',
+        logo: {type: 'icon', name: 'IconMonitor'},
         category: 'service',
         version: '0.1.0',
         requires: [backendRequestKey, globalMessageKey, blueprintRuntimeKey, dataSourcesKey, i18nKey],

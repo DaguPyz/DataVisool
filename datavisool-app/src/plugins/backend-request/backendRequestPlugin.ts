@@ -42,6 +42,8 @@ export function createBackendRequestPlugin({loginPath}: {readonly loginPath: str
     return {
         id: 'backend-request',
         name: '后端请求',
+        description: '统一向后端发送请求，附带登录凭证并处理接口错误。',
+        logo: {type: 'icon', name: 'IconSwap'},
         category: 'service',
         version: '0.1.0',
         requires: [globalMessageKey, routerKey, sessionKey],

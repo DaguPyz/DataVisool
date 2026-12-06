@@ -109,6 +109,8 @@ export function createFourAngleGlowBorderPlugin(): Plugin {
     return {
         id: 'four-angle-glow-border',
         name: component.baseInfo.compName,
+        description: '为画布区块绘制四角发光边框。',
+        logo: {type: 'icon', name: 'IconMaximize'},
         category: 'component',
         version: '0.1.0',
         requires: [designerLayerRenderersKey],

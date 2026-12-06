@@ -320,6 +320,8 @@ export function createAntdPiePlugin(): Plugin {
     return {
         id: 'antd-pie',
         name: baseInfo.compName,
+        description: '用扇区面积显示各类别在总量中的占比。',
+        logo: {type: 'icon', name: 'IconPieChart'},
         category: 'component',
         version: '0.1.0',
         requires: [designerLayerRenderersKey],

@@ -14,6 +14,8 @@ export function createHelpPlugin(): Plugin {
     return {
         id: 'help',
         name: '帮助',
+        description: '在工作台提供帮助、联系和获取更多信息的入口。',
+        logo: {type: 'icon', name: 'IconHelp'},
         category: 'workbench',
         version: '0.1.0',
         requires: [globalMessageKey, i18nKey, workbenchPagesKey],

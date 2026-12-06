@@ -17,6 +17,8 @@ export function createEditorTemplateLibraryPlugin(): Plugin {
     return {
         id: 'editor-template-library',
         name: '模板库',
+        description: '在编辑器中浏览、使用和维护可复用的模板。',
+        logo: {type: 'icon', name: 'IconTemplate'},
         category: 'editor',
         version: '0.1.0',
         requires: [backendRequestKey, globalMessageKey, globalModalKey, designerRuntimeKey, editorCanvasKey, editorLayoutKey, i18nKey],

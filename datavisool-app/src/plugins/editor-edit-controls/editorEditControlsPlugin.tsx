@@ -11,6 +11,8 @@ export function createEditorEditControlsPlugin(): Plugin {
     return {
         id: 'editor-edit-controls',
         name: '编辑工具',
+        description: '控制画布标尺、排版吸附和组件事件的启用状态。',
+        logo: {type: 'icon', name: 'IconSliders'},
         category: 'editor',
         version: '0.1.0',
         requires: [editorLayoutKey, editorCanvasKey],

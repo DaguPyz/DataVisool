@@ -37,6 +37,8 @@ export function createWorkbenchRoutePlugin({homePage, loginPath}: WorkbenchRoute
     return {
         id: 'workbench-route',
         name: '工作台路由',
+        description: '挂载工作台路由并提供页面注册和访问检查。',
+        logo: {type: 'icon', name: 'IconHome'},
         category: 'workbench',
         version: '0.1.0',
         requires: [layoutKey, notFoundPageKey, routerKey],

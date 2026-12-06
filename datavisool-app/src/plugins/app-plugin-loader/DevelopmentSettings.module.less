@@ -1,19 +1,37 @@
+/* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
+
 .form {
   display: grid;
-  gap: 12px;
-  max-width: 600px;
+  max-width: 620px;
+  gap: 10px;
   overflow-wrap: anywhere;
-  label { font-weight: 600; }
-  small { color: var(--datavisool-color-text-secondary); }
+
+  label { color: var(--management-text); font-size: 14px; font-weight: 600; }
+  small { color: var(--management-muted); font-size: 12px; line-height: 18px; }
 }
+
 .controls {
   display: flex;
   align-items: center;
   gap: 8px;
-  > :first-child { flex: 1; min-width: 0; }
+
+  > :first-child { min-width: 0; flex: 1; }
 }
-.error { color: var(--datavisool-color-danger, #ff9f9f); white-space: pre-wrap; }
-@media (max-width: 540px) {
+
+.status,
+.error {
+  padding: 10px 12px;
+  border: 1px solid var(--management-border);
+  border-radius: var(--management-control-radius);
+  background: var(--management-bg);
+  color: var(--management-secondary);
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.error { color: var(--management-danger); white-space: pre-wrap; }
+
+@container settings-section (max-width: 355px) {
   .controls { flex-wrap: wrap; }
   .controls > :first-child { flex-basis: 100%; }
 }

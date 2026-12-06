@@ -9,6 +9,8 @@ export function createBlueprintTimerNodePlugin(): Plugin {
     return {
         id: 'blueprint-node-timer',
         name: '蓝图定时器节点',
+        description: '在蓝图中按设定时间触发后续流程。',
+        logo: {type: 'icon', name: 'IconStopwatch'},
         category: 'editor',
         version: '0.1.0',
         requires: [blueprintNodesKey],
