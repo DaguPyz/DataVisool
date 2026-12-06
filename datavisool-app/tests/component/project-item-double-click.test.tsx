@@ -4,11 +4,12 @@ import {fireEvent, render, screen} from "@testing-library/react";
 import {beforeEach, describe, expect, test, vi} from "vitest";
 import ProjectItem from "@/plugins/project-list/ProjectItem.tsx";
 
-vi.mock("@datavisool/ui", () => ({
+vi.mock("@datavisool/ui", async (importOriginal) => ({
+    ...await importOriginal<typeof import("@datavisool/ui")>(),
     Dropdown: ({children, menu}: any) => (
         <div>
             {children}
-            <button type="button" onClick={menu.items.find((item: any) => item.key === "3").onClick}>重命名</button>
+            <button type="button" onClick={menu.items.find((item: any) => item.key === "rename").onClick}>重命名</button>
         </div>
     ),
     globalMessage: {},
@@ -32,7 +33,7 @@ describe("ProjectItem double click", () => {
         fireEvent.doubleClick(card);
         expect(doOperate).toHaveBeenCalledWith("project-1", "edit");
 
-        fireEvent.doubleClick(container.querySelector(".project-cover-menu")!);
+        fireEvent.doubleClick(screen.getByRole("button", {name: "更多操作", exact: true}));
         expect(doOperate).toHaveBeenCalledTimes(1);
 
         fireEvent.click(screen.getByRole("button", {name: "重命名"}));

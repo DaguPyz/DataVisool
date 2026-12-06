@@ -7,7 +7,7 @@
 import {getContext} from '@/visloom/index.ts';
 import {globalMessageKey} from '@datavisool/sdk/plugin/contracts/globalMessage';
 import {LocalizedText} from "@datavisool/ui/basic";
-import React, {memo, useCallback, useEffect, useRef, useSyncExternalStore} from 'react';
+import React, {memo, useCallback, useEffect, useId, useRef, useSyncExternalStore} from 'react';
 import {Button, Input, Pagination} from "@datavisool/ui";
 import type {ProjectCreationService} from "@datavisool/sdk/plugin/contracts/projectCreation";
 import type {RouterService} from "@datavisool/sdk/plugin/contracts/router";
@@ -18,7 +18,6 @@ import type {IPage, IProjectInfoManager} from "@datavisool/sdk/types";
 import DelProjectDialog from "./DelProjectDialog.tsx";
 import CloneProjectDialog from "./CloneProjectDialog.tsx";
 import ProjectItem from "./ProjectItem.tsx";
-import projectCoverDashboard from "./assets/project-cover-dashboard.webp";
 import "./ProjectList.less";
 
 interface ProjectListProps extends I18nBinding {
@@ -28,13 +27,6 @@ interface ProjectListProps extends I18nBinding {
     readonly baseApi: BaseApi;
     readonly trackWrite: <T>(request: Promise<T>) => Promise<T>;
 }
-
-type ProjectCardVariant = "analytics" | "mimo" | "map";
-
-const PROJECT_PAGE_SIZE = 6;
-
-const projectCardVariants: ProjectCardVariant[] = ["analytics", "mimo", "map"];
-const projectCoverAssets = [projectCoverDashboard];
 
 const formatProjectDate = (value?: unknown) => {
     if (!value) return "";
@@ -56,19 +48,23 @@ const ProjectList = memo(({i18n, subscribeLocale, canOperate, openProjectCreatio
     const globalMessage = getContext().get(globalMessageKey);
     useSyncExternalStore(subscribeLocale, i18n.getLocale);
     const tx = i18n.translate;
+    const searchId = useId();
     const [delDialog, setDelDialog] = React.useState(false);
     const [cloneDialog, setCloneDialog] = React.useState(false);
     const [searchValue, setSearchValue] = React.useState("");
     const delIdRef = useRef<string>("");
     const cloneIdRef = useRef<string>("");
-    const latestQuery = useRef({current: 1, size: PROJECT_PAGE_SIZE, searchValue: ""});
+    const viewportRef = useRef<HTMLDivElement>(null);
+    const gridRef = useRef<HTMLDivElement>(null);
+    const pageAnchor = useRef(0);
+    const latestQuery = useRef({current: 1, size: 1, searchValue: ""});
     const pageLifetime = useRef<AbortController>();
     const pendingRead = useRef<AbortController>();
     const [pageData, setPageData] = React.useState<IPage<IProjectInfoManager>>({
         records: [],
         total: 0,
         current: 1,
-        size: PROJECT_PAGE_SIZE
+        size: 1
     });
 
     const getProjectPageList = useCallback(async (params = latestQuery.current) => {
@@ -84,6 +80,7 @@ const ProjectList = memo(({i18n, subscribeLocale, canOperate, openProjectCreatio
                 if (request.signal.aborted) return;
                 const lastPage = Math.max(1, Math.ceil(data.total / query.size));
                 if (query.current <= lastPage) {
+                    pageAnchor.current = Math.min(pageAnchor.current, Math.max(0, data.total - 1));
                     setPageData(data);
                     return;
                 }
@@ -160,19 +157,46 @@ const ProjectList = memo(({i18n, subscribeLocale, canOperate, openProjectCreatio
         }
     }
 
-    const pageChange = (page: number, size: number) => {
-        getProjectPageList({...latestQuery.current, current: page, size});
-    }
+    const pageChange = (page: number, displayedSize: number) => {
+        const query = latestQuery.current;
+        pageAnchor.current = (page - 1) * displayedSize;
+        viewportRef.current?.scrollTo({top: 0});
+        void getProjectPageList({...query, current: Math.floor(pageAnchor.current / query.size) + 1});
+    };
 
     const doSearch = (value: string) => {
-        getProjectPageList({current: 1, size: PROJECT_PAGE_SIZE, searchValue: value.trim()});
-    }
+        pageAnchor.current = 0;
+        viewportRef.current?.scrollTo({top: 0});
+        void getProjectPageList({...latestQuery.current, current: 1, searchValue: value.trim()});
+    };
 
     useEffect(() => {
+        const viewport = viewportRef.current;
+        const grid = gridRef.current;
+        if (!viewport || !grid) return;
+
         const lifetime = new AbortController();
         pageLifetime.current = lifetime;
-        void getProjectPageList();
+        let firstLoad = true;
+        const syncPageSize = () => {
+            const layout = getComputedStyle(grid);
+            const columns = Number(layout.getPropertyValue("--project-grid-columns"));
+            const rowHeight = parseFloat(layout.getPropertyValue("--project-row-budget"));
+            const paginationHeight = parseFloat(layout.getPropertyValue("--project-pagination-space"));
+            const rowGap = parseFloat(layout.rowGap);
+            const rows = Math.max(1, Math.floor((viewport.clientHeight - paginationHeight + rowGap) / (rowHeight + rowGap)));
+            const size = columns * rows;
+            const query = latestQuery.current;
+            if (!firstLoad && size === query.size) return;
+
+            firstLoad = false;
+            void getProjectPageList({...query, size, current: Math.floor(pageAnchor.current / size) + 1});
+        };
+        const observer = new ResizeObserver(syncPageSize);
+        observer.observe(viewport);
+        syncPageSize();
         return () => {
+            observer.disconnect();
             pageLifetime.current = undefined;
             lifetime.abort();
             pendingRead.current?.abort();
@@ -183,56 +207,57 @@ const ProjectList = memo(({i18n, subscribeLocale, canOperate, openProjectCreatio
         await trackWrite(baseApi.updateProject({id, name})) === true;
 
     return (
-        <div className='project-list-container'>
-            <div className="project-list-header">
-                <div className="project-list-title-group">
-                <h1>{tx("项目列表")}</h1>
-                <p>{tx("集中管理您的所有项目，轻松查看和快速访问")}</p>
+        <div className="project-list-container">
+            <header className="project-list-header">
+                <div className="project-list-heading">
+                    <h1>{tx("项目列表")}</h1>
+                    {pageData.total > 0 && (
+                        <p className="project-list-total">
+                            {tx("共 {total} 条").replace("{total}", String(pageData.total))}
+                        </p>
+                    )}
                 </div>
                 <div className="project-list-actions">
-                <Input placeholder={tx('搜索项目并回车')}
-                           prefix={<IconSearch size={18}/>}
+                    <Input id={searchId}
+                           label={tx("搜索项目")}
+                           labelFor={searchId}
+                           labelClassName="project-list-search-label"
+                           placeholder={tx("搜索项目并回车")}
+                           prefix={<IconSearch size={16}/>}
                            className="project-list-search-field"
                            controlClassName="project-list-search"
                            value={searchValue}
                            onChange={setSearchValue}
                            onPressEnter={(event) => doSearch(event.currentTarget.value)}/>
-                    <Button type={"primary"}
-                            icon={<IconPlus size={20}/>}
+                    <Button type="primary"
+                            icon={<IconPlus size={16}/>}
                             className="project-list-create-btn"
-                    onClick={() => void handleCreateProject()}>{tx("新建项目")}</Button>
+                            onClick={() => void handleCreateProject()}>{tx("新建项目")}</Button>
                 </div>
-            </div>
-            <div className="project-list-content">
-                <div className={'project-list'}>
-                    {pageData.records.length > 0 ? pageData.records.map((item: IProjectInfoManager, index) => {
-                        const variant = projectCardVariants[index % projectCardVariants.length];
-                        return (
-                            <ProjectItem key={item.id} id={item.id!} name={item.name!}
-                                         description={item.des}
-                                         updatedAt={formatProjectDate(item.updateTime || item.createTime)}
-                                         variant={variant}
-                                         cover={item.cover || projectCoverAssets[index % projectCoverAssets.length]}
-                                         doOperate={operateHandler} canOperate={canOperate} navigate={navigate}
-                                         renameProject={renameProject} translate={tx}/>
-                        )
-                    }) : (
-                    <div className="project-list-empty">{tx("暂无项目")}</div>
+            </header>
+            <div className="project-list-viewport" ref={viewportRef}>
+                <div className="project-list" ref={gridRef}>
+                    {pageData.records.length > 0 ? pageData.records.map((item) => (
+                        <ProjectItem key={item.id} id={item.id!} name={item.name!}
+                                     description={item.des}
+                                     updatedAt={formatProjectDate(item.updateTime || item.createTime)}
+                                     cover={item.cover}
+                                     doOperate={operateHandler} canOperate={canOperate} navigate={navigate}
+                                     renameProject={renameProject} translate={tx}/>
+                    )) : (
+                        <div className="project-list-empty">{tx("暂无项目")}</div>
                     )}
                 </div>
-                {pageData.total > 0 && (
-                    <div className="project-list-pagination">
-                        <Pagination
+                <Pagination className="project-list-pagination"
                             controlClassName="project-list-page"
+                            size="sm"
                             current={pageData.current}
+                            hideOnSinglePage
                             showSizeChanger={false}
-                            pageSize={PROJECT_PAGE_SIZE}
+                            pageSize={pageData.size}
                             total={pageData.total}
                             showTotal={(total, range) => tx(`第 ${range[0]}-${range[1]} 条，共 ${total} 条`)}
-                            onChange={pageChange}
-                        />
-                    </div>
-                )}
+                            onChange={pageChange}/>
             </div>
             <DelProjectDialog visible={delDialog} onOk={confirmDel} onCancel={cancelDel} translate={tx}/>
             <CloneProjectDialog onOk={confirmClone} onCancel={cancelClone}

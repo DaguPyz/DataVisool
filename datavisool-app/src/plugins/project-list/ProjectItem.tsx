@@ -8,10 +8,10 @@ import {getContext} from '@/visloom/index.ts';
 import {globalMessageKey} from '@datavisool/sdk/plugin/contracts/globalMessage';
 import {LocalizedText} from "@datavisool/ui/basic";
 import "./ProjectItem.less";
-import {IconCopyDocument, IconServer, IconTrash, IconPencil, IconEditDocument, IconTextFile, IconMap, IconEllipsisCircle, IconEye, IconSettings} from "@datavisool/icons";
+import {IconCopyDocument, IconEditDocument, IconEllipsis, IconEye, IconFolder, IconPencil, IconSettings, IconTrash} from "@datavisool/icons";
 import {type MouseEvent, useEffect, useRef, useState} from "react";
 import type {RouterService} from "@datavisool/sdk/plugin/contracts/router";
-import {Dropdown, DropdownMenuItem} from "@datavisool/ui";
+import {Button, Dropdown, type DropdownMenuItem} from "@datavisool/ui";
 
 const PROJECT_NAME_MAX_LENGTH = 50;
 
@@ -21,7 +21,6 @@ export interface ProjectItemProps {
     cover?: string;
     description?: string;
     updatedAt?: string;
-    variant?: "analytics" | "mimo" | "map";
     doOperate: (id: string, type: string) => void;
     canOperate: () => boolean;
     navigate: RouterService['navigate'];
@@ -31,12 +30,15 @@ export interface ProjectItemProps {
 
 export default function ProjectItem(props: ProjectItemProps) {
     const globalMessage = getContext().get(globalMessageKey);
-    const {cover, description, id, updatedAt, variant = "analytics", doOperate,
-        canOperate, navigate, renameProject, translate: tx} = props;
+    const {cover, description, id, updatedAt, doOperate, canOperate, navigate, renameProject, translate: tx} = props;
     const [displayName, setDisplayName] = useState(props.name);
     const [renameValue, setRenameValue] = useState<string | null>(null);
     const [savingName, setSavingName] = useState(false);
+    const [failedCover, setFailedCover] = useState<string>();
     const mounted = useRef(false);
+    const coverUrl = cover?.trim();
+    const visibleCover = coverUrl !== failedCover ? coverUrl : undefined;
+    const hasDescription = Boolean(description?.trim());
 
     useEffect(() => {
         mounted.current = true;
@@ -49,42 +51,31 @@ export default function ProjectItem(props: ProjectItemProps) {
 
     const items: DropdownMenuItem[] = [
         {
-            key: '1',
-            label: tx('删除'),
-            icon: <IconTrash/>,
-            danger: true,
-            onClick: () => doOperate(id, "del")
-        },
-        {
-            key: '2',
-            label: tx('复制'),
-            icon: <IconCopyDocument/>,
-            onClick: () => doOperate(id, "clone")
-        },
-        {
-            key: '3',
+            key: 'rename',
             label: tx('重命名'),
             icon: <IconPencil/>,
             disabled: savingName,
             onClick: () => { if (canOperate()) setRenameValue(displayName); }
         },
         {
-            key: '4',
-            label: tx('编辑'),
-            icon: <IconEditDocument/>,
-            onClick: () => doOperate(id, "edit")
+            key: 'clone',
+            label: tx('复制'),
+            icon: <IconCopyDocument/>,
+            onClick: () => doOperate(id, "clone")
         },
         {
-            key: '5',
-            label: tx('预览'),
-            icon: <IconEye/>,
-            onClick: () => doOperate(id, "show")
-        },
-        {
-            key: '6',
+            key: 'settings',
             label: tx('设置'),
             icon: <IconSettings/>,
             onClick: () => void navigate(`/home/projectSetting/${encodeURIComponent(id)}`, {state: {title: displayName}})
+        },
+        {type: 'divider'},
+        {
+            key: 'delete',
+            label: tx('删除'),
+            icon: <IconTrash/>,
+            danger: true,
+            onClick: () => doOperate(id, "del")
         }
     ];
 
@@ -109,36 +100,13 @@ export default function ProjectItem(props: ProjectItemProps) {
         }
     }
 
-    const renderProjectIcon = () => {
-        if (variant === "mimo") return <IconServer size={28}/>;
-        if (variant === "map") return <IconMap size={28}/>;
-        return <IconTextFile size={28}/>;
-    }
-
-    const getFallbackDescription = () => {
-        if (variant === "mimo") return tx("MiMO 测试项目与性能评估");
-        if (variant === "map") return tx("地理信息系统可视化项目");
-        return `${displayName} ${tx("项目数据可视化看板系统")}`;
-    }
-
-    const renderFallbackDescription = () => {
-        if (variant !== "analytics")
-            return getFallbackDescription();
-        return (
-            <>
-                <span>{displayName}</span>
-                <span> {tx("项目数据可视化看板系统")}</span>
-            </>
-        );
-    }
-
-    const handleDoubleClick = (event: MouseEvent<HTMLDivElement>) => {
+    const handleDoubleClick = (event: MouseEvent<HTMLElement>) => {
         if (renameValue !== null) {
             return;
         }
 
         const target = event.target;
-        if (target instanceof Element && target.closest("button, input, textarea, select, [role='button'], [data-project-card-ignore-dblclick='true']")) {
+        if (target instanceof Element && target.closest("button, input, textarea, select, [role='button']")) {
             return;
         }
 
@@ -146,53 +114,61 @@ export default function ProjectItem(props: ProjectItemProps) {
     }
 
     return (
-        <div className={`project-list-item project-item-${variant}`} onDoubleClick={handleDoubleClick}>
-            <div className="project-item-cover" style={{backgroundImage: `url(${cover})`}}>
-                <Dropdown menu={{items}} trigger={["click"]} placement="bottomRight">
-                    <button className="project-cover-menu" type="button" data-project-card-ignore-dblclick="true" onClick={(event) => event.stopPropagation()}>
-                        <IconEllipsisCircle size={22}/>
-                    </button>
-                </Dropdown>
-            </div>
-            <div className="project-item-content">
-                <div className="project-item-icon">{renderProjectIcon()}</div>
-                <div className="project-item-main">
-                    <div className="project-title-row">
-                        <div className="project-name">
-                            {renameValue !== null ?
-                                <div className="project-rename-input">
-                                    <input
-                                        autoFocus={true}
-                                        value={renameValue}
-                                        maxLength={PROJECT_NAME_MAX_LENGTH}
-                                        onFocus={event => event.currentTarget.select()}
-                                        onBlur={updateName}
-                                        onKeyDown={(event) => {
-                                            if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
-                                                event.preventDefault();
-                                                updateName();
-                                            }
-                                        }}
-                                        onChange={(e) => setRenameValue(e.target.value)}
-                                    />
-                                </div> :
-                                <div className="project-name-content" title={displayName}>{displayName}</div>
-                            }
-                        </div>
-                <div className="project-update-time">{tx("编辑于")} {updatedAt || tx("暂无时间")}</div>
-                    </div>
-                    <div className="project-description" title={description || (variant === "analytics" ? undefined : getFallbackDescription())}>
-                        {description || renderFallbackDescription()}
-                    </div>
-                </div>
-            </div>
-            {renameValue !== null && (
-                <div className="project-item-rename-save"
-                     onMouseDown={(event) => event.preventDefault()}
-                     onClick={updateName}>
-                    {tx("保存")}
+        <article className="project-list-item" data-has-cover={visibleCover ? true : undefined}
+                 aria-label={displayName} onDoubleClick={handleDoubleClick}>
+            {visibleCover && (
+                <div className="project-item-cover" aria-hidden="true">
+                    <img src={visibleCover} alt="" onError={() => setFailedCover(visibleCover)}/>
                 </div>
             )}
-        </div>
+            <div className="project-item-content">
+                <div className="project-item-main">
+                    {renameValue !== null ? (
+                        <div className="project-rename-input">
+                            <input
+                                aria-label={tx("项目名称")}
+                                autoFocus
+                                value={renameValue}
+                                maxLength={PROJECT_NAME_MAX_LENGTH}
+                                onFocus={event => event.currentTarget.select()}
+                                onBlur={updateName}
+                                onKeyDown={(event) => {
+                                    if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
+                                        event.preventDefault();
+                                        void updateName();
+                                    }
+                                }}
+                                onChange={event => setRenameValue(event.currentTarget.value)}
+                            />
+                            <Button type="text" size="sm" className="project-item-rename-save"
+                                    onMouseDown={(event) => event.preventDefault()}
+                                    onClick={() => void updateName()}>{tx("保存")}</Button>
+                        </div>
+                    ) : (
+                        <h2 className="project-name-content" title={displayName}>{displayName}</h2>
+                    )}
+                    <p className="project-update-time">{updatedAt ? `${tx("编辑于")} ${updatedAt}` : tx("暂无时间")}</p>
+                    {hasDescription && (
+                        <p className="project-description" title={description}>{description}</p>
+                    )}
+                </div>
+                {!visibleCover && (
+                    <span className="project-item-placeholder" aria-hidden="true"><IconFolder size={18}/></span>
+                )}
+            </div>
+            <div className="project-item-actions">
+                <Button type="text" size="sm" icon={<IconEditDocument/>}
+                        className="project-item-action project-item-edit"
+                        onClick={() => doOperate(id, "edit")}>{tx("编辑")}</Button>
+                <Button type="text" size="sm" icon={<IconEye/>}
+                        className="project-item-action"
+                        onClick={() => doOperate(id, "show")}>{tx("预览")}</Button>
+                <Dropdown menu={{items}} trigger={["click"]} placement="bottomRight"
+                          className="project-item-more" popupClassName="project-item-menu">
+                    <Button type="text" size="icon" className="project-item-action"
+                            aria-label={tx("更多操作")} title={tx("更多操作")}><IconEllipsis/></Button>
+                </Dropdown>
+            </div>
+        </article>
     )
 }

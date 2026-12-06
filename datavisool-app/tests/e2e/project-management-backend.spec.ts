@@ -64,8 +64,8 @@ function card(page: Page, name: string): Locator {
 async function menu(page: Page, name: string, operation: string) {
     const item = card(page, name);
     await expect(item).toHaveCount(1);
-    await item.locator('.project-cover-menu').click();
-    await page.getByText(operation, {exact: true}).last().click();
+    await item.getByRole('button', {name: '更多操作', exact: true}).click();
+    await page.getByRole('menuitem', {name: operation, exact: true}).click();
 }
 
 async function search(page: Page, value: string) {
@@ -543,21 +543,22 @@ test('复制与删除支持取消和确认，数据库结果一致', async ({pag
 test('搜索结果分页及切换', async ({page}, info) => {
     const headers = await login(page);
     const prefix = `分页测试-${Date.now()}`;
-    for (let i = 1; i <= 7; i++) await seed(page, headers, `${prefix}-${i}`);
+    for (let i = 1; i <= 10; i++) await seed(page, headers, `${prefix}-${i}`);
     await page.setViewportSize({width: 1440, height: 900});
     await list(page);
     await search(page, prefix);
-    await expect(page.locator('.project-list-item')).toHaveCount(6);
-    await expect(page.locator('.datavisool-pagination-total')).toContainText('共 7 条');
+    await expect(page.locator('.project-list-item')).toHaveCount(9);
+    await expect(page.locator('.datavisool-pagination-total')).toContainText('共 10 条');
     await shot(page, info, 'project-list-1440');
     await page.locator('.datavisool-pagination-item').filter({hasText: /^2$/}).click();
     await expect(page.locator('.project-list-item')).toHaveCount(1);
-    await expect(page.locator('.datavisool-pagination-total')).toContainText('第 7-7 条');
+    await expect(page.locator('.datavisool-pagination-total')).toContainText('第 10-10 条');
     await page.locator('.datavisool-pagination-item').filter({hasText: /^1$/}).click();
-    await expect(page.locator('.project-list-item')).toHaveCount(6);
+    await expect(page.locator('.project-list-item')).toHaveCount(9);
 });
 
 test('删除最后一页的最后一个项目后仍可看到其他项目', async ({page}) => {
+    await page.setViewportSize({width: 1280, height: 720});
     const headers = await login(page);
     const prefix = `删除末页-${Date.now()}`;
     const projects: Array<{name: string; id: string}> = [];
@@ -569,8 +570,8 @@ test('删除最后一页的最后一个项目后仍可看到其他项目', async
     await search(page, prefix);
     await page.locator('.datavisool-pagination-item').filter({hasText: /^2$/}).click();
     await expect(page.locator('.project-list-item')).toHaveCount(1);
-    await page.locator('.project-list-item .project-cover-menu').click();
-    await page.getByText('删除', {exact: true}).last().click();
+    await page.locator('.project-list-item').getByRole('button', {name: '更多操作', exact: true}).click();
+    await page.getByRole('menuitem', {name: '删除', exact: true}).click();
     const removed = page.waitForResponse((r) => new URL(r.url()).pathname.startsWith('/api/project/del/'));
     await page.getByRole('dialog').getByRole('button', {name: '确认'}).click();
     const removedResponse = await removed;
@@ -578,8 +579,8 @@ test('删除最后一页的最后一个项目后仍可看到其他项目', async
     expect(removedResult.data).toBe(true);
     const removedProjectId = validId(new URL(removedResponse.url()).pathname.split('/').pop()!);
     await expect(page.locator('.project-list-item')).toHaveCount(6);
-    await expect(page.locator('.datavisool-pagination-total')).toHaveText('第 1-6 条，共 6 条');
-    await expect(page.locator('.datavisool-pagination-item').filter({hasText: /^1$/})).toHaveClass(/active/);
+    await expect(page.locator('.project-list-total')).toHaveText('共 6 条');
+    await expect(page.locator('.project-list-pagination')).toHaveCount(0);
     await expect(page.getByPlaceholder('搜索项目并回车')).toHaveValue(prefix);
     expect(sql(`SELECT deleted FROM project WHERE id=${removedProjectId}`)).toBe('1');
 
@@ -614,11 +615,11 @@ test('编辑、预览、设置和双击入口指向当前项目', async ({page, 
     await list(page);
     await search(page, name);
     const popupPromise = context.waitForEvent('page');
-    await menu(page, name, '预览');
+    await card(page, name).getByRole('button', {name: '预览', exact: true}).click();
     const popup = await popupPromise;
     await popup.waitForURL(new RegExp(`/preview\\?id=${id}$`));
     await popup.close();
-    await menu(page, name, '编辑');
+    await card(page, name).getByRole('button', {name: '编辑', exact: true}).click();
     await expect(page).toHaveURL(new RegExp(`/designer\\?id=${id}$`));
     await list(page);
     await search(page, name);

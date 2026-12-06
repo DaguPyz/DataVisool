@@ -1,10 +1,14 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
 import {expect, test, type Page} from '@playwright/test';
+import {fileURLToPath} from 'node:url';
 
 interface Project {
     id: string;
     name: string;
+    des?: string;
+    cover?: string;
+    updateTime?: number[];
 }
 
 async function mockProjects(page: Page, projects: Project[]) {
@@ -47,33 +51,35 @@ async function mockProjects(page: Page, projects: Project[]) {
     });
 }
 
-const card = (page: Page, name: string) => page.locator('.project-list-item').filter({
-    has: page.getByText(name, {exact: true}),
-});
+const card = (page: Page, name: string) => page.getByRole('article', {name, exact: true});
 
 async function operate(page: Page, name: string, operation: string) {
-    await card(page, name).locator('.project-cover-menu').click();
-    await page.getByText(operation, {exact: true}).last().click();
+    await card(page, name).getByRole('button', {name: '更多操作', exact: true}).click();
+    await page.getByRole('menuitem', {name: operation, exact: true}).click();
 }
 
-test('项目卡片在新标签页预览，双击在当前页进入编辑器', async ({page, context}) => {
+test('项目卡片直接预览、键盘编辑和双击进入编辑器', async ({page, context}) => {
     await mockProjects(page, [{id: '39', name: '导航示例'}]);
     await context.route('**/api/**', route => route.fulfill({json: {code: 200, data: null}}));
     await page.goto('/home/server');
 
     const opened = context.waitForEvent('page');
-    await operate(page, '导航示例', '预览');
+    await card(page, '导航示例').getByRole('button', {name: '预览', exact: true}).click();
     const preview = await opened;
     await expect(preview).toHaveURL('/preview?id=39');
     expect(await preview.evaluate(() => window.opener === null)).toBe(true);
     await expect(page).toHaveURL('/home/server');
     await preview.close();
 
+    await card(page, '导航示例').getByRole('button', {name: '编辑', exact: true}).press('Enter');
+    await expect(page).toHaveURL('/designer?id=39');
+    await page.goto('/home/server');
     await card(page, '导航示例').dblclick();
     await expect(page).toHaveURL('/designer?id=39');
 });
 
 test('工作台打开项目列表，搜索分页和删除后回退到有效页', async ({page}) => {
+    await page.setViewportSize({width: 1280, height: 720});
     await mockProjects(page, Array.from({length: 7}, (_, i) => ({id: String(i + 1), name: `示例项目 ${i + 1}`})));
     await page.goto('/home');
     const menu = page.getByRole('menuitem', {name: '项目列表', exact: true});
@@ -91,7 +97,8 @@ test('工作台打开项目列表，搜索分页和删除后回退到有效页',
     await page.getByRole('dialog').getByRole('button', {name: '确认'}).click();
     await expect(page.locator('.project-list-item')).toHaveCount(6);
     await expect(card(page, '示例项目 7')).toHaveCount(0);
-    await expect(page.locator('.datavisool-pagination-total')).toContainText('第 1-6 条，共 6 条');
+    await expect(page.locator('.project-list-total')).toHaveText('共 6 条');
+    await expect(page.getByRole('navigation', {name: '分页'})).toHaveCount(0);
 });
 
 test('重命名、复制、新建和项目设置沿用现有请求与导航', async ({page}) => {
@@ -145,3 +152,120 @@ test('新搜索取消旧请求并展示最新查询的结果', async ({page}) =>
     await expect(page.locator('.project-list-item')).toHaveCount(1);
     await expect(card(page, '目标项目')).toBeVisible();
 });
+
+test('窗口缩放重算完整行容量并保留当前搜索和可见项目', async ({page}) => {
+    await page.setViewportSize({width: 1680, height: 928});
+    const projects = Array.from({length: 25}, (_, index) => ({id: String(index + 1), name: `搜索项目 ${index + 1}`}));
+    await mockProjects(page, [...projects, {id: '26', name: '其他项目'}]);
+    await page.goto('/home/server');
+    await expect(page.locator('.project-list-total')).toHaveText('共 26 条');
+
+    const search = page.getByRole('textbox', {name: '搜索项目'});
+    await search.fill('搜索项目');
+    await search.press('Enter');
+    await expect(page.locator('.datavisool-pagination-total')).toHaveText('第 1-12 条，共 25 条');
+    await page.getByRole('button', {name: '下一页'}).click();
+    await expect(page.locator('.datavisool-pagination-total')).toHaveText('第 13-24 条，共 25 条');
+
+    await page.setViewportSize({width: 1440, height: 720});
+    await expect(page.locator('.datavisool-pagination-total')).toHaveText('第 13-18 条，共 25 条');
+    await expect(card(page, '搜索项目 13')).toBeVisible();
+
+    await page.setViewportSize({width: 1440, height: 900});
+    await expect(page.locator('.datavisool-pagination-total')).toHaveText('第 10-18 条，共 25 条');
+    await expect(card(page, '搜索项目 13')).toBeVisible();
+
+    await page.setViewportSize({width: 1680, height: 928});
+    await expect(page.locator('.datavisool-pagination-total')).toHaveText('第 13-24 条，共 25 条');
+    await expect(search).toHaveValue('搜索项目');
+});
+
+for (const [width, height, columns, visibleCount] of [[1680, 928, 4, 8], [1440, 900, 3, 8], [768, 900, 2, 6], [390, 900, 1, 3]]) {
+    test(`${width}px 项目网格按可视区分页且可读`, async ({page}, info) => {
+        await page.setViewportSize({width, height});
+        await page.emulateMedia({reducedMotion: 'reduce'});
+        const projects = [
+            {id: '1', name: '经营数据可视化工作台（联调版）', des: '门店经营指标与订单分析', cover: '/static/cover/project-list-analytics.webp', updateTime: [2026, 12, 4]},
+            {id: '2', name: '实机演示', updateTime: [2026, 11, 28]},
+            {id: '3', name: '三维地图联动验证', des: '园区地图、地标和设备联动', updateTime: [2026, 11, 8]},
+            {id: '4', name: '销售运营仪表盘', cover: '/static/cover/project-list-example.webp', updateTime: [2026, 11, 8]},
+            {id: '5', name: '信息看板发布验证', cover: '/static/cover/project-list-missing.webp', updateTime: [2026, 11, 5]},
+            {id: '6', name: '园区访客与设备运行监控大屏', updateTime: [2026, 11, 5]},
+            {id: '7', name: '库存周转看板', updateTime: [2026, 11, 4]},
+            {id: '8', name: '部门数据汇总', updateTime: [2026, 11, 4]},
+        ];
+        await mockProjects(page, projects);
+        await page.route('**/static/cover/project-list-analytics.webp', route => route.fulfill({
+            path: fileURLToPath(new URL('../../src/plugins/project-list/assets/project-cover-analytics.webp', import.meta.url)),
+        }));
+        await page.route('**/static/cover/project-list-example.webp', route => route.fulfill({
+            path: fileURLToPath(new URL('../../src/plugins/project-list/assets/project-cover-dashboard.webp', import.meta.url)),
+        }));
+        await page.route('**/static/cover/project-list-missing.webp', route => route.fulfill({status: 404}));
+        await page.goto('/home/server');
+        const cards = page.locator('.project-list-item');
+        await expect(cards).toHaveCount(visibleCount);
+        const visibleProjects = projects.slice(0, visibleCount);
+        for (const project of visibleProjects.filter(project => project.cover && project.id !== '5')) {
+            const item = card(page, project.name);
+            const cover = item.locator('.project-item-cover img');
+            await expect.poll(() => cover.evaluate(image => (image as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+            await expect(cover).toHaveCSS('object-fit', 'cover');
+            const fillsCard = await cover.evaluate(image => {
+                const cardBounds = image.closest('article')!.getBoundingClientRect();
+                const imageBounds = image.getBoundingClientRect();
+                return Math.abs(cardBounds.left - imageBounds.left) <= 2
+                    && Math.abs(cardBounds.top - imageBounds.top) <= 2
+                    && Math.abs(cardBounds.right - imageBounds.right) <= 2
+                    && Math.abs(cardBounds.bottom - imageBounds.bottom) <= 2;
+            });
+            expect(fillsCard).toBe(true);
+            await expect(item.locator('.project-item-placeholder')).toHaveCount(0);
+        }
+        for (const project of visibleProjects.filter(project => project.id === '2' || project.id === '5')) {
+            const item = card(page, project.name);
+            await expect(item.locator('.project-item-placeholder svg')).toBeVisible();
+            await expect(item.locator('.project-item-cover')).toHaveCount(0);
+            await expect(item.locator('.project-description')).toHaveCount(0);
+        }
+        await expect(card(page, projects[0].name).locator('.project-description')).toHaveText('门店经营指标与订单分析');
+        await expect(page.getByRole('navigation', {name: '分页'})).toHaveCount(visibleCount < projects.length ? 1 : 0);
+        await page.evaluate(() => document.fonts.ready.then(() => undefined));
+        const layout = await cards.evaluateAll((elements) => {
+            const cardPositions = elements.map(element => element.getBoundingClientRect());
+            const titlesFit = elements.every(element => {
+                const title = element.querySelector('.project-name-content')!;
+                const date = element.querySelector('.project-update-time')!;
+                return title.scrollHeight <= title.clientHeight + 1
+                    && title.getBoundingClientRect().bottom <= date.getBoundingClientRect().top;
+            });
+            const pageHeight = document.querySelector('.project-list-container')!.getBoundingClientRect().height;
+            const viewport = document.querySelector('.project-list-viewport')!;
+            return {
+                columns: new Set(cardPositions.map(({x}) => Math.round(x))).size,
+                rows: new Set(cardPositions.map(({y}) => Math.round(y))).size,
+                titlesFit,
+                fillsViewport: pageHeight >= innerHeight,
+                horizontalOverflow: document.documentElement.scrollWidth > innerWidth + 1,
+                verticalOverflow: viewport.scrollHeight > viewport.clientHeight + 1,
+            };
+        });
+        expect(layout).toEqual({
+            columns,
+            rows: Math.ceil(visibleCount / columns),
+            titlesFit: true,
+            fillsViewport: true,
+            horizontalOverflow: false,
+            verticalOverflow: false,
+        });
+        const screenshot = info.outputPath(`project-list-${width}.png`);
+        await page.screenshot({path: screenshot, animations: 'disabled'});
+        if (width === 1440) {
+            const more = card(page, projects[0].name).getByRole('button', {name: '更多操作', exact: true});
+            await more.click();
+            const menu = page.locator('.project-item-menu');
+            await expect(menu.getByRole('menuitem')).toHaveText(['重命名', '复制', '设置', '删除']);
+            await page.screenshot({path: info.outputPath('project-list-menu.png'), animations: 'disabled'});
+        }
+    });
+}
