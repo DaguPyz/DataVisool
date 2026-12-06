@@ -86,9 +86,11 @@ test('展示指标、资源分布、最近更新和发布记录', async ({page})
     await expect(page.getByRole('button', {name: '通知功能暂未开放'})).toBeDisabled();
     const kpis = page.getByRole('region', {name: '核心指标'});
     await expect(kpis.getByText('当前总量', {exact: true})).toHaveCount(0);
-    for (const [label, value] of [['项目总数', '12'], ['资源总量', '44'], ['已发布版本', '10']]) {
+    for (const [label, value, unit] of [['项目总数', '12', '个'], ['资源总量', '44', '项'], ['已发布版本', '10', '个']]) {
         const card = kpis.locator('article').filter({has: page.getByRole('heading', {name: label, exact: true})});
+        await expect(card.locator('h2 svg')).toHaveCount(1);
         await expect(card.locator('strong').first()).toHaveText(value);
+        await expect(card.getByText(unit, {exact: true})).toBeVisible();
     }
     const activity = kpis.locator('article').filter({has: page.getByRole('heading', {name: '近一年更新', exact: true})});
     await expect(activity.locator('strong')).toHaveText('15');
@@ -558,12 +560,57 @@ test.describe('控制台视觉基线', () => {
             await expect(cards.nth(index).locator('strong').first()).toHaveText(value);
         }
         const totalCards = cards.filter({has: page.getByRole('heading', {name: /^(项目总数|资源总量|已发布版本)$/})});
-        const valuesBelowLabels = await totalCards.evaluateAll((elements) => elements.every((card) => {
+        const metricLayout = await totalCards.evaluateAll(elements => elements.map(card => {
+            const bounds = card.getBoundingClientRect();
+            const style = getComputedStyle(card);
             const label = card.querySelector('h2')!.getBoundingClientRect();
-            const value = card.querySelector('strong')!.getBoundingClientRect();
-            return Math.abs(value.left - label.left) < 1 && value.top >= label.bottom;
+            const valueElement = card.querySelector('strong')!;
+            const value = valueElement.getBoundingClientRect();
+            const unit = valueElement.nextElementSibling!.getBoundingClientRect();
+            return {
+                titleLeftOffset: label.left - bounds.left - parseFloat(style.paddingLeft) - parseFloat(style.borderLeftWidth),
+                titleTopOffset: label.top - bounds.top - parseFloat(style.paddingTop) - parseFloat(style.borderTopWidth),
+                centerXOffset: value.left + value.width / 2 - (bounds.left + bounds.width / 2),
+                centerYOffset: value.top + value.height / 2 - (bounds.top + bounds.height / 2),
+                unitGap: unit.left - value.right,
+                valueSize: parseFloat(getComputedStyle(valueElement).fontSize),
+            };
         }));
-        expect(valuesBelowLabels).toBe(true);
+        expect(metricLayout).toHaveLength(3);
+        for (const metric of metricLayout) {
+            expect(Math.abs(metric.titleLeftOffset)).toBeLessThan(1);
+            expect(Math.abs(metric.titleTopOffset)).toBeLessThan(1);
+            expect(Math.abs(metric.centerXOffset)).toBeLessThan(1);
+            expect(Math.abs(metric.centerYOffset)).toBeLessThan(1);
+            expect(metric.unitGap).toBeCloseTo(10, 1);
+            expect(metric.valueSize).toBeGreaterThanOrEqual(44);
+        }
+        const resourceStyle = await page.locator('article').filter({has: resourceRing(page)}).evaluate(element => {
+            const {backgroundColor, borderTopColor, borderRadius} = getComputedStyle(element);
+            return {backgroundColor, borderTopColor, borderRadius};
+        });
+        const layout = await cards.evaluateAll(elements => elements.map(card => {
+            const {left, right} = card.getBoundingClientRect();
+            const {borderRadius, borderTopColor, backgroundColor, backgroundImage} = getComputedStyle(card);
+            const iconColor = getComputedStyle(card.querySelector('h2 svg')!).color;
+            const valueColor = getComputedStyle(card.querySelector('strong')!).color;
+            return {left, right, borderRadius, borderTopColor, backgroundColor, backgroundImage, iconColor, valueColor};
+        }));
+        expect(layout).toHaveLength(4);
+        for (const [index, card] of layout.entries()) {
+            expect(card.borderRadius).toBe(resourceStyle.borderRadius);
+            expect(card.backgroundImage).toBe('none');
+            if (index > 0) expect(card.left - layout[index - 1].right).toBeCloseTo(16, 1);
+        }
+        const metrics = layout.slice(0, 3);
+        for (const metric of metrics) {
+            expect(metric.backgroundColor).toBe(resourceStyle.backgroundColor);
+            expect(metric.borderTopColor).toBe(resourceStyle.borderTopColor);
+            expect(metric.iconColor).not.toBe(layout[3].iconColor);
+            expect(metric.valueColor).not.toBe(metric.iconColor);
+        }
+        expect(new Set(metrics.map(metric => metric.iconColor)).size).toBe(3);
+        expect(new Set(metrics.map(metric => metric.valueColor)).size).toBe(3);
         await expect(page.getByRole('button', {name: '新建项目', exact: true})).toHaveCSS('color', 'rgb(255, 255, 255)');
         await expect(page.getByRole('table').getByRole('row').last()).toBeInViewport({ratio: 1});
         await expect(page).toHaveScreenshot('console-1440.png', {animations: 'disabled', maxDiffPixelRatio: 0.001});

@@ -586,6 +586,7 @@ export default function ConsoleDashboard({i18n, subscribeLocale, post, pluginInv
             label: tx("项目总数"),
             description: tx("当前可访问的项目"),
             value: counts.projects,
+            unit: tx("个"),
             icon: IconFolder
         },
         {
@@ -593,12 +594,14 @@ export default function ConsoleDashboard({i18n, subscribeLocale, post, pluginInv
             label: tx("资源总量"),
             description: tx("创作与服务资源"),
             value: resourceTotal,
+            unit: tx("项"),
             icon: IconBox
         },
         {
             key: "releases",
             label: tx("已发布版本"),
             value: counts.releases,
+            unit: tx("个"),
             icon: IconSend
         }
     ];
@@ -708,13 +711,16 @@ export default function ConsoleDashboard({i18n, subscribeLocale, post, pluginInv
 
             <section className={styles.kpiOverview} aria-label={tx("核心指标")}>
                 <div className={styles.kpiTotals}>
-                    {totals.map(({key, label, description, value, icon: Icon}) => (
-                        <article className={styles.kpiTotal} key={key}>
+                    {totals.map(({key, label, description, value, unit, icon: Icon}) => (
+                        <article className={styles.kpiTotal} key={key} data-metric={key}>
                             <h2 className={styles.kpiLabel} title={description}>
-                                <Icon size={16} aria-hidden="true"/>
+                                <Icon size={18} aria-hidden="true"/>
                                 <span>{label}</span>
                             </h2>
-                            <strong className={styles.kpiValue}>{value.toLocaleString(locale)}</strong>
+                            <div className={styles.kpiReading}>
+                                <strong className={styles.kpiValue}>{value.toLocaleString(locale)}</strong>
+                                <span>{unit}</span>
+                            </div>
                         </article>
                     ))}
                 </div>

@@ -3386,6 +3386,7 @@ Object.assign(sourceTextEnUS, {
     "集中管理和维护所有视频资源，高效组织与快速访问": "Manage video resources for efficient organization and quick access.",
     "集中管理您的所有项目，轻松查看和快速访问": "Manage all your projects in one place for easy browsing and quick access.",
     "集中管理所有公共API，保障服务的可用性与安全性": "Manage public APIs to keep services available and secure.",
+    "个": "items",
     "项": "items",
     "项更新": "updates",
     "项目与资源的最新变更": "Latest changes to projects and resources",

@@ -150,7 +150,8 @@
   background: color-mix(in srgb, var(--dashboard-warning) 10%, transparent);
 }
 
-.kpiOverview,
+.kpiTotal,
+.kpiActivity,
 .resourceOverviewCard,
 .recentUpdatesCard,
 .recentReleasesCard {
@@ -163,31 +164,32 @@
 .kpiOverview {
   display: grid;
   min-height: 120px;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
-  overflow: hidden;
+  grid-template-columns: minmax(0, 1fr) minmax(0, calc(100% * 5 / 11));
+  gap: var(--dashboard-gap);
 }
 
-.kpiTotals,
 .kpiActivity {
-  min-width: 0;
   padding: 16px var(--dashboard-panel-padding);
 }
 
 .kpiTotals {
   display: grid;
+  min-width: 0;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  align-content: center;
-  gap: 12px;
+  gap: var(--dashboard-gap);
 }
 
 .kpiTotal {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 4px;
+  --kpi-accent: #75adff;
+
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 1fr auto 1fr;
+  padding: 16px var(--dashboard-panel-padding);
 }
+
+.kpiTotal[data-metric="resources"] { --kpi-accent: #6cceca; }
+.kpiTotal[data-metric="releases"] { --kpi-accent: #a6a8ef; }
 
 .kpiLabel {
   display: flex;
@@ -208,13 +210,40 @@
 
 .kpiLabel span { overflow-wrap: anywhere; }
 
+.kpiTotal .kpiLabel {
+  align-self: start;
+  justify-self: start;
+}
+
+.kpiTotal .kpiLabel > :first-child { color: var(--kpi-accent); }
+
+.kpiReading {
+  display: grid;
+  grid-template-columns: minmax(2ch, 1fr) minmax(0, max-content) minmax(2ch, 1fr);
+  grid-row: 2;
+  align-items: baseline;
+  column-gap: 10px;
+  color: var(--dashboard-text-secondary);
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.kpiReading > span {
+  min-width: 0;
+  grid-column: 3;
+  overflow-wrap: anywhere;
+}
+
 .kpiValue {
-  max-width: 100%;
-  font-size: 28px;
+  min-width: 0;
+  grid-column: 2;
+  color: color-mix(in srgb, var(--kpi-accent) 75%, var(--dashboard-text));
+  font-size: clamp(36px, 4cqi, 46px);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
-  line-height: 34px;
+  line-height: 1.1;
   overflow-wrap: anywhere;
+  text-align: center;
 }
 
 .kpiActivity {
@@ -223,7 +252,6 @@
   align-content: center;
   gap: 6px;
   padding-block: 12px;
-  border-inline-start: 1px solid var(--dashboard-border);
   background: color-mix(in srgb, var(--dashboard-primary) 5%, var(--dashboard-surface));
 }
 
@@ -782,11 +810,6 @@
 
 @container console-content (max-width: 780px) {
   .kpiOverview { grid-template-columns: minmax(0, 1fr); }
-
-  .kpiActivity {
-    border-block-start: 1px solid var(--dashboard-border);
-    border-inline-start: 0;
-  }
 }
 
 @container resource-overview (max-width: 440px) {
@@ -804,14 +827,25 @@
   .newProjectButton { padding-inline: 10px; }
   .kpiTotals { gap: 8px; }
 
+  .kpiTotal { padding: 12px 8px; }
+
   .kpiTotal .kpiLabel {
     gap: 4px;
-    font-size: 12px;
-    line-height: 18px;
+    font-size: 11px;
+    line-height: 16px;
   }
 
-  .kpiTotal .kpiLabel > :first-child { width: 14px; height: 14px; }
-  .kpiValue { font-size: 24px; line-height: 30px; }
+  .kpiTotal .kpiLabel > :first-child { width: 12px; height: 12px; }
+  .kpiValue { font-size: 29px; }
+
+  .kpiReading {
+    display: flex;
+    justify-content: center;
+    column-gap: 6px;
+    font-size: 11px;
+  }
+
+  .kpiReading > span { flex: 0 0 auto; }
 
   .updateItem {
     grid-template-columns: 16px minmax(0, 1fr);
