@@ -4,8 +4,7 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
-import {CountUp} from "countup.js";
-import {type ReactNode, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore} from "react";
+import {useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent} from "react";
 import {
     IconApi,
     IconArrowRight,
@@ -30,6 +29,11 @@ import styles from "./ConsoleDashboard.module.less";
 
 interface ConsoleDashboardProps extends I18nBinding {
     readonly post: <T>(path: string, data: unknown, signal: AbortSignal) => Promise<T | null>;
+    readonly pluginInventory: {
+        canRead(): boolean;
+        subscribeAccess(listener: () => void): () => void;
+        read(signal: AbortSignal): Promise<number>;
+    };
     readonly openProjectCreation: ProjectCreationService['open'];
     readonly canOperate: () => boolean;
     readonly navigate: (path: string) => Promise<void>;
@@ -37,7 +41,6 @@ interface ConsoleDashboardProps extends I18nBinding {
 
 type Translate = I18nBinding['i18n']['translate'];
 
-type KpiVariant = "primary" | "teal" | "purple" | "orange";
 type ResourceGroupKey = "creative" | "service";
 type ActivityType = "project" | "font" | "video" | "model" | "script" | "ai-model" | "remote-component" | "database" | "api" | "release";
 
@@ -80,28 +83,13 @@ type DashboardData = {
     databases: DashboardCollection<ResourceRecord>;
     apis: DashboardCollection<ResourceRecord>;
     releases: DashboardCollection<ReleaseRecord>;
-};
-
-type TrendPoint = {
-    label: string;
-    value: number;
-};
-
-type KpiItem = {
-    key: string;
-    label: string;
-    value: number;
-    description: string;
-    trendSummary: string;
-    icon: ReactNode;
-    variant: KpiVariant;
-    trend: TrendPoint[];
+    pluginCount: number | null;
 };
 
 type ResourceBreakdownItem = {
     key: string;
     label: string;
-    value: number;
+    value: number | null;
     percent: number;
     group: ResourceGroupKey;
     route: string;
@@ -123,8 +111,13 @@ type ActivityItem = {
     route: string;
 };
 
-const DAY_MS = 24 * 60 * 60 * 1000;
-const KPI_TREND_DAYS = 14;
+type ActivityBucket = {
+    date: Date;
+    value: number;
+};
+
+const ACTIVITY_DAYS = 365;
+const DAYS_PER_WEEK = 7;
 
 function createEmptyCollection<T extends DashboardRecord>(): DashboardCollection<T> {
     return {total: 0, records: []};
@@ -141,7 +134,8 @@ function createEmptyDashboardData(): DashboardData {
         remoteComponents: createEmptyCollection<ResourceRecord>(),
         databases: createEmptyCollection<ResourceRecord>(),
         apis: createEmptyCollection<ResourceRecord>(),
-        releases: createEmptyCollection<ReleaseRecord>()
+        releases: createEmptyCollection<ReleaseRecord>(),
+        pluginCount: null
     };
 }
 
@@ -177,29 +171,223 @@ function getStartOfDay(value: Date): number {
     return new Date(value.getFullYear(), value.getMonth(), value.getDate()).getTime();
 }
 
-function getDailyBuckets(records: DashboardRecord[], days = KPI_TREND_DAYS, now = Date.now()): TrendPoint[] {
-    const start = getStartOfDay(new Date(now)) - (days - 1) * DAY_MS;
-    const buckets = Array.from({length: days}, (_, index) => {
-        const date = new Date(start + index * DAY_MS);
-        return {label: `${date.getMonth() + 1}/${date.getDate()}`, value: 0};
+function getDailyActivity(records: DashboardRecord[], now: number): ActivityBucket[] {
+    const today = new Date(now);
+    const bucketsByDay = new Map<number, ActivityBucket>();
+    const buckets = Array.from({length: ACTIVITY_DAYS}, (_, index) => {
+        const date = new Date(today.getFullYear(), today.getMonth(), today.getDate() - ACTIVITY_DAYS + 1 + index);
+        const bucket = {date, value: 0};
+        bucketsByDay.set(date.getTime(), bucket);
+        return bucket;
     });
 
-    records.forEach((record) => {
+    for (const record of records) {
         const timestamp = getRecordTimestamp(record);
-        if (timestamp === null || timestamp > now) return;
-        const day = getStartOfDay(new Date(timestamp));
-        const index = Math.floor((day - start) / DAY_MS);
-        if (index >= 0 && index < buckets.length) buckets[index].value += 1;
-    });
+        if (timestamp === null || timestamp > now) continue;
+        const bucket = bucketsByDay.get(getStartOfDay(new Date(timestamp)));
+        if (bucket) bucket.value += 1;
+    }
     return buckets;
 }
 
-function countRecentChanges(records: DashboardRecord[], now = Date.now()): number {
-    const start = getStartOfDay(new Date(now)) - (KPI_TREND_DAYS - 1) * DAY_MS;
-    return records.reduce((count, record) => {
-        const timestamp = getRecordTimestamp(record);
-        return timestamp !== null && timestamp >= start && timestamp <= now ? count + 1 : count;
-    }, 0);
+function ActivityHeatmap({buckets, label, unit, locale, ready}: {
+    buckets: ActivityBucket[];
+    label: string;
+    unit: string;
+    locale: string;
+    ready: boolean;
+}) {
+    const leadingDays = (buckets[0].date.getDay() + DAYS_PER_WEEK - 1) % DAYS_PER_WEEK;
+    const weeks = Math.ceil((leadingDays + buckets.length) / DAYS_PER_WEEK);
+    const [focusedDay, setFocusedDay] = useState(buckets.length - 1);
+    const {dates, months} = useMemo(() => {
+        const dayFormat = new Intl.DateTimeFormat(locale);
+        const monthFormat = new Intl.DateTimeFormat(locale, {month: "short"});
+        const countFormat = new Intl.NumberFormat(locale);
+        return {
+            dates: buckets.map(({date, value}) => `${dayFormat.format(date)} · ${countFormat.format(value)} ${unit}`),
+            months: buckets.flatMap(({date}, index) => date.getDate() === 1
+                ? [{column: Math.floor((leadingDays + index) / DAYS_PER_WEEK) + 1, text: monthFormat.format(date)}]
+                : [])
+        };
+    }, [buckets, leadingDays, locale, unit]);
+
+    function moveFocus(event: KeyboardEvent<HTMLDivElement>) {
+        const weekday = (leadingDays + focusedDay) % DAYS_PER_WEEK;
+        const offsets: Partial<Record<string, number>> = {
+            ArrowLeft: -DAYS_PER_WEEK,
+            ArrowRight: DAYS_PER_WEEK,
+            ArrowUp: weekday > 0 ? -1 : 0,
+            ArrowDown: weekday < DAYS_PER_WEEK - 1 ? 1 : 0
+        };
+        const offset = offsets[event.key];
+        if (offset === undefined) return;
+        event.preventDefault();
+        const next = focusedDay + offset;
+        if (next !== focusedDay && next >= 0 && next < buckets.length) {
+            event.currentTarget.querySelector<HTMLElement>(`[data-activity-day="${next}"]`)?.focus();
+        }
+    }
+
+    return (
+        <div className={styles.activityHeatmapViewport}>
+            <div className={styles.activityHeatmap} style={{"--activity-weeks": weeks} as CSSProperties}>
+                <div role="grid" aria-label={label} aria-colcount={weeks} aria-hidden={!ready || undefined} onKeyDown={moveFocus}>
+                    {Array.from({length: DAYS_PER_WEEK}, (_, weekday) => (
+                        <div className={styles.activityHeatmapRow} role="row" key={weekday}>
+                            {Array.from({length: weeks}, (_, week) => {
+                                const index = week * DAYS_PER_WEEK + weekday - leadingDays;
+                                const day = buckets[index];
+                                if (!day) return <span key={week} className={styles.activityHeatmapCell} aria-hidden="true"/>;
+                                const value = ready ? day.value : 0;
+                                return (
+                                    <span
+                                        key={week}
+                                        className={styles.activityHeatmapCell}
+                                        role="gridcell"
+                                        aria-colindex={week + 1}
+                                        aria-label={ready ? dates[index] : undefined}
+                                        title={ready ? dates[index] : undefined}
+                                        tabIndex={ready && focusedDay === index ? 0 : -1}
+                                        data-activity-day={index}
+                                        data-count={value}
+                                        data-level={Math.min(value, 4)}
+                                        onFocus={() => setFocusedDay(index)}
+                                    />
+                                );
+                            })}
+                        </div>
+                    ))}
+                </div>
+                <div className={styles.activityHeatmapMonths} aria-hidden="true">
+                    {months.map(({column, text}) => (
+                        <span key={column} style={{gridColumnStart: column}} data-end={column > weeks - 3}>{text}</span>
+                    ))}
+                </div>
+            </div>
+        </div>
+    );
+}
+
+function ResourceOverview({groups, total, locale, tx, isLoading, hasLoadError, navigate}: {
+    groups: ResourceGroup[];
+    total: number;
+    locale: string;
+    tx: Translate;
+    isLoading: boolean;
+    hasLoadError: boolean;
+    navigate: ConsoleDashboardProps["navigate"];
+}) {
+    const legendId = useId();
+    const [hoveredKey, setHoveredKey] = useState<string | null>(null);
+    const [focusedKey, setFocusedKey] = useState<string | null>(null);
+    const highlightedKey = hoveredKey ?? focusedKey;
+    const segments = groups.flatMap(({items}) => items).filter(
+        (item): item is ResourceBreakdownItem & {value: number} => item.value !== null && item.value > 0
+    );
+    const hasHighlight = segments.some(({key}) => key === highlightedKey);
+    const pending = isLoading && total === 0;
+    const totalLabel = tx("资源总量");
+    const totalValue = pending ? "—" : total.toLocaleString(locale);
+    const centerLabel = pending ? tx("正在加载数据") : total === 0 && !hasLoadError ? tx("暂无资源") : totalLabel;
+    const unit = tx("项");
+    let offset = 0;
+
+    return (
+        <article className={styles.resourceOverviewCard}>
+            <div className={styles.sectionHeader}>
+                <h2 className={styles.sectionTitle}>{tx("资源概览")}</h2>
+            </div>
+            <div className={styles.resourceOverviewBody}>
+                <div className={styles.resourceRing}>
+                    <svg
+                        className={styles.resourceRingPlot}
+                        viewBox="0 0 200 200"
+                        role="img"
+                        aria-label={tx("资源占比")}
+                        data-highlighted={hasHighlight}
+                    >
+                        <circle className={styles.resourceRingTrack} cx={100} cy={100} r={82}/>
+                        <g transform="rotate(-90 100 100)">
+                            {segments.map((item) => {
+                                const share = item.value / total * 100;
+                                const seam = segments.length > 1 ? Math.min(0.55, share / 4) : 0;
+                                const start = offset + seam / 2;
+                                const summary = `${item.label} · ${item.value.toLocaleString(locale)} ${unit} · ${item.percent.toLocaleString(locale)}%`;
+                                offset += share;
+                                return (
+                                    <circle
+                                        className={styles.resourceRingSegment}
+                                        cx={100}
+                                        cy={100}
+                                        r={82}
+                                        pathLength={100}
+                                        strokeDasharray={`${share - seam} 100`}
+                                        strokeDashoffset={-start}
+                                        data-resource={item.key}
+                                        data-highlighted={highlightedKey === item.key}
+                                        key={item.key}
+                                        onMouseEnter={() => setHoveredKey(item.key)}
+                                        onMouseLeave={() => setHoveredKey(null)}
+                                    >
+                                        <title>{summary}</title>
+                                    </circle>
+                                );
+                            })}
+                        </g>
+                    </svg>
+                    <div
+                        className={styles.resourceOverviewTotal}
+                        aria-label={pending ? centerLabel : `${totalLabel} ${totalValue} ${unit}`}
+                    >
+                        <strong>{totalValue}</strong>
+                        <span>{centerLabel}</span>
+                    </div>
+                </div>
+                <div className={styles.resourceLegend}>
+                    {groups.map((group) => (
+                        <section className={styles.resourceGroup} key={group.key}>
+                            <header className={styles.resourceGroupHeader}>
+                                <h3>{group.label}</h3>
+                                <span>{pending ? "—" : `${group.items.reduce((sum, item) => sum + (item.value ?? 0), 0).toLocaleString(locale)} ${unit}`}</span>
+                            </header>
+                            {group.items.map((item) => {
+                                const valueId = `${legendId}-${item.key}`;
+                                const {value} = item;
+                                const unavailable = pending || value === null;
+                                return (
+                                    <button
+                                        className={styles.resourceLegendItem}
+                                        aria-label={`${tx("查看")} ${item.label}`}
+                                        aria-describedby={valueId}
+                                        data-resource={item.key}
+                                        data-empty={unavailable || value === 0}
+                                        data-highlighted={value !== null && value > 0 && highlightedKey === item.key}
+                                        key={item.key}
+                                        type="button"
+                                        onMouseEnter={() => setHoveredKey(item.key)}
+                                        onMouseLeave={() => setHoveredKey(null)}
+                                        onFocus={() => setFocusedKey(item.key)}
+                                        onBlur={() => setFocusedKey(null)}
+                                        onClick={() => navigate(item.route)}
+                                    >
+                                        <span className={styles.resourceLegendLabel}>
+                                            <span className={styles.resourceSwatch} aria-hidden="true"/>
+                                            <span>{item.label}</span>
+                                        </span>
+                                        <span className={styles.resourceLegendMeta} id={valueId}>
+                                            <strong>{unavailable ? "—" : value.toLocaleString(locale)}</strong>
+                                            <span>{unavailable ? "—" : `${item.percent.toLocaleString(locale)}%`}</span>
+                                        </span>
+                                    </button>
+                                );
+                            })}
+                        </section>
+                    ))}
+                </div>
+            </div>
+        </article>
+    );
 }
 
 function formatDateTime(value: unknown): string {
@@ -229,82 +417,9 @@ function isReleaseActive(state?: boolean | number): boolean {
     return state === true || state === 1;
 }
 
-function AnimatedNumber(props: {value: number; duration?: number}) {
-    const {value, duration = 0.8} = props;
-    const elementRef = useRef<HTMLSpanElement | null>(null);
-    const animationRef = useRef<CountUp | null>(null);
-
-    useEffect(() => {
-        if (!elementRef.current) return;
-        animationRef.current?.reset();
-        const animation = new CountUp(elementRef.current, value, {duration, separator: ","});
-        animationRef.current = animation;
-        if (!animation.error) animation.start();
-        return () => {
-            animationRef.current = null;
-        };
-    }, [duration, value]);
-
-    return <span ref={elementRef}/>;
-}
-
-function TrendBarChart(props: {points: TrendPoint[]; label: string; variant: KpiVariant}) {
-    const {points, label, variant} = props;
-    const width = 140;
-    const height = 40;
-    const paddingX = 3;
-    const paddingTop = 3;
-    const paddingBottom = 4;
-    const barGap = points.length > 10 ? 2 : 4;
-    const max = Math.max(...points.map((point) => point.value), 1);
-    const usableWidth = width - paddingX * 2 - Math.max(0, points.length - 1) * barGap;
-    const usableHeight = height - paddingTop - paddingBottom;
-    const barWidth = Math.max(2, usableWidth / Math.max(points.length, 1));
-    const baselineY = height - paddingBottom;
-    const bars = points.map((point, index) => {
-        const barHeight = point.value > 0
-            ? Math.max(3, point.value / max * usableHeight)
-            : 2;
-        return {
-        ...point,
-        x: paddingX + index * (barWidth + barGap),
-        y: baselineY - barHeight,
-        height: barHeight,
-        isLatest: index === points.length - 1
-        };
-    });
-
-    return (
-        <div className={styles.kpiTrendChart} data-variant={variant} role="img" aria-label={label}>
-            <svg viewBox={`0 0 ${width} ${height}`} aria-hidden="true" preserveAspectRatio="none">
-                <line className={styles.kpiTrendBaseline} x1={paddingX} x2={width - paddingX} y1={baselineY} y2={baselineY}/>
-                {bars.map((point) => (
-                    <rect
-                        className={styles.kpiTrendBar}
-                        data-empty={point.value === 0}
-                        data-latest={point.isLatest}
-                        key={point.label}
-                        height={point.height}
-                        rx={Math.min(barWidth / 2, 1.6)}
-                        width={barWidth}
-                        x={point.x}
-                        y={point.y}
-                    />
-                ))}
-            </svg>
-        </div>
-    );
-}
-
-function getTrendSummary(points: TrendPoint[], tx: Translate): string {
-    const changeCount = points.reduce((total, point) => total + point.value, 0);
-    return changeCount > 0
-        ? `${tx("近 2 周")} · ${changeCount} ${tx("项更新")}`
-        : tx("近 2 周无变动");
-}
-
-export default function ConsoleDashboard({i18n, subscribeLocale, post, openProjectCreation, canOperate, navigate}: ConsoleDashboardProps) {
+export default function ConsoleDashboard({i18n, subscribeLocale, post, pluginInventory, openProjectCreation, canOperate, navigate}: ConsoleDashboardProps) {
     const locale = useSyncExternalStore(subscribeLocale, i18n.getLocale);
+    const canViewPlugins = useSyncExternalStore(pluginInventory.subscribeAccess, pluginInventory.canRead);
     const tx = i18n.translate;
     const [dashboardData, setDashboardData] = useState<DashboardData>(createEmptyDashboardData);
     const [isLoading, setIsLoading] = useState(true);
@@ -331,7 +446,8 @@ export default function ConsoleDashboard({i18n, subscribeLocale, post, openProje
                 remoteComponentsRes,
                 databasesRes,
                 apisRes,
-                releasesRes
+                releasesRes,
+                pluginsRes
             ] = await Promise.allSettled([
                 post<DashboardPage<ProjectRecord> | null>("/api/project/pageList", {current: 1, size: 50}, signal),
                 post<DashboardPage<ResourceRecord> | null>("/api/font/pageList", {current: 1, size: 50}, signal),
@@ -342,7 +458,8 @@ export default function ConsoleDashboard({i18n, subscribeLocale, post, openProje
                 post<DashboardPage<ResourceRecord> | null>("/api/remote/component/pageList", {current: 1, size: 50}, signal),
                 post<DashboardPage<ResourceRecord> | null>("/api/commonDatabase/pageList", {current: 1, size: 50}, signal),
                 post<DashboardPage<ResourceRecord> | null>("/api/commonApi/pageList", {current: 1, size: 50}, signal),
-                post<DashboardPage<ReleaseRecord> | null>("/api/release/pageList", {current: 1, size: 50}, signal)
+                post<DashboardPage<ReleaseRecord> | null>("/api/release/pageList", {current: 1, size: 50}, signal),
+                canViewPlugins ? pluginInventory.read(signal) : Promise.resolve(null)
             ]);
             if (signal.aborted) return;
             const getCollection = <T extends DashboardRecord>(result: PromiseSettledResult<DashboardPage<T> | null>): DashboardCollection<T> => (
@@ -372,9 +489,10 @@ export default function ConsoleDashboard({i18n, subscribeLocale, post, openProje
                 remoteComponents: getCollection(remoteComponentsRes),
                 databases: getCollection(databasesRes),
                 apis: getCollection(apisRes),
-                releases: getCollection(releasesRes)
+                releases: getCollection(releasesRes),
+                pluginCount: pluginsRes.status === "fulfilled" ? pluginsRes.value : null
             });
-            setHasLoadError(hasFailedRequest);
+            setHasLoadError(hasFailedRequest || pluginsRes.status === "rejected");
         } catch (error) {
             if (!signal.aborted) {
                 console.error("Failed to fetch dashboard data", error);
@@ -384,7 +502,7 @@ export default function ConsoleDashboard({i18n, subscribeLocale, post, openProje
             if (pendingRead.current === request) pendingRead.current = undefined;
             if (!signal.aborted) setIsLoading(false);
         }
-    }, [canOperate, post]);
+    }, [canOperate, canViewPlugins, pluginInventory, post]);
 
     useEffect(() => {
         const lifetime = new AbortController();
@@ -396,7 +514,7 @@ export default function ConsoleDashboard({i18n, subscribeLocale, post, openProje
         };
     }, [loadDashboardData]);
 
-    const allRecords = useMemo(() => [
+    const dailyActivity = useMemo(() => getDailyActivity([
         ...dashboardData.projects.records,
         ...dashboardData.fonts.records,
         ...dashboardData.videos.records,
@@ -407,18 +525,7 @@ export default function ConsoleDashboard({i18n, subscribeLocale, post, openProje
         ...dashboardData.databases.records,
         ...dashboardData.apis.records,
         ...dashboardData.releases.records
-    ], [dashboardData]);
-
-    const resourceRecords = useMemo(() => [
-        ...dashboardData.fonts.records,
-        ...dashboardData.videos.records,
-        ...dashboardData.models.records,
-        ...dashboardData.scripts.records,
-        ...dashboardData.aiModels.records,
-        ...dashboardData.remoteComponents.records,
-        ...dashboardData.databases.records,
-        ...dashboardData.apis.records
-    ], [dashboardData]);
+    ], Date.now()), [dashboardData]);
 
     const counts = useMemo(() => ({
         projects: dashboardData.projects.total,
@@ -433,94 +540,68 @@ export default function ConsoleDashboard({i18n, subscribeLocale, post, openProje
         releases: dashboardData.releases.total
     }), [dashboardData]);
 
-    const resourceTotal = counts.fonts + counts.videos + counts.models + counts.scripts
-        + counts.aiModels + counts.remoteComponents + counts.databases + counts.apis;
-    const biweeklyUpdateCount = useMemo(() => countRecentChanges(allRecords), [allRecords]);
-
-    const kpis = useMemo<KpiItem[]>(() => {
+    const {resourceGroups, resourceTotal} = useMemo(() => {
         void locale;
-        const projectTrend = getDailyBuckets(dashboardData.projects.records);
-        const resourceTrend = getDailyBuckets(resourceRecords);
-        const releaseTrend = getDailyBuckets(dashboardData.releases.records);
-        const updateTrend = getDailyBuckets(allRecords);
+        const items: Omit<ResourceBreakdownItem, "percent">[] = [
+            {key: "fonts", label: tx("字体"), value: counts.fonts, group: "creative", route: "/home/font"},
+            {key: "videos", label: tx("视频"), value: counts.videos, group: "creative", route: "/home/videoResource"},
+            {key: "models", label: tx("3D 模型"), value: counts.models, group: "creative", route: "/home/modelResource"},
+            {key: "scripts", label: tx("动态脚本"), value: counts.scripts, group: "creative", route: "/home/dynamicScript"},
+            {key: "ai-models", label: tx("AI模型"), value: counts.aiModels, group: "service", route: "/home/aiModel"},
+            {key: "remote-components", label: tx("服务器组件"), value: counts.remoteComponents, group: "service", route: "/home/remoteComponent"},
+            {key: "databases", label: tx("数据库"), value: counts.databases, group: "service", route: "/home/database"},
+            {key: "apis", label: tx("API"), value: counts.apis, group: "service", route: "/home/api"}
+        ];
+        if (canViewPlugins) {
+            items.push({
+                key: "plugins",
+                label: tx("插件"),
+                value: dashboardData.pluginCount,
+                group: "service",
+                route: "/home/plugins"
+            });
+        }
+        const total = items.reduce((sum, item) => sum + (item.value ?? 0), 0);
+        const breakdown = items
+            .sort((left, right) => Number((right.value ?? 0) > 0) - Number((left.value ?? 0) > 0))
+            .map((item) => ({
+                ...item,
+                percent: total > 0 ? Math.round((item.value ?? 0) / total * 1000) / 10 : 0
+            }));
+        const groups: ResourceGroup[] = [
+            {key: "creative", label: tx("创作资源"), items: breakdown.filter((item) => item.group === "creative")},
+            {key: "service", label: tx("服务资源"), items: breakdown.filter((item) => item.group === "service")}
+        ];
+        groups.sort((left, right) =>
+            Number(right.items.some((item) => (item.value ?? 0) > 0)) - Number(left.items.some((item) => (item.value ?? 0) > 0)));
+        return {resourceGroups: groups, resourceTotal: total};
+    }, [canViewPlugins, counts, dashboardData.pluginCount, locale, tx]);
+    const activityCount = dailyActivity.reduce((total, bucket) => total + bucket.value, 0);
+    const activityStatus = isLoading ? tx("正在加载数据")
+        : hasLoadError && activityCount === 0 ? tx("更新数据暂不可用") : null;
 
-        return [
+    const totals = [
         {
             key: "projects",
             label: tx("项目总数"),
+            description: tx("当前可访问的项目"),
             value: counts.projects,
-            description: tx("当前环境下可用项目总数"),
-            trendSummary: getTrendSummary(projectTrend, tx),
-            icon: <IconFolder size={20}/>,
-            variant: "primary",
-            trend: projectTrend
+            icon: IconFolder
         },
         {
             key: "resources",
             label: tx("资源总量"),
+            description: tx("创作与服务资源"),
             value: resourceTotal,
-            description: tx("字体、视频、3D 模型、动态脚本及服务资源总数"),
-            trendSummary: getTrendSummary(resourceTrend, tx),
-            icon: <IconBox size={20}/>,
-            variant: "teal",
-            trend: resourceTrend
+            icon: IconBox
         },
         {
             key: "releases",
             label: tx("已发布版本"),
             value: counts.releases,
-            description: tx("发布管理中已发布的版本记录"),
-            trendSummary: getTrendSummary(releaseTrend, tx),
-            icon: <IconSend size={20}/>,
-            variant: "purple",
-            trend: releaseTrend
-        },
-        {
-            key: "biweekly-updates",
-            label: tx("近 2 周更新"),
-            value: biweeklyUpdateCount,
-            description: tx("最近 2 周内项目与资源的变更次数"),
-            trendSummary: getTrendSummary(updateTrend, tx),
-            icon: <IconHistory size={20}/>,
-            variant: "orange",
-            trend: updateTrend
+            icon: IconSend
         }
-        ];
-    }, [allRecords, biweeklyUpdateCount, counts, dashboardData, locale, resourceRecords, resourceTotal, tx]);
-
-    const resourceBreakdown = useMemo<ResourceBreakdownItem[]>(() => {
-        void locale;
-        const items = [
-            {key: "fonts", label: tx("字体"), value: counts.fonts, group: "creative" as const, route: "/home/font"},
-            {key: "videos", label: tx("视频"), value: counts.videos, group: "creative" as const, route: "/home/videoResource"},
-            {key: "models", label: tx("3D 模型"), value: counts.models, group: "creative" as const, route: "/home/modelResource"},
-            {key: "scripts", label: tx("动态脚本"), value: counts.scripts, group: "creative" as const, route: "/home/dynamicScript"},
-            {key: "ai-models", label: tx("AI模型"), value: counts.aiModels, group: "service" as const, route: "/home/aiModel"},
-            {key: "remote-components", label: tx("服务器组件"), value: counts.remoteComponents, group: "service" as const, route: "/home/remoteComponent"},
-            {key: "databases", label: tx("数据库"), value: counts.databases, group: "service" as const, route: "/home/database"},
-            {key: "apis", label: tx("API"), value: counts.apis, group: "service" as const, route: "/home/api"}
-        ];
-        return items.map((item) => ({
-            ...item,
-            percent: resourceTotal > 0 ? Math.round(item.value / resourceTotal * 1000) / 10 : 0
-        }));
-    }, [counts, locale, resourceTotal, tx]);
-
-    const resourceGroups = useMemo<ResourceGroup[]>(() => {
-        void locale;
-        return [
-            {
-                key: "creative",
-                label: tx("创作资源"),
-                items: resourceBreakdown.filter((item) => item.group === "creative")
-            },
-            {
-                key: "service",
-                label: tx("服务资源"),
-                items: resourceBreakdown.filter((item) => item.group === "service")
-            }
-        ];
-    }, [locale, resourceBreakdown, tx]);
+    ];
 
     const recentActivities = useMemo<ActivityItem[]>(() => {
         void locale;
@@ -569,16 +650,16 @@ export default function ConsoleDashboard({i18n, subscribeLocale, post, openProje
         .slice(0, 5), [dashboardData.releases.records]);
 
     const renderActivityIcon = (type: ActivityType) => {
-        if (type === "project") return <IconFolder size={18}/>;
-        if (type === "font") return <IconFontSize size={18}/>;
-        if (type === "video") return <IconFilm size={18}/>;
-        if (type === "model") return <IconCube size={18}/>;
-        if (type === "script") return <IconCodeFile size={18}/>;
-        if (type === "ai-model") return <IconBrain size={18}/>;
-        if (type === "remote-component") return <IconServer size={18}/>;
-        if (type === "database") return <IconDatabaseSettings size={18}/>;
-        if (type === "api") return <IconApi size={18}/>;
-        return <IconSend size={18}/>;
+        if (type === "project") return <IconFolder size={16}/>;
+        if (type === "font") return <IconFontSize size={16}/>;
+        if (type === "video") return <IconFilm size={16}/>;
+        if (type === "model") return <IconCube size={16}/>;
+        if (type === "script") return <IconCodeFile size={16}/>;
+        if (type === "ai-model") return <IconBrain size={16}/>;
+        if (type === "remote-component") return <IconServer size={16}/>;
+        if (type === "database") return <IconDatabaseSettings size={16}/>;
+        if (type === "api") return <IconApi size={16}/>;
+        return <IconSend size={16}/>;
     };
 
     const handleCreateProject = async () => {
@@ -605,12 +686,12 @@ export default function ConsoleDashboard({i18n, subscribeLocale, post, openProje
                         aria-label={tx("通知功能暂未开放")}
                         title={tx("通知功能暂未开放")}
                     >
-                        <IconBell size={20}/>
+                        <IconBell size={16} aria-hidden="true"/>
                     </button>
                     <Button
                         className={styles.newProjectButton}
                         type="primary"
-                        icon={<IconPlus size={18}/>}
+                        icon={<IconPlus size={16} aria-hidden="true"/>}
                         onClick={() => void handleCreateProject()}
                     >
                         {tx("新建项目")}
@@ -625,87 +706,65 @@ export default function ConsoleDashboard({i18n, subscribeLocale, post, openProje
                 </div>
             )}
 
-            <section className={styles.kpiGrid} aria-label={tx("核心指标")}>
-                {kpis.map((item) => (
-                    <article className={styles.kpiCard} data-variant={item.variant} key={item.key}>
-                        <header className={styles.kpiCardHeader}>
-                            <div className={styles.kpiIcon}>{item.icon}</div>
-                            <h2 className={styles.kpiLabel}>{item.label}</h2>
-                            <span className={styles.kpiPeriod}>{tx("近 2 周")}</span>
-                        </header>
-                        <p className={styles.kpiDescription}>{item.description}</p>
-                        <div className={styles.kpiFooter}>
-                            <div className={styles.kpiMetric}>
-                                <strong className={styles.kpiValue}><AnimatedNumber value={item.value}/></strong>
-                                <span className={styles.kpiTrendSummary}>{item.trendSummary}</span>
-                            </div>
-                            <TrendBarChart points={item.trend} label={`${item.label} · ${tx("最近 2 周")}`} variant={item.variant}/>
+            <section className={styles.kpiOverview} aria-label={tx("核心指标")}>
+                <div className={styles.kpiTotals}>
+                    {totals.map(({key, label, description, value, icon: Icon}) => (
+                        <article className={styles.kpiTotal} key={key}>
+                            <h2 className={styles.kpiLabel} title={description}>
+                                <Icon size={16} aria-hidden="true"/>
+                                <span>{label}</span>
+                            </h2>
+                            <strong className={styles.kpiValue}>{value.toLocaleString(locale)}</strong>
+                        </article>
+                    ))}
+                </div>
+
+                <article className={styles.kpiActivity}>
+                    <header className={styles.kpiActivityHeader}>
+                        <h2 className={styles.kpiLabel} title={tx("项目、资源与发布")}>
+                            <IconHistory size={16} aria-hidden="true"/>
+                            <span>{tx("近一年更新")}</span>
+                        </h2>
+                        <div className={styles.kpiActivityValue}>
+                            {activityStatus ?? <>
+                                <strong>{activityCount.toLocaleString(locale)}</strong>
+                                <span>{tx("项")}</span>
+                            </>}
                         </div>
-                    </article>
-                ))}
+                    </header>
+                    <ActivityHeatmap
+                        buckets={dailyActivity}
+                        label={tx("每日更新热力图")}
+                        unit={tx("项更新")}
+                        locale={locale}
+                        ready={activityStatus === null}
+                    />
+                </article>
             </section>
 
             <section className={styles.dashboardContentGrid}>
-                <article className={styles.resourceOverviewCard}>
-                    <div className={styles.sectionHeader}>
-                        <div>
-                            <h2 className={styles.sectionTitle}>{tx("资源概览")}</h2>
-                            <p className={styles.sectionDescription}>{tx("各类资源数量分布情况")}</p>
-                        </div>
-                        <div className={styles.resourceOverviewTotal} aria-label={`${tx("资源总量")} ${resourceTotal} ${tx("项")}`}>
-                            <strong><AnimatedNumber value={resourceTotal}/></strong>
-                            <span>{tx("项")}</span>
-                        </div>
-                    </div>
-                    <div className={styles.resourceOverviewBody}>
-                        {resourceGroups.map((group) => (
-                            <section className={styles.resourceGroup} data-group={group.key} key={group.key}>
-                                <header className={styles.resourceGroupHeader}>
-                                    <h3>{group.label}</h3>
-                                    <span>{group.items.reduce((total, item) => total + item.value, 0)} {tx("项")}</span>
-                                </header>
-                                <div className={styles.resourceMatrix}>
-                                    {group.items.map((item) => (
-                                        <button
-                                            aria-label={`${tx("查看")} ${item.label}`}
-                                            className={styles.resourceMatrixItem}
-                                            key={item.key}
-                                            type="button"
-                                            onClick={() => navigate(item.route)}
-                                        >
-                                            <span className={styles.resourceMatrixTopline}>
-                                                <span className={styles.resourceMatrixLabel}>{item.label}</span>
-                                                <span className={styles.resourceMatrixMeta}>
-                                                    <strong>{item.value}</strong>
-                                                    <span>{item.percent}%</span>
-                                                </span>
-                                            </span>
-                                            <span className={styles.resourceProgressTrack} aria-hidden="true">
-                                                <span className={styles.resourceProgressFill} style={{width: `${item.percent}%`}}/>
-                                            </span>
-                                        </button>
-                                    ))}
-                                </div>
-                            </section>
-                        ))}
-                    </div>
-                </article>
+                <ResourceOverview
+                    groups={resourceGroups}
+                    total={resourceTotal}
+                    locale={locale}
+                    tx={tx}
+                    isLoading={isLoading}
+                    hasLoadError={hasLoadError}
+                    navigate={navigate}
+                />
 
                 <article className={styles.recentUpdatesCard}>
                     <div className={styles.sectionHeader}>
-                        <div>
-                            <h2 className={styles.sectionTitle}>{tx("最近更新")}</h2>
-                            <p className={styles.sectionDescription}>{tx("项目与资源的最新变更")}</p>
-                        </div>
+                        <h2 className={styles.sectionTitle}>{tx("最近更新")}</h2>
                         <button className={styles.sectionLink} type="button" onClick={() => navigate("/home/server")}>
                             {tx("查看全部")}
-                            <IconArrowRight size={14}/>
+                            <IconArrowRight size={14} aria-hidden="true"/>
                         </button>
                     </div>
                     <div className={styles.updatesList}>
-                            {isLoading ? (
-                                <div className={styles.loadingState} role="status">{tx("正在加载数据")}</div>
-                            ) : recentActivities.length === 0 ? (
+                        {isLoading ? (
+                            <div className={styles.loadingState} role="status">{tx("正在加载数据")}</div>
+                        ) : recentActivities.length === 0 ? (
                             <div className={styles.emptyState}>{tx("暂无最近更新")}</div>
                         ) : recentActivities.map((item, index) => (
                             <button
@@ -715,7 +774,7 @@ export default function ConsoleDashboard({i18n, subscribeLocale, post, openProje
                                 type="button"
                                 onClick={() => navigate(item.route)}
                             >
-                                <span className={styles.updateItemIcon}>{renderActivityIcon(item.type)}</span>
+                                <span className={styles.updateItemIcon} aria-hidden="true">{renderActivityIcon(item.type)}</span>
                                 <span className={styles.updateItemMain}>
                                     <strong className={styles.updateItemTitle}>{item.name}</strong>
                                     <span className={styles.updateItemDescription}>{item.description}</span>
@@ -729,57 +788,57 @@ export default function ConsoleDashboard({i18n, subscribeLocale, post, openProje
 
             <section className={styles.recentReleasesCard}>
                 <div className={styles.sectionHeader}>
-                    <div>
-                        <h2 className={styles.sectionTitle}>{tx("最近发布")}</h2>
-                        <p className={styles.sectionDescription}>{tx("最近更新的发布记录")}</p>
-                    </div>
+                    <h2 className={styles.sectionTitle}>{tx("最近发布")}</h2>
                     <button className={styles.sectionLink} type="button" onClick={() => navigate("/home/releaseManagement")}>
                         {tx("查看全部")}
-                        <IconArrowRight size={14}/>
+                        <IconArrowRight size={14} aria-hidden="true"/>
                     </button>
                 </div>
-                <div className={styles.releaseTableWrap}>
-                    <table className={styles.releaseTable}>
-                        <thead>
-                            <tr>
-                                <th>{tx("项目名称")}</th>
-                                <th>{tx("发布内容")}</th>
-                                <th>{tx("发布时间")}</th>
-                                <th>{tx("有效期")}</th>
-                                <th>{tx("状态")}</th>
-                                <th>{tx("操作")}</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {isLoading ? (
+                {isLoading || recentReleases.length === 0 ? (
+                    <div className={styles.releasePlaceholder} role={isLoading ? "status" : undefined}>
+                        {isLoading ? tx("正在加载数据") : tx("暂无发布记录")}
+                    </div>
+                ) : (
+                    <div className={styles.releaseTableWrap} role="region" aria-label={tx("最近发布")} tabIndex={0}>
+                        <table className={styles.releaseTable}>
+                            <thead>
                                 <tr>
-                                    <td className={styles.loadingState} colSpan={6} role="status">{tx("正在加载数据")}</td>
+                                    <th scope="col">{tx("项目名称")}</th>
+                                    <th scope="col">{tx("发布内容")}</th>
+                                    <th scope="col">{tx("发布时间")}</th>
+                                    <th scope="col">{tx("有效期")}</th>
+                                    <th scope="col">{tx("状态")}</th>
+                                    <th scope="col">{tx("操作")}</th>
                                 </tr>
-                            ) : recentReleases.length === 0 ? (
-                                <tr>
-                                    <td className={styles.emptyState} colSpan={6}>{tx("暂无发布记录")}</td>
-                                </tr>
-                            ) : recentReleases.map(({record, index, timestamp}) => (
-                                <tr key={`${record.id ?? record.name ?? "release"}-${index}`}>
-                                    <td className={styles.releaseProjectName}>{getDisplayName(record, tx("未命名发布"))}</td>
-                                    <td className={styles.releaseDescription} title={getReleaseDescription(record, tx)}>{getReleaseDescription(record, tx)}</td>
-                                    <td>{formatDateTime(timestamp)}</td>
-                                    <td>{formatExpiration(record.expirationDate, tx)}</td>
-                                    <td>
-                                        <span className={styles.releaseStatus} data-state={record.state === undefined || record.state === null ? "unknown" : isReleaseActive(record.state) ? "published" : "disabled"}>
-                                            {record.state === undefined || record.state === null ? "—" : isReleaseActive(record.state) ? tx("已发布") : tx("已停用")}
-                                        </span>
-                                    </td>
-                                    <td>
-                                        <button className={styles.releaseAction} type="button" onClick={() => navigate("/home/releaseManagement")}>
-                                            {tx("查看")}
-                                        </button>
-                                    </td>
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
-                </div>
+                            </thead>
+                            <tbody>
+                                {recentReleases.map(({record, index, timestamp}) => {
+                                    const name = getDisplayName(record, tx("未命名发布"));
+                                    const description = getReleaseDescription(record, tx);
+                                    const state = record.state == null ? "unknown" : isReleaseActive(record.state) ? "published" : "disabled";
+                                    return (
+                                        <tr key={`${record.id ?? record.name ?? "release"}-${index}`}>
+                                            <td className={styles.releaseProjectName} title={name}>{name}</td>
+                                            <td className={styles.releaseDescription} title={description}>{description}</td>
+                                            <td>{formatDateTime(timestamp)}</td>
+                                            <td>{formatExpiration(record.expirationDate, tx)}</td>
+                                            <td>
+                                                <span className={styles.releaseStatus} data-state={state}>
+                                                    {state === "unknown" ? "—" : state === "published" ? tx("已发布") : tx("已停用")}
+                                                </span>
+                                            </td>
+                                            <td>
+                                                <button className={styles.releaseAction} type="button" onClick={() => navigate("/home/releaseManagement")}>
+                                                    {tx("查看")}
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    );
+                                })}
+                            </tbody>
+                        </table>
+                    </div>
+                )}
             </section>
 
         </div>

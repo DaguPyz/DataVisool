@@ -1,8 +1,24 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 import {expect, test, type Page, type Route} from '@playwright/test';
+import type {InstalledAppPlugin} from '@datavisool/sdk/plugin/contracts/appPluginLoader';
 
 type PageData = {total: number; records: Record<string, unknown>[]};
 type DashboardData = Record<string, PageData>;
+const pluginListPath = '/api/app-plugins';
+const sampleInstalledPlugins = [
+    {id: 'example.tools', name: '工作台工具', enabled: true},
+    {id: 'example.chart', name: '示例图表', enabled: false},
+].map(({id, name, enabled}): InstalledAppPlugin => ({
+    pluginId: id,
+    pluginVersion: '1.0.0',
+    enabled,
+    manifest: {
+        protocolVersion: 1, id, name, category: 'workbench', version: '1.0.0',
+        sdk: '*', entry: 'entry.js', requires: [], runtimeRequires: [], provides: [],
+    },
+    entryUrl: `/static/plugins/${id}/entry.js`,
+    createTime: '2026-11-01T00:00:00',
+}));
 
 const day = (daysAgo: number) => {
     const value = new Date();
@@ -11,30 +27,31 @@ const day = (daysAgo: number) => {
     return [value.getFullYear(), value.getMonth() + 1, value.getDate(), 0, 0, 0];
 };
 
-function sampleData(): DashboardData {
+function sampleData(recordDate = day): DashboardData {
     return {
-        '/api/project/pageList': {total: 12, records: [{id: 'p1', name: '示例项目', updateTime: day(7)}]},
-        '/api/font/pageList': {total: 2, records: [{id: 'f1', name: '示例字体', updateTime: day(8)}]},
-        '/api/video/page': {total: 3, records: [{id: 'v1', name: '示例视频', updateTime: day(9)}]},
-        '/api/model/page': {total: 4, records: [{id: 'm1', name: '示例模型', updateTime: day(10)}]},
-        '/api/dynamicScript/pageList': {total: 5, records: [{id: 's1', name: '示例脚本', updateTime: day(6)}]},
-        '/api/aiModel/pageList': {total: 6, records: [{id: 'a1', name: '示例AI模型', updateTime: day(5)}]},
-        '/api/remote/component/pageList': {total: 7, records: [{id: 'c1', componentName: '示例组件', updateTime: day(4)}]},
-        '/api/commonDatabase/pageList': {total: 8, records: [{id: 'd1', name: '示例数据库', updateTime: day(3)}]},
-        '/api/commonApi/pageList': {total: 9, records: [{id: 'api1', name: '示例接口', updateTime: day(2)}]},
+        '/api/project/pageList': {total: 12, records: [{id: 'p1', name: '示例项目', updateTime: recordDate(7)}]},
+        '/api/font/pageList': {total: 2, records: [{id: 'f1', name: '示例字体', updateTime: recordDate(8)}]},
+        '/api/video/page': {total: 3, records: [{id: 'v1', name: '示例视频', updateTime: recordDate(9)}]},
+        '/api/model/page': {total: 4, records: [{id: 'm1', name: '示例模型', updateTime: recordDate(10)}]},
+        '/api/dynamicScript/pageList': {total: 5, records: [{id: 's1', name: '示例脚本', updateTime: recordDate(6)}]},
+        '/api/aiModel/pageList': {total: 6, records: [{id: 'a1', name: '示例AI模型', updateTime: recordDate(5)}]},
+        '/api/remote/component/pageList': {total: 7, records: [{id: 'c1', componentName: '示例组件', updateTime: recordDate(4)}]},
+        '/api/commonDatabase/pageList': {total: 8, records: [{id: 'd1', name: '示例数据库', updateTime: recordDate(3)}]},
+        '/api/commonApi/pageList': {total: 9, records: [{id: 'api1', name: '示例接口', updateTime: recordDate(2)}]},
         '/api/release/pageList': {total: 10, records: [
-            {id: 'r1', name: '最新发布', description: '发布说明', updateTime: day(0), state: true, expirationDate: 30},
-            {id: 'r2', name: '已停用发布', updateTime: day(1), state: false},
-            {id: 'r3', name: '状态未知发布', updateTime: day(4)},
-            {id: 'r4', name: '较早发布', updateTime: day(5), state: 1},
-            {id: 'r5', name: '历史发布', updateTime: day(6), state: 0},
-            {id: 'r6', name: '超出展示数量', updateTime: day(7), state: true},
+            {id: 'r1', name: '最新发布', description: '发布说明', updateTime: recordDate(0), state: true, expirationDate: 30},
+            {id: 'r2', name: '已停用发布', updateTime: recordDate(1), state: false},
+            {id: 'r3', name: '状态未知发布', updateTime: recordDate(4)},
+            {id: 'r4', name: '较早发布', updateTime: recordDate(5), state: 1},
+            {id: 'r5', name: '历史发布', updateTime: recordDate(6), state: 0},
+            {id: 'r6', name: '超出展示数量', updateTime: recordDate(7), state: true},
         ]},
     };
 }
 
 async function prepareDashboard(page: Page, options: {
     data?: DashboardData;
+    installedPlugins?: readonly InstalledAppPlugin[];
     role?: string;
     handler?: (route: Route, path: string) => Promise<boolean>;
 } = {}) {
@@ -50,7 +67,9 @@ async function prepareDashboard(page: Page, options: {
         const path = new URL(route.request().url()).pathname;
         if (!path.startsWith('/api/')) return route.continue();
         if (options.handler && await options.handler(route, path)) return;
-        const response = data[path] ?? {total: 0, records: []};
+        const response = path === pluginListPath
+            ? options.installedPlugins ?? []
+            : path === `${pluginListPath}/enabled` ? [] : data[path] ?? {total: 0, records: []};
         await route.fulfill({json: {code: 200, msg: '成功', data: response}});
     });
     await page.goto('/home/console');
@@ -58,18 +77,27 @@ async function prepareDashboard(page: Page, options: {
 
 const dashboard = (page: Page) => page.locator('[aria-busy]').filter({has: page.getByRole('heading', {name: '控制台', exact: true})});
 const loaded = async (page: Page) => expect(dashboard(page)).toHaveAttribute('aria-busy', 'false');
+const resourceRing = (page: Page) => page.getByRole('img', {name: '资源占比', exact: true});
+const activityHeatmap = (page: Page) => page.getByRole('grid', {name: '每日更新热力图', exact: true});
 
 test('展示指标、资源分布、最近更新和发布记录', async ({page}) => {
-    await prepareDashboard(page);
+    await prepareDashboard(page, {role: 'ROLE_USER'});
     await loaded(page);
     await expect(page.getByRole('button', {name: '通知功能暂未开放'})).toBeDisabled();
     const kpis = page.getByRole('region', {name: '核心指标'});
-    for (const [label, value] of [['项目总数', '12'], ['资源总量', '44'], ['已发布版本', '10'], ['近 2 周更新', '15']]) {
+    await expect(kpis.getByText('当前总量', {exact: true})).toHaveCount(0);
+    for (const [label, value] of [['项目总数', '12'], ['资源总量', '44'], ['已发布版本', '10']]) {
         const card = kpis.locator('article').filter({has: page.getByRole('heading', {name: label, exact: true})});
         await expect(card.locator('strong').first()).toHaveText(value);
-        await expect(card.getByRole('img', {name: `${label} · 最近 2 周`}).locator('rect')).toHaveCount(14);
     }
+    const activity = kpis.locator('article').filter({has: page.getByRole('heading', {name: '近一年更新', exact: true})});
+    await expect(activity.locator('strong')).toHaveText('15');
+    await expect(activityHeatmap(page).getByRole('row')).toHaveCount(7);
+    await expect(activityHeatmap(page).getByRole('gridcell')).toHaveCount(365);
+    await expect(activityHeatmap(page).locator('[data-activity-day]:not([data-count="0"])')).toHaveCount(11);
     await expect(page.getByLabel('资源总量 44 项')).toBeVisible();
+    await expect(resourceRing(page).locator('circle[data-resource]')).toHaveCount(8);
+    await expect(resourceRing(page).locator('circle[data-resource="databases"] title')).toHaveText('数据库 · 8 项 · 18.2%');
     for (const [name, count] of [['字体', '2'], ['视频', '3'], ['3D 模型', '4'], ['动态脚本', '5'], ['AI模型', '6'], ['服务器组件', '7'], ['数据库', '8'], ['API', '9']]) {
         await expect(page.getByRole('button', {name: `查看 ${name}`, exact: true})).toContainText(count);
     }
@@ -89,11 +117,19 @@ test('展示指标、资源分布、最近更新和发布记录', async ({page})
     await expect(page.getByRole('alert')).toHaveCount(0);
 });
 
-test('空数据时显示空状态和零值', async ({page}) => {
+test('空数据时显示空状态和零值', async ({page}, testInfo) => {
     const empty = Object.fromEntries(Object.keys(sampleData()).map((key) => [key, {total: 0, records: []}]));
-    await prepareDashboard(page, {data: empty});
+    await prepareDashboard(page, {data: empty, role: 'ROLE_USER'});
     await loaded(page);
+    const activity = page.locator('article').filter({has: activityHeatmap(page)});
+    await expect(activity.locator('strong')).toHaveText('0');
+    await expect(activityHeatmap(page).locator('[data-count="0"]')).toHaveCount(365);
     await expect(page.getByLabel('资源总量 0 项')).toBeVisible();
+    await expect(page.getByText('暂无资源', {exact: true})).toBeVisible();
+    await expect(resourceRing(page).locator('circle')).toHaveCount(1);
+    await expect(resourceRing(page).locator('circle[data-resource]')).toHaveCount(0);
+    const resourceCard = page.locator('article').filter({has: resourceRing(page)});
+    await resourceCard.screenshot({path: testInfo.outputPath('resource-donut-empty.png'), animations: 'disabled'});
     await expect(page.getByText('暂无最近更新')).toBeVisible();
     await expect(page.getByText('暂无发布记录')).toBeVisible();
     await expect(page.locator('button[data-type]')).toHaveCount(0);
@@ -103,7 +139,7 @@ test('空数据时显示空状态和零值', async ({page}) => {
 test('部分接口失败后保留其他数据，重新加载可恢复', async ({page}) => {
     let failDatabase = true;
     let databaseRequests = 0;
-    await prepareDashboard(page, {handler: async (route, path) => {
+    await prepareDashboard(page, {role: 'ROLE_USER', handler: async (route, path) => {
         if (path !== '/api/commonDatabase/pageList') return false;
         databaseRequests++;
         if (!failDatabase) return false;
@@ -113,12 +149,42 @@ test('部分接口失败后保留其他数据，重新加载可恢复', async ({
     await loaded(page);
     await expect(dashboard(page).getByRole('alert')).toContainText('部分数据加载失败');
     await expect(page.getByLabel('资源总量 36 项')).toBeVisible();
+    await expect(resourceRing(page).locator('circle[data-resource="databases"]')).toHaveCount(0);
+    const serviceResources = page.getByRole('button', {name: /^查看 (AI模型|服务器组件|数据库|API)$/});
+    await expect(serviceResources.last()).toHaveAccessibleName('查看 数据库');
+    await expect(serviceResources.last()).toHaveAttribute('data-empty', 'true');
     failDatabase = false;
     await page.getByRole('button', {name: '重新加载'}).click();
     await expect(dashboard(page).getByRole('alert')).toHaveCount(0);
     await loaded(page);
     await expect(page.getByLabel('资源总量 44 项')).toBeVisible();
+    await expect(resourceRing(page).locator('circle[data-resource="databases"]')).toHaveCount(1);
     expect(databaseRequests).toBe(2);
+});
+
+test('插件安装列表读取失败后保留资源统计并可重试', async ({page}) => {
+    let failPlugins = true;
+    await prepareDashboard(page, {handler: async (route, path) => {
+        if (path !== pluginListPath || !failPlugins) return false;
+        await route.fulfill({json: {code: 500, msg: '测试插件列表失败', data: null}});
+        return true;
+    }});
+    await loaded(page);
+    await expect(dashboard(page).getByRole('alert')).toContainText('部分数据加载失败');
+    await expect(page.getByLabel('资源总量 44 项')).toBeVisible();
+    const legend = page.getByRole('button', {name: '查看 插件', exact: true});
+    await expect(legend.locator('strong')).toHaveText('—');
+    const segment = resourceRing(page).locator('circle[data-resource="plugins"]');
+    await expect(segment).toHaveCount(0);
+
+    failPlugins = false;
+    await page.getByRole('button', {name: '重新加载'}).click();
+    await loaded(page);
+    await expect(dashboard(page).getByRole('alert')).toHaveCount(0);
+    await expect(legend.locator('strong')).toHaveText('0');
+    await expect(legend.getByText('0%', {exact: true})).toBeVisible();
+    await expect(page.getByLabel('资源总量 44 项')).toBeVisible();
+    await expect(segment).toHaveCount(0);
 });
 
 test('请求未完成时显示加载状态', async ({page}) => {
@@ -156,11 +222,13 @@ test('十个数据接口均携带登录凭据和分页参数', async ({page}) =>
 });
 
 test('应用停用时取消控制台的统计请求', async ({page}) => {
-    const statsEndpoint = '/api/project/pageList';
-    const sent = page.waitForRequest(request => new URL(request.url()).pathname === statsEndpoint);
-    await prepareDashboard(page, {handler: async (_route, path) => path === statsEndpoint});
-    const request = await sent;
-    const failed = page.waitForEvent('requestfailed', {predicate: candidate => candidate === request});
+    const statsEndpoints = ['/api/project/pageList', pluginListPath];
+    const sent = Promise.all(statsEndpoints.map(path =>
+        page.waitForRequest(request => new URL(request.url()).pathname === path)));
+    await prepareDashboard(page, {handler: async (_route, path) => statsEndpoints.includes(path)});
+    const requests = await sent;
+    const failed = Promise.all(requests.map(request =>
+        page.waitForEvent('requestfailed', {predicate: candidate => candidate === request})));
 
     await page.evaluate(async () => {
         const appModule = '/src/bootstrap/startApplication.ts';
@@ -168,24 +236,8 @@ test('应用停用时取消控制台的统计请求', async ({page}) => {
         await (await startApplication()).stop();
     });
 
-    expect((await failed).failure()?.errorText).toBe('net::ERR_ABORTED');
+    expect((await failed).map(request => request.failure()?.errorText)).toEqual(['net::ERR_ABORTED', 'net::ERR_ABORTED']);
     await expect(dashboard(page)).toHaveCount(0);
-});
-
-test('两周统计包含边界日期并排除更早和无效时间', async ({page}) => {
-    const data = Object.fromEntries(Object.keys(sampleData()).map((key) => [key, {total: 0, records: []}])) as DashboardData;
-    data['/api/project/pageList'] = {total: 4, records: [
-        {id: 'today', name: '今天', updateTime: day(0)},
-        {id: 'boundary', name: '两周边界', updateTime: day(13)},
-        {id: 'old', name: '更早项目', updateTime: day(14)},
-        {id: 'invalid', name: '无效时间', updateTime: 'invalid'},
-    ]};
-    await prepareDashboard(page, {data});
-    await loaded(page);
-    const card = page.locator('article').filter({has: page.getByRole('heading', {name: '近 2 周更新', exact: true})});
-    await expect(card.locator('strong').first()).toHaveText('2');
-    await expect(page.locator('button[data-type="project"]')).toHaveCount(3);
-    await expect(page.locator('button[data-type="project"]').first()).toContainText('今天');
 });
 
 test('所有资源入口跳转到对应管理页面', async ({page}) => {
@@ -266,15 +318,57 @@ test('无效更新时间应回退显示有效的创建时间', async ({page}) =>
 
 test('普通用户同样加载 AI 模型并可进入管理页面', async ({page}) => {
     let requestBody: unknown;
+    let pluginRequests = 0;
     await prepareDashboard(page, {role: 'ROLE_USER', handler: async (route, path) => {
         if (path === '/api/aiModel/pageList') requestBody = route.request().postDataJSON();
+        if (path === pluginListPath) pluginRequests++;
         return false;
     }});
     await loaded(page);
     expect(requestBody).toEqual({current: 1, size: 50});
     await expect(page.getByLabel('资源总量 44 项')).toBeVisible();
+    await expect(page.getByRole('button', {name: '查看 插件', exact: true})).toHaveCount(0);
+    expect(pluginRequests).toBe(0);
     await page.getByRole('button', {name: '查看 AI模型'}).click();
     await expect(page).toHaveURL(/\/home\/aiModel$/);
+});
+
+test('插件环图只统计安装记录，与管理页的脚手架安装筛选一致', async ({page}, testInfo) => {
+    await page.setViewportSize({width: 1680, height: 928});
+    await page.emulateMedia({reducedMotion: 'reduce'});
+    const sent = page.waitForRequest(request => new URL(request.url()).pathname === pluginListPath);
+    await prepareDashboard(page, {installedPlugins: sampleInstalledPlugins});
+    await loaded(page);
+    const request = await sent;
+    expect(request.method()).toBe('GET');
+    expect(request.headers().authorization).toBe('Bearer test-token');
+
+    const pluginCount = sampleInstalledPlugins.length;
+    const resourceTotal = 44 + pluginCount;
+    const share = Math.round(pluginCount / resourceTotal * 1000) / 10;
+    const legend = page.getByRole('button', {name: '查看 插件', exact: true});
+    await expect(legend.locator('strong')).toHaveText(String(pluginCount));
+    await expect(legend.getByText(`${share}%`, {exact: true})).toBeVisible();
+    await expect(legend).not.toContainText(/内置|外部安装/);
+    await expect(page.getByLabel(`资源总量 ${resourceTotal} 项`)).toBeVisible();
+    await expect(page.getByRole('region', {name: '核心指标'}).locator('article').filter({
+        has: page.getByRole('heading', {name: '资源总量', exact: true}),
+    }).locator('strong')).toHaveText(String(resourceTotal));
+    const ring = resourceRing(page);
+    await expect(ring.locator('circle[data-resource="plugins"] title')).toHaveText(
+        `插件 · ${pluginCount} 项 · ${share}%`
+    );
+    const resourceCard = page.locator('article').filter({has: ring});
+    await resourceCard.screenshot({path: testInfo.outputPath('resource-donut-plugins.png'), animations: 'disabled'});
+    await page.screenshot({path: testInfo.outputPath('console-plugin-count.png'), animations: 'disabled'});
+
+    await legend.click();
+    await expect(page).toHaveURL(/\/home\/plugins$/);
+    await page.getByLabel('来源', {exact: true}).click();
+    await page.getByRole('option', {name: '脚手架安装', exact: true}).click();
+    await expect(page.getByText(`插件数量 · ${pluginCount}`, {exact: true})).toBeVisible();
+    const disabledPlugin = page.getByRole('row').filter({has: page.getByRole('button', {name: '示例图表', exact: true})});
+    await expect(disabledPlugin).toContainText('已停用');
 });
 
 test('新建项目可取消，填写后提交画布尺寸并打开设计器', async ({page}) => {
@@ -404,21 +498,33 @@ test('窄屏可横向查看发布表格并打开新建项目表单', async ({pag
     await expect(dialog).toBeHidden();
 });
 
-for (const [width, columns] of [[1920, 4], [1200, 2], [700, 1], [390, 1]] as const) {
+for (const [width, stacked] of [[1920, false], [1200, false], [700, true], [390, true]] as const) {
     test(`${width}px 布局、关键内容与横向溢出`, async ({page}, testInfo) => {
         await page.setViewportSize({width, height: 900});
         await page.emulateMedia({reducedMotion: 'reduce'});
         await prepareDashboard(page);
         await loaded(page);
+        const resourceTotal = '44';
         const grid = page.getByRole('region', {name: '核心指标'});
         const cards = grid.locator('article');
         await expect(cards).toHaveCount(4);
-        for (const [index, value] of ['12', '44', '10', '15'].entries()) {
+        for (const [index, value] of ['12', resourceTotal, '10', '15'].entries()) {
             await expect(cards.nth(index).locator('strong').first()).toHaveText(value);
         }
-        const topPositions = await cards.evaluateAll((elements) => elements.map((element) => Math.round(element.getBoundingClientRect().top)));
-        expect(new Set(topPositions).size).toBe(4 / columns);
+        const [lastTotalBox, activityBox] = await Promise.all([cards.nth(2).boundingBox(), cards.last().boundingBox()]);
+        if (!lastTotalBox || !activityBox) throw new Error('统计分组应可见');
+        if (stacked) expect(activityBox.y).toBeGreaterThanOrEqual(lastTotalBox.y + lastTotalBox.height - 1);
+        else expect(activityBox.x).toBeGreaterThanOrEqual(lastTotalBox.x + lastTotalBox.width - 1);
+        await expect(activityHeatmap(page).locator('[data-activity-day="364"]')).toBeInViewport({ratio: 1});
         await expect(page.getByRole('heading', {name: '资源概览'})).toBeVisible();
+        const [ringBox, totalBox] = await Promise.all([
+            resourceRing(page).boundingBox(),
+            page.getByLabel(`资源总量 ${resourceTotal} 项`).boundingBox(),
+        ]);
+        if (!ringBox || !totalBox) throw new Error('资源环图及总量应可见');
+        expect(Math.abs(ringBox.width - ringBox.height)).toBeLessThan(1);
+        expect(Math.abs(ringBox.x + ringBox.width / 2 - (totalBox.x + totalBox.width / 2))).toBeLessThan(1);
+        expect(Math.abs(ringBox.y + ringBox.height / 2 - (totalBox.y + totalBox.height / 2))).toBeLessThan(1);
         await expect(page.getByRole('heading', {name: '最近更新'})).toBeVisible();
         await expect(page.getByRole('heading', {name: '最近发布'})).toBeVisible();
         const sizes = await dashboard(page).evaluate((element) => ({client: element.clientWidth, scroll: element.scrollWidth}));
@@ -436,20 +542,146 @@ for (const [width, columns] of [[1920, 4], [1200, 2], [700, 1], [390, 1]] as con
 test.describe('控制台视觉基线', () => {
     test.use({timezoneId: 'Asia/Shanghai'});
 
-    test('Chromium 1440px 截图与基线一致', async ({page}) => {
+    test('Chromium 1440px 截图与基线一致', async ({page}, testInfo) => {
         await page.setViewportSize({width: 1440, height: 900});
         await page.emulateMedia({reducedMotion: 'reduce'});
         await page.clock.setFixedTime(new Date('2026-11-06T04:00:00Z'));
-        const data = sampleData();
-        for (const collection of Object.values(data)) {
-            for (const record of collection.records) record.updateTime = [2026, 11, 6, 0, 0, 0];
-        }
-        await prepareDashboard(page, {data});
+        const data = sampleData((daysAgo) => {
+            const date = new Date(Date.UTC(2026, 10, 6 - daysAgo));
+            return [date.getUTCFullYear(), date.getUTCMonth() + 1, date.getUTCDate(), 0, 0, 0];
+        });
+        await prepareDashboard(page, {data, installedPlugins: sampleInstalledPlugins});
         await loaded(page);
+        const resourceTotal = String(44 + sampleInstalledPlugins.length);
         const cards = page.getByRole('region', {name: '核心指标'}).locator('article');
-        for (const [index, value] of ['12', '44', '10', '15'].entries()) {
+        for (const [index, value] of ['12', resourceTotal, '10', '15'].entries()) {
             await expect(cards.nth(index).locator('strong').first()).toHaveText(value);
         }
+        const totalCards = cards.filter({has: page.getByRole('heading', {name: /^(项目总数|资源总量|已发布版本)$/})});
+        const valuesBelowLabels = await totalCards.evaluateAll((elements) => elements.every((card) => {
+            const label = card.querySelector('h2')!.getBoundingClientRect();
+            const value = card.querySelector('strong')!.getBoundingClientRect();
+            return Math.abs(value.left - label.left) < 1 && value.top >= label.bottom;
+        }));
+        expect(valuesBelowLabels).toBe(true);
+        await expect(page.getByRole('button', {name: '新建项目', exact: true})).toHaveCSS('color', 'rgb(255, 255, 255)');
+        await expect(page.getByRole('table').getByRole('row').last()).toBeInViewport({ratio: 1});
         await expect(page).toHaveScreenshot('console-1440.png', {animations: 'disabled', maxDiffPixelRatio: 0.001});
+
+        const videoLegend = page.getByRole('button', {name: '查看 视频', exact: true});
+        const videoSegment = resourceRing(page).locator('circle[data-resource="videos"]');
+        await videoLegend.focus();
+        await expect(videoSegment).toHaveAttribute('data-highlighted', 'true');
+        await videoLegend.blur();
+        await expect(videoSegment).toHaveAttribute('data-highlighted', 'false');
+
+        for (const [name, row] of [
+            ['resource', videoLegend],
+            ['updates', page.locator('button[data-type]').nth(1)],
+        ] as const) {
+            await row.hover();
+            const hoverBox = await row.evaluate((button) => ({
+                paddingLeft: parseFloat(getComputedStyle(button).paddingLeft),
+                paddingRight: parseFloat(getComputedStyle(button).paddingRight),
+                highlightColor: getComputedStyle(button, '::before').backgroundColor,
+            }));
+            expect(hoverBox.paddingLeft).toBeGreaterThan(0);
+            expect(hoverBox.paddingRight).toBeGreaterThan(0);
+            expect(hoverBox.highlightColor).not.toBe('rgba(0, 0, 0, 0)');
+            if (name === 'resource') await expect(videoSegment).toHaveAttribute('data-highlighted', 'true');
+            await page.screenshot({path: testInfo.outputPath(`console-1440-${name}-hover.png`), animations: 'disabled'});
+        }
+
+        const releaseRow = page.locator('table tbody tr').first();
+        await releaseRow.hover();
+        const releaseEdges = await releaseRow.evaluate((row) => {
+            const cells = row.querySelectorAll('td');
+            const first = getComputedStyle(cells[0]);
+            const last = getComputedStyle(cells[cells.length - 1]);
+            return {
+                paddingLeft: parseFloat(first.paddingLeft),
+                paddingRight: parseFloat(last.paddingRight),
+                highlightColor: first.backgroundColor,
+            };
+        });
+        expect(releaseEdges.paddingLeft).toBeGreaterThan(0);
+        expect(releaseEdges.paddingRight).toBeGreaterThan(0);
+        expect(releaseEdges.highlightColor).not.toBe('rgba(0, 0, 0, 0)');
+        await page.screenshot({path: testInfo.outputPath('console-1440-releases-hover.png'), animations: 'disabled'});
+    });
+
+    test('热力图按本地日期统计 365 天并支持键盘按周切换', async ({page}) => {
+        await page.clock.setFixedTime(new Date('2026-12-06T04:00:00Z'));
+        await prepareDashboard(page, {data: {'/api/project/pageList': {total: 5, records: [
+            {id: 'today', name: '今天', updateTime: [2026, 12, 6, 0, 0, 0]},
+            {id: 'boundary', name: '年度边界', updateTime: [2025, 12, 7, 0, 0, 0]},
+            {id: 'old', name: '更早项目', updateTime: [2025, 12, 6, 0, 0, 0]},
+            {id: 'future', name: '未来时间', updateTime: [2026, 12, 7, 0, 0, 0]},
+            {id: 'invalid', name: '无效时间', updateTime: 'invalid'},
+        ]}}});
+        await loaded(page);
+        const chart = activityHeatmap(page);
+        await expect(page.locator('article').filter({has: chart}).locator('strong')).toHaveText('2');
+        await expect(chart.locator('[data-activity-day]:not([data-count="0"])')).toHaveCount(2);
+        await expect(chart.locator('[data-activity-day="0"]')).toHaveAttribute('title', '2025/12/7 · 1 项更新');
+        const today = chart.getByRole('gridcell', {name: '2026/12/6 · 1 项更新', exact: true});
+        await expect(today).toHaveAttribute('tabindex', '0');
+        await today.focus();
+        await page.keyboard.press('ArrowLeft');
+        await expect(chart.getByRole('gridcell', {name: '2026/11/29 · 0 项更新', exact: true})).toBeFocused();
+        await page.keyboard.press('ArrowUp');
+        await expect(chart.getByRole('gridcell', {name: '2026/11/28 · 0 项更新', exact: true})).toBeFocused();
+    });
+
+    test('低活动量的日历热力图保留零更新格并呈现不同强度', async ({page}, testInfo) => {
+        await page.setViewportSize({width: 1680, height: 928});
+        await page.emulateMedia({reducedMotion: 'reduce'});
+        await page.clock.setFixedTime(new Date('2026-12-06T04:00:00Z'));
+        const olderDate = [2026, 11, 5, 0, 0, 0];
+        await prepareDashboard(page, {data: {
+            '/api/project/pageList': {total: 6, records: [
+                {id: 'p1', name: '示例看板', updateTime: [2026, 12, 4, 11, 23, 0]},
+                {id: 'p2', name: '示例大屏', updateTime: [2026, 11, 28, 15, 25, 0]},
+            ]},
+            '/api/aiModel/pageList': {total: 2, records: [{id: 'a1', name: '示例模型', updateTime: olderDate}]},
+            '/api/commonDatabase/pageList': {total: 2, records: [{id: 'd1', name: '示例数据库', updateTime: olderDate}]},
+            '/api/commonApi/pageList': {total: 1, records: [{id: 'api1', name: '示例接口', updateTime: olderDate}]},
+            '/api/release/pageList': {total: 2, records: [
+                {id: 'r1', name: '看板发布', updateTime: olderDate, state: true, expirationDate: 1},
+                {id: 'r2', name: '大屏发布', updateTime: olderDate, state: true},
+            ]},
+        }});
+        await loaded(page);
+        const kpis = page.getByRole('region', {name: '核心指标'});
+        await expect(kpis.locator('article strong')).toHaveText(['6', '5', '2', '7']);
+        await expect(kpis.getByRole('grid')).toHaveCount(1);
+        const chart = activityHeatmap(page);
+        await expect(chart.locator('[data-activity-day]:not([data-count="0"])')).toHaveCount(3);
+        await expect(chart.getByRole('gridcell', {name: '2026/12/4 · 1 项更新', exact: true})).toHaveAttribute('data-level', '1');
+        await expect(chart.getByRole('gridcell', {name: '2026/11/5 · 5 项更新', exact: true})).toHaveAttribute('data-level', '4');
+        const ring = resourceRing(page);
+        await expect(page.getByRole('button', {name: '查看 插件', exact: true}).locator('strong')).toHaveText('0');
+        await expect(ring.locator('circle[data-resource] title')).toHaveText([
+            'AI模型 · 2 项 · 40%',
+            '数据库 · 2 项 · 40%',
+            'API · 1 项 · 20%',
+        ]);
+        const resourceCard = page.locator('article').filter({has: ring});
+        await resourceCard.screenshot({path: testInfo.outputPath('resource-donut-low-count.png'), animations: 'disabled'});
+        await kpis.screenshot({path: testInfo.outputPath('console-kpi-heatmap.png'), animations: 'disabled'});
+        await page.screenshot({path: testInfo.outputPath('console-low-activity.png'), animations: 'disabled'});
+
+        const aiSegment = ring.locator('circle[data-resource="ai-models"]');
+        const midpoint = await aiSegment.evaluate((segment) => {
+            const circle = segment as SVGCircleElement;
+            const angle = 0.4 * Math.PI;
+            const point = new DOMPoint(
+                circle.cx.baseVal.value + circle.r.baseVal.value * Math.cos(angle),
+                circle.cy.baseVal.value + circle.r.baseVal.value * Math.sin(angle),
+            ).matrixTransform(circle.getScreenCTM()!);
+            return {x: point.x, y: point.y};
+        });
+        await page.mouse.move(midpoint.x, midpoint.y);
+        await expect(page.getByRole('button', {name: '查看 AI模型', exact: true})).toHaveAttribute('data-highlighted', 'true');
     });
 });

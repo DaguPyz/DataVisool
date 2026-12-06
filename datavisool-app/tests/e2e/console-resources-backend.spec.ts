@@ -53,6 +53,22 @@ async function login(page: Page): Promise<string> {
     return token;
 }
 
+async function expectedResourceTotal(page: Page, token: string) {
+    const canViewPlugins = await page.evaluate(async () => {
+        const appModule = '/src/bootstrap/startApplication.ts';
+        const {startApplication}: typeof import('../../src/bootstrap/startApplication.ts') = await import(/* @vite-ignore */ appModule);
+        const app = await startApplication();
+        return app.get('session').getUserInfo()?.roles?.some(role => role === 'ROLE_SYSTEM_ADMIN');
+    });
+    const standardResources = 8;
+    if (!canViewPlugins) return String(standardResources);
+    const response = await page.request.get('/api/app-plugins', {headers: {Authorization: `Bearer ${token}`}});
+    const body = await response.json();
+    expect(body.code).toBe(200);
+    expect(Array.isArray(body.data)).toBe(true);
+    return (standardResources + body.data.length).toLocaleString('zh-CN');
+}
+
 test('真实数据库中上传资源、发布项目并核对控制台', async ({page}, testInfo) => {
     test.skip(!enabled, '需要独立测试库、测试账号与明确的隔离写入开关');
     await page.setViewportSize({width: 1440, height: 900});
@@ -108,7 +124,8 @@ test('真实数据库中上传资源、发布项目并核对控制台', async ({
     const dashboard = page.locator('[aria-busy]').filter({has: page.getByRole('heading', {name: '控制台', exact: true})});
     await expect(dashboard).toHaveAttribute('aria-busy', 'false');
     await expect(dashboard.getByRole('alert')).toHaveCount(0);
-    await expect(page.getByLabel('资源总量 8 项')).toBeVisible();
+    const resourceTotal = await expectedResourceTotal(page, token);
+    await expect(page.getByLabel(`资源总量 ${resourceTotal} 项`)).toBeVisible();
     for (const name of ['字体', '视频', '3D 模型', '动态脚本', 'AI模型', '服务器组件', '数据库', 'API']) {
         await expect(page.getByRole('button', {name: `查看 ${name}`, exact: true})).toContainText('1');
     }
@@ -119,7 +136,7 @@ test('真实数据库中上传资源、发布项目并核对控制台', async ({
     expect(sql("SELECT COUNT(*) FROM project_release WHERE deleted=0")).toBe('1');
     const resourceCard = page.getByRole('region', {name: '核心指标'}).locator('article')
         .filter({has: page.getByRole('heading', {name: '资源总量', exact: true})});
-    await expect(resourceCard.locator('strong').first()).toHaveText('8');
+    await expect(resourceCard.locator('strong').first()).toHaveText(resourceTotal);
     const screenshot = testInfo.outputPath('console-real-resources.png');
     await page.screenshot({path: screenshot, animations: 'disabled'});
     await testInfo.attach('console-real-resources', {path: screenshot, contentType: 'image/png'});
@@ -136,6 +153,7 @@ test('数据库中存入无效更新时间时，页面应使用创建时间', as
     }
     expect(projectId).toMatch(/^\d+$/);
     const token = await login(page);
+    const resourceTotal = await expectedResourceTotal(page, token);
     sql(`SET SESSION sql_mode=''; UPDATE project SET update_time='0000-00-00 00:00:00' WHERE id=${projectId};`);
     try {
         expect(sql(`SELECT CAST(update_time AS CHAR) FROM project WHERE id=${projectId}`)).toBe('0000-00-00 00:00:00');
@@ -150,7 +168,7 @@ test('数据库中存入无效更新时间时，页面应使用创建时间', as
             await expect(dashboard.getByRole('alert')).toContainText('部分数据加载失败');
             const card = page.getByRole('region', {name: '核心指标'}).locator('article')
                 .filter({has: page.getByRole('heading', {name: '资源总量', exact: true})});
-            await expect(card.locator('strong').first()).toHaveText('8');
+            await expect(card.locator('strong').first()).toHaveText(resourceTotal);
             const screenshot = testInfo.outputPath('console-invalid-database-date.png');
             await page.screenshot({path: screenshot, animations: 'disabled'});
             await testInfo.attach('console-invalid-database-date', {path: screenshot, contentType: 'image/png'});
@@ -169,7 +187,7 @@ test('数据库中存入无效更新时间时，页面应使用创建时间', as
         await expectInvalidDateLog('project', projectId);
         const card = page.getByRole('region', {name: '核心指标'}).locator('article')
             .filter({has: page.getByRole('heading', {name: '资源总量', exact: true})});
-        await expect(card.locator('strong').first()).toHaveText('8');
+        await expect(card.locator('strong').first()).toHaveText(resourceTotal);
         const screenshot = testInfo.outputPath('console-invalid-database-date-fixed.png');
         await page.screenshot({path: screenshot, animations: 'disabled'});
         await testInfo.attach('console-invalid-database-date-fixed', {path: screenshot, contentType: 'image/png'});

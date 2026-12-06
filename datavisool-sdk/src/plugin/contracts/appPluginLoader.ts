@@ -2,6 +2,7 @@
 
 import {createServiceKey, type Plugin, type PluginRuntimeStatus, type ServiceType} from '../../plugin.js';
 import type {PluginManifest} from '../../plugin-package.js';
+import type {BackendRequestOptions} from './backendRequest.js';
 
 export type PluginDeclaration = Pick<Plugin, 'id' | 'name' | 'category' | 'version' | 'requires' | 'runtimeRequires' | 'provides'>;
 
@@ -30,7 +31,7 @@ export interface AppPluginLoaderService {
     enable(id: string): Promise<PluginRuntimeStatus>;
     getEntryError(id: string): Error | undefined;
     getStartupPlugins(): readonly PluginDeclaration[];
-    listInstalled(): Promise<readonly InstalledAppPlugin[]>;
+    listInstalled(options?: Pick<BackendRequestOptions, 'signal' | 'suppressErrorMessage'>): Promise<readonly InstalledAppPlugin[]>;
     getRuntimeStatus(id: string, source: 'builtin' | 'installed'): PluginRuntimeStatus | undefined;
     getRegistrationError(id: string): Error | undefined;
     subscribeRuntime(listener: () => void): () => void;

@@ -31,7 +31,12 @@ export class InstalledPlugins implements AppPluginLoaderService {
     constructor(private readonly host: PluginRegistrationHost, private readonly backend: BackendRequestService) {}
 
     getStartupPlugins = () => this.host.getStartupPlugins();
-    listInstalled = () => this.backend.getOrThrow<InstalledAppPlugin[]>(path, this.options);
+    listInstalled: AppPluginLoaderService['listInstalled'] = (options) => this.backend.getOrThrow<InstalledAppPlugin[]>(path, {
+        ...options,
+        signal: options?.signal
+            ? AbortSignal.any([this.controller.signal, options.signal])
+            : this.controller.signal,
+    });
     getEntryError = (id: string) => this.entryErrors.get(id);
     getRegistrationError = (id: string) => this.registrationErrors.get(id);
     getRuntimeStatus = (id: string, source: 'builtin' | 'installed') =>

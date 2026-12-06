@@ -5,6 +5,8 @@ import {lazy} from 'react';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import {projectCreationKey} from '@datavisool/sdk/plugin/contracts/projectCreation';
 import {backendRequestKey} from '@datavisool/sdk/plugin/contracts/backendRequest';
+import {appPluginLoaderKey} from '@datavisool/sdk/plugin/contracts/appPluginLoader';
+import {RoleType, sessionChangedKey, sessionKey} from '@datavisool/sdk/plugin/contracts/session';
 import {registerWorkbenchPage} from '@/shared/workbench/registerWorkbenchPage.ts';
 import {i18nKey, createI18nBinding} from '@datavisool/sdk/plugin/contracts/i18n';
 import {routerKey} from '@datavisool/sdk/plugin/contracts/router';
@@ -22,13 +24,24 @@ export function createConsolePlugin(): Plugin {
         name: '控制台',
         category: 'workbench',
         version: '0.1.0',
-        requires: [backendRequestKey, i18nKey, projectCreationKey, routerKey, workbenchPagesKey],
+        requires: [appPluginLoaderKey, backendRequestKey, i18nKey, projectCreationKey, routerKey, sessionKey, workbenchPagesKey],
         provides: [],
         activate(context) {
             const i18n = createI18nBinding(context);
+            const appPlugins = context.get(appPluginLoaderKey);
             const backendRequest = context.get(backendRequestKey);
             const projectCreation = context.get(projectCreationKey);
             const router = context.get(routerKey);
+            const session = context.get(sessionKey);
+            const pluginInventory = {
+                canRead: () => session.getUserInfo()?.roles?.includes(RoleType.SYSTEM_ADMIN) ?? false,
+                subscribeAccess: (listener: () => void) => context.on(sessionChangedKey, listener),
+                async read(signal: AbortSignal) {
+                    const installed = await appPlugins.listInstalled({signal, suppressErrorMessage: true});
+                    if (!Array.isArray(installed)) throw new Error('Invalid installed plugin list response.');
+                    return installed.length;
+                },
+            };
             let acceptingOperations = true;
             const post = <T,>(path: string, data: unknown, signal: AbortSignal): Promise<T | null> =>
                 backendRequest.post<T>(path, data, {signal});
@@ -47,7 +60,7 @@ export function createConsolePlugin(): Plugin {
 
             registerWorkbenchPage(context, {
                 key: 'console',
-                render: () => <ConsoleDashboard {...i18n} post={post} openProjectCreation={projectCreation.open}
+                render: () => <ConsoleDashboard {...i18n} post={post} pluginInventory={pluginInventory} openProjectCreation={projectCreation.open}
                                                 canOperate={canOperate} navigate={navigate}/>,
                 menu: {label: '控制台', order: 10, icon: <IconDashboard size={18}/>},
             });
