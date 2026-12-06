@@ -43,10 +43,14 @@ test('非空项目列表的操作菜单和删除确认随语言更新，项目�
     const card = page.locator('.project-list-item').filter({hasText: projectName});
     await expect(card).toContainText(projectName);
     await expect(card).toContainText(projectDescription);
+    await page.getByRole('button', {name: '列表视图'}).press('Space');
+    await expect(page.getByRole('button', {name: '列表视图'})).toHaveAttribute('aria-pressed', 'true');
     await card.getByRole('button', {name: '更多操作', exact: true}).click();
     await expect(page.getByRole('menuitem', {name: '删除', exact: true})).toBeVisible();
 
     await switchLocale(page, 'en-US');
+    await expect(page.getByRole('button', {name: 'List view'})).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('button', {name: 'Card view'})).toHaveAttribute('aria-pressed', 'false');
     await expect(card.getByRole('button', {name: 'Edit', exact: true})).toBeVisible();
     await expect(card.getByRole('button', {name: 'Preview', exact: true})).toBeVisible();
     await expect(card.getByRole('button', {name: 'More actions', exact: true})).toBeVisible();

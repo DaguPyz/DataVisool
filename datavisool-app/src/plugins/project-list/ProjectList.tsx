@@ -12,7 +12,7 @@ import {Button, Input, Pagination} from "@datavisool/ui";
 import type {ProjectCreationService} from "@datavisool/sdk/plugin/contracts/projectCreation";
 import type {RouterService} from "@datavisool/sdk/plugin/contracts/router";
 import type {I18nBinding} from "@datavisool/sdk/plugin/contracts/i18n";
-import {IconPlus, IconSearch} from "@datavisool/icons";
+import {IconGrid, IconList, IconPlus, IconSearch} from "@datavisool/icons";
 import type {BaseApi} from "@/api/engineering/BaseApi.ts";
 import type {IPage, IProjectInfoManager} from "@datavisool/sdk/types";
 import DelProjectDialog from "./DelProjectDialog.tsx";
@@ -26,6 +26,18 @@ interface ProjectListProps extends I18nBinding {
     readonly navigate: RouterService['navigate'];
     readonly baseApi: BaseApi;
     readonly trackWrite: <T>(request: Promise<T>) => Promise<T>;
+}
+
+type ProjectListView = "cards" | "list";
+
+const PROJECT_LIST_VIEW_KEY = "datavisool-project-list-view";
+
+function readProjectListView(): ProjectListView {
+    try {
+        return localStorage.getItem(PROJECT_LIST_VIEW_KEY) === "list" ? "list" : "cards";
+    } catch {
+        return "cards";
+    }
 }
 
 const formatProjectDate = (value?: unknown) => {
@@ -49,13 +61,16 @@ const ProjectList = memo(({i18n, subscribeLocale, canOperate, openProjectCreatio
     useSyncExternalStore(subscribeLocale, i18n.getLocale);
     const tx = i18n.translate;
     const searchId = useId();
+    const [view, setView] = React.useState(readProjectListView);
+    const cardViewLabel = tx("卡片视图");
+    const listViewLabel = tx("列表视图");
     const [delDialog, setDelDialog] = React.useState(false);
     const [cloneDialog, setCloneDialog] = React.useState(false);
     const [searchValue, setSearchValue] = React.useState("");
     const delIdRef = useRef<string>("");
     const cloneIdRef = useRef<string>("");
     const viewportRef = useRef<HTMLDivElement>(null);
-    const gridRef = useRef<HTMLDivElement>(null);
+    const itemsRef = useRef<HTMLDivElement>(null);
     const pageAnchor = useRef(0);
     const latestQuery = useRef({current: 1, size: 1, searchValue: ""});
     const pageLifetime = useRef<AbortController>();
@@ -170,21 +185,42 @@ const ProjectList = memo(({i18n, subscribeLocale, canOperate, openProjectCreatio
         void getProjectPageList({...latestQuery.current, current: 1, searchValue: value.trim()});
     };
 
-    useEffect(() => {
-        const viewport = viewportRef.current;
-        const grid = gridRef.current;
-        if (!viewport || !grid) return;
+    const changeView = (nextView: ProjectListView) => {
+        if (nextView === view) return;
+        setView(nextView);
+        viewportRef.current?.scrollTo({top: 0});
+        try {
+            localStorage.setItem(PROJECT_LIST_VIEW_KEY, nextView);
+        } catch {
+            // The selected view still applies while this page is open.
+        }
+    };
 
+    useEffect(() => {
         const lifetime = new AbortController();
         pageLifetime.current = lifetime;
+        return () => {
+            pageLifetime.current = undefined;
+            lifetime.abort();
+            pendingRead.current?.abort();
+        };
+    }, []);
+
+    useEffect(() => {
+        const viewport = viewportRef.current;
+        const items = itemsRef.current;
+        if (!viewport || !items) return;
+
         let firstLoad = true;
         const syncPageSize = () => {
-            const layout = getComputedStyle(grid);
+            const layout = getComputedStyle(items);
             const columns = Number(layout.getPropertyValue("--project-grid-columns"));
             const rowHeight = parseFloat(layout.getPropertyValue("--project-row-budget"));
             const paginationHeight = parseFloat(layout.getPropertyValue("--project-pagination-space"));
             const rowGap = parseFloat(layout.rowGap);
-            const rows = Math.max(1, Math.floor((viewport.clientHeight - paginationHeight + rowGap) / (rowHeight + rowGap)));
+            const borderHeight = parseFloat(layout.borderTopWidth) + parseFloat(layout.borderBottomWidth);
+            const availableHeight = viewport.clientHeight - paginationHeight - borderHeight;
+            const rows = Math.max(1, Math.floor((availableHeight + rowGap) / (rowHeight + rowGap)));
             const size = columns * rows;
             const query = latestQuery.current;
             if (!firstLoad && size === query.size) return;
@@ -195,13 +231,8 @@ const ProjectList = memo(({i18n, subscribeLocale, canOperate, openProjectCreatio
         const observer = new ResizeObserver(syncPageSize);
         observer.observe(viewport);
         syncPageSize();
-        return () => {
-            observer.disconnect();
-            pageLifetime.current = undefined;
-            lifetime.abort();
-            pendingRead.current?.abort();
-        };
-    }, [getProjectPageList]);
+        return () => observer.disconnect();
+    }, [getProjectPageList, view]);
 
     const renameProject = async (id: string, name: string) =>
         await trackWrite(baseApi.updateProject({id, name})) === true;
@@ -216,6 +247,16 @@ const ProjectList = memo(({i18n, subscribeLocale, canOperate, openProjectCreatio
                             {tx("共 {total} 条").replace("{total}", String(pageData.total))}
                         </p>
                     )}
+                </div>
+                <div className="project-list-view-switch" role="group" aria-label={tx("项目视图")}>
+                    <button type="button" aria-pressed={view === "cards"} aria-label={cardViewLabel} title={cardViewLabel}
+                            onClick={() => changeView("cards")}>
+                        <IconGrid size={16}/>
+                    </button>
+                    <button type="button" aria-pressed={view === "list"} aria-label={listViewLabel} title={listViewLabel}
+                            onClick={() => changeView("list")}>
+                        <IconList size={16}/>
+                    </button>
                 </div>
                 <div className="project-list-actions">
                     <Input id={searchId}
@@ -236,7 +277,7 @@ const ProjectList = memo(({i18n, subscribeLocale, canOperate, openProjectCreatio
                 </div>
             </header>
             <div className="project-list-viewport" ref={viewportRef}>
-                <div className="project-list" ref={gridRef}>
+                <div className="project-list" data-view={view} ref={itemsRef}>
                     {pageData.records.length > 0 ? pageData.records.map((item) => (
                         <ProjectItem key={item.id} id={item.id!} name={item.name!}
                                      description={item.des}

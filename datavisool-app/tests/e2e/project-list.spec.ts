@@ -180,6 +180,44 @@ test('窗口缩放重算完整行容量并保留当前搜索和可见项目', as
     await expect(search).toHaveValue('搜索项目');
 });
 
+test('切换项目视图重算分页、保留搜索和当前项目，刷新后记住选择', async ({page}) => {
+    await page.setViewportSize({width: 1280, height: 720});
+    const matches = Array.from({length: 17}, (_, index) => ({id: String(index + 1), name: `筛选项目 ${index + 1}`}));
+    await mockProjects(page, [...matches, {id: '18', name: '其他项目'}]);
+    await page.goto('/home/server');
+
+    const views = page.getByRole('group', {name: '项目视图'});
+    const cardView = views.getByRole('button', {name: '卡片视图'});
+    const listView = views.getByRole('button', {name: '列表视图'});
+    const total = page.locator('.datavisool-pagination-total');
+    await expect(cardView).toHaveAttribute('aria-pressed', 'true');
+    const search = page.getByRole('textbox', {name: '搜索项目'});
+    await search.fill('筛选项目');
+    await search.press('Enter');
+    await expect(total).toHaveText('第 1-6 条，共 17 条');
+    await page.getByRole('button', {name: '下一页'}).click();
+    await expect(total).toHaveText('第 7-12 条，共 17 条');
+
+    await listView.click();
+    await expect(listView).toHaveAttribute('aria-pressed', 'true');
+    await expect(total).toHaveText('第 1-8 条，共 17 条');
+    await expect(card(page, '筛选项目 7')).toBeVisible();
+    await expect(search).toHaveValue('筛选项目');
+
+    await cardView.click();
+    await expect(total).toHaveText('第 7-12 条，共 17 条');
+    await listView.click();
+    await page.reload();
+    await expect(listView).toHaveAttribute('aria-pressed', 'true');
+    await expect(total).toHaveText('第 1-8 条，共 18 条');
+
+    await operate(page, '筛选项目 7', '重命名');
+    const input = page.getByRole('textbox', {name: '项目名称'});
+    await input.fill('已改名项目');
+    await input.press('Enter');
+    await expect(card(page, '已改名项目')).toBeVisible();
+});
+
 for (const [width, height, columns, visibleCount] of [[1680, 928, 4, 8], [1440, 900, 3, 8], [768, 900, 2, 6], [390, 900, 1, 3]]) {
     test(`${width}px 项目网格按可视区分页且可读`, async ({page}, info) => {
         await page.setViewportSize({width, height});
@@ -266,6 +304,39 @@ for (const [width, height, columns, visibleCount] of [[1680, 928, 4, 8], [1440, 
             const menu = page.locator('.project-item-menu');
             await expect(menu.getByRole('menuitem')).toHaveText(['重命名', '复制', '设置', '删除']);
             await page.screenshot({path: info.outputPath('project-list-menu.png'), animations: 'disabled'});
+            await page.keyboard.press('Escape');
+        }
+
+        await page.getByRole('button', {name: '列表视图'}).click();
+        await expect(cards).toHaveCount(projects.length);
+        const firstRow = card(page, projects[0].name);
+        const thumbnail = firstRow.locator('.project-item-cover img');
+        await expect.poll(() => thumbnail.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
+        await expect(thumbnail).toHaveCSS('width', width === 390 ? '38px' : '48px');
+        await expect(firstRow.getByRole('button', {name: '编辑', exact: true})).toBeVisible();
+        await expect(firstRow.getByRole('button', {name: '预览', exact: true})).toBeVisible();
+        await expect(card(page, projects[4].name).locator('.project-item-placeholder')).toBeVisible();
+        expect(await cards.evaluateAll(elements => {
+            const rows = elements.map(element => element.getBoundingClientRect());
+            const viewport = document.querySelector('.project-list-viewport')!;
+            return new Set(rows.map(row => row.x)).size === 1
+                && new Set(rows.map(row => row.y)).size === rows.length
+                && viewport.scrollWidth === viewport.clientWidth
+                && viewport.scrollHeight === viewport.clientHeight;
+        })).toBe(true);
+        await page.screenshot({path: info.outputPath(`project-list-rows-${width}.png`), animations: 'disabled'});
+        if (width === 390) {
+            for (const narrowWidth of [390, 320]) {
+                await page.setViewportSize({width: narrowWidth, height});
+                expect(await firstRow.evaluate(row => {
+                    const name = row.querySelector('.project-name-content')!;
+                    const date = row.querySelector('.project-update-time')!;
+                    const actions = row.querySelector('.project-item-actions')!;
+                    return name.getBoundingClientRect().bottom <= actions.getBoundingClientRect().top
+                        && date.getBoundingClientRect().right < actions.getBoundingClientRect().left
+                        && date.scrollWidth <= date.clientWidth + 1;
+                })).toBe(true);
+            }
         }
     });
 }

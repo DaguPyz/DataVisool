@@ -48,6 +48,8 @@
 
   .project-list-heading {
     min-height: 52px;
+    flex: 0 0 auto;
+    margin-inline-end: auto;
   }
 
   .project-list-total {
@@ -63,6 +65,45 @@
     min-width: 0;
     align-items: center;
     gap: 12px;
+  }
+
+  .project-list-view-switch {
+    display: flex;
+    flex: 0 0 auto;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--project-border);
+    border-radius: var(--project-control-radius);
+    background: var(--project-surface);
+
+    button {
+      display: inline-flex;
+      width: 34px;
+      height: 30px;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      border: 0;
+      border-radius: 4px;
+      background: transparent;
+      color: var(--project-text-muted);
+      cursor: pointer;
+
+      &:hover,
+      &[aria-pressed="true"] {
+        color: var(--project-text);
+      }
+
+      &[aria-pressed="true"] {
+        background: var(--project-hover);
+        box-shadow: inset 0 0 0 1px var(--project-border);
+      }
+
+      &:focus-visible {
+        outline: 2px solid var(--project-primary);
+        outline-offset: -1px;
+      }
+    }
   }
 
   .project-list-search-field {
@@ -162,6 +203,21 @@
     gap: var(--project-gap);
   }
 
+  .project-list[data-view="list"] {
+    --project-grid-columns: 1;
+    --project-row-budget: 60px;
+
+    gap: 0;
+    overflow: hidden;
+    border: 1px solid var(--project-border);
+    border-radius: var(--project-panel-radius);
+    background: var(--project-surface);
+
+    .project-list-empty {
+      border: 0;
+    }
+  }
+
   .project-list-empty {
     display: grid;
     min-height: 144px;
@@ -234,13 +290,19 @@
 @container project-list (max-width: 570px) {
   .project-list-container {
     .project-list-header {
-      flex-direction: column;
-      align-items: stretch;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
       gap: 12px;
     }
 
     .project-list-actions {
+      grid-column: ~"1 / -1";
       gap: 8px;
+    }
+
+    .project-list-view-switch button {
+      width: 42px;
+      height: 40px;
     }
 
     .project-list-search-field {
@@ -252,6 +314,10 @@
       --project-grid-columns: 1;
       --project-row-budget: 211px;
       --project-pagination-space: 75px;
+    }
+
+    .project-list[data-view="list"] {
+      --project-row-budget: 78px;
     }
 
     .project-list-page .datavisool-pagination-pages {

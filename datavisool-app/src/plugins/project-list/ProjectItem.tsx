@@ -39,6 +39,8 @@ export default function ProjectItem(props: ProjectItemProps) {
     const coverUrl = cover?.trim();
     const visibleCover = coverUrl !== failedCover ? coverUrl : undefined;
     const hasDescription = Boolean(description?.trim());
+    const editLabel = tx("编辑");
+    const previewLabel = tx("预览");
 
     useEffect(() => {
         mounted.current = true;
@@ -116,12 +118,14 @@ export default function ProjectItem(props: ProjectItemProps) {
     return (
         <article className="project-list-item" data-has-cover={visibleCover ? true : undefined}
                  aria-label={displayName} onDoubleClick={handleDoubleClick}>
-            {visibleCover && (
-                <div className="project-item-cover" aria-hidden="true">
-                    <img src={visibleCover} alt="" onError={() => setFailedCover(visibleCover)}/>
-                </div>
-            )}
             <div className="project-item-content">
+                {visibleCover ? (
+                    <div className="project-item-cover" aria-hidden="true">
+                        <img src={visibleCover} alt="" onError={() => setFailedCover(visibleCover)}/>
+                    </div>
+                ) : (
+                    <span className="project-item-placeholder" aria-hidden="true"><IconFolder size={18}/></span>
+                )}
                 <div className="project-item-main">
                     {renameValue !== null ? (
                         <div className="project-rename-input">
@@ -147,22 +151,25 @@ export default function ProjectItem(props: ProjectItemProps) {
                     ) : (
                         <h2 className="project-name-content" title={displayName}>{displayName}</h2>
                     )}
-                    <p className="project-update-time">{updatedAt ? `${tx("编辑于")} ${updatedAt}` : tx("暂无时间")}</p>
+                    <p className="project-update-time">
+                        {updatedAt ? <><span className="project-update-label">{tx("编辑于")} </span>{updatedAt}</> : tx("暂无时间")}
+                    </p>
                     {hasDescription && (
                         <p className="project-description" title={description}>{description}</p>
                     )}
                 </div>
-                {!visibleCover && (
-                    <span className="project-item-placeholder" aria-hidden="true"><IconFolder size={18}/></span>
-                )}
             </div>
             <div className="project-item-actions">
                 <Button type="text" size="sm" icon={<IconEditDocument/>}
                         className="project-item-action project-item-edit"
-                        onClick={() => doOperate(id, "edit")}>{tx("编辑")}</Button>
+                        aria-label={editLabel} title={editLabel} onClick={() => doOperate(id, "edit")}>
+                    <span className="project-item-action-label">{editLabel}</span>
+                </Button>
                 <Button type="text" size="sm" icon={<IconEye/>}
                         className="project-item-action"
-                        onClick={() => doOperate(id, "show")}>{tx("预览")}</Button>
+                        aria-label={previewLabel} title={previewLabel} onClick={() => doOperate(id, "show")}>
+                    <span className="project-item-action-label">{previewLabel}</span>
+                </Button>
                 <Dropdown menu={{items}} trigger={["click"]} placement="bottomRight"
                           className="project-item-more" popupClassName="project-item-menu">
                     <Button type="text" size="icon" className="project-item-action"

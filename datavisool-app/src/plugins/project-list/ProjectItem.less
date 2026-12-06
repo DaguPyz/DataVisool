@@ -4,6 +4,13 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
+.project-list[data-view="cards"] > .project-list-item[data-has-cover] {
+  --project-text-muted: #d0d7e2;
+  --project-text-secondary: #e1e5ec;
+  --project-accent-text: #a9caff;
+  --project-card-divider: rgba(240, 242, 245, 0.22);
+}
+
 .project-list-item {
   position: relative;
   isolation: isolate;
@@ -16,13 +23,6 @@
   border: 1px solid var(--project-border);
   border-radius: var(--project-panel-radius);
   background: var(--project-surface);
-
-  &[data-has-cover] {
-    --project-text-muted: #d0d7e2;
-    --project-text-secondary: #e1e5ec;
-    --project-accent-text: #a9caff;
-    --project-card-divider: rgba(240, 242, 245, 0.22);
-  }
 
   .project-item-content {
     display: flex;
@@ -60,6 +60,7 @@
     width: 32px;
     height: 32px;
     flex: 0 0 32px;
+    order: 1;
     place-items: center;
     border: 1px solid var(--project-border);
     border-radius: var(--project-control-radius);
@@ -185,6 +186,102 @@
   }
 }
 
+.project-list[data-view="list"] .project-list-item {
+  --project-thumbnail-width: 48px;
+  --project-thumbnail-height: 34px;
+
+  box-sizing: border-box;
+  display: grid;
+  min-height: var(--project-row-budget);
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 20px;
+  padding: 7px 16px;
+  border: 0;
+  border-radius: 0;
+
+  &:not(:last-child) {
+    border-bottom: 1px solid var(--project-border);
+  }
+
+  &:hover,
+  &:focus-within {
+    background: color-mix(in srgb, var(--project-hover) 65%, var(--project-surface));
+  }
+
+  .project-item-content {
+    min-width: 0;
+    align-items: center;
+  }
+
+  .project-item-cover,
+  .project-item-placeholder {
+    box-sizing: border-box;
+    width: var(--project-thumbnail-width);
+    height: var(--project-thumbnail-height);
+    flex: 0 0 var(--project-thumbnail-width);
+    border-radius: var(--project-control-radius);
+  }
+
+  .project-item-cover {
+    position: static;
+    z-index: auto;
+
+    &::after {
+      content: none;
+    }
+  }
+
+  .project-item-placeholder {
+    order: 0;
+  }
+
+  .project-item-main {
+    display: grid;
+    grid-template-areas: "name date" "description date";
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 16px;
+  }
+
+  .project-name-content,
+  .project-rename-input {
+    grid-area: name;
+  }
+
+  .project-name-content,
+  .project-description {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .project-name-content {
+    font-size: 14px;
+    line-height: 20px;
+  }
+
+  .project-description {
+    grid-area: description;
+    margin: 2px 0 0;
+    color: var(--project-text-muted);
+    font-size: 12px;
+    line-height: 18px;
+  }
+
+  .project-update-time {
+    grid-area: date;
+    margin: 0;
+    white-space: nowrap;
+  }
+
+  .project-item-actions {
+    padding: 0;
+    border: 0;
+  }
+}
+
 .project-item-menu.datavisool-dropdown-popup {
   border-color: #343d49;
   border-radius: 8px;
@@ -212,6 +309,68 @@
 @container project-list (max-width: 570px) {
   .project-list-item {
     padding: 16px;
+  }
+
+  .project-list[data-view="list"] .project-list-item {
+    --project-thumbnail-width: 38px;
+    --project-thumbnail-height: 30px;
+
+    grid-template-areas: "thumbnail name name" "thumbnail date actions" "thumbnail description actions";
+    grid-template-columns: var(--project-thumbnail-width) minmax(0, 1fr) auto;
+    align-content: center;
+    gap: 0 8px;
+    padding: 6px 10px;
+
+    .project-item-content,
+    .project-item-main {
+      display: contents;
+    }
+
+    .project-item-cover,
+    .project-item-placeholder {
+      grid-area: thumbnail;
+    }
+
+    .project-update-time {
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .project-update-label {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+
+    .project-item-actions {
+      grid-area: actions;
+      gap: 2px;
+
+      .project-item-action.datavisool-button {
+        width: 34px;
+        min-width: 34px;
+        height: 44px;
+        padding: 0;
+      }
+    }
+
+    .project-item-action-label {
+      display: none;
+    }
+  }
+}
+
+@container project-list (max-width: 265px) {
+  .project-list[data-view="list"] .project-list-item {
+    grid-template-areas: "name name" "date actions" "description actions";
+    grid-template-columns: minmax(0, 1fr) auto;
+
+    .project-item-cover,
+    .project-item-placeholder {
+      display: none;
+    }
   }
 }
 
