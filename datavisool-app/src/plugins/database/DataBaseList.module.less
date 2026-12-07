@@ -5,18 +5,18 @@
  */
 
 .databasePage {
-  --datasource-bg: #0d1117;
-  --datasource-surface: #161b22;
-  --datasource-hover: #202731;
-  --datasource-border: #262d38;
-  --datasource-text: #f0f2f5;
-  --datasource-text-secondary: #c2c8d2;
-  --datasource-text-muted: #939baa;
-  --datasource-primary: #4285f4;
-  --datasource-accent: #91baff;
-  --datasource-gap: 16px;
-  --datasource-panel-radius: 8px;
-  --datasource-control-radius: 6px;
+  --datasource-bg: var(--datavisool-color-bg-app);
+  --datasource-surface: var(--datavisool-color-bg-card);
+  --datasource-hover: var(--datavisool-color-bg-muted);
+  --datasource-border: var(--datavisool-color-border);
+  --datasource-text: var(--datavisool-color-text-primary);
+  --datasource-text-secondary: var(--datavisool-color-text-secondary);
+  --datasource-text-muted: var(--datavisool-color-text-tertiary);
+  --datasource-primary: var(--datavisool-color-primary);
+  --datasource-accent: var(--datavisool-color-accent);
+  --datasource-gap: var(--datavisool-gap-panel);
+  --datasource-panel-radius: var(--datavisool-radius-panel);
+  --datasource-control-radius: var(--datavisool-radius-control);
 
   box-sizing: border-box;
   container: database / inline-size;
@@ -24,10 +24,10 @@
   width: 100%;
   height: 100dvh;
   flex-direction: column;
-  padding: 24px;
+  padding: var(--datavisool-padding-card);
   background: var(--datasource-bg);
   color: var(--datasource-text);
-  font-family: Inter, -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+  font-family: var(--datavisool-font-family);
 }
 
 .pageHeader {
@@ -40,7 +40,7 @@
 
   h1 {
     margin: 0;
-    font-size: 22px;
+    font-size: var(--datavisool-font-size-title);
     font-weight: 600;
     line-height: 30px;
     overflow-wrap: anywhere;
@@ -49,7 +49,7 @@
   p {
     margin: 4px 0 0;
     color: var(--datasource-text-muted);
-    font-size: 12px;
+    font-size: var(--datavisool-font-size-meta);
     line-height: 18px;
     font-variant-numeric: tabular-nums;
   }
@@ -115,7 +115,7 @@
     min-width: 0;
     color: var(--datasource-text);
     font-family: inherit;
-    font-size: 13px;
+    font-size: var(--datavisool-font-size-control);
 
     &::placeholder {
       color: var(--datasource-text-muted);
@@ -132,17 +132,17 @@
   border-radius: var(--datasource-control-radius);
   box-shadow: none;
   font-family: inherit;
-  font-size: 13px;
+  font-size: var(--datavisool-font-size-control);
   font-weight: 500;
 }
 
 .createButton {
   border: 1px solid transparent;
-  background: color-mix(in srgb, var(--datasource-primary) 80%, var(--datasource-bg));
+  background: var(--datavisool-color-action);
   color: #fff;
 
   &:hover {
-    background: color-mix(in srgb, var(--datasource-primary) 84%, var(--datasource-bg));
+    background: var(--datavisool-color-action-hover);
     filter: none;
   }
 }
@@ -230,7 +230,7 @@
   :global(.datavisool-checkbox-control) {
     width: 18px;
     height: 18px;
-    border-color: #697586;
+    border-color: var(--datavisool-color-text-tertiary);
     border-radius: 4px;
     background: var(--datasource-bg);
     box-shadow: none;
@@ -259,7 +259,7 @@
   padding: 0 8px;
   overflow: hidden;
   border-radius: 4px;
-  font-size: 12px;
+  font-size: var(--datavisool-font-size-meta);
   font-weight: 500;
   line-height: 22px;
   text-overflow: ellipsis;
@@ -273,7 +273,7 @@
 
 .scriptTag {
   background: rgba(245, 181, 68, 0.12);
-  color: #f2ca7d;
+  color: var(--datavisool-color-warning);
 }
 
 .cardMain {
@@ -311,7 +311,7 @@
   p {
     margin: 2px 0 0;
     color: var(--datasource-text-muted);
-    font-size: 12px;
+    font-size: var(--datavisool-font-size-meta);
     line-height: 18px;
   }
 }
@@ -339,7 +339,7 @@
     color: var(--datasource-text-secondary);
     cursor: pointer;
     font: inherit;
-    font-size: 12px;
+    font-size: var(--datavisool-font-size-meta);
     white-space: nowrap;
 
     svg {
@@ -357,7 +357,7 @@
 
     &:last-child:hover {
       background: rgba(239, 68, 68, 0.1);
-      color: #ff9da8;
+      color: var(--datavisool-color-danger);
     }
   }
 }
@@ -417,7 +417,7 @@
   }
 
   .cardText h2 {
-    font-size: 14px;
+    font-size: var(--datavisool-font-size-body);
     line-height: 20px;
   }
 

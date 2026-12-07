@@ -62,17 +62,14 @@
     padding: 20px 22px 22px;
     color: var(--search-text);
     font-family: 'Inter', 'Helvetica Neue', 'Roboto', sans-serif;
-    background:
-            radial-gradient(circle at 18% 6%, rgba(56, 151, 255, 0.18), transparent 30%),
-            radial-gradient(circle at 84% 18%, rgba(169, 72, 255, 0.16), transparent 34%),
-            var(--search-content-bg);
+    background: var(--datavisool-color-bg-elevated);
   }
 
   .search-layer-hero {
     position: relative;
     min-height: 210px;
     overflow: hidden;
-    background: linear-gradient(145deg, rgba(13, 27, 52, 0.98) 0%, rgba(7, 13, 27, 0.98) 100%);
+    background: var(--datavisool-color-bg-card);
     border: 1px solid rgba(103, 166, 238, 0.24);
     border-radius: 14px;
     box-shadow: 0 18px 48px rgba(0, 0, 0, 0.25), 0 0 0 1px rgba(101, 211, 255, 0.05) inset;
@@ -93,9 +90,7 @@
     inset: 0;
     content: '';
     pointer-events: none;
-    background:
-            linear-gradient(90deg, rgba(4, 10, 22, 0.96) 0%, rgba(6, 13, 28, 0.84) 39%, rgba(6, 13, 28, 0.28) 75%, rgba(6, 13, 28, 0.14) 100%),
-            linear-gradient(180deg, rgba(4, 10, 22, 0.08) 0%, rgba(4, 10, 22, 0.42) 100%);
+    background: linear-gradient(90deg, var(--datavisool-color-bg-card) 12%, rgb(13 17 23 / 22%));
   }
 
   .search-layer-hero-copy {
@@ -117,7 +112,7 @@
     align-items: center;
     justify-content: center;
     color: #E8FAFF;
-    background: linear-gradient(145deg, rgba(40, 175, 255, 0.98) 0%, rgba(171, 52, 255, 0.88) 100%);
+    background: var(--datavisool-color-bg-selected);
     border: 1px solid rgba(137, 230, 255, 0.42);
     border-radius: 18px;
     box-shadow: 0 0 0 1px rgba(133, 196, 255, 0.16) inset, 0 18px 38px rgba(36, 150, 255, 0.26), 0 0 42px rgba(160, 66, 255, 0.30);
@@ -367,7 +362,7 @@
     align-items: center;
     justify-content: center;
     overflow: hidden;
-    background: linear-gradient(145deg, rgba(13, 26, 49, 0.95) 0%, rgba(7, 15, 30, 0.96) 100%);
+    background: var(--datavisool-color-bg-card);
     border: 1px solid rgba(104, 151, 216, 0.18);
     border-radius: 10px;
 
@@ -390,7 +385,7 @@
 
   .search-layer-item-title {
     overflow: hidden;
-    color: #F7FBFF;
+    color: var(--datavisool-color-text-primary);
     font-size: 14px;
     font-weight: 680;
     line-height: 20px;

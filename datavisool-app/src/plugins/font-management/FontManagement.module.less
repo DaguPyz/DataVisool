@@ -4,16 +4,17 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
-.fontPage {
-  --font-surface: #111a2e;
-  --font-surface-raised: #162238;
-  --font-hover: #1a2740;
-  --font-border-subtle: rgba(255, 255, 255, 0.06);
-  --font-border-strong: rgba(255, 255, 255, 0.12);
-  --font-focus: rgba(59, 130, 246, 0.45);
-  --font-text: #f3f7ff;
-  --font-text-secondary: #aab7d1;
-  --font-text-tertiary: #7c8aa5;
+.fontPage,
+.uploadModal {
+  --font-surface: var(--datavisool-color-bg-card);
+  --font-surface-raised: var(--datavisool-color-bg-elevated);
+  --font-hover: var(--datavisool-color-bg-muted);
+  --font-border-subtle: var(--datavisool-color-border);
+  --font-border-strong: var(--datavisool-color-border-strong);
+  --font-focus: var(--datavisool-color-ring);
+  --font-text: var(--datavisool-color-text-primary);
+  --font-text-secondary: var(--datavisool-color-text-secondary);
+  --font-text-tertiary: var(--datavisool-color-text-tertiary);
 }
 
 .fontChoice {
@@ -22,7 +23,7 @@
   :global(.datavisool-checkbox-control) {
     width: 18px;
     height: 18px;
-    border-color: #697586;
+    border-color: var(--datavisool-color-text-tertiary);
     border-radius: 4px;
     background: var(--management-bg);
     box-shadow: none;
@@ -52,17 +53,17 @@ p.previewLine {
 .uploadModal {
   max-width: calc(100vw - 32px);
   overflow: hidden;
-  border: 1px solid var(--font-border-strong);
-  border-radius: 12px;
-  background: var(--font-surface);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.32);
+  border: 1px solid var(--font-border-subtle);
+  border-radius: var(--datavisool-radius-panel);
+  background: var(--font-surface-raised);
+  box-shadow: var(--datavisool-shadow-panel);
 
   :global(.datavisool-dialog-header) {
     min-height: 58px;
     box-sizing: border-box;
     padding: 18px 20px;
     border-bottom: 1px solid var(--font-border-subtle);
-    background: var(--font-surface);
+    background: transparent;
   }
 
   :global(.datavisool-dialog-title) {
@@ -83,7 +84,7 @@ p.previewLine {
 .uploadModalBody {
   box-sizing: border-box;
   padding: 24px;
-  background: var(--font-surface);
+  background: transparent;
 }
 
 .uploadModalFooter {
@@ -93,7 +94,7 @@ p.previewLine {
   margin: 24px -24px -24px;
   padding: 16px 20px;
   border-top: 1px solid var(--font-border-subtle);
-  background: rgba(10, 16, 32, 0.28);
+  background: transparent;
 }
 
 .uploadDragger {
@@ -104,9 +105,9 @@ p.previewLine {
   align-items: center;
   justify-content: center;
   padding: 24px 16px;
-  border: 1px dashed rgba(170, 183, 209, 0.34);
-  border-radius: 10px;
-  background: var(--font-surface-raised);
+  border: 1px dashed var(--font-border-strong);
+  border-radius: var(--datavisool-radius-panel);
+  background: var(--font-surface);
   cursor: pointer;
   transition: border-color 140ms ease-out, background-color 140ms ease-out, box-shadow 140ms ease-out;
 
@@ -114,9 +115,9 @@ p.previewLine {
   &:focus-visible {
     border-color: var(--font-focus);
     background: var(--font-hover);
-    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.10);
-    outline: 0;
   }
+
+  &:focus-visible { outline: 2px solid var(--font-focus); }
 
   &[aria-disabled='true'] {
     cursor: not-allowed;
@@ -156,7 +157,7 @@ p.previewLine {
     border: 1px solid var(--font-border-subtle);
     border-radius: 8px;
     color: var(--font-text-secondary);
-    background: rgba(10, 16, 32, 0.34);
+    background: var(--datavisool-color-bg-app);
     font-size: 13px;
     line-height: 20px;
   }
@@ -171,7 +172,7 @@ p.previewLine {
   button {
     padding: 0;
     border: 0;
-    color: #f87171;
+    color: var(--datavisool-color-danger);
     background: transparent;
     font-size: 13px;
     cursor: pointer;
@@ -202,40 +203,39 @@ p.previewLine {
   height: 8px;
   overflow: hidden;
   border-radius: 999px;
-  background: rgba(10, 16, 32, 0.76);
+  background: var(--datavisool-color-bg-app);
 }
 
 .uploadProgressBar {
   height: 100%;
   border-radius: inherit;
-  background: linear-gradient(135deg, #4c8dff 0%, #3b82f6 100%);
+  background: var(--datavisool-color-action);
   transition: width 160ms ease-out;
 }
 
 .modalUploadButton {
-  height: 40px;
+  height: var(--datavisool-control-height);
   border: 0;
-  border-radius: 10px;
-  background: linear-gradient(135deg, #4c8dff 0%, #3b82f6 100%);
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.06), 0 6px 20px rgba(59, 130, 246, 0.22);
+  border-radius: var(--datavisool-radius-control);
+  background: var(--datavisool-color-action);
 
   &:hover,
   &:focus {
-    background: #4a90ff !important;
+    background: var(--datavisool-color-action-hover) !important;
   }
 }
 
 .modalCancelButton {
-  height: 40px;
+  height: var(--datavisool-control-height);
   border-color: var(--font-border-strong);
-  border-radius: 10px;
+  border-radius: var(--datavisool-radius-control);
   color: var(--font-text-secondary);
   background: var(--font-surface);
 
   &:hover,
   &:focus {
     color: var(--font-text) !important;
-    border-color: rgba(255, 255, 255, 0.18) !important;
+    border-color: var(--datavisool-color-text-tertiary) !important;
     background: var(--font-hover) !important;
   }
 }

@@ -7,13 +7,13 @@
   gap: 7px;
   height: 40px;
   padding: 0 14px;
-  border: 1px solid rgba(74, 144, 255, 0.44);
-  border-radius: 9px;
-  background: linear-gradient(135deg, #4c8dff, #3b82f6);
+  border: 1px solid transparent;
+  border-radius: var(--datavisool-radius-control);
+  background: var(--datavisool-color-action);
   color: white;
   font: 600 12px/20px var(--datavisool-font-family, sans-serif);
   cursor: pointer;
-  box-shadow: 0 6px 16px rgba(59, 130, 246, 0.18);
+  box-shadow: none;
 }
 
 .workspace-publish-button > .datavisool-icon {
@@ -27,7 +27,7 @@
 }
 
 .workspace-publish-button:hover {
-  background: linear-gradient(135deg, #5c9aff, #4a90ff);
+  background: var(--datavisool-color-action-hover);
 }
 
 .workspace-publish-button > span:last-child { font-size: 12px; }

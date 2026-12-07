@@ -16,7 +16,7 @@ type SelectValue = string | number;
 const SELECT_PANEL_MIN_WIDTH = 240;
 const SELECT_PANEL_MAX_WIDTH = 560;
 const SELECT_PANEL_VIEWPORT_PADDING = 16;
-const SELECT_PANEL_GAP = 8;
+const SELECT_PANEL_GAP = 6;
 const SELECT_PANEL_MAX_HEIGHT = 280;
 
 export interface ISelectOption {

@@ -5,9 +5,9 @@
   flex: 0 0 auto;
   gap: 2px;
   padding: 2px;
-  border: 1px solid #262d38;
-  border-radius: 6px;
-  background: #161b22;
+  border: 1px solid var(--datavisool-color-border);
+  border-radius: var(--datavisool-radius-control);
+  background: var(--datavisool-color-bg-card);
 
   button {
     display: inline-flex;
@@ -19,21 +19,21 @@
     border: 0;
     border-radius: 4px;
     background: transparent;
-    color: #939baa;
+    color: var(--datavisool-color-text-tertiary);
     cursor: pointer;
 
     &:hover,
     &[aria-pressed="true"] {
-      color: #f0f2f5;
+      color: var(--datavisool-color-text-primary);
     }
 
     &[aria-pressed="true"] {
-      background: #202731;
-      box-shadow: inset 0 0 0 1px #262d38;
+      background: var(--datavisool-color-bg-muted);
+      box-shadow: inset 0 0 0 1px var(--datavisool-color-border);
     }
 
     &:focus-visible {
-      outline: 2px solid #4285f4;
+      outline: 2px solid var(--datavisool-color-primary);
       outline-offset: -1px;
     }
   }

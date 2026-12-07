@@ -5,25 +5,23 @@
  */
 
 .datasource-panel {
-  --datasource-surface: #111a2e;
-  --datasource-surface-raised: #162238;
-  --datasource-hover: #1a2740;
+  --datasource-surface: var(--datavisool-color-bg-card);
+  --datasource-surface-raised: var(--datavisool-color-bg-elevated);
+  --datasource-hover: var(--datavisool-color-bg-muted);
   --datasource-border: rgba(255, 255, 255, 0.08);
   --datasource-border-strong: rgba(255, 255, 255, 0.12);
   --datasource-focus: rgba(59, 130, 246, 0.45);
-  --datasource-text: #f3f7ff;
-  --datasource-text-secondary: #aab7d1;
-  --datasource-text-tertiary: #7c8aa5;
-  --datasource-primary: #3b82f6;
+  --datasource-text: var(--datavisool-color-text-primary);
+  --datasource-text-secondary: var(--datavisool-color-text-secondary);
+  --datasource-text-tertiary: var(--datavisool-color-text-tertiary);
+  --datasource-primary: var(--datavisool-color-primary);
   --datasource-field-icon: #38bdf8;
 
   max-width: calc(100vw - 64px);
   overflow: hidden;
   border: 1px solid var(--datasource-border);
   border-radius: 16px;
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.02) 0%, rgba(255, 255, 255, 0) 100%),
-    var(--datasource-surface);
+  background: var(--datavisool-color-bg-elevated);
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.32);
   color: var(--datasource-text);
   font-family: Inter, "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei", sans-serif;
@@ -136,7 +134,7 @@
   .submit-btn {
     min-width: 100px;
     border: 0;
-    background: linear-gradient(135deg, #4c8dff 0%, #3b82f6 100%);
+    background: var(--datavisool-color-action);
     box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.06), 0 6px 20px rgba(59, 130, 246, 0.22);
     color: #ffffff;
 
@@ -146,7 +144,7 @@
     }
 
     &:hover {
-      background: #4a90ff;
+      background: var(--datavisool-color-action);
       box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 8px 24px rgba(59, 130, 246, 0.25);
       transform: translateY(-1px);
     }
@@ -182,7 +180,7 @@
 
 .datasource-form-error {
   margin-top: 6px;
-  color: #f87171;
+  color: var(--datavisool-color-danger);
   font-size: 12px;
   line-height: 18px;
 }
@@ -463,7 +461,7 @@
   }
 
   &.datavisool-switch-checked .datavisool-switch-track::before {
-    background: #3b82f6;
+    background: var(--datavisool-color-action);
   }
 
   &.datavisool-switch-checked .datavisool-switch-thumb {

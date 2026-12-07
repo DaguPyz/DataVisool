@@ -20,9 +20,9 @@
       max-width: 100%;
       grid-template-columns: minmax(128px, 1fr) minmax(128px, 0.9fr);
       border: 1px solid var(--datavisool-ui-control-border, rgba(255, 255, 255, 0.08));
-      border-radius: 10px;
-      background: #111a2e;
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+      border-radius: var(--datavisool-ui-control-radius, 10px);
+      background: var(--datavisool-ui-control-bg, #111a2e);
+      box-shadow: var(--datavisool-ui-control-shadow, inset 0 1px 0 rgba(255, 255, 255, 0.04));
       color: var(--datavisool-ui-foreground, #f3f7ff);
       font-family: var(--datavisool-ui-font-family, "Inter", "PingFang SC", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif);
       overflow: visible;
@@ -39,8 +39,8 @@
   
     .datavisool-searchable-select:focus-within,
     .datavisool-searchable-select-open {
-      border-color: var(--datavisool-ui-primary, #3b82f6);
-      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.16);
+      border-color: var(--datavisool-ui-ring, #3b82f6);
+      box-shadow: var(--datavisool-ui-control-focus-shadow, 0 0 0 3px rgba(59, 130, 246, 0.16));
     }
   
     .datavisool-searchable-select-search {
@@ -54,21 +54,21 @@
       box-sizing: border-box;
       width: 100%;
       min-width: 0;
-      min-height: 40px;
+      min-height: calc(var(--datavisool-ui-control-height, 42px) - 2px);
       border: 0;
-      border-radius: 10px 0 0 10px;
+      border-radius: var(--datavisool-ui-control-radius, 10px) 0 0 var(--datavisool-ui-control-radius, 10px);
       outline: none;
       background: transparent;
       color: var(--datavisool-ui-foreground, #f3f7ff);
       font-family: var(--datavisool-ui-font-family, "Inter", "PingFang SC", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif);
-      font-size: 14px;
+      font-size: var(--datavisool-ui-control-font-size, 14px);
       line-height: 1.2;
       letter-spacing: 0;
       padding: 0 14px;
     }
   
     .datavisool-searchable-select-input::placeholder {
-      color: #7c8aa5;
+      color: var(--datavisool-ui-text-tertiary, #7c8aa5);
     }
   
     .datavisool-searchable-select-input::-webkit-search-cancel-button {
@@ -80,18 +80,18 @@
       display: inline-flex;
       width: 100%;
       min-width: 0;
-      min-height: 40px;
+      min-height: calc(var(--datavisool-ui-control-height, 42px) - 2px);
       align-items: center;
       justify-content: space-between;
       gap: 10px;
       border: 0;
-      border-radius: 0 10px 10px 0;
+      border-radius: 0 var(--datavisool-ui-control-radius, 10px) var(--datavisool-ui-control-radius, 10px) 0;
       outline: none;
-      background: #162238;
+      background: var(--datavisool-ui-bg-surface-2, #162238);
       color: inherit;
       cursor: pointer;
       font-family: inherit;
-      font-size: 14px;
+      font-size: var(--datavisool-ui-control-font-size, 14px);
       font-weight: 500;
       line-height: 1.2;
       letter-spacing: 0;
@@ -101,7 +101,7 @@
     }
   
     .datavisool-searchable-select-trigger:hover:not(:disabled) {
-      background: #1a2740;
+      background: var(--datavisool-ui-bg-hover, #1a2740);
     }
   
     .datavisool-searchable-select-trigger:disabled,
@@ -118,7 +118,7 @@
     }
   
     .datavisool-searchable-select-placeholder {
-      color: #7c8aa5;
+      color: var(--datavisool-ui-text-tertiary, #7c8aa5);
       font-weight: 400;
     }
   
@@ -137,28 +137,28 @@
       box-sizing: border-box;
       position: absolute;
       z-index: 52;
-      top: calc(100% + 8px);
+      top: calc(100% + 6px);
       left: 0;
       width: 100%;
       min-width: 260px;
       max-width: min(420px, calc(100vw - 32px));
       border: 1px solid var(--datavisool-ui-panel-border, rgba(255, 255, 255, 0.08));
-      border-radius: 10px;
-      background: #111a2e;
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.32);
-      padding: 8px;
-      backdrop-filter: blur(8px);
+      border-radius: var(--datavisool-ui-radius-lg, 10px);
+      background: var(--datavisool-ui-popover, #111a2e);
+      box-shadow: var(--datavisool-ui-shadow-float, 0 12px 32px rgba(0, 0, 0, 0.32));
+      padding: 4px;
+      backdrop-filter: var(--datavisool-ui-popover-blur, blur(8px));
     }
   
     .datavisool-searchable-select-list {
       box-sizing: border-box;
       display: flex;
-      max-height: 240px;
+      max-height: 250px;
       flex-direction: column;
-      gap: 4px;
+      gap: 2px;
       overflow: auto;
       overscroll-behavior: contain;
-      padding-right: 2px;
+      scrollbar-width: thin;
     }
   
     .datavisool-searchable-select-option {
@@ -166,35 +166,35 @@
       position: relative;
       display: flex;
       width: 100%;
-      min-height: 40px;
+      min-height: var(--datavisool-ui-control-height-sm, 32px);
       align-items: center;
       justify-content: space-between;
       gap: 12px;
       border: 1px solid transparent;
-      border-radius: 10px;
+      border-radius: var(--datavisool-ui-control-radius, 10px);
       background: transparent;
       color: var(--datavisool-ui-foreground, #f3f7ff);
       cursor: pointer;
       font-family: var(--datavisool-ui-font-family, "Inter", "PingFang SC", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif);
-      font-size: 14px;
-      line-height: 1.3;
+      font-size: var(--datavisool-ui-control-font-size, 14px);
+      line-height: 20px;
       letter-spacing: 0;
       outline: none;
-      padding: 8px 10px;
+      padding: 4px 8px;
       text-align: left;
       transition: border-color 160ms ease, background 160ms ease, color 160ms ease, opacity 160ms ease;
     }
   
     .datavisool-searchable-select-option:hover:not(:disabled),
     .datavisool-searchable-select-option-active:not(:disabled) {
-      border-color: rgba(59, 130, 246, 0.34);
-      background: #1a2740;
+      border-color: transparent;
+      background: var(--datavisool-ui-bg-hover, #1a2740);
     }
   
-    .datavisool-searchable-select-option-selected {
-      border-color: rgba(59, 130, 246, 0.48);
-      background: #1d3155;
-      color: var(--datavisool-ui-primary-foreground, #ffffff);
+    .datavisool-searchable-select-option.datavisool-searchable-select-option-selected {
+      border-color: transparent;
+      background: var(--datavisool-ui-bg-active, #1d3155);
+      color: var(--datavisool-ui-popover-foreground, #ffffff);
     }
   
     .datavisool-searchable-select-option:disabled {
@@ -232,7 +232,7 @@
       flex-shrink: 0;
       align-items: center;
       justify-content: center;
-      color: #3b82f6;
+      color: var(--datavisool-ui-color-primary, #3b82f6);
     }
   
     .datavisool-searchable-select-empty {
@@ -255,18 +255,18 @@
   
     .datavisool-searchable-select-size-sm .datavisool-searchable-select {
       min-width: min(280px, 100%);
-      border-radius: 10px;
+      border-radius: var(--datavisool-ui-control-radius, 10px);
     }
   
     .datavisool-searchable-select-size-sm .datavisool-searchable-select-input,
     .datavisool-searchable-select-size-sm .datavisool-searchable-select-trigger {
-      min-height: 34px;
+      min-height: calc(var(--datavisool-ui-control-height-sm, 36px) - 2px);
       font-size: 13px;
     }
   
     .datavisool-searchable-select-size-lg .datavisool-searchable-select {
       min-width: min(380px, 100%);
-      border-radius: 10px;
+      border-radius: var(--datavisool-ui-control-radius, 10px);
     }
   
     .datavisool-searchable-select-size-lg .datavisool-searchable-select-input,
@@ -281,7 +281,7 @@
   
     .datavisool-searchable-select-status-success .datavisool-searchable-select:focus-within,
     .datavisool-searchable-select-status-success .datavisool-searchable-select-open {
-      border-color: #22c55e;
+      border-color: var(--datavisool-ui-success, #22c55e);
       box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.16);
     }
   
@@ -291,7 +291,7 @@
   
     .datavisool-searchable-select-status-warning .datavisool-searchable-select:focus-within,
     .datavisool-searchable-select-status-warning .datavisool-searchable-select-open {
-      border-color: #f59e0b;
+      border-color: var(--datavisool-ui-warning, #f59e0b);
       box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.16);
     }
   
@@ -301,7 +301,7 @@
   
     .datavisool-searchable-select-status-error .datavisool-searchable-select:focus-within,
     .datavisool-searchable-select-status-error .datavisool-searchable-select-open {
-      border-color: #ef4444;
+      border-color: var(--datavisool-ui-danger, #ef4444);
       box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.16);
     }
   
@@ -323,15 +323,15 @@
     }
   
     .datavisool-searchable-select-helper-success {
-      color: #22c55e;
+      color: var(--datavisool-ui-success, #22c55e);
     }
   
     .datavisool-searchable-select-helper-warning {
-      color: #f59e0b;
+      color: var(--datavisool-ui-warning, #f59e0b);
     }
   
     .datavisool-searchable-select-helper-error {
-      color: #ef4444;
+      color: var(--datavisool-ui-danger, #ef4444);
     }
   
     @media (max-width: 560px) {

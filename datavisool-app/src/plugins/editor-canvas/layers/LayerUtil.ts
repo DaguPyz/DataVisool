@@ -204,17 +204,17 @@ export default class LayerUtil {
             return;
         if (lock) {
             resizeBoxDom.forEach((child: Element) => {
-                (child as HTMLDivElement).style.setProperty('border-color', '#ff4b29', 'important');
+                (child as HTMLDivElement).style.setProperty('border-color', 'var(--datavisool-color-danger)', 'important');
             })
             pointLineDom.forEach((child: Element) => {
-                (child as HTMLDivElement).style.setProperty('background-color', '#ff4b29', 'important');
+                (child as HTMLDivElement).style.setProperty('background-color', 'var(--datavisool-color-danger)', 'important');
             })
         } else {
             resizeBoxDom.forEach((child: Element) => {
-                (child as HTMLDivElement).style.setProperty('border-color', '#00bbffff', 'important');
+                (child as HTMLDivElement).style.setProperty('border-color', 'var(--datavisool-color-primary)', 'important');
             })
             pointLineDom.forEach((child: Element) => {
-                (child as HTMLDivElement).style.setProperty('background-color', '#00bbffff', 'important');
+                (child as HTMLDivElement).style.setProperty('background-color', 'var(--datavisool-color-primary)', 'important');
             })
         }
     }

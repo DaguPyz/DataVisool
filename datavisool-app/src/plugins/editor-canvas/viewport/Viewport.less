@@ -5,8 +5,8 @@
     width: 100%;
     height: 100%;
     overflow: hidden;
-    background-color: #0a1020;
-    background-image: radial-gradient(circle, rgba(255, 255, 255, var(--datavisool-workspace-grid-opacity, 0.08)) 1px, transparent 1.3px);
+    background-color: var(--datavisool-color-bg-app);
+    background-image: radial-gradient(circle, color-mix(in srgb, var(--datavisool-color-grid) calc(var(--datavisool-workspace-grid-opacity, 0.08) * 1250%), transparent) 0.65px, transparent 0.85px);
     background-size: var(--datavisool-workspace-grid-size, 24px) var(--datavisool-workspace-grid-size, 24px);
     background-position: var(--datavisool-workspace-grid-x, 0px) var(--datavisool-workspace-grid-y, 0px);
     touch-action: none;

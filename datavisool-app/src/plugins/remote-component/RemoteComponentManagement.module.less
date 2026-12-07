@@ -4,31 +4,27 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
-.remoteComponentPage {
-  --remote-bg-hover: #1a2740;
-  --remote-border-subtle: rgba(255, 255, 255, 0.06);
-  --remote-border-default: rgba(255, 255, 255, 0.08);
-  --remote-border-strong: rgba(255, 255, 255, 0.12);
-  --remote-text-primary: #f3f7ff;
-  --remote-text-secondary: #aab7d1;
-  --remote-text-tertiary: #7c8aa5;
-  --remote-primary: #3b82f6;
-  --remote-primary-hover: #4a90ff;
-  --remote-radius-md: 10px;
-  --remote-radius-lg: 12px;
-  --remote-radius-xl: 16px;
+.remoteComponentPage,
+.uploadModal {
+  --remote-bg-hover: var(--datavisool-color-bg-muted);
+  --remote-border-default: var(--datavisool-color-border);
+  --remote-border-strong: var(--datavisool-color-border-strong);
+  --remote-text-primary: var(--datavisool-color-text-primary);
+  --remote-text-secondary: var(--datavisool-color-text-secondary);
+  --remote-text-tertiary: var(--datavisool-color-text-tertiary);
+  --remote-primary: var(--datavisool-color-primary);
 }
 
 .uploadModal {
   max-width: calc(100vw - 32px);
   overflow: hidden;
   border: 1px solid var(--remote-border-default);
-  border-radius: var(--remote-radius-xl);
-  background: var(--remote-surface-1);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.32);
+  border-radius: var(--datavisool-radius-panel);
+  background: var(--datavisool-color-bg-elevated);
+  box-shadow: var(--datavisool-shadow-panel);
 
   :global(.datavisool-dialog-header) {
-    border-bottom: 1px solid var(--remote-border-subtle);
+    border-bottom: 1px solid var(--remote-border-default);
     background: transparent;
 
     :global(.datavisool-dialog-title) {
@@ -46,8 +42,8 @@
 
 .uploadDragger {
   border: 1px dashed var(--remote-border-strong);
-  border-radius: var(--remote-radius-lg);
-  background: var(--remote-surface-2);
+  border-radius: var(--datavisool-radius-panel);
+  background: var(--datavisool-color-bg-card);
 
   :global(.datavisool-upload-drag-container) {
     padding: 24px;
@@ -75,15 +71,15 @@
   gap: 8px;
   margin-top: 20px;
   padding-top: 16px;
-  border-top: 1px solid var(--remote-border-subtle);
+  border-top: 1px solid var(--remote-border-default);
 }
 
 .modalUploadButton,
 .modalCancelButton {
-  height: 40px !important;
-  min-height: 40px;
+  height: var(--datavisool-control-height) !important;
+  min-height: var(--datavisool-control-height);
   padding: 0 16px !important;
-  border-radius: var(--remote-radius-md) !important;
+  border-radius: var(--datavisool-radius-control) !important;
   font-size: 14px;
   font-weight: 500;
   line-height: 20px !important;
@@ -91,19 +87,19 @@
 
 .modalUploadButton {
   border: 0 !important;
-  background: var(--remote-primary) !important;
-  color: #ffffff !important;
+  background: var(--datavisool-color-action) !important;
+  color: var(--datavisool-color-on-action) !important;
 
   &:hover,
   &:focus {
-    background: var(--remote-primary-hover) !important;
-    color: #ffffff !important;
+    background: var(--datavisool-color-action-hover) !important;
+    color: var(--datavisool-color-on-action) !important;
   }
 }
 
 .modalCancelButton {
   border: 1px solid var(--remote-border-default) !important;
-  background: rgba(255, 255, 255, 0.04) !important;
+  background: var(--datavisool-color-bg-card) !important;
   color: var(--remote-text-secondary) !important;
 
   &:hover,

@@ -41,8 +41,8 @@
     }
 
     .datavisool-menu-active-indicator {
-      border-radius: 10px;
-      background: rgba(59, 130, 246, 0.14);
+      border-radius: var(--datavisool-radius-control);
+      background: var(--home-bg-active);
       box-shadow: none;
 
       &::before,
@@ -59,7 +59,7 @@
       gap: 12px;
       padding: 0 16px;
       border: 1px solid transparent;
-      border-radius: 10px;
+      border-radius: var(--datavisool-radius-control);
       color: var(--home-text-secondary, #aab7d1);
       font-size: 14px;
       font-weight: 400;
@@ -81,7 +81,7 @@
 
     .datavisool-menu-item:focus-visible {
       border-color: var(--home-border-focus, rgba(59, 130, 246, 0.45));
-      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.18);
+      box-shadow: var(--datavisool-shadow-focus);
       color: var(--home-text-primary, #f3f7ff);
     }
 

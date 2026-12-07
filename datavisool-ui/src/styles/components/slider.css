@@ -41,7 +41,7 @@
       justify-content: center;
       border: 1px solid var(--datavisool-ui-control-border, rgba(255, 255, 255, 0.08));
       border-radius: 8px;
-      background: #111a2e;
+      background: var(--datavisool-ui-bg-surface-1, #111a2e);
       color: var(--datavisool-ui-foreground, #f3f7ff);
       font-size: 12px;
       font-variant-numeric: tabular-nums;
@@ -90,7 +90,7 @@
   
     .datavisool-slider-fill {
       width: var(--datavisool-slider-percent);
-      background: #3b82f6;
+      background: var(--datavisool-ui-primary, #3b82f6);
       will-change: width;
     }
   
@@ -103,7 +103,7 @@
       height: var(--datavisool-slider-thumb-size);
       border: 0;
       border-radius: 999px;
-      background: #3b82f6;
+      background: var(--datavisool-ui-primary, #3b82f6);
       pointer-events: none;
       transform: translate(-50%, -50%);
       will-change: left;
@@ -164,32 +164,32 @@
   
     .datavisool-slider-status-success .datavisool-slider-fill,
     .datavisool-slider-status-success .datavisool-slider-thumb {
-      background: #22c55e;
+      background: var(--datavisool-ui-success, #22c55e);
     }
   
     .datavisool-slider-status-warning .datavisool-slider-fill,
     .datavisool-slider-status-warning .datavisool-slider-thumb {
-      background: #f59e0b;
+      background: var(--datavisool-ui-warning, #f59e0b);
     }
   
     .datavisool-slider-status-error .datavisool-slider-fill,
     .datavisool-slider-status-error .datavisool-slider-thumb {
-      background: #ef4444;
+      background: var(--datavisool-ui-destructive, #ef4444);
     }
   
     .datavisool-slider-status-success .datavisool-slider-value,
     .datavisool-slider-helper-success {
-      color: #22c55e;
+      color: var(--datavisool-ui-success, #22c55e);
     }
   
     .datavisool-slider-status-warning .datavisool-slider-value,
     .datavisool-slider-helper-warning {
-      color: #f59e0b;
+      color: var(--datavisool-ui-warning, #f59e0b);
     }
   
     .datavisool-slider-status-error .datavisool-slider-value,
     .datavisool-slider-helper-error {
-      color: #ef4444;
+      color: var(--datavisool-ui-danger, #ef4444);
     }
   
     .datavisool-slider-disabled {

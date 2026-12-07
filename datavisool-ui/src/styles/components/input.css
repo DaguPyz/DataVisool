@@ -8,17 +8,17 @@
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      min-height: 40px;
+      min-height: var(--datavisool-ui-control-height, 40px);
       padding: 0 12px;
       overflow: hidden;
       font-family: var(--datavisool-ui-font-family, "Inter", "PingFang SC", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif);
-      font-size: 14px;
+      font-size: var(--datavisool-ui-control-font-size, 14px);
       letter-spacing: 0;
       cursor: text;
     }
   
     .datavisool-input-shell:focus-within {
-      border-color: var(--datavisool-ui-primary, #3b82f6);
+      border-color: var(--datavisool-ui-ring, #3b82f6);
       box-shadow: var(--datavisool-ui-control-focus-shadow, 0 0 0 3px rgba(59, 130, 246, 0.14));
     }
   
@@ -33,22 +33,22 @@
     }
   
     .datavisool-input-size-sm {
-      min-height: 32px;
+      min-height: var(--datavisool-ui-control-height-sm, 32px);
       padding: 0 10px;
-      border-radius: 8px;
+      border-radius: var(--datavisool-ui-control-radius, 8px);
       font-size: 12px;
     }
   
     .datavisool-input-size-md {
-      min-height: 40px;
+      min-height: var(--datavisool-ui-control-height, 40px);
       padding: 0 12px;
-      border-radius: 10px;
+      border-radius: var(--datavisool-ui-control-radius, 10px);
     }
   
     .datavisool-input-size-lg {
       min-height: 48px;
       padding: 0 16px;
-      border-radius: 12px;
+      border-radius: var(--datavisool-ui-control-radius, 12px);
       font-size: 15px;
     }
   

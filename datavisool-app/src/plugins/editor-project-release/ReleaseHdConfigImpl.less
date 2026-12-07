@@ -211,7 +211,7 @@
 
     &.enabled {
       border-color: rgba(59, 130, 246, 0.3);
-      background: #1d3155;
+      background: var(--datavisool-color-bg-selected);
     }
 
     > .datavisool-field {
@@ -326,11 +326,11 @@
     .btn-action {
       color: #fff;
       border: 1px solid transparent;
-      background: linear-gradient(135deg, #4c8dff 0%, #3b82f6 100%);
+      background: var(--datavisool-color-action);
       box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.06), 0 6px 20px rgba(59, 130, 246, 0.22);
 
       &:hover {
-        background: #4a90ff;
+        background: var(--datavisool-color-action);
         box-shadow: 0 6px 20px rgba(59, 130, 246, 0.28);
       }
     }
@@ -385,7 +385,7 @@
     &.datavisool-select-option-selected:not(:disabled) {
       border-color: transparent;
       color: @release-text;
-      background: #1d3155;
+      background: var(--datavisool-color-bg-selected);
     }
   }
 

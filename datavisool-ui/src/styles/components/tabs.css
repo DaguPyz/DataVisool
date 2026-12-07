@@ -41,7 +41,7 @@
       right: 10px;
       bottom: -1px;
       left: 10px;
-      height: 2px;
+      height: 1px;
       border-radius: 999px;
       background: transparent;
     }
@@ -55,7 +55,7 @@
     }
   
     .datavisool-tabs-tab-active::after {
-      background: var(--datavisool-ui-primary, #3b82f6);
+      background: var(--datavisool-ui-color-primary, #3b82f6);
     }
   
     .datavisool-tabs-tab:disabled {

@@ -12,44 +12,28 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  border-radius: 10px;
-  border: 1px solid rgba(39, 56, 98, 0.86);
-  background:
-    radial-gradient(760px 430px at 6% 0%, rgba(40, 73, 168, 0.15), transparent 68%),
-    radial-gradient(860px 520px at 74% 8%, rgba(41, 63, 130, 0.09), transparent 66%),
-    linear-gradient(180deg, #070d1e 0%, #030917 46%, #040916 100%);
-  box-shadow: inset 0 1px 0 rgba(148, 176, 255, 0.07), 0 26px 70px rgba(0, 0, 0, 0.30);
+  border-radius: var(--datavisool-radius-panel);
+  border: 1px solid var(--datavisool-color-border);
+  background: var(--datavisool-color-bg-app);
+  box-shadow: none;
   box-sizing: border-box;
 }
 
 .waveBackground {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: -9px;
-  z-index: 0;
-  width: 100%;
-  height: 332px;
-  object-fit: cover;
-  object-position: center bottom;
-  opacity: 0.64;
-  pointer-events: none;
-  user-select: none;
+  display: none;
 }
 
 .pageHeader {
   position: relative;
   z-index: 1;
-  min-height: 145px;
+  min-height: 72px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 36px;
-  padding: 33px 37px 31px 51px;
-  border-bottom: 1px solid rgba(35, 48, 82, 0.76);
-  background:
-    radial-gradient(480px 120px at 6% 0%, rgba(46, 88, 201, 0.17), transparent 72%),
-    linear-gradient(180deg, rgba(9, 15, 33, 0.82), rgba(6, 11, 26, 0.72));
+  gap: 16px;
+  padding: 16px 24px;
+  border-bottom: 1px solid var(--datavisool-color-border);
+  background: var(--datavisool-color-bg-app);
   box-sizing: border-box;
 }
 
@@ -61,14 +45,14 @@
 }
 
 .titleIcon {
-  width: 56px;
-  height: 56px;
+  width: 32px;
+  height: 32px;
   flex: 0 0 auto;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   line-height: 0;
-  filter: drop-shadow(0 0 18px rgba(51, 115, 255, 0.38));
+  filter: none;
 }
 
 .titleText {
@@ -77,16 +61,16 @@
   h1 {
     margin: 0;
     color: #ffffff;
-    font-size: 30px;
-    font-weight: 800;
-    line-height: 38px;
+    font-size: var(--datavisool-font-size-title);
+    font-weight: 600;
+    line-height: 30px;
     letter-spacing: 0;
-    text-shadow: 0 0 18px rgba(132, 165, 255, 0.18);
+    text-shadow: none;
   }
 
   p {
     margin: 8px 0 0;
-    color: #a8b3cf;
+    color: var(--datavisool-color-text-secondary);
     font-size: 15px;
     line-height: 22px;
     letter-spacing: 0;
@@ -108,10 +92,10 @@
   width: 100%;
   height: 56px;
   padding: 0 18px;
-  border-radius: 8px;
+  border-radius: var(--datavisool-radius-control);
   border: 1px solid rgba(51, 67, 111, 0.88);
   background: rgba(8, 14, 34, 0.78);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
+  box-shadow: none;
 
   &:hover,
   &:focus,
@@ -125,7 +109,7 @@
   }
 
   :global(.datavisool-input-native) {
-    color: #f3f7ff;
+    color: var(--datavisool-color-text-primary);
     background: transparent;
     font-size: 15px;
     line-height: 22px;
@@ -140,7 +124,7 @@
 .createButton,
 .batchDeleteButton {
   height: 56px;
-  border-radius: 8px;
+  border-radius: var(--datavisool-radius-control);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -155,13 +139,13 @@
   min-width: 123px;
   border: 0;
   color: #ffffff;
-  background: linear-gradient(112deg, #1678ff 0%, #2d62ff 45%, #8c23ff 100%);
-  box-shadow: 0 14px 28px rgba(42, 94, 255, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.20);
+  background: var(--datavisool-color-action);
+  box-shadow: none;
 
   &:hover,
   &:focus {
     color: #ffffff !important;
-    background: linear-gradient(112deg, #2384ff 0%, #386cff 45%, #9d34ff 100%) !important;
+    background: var(--datavisool-color-action-hover) !important;
     box-shadow: 0 16px 34px rgba(48, 100, 255, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.22);
   }
 }
@@ -232,16 +216,10 @@
   flex-direction: column;
   overflow: hidden;
   padding: 29px 28px 26px;
-  border-radius: 8px;
-  border: 1px solid rgba(92, 112, 154, 0.34);
-  background:
-    radial-gradient(360px 190px at 17% 6%, rgba(69, 92, 184, 0.22), transparent 66%),
-    linear-gradient(151deg, rgba(27, 39, 77, 0.86) 0%, rgba(13, 20, 48, 0.94) 54%, rgba(8, 13, 34, 0.98) 100%);
-  box-shadow:
-    0 14px 28px rgba(2, 11, 31, 0.32),
-    inset 0 1px 0 rgba(255, 255, 255, 0.05),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.32),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.05);
+  border-radius: var(--datavisool-radius-panel);
+  border: 1px solid var(--datavisool-color-border);
+  background: var(--datavisool-color-bg-card);
+  box-shadow: none;
   cursor: pointer;
   transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
   box-sizing: border-box;
@@ -251,7 +229,7 @@
     position: absolute;
     inset: 0;
     border-radius: inherit;
-    background: linear-gradient(118deg, rgba(255, 255, 255, 0.06), transparent 35%, rgba(77, 117, 255, 0.03));
+    background: transparent;
     opacity: 0.52;
     pointer-events: none;
   }
@@ -293,17 +271,13 @@
 }
 
 .remoteIcon {
-  background:
-    radial-gradient(circle at 35% 20%, rgba(255, 255, 255, 0.30), transparent 20%),
-    linear-gradient(137deg, #b748ff 0%, #682dff 52%, #2558ff 100%);
-  box-shadow: 0 0 24px rgba(116, 48, 255, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.24);
+  background: var(--datavisool-color-bg-elevated);
+  box-shadow: none;
 }
 
 .localIcon {
-  background:
-    radial-gradient(circle at 32% 20%, rgba(33, 235, 255, 0.58), transparent 24%),
-    linear-gradient(137deg, #0fa3ff 0%, #1f76f2 52%, #2649d5 100%);
-  box-shadow: 0 0 24px rgba(32, 137, 255, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  background: var(--datavisool-color-bg-elevated);
+  box-shadow: none;
 }
 
 .cardTitleBlock {
@@ -360,7 +334,7 @@
 
 .selectBoxActive {
   border-color: rgba(126, 62, 255, 0.96);
-  background: linear-gradient(135deg, #2782ff 0%, #8e29ff 100%);
+  background: var(--datavisool-color-action);
   box-shadow: 0 0 16px rgba(95, 70, 255, 0.38);
 }
 
@@ -514,7 +488,7 @@
 
   :global(.datavisool-pagination-item-active) {
     border-color: rgba(96, 56, 255, 0.98);
-    background: linear-gradient(135deg, #237cff 0%, #8d23ff 100%);
+    background: var(--datavisool-color-bg-selected);
     box-shadow: 0 0 18px rgba(66, 103, 255, 0.36);
     color: #ffffff;
   }
@@ -543,8 +517,8 @@
   :global(.datavisool-input-shell) {
     height: 40px;
     border-color: rgba(58, 76, 126, 0.90);
-    color: #f4f7ff;
-    background: #090f24;
+    color: var(--datavisool-color-text-primary);
+    background: var(--datavisool-color-bg-app);
 
     &:focus-within {
       border-color: rgba(57, 132, 255, 0.88);
@@ -553,7 +527,7 @@
   }
 
   :global(.datavisool-input-native) {
-    color: #f4f7ff;
+    color: var(--datavisool-color-text-primary);
 
     &::placeholder {
       color: #7784a8;
@@ -664,17 +638,17 @@
 
 /* Desktop resource-management treatment; project settings keeps the existing theme. */
 .resourceManagementPage {
-  --resource-bg: #0a1020;
-  --resource-surface: #111a2e;
-  --resource-surface-raised: #162238;
-  --resource-hover: #1a2740;
+  --resource-bg: var(--datavisool-color-bg-app);
+  --resource-surface: var(--datavisool-color-bg-card);
+  --resource-surface-raised: var(--datavisool-color-bg-elevated);
+  --resource-hover: var(--datavisool-color-bg-muted);
   --resource-border: rgba(255, 255, 255, 0.08);
   --resource-border-subtle: rgba(255, 255, 255, 0.06);
   --resource-focus: rgba(59, 130, 246, 0.45);
-  --resource-text: #f3f7ff;
-  --resource-text-secondary: #aab7d1;
-  --resource-text-tertiary: #7c8aa5;
-  --resource-primary: #3b82f6;
+  --resource-text: var(--datavisool-color-text-primary);
+  --resource-text-secondary: var(--datavisool-color-text-secondary);
+  --resource-text-tertiary: var(--datavisool-color-text-tertiary);
+  --resource-primary: var(--datavisool-color-primary);
   --resource-teal: #22c7b8;
   --resource-purple: #8b5cf6;
   width: 100%;
@@ -792,20 +766,20 @@
 .resourceManagementPage .createButton {
   border: 0;
   color: #ffffff;
-  background: linear-gradient(135deg, #4c8dff 0%, #3b82f6 100%);
+  background: var(--datavisool-color-action);
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.06), 0 6px 20px rgba(59, 130, 246, 0.22);
 }
 
 .resourceManagementPage .createButton:hover,
 .resourceManagementPage .createButton:focus {
   color: #ffffff !important;
-  background: #4a90ff !important;
+  background: var(--datavisool-color-action) !important;
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 8px 24px rgba(59, 130, 246, 0.25);
 }
 
 .resourceManagementPage .batchDeleteButton {
   border: 1px solid rgba(239, 68, 68, 0.28);
-  color: #fca5a5;
+  color: var(--datavisool-color-danger);
   background: rgba(239, 68, 68, 0.08);
 }
 
@@ -836,7 +810,7 @@
   padding: 20px;
   border: 1px solid var(--resource-border);
   border-radius: 16px;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.02) 0%, rgba(255, 255, 255, 0) 100%), var(--resource-surface);
+  background: var(--resource-surface);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.24);
   transition: border-color 140ms ease-out, background-color 140ms ease-out, transform 140ms ease-out;
 }
@@ -990,7 +964,7 @@
 }
 
 .resourceManagementPage .cardActions .deleteAction:hover {
-  color: #f87171;
+  color: var(--datavisool-color-danger);
   background: rgba(239, 68, 68, 0.10);
 }
 

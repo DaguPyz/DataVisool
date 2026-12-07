@@ -7,24 +7,20 @@
 .context-menu-container.canvas-context-menu {
   box-sizing: border-box;
   padding: 8px;
-  font-family: var(--datavisool-font-family, Inter, 'PingFang SC', 'HarmonyOS Sans SC', 'Microsoft YaHei', sans-serif);
-  color: var(--text-secondary, #aab7d1);
-  background: var(--bg-surface-1, #111a2e);
-  border: 1px solid var(--border-default, rgba(255, 255, 255, 0.08));
-  border-radius: 12px;
-  box-shadow: var(--datavisool-shadow-panel, 0 12px 32px rgba(0, 0, 0, 0.32));
+  font-family: var(--datavisool-font-family);
+  color: var(--datavisool-color-text-secondary);
 
   .context-menu-item {
     position: relative;
     z-index: 1;
-    min-height: 36px;
+    min-height: var(--datavisool-control-height-compact);
     box-sizing: border-box;
     gap: 12px;
     padding: 0 12px;
-    color: var(--text-secondary, #aab7d1);
-    font-size: 14px;
-    line-height: 22px;
-    border-radius: 8px;
+    color: var(--datavisool-color-text-secondary);
+    font-size: var(--datavisool-font-size-control);
+    line-height: 20px;
+    border-radius: var(--datavisool-radius-control);
     transition: color 160ms ease-out, background-color 160ms ease-out;
 
     .context-menu-icon {
@@ -61,7 +57,7 @@
       align-items: center;
       flex: 0 0 auto;
       margin-left: auto;
-      color: var(--text-tertiary, #7c8aa5);
+      color: var(--datavisool-color-text-tertiary);
       font-size: 12px;
       font-weight: 400;
       line-height: 1;
@@ -74,7 +70,7 @@
 
       .context-menu-shortcut-separator {
         margin: 0 4px;
-        color: var(--text-tertiary, #7c8aa5);
+        color: var(--datavisool-color-text-tertiary);
         font-size: 12px;
         font-weight: 400;
       }
@@ -86,14 +82,14 @@
         height: 24px;
         padding: 0 4px;
         box-sizing: border-box;
-        color: var(--text-tertiary, #7c8aa5);
+        color: var(--datavisool-color-text-tertiary);
         font-size: 12px;
         font-weight: 400;
         line-height: 1;
         text-align: center;
-        border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.06));
-        border-radius: 8px;
-        background: var(--bg-surface-2, #162238);
+        border: 1px solid var(--datavisool-color-border);
+        border-radius: var(--datavisool-radius-control);
+        background: var(--datavisool-color-bg-card);
       }
 
       .context-menu-shortcut-key-icon {
@@ -129,16 +125,16 @@
     }
 
     &:hover {
-      color: var(--text-primary, #f3f7ff);
-      background: var(--bg-hover, #1a2740);
+      color: var(--datavisool-color-text-primary);
+      background: var(--datavisool-color-bg-muted);
 
       .context-menu-shortcut {
-        color: var(--text-tertiary, #7c8aa5);
+        color: var(--datavisool-color-text-tertiary);
       }
     }
 
     &:active {
-      background: var(--bg-active, #1d3155);
+      background: var(--datavisool-color-bg-selected);
     }
   }
 
@@ -152,16 +148,16 @@
       left: 12px;
       right: 12px;
       height: 1px;
-      background: var(--border-subtle, rgba(255, 255, 255, 0.06));
+      background: var(--datavisool-color-border);
     }
   }
 
   .context-menu-item-danger {
-    color: var(--danger, #ef4444);
+    color: var(--datavisool-color-danger);
 
     &:hover {
-      color: #fca5a5;
-      background: rgba(239, 68, 68, 0.12);
+      color: var(--datavisool-color-danger);
+      background: color-mix(in srgb, var(--datavisool-color-danger) 12%, transparent);
     }
   }
 }

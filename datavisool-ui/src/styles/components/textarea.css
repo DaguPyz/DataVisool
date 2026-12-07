@@ -10,10 +10,10 @@
       padding: 12px 14px;
       resize: vertical;
       border-color: var(--datavisool-ui-border-default, rgba(255, 255, 255, 0.08));
-      border-radius: var(--datavisool-ui-radius-md, 10px);
-      background: var(--datavisool-ui-bg-surface-1, #111a2e);
+      border-radius: var(--datavisool-ui-control-radius, 10px);
+      background: var(--datavisool-ui-control-bg, #111a2e);
       font-family: var(--datavisool-ui-font-family, "Inter", "PingFang SC", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif);
-      font-size: 14px;
+      font-size: var(--datavisool-ui-control-font-size, 14px);
       line-height: 1.5;
       letter-spacing: 0;
       vertical-align: top;
@@ -55,20 +55,20 @@
     .datavisool-textarea-size-sm {
       min-height: 80px;
       padding: 10px 12px;
-      border-radius: 8px;
+      border-radius: var(--datavisool-ui-control-radius, 8px);
       font-size: 13px;
     }
   
     .datavisool-textarea-size-md {
       min-height: 112px;
       padding: 12px 14px;
-      border-radius: 10px;
+      border-radius: var(--datavisool-ui-control-radius, 10px);
     }
   
     .datavisool-textarea-size-lg {
       min-height: 144px;
       padding: 14px 16px;
-      border-radius: 12px;
+      border-radius: var(--datavisool-ui-control-radius, 12px);
       font-size: 15px;
     }
   

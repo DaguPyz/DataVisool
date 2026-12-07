@@ -1,12 +1,12 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 .dialog {
-  --update-surface: #111a2e;
-  --update-surface-raised: #162238;
+  --update-surface: var(--datavisool-color-bg-card);
+  --update-surface-raised: var(--datavisool-color-bg-elevated);
   --update-border: rgba(255, 255, 255, 0.08);
-  --update-text: #f3f7ff;
-  --update-text-secondary: #aab7d1;
-  --update-text-tertiary: #7c8aa5;
-  --update-primary: #3b82f6;
+  --update-text: var(--datavisool-color-text-primary);
+  --update-text-secondary: var(--datavisool-color-text-secondary);
+  --update-text-tertiary: var(--datavisool-color-text-tertiary);
+  --update-primary: var(--datavisool-color-primary);
 
   border-color: var(--update-border);
   border-radius: 16px;
@@ -172,13 +172,13 @@
 .contactButton {
   min-width: 126px;
   border-color: var(--update-primary);
-  background: linear-gradient(135deg, #4c8dff 0%, #3b82f6 100%);
+  background: var(--datavisool-color-action);
   color: #f7faff;
 }
 
 .contactButton:hover:not(:disabled) {
-  border-color: #4a90ff;
-  background: #4a90ff;
+  border-color: var(--datavisool-color-primary);
+  background: var(--datavisool-color-action);
   color: #ffffff;
 }
 

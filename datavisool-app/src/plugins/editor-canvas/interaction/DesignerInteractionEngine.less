@@ -11,17 +11,15 @@
 
 .datavisool-interaction-selection-box {
   z-index: 10000;
-  border: 1px solid rgba(40, 230, 255, 0.95);
-  background: rgba(40, 230, 255, 0.12);
-  box-shadow: inset 0 0 0 1px rgba(40, 230, 255, 0.18);
+  border: 1px solid var(--datavisool-color-primary);
+  background: color-mix(in srgb, var(--datavisool-color-primary) 12%, transparent);
   pointer-events: none;
 }
 
 .datavisool-interaction-selection-box--contain {
-  border-color: rgba(255, 190, 72, 0.98);
+  border-color: var(--datavisool-color-warning);
   border-style: dashed;
-  background: rgba(255, 190, 72, 0.10);
-  box-shadow: inset 0 0 0 1px rgba(255, 190, 72, 0.18);
+  background: color-mix(in srgb, var(--datavisool-color-warning) 12%, transparent);
 }
 
 .datavisool-interaction-selection-box--intersect {
@@ -29,18 +27,12 @@
 }
 
 .datavisool-interaction-readonly-box {
-  border: 1px dashed #ff684f;
-  background: rgba(255, 75, 41, 0.04);
-  box-shadow:
-          0 0 0 1px rgba(255, 75, 41, 0.18),
-          0 0 14px rgba(255, 75, 41, 0.16);
+  border: 1px dashed var(--datavisool-color-danger);
+  background: color-mix(in srgb, var(--datavisool-color-danger) 6%, transparent);
 }
 
 .datavisool-interaction-resize-box {
-  border: 1px solid #28e6ff;
-  box-shadow:
-          0 0 0 1px rgba(40, 230, 255, 0.20),
-          0 0 18px rgba(40, 230, 255, 0.22);
+  border: 1px solid var(--datavisool-color-primary);
 }
 
 .datavisool-interaction-resize-handle {
@@ -48,8 +40,8 @@
   height: 7px;
   border: none;
   border-radius: 1px;
-  background: #28e6ff;
-  box-shadow: 0 0 0 1px rgba(6, 12, 28, 0.78);
+  background: var(--datavisool-color-primary);
+  box-shadow: 0 0 0 1px var(--datavisool-color-bg-app);
 }
 
 .datavisool-interaction-resize-handle--n,
@@ -111,10 +103,10 @@
   top: -28px;
   width: 9px;
   height: 9px;
-  border: 1px solid rgba(40, 230, 255, 0.95);
+  border: 1px solid var(--datavisool-color-primary);
   border-radius: 50%;
-  background: #11182d;
-  box-shadow: 0 0 0 1px rgba(6, 12, 28, 0.78);
+  background: var(--datavisool-color-bg-card);
+  box-shadow: 0 0 0 1px var(--datavisool-color-bg-app);
   transform: translateX(-50%);
   cursor: grab;
 }
@@ -126,12 +118,11 @@
   top: 9px;
   width: 1px;
   height: 18px;
-  background: rgba(40, 230, 255, 0.72);
+  background: var(--datavisool-color-primary);
   transform: translateX(-50%);
 }
 
 .datavisool-interaction-snap-guide {
-  filter: drop-shadow(0 0 4px rgba(80, 135, 246, 0.45));
   pointer-events: none;
 }
 

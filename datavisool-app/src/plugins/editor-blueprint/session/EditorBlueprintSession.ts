@@ -512,7 +512,7 @@ export class EditorBlueprintSession {
     setSelectedNodes(nodes: HTMLElement[]): void {
         this.selectedNodes.forEach(node => { node.style.border = '2px solid #00000000'; });
         this.selectedNodes = [...nodes];
-        this.selectedNodes.forEach(node => { node.style.border = '2px solid #4FB8FF'; });
+        this.selectedNodes.forEach(node => { node.style.border = '2px solid var(--datavisool-color-primary)'; });
     }
     setNodeContainerRef = (ref: HTMLDivElement | null): void => { this.nodeContainerRef = ref; };
     setCanvasViewport = (ref: HTMLDivElement | null): void => { this.canvasViewport = ref; };

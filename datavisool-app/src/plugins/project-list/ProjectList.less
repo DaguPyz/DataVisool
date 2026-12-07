@@ -5,18 +5,18 @@
  */
 
 .project-list-container {
-  --project-bg: #0d1117;
-  --project-surface: #161b22;
-  --project-hover: #202731;
-  --project-border: #262d38;
-  --project-text: #f0f2f5;
-  --project-text-secondary: #c2c8d2;
-  --project-text-muted: #939baa;
-  --project-primary: #4285f4;
-  --project-accent-text: #91baff;
-  --project-gap: 16px;
-  --project-panel-radius: 8px;
-  --project-control-radius: 6px;
+  --project-bg: var(--datavisool-color-bg-app);
+  --project-surface: var(--datavisool-color-bg-card);
+  --project-hover: var(--datavisool-color-bg-muted);
+  --project-border: var(--datavisool-color-border);
+  --project-text: var(--datavisool-color-text-primary);
+  --project-text-secondary: var(--datavisool-color-text-secondary);
+  --project-text-muted: var(--datavisool-color-text-tertiary);
+  --project-primary: var(--datavisool-color-primary);
+  --project-accent-text: var(--datavisool-color-accent);
+  --project-gap: var(--datavisool-gap-panel);
+  --project-panel-radius: var(--datavisool-radius-panel);
+  --project-control-radius: var(--datavisool-radius-control);
 
   box-sizing: border-box;
   container: project-list / inline-size;
@@ -24,10 +24,10 @@
   width: 100%;
   height: 100dvh;
   flex-direction: column;
-  padding: 24px;
+  padding: var(--datavisool-padding-card);
   background: var(--project-bg);
   color: var(--project-text);
-  font-family: Inter, -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+  font-family: var(--datavisool-font-family);
 
   .project-list-header {
     display: flex;
@@ -40,7 +40,7 @@
 
     h1 {
       margin: 0;
-      font-size: 22px;
+      font-size: var(--datavisool-font-size-title);
       font-weight: 600;
       line-height: 30px;
     }
@@ -55,7 +55,7 @@
   .project-list-total {
     margin: 4px 0 0;
     color: var(--project-text-muted);
-    font-size: 12px;
+    font-size: var(--datavisool-font-size-meta);
     line-height: 18px;
     font-variant-numeric: tabular-nums;
   }
@@ -112,7 +112,7 @@
       min-width: 0;
       color: var(--project-text);
       font-family: inherit;
-      font-size: 13px;
+      font-size: var(--datavisool-font-size-control);
 
       &::placeholder {
         color: var(--project-text-muted);
@@ -126,22 +126,22 @@
     padding: 0 14px;
     border: 1px solid transparent;
     border-radius: var(--project-control-radius);
-    background: color-mix(in srgb, var(--project-primary) 80%, var(--project-bg));
+    background: var(--datavisool-color-action);
     box-shadow: none;
     color: #fff;
     font-family: inherit;
-    font-size: 13px;
+    font-size: var(--datavisool-font-size-control);
     font-weight: 500;
     line-height: 20px;
     transition: background-color 150ms ease-out;
 
     &:hover {
-      background: color-mix(in srgb, var(--project-primary) 84%, var(--project-bg));
+      background: var(--datavisool-color-action-hover);
       filter: none;
     }
 
     &:active:not(:disabled) {
-      background: color-mix(in srgb, var(--project-primary) 75%, var(--project-bg));
+      background: var(--datavisool-color-action-active);
       transform: none;
     }
   }
@@ -188,7 +188,7 @@
     border-radius: var(--project-panel-radius);
     background: var(--project-surface);
     color: var(--project-text-muted);
-    font-size: 13px;
+    font-size: var(--datavisool-font-size-control);
   }
 
   .project-list-pagination {

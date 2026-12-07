@@ -5,18 +5,18 @@
  */
 
 .datavisool-global-filter-dialog {
-  --filter-surface: #111a2e;
-  --filter-surface-secondary: #162238;
-  --filter-hover: #1a2740;
+  --filter-surface: var(--datavisool-color-bg-card);
+  --filter-surface-secondary: var(--datavisool-color-bg-elevated);
+  --filter-hover: var(--datavisool-color-bg-muted);
   --filter-border: rgba(255, 255, 255, 0.08);
   --filter-border-subtle: rgba(255, 255, 255, 0.06);
   --filter-border-strong: rgba(255, 255, 255, 0.12);
   --filter-border-focus: rgba(59, 130, 246, 0.45);
-  --filter-text: #f3f7ff;
-  --filter-text-secondary: #aab7d1;
-  --filter-text-tertiary: #7c8aa5;
-  --filter-primary: #3b82f6;
-  --filter-primary-hover: #4a90ff;
+  --filter-text: var(--datavisool-color-text-primary);
+  --filter-text-secondary: var(--datavisool-color-text-secondary);
+  --filter-text-tertiary: var(--datavisool-color-text-tertiary);
+  --filter-primary: var(--datavisool-color-primary);
+  --filter-primary-hover: var(--datavisool-color-primary);
 
   box-sizing: border-box;
   max-height: calc(100dvh - 32px);
@@ -248,7 +248,7 @@
       padding: 0 8px;
       border-radius: 8px;
       color: var(--filter-text-secondary);
-      background: rgba(10, 16, 32, 0.88);
+      background: var(--datavisool-color-bg-app);
       font-size: 12px;
       line-height: 20px;
     }

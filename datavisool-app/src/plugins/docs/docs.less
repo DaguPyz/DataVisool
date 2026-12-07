@@ -2,15 +2,15 @@
 html:has(.dv-docs), html:has(.dv-docs) body { height: auto; overflow: visible; }
 html:has(.dv-docs dialog[open]) { overflow: hidden; }
 .dv-docs {
-  --paper: #101215;
-  --panel: #191c21;
-  --hover: #20252c;
-  --line: #2c3036;
-  --ink: #f1f3f6;
-  --text: #c6cad1;
-  --muted: #a2a9b3;
-  --accent: #91b7ff;
-  --selected: #1c2a40;
+  --paper: var(--datavisool-color-bg-app);
+  --panel: var(--datavisool-color-bg-card);
+  --hover: var(--datavisool-color-bg-muted);
+  --line: var(--datavisool-color-border);
+  --ink: var(--datavisool-color-text-primary);
+  --text: var(--datavisool-color-text-secondary);
+  --muted: var(--datavisool-color-text-tertiary);
+  --accent: var(--datavisool-color-accent);
+  --selected: var(--datavisool-color-bg-selected);
   --header: 64px;
   color-scheme: dark;
   background: var(--paper);

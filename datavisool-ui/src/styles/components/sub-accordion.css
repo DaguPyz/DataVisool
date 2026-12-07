@@ -31,7 +31,7 @@
     }
   
     .datavisool-sub-accordion .datavisool-accordion-content {
-      background: rgba(5, 12, 28, 0.24);
+      background: var(--datavisool-ui-bg-canvas, rgba(5, 12, 28, 0.24));
     }
   
     .datavisool-sub-accordion-title {

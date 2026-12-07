@@ -351,11 +351,11 @@
 
 .datavisool-theme-config-global-dialog {
   // 弹窗挂载在 body，局部令牌避免应用层旧主题覆盖设计规范。
-  --text-primary: #f3f7ff;
-  --text-secondary: #aab7d1;
+  --text-primary: var(--datavisool-color-text-primary);
+  --text-secondary: var(--datavisool-color-text-secondary);
   --border-strong: rgba(255, 255, 255, 0.12);
-  --primary: #3b82f6;
-  --warning: #f59e0b;
+  --primary: var(--datavisool-color-primary);
+  --warning: var(--datavisool-color-warning);
 
   max-height: calc(100dvh - 32px);
   overflow: hidden;

@@ -43,7 +43,7 @@
   .datavisool-code-editor-dialog .CodeMirror {
     height: 100%;
     min-height: inherit;
-    background: #030816;
+    background: var(--datavisool-ui-bg-canvas, #030816);
     color: #e6edf7;
     font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
     font-size: 13px;
@@ -52,20 +52,20 @@
   
   .datavisool-code-editor .cm-s-datavisool-dark.CodeMirror,
   .datavisool-code-editor-dialog .cm-s-datavisool-dark.CodeMirror {
-    background: #030816;
+    background: var(--datavisool-ui-bg-canvas, #030816);
     color: #e6edf7;
   }
   
   .datavisool-code-editor .CodeMirror-scroll,
   .datavisool-code-editor-dialog .CodeMirror-scroll {
     min-height: 100%;
-    background: #030816;
+    background: var(--datavisool-ui-bg-canvas, #030816);
     overflow: auto !important;
   }
   
   .datavisool-code-editor .CodeMirror-sizer,
   .datavisool-code-editor-dialog .CodeMirror-sizer {
-    background: #030816;
+    background: var(--datavisool-ui-bg-canvas, #030816);
   }
   
   .datavisool-code-editor .CodeMirror-lines,
@@ -83,7 +83,7 @@
   .datavisool-code-editor .CodeMirror-gutters,
   .datavisool-code-editor-dialog .CodeMirror-gutters {
     border-right: 1px solid rgba(86, 110, 161, 0.24);
-    background: #071021;
+    background: var(--datavisool-ui-bg-sidebar, #071021);
     color: #7890b6;
   }
   
@@ -224,7 +224,7 @@
   .datavisool-code-editor .cm-s-datavisool-dark .cm-punctuation,
   .datavisool-code-editor-dialog .cm-s-datavisool-dark .cm-bracket,
   .datavisool-code-editor-dialog .cm-s-datavisool-dark .cm-punctuation {
-    color: #a8b3cf;
+    color: var(--datavisool-ui-text-secondary, #a8b3cf);
   }
   
   .datavisool-code-editor .cm-s-datavisool-dark .cm-error,
@@ -638,7 +638,7 @@
     .datavisool-code-editor-backdrop {
       position: absolute;
       inset: 0;
-      background: rgba(1, 5, 15, 0.78);
+      background: var(--datavisool-ui-bg-canvas, rgba(1, 5, 15, 0.78));
       backdrop-filter: blur(14px);
     }
   

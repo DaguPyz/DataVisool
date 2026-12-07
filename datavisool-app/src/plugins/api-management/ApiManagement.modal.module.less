@@ -5,28 +5,26 @@
  */
 
 .apiEditDialog {
-  --api-modal-surface: #111a2e;
-  --api-modal-surface-raised: #162238;
-  --api-modal-hover: #1a2740;
-  --api-modal-code-surface: #030816;
-  --api-modal-code-gutter: #071021;
+  --api-modal-surface: var(--datavisool-color-bg-card);
+  --api-modal-surface-raised: var(--datavisool-color-bg-elevated);
+  --api-modal-hover: var(--datavisool-color-bg-muted);
+  --api-modal-code-surface: var(--datavisool-color-bg-app);
+  --api-modal-code-gutter: var(--datavisool-color-bg-panel);
   --api-modal-border-subtle: rgba(255, 255, 255, 0.06);
   --api-modal-border: rgba(255, 255, 255, 0.08);
   --api-modal-border-strong: rgba(255, 255, 255, 0.12);
   --api-modal-focus: rgba(59, 130, 246, 0.45);
   --api-modal-focus-ring: rgba(59, 130, 246, 0.14);
-  --api-modal-text: #f3f7ff;
-  --api-modal-text-secondary: #aab7d1;
-  --api-modal-text-tertiary: #7c8aa5;
-  --api-modal-primary: #3b82f6;
-  --api-modal-primary-hover: #4a90ff;
+  --api-modal-text: var(--datavisool-color-text-primary);
+  --api-modal-text-secondary: var(--datavisool-color-text-secondary);
+  --api-modal-text-tertiary: var(--datavisool-color-text-tertiary);
+  --api-modal-primary: var(--datavisool-color-primary);
+  --api-modal-primary-hover: var(--datavisool-color-primary);
 
   max-width: calc(100vw - 64px);
   border: 1px solid var(--api-modal-border);
   border-radius: 16px;
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.02) 0%, rgba(255, 255, 255, 0) 100%),
-    var(--api-modal-surface);
+  background: var(--datavisool-color-bg-elevated);
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.32);
 }
 
@@ -186,10 +184,10 @@
 
 .apiModalSelectPanel {
   // 下拉面板挂载到 document.body，不能依赖弹框容器继承的变量。
-  --api-modal-surface-raised: #162238;
+  --api-modal-surface-raised: var(--datavisool-color-bg-elevated);
   --api-modal-border-strong: rgba(255, 255, 255, 0.12);
-  --api-modal-text: #f3f7ff;
-  --api-modal-primary: #3b82f6;
+  --api-modal-text: var(--datavisool-color-text-primary);
+  --api-modal-primary: var(--datavisool-color-primary);
 
   border: 1px solid var(--api-modal-border-strong);
   border-radius: 10px;
@@ -417,7 +415,7 @@
   min-width: 112px;
   color: #ffffff;
   border: 0;
-  background: linear-gradient(135deg, #4c8dff 0%, #3b82f6 100%);
+  background: var(--datavisool-color-action);
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.06), 0 6px 20px rgba(59, 130, 246, 0.22);
 
   &:hover,

@@ -1,28 +1,28 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
 .page {
-  --management-bg: #0d1117;
-  --management-surface: #161b22;
-  --management-hover: #202731;
-  --management-border: #262d38;
-  --management-text: #f0f2f5;
-  --management-secondary: #c2c8d2;
-  --management-muted: #939baa;
-  --management-primary: #4285f4;
-  --management-accent: #91baff;
-  --management-danger: #ff9da8;
-  --management-gap: 16px;
-  --management-panel-radius: 8px;
-  --management-control-radius: 6px;
+  --management-bg: var(--datavisool-color-bg-app);
+  --management-surface: var(--datavisool-color-bg-card);
+  --management-hover: var(--datavisool-color-bg-muted);
+  --management-border: var(--datavisool-color-border);
+  --management-text: var(--datavisool-color-text-primary);
+  --management-secondary: var(--datavisool-color-text-secondary);
+  --management-muted: var(--datavisool-color-text-tertiary);
+  --management-primary: var(--datavisool-color-primary);
+  --management-accent: var(--datavisool-color-accent);
+  --management-danger: var(--datavisool-color-danger);
+  --management-gap: var(--datavisool-gap-panel);
+  --management-panel-radius: var(--datavisool-radius-panel);
+  --management-control-radius: var(--datavisool-radius-control);
 
   box-sizing: border-box;
   container: management / inline-size;
   width: 100%;
   min-height: 100dvh;
-  padding: 24px;
+  padding: var(--datavisool-padding-card);
   background: var(--management-bg);
   color: var(--management-text);
-  font-family: Inter, -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+  font-family: var(--datavisool-font-family);
 }
 
 .header {
@@ -40,7 +40,7 @@
 
   h1 {
     margin: 0;
-    font-size: 22px;
+    font-size: var(--datavisool-font-size-title);
     font-weight: 600;
     line-height: 30px;
     overflow-wrap: anywhere;
@@ -49,7 +49,7 @@
   p {
     margin: 4px 0 0;
     color: var(--management-muted);
-    font-size: 12px;
+    font-size: var(--datavisool-font-size-meta);
     line-height: 18px;
     font-variant-numeric: tabular-nums;
   }
@@ -94,7 +94,7 @@
     min-width: 0;
     color: var(--management-text);
     font-family: inherit;
-    font-size: 13px;
+    font-size: var(--datavisool-font-size-control);
 
     &::placeholder { color: var(--management-muted); }
   }
@@ -111,17 +111,17 @@
   border-radius: var(--management-control-radius);
   box-shadow: none;
   font-family: inherit;
-  font-size: 13px;
+  font-size: var(--datavisool-font-size-control);
   font-weight: 500;
 }
 
 .primaryButton {
   border-color: transparent;
-  background: color-mix(in srgb, var(--management-primary) 80%, var(--management-bg));
+  background: var(--datavisool-color-action);
   color: #fff;
 
   &:hover:not(:disabled) {
-    background: color-mix(in srgb, var(--management-primary) 84%, var(--management-bg));
+    background: var(--datavisool-color-action-hover);
     filter: none;
   }
 }
@@ -214,7 +214,7 @@
   p {
     margin-top: 2px;
     color: var(--management-muted);
-    font-size: 12px;
+    font-size: var(--datavisool-font-size-meta);
     line-height: 18px;
   }
 }
@@ -230,7 +230,7 @@
   border-radius: 4px;
   background: color-mix(in srgb, var(--badge-color) 12%, transparent);
   color: var(--badge-color);
-  font-size: 12px;
+  font-size: var(--datavisool-font-size-meta);
   line-height: 18px;
 
   &[data-tone="positive"] { --badge-color: #79d9aa; }
@@ -245,7 +245,7 @@
   height: 18px;
   flex: 0 0 auto;
   padding: 0;
-  border: 1px solid #697586;
+  border: 1px solid var(--datavisool-color-text-tertiary);
   border-radius: 4px;
   background: var(--management-bg);
   cursor: pointer;
@@ -293,7 +293,7 @@
   color: var(--management-secondary);
   cursor: pointer;
   font: inherit;
-  font-size: 12px;
+  font-size: var(--datavisool-font-size-meta);
   white-space: nowrap;
 
   svg { flex: 0 0 auto; }
@@ -346,7 +346,7 @@
   .recordMain { grid-area: main; }
   .recordTags { grid-area: tags; }
   .recordIcon { width: 32px; height: 32px; }
-  .recordText h2 { font-size: 14px; line-height: 20px; }
+  .recordText h2 { font-size: var(--datavisool-font-size-body); line-height: 20px; }
   .recordActions { grid-area: actions; justify-self: end; margin: 0; padding: 0; border: 0; }
 }
 
@@ -369,7 +369,7 @@
   .tableHead {
     min-height: 44px;
     color: var(--management-muted);
-    font-size: 12px;
+    font-size: var(--datavisool-font-size-meta);
   }
 
   .tableRows .tableRow {
@@ -383,7 +383,7 @@
 
   .tableSelectLabel { display: none; }
 
-  .recordText h2 { font-size: 14px; line-height: 20px; }
+  .recordText h2 { font-size: var(--datavisool-font-size-body); line-height: 20px; }
 
   .recordActions {
     justify-content: flex-end;
@@ -409,7 +409,7 @@
     gap: 8px;
     margin-bottom: 8px;
     color: var(--management-muted);
-    font-size: 12px;
+    font-size: var(--datavisool-font-size-meta);
 
     > div { display: none; }
   }
@@ -434,7 +434,7 @@
   display: block;
   margin-bottom: 4px;
   color: var(--management-muted);
-  font-size: 12px;
+  font-size: var(--datavisool-font-size-meta);
   content: attr(data-label);
 }
 
@@ -516,7 +516,7 @@
       display: block;
       margin-bottom: 4px;
       color: var(--management-muted);
-      font-size: 12px;
+      font-size: var(--datavisool-font-size-meta);
       content: attr(data-label);
     }
   }

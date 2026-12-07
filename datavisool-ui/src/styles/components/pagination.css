@@ -41,7 +41,7 @@
       justify-content: center;
       border: 1px solid var(--datavisool-ui-control-border, rgba(255, 255, 255, 0.08));
       border-radius: 8px;
-      background: rgba(13, 22, 46, 0.58);
+      background: var(--datavisool-ui-bg-surface-1, rgba(13, 22, 46, 0.58));
       color: var(--datavisool-ui-foreground, #f3f7ff);
     }
 
@@ -57,7 +57,7 @@
       border: 1px solid var(--datavisool-ui-control-border, rgba(255, 255, 255, 0.08));
       border-radius: 8px;
       outline: none;
-      background: rgba(13, 22, 46, 0.72);
+      background: var(--datavisool-ui-bg-surface-1, rgba(13, 22, 46, 0.72));
       box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 8px 18px rgba(0, 0, 0, 0.14);
       color: var(--datavisool-ui-muted-foreground, #aab7d1);
       cursor: pointer;
@@ -75,7 +75,7 @@
     .datavisool-pagination-item:hover:not(:disabled),
     .datavisool-pagination-go:hover:not(:disabled) {
       border-color: var(--datavisool-ui-control-border-hover, rgba(255, 255, 255, 0.12));
-      background: rgba(23, 34, 60, 0.86);
+      background: var(--datavisool-ui-bg-hover, rgba(23, 34, 60, 0.86));
       color: var(--datavisool-ui-foreground, #f3f7ff);
     }
 

@@ -61,8 +61,8 @@
       overflow: hidden;
       border: 1px solid var(--datavisool-ui-border-default, rgba(255, 255, 255, 0.08));
       border-radius: var(--datavisool-ui-radius-lg, 12px);
-      background: var(--datavisool-ui-bg-surface-1, #111a2e);
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.32);
+      background: var(--datavisool-ui-popover, #111a2e);
+      box-shadow: var(--datavisool-ui-shadow-float, 0 12px 32px rgba(0, 0, 0, 0.32));
       color: var(--datavisool-ui-foreground, #f3f7ff);
       font-family: var(--datavisool-ui-font-family, "Inter", "PingFang SC", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif);
       padding: 12px 10px 12px 14px;

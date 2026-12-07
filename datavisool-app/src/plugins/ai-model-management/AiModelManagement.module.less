@@ -1,14 +1,14 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 .aiModelPage {
-  --ai-surface-raised: #162238;
-  --ai-hover: #1a2740;
+  --ai-surface-raised: var(--datavisool-color-bg-elevated);
+  --ai-hover: var(--datavisool-color-bg-muted);
   --ai-border-subtle: rgba(255, 255, 255, 0.06);
   --ai-border: rgba(255, 255, 255, 0.08);
   --ai-focus: rgba(59, 130, 246, 0.45);
-  --ai-text: #f3f7ff;
-  --ai-text-secondary: #aab7d1;
-  --ai-text-tertiary: #7c8aa5;
-  --ai-primary: #3b82f6;
+  --ai-text: var(--datavisool-color-text-primary);
+  --ai-text-secondary: var(--datavisool-color-text-secondary);
+  --ai-text-tertiary: var(--datavisool-color-text-tertiary);
+  --ai-primary: var(--datavisool-color-primary);
 }
 
 .providerIcon {
@@ -74,10 +74,10 @@
   position: relative;
   max-height: 80vh;
   overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 16px;
-  background: #111a2e !important;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.32);
+  border: 1px solid var(--datavisool-color-border);
+  border-radius: var(--datavisool-radius-panel);
+  background: var(--datavisool-color-bg-elevated) !important;
+  box-shadow: var(--datavisool-shadow-panel);
 }
 
 :global(.datavisool-dialog-body).aiModelDialogBody {
@@ -86,7 +86,7 @@
   overflow-y: auto;
   padding: 24px 28px;
   box-sizing: border-box;
-  color: #aab7d1;
+  color: var(--datavisool-color-text-secondary);
   background: transparent !important;
 }
 
@@ -103,14 +103,14 @@
   padding: 0;
   border: 0;
   border-radius: 8px;
-  color: #7c8aa5;
+  color: var(--datavisool-color-text-tertiary);
   background: transparent;
   cursor: pointer;
   transition: color 140ms ease-out, background-color 140ms ease-out;
 
   &:hover {
-    color: #f3f7ff;
-    background: #1a2740;
+    color: var(--datavisool-color-text-primary);
+    background: var(--datavisool-color-bg-muted);
   }
 }
 
@@ -134,7 +134,7 @@
 }
 
 .modalTitle {
-  color: #f3f7ff;
+  color: var(--datavisool-color-text-primary);
   font-size: 24px;
   font-weight: 600;
   line-height: 32px;
@@ -142,7 +142,7 @@
 
 .modalSubtitle {
   margin-top: 4px;
-  color: #7c8aa5;
+  color: var(--datavisool-color-text-tertiary);
   font-size: 14px;
   font-weight: 400;
   line-height: 22px;
@@ -157,16 +157,16 @@
   position: relative;
   z-index: 1;
 
-  --ai-surface: #111a2e;
-  --ai-surface-raised: #162238;
-  --ai-hover: #1a2740;
+  --ai-surface: var(--datavisool-color-bg-card);
+  --ai-surface-raised: var(--datavisool-color-bg-elevated);
+  --ai-hover: var(--datavisool-color-bg-muted);
   --ai-border: rgba(255, 255, 255, 0.08);
   --ai-border-subtle: rgba(255, 255, 255, 0.06);
   --ai-focus: rgba(59, 130, 246, 0.45);
-  --ai-primary: #3b82f6;
-  --ai-text: #f3f7ff;
-  --ai-text-secondary: #aab7d1;
-  --ai-text-tertiary: #7c8aa5;
+  --ai-primary: var(--datavisool-color-primary);
+  --ai-text: var(--datavisool-color-text-primary);
+  --ai-text-secondary: var(--datavisool-color-text-secondary);
+  --ai-text-tertiary: var(--datavisool-color-text-tertiary);
 
   :global(.datavisool-input-shell),
   :global(.datavisool-number-input),
@@ -480,7 +480,7 @@
 }
 
 .modalFieldError {
-  color: #f87171;
+  color: var(--datavisool-color-danger);
 }
 
 .modalFieldInvalid {
@@ -713,13 +713,13 @@
   width: 112px;
   border: 0;
   color: #ffffff;
-  background: linear-gradient(135deg, #4c8dff 0%, #3b82f6 100%);
+  background: var(--datavisool-color-action);
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.06), 0 6px 20px rgba(59, 130, 246, 0.22);
 
   &:hover,
   &:focus {
     color: #ffffff !important;
-    background: #4a90ff !important;
+    background: var(--datavisool-color-action) !important;
     box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 8px 24px rgba(59, 130, 246, 0.25);
   }
 }

@@ -1,24 +1,23 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
-.modelResourcePage {
-  --model-surface: #111a2e;
-  --model-hover: #1a2740;
-  --model-border: rgba(255, 255, 255, 0.08);
-  --model-border-subtle: rgba(255, 255, 255, 0.06);
-  --model-border-strong: rgba(255, 255, 255, 0.12);
-  --model-focus: rgba(59, 130, 246, 0.45);
-  --model-text: #f3f7ff;
-  --model-text-secondary: #aab7d1;
-  --model-text-tertiary: #7c8aa5;
-  --model-primary-hover: #4a90ff;
+.modelResourcePage,
+.uploadModal {
+  --model-hover: var(--datavisool-color-bg-muted);
+  --model-border: var(--datavisool-color-border);
+  --model-border-subtle: var(--datavisool-color-border-soft);
+  --model-border-strong: var(--datavisool-color-border-strong);
+  --model-focus: var(--datavisool-color-ring);
+  --model-text: var(--datavisool-color-text-primary);
+  --model-text-secondary: var(--datavisool-color-text-secondary);
+  --model-text-tertiary: var(--datavisool-color-text-tertiary);
 }
 
 .uploadModal {
   max-width: calc(100vw - 32px);
   overflow: hidden;
-  border: 1px solid var(--model-border-strong);
-  border-radius: 16px;
-  background: var(--model-surface);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.32);
+  border: 1px solid var(--model-border);
+  border-radius: var(--datavisool-radius-panel);
+  background: var(--datavisool-color-bg-elevated);
+  box-shadow: var(--datavisool-shadow-panel);
   color: var(--model-text-secondary);
 
   :global(.datavisool-dialog-header) {
@@ -62,8 +61,8 @@
 .uploadDragger {
   min-height: 132px;
   border: 1px dashed var(--model-border-strong);
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.025);
+  border-radius: var(--datavisool-radius-panel);
+  background: var(--datavisool-color-bg-card);
   color: var(--model-text-secondary);
   transition: border-color 140ms ease-out, background-color 140ms ease-out, box-shadow 140ms ease-out;
 
@@ -71,10 +70,10 @@
   &:focus-visible,
   &:global(.datavisool-upload-dragger-dragging) {
     border-color: var(--model-focus);
-    background: rgba(59, 130, 246, 0.06);
-    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.10);
-    outline: none;
+    background: var(--datavisool-color-bg-selected);
   }
+
+  &:focus-visible { outline: 2px solid var(--model-focus); }
 
   :global(.datavisool-upload-drag-container) {
     min-height: 96px;
@@ -83,7 +82,7 @@
 
   :global(.datavisool-upload-list-item) {
     border-color: var(--model-border-subtle);
-    background: rgba(255, 255, 255, 0.03);
+    background: var(--datavisool-color-bg-muted);
   }
 
   :global(.datavisool-upload-list-name) {
@@ -105,22 +104,22 @@
 .modalUploadButton {
   min-width: 80px;
   border: 0;
-  border-radius: 10px;
-  background: linear-gradient(135deg, #4c8dff 0%, #3b82f6 100%);
-  color: #ffffff;
+  border-radius: var(--datavisool-radius-control);
+  background: var(--datavisool-color-action);
+  color: var(--datavisool-color-on-action);
 
   &:hover,
   &:focus {
-    background: var(--model-primary-hover) !important;
-    color: #ffffff !important;
+    background: var(--datavisool-color-action-hover) !important;
+    color: var(--datavisool-color-on-action) !important;
   }
 }
 
 .modalCancelButton {
   min-width: 80px;
   border: 1px solid var(--model-border);
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.04);
+  border-radius: var(--datavisool-radius-control);
+  background: var(--datavisool-color-bg-card);
   color: var(--model-text-secondary);
 
   &:hover,

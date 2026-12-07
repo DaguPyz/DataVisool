@@ -12,7 +12,7 @@
   .menu-list {
     width: 80px;
     height: 100%;
-    background: linear-gradient(180deg, rgba(12, 17, 35, 0.94) 0%, rgba(8, 12, 27, 0.98) 100%);
+    background: var(--datavisool-color-bg-panel);
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -64,12 +64,12 @@
         transition: all 0.2s ease;
 
         &:hover {
-          color: #dce7ff;
+          color: var(--datavisool-color-text-secondary);
         }
       }
 
       &:hover {
-        color: #dce7ff;
+        color: var(--datavisool-color-text-secondary);
         background-color: rgba(79, 184, 255, 0.1);
         border-color: rgba(86, 110, 161, 0.16);
         transition: all 0.2s ease;
@@ -82,7 +82,7 @@
 
     .menu-item-active {
       color: #88afff;
-      background: linear-gradient(180deg, rgba(59, 84, 189, 0.44) 0%, rgba(44, 51, 140, 0.48) 100%);
+      background: var(--datavisool-color-bg-selected);
       border-color: rgba(82, 119, 255, 0.28);
       box-shadow: 0 10px 22px rgba(35, 68, 174, 0.2);
 
@@ -105,7 +105,7 @@
 
   .datavisool-component-status-list {
     width: 120px;
-    background: rgba(15, 22, 43, 0.96);
+    background: var(--datavisool-color-bg-card);
     pointer-events: auto;
     align-self: flex-start;
     border-radius: 0 0 8px 8px;
@@ -116,7 +116,7 @@
 
     .status-list-header {
       height: 32px;
-      background-color: rgba(15, 22, 43, 0.98);
+      background-color: var(--datavisool-color-bg-card);
       padding: 8px 12px;
       display: flex;
       justify-content: space-between;
@@ -128,11 +128,11 @@
 
       .list-operate {
         cursor: pointer;
-        color: #A0A0B2;
+        color: var(--datavisool-color-text-secondary);
         transition: color 0.2s ease;
 
         &:hover {
-          color: #4FB8FF;
+          color: var(--datavisool-color-primary);
         }
       }
     }
@@ -148,7 +148,7 @@
         cursor: pointer;
         font-size: 12px;
         text-align: center;
-        color: #A0A0B2;
+        color: var(--datavisool-color-text-secondary);
         transition: all 0.2s ease;
         border: 1px solid transparent;
 
@@ -165,7 +165,7 @@
           border: 1px solid #3A3A4E;
 
           &:focus {
-            border-color: #4FB8FF;
+            border-color: var(--datavisool-color-primary);
           }
         }
 
@@ -188,7 +188,7 @@
 
       button {
         font-size: 12px;
-        color: #A0A0B2;
+        color: var(--datavisool-color-text-secondary);
         background-color: transparent;
         border: 1px solid #3A3A4E;
         border-radius: 4px;
@@ -196,8 +196,8 @@
         transition: all 0.2s ease;
 
         &:hover {
-          color: #4FB8FF;
-          border-color: #4FB8FF;
+          color: var(--datavisool-color-primary);
+          border-color: var(--datavisool-color-primary);
           background-color: rgba(79, 184, 255, 0.1);
         }
       }
@@ -213,7 +213,7 @@
     pointer-events: auto;
 
     &:hover, &.resize-handle-active {
-      background-color: #4FB8FF;
+      background-color: var(--datavisool-color-action);
     }
   }
 
@@ -221,7 +221,7 @@
     width: 470px;
     min-width: 350px;
     height: calc(100vh - 189px);
-    background: linear-gradient(180deg, rgba(15, 22, 43, 0.98) 0%, rgba(9, 15, 32, 0.98) 100%);
+    background: var(--datavisool-color-bg-card);
     border-left: 1px solid rgba(86, 110, 161, 0.28);
     pointer-events: auto;
     animation: configPanelFadeInRight 0.5s forwards cubic-bezier(0.175, 0.885, 0.32, 1.275);
@@ -235,7 +235,7 @@
       color: #FFFFFF;
       padding: 0 16px;
       align-items: center;
-      background-color: rgba(15, 22, 43, 0.98);
+      background-color: var(--datavisool-color-bg-card);
       justify-content: space-between;
       border-bottom: 1px solid rgba(86, 110, 161, 0.22);
 
@@ -259,7 +259,7 @@
           border: 0;
           border-radius: 4px;
           cursor: pointer;
-          color: #A0A0B2;
+          color: var(--datavisool-color-text-secondary);
           background: transparent;
           font: inherit;
           transition: all 0.2s ease;
@@ -270,7 +270,7 @@
           }
 
           &:hover {
-            color: #4FB8FF;
+            color: var(--datavisool-color-primary);
             background-color: rgba(79, 184, 255, 0.1);
           }
         }
@@ -331,7 +331,7 @@
           color: #dfe8ff;
           font-size: 14px;
           font-weight: 600;
-          background: linear-gradient(135deg, rgba(84, 89, 229, 0.88), rgba(45, 118, 226, 0.66));
+          background: var(--datavisool-color-bg-selected);
           border: 1px solid rgba(142, 159, 249, 0.32);
           box-shadow: 0 8px 18px rgba(51, 76, 202, 0.2);
         }
@@ -362,7 +362,7 @@
           border-radius: 5px;
           border: 1px solid rgba(111, 129, 209, 0.28);
           color: #9faad0;
-          background: rgba(9, 15, 32, 0.56);
+          background: var(--datavisool-color-bg-app);
           cursor: pointer;
           transition: all 0.2s ease;
 
@@ -407,7 +407,7 @@
           transition: all 0.2s ease;
 
           &:hover {
-            color: #4FB8FF;
+            color: var(--datavisool-color-primary);
             background-color: rgba(79, 184, 255, 0.12);
             border-color: rgba(79, 184, 255, 0.42);
           }
@@ -520,7 +520,7 @@
   background: var(--bg-surface-1, #111a2e);
   border-left-color: var(--border-subtle, rgba(255, 255, 255, 0.06));
   border-radius: var(--radius-lg, 12px) 0 0 var(--radius-lg, 12px);
-  box-shadow: -2px 0 10px rgba(0, 0, 0, 0.16);
+  box-shadow: none;
   animation-duration: 240ms;
   animation-timing-function: ease-out;
 }
@@ -585,9 +585,9 @@
     padding: 8px 5px;
     box-sizing: border-box;
     border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
-    border-radius: 14px;
-    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.24);
-    background: rgba(17, 26, 46, 0.96);
+    border-radius: var(--datavisool-radius-panel);
+    box-shadow: none;
+    background: var(--datavisool-color-bg-card);
     gap: 5px;
 
     &::-webkit-scrollbar {
@@ -638,13 +638,13 @@
   }
 
   .datavisool-config-panel .datavisool-config-detail {
-    width: ~"min(420px, calc(100vw - 100px))";
-    min-width: ~"min(360px, calc(100vw - 100px))";
+    width: ~"min(344px, calc(100vw - 100px))";
+    min-width: ~"min(344px, calc(100vw - 100px))";
     max-width: ~"min(520px, calc(100vw - 100px))";
     height: 100%;
     min-height: 0;
     border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
-    border-radius: 14px;
+    border-radius: var(--datavisool-radius-panel);
     overflow: hidden;
     pointer-events: auto;
   }
@@ -657,7 +657,7 @@
 
 @media (max-width: 959px) {
   .designer-right .datavisool-config-panel .datavisool-config-detail {
-    width: ~"min(420px, calc(100vw - 104px))";
+    width: ~"min(344px, calc(100vw - 104px))";
     min-width: ~"min(280px, calc(100vw - 104px))";
     max-width: calc(100vw - 104px);
   }
@@ -672,16 +672,16 @@
 /* Shared inspector styling, based on the filter configuration panel. */
 .datavisool-config-panel .datavisool-config-detail {
   .datavisool-detail-top {
-    height: 48px;
-    padding: 0 24px;
+    height: 44px;
+    padding: 0 16px;
     border-bottom-color: var(--border-subtle, rgba(255, 255, 255, 0.06));
     color: var(--text-primary, #f3f7ff);
     background: var(--bg-surface-1, #111a2e);
 
     .detail-title {
-      font-size: 18px;
+      font-size: var(--datavisool-font-size-section);
       font-weight: 600;
-      line-height: 26px;
+      line-height: 24px;
     }
 
     .detail-operate .operate-icon {
@@ -700,15 +700,15 @@
 
   .datavisool-detail-content {
     box-sizing: border-box;
-    height: calc(100% - 49px);
-    padding: 24px;
+    height: calc(100% - 45px);
+    padding: 16px;
   }
 
   .datavisool-detail-content .component-info {
-    margin-bottom: 24px;
-    padding: 16px;
+    margin-bottom: 16px;
+    padding: 12px;
     border: 1px solid var(--border-default, rgba(255, 255, 255, 0.08));
-    border-radius: 12px;
+    border-radius: var(--datavisool-radius-panel);
     background: var(--bg-surface-2, #162238);
     box-shadow: none;
 

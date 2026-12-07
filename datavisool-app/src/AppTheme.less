@@ -1,54 +1,81 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 :root {
-  --datavisool-color-bg-app: #050916;
-  --datavisool-color-bg-panel: #071022;
-  --datavisool-color-bg-card: #0f172a;
-  --datavisool-color-bg-elevated: #111a31;
-  --datavisool-color-bg-muted: #17223c;
+  --datavisool-color-bg-app: #0d1117;
+  --datavisool-color-bg-panel: #11161d;
+  --datavisool-color-bg-card: #161b22;
+  --datavisool-color-bg-elevated: #1c222b;
+  --datavisool-color-bg-muted: #202731;
+  --datavisool-color-bg-selected: #1d2a3d;
 
-  --datavisool-color-primary: #3b82ff;
-  --datavisool-color-primary-end: #7c3aed;
-  --datavisool-color-accent: #ec4899;
-  --datavisool-color-info: #38bdf8;
-  --datavisool-color-success: #22d3a6;
-  --datavisool-color-warning: #fbbf24;
-  --datavisool-color-danger: #fb7185;
+  --datavisool-color-action: #2f66c1;
+  --datavisool-color-action-hover: #356dca;
+  --datavisool-color-action-active: #2857a4;
+  --datavisool-color-on-action: #fff;
+  --datavisool-color-primary: #6ea9ff;
+  --datavisool-color-accent: #91baff;
+  --datavisool-color-info: var(--datavisool-color-accent);
+  --datavisool-color-success: #72d5ad;
+  --datavisool-color-warning: #e5ac45;
+  --datavisool-color-danger: #ff9da8;
 
-  --datavisool-color-text-primary: #ffffff;
-  --datavisool-color-text-secondary: #a8b3cf;
-  --datavisool-color-text-tertiary: #7783a0;
+  --datavisool-color-text-primary: #f0f2f5;
+  --datavisool-color-text-secondary: #c2c8d2;
+  --datavisool-color-text-tertiary: #939baa;
   --datavisool-color-text-muted: var(--datavisool-color-text-tertiary);
-  --datavisool-color-text-disabled: rgba(168, 179, 207, 0.48);
+  --datavisool-color-text-disabled: #687385;
 
-  --datavisool-color-border: rgba(86, 110, 161, 0.42);
-  --datavisool-color-border-soft: rgba(86, 110, 161, 0.24);
-  --datavisool-color-border-strong: rgba(111, 139, 205, 0.58);
-  --datavisool-color-ring: rgba(89, 134, 255, 0.72);
+  --datavisool-color-border: #262d38;
+  --datavisool-color-border-soft: var(--datavisool-color-border);
+  --datavisool-color-border-strong: #3c4858;
+  --datavisool-color-ring: var(--datavisool-color-primary);
+  --datavisool-color-grid: #2b3440;
+  --datavisool-color-connection-muted: #5b6b80;
+  --datavisool-color-mask: rgb(0 0 0 / 62%);
 
-  --datavisool-gradient-primary: linear-gradient(135deg, #3b82ff 0%, #6d5efc 52%, #ec4899 100%);
-  --datavisool-gradient-panel: linear-gradient(180deg, rgba(13, 22, 43, 0.96) 0%, rgba(7, 13, 29, 0.98) 100%);
-  --datavisool-gradient-card: linear-gradient(180deg, rgba(19, 28, 51, 0.92) 0%, rgba(10, 16, 32, 0.94) 100%);
-  --datavisool-shadow-panel: 0 18px 54px rgba(0, 0, 0, 0.42);
-  --datavisool-shadow-glow-blue: 0 0 28px rgba(59, 130, 255, 0.28);
-  --datavisool-shadow-glow-purple: 0 0 28px rgba(124, 58, 237, 0.26);
+  --datavisool-shadow-panel: 0 10px 26px rgb(0 0 0 / 26%);
+  --datavisool-shadow-focus: 0 0 0 2px var(--datavisool-color-ring);
+  --datavisool-shadow-card: none;
+  --datavisool-shadow-card-hover: none;
+  --datavisool-shadow-glow-blue: none;
+  --datavisool-shadow-glow-purple: none;
+
+  // 兼容现有背景变量，应用界面统一使用纯色。
+  --datavisool-color-primary-end: var(--datavisool-color-primary);
+  --datavisool-gradient-primary: var(--datavisool-color-action);
+  --datavisool-gradient-panel: var(--datavisool-color-bg-card);
+  --datavisool-gradient-card: var(--datavisool-color-bg-card);
 
   --datavisool-radius-base: 8px;
-  --datavisool-radius-card: 10px;
-  --datavisool-radius-panel: 12px;
-  --datavisool-radius-control: 8px;
+  --datavisool-radius-card: var(--datavisool-radius-base);
+  --datavisool-radius-panel: var(--datavisool-radius-base);
+  --datavisool-radius-control: 6px;
   --datavisool-padding-card: 24px;
+  --datavisool-gap-panel: 16px;
+  --datavisool-control-height: 36px;
+  --datavisool-control-height-compact: 32px;
   --datavisool-titlebar-height: 45px;
 
-  --datavisool-shadow-card: var(--datavisool-shadow-panel);
-  --datavisool-shadow-card-hover: 0 22px 58px rgba(0, 0, 0, 0.46);
+  --datavisool-font-family: Inter, "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  --datavisool-font-size-title: 22px;
+  --datavisool-font-size-section: 16px;
+  --datavisool-font-size-body: 14px;
+  --datavisool-font-size-control: 13px;
+  --datavisool-font-size-meta: 12px;
 
-  --datavisool-font-family: "Inter", "PingFang SC", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
-
-  // npm 组件库通过独立变量接入应用主题，浮层同样继承这些值。
+  // 组件库浮层挂载到页面根部，直接继承应用主题。
   --datavisool-ui-font-family: var(--datavisool-font-family);
   --datavisool-ui-background: var(--datavisool-color-bg-app);
+  --datavisool-ui-bg-canvas: var(--datavisool-color-bg-app);
+  --datavisool-ui-bg-sidebar: var(--datavisool-color-bg-panel);
+  --datavisool-ui-bg-surface-1: var(--datavisool-color-bg-card);
+  --datavisool-ui-bg-surface-2: var(--datavisool-color-bg-elevated);
+  --datavisool-ui-bg-hover: var(--datavisool-color-bg-muted);
+  --datavisool-ui-bg-active: var(--datavisool-color-bg-selected);
   --datavisool-ui-foreground: var(--datavisool-color-text-primary);
   --datavisool-ui-muted-foreground: var(--datavisool-color-text-secondary);
+  --datavisool-ui-text-primary: var(--datavisool-color-text-primary);
+  --datavisool-ui-text-secondary: var(--datavisool-color-text-secondary);
+  --datavisool-ui-text-tertiary: var(--datavisool-color-text-tertiary);
   --datavisool-ui-color-text-primary: var(--datavisool-color-text-primary);
   --datavisool-ui-color-text-secondary: var(--datavisool-color-text-secondary);
   --datavisool-ui-color-primary: var(--datavisool-color-primary);
@@ -56,25 +83,46 @@
   --datavisool-ui-color-success: var(--datavisool-color-success);
   --datavisool-ui-color-warning: var(--datavisool-color-warning);
   --datavisool-ui-color-border: var(--datavisool-color-border);
-  --datavisool-ui-primary: var(--datavisool-color-primary);
-  --datavisool-ui-primary-foreground: var(--datavisool-color-text-primary);
+  --datavisool-ui-border-default: var(--datavisool-color-border);
+  --datavisool-ui-border-subtle: var(--datavisool-color-border-soft);
+  --datavisool-ui-border-strong: var(--datavisool-color-border-strong);
+  --datavisool-ui-border-focus: var(--datavisool-color-ring);
+  --datavisool-ui-primary: var(--datavisool-color-action);
+  --datavisool-ui-primary-hover: var(--datavisool-color-action-hover);
+  --datavisool-ui-primary-active: var(--datavisool-color-action-active);
+  --datavisool-ui-primary-foreground: var(--datavisool-color-on-action);
+  --datavisool-ui-primary-gradient: var(--datavisool-ui-primary);
   --datavisool-ui-secondary: var(--datavisool-color-bg-muted);
   --datavisool-ui-secondary-foreground: var(--datavisool-color-text-primary);
   --datavisool-ui-popover: var(--datavisool-color-bg-elevated);
   --datavisool-ui-popover-foreground: var(--datavisool-color-text-primary);
+  --datavisool-ui-popover-blur: none;
+  --datavisool-ui-mask: var(--datavisool-color-mask);
   --datavisool-ui-accent: var(--datavisool-color-accent);
-  --datavisool-ui-destructive: var(--datavisool-color-danger);
-  --datavisool-ui-destructive-foreground: var(--datavisool-color-text-primary);
+  --datavisool-ui-success: var(--datavisool-color-success);
+  --datavisool-ui-warning: var(--datavisool-color-warning);
+  --datavisool-ui-danger: var(--datavisool-color-danger);
+  --datavisool-ui-destructive: #a13249;
+  --datavisool-ui-destructive-foreground: var(--datavisool-color-on-action);
   --datavisool-ui-ring: var(--datavisool-color-ring);
-  --datavisool-ui-control-height: 48px;
-  --datavisool-ui-control-radius: 12px;
-  --datavisool-ui-control-bg: linear-gradient(135deg, rgba(17, 28, 56, 0.9), rgba(8, 15, 33, 0.86));
-  --datavisool-ui-control-border: rgba(99, 122, 177, 0.38);
-  --datavisool-ui-control-border-hover: rgba(75, 141, 255, 0.68);
-  --datavisool-ui-control-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 18px 42px rgba(0, 0, 0, 0.18);
-  --datavisool-ui-control-focus-shadow: 0 0 0 3px rgba(59, 130, 255, 0.18), 0 0 28px rgba(88, 81, 255, 0.18);
-  --datavisool-ui-panel-bg: linear-gradient(145deg, rgba(16, 27, 56, 0.88), rgba(7, 14, 31, 0.94));
-  --datavisool-ui-panel-border: rgba(91, 112, 164, 0.42);
-  --datavisool-ui-panel-shadow: 0 28px 80px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.04);
-  --datavisool-ui-primary-gradient: linear-gradient(135deg, #2ea7ff 0%, #315cff 48%, #b53cff 100%);
+  --datavisool-ui-control-height: var(--datavisool-control-height);
+  --datavisool-ui-control-height-sm: var(--datavisool-control-height-compact);
+  --datavisool-ui-control-font-size: var(--datavisool-font-size-control);
+  --datavisool-ui-control-radius: var(--datavisool-radius-control);
+  --datavisool-ui-control-bg: var(--datavisool-color-bg-card);
+  --datavisool-ui-control-border: var(--datavisool-color-border-strong);
+  --datavisool-ui-control-border-hover: var(--datavisool-color-ring);
+  --datavisool-ui-control-shadow: none;
+  --datavisool-ui-control-focus-shadow: var(--datavisool-shadow-focus);
+  --datavisool-ui-panel-bg: var(--datavisool-color-bg-card);
+  --datavisool-ui-panel-border: var(--datavisool-color-border);
+  --datavisool-ui-panel-shadow: none;
+  --datavisool-ui-overlay-shadow: var(--datavisool-shadow-panel);
+  --datavisool-ui-shadow-float: var(--datavisool-shadow-panel);
+  --datavisool-ui-shadow-card: none;
+  --datavisool-ui-shadow-focus: var(--datavisool-shadow-focus);
+  --datavisool-ui-radius-sm: var(--datavisool-radius-control);
+  --datavisool-ui-radius-md: var(--datavisool-radius-panel);
+  --datavisool-ui-radius-lg: var(--datavisool-radius-panel);
+  --datavisool-ui-radius-xl: var(--datavisool-radius-panel);
 }

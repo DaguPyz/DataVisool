@@ -19,9 +19,7 @@
   color: #e8edf7;
   border: 1px solid rgba(148, 163, 184, 0.16);
   border-radius: 18px;
-  background:
-    linear-gradient(180deg, rgba(25, 31, 46, 0.98), rgba(19, 25, 39, 0.985)),
-    rgba(19, 25, 39, 0.98);
+  background: var(--datavisool-color-bg-elevated);
   box-shadow:
     0 22px 60px rgba(3, 7, 18, 0.42),
     0 8px 20px rgba(3, 7, 18, 0.22),
@@ -31,17 +29,17 @@
   animation: ai-driven-run-panel-enter 180ms cubic-bezier(0.16, 1, 0.3, 1);
 
   &.is-waiting {
-    --run-accent: #f5c96a;
+    --run-accent: var(--datavisool-color-warning);
     --run-accent-soft: rgba(245, 201, 106, 0.12);
   }
 
   &.is-completed {
-    --run-accent: #65d99d;
+    --run-accent: var(--datavisool-color-success);
     --run-accent-soft: rgba(101, 217, 157, 0.12);
   }
 
   &.is-budgetExhausted {
-    --run-accent: #f5c56c;
+    --run-accent: var(--datavisool-color-warning);
     --run-accent-soft: rgba(245, 197, 108, 0.12);
   }
 
@@ -361,7 +359,7 @@
 }
 
 .ai-driven-run-tasks li.is-completed .ai-driven-run-task-status-icon {
-  color: #65d99d;
+  color: var(--datavisool-color-success);
   background: rgba(101, 217, 157, 0.1);
 
   &::after {
@@ -520,12 +518,12 @@
 }
 
 .ai-driven-run-operations li.is-applied .ai-driven-run-operation-marker {
-  background: #65d99d;
+  background: var(--datavisool-color-success);
 }
 
 .ai-driven-run-operations li.is-applying .ai-driven-run-operation-marker,
 .ai-driven-run-operations li.is-prepared .ai-driven-run-operation-marker {
-  background: #f5c96a;
+  background: var(--datavisool-color-warning);
 }
 
 .ai-driven-run-operations li.is-failed .ai-driven-run-operation-marker,
@@ -562,11 +560,11 @@
 }
 
 .ai-driven-run-activity.is-completed .ai-driven-run-activity-marker {
-  background: #65d99d;
+  background: var(--datavisool-color-success);
 }
 
 .ai-driven-run-activity.is-waiting .ai-driven-run-activity-marker {
-  background: #f5c96a;
+  background: var(--datavisool-color-warning);
 }
 
 .ai-driven-run-activity.is-failed .ai-driven-run-activity-marker,
@@ -670,9 +668,7 @@
   padding: 14px;
   border: 1px solid rgba(245, 201, 106, 0.24);
   border-radius: 13px;
-  background:
-    linear-gradient(135deg, rgba(245, 201, 106, 0.075), transparent 62%),
-    rgba(255, 255, 255, 0.018);
+  background: var(--datavisool-color-bg-card);
   box-shadow: inset 3px 0 0 rgba(245, 201, 106, 0.62);
 }
 
@@ -709,7 +705,7 @@
   flex: 0 0 auto;
   margin-top: 5px;
   border-radius: 50%;
-  background: #f5c96a;
+  background: var(--datavisool-color-warning);
   box-shadow: 0 0 0 4px rgba(245, 201, 106, 0.12);
 }
 

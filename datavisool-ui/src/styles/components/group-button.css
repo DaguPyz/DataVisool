@@ -21,7 +21,7 @@
       gap: 4px;
       border: 1px solid var(--datavisool-ui-control-border, rgba(255, 255, 255, 0.08));
       border-radius: 10px;
-      background: #111a2e;
+      background: var(--datavisool-ui-bg-surface-1, #111a2e);
       box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
       color: var(--datavisool-ui-foreground, #f3f7ff);
       font-family: var(--datavisool-ui-font-family, "Inter", "PingFang SC", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif);
@@ -76,7 +76,7 @@
       position: absolute;
       inset: 0;
       border-radius: inherit;
-      background: #3b82f6;
+      background: var(--datavisool-ui-primary, #3b82f6);
       opacity: 0;
       transition: opacity 160ms ease;
     }
@@ -92,7 +92,7 @@
   
     .datavisool-group-button-item:hover:not(:disabled) {
       border-color: var(--datavisool-ui-control-border-hover, rgba(255, 255, 255, 0.12));
-      background: #1a2740;
+      background: var(--datavisool-ui-bg-hover, #1a2740);
       color: var(--datavisool-ui-foreground, #f3f7ff);
     }
   
@@ -156,7 +156,7 @@
     }
   
     .datavisool-group-button-status-success .datavisool-group-button-item-selected::before {
-      background: #22c55e;
+      background: var(--datavisool-ui-success, #22c55e);
     }
   
     .datavisool-group-button-status-warning {
@@ -169,7 +169,7 @@
     }
   
     .datavisool-group-button-status-warning .datavisool-group-button-item-selected::before {
-      background: #f59e0b;
+      background: var(--datavisool-ui-warning, #f59e0b);
     }
   
     .datavisool-group-button-status-error {
@@ -182,7 +182,7 @@
     }
   
     .datavisool-group-button-status-error .datavisool-group-button-item-selected::before {
-      background: #ef4444;
+      background: var(--datavisool-ui-destructive, #ef4444);
     }
   
     .datavisool-group-button-disabled {
@@ -212,15 +212,15 @@
     }
   
     .datavisool-group-button-helper-success {
-      color: #22c55e;
+      color: var(--datavisool-ui-success, #22c55e);
     }
   
     .datavisool-group-button-helper-warning {
-      color: #f59e0b;
+      color: var(--datavisool-ui-warning, #f59e0b);
     }
   
     .datavisool-group-button-helper-error {
-      color: #ef4444;
+      color: var(--datavisool-ui-danger, #ef4444);
     }
   
     @media (prefers-reduced-motion: reduce) {

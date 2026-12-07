@@ -8,18 +8,18 @@
   font-size: 13px;
   width: 156px;
   min-height: 108px;
-  background: #111a2e;
-  border-radius: 7px;
+  background: var(--datavisool-color-bg-card);
+  border-radius: var(--datavisool-radius-panel);
   box-sizing: border-box;
   padding: 0;
-  color: #f3f7ff;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.24);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: var(--datavisool-color-text-primary);
+  box-shadow: none;
+  border: 1px solid var(--datavisool-color-border-strong);
   transition: border-color 160ms ease;
   overflow: visible;
 
   &:hover {
-    border-color: #7c8aa5;
+    border-color: var(--datavisool-color-text-tertiary);
   }
 
   .bp-node-header {
@@ -28,14 +28,14 @@
     border-radius: 6px 6px 0 0;
     display: flex;
     align-items: center;
-    background: color-mix(in srgb, var(--bp-node-accent, #247057) 28%, #162238);
+    background: var(--datavisool-color-bg-muted);
     box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.08);
 
     .bp-node-icon {
       margin-right: 9px;
       display: flex;
       align-items: center;
-      color: color-mix(in srgb, var(--bp-node-accent, #247057) 65%, #ffffff);
+      color: var(--datavisool-color-text-secondary);
     }
 
     .bp-node-title {
@@ -61,7 +61,7 @@
         border: 1px solid rgba(255, 255, 255, 0.2);
 
         &:focus {
-          border-color: #4FB8FF;
+          border-color: var(--datavisool-color-primary);
           box-shadow: 0 0 0 2px rgba(79, 184, 255, 0.2);
         }
       }
@@ -70,7 +70,7 @@
 
   .bp-node-body {
     padding: 12px 13px 13px;
-    color: #aab7d1;
+    color: var(--datavisool-color-text-secondary);
 
     .bp-node-ap {
       display: flex;
@@ -88,11 +88,11 @@
 
         .bp-node-ap-circle span {
           border-color: #7bc8ff;
-          background-color: #4ba6ff;
+          background-color: var(--datavisool-color-primary);
         }
 
         .bg-node-ap-label {
-          color: #f7fbff;
+          color: var(--datavisool-color-text-primary);
         }
       }
 
@@ -105,8 +105,8 @@
           width: 8px;
           height: 8px;
           border-radius: 50%;
-          border: 2px solid #6b7190;
-          background-color: #151936;
+          border: 2px solid var(--datavisool-color-connection-muted);
+          background-color: var(--datavisool-color-bg-elevated);
           transition: border-color 160ms ease, background-color 160ms ease, box-shadow 160ms ease;
           position: relative;
           cursor: pointer;
@@ -133,21 +133,21 @@
         }
 
         span.ap-circle-used {
-          border-color: #379dff;
-          background-color: #45aaff !important;
+          border-color: var(--datavisool-color-primary);
+          background-color: var(--datavisool-color-primary) !important;
           box-shadow: 0 0 0 2px rgba(8, 12, 29, 0.9);
         }
 
         span.ap-circle-hit-active {
           border-color: #7bc8ff;
-          background-color: #4ba6ff !important;
+          background-color: var(--datavisool-color-primary) !important;
           box-shadow: 0 0 0 3px rgba(79, 184, 255, 0.28);
           transform: scale(1.18);
         }
 
         span.ap-circle-snap-active {
           border-color: #a8ddff;
-          background-color: #4fb8ff !important;
+          background-color: var(--datavisool-color-action) !important;
           box-shadow: 0 0 0 4px rgba(79, 184, 255, 0.34);
           transform: scale(1.35);
         }
@@ -156,7 +156,7 @@
       .bg-node-ap-label {
         font-size: 12px;
         line-height: 18px;
-        color: #aab7d1;
+        color: var(--datavisool-color-text-secondary);
         transition: color 0.2s ease;
         white-space: nowrap;
         overflow: hidden;

@@ -7,10 +7,10 @@
 .hotkey-modal {
   // Dialog renders outside the designer, so keep its tokens scoped to this portal.
   --datavisool-font-family: Inter, "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei", sans-serif;
-  --datavisool-color-bg-surface-1: #111a2e;
-  --datavisool-color-bg-surface-2: #162238;
-  --datavisool-color-bg-hover: #1a2740;
-  --datavisool-color-bg-active: #1d3155;
+  --datavisool-color-bg-surface-1: var(--datavisool-color-bg-card);
+  --datavisool-color-bg-surface-2: var(--datavisool-color-bg-elevated);
+  --datavisool-color-bg-hover: var(--datavisool-color-bg-muted);
+  --datavisool-color-bg-active: var(--datavisool-color-bg-selected);
   --datavisool-color-border-subtle: rgba(255, 255, 255, 0.06);
   --datavisool-color-border-default: rgba(255, 255, 255, 0.08);
   --datavisool-color-border-strong: rgba(255, 255, 255, 0.12);
@@ -20,7 +20,7 @@
   --datavisool-color-text-tertiary: #7c8aa5;
   --datavisool-color-text-disabled: #5e6a82;
   --datavisool-color-primary: #3b82f6;
-  --datavisool-color-primary-hover: #4a90ff;
+  --datavisool-color-primary-hover: var(--datavisool-color-primary);
   --datavisool-color-success: #22c55e;
   --datavisool-color-danger: #ef4444;
   --datavisool-control-bg: rgba(255, 255, 255, 0.03);

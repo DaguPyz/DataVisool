@@ -9,22 +9,18 @@
   box-sizing: border-box;
   padding: 8px;
   overflow: hidden;
-  color: #f3f7ff;
-  background: #111a2e;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 12px;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.32);
+  color: var(--datavisool-color-text-primary);
 
   .context-menu-item {
     position: relative;
-    min-height: 34px;
+    min-height: var(--datavisool-control-height-compact);
     box-sizing: border-box;
     gap: 10px;
     padding: 0 10px;
-    color: #aab7d1;
-    font-size: 13px;
-    line-height: 34px;
-    border-radius: 8px;
+    color: var(--datavisool-color-text-secondary);
+    font-size: var(--datavisool-font-size-control);
+    line-height: 20px;
+    border-radius: var(--datavisool-radius-control);
     transition: color 160ms ease, background-color 160ms ease;
 
     .context-menu-icon {
@@ -52,12 +48,12 @@
     }
 
     &:hover {
-      color: #f3f7ff;
-      background: #1a2740;
+      color: var(--datavisool-color-text-primary);
+      background: var(--datavisool-color-bg-muted);
     }
 
     &:active {
-      background: #1d3155;
+      background: var(--datavisool-color-bg-selected);
     }
   }
 
@@ -71,16 +67,16 @@
       left: 8px;
       right: 8px;
       height: 1px;
-      background: rgba(255, 255, 255, 0.08);
+      background: var(--datavisool-color-border);
     }
   }
 
   .context-menu-item-danger {
-    color: #f87171;
+    color: var(--datavisool-color-danger);
 
     &:hover {
-      color: #fca5a5;
-      background: rgba(239, 68, 68, 0.12);
+      color: var(--datavisool-color-danger);
+      background: color-mix(in srgb, var(--datavisool-color-danger) 12%, transparent);
     }
   }
 }

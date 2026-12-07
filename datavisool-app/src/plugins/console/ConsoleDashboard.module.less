@@ -1,31 +1,31 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 .dashboard {
-  --dashboard-bg: #0d1117;
-  --dashboard-surface: #161b22;
-  --dashboard-hover: #202731;
-  --dashboard-border: #262d38;
-  --dashboard-text: #f0f2f5;
-  --dashboard-text-secondary: #c2c8d2;
-  --dashboard-text-muted: #939baa;
-  --dashboard-text-disabled: #606978;
-  --dashboard-primary: #4285f4;
-  --dashboard-success: #34c78a;
-  --dashboard-warning: #e5ac45;
-  --dashboard-gap: 16px;
+  --dashboard-bg: var(--datavisool-color-bg-app);
+  --dashboard-surface: var(--datavisool-color-bg-card);
+  --dashboard-hover: var(--datavisool-color-bg-muted);
+  --dashboard-border: var(--datavisool-color-border);
+  --dashboard-text: var(--datavisool-color-text-primary);
+  --dashboard-text-secondary: var(--datavisool-color-text-secondary);
+  --dashboard-text-muted: var(--datavisool-color-text-tertiary);
+  --dashboard-text-disabled: var(--datavisool-color-text-disabled);
+  --dashboard-primary: var(--datavisool-color-primary);
+  --dashboard-success: var(--datavisool-color-success);
+  --dashboard-warning: var(--datavisool-color-warning);
+  --dashboard-gap: var(--datavisool-gap-panel);
   --dashboard-panel-padding: 20px;
-  --dashboard-panel-radius: 8px;
-  --dashboard-control-radius: 6px;
+  --dashboard-panel-radius: var(--datavisool-radius-panel);
+  --dashboard-control-radius: var(--datavisool-radius-control);
   --dashboard-transition: 150ms ease-out;
 
   box-sizing: border-box;
   container: console-content / inline-size;
   width: 100%;
   min-height: 100%;
-  padding: 24px;
+  padding: var(--datavisool-padding-card);
   background: var(--dashboard-bg);
   color: var(--dashboard-text);
-  font-family: Inter, -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
-  font-size: 14px;
+  font-family: var(--datavisool-font-family);
+  font-size: var(--datavisool-font-size-body);
   line-height: 22px;
 }
 
@@ -42,7 +42,7 @@
 
 .headerTitle {
   margin: 0;
-  font-size: 22px;
+  font-size: var(--datavisool-font-size-title);
   font-weight: 600;
   line-height: 30px;
 }
@@ -50,7 +50,7 @@
 .headerDescription {
   margin: 4px 0 0;
   color: var(--dashboard-text-muted);
-  font-size: 12px;
+  font-size: var(--datavisool-font-size-meta);
   line-height: 18px;
 }
 
@@ -90,24 +90,24 @@
   padding: 0 14px;
   border: 1px solid transparent;
   border-radius: var(--dashboard-control-radius);
-  background: color-mix(in srgb, var(--dashboard-primary) 80%, var(--dashboard-bg));
+  background: var(--datavisool-color-action);
   box-shadow: none;
   color: #fff;
   font-family: inherit;
-  font-size: 13px;
+  font-size: var(--datavisool-font-size-control);
   font-weight: 500;
   line-height: 20px;
   transition: background-color var(--dashboard-transition);
 }
 
 .newProjectButton:hover {
-  background: color-mix(in srgb, var(--dashboard-primary) 84%, var(--dashboard-bg));
+  background: var(--datavisool-color-action-hover);
   box-shadow: none;
   filter: none;
 }
 
 .newProjectButton:active:not(:disabled) {
-  background: color-mix(in srgb, var(--dashboard-primary) 75%, var(--dashboard-bg));
+  background: var(--datavisool-color-action-active);
   transform: none;
 }
 
@@ -134,7 +134,7 @@
   border-radius: var(--dashboard-panel-radius);
   background: color-mix(in srgb, var(--dashboard-warning) 8%, var(--dashboard-surface));
   color: var(--dashboard-warning);
-  font-size: 13px;
+  font-size: var(--datavisool-font-size-control);
   line-height: 20px;
 }
 
@@ -198,7 +198,7 @@
   gap: 6px;
   margin: 0;
   color: var(--dashboard-text-secondary);
-  font-size: 13px;
+  font-size: var(--datavisool-font-size-control);
   font-weight: 500;
   line-height: 20px;
 }
@@ -224,7 +224,7 @@
   align-items: baseline;
   column-gap: 10px;
   color: var(--dashboard-text-secondary);
-  font-size: 13px;
+  font-size: var(--datavisool-font-size-control);
   line-height: 20px;
 }
 
@@ -265,7 +265,7 @@
 
 .kpiActivity .kpiLabel {
   color: var(--dashboard-text);
-  font-size: 14px;
+  font-size: var(--datavisool-font-size-body);
   font-weight: 600;
 }
 
@@ -274,7 +274,7 @@
   align-items: baseline;
   gap: 4px;
   color: var(--dashboard-text-muted);
-  font-size: 12px;
+  font-size: var(--datavisool-font-size-meta);
   line-height: 18px;
 }
 
@@ -384,7 +384,7 @@
   padding: 0 8px;
   color: var(--dashboard-text-secondary);
   cursor: pointer;
-  font-size: 13px;
+  font-size: var(--datavisool-font-size-control);
   font-weight: 500;
   line-height: 20px;
   transition: background-color var(--dashboard-transition), color var(--dashboard-transition);
@@ -463,7 +463,7 @@
   align-items: center;
   gap: 4px;
   color: var(--dashboard-text-muted);
-  font-size: 12px;
+  font-size: var(--datavisool-font-size-meta);
   font-variant-numeric: tabular-nums;
   line-height: 18px;
   overflow-wrap: anywhere;
@@ -499,7 +499,7 @@
 .resourceGroupHeader h3 {
   margin: 0;
   color: var(--dashboard-text-secondary);
-  font-size: 13px;
+  font-size: var(--datavisool-font-size-control);
   font-weight: 500;
   line-height: 20px;
   overflow-wrap: anywhere;
@@ -508,7 +508,7 @@
 .resourceGroupHeader span {
   flex: 0 0 auto;
   color: var(--dashboard-text-muted);
-  font-size: 12px;
+  font-size: var(--datavisool-font-size-meta);
   font-variant-numeric: tabular-nums;
   line-height: 18px;
 }
@@ -569,7 +569,7 @@
   min-width: 0;
   align-items: center;
   gap: 6px;
-  font-size: 13px;
+  font-size: var(--datavisool-font-size-control);
   line-height: 20px;
   overflow-wrap: anywhere;
 }
@@ -589,7 +589,7 @@
   align-items: baseline;
   gap: 6px;
   color: var(--dashboard-text-muted);
-  font-size: 12px;
+  font-size: var(--datavisool-font-size-meta);
   font-variant-numeric: tabular-nums;
   line-height: 18px;
   text-align: right;
@@ -597,7 +597,7 @@
 
 .resourceLegendMeta strong {
   color: var(--dashboard-text);
-  font-size: 13px;
+  font-size: var(--datavisool-font-size-control);
   font-weight: 500;
 }
 
@@ -651,7 +651,7 @@
 }
 
 .updateItemTitle {
-  font-size: 13px;
+  font-size: var(--datavisool-font-size-control);
   font-weight: 500;
   line-height: 20px;
 }
@@ -659,7 +659,7 @@
 .updateItemDescription,
 .updateItemTime {
   color: var(--dashboard-text-muted);
-  font-size: 12px;
+  font-size: var(--datavisool-font-size-meta);
   line-height: 18px;
 }
 
@@ -682,7 +682,7 @@
   border-spacing: 0;
   table-layout: fixed;
   color: var(--dashboard-text-secondary);
-  font-size: 13px;
+  font-size: var(--datavisool-font-size-control);
   font-variant-numeric: tabular-nums;
   line-height: 20px;
 }
@@ -698,7 +698,7 @@
 .releaseTable th {
   height: 36px;
   color: var(--dashboard-text-muted);
-  font-size: 12px;
+  font-size: var(--datavisool-font-size-meta);
   font-weight: 500;
   white-space: nowrap;
 }
@@ -765,7 +765,7 @@
   border-radius: 4px;
   background: var(--dashboard-hover);
   color: var(--dashboard-text-muted);
-  font-size: 12px;
+  font-size: var(--datavisool-font-size-meta);
   font-weight: 500;
   line-height: 18px;
   white-space: nowrap;
@@ -785,7 +785,7 @@
   min-height: 120px;
   place-items: center;
   color: var(--dashboard-text-muted);
-  font-size: 13px;
+  font-size: var(--datavisool-font-size-control);
   line-height: 20px;
   text-align: center;
 }

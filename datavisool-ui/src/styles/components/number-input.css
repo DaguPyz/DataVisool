@@ -8,7 +8,7 @@
       display: grid;
       grid-template-columns: 40px minmax(72px, 1fr) 40px;
       min-width: 152px;
-      min-height: 40px;
+      min-height: var(--datavisool-ui-control-height, 40px);
       overflow: hidden;
       padding: 0;
     }
@@ -20,7 +20,7 @@
     }
   
     .datavisool-number-input:focus-within {
-      border-color: var(--datavisool-ui-primary, #3b82f6);
+      border-color: var(--datavisool-ui-ring, #3b82f6);
       box-shadow: var(--datavisool-ui-control-focus-shadow, 0 0 0 3px rgba(59, 130, 246, 0.14));
     }
   
@@ -33,7 +33,7 @@
       box-sizing: border-box;
       display: inline-flex;
       min-width: 40px;
-      min-height: 40px;
+      min-height: var(--datavisool-ui-control-height, 40px);
       align-items: center;
       justify-content: center;
       border: 0;
@@ -75,7 +75,7 @@
   
     .datavisool-number-input-affix {
       display: inline-flex;
-      min-height: 40px;
+      min-height: var(--datavisool-ui-control-height, 40px);
       flex-shrink: 0;
       align-items: center;
       justify-content: center;
@@ -93,13 +93,13 @@
       box-sizing: border-box;
       width: 100%;
       min-width: 0;
-      min-height: 40px;
+      min-height: var(--datavisool-ui-control-height, 40px);
       border: 0;
       outline: none;
       background: transparent;
       color: var(--datavisool-ui-foreground, #f3f7ff);
       font-family: var(--datavisool-ui-font-family, "Inter", "PingFang SC", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif);
-      font-size: 14px;
+      font-size: var(--datavisool-ui-control-font-size, 14px);
       font-variant-numeric: tabular-nums;
       font-weight: 650;
       line-height: 1.2;

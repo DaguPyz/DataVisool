@@ -262,7 +262,7 @@
 @layer datavisool-ui.component-overrides {
   .datavisool-menu-active-indicator {
       border-radius: var(--datavisool-ui-radius-sm, 8px);
-      background: rgba(59, 130, 246, 0.14);
+      background: var(--datavisool-ui-bg-hover, rgba(59, 130, 246, 0.14));
       box-shadow: none;
     }
   
@@ -273,9 +273,9 @@
     .datavisool-menu-active-indicator::before {
       box-sizing: border-box;
       inset: 10px auto 10px 0;
-      width: 2px;
+      width: 1px;
       border-radius: 999px;
-      background: var(--datavisool-ui-primary, #3b82f6);
+      background: var(--datavisool-ui-color-primary, #3b82f6);
       opacity: 1;
     }
   

@@ -11,15 +11,19 @@
 }
 
 .filterControl {
-  height: 36px;
-  min-height: 36px;
+  min-height: var(--datavisool-control-height);
   padding-inline: 10px;
   border: 1px solid var(--management-border);
   border-radius: var(--management-control-radius);
   background: var(--management-surface);
   box-shadow: none;
   color: var(--management-text);
-  font-size: 13px;
+  font-size: var(--datavisool-font-size-control);
+
+  :global(.datavisool-select-trigger) {
+    min-height: calc(var(--datavisool-control-height) - 2px);
+    padding-inline: 0;
+  }
 }
 
 .list {
@@ -130,9 +134,9 @@ article.card {
 }
 
 .state { display: inline-flex; align-items: baseline; gap: 7px; }
-.state::before { width: 7px; height: 7px; flex: 0 0 auto; border-radius: 50%; background: #8490a8; content: ""; }
-.state[data-state="active"]::before { background: #79d9aa; }
-.state[data-state="waiting"]::before { background: #f2ca7d; }
+.state::before { width: 7px; height: 7px; flex: 0 0 auto; border-radius: 50%; background: var(--datavisool-color-text-tertiary); content: ""; }
+.state[data-state="active"]::before { background: var(--datavisool-color-success); }
+.state[data-state="waiting"]::before { background: var(--datavisool-color-warning); }
 .state[data-state="entryError"]::before, .state[data-state="failed"]::before { background: var(--management-danger); }
 .list small { display: block; margin-top: 4px; }
 

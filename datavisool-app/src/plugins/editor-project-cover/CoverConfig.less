@@ -5,13 +5,13 @@
  */
 
 .cover-config-modal {
-  --primary: #3b82f6;
-  --text-primary: #f3f7ff;
-  --text-secondary: #aab7d1;
-  --text-tertiary: #7c8aa5;
-  --text-disabled: #5e6a82;
+  --primary: var(--datavisool-color-primary);
+  --text-primary: var(--datavisool-color-text-primary);
+  --text-secondary: var(--datavisool-color-text-secondary);
+  --text-tertiary: var(--datavisool-color-text-tertiary);
+  --text-disabled: var(--datavisool-color-text-disabled);
   --border-strong: rgba(255, 255, 255, 0.12);
-  --danger: #ef4444;
+  --danger: var(--datavisool-color-danger);
 
   max-width: calc(100vw - 32px);
   max-height: calc(100dvh - 32px);
@@ -256,10 +256,10 @@
     align-items: center;
     gap: var(--space-2);
     padding: 0 var(--space-3);
-    color: #f3f7ff;
+    color: var(--datavisool-color-text-primary);
     font-size: 12px;
     line-height: 18px;
-    background: rgba(10, 16, 32, 0.88);
+    background: var(--datavisool-color-bg-app);
     border: 1px solid rgba(255, 255, 255, 0.12);
     border-radius: var(--radius-sm);
   }

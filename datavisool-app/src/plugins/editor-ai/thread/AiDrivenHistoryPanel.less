@@ -14,10 +14,10 @@
   min-height: 360px;
   overflow: hidden;
   transform: translateX(-50%);
-  color: #dce6f6;
+  color: var(--datavisool-color-text-secondary);
   border: 1px solid rgba(79, 184, 255, 0.2);
   border-radius: 16px;
-  background: linear-gradient(180deg, rgba(20, 26, 40, 0.98), rgba(12, 18, 30, 0.98));
+  background: var(--datavisool-color-bg-elevated);
   box-shadow: 0 28px 72px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.05);
   backdrop-filter: blur(22px);
   -webkit-backdrop-filter: blur(22px);
@@ -120,7 +120,7 @@
   min-height: 66px;
   padding: 9px 10px;
   text-align: left;
-  color: #dce6f6;
+  color: var(--datavisool-color-text-secondary);
   border: 1px solid transparent;
   border-radius: 10px;
   outline: none;
@@ -169,7 +169,7 @@
       left: -1px;
       width: 2px;
       border-radius: 2px;
-      background: #4fb8ff;
+      background: var(--datavisool-color-action);
     }
   }
 
@@ -285,7 +285,7 @@
   min-height: 54px;
   padding: 8px 10px;
   text-align: left;
-  color: #dce6f6;
+  color: var(--datavisool-color-text-secondary);
   border: 0;
   outline: none;
   background: transparent;
@@ -346,12 +346,12 @@
   &[data-status='waitingUserInput'],
   &[data-status='budgetExhausted'],
   &[data-status='waitingUserConfirmation'] {
-    color: #f5c56c;
+    color: var(--datavisool-color-warning);
   }
 
   &[data-status='failed'],
   &[data-status='interrupted'] {
-    color: #ff9e9e;
+    color: var(--datavisool-color-danger);
   }
 }
 
@@ -506,7 +506,7 @@
 }
 
 .ai-driven-history-error {
-  color: #ff9e9e;
+  color: var(--datavisool-color-danger);
 }
 
 .ai-driven-history-empty-state {

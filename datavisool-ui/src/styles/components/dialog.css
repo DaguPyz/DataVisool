@@ -7,9 +7,9 @@
       position: fixed;
       inset: 0;
       z-index: 2000;
-      background: rgba(2, 8, 23, 0.58);
+      background: var(--datavisool-ui-mask, rgba(2, 8, 23, 0.58));
       opacity: 0;
-      backdrop-filter: blur(5px);
+      backdrop-filter: var(--datavisool-ui-popover-blur, blur(5px));
       transition: opacity 200ms ease;
     }
   
@@ -35,8 +35,8 @@
       flex-direction: column;
       border: 1px solid var(--datavisool-ui-panel-border, rgba(255, 255, 255, 0.08));
       border-radius: 8px;
-      background: var(--datavisool-ui-panel-bg, #111a2e);
-      box-shadow: var(--datavisool-ui-panel-shadow, 0 8px 24px rgba(0, 0, 0, 0.24)), 0 24px 80px rgba(8, 15, 33, 0.38);
+      background: var(--datavisool-ui-popover, #111a2e);
+      box-shadow: var(--datavisool-ui-shadow-float, 0 12px 32px rgba(0, 0, 0, 0.32));
       color: var(--datavisool-ui-color-text-secondary, #aab7d1);
       font-family: var(--datavisool-ui-font-family, "Inter", "PingFang SC", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif);
       opacity: 0;
@@ -72,7 +72,7 @@
       height: 48px;
       padding: 0 18px 0 20px;
       border-bottom: 1px solid var(--datavisool-ui-color-border, rgba(255, 255, 255, 0.06));
-      background: rgba(17, 28, 56, 0.92);
+      background: var(--datavisool-ui-popover, rgba(17, 28, 56, 0.92));
       cursor: move;
       user-select: none;
     }
@@ -131,7 +131,7 @@
       min-height: 0;
       overflow: auto;
       padding: 20px;
-      background: rgba(8, 15, 33, 0.72);
+      background: var(--datavisool-ui-popover, rgba(8, 15, 33, 0.72));
       color: var(--datavisool-ui-color-text-secondary, #aab7d1);
       font-size: 14px;
       line-height: 1.5;
@@ -150,14 +150,14 @@
 
 @layer datavisool-ui.component-overrides {
   .datavisool-dialog-mask {
-      background: rgba(10, 16, 32, 0.7);
-      backdrop-filter: blur(4px);
+      background: var(--datavisool-ui-mask, rgba(10, 16, 32, 0.7));
+      backdrop-filter: var(--datavisool-ui-popover-blur, blur(4px));
     }
   
     .datavisool-dialog {
       border-color: var(--datavisool-ui-border-default, rgba(255, 255, 255, 0.08));
       border-radius: var(--datavisool-ui-radius-xl, 16px);
-      background: var(--datavisool-ui-bg-surface-1, #111a2e);
+      background: var(--datavisool-ui-popover, #111a2e);
       box-shadow: var(--datavisool-ui-shadow-float, 0 12px 32px rgba(0, 0, 0, 0.32));
       color: var(--datavisool-ui-text-secondary, #aab7d1);
     }
@@ -166,7 +166,7 @@
       height: 56px;
       padding: 0 var(--datavisool-ui-space-6, 24px);
       border-bottom-color: var(--datavisool-ui-border-subtle, rgba(255, 255, 255, 0.06));
-      background: var(--datavisool-ui-bg-surface-1, #111a2e);
+      background: var(--datavisool-ui-popover, #111a2e);
     }
   
     .datavisool-dialog-title {
@@ -192,7 +192,7 @@
   
     .datavisool-dialog-body {
       padding: var(--datavisool-ui-space-6, 24px);
-      background: var(--datavisool-ui-bg-surface-1, #111a2e);
+      background: var(--datavisool-ui-popover, #111a2e);
       color: var(--datavisool-ui-text-secondary, #aab7d1);
     }
   

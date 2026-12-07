@@ -7,32 +7,15 @@
   justify-content: center;
   padding: 32px;
   overflow: hidden;
-  background:
-    radial-gradient(circle at top left, rgba(79, 184, 255, 0.18), transparent 30%),
-    radial-gradient(circle at bottom right, rgba(61, 237, 146, 0.14), transparent 32%),
-    linear-gradient(180deg, #121724 0%, #0f1420 100%);
+  background: var(--datavisool-color-bg-app);
 }
 
 .app-error-page::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background-image:
-    linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
-  background-size: 42px 42px;
-  mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.45), rgba(0, 0, 0, 0.1));
-  pointer-events: none;
+  display: none;
 }
 
 .app-error-page-glow {
-  position: absolute;
-  width: 420px;
-  height: 420px;
-  border-radius: 50%;
-  filter: blur(72px);
-  opacity: 0.28;
-  pointer-events: none;
+  display: none;
 }
 
 .app-error-page-glow-left {
@@ -56,14 +39,10 @@
   grid-template-columns: minmax(220px, 320px) minmax(0, 1fr);
   gap: 28px;
   padding: 28px;
-  border-radius: 28px;
-  border: 1px solid rgba(110, 141, 195, 0.18);
-  background: linear-gradient(180deg, rgba(23, 29, 44, 0.92) 0%, rgba(18, 23, 36, 0.96) 100%);
-  box-shadow:
-    0 32px 80px rgba(0, 0, 0, 0.42),
-    inset 0 1px 0 rgba(255, 255, 255, 0.04);
-  backdrop-filter: blur(24px);
-  -webkit-backdrop-filter: blur(24px);
+  border-radius: var(--datavisool-radius-panel);
+  border: 1px solid var(--datavisool-color-border);
+  background: var(--datavisool-color-bg-card);
+  box-shadow: none;
 }
 
 .app-error-page-visual {
@@ -80,13 +59,8 @@
   height: 180px;
   margin: 8px 0 0 8px;
   border-radius: 50%;
-  background:
-    radial-gradient(circle at 30% 28%, rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0.04) 24%, rgba(255, 255, 255, 0.02) 42%, transparent 60%),
-    linear-gradient(180deg, rgba(79, 184, 255, 0.22), rgba(61, 237, 146, 0.12));
-  box-shadow:
-    0 0 0 1px rgba(110, 141, 195, 0.24),
-    0 24px 60px rgba(0, 0, 0, 0.24);
-  animation: app-error-orb-float 6s ease-in-out infinite;
+  background: var(--datavisool-color-bg-elevated);
+  box-shadow: none;
 }
 
 .app-error-page-orb::before,
@@ -110,18 +84,13 @@
   align-items: center;
   justify-content: center;
   border-radius: 50%;
-  background: linear-gradient(180deg, rgba(21, 27, 41, 0.92), rgba(17, 21, 32, 0.96));
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.05),
-    0 10px 26px rgba(0, 0, 0, 0.26);
+  background: var(--datavisool-color-bg-muted);
+  box-shadow: none;
 }
 
 .app-error-page-icon {
   font-size: 58px;
-  color: #66c8ff;
-  filter:
-    drop-shadow(0 0 14px rgba(102, 200, 255, 0.26))
-    drop-shadow(0 0 24px rgba(61, 237, 146, 0.12));
+  color: var(--datavisool-color-accent);
 }
 
 .app-error-page-visual-copy {
@@ -154,9 +123,9 @@
 
 .app-error-page-content h1 {
   margin: 0;
-  color: #ffffff;
-  font-size: 34px;
-  line-height: 1.12;
+  color: var(--datavisool-color-text-primary);
+  font-size: var(--datavisool-font-size-title);
+  line-height: 30px;
   letter-spacing: 0.2px;
 }
 
@@ -173,9 +142,9 @@
   gap: 12px;
   align-self: flex-start;
   padding: 10px 14px;
-  border-radius: 14px;
+  border-radius: var(--datavisool-radius-control);
   border: 1px solid rgba(255, 255, 255, 0.08);
-  background: rgba(255, 255, 255, 0.03);
+  background: var(--datavisool-color-bg-elevated);
 }
 
 .app-error-page-code span {

@@ -110,7 +110,7 @@
       justify-content: center;
       border: 1px solid var(--datavisool-ui-control-border, rgba(255, 255, 255, 0.08));
       border-radius: 8px;
-      background: rgba(5, 12, 28, 0.38);
+      background: var(--datavisool-ui-bg-canvas, rgba(5, 12, 28, 0.38));
       color: var(--datavisool-ui-muted-foreground, #aab7d1);
       outline: none;
       transition: border-color 160ms ease, background 160ms ease, color 160ms ease, box-shadow 160ms ease, transform 160ms ease;

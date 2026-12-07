@@ -224,14 +224,14 @@
     }
   
     .datavisool-radio-helper-success {
-      color: #22c55e;
+      color: var(--datavisool-ui-success, #22c55e);
     }
   
     .datavisool-radio-helper-warning {
-      color: #f59e0b;
+      color: var(--datavisool-ui-warning, #f59e0b);
     }
   
     .datavisool-radio-helper-error {
-      color: #ef4444;
+      color: var(--datavisool-ui-danger, #ef4444);
     }
 }

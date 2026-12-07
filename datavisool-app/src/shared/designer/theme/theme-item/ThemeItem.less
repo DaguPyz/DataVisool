@@ -6,15 +6,14 @@
 
 .datavisool-theme-item {
   padding: 16px;
-  background-color: #2C2C3E;
-  border-radius: 8px;
-  border: 1px solid #3A3A4E;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
-  transition: all 0.2s ease;
+  background-color: var(--datavisool-color-bg-card);
+  border-radius: var(--datavisool-radius-card);
+  border: 1px solid var(--datavisool-color-border);
+  transition: background-color 0.2s ease, border-color 0.2s ease;
   cursor: pointer;
 
   &:focus-visible {
-    outline: 2px solid #4fb8ff;
+    outline: 2px solid var(--datavisool-color-primary);
     outline-offset: 2px;
   }
 
@@ -22,14 +21,14 @@
     padding: 0;
     margin-bottom: 12px;
     font-size: 14px;
-    color: #A0A0B2;
+    color: var(--datavisool-color-text-secondary);
     display: flex;
     align-items: center;
     justify-content: space-between;
 
     .datavisool-theme-item-title {
       font-weight: 500;
-      color: #FFFFFF;
+      color: var(--datavisool-color-text-primary);
     }
 
     .datavisool-theme-item-selected-badge {
@@ -39,8 +38,8 @@
       align-items: center;
       padding: 0 10px;
       border-radius: 999px;
-      color: #4FB8FF;
-      background: rgba(59, 130, 246, 0.14);
+      color: var(--datavisool-color-primary);
+      background: var(--datavisool-color-bg-selected);
       font-size: 12px;
       font-weight: 400;
       line-height: 18px;
@@ -56,15 +55,15 @@
         cursor: pointer;
         margin-left: 8px;
         padding: 4px;
-        border-radius: 4px;
-        transition: all 0.2s ease;
+        border-radius: var(--datavisool-radius-control);
+        transition: background-color 0.2s ease, color 0.2s ease;
         display: flex;
         align-items: center;
         justify-content: center;
 
         &:hover {
-          background-color: rgba(255, 110, 110, 0.2);
-          color: #FF6E6E;
+          background-color: color-mix(in srgb, var(--datavisool-color-danger) 14%, transparent);
+          color: var(--datavisool-color-danger);
         }
       }
     }
@@ -81,20 +80,11 @@
 }
 
 .datavisool-theme-item:hover {
-  background-color: #343448;
-  border-color: #4A4A5E;
-  transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+  background-color: var(--datavisool-color-bg-muted);
+  border-color: var(--datavisool-color-border-strong);
 }
 
-.datavisool-theme-item-active {
-  border: 1px solid #4FB8FF;
-  background-color: #2C2C3E;
-  box-shadow: 0 2px 12px rgba(79, 184, 255, 0.3);
-}
-
+.datavisool-theme-item-active,
 .datavisool-theme-item-active:hover {
-  border-color: #4FB8FF;
-  background-color: #343448;
-  box-shadow: 0 4px 16px rgba(79, 184, 255, 0.4);
+  border-color: var(--datavisool-color-primary);
 }

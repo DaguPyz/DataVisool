@@ -30,7 +30,7 @@
       font-size: 12px;
 
       &::placeholder {
-        color: #7783a0;
+        color: var(--datavisool-color-text-tertiary);
       }
     }
   }
@@ -52,7 +52,7 @@
     }
 
     .video-source-item {
-      background: linear-gradient(180deg, rgba(39, 47, 78, 0.94) 0%, rgba(22, 29, 55, 0.96) 100%);
+      background: var(--datavisool-color-bg-card);
       border-radius: 8px;
       overflow: hidden;
       cursor: pointer;
@@ -77,7 +77,7 @@
         .vsi-title {
           font-size: 12px;
           line-height: 16px;
-          color: #f4f7ff;
+          color: var(--datavisool-color-text-primary);
           font-weight: 700;
           white-space: nowrap;
           overflow: hidden;
@@ -106,9 +106,7 @@
 
       .video-source-item-body {
         height: 86px;
-        background:
-                radial-gradient(circle at 50% 42%, rgba(82, 103, 190, 0.16), transparent 46%),
-                #050916;
+        background: var(--datavisool-color-bg-panel);
         display: flex;
         align-items: center;
         justify-content: center;

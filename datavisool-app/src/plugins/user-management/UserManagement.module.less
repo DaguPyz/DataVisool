@@ -1,15 +1,16 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
-.userPage {
-  --user-surface: var(--home-bg-surface-1, #111a2e);
-  --user-surface-raised: var(--home-bg-surface-2, #162238);
-  --user-hover: var(--home-bg-hover, #1a2740);
-  --user-border: var(--home-border-default, rgba(255, 255, 255, 0.08));
-  --user-border-subtle: var(--home-border-subtle, rgba(255, 255, 255, 0.06));
-  --user-focus: var(--home-border-focus, rgba(59, 130, 246, 0.45));
-  --user-text: var(--home-text-primary, #f3f7ff);
-  --user-text-secondary: var(--home-text-secondary, #aab7d1);
-  --user-text-tertiary: var(--home-text-tertiary, #7c8aa5);
-  --user-primary: var(--home-primary, #3b82f6);
+.userPage,
+.userDialog {
+  --user-surface: var(--datavisool-color-bg-card);
+  --user-surface-raised: var(--datavisool-color-bg-elevated);
+  --user-hover: var(--datavisool-color-bg-muted);
+  --user-border: var(--datavisool-color-border);
+  --user-border-subtle: var(--datavisool-color-border-soft);
+  --user-focus: var(--datavisool-color-ring);
+  --user-text: var(--datavisool-color-text-primary);
+  --user-text-secondary: var(--datavisool-color-text-secondary);
+  --user-text-tertiary: var(--datavisool-color-text-tertiary);
+  --user-primary: var(--datavisool-color-primary);
 }
 
 .summaryBar {
@@ -72,16 +73,16 @@
 
 .userDialog {
   border: 1px solid var(--user-border);
-  border-radius: 16px;
-  background: var(--user-surface);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.32);
+  border-radius: var(--datavisool-radius-panel);
+  background: var(--user-surface-raised);
+  box-shadow: var(--datavisool-shadow-panel);
   color: var(--user-text-secondary);
 
   :global(.datavisool-dialog-header) {
     height: 56px;
     padding: 0 20px;
     border-bottom: 1px solid var(--user-border-subtle);
-    background: var(--user-surface-raised);
+    background: transparent;
   }
 
   :global(.datavisool-dialog-title) {
@@ -91,7 +92,7 @@
   }
 
   :global(.datavisool-dialog-body) {
-    background: var(--user-surface);
+    background: transparent;
     color: var(--user-text-secondary);
   }
 }
@@ -107,8 +108,8 @@
   gap: 14px;
   padding: 14px 16px;
   border: 1px solid var(--user-border);
-  border-radius: 12px;
-  background: var(--user-surface-raised);
+  border-radius: var(--datavisool-radius-panel);
+  background: var(--user-surface);
 }
 
 .panelIcon {
@@ -313,7 +314,7 @@
 .panelSubmitButton {
   min-width: 96px;
   border: 0;
-  background: linear-gradient(135deg, #4c8dff 0%, #3b82f6 100%);
+  background: var(--datavisool-color-action);
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.06), 0 6px 20px rgba(59, 130, 246, 0.22);
 }
 

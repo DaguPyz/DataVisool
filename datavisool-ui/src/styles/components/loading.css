@@ -42,7 +42,7 @@
       z-index: 20;
       inset: 0;
       border-radius: inherit;
-      background: rgba(10, 16, 32, 0.68);
+      background: var(--datavisool-ui-bg-canvas, rgba(10, 16, 32, 0.68));
     }
   
     .datavisool-loading-blur {
@@ -55,7 +55,7 @@
       z-index: 10003;
       inset: 0;
       min-height: 100dvh;
-      background: rgba(10, 16, 32, 0.78);
+      background: var(--datavisool-ui-bg-canvas, rgba(10, 16, 32, 0.78));
       backdrop-filter: blur(14px);
     }
   
