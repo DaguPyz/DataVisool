@@ -1175,10 +1175,11 @@ test('数据源插件可登记配置、试跑和取数，API 保留旧项目字�
     });
     await page.route('**/src/index.tsx', route => route.abort());
     await page.goto('/designer?id=' + id);
-    await page.evaluate(async () => {
+    await page.evaluate(async componentId => {
         await import(/* @vite-ignore */ '/src/index.less');
         const {createAppPlugins} = await import(/* @vite-ignore */ '/src/bootstrap/appPlugins.ts');
         const {createAppRuntime, mountAppRuntime} = await import(/* @vite-ignore */ '/src/bootstrap/createAppRuntime.ts');
+        let editDuringSave: (() => void) | undefined;
         const extension = {
             id: 'test-data-source',
             version: '0.1.0',
@@ -1193,6 +1194,8 @@ test('数据源插件可登记配置、试跑和取数，API 保留旧项目字�
                             const result = prepareTest({value: 'city'});
                             publishTestResult(result);
                             save({sourceType: 'fixture', fixtureData: {value: result}, value: '已保存扩展配置'}, result);
+                            // This source enters the host save synchronously, which yields while normalizing the config.
+                            editDuringSave?.();
                         }}, '试跑并保存测试数据源',
                     ),
                     prepareTest: (config, readVariable) => readVariable(config.value)?.value,
@@ -1208,11 +1211,20 @@ test('数据源插件可登记配置、试跑和取数，API 保留旧项目字�
         await mountAppRuntime(runtime, document.getElementById('root')!);
         Object.assign(window, {
             testDataSourceInspect: (id: string) => runtime.get('editorCanvas').select([id], 'context-menu', {kind: 'inspect', id}),
-            testDataSourceSnapshot: () => window.DATAVISOOL_ENV.currentManager.getData().layerManager.elemConfigs['data-source-fixture'].data,
+            testDataSourceSnapshot: () => window.DATAVISOOL_ENV.currentManager.getData().layerManager.elemConfigs[componentId].data,
+            testDataSourceEditDuringSave: async (value: string) => {
+                const domain = await runtime.get('editorCanvas').prepareInspectorDomain();
+                const controller = domain.createControllerFacade(componentId);
+                if (!controller) throw new Error('The data source fixture is no longer available.');
+                editDuringSave = () => {
+                    editDuringSave = undefined;
+                    controller.update({data: {fixtureData: {value}}}, {reRender: false});
+                };
+            },
             testDataSourceStop: () => runtime.stopPlugin('test-data-source'),
             testDataSourceNavigate: (path: string) => runtime.get('router').navigate(path),
         });
-    });
+    }, id);
     const text = page.locator('.base-text-component');
     await expect(text).toHaveText('已保存', {timeout: projectViewTimeout});
     expect(requests).toEqual([]);
@@ -1226,9 +1238,15 @@ test('数据源插件可登记配置、试跑和取数，API 保留旧项目字�
 
     await page.locator('#datavisool-config-panel .data-config').getByRole('combobox').first().click();
     await page.getByRole('option', {name: '测试数据源', exact: true}).click();
-    await page.getByRole('button', {name: '试跑并保存测试数据源'}).click();
+    const testAndSave = page.getByRole('button', {name: '试跑并保存测试数据源'});
+    await testAndSave.click();
     await expect.poll(readSnapshot).toMatchObject({sourceType: 'fixture', fixtureData: {value: 'hangzhou'}});
     extensionConfig = await readSnapshot();
+    await test.step('保存期间修改的数据源配置不会被旧提交覆盖', async () => {
+        await page.evaluate(() => (window as any).testDataSourceEditDuringSave('shanghai'));
+        await testAndSave.click();
+        expect(await readSnapshot()).toMatchObject({sourceType: 'fixture', fixtureData: {value: 'shanghai'}, value: 'hangzhou'});
+    });
     await page.evaluate(() => (window as any).testDataSourceNavigate('/preview?id=extension'));
     await expect(page.locator('.datavisool-project-view').locator(text)).toHaveText('hangzhou', {timeout: projectViewTimeout});
     expect(await page.evaluate(() => (window as any).testDataSourceStarted)).toBe(true);

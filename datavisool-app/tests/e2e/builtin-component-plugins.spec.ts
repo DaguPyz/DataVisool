@@ -92,6 +92,8 @@ async function expectStylePanelsStayMounted(page: Page) {
 
 test('内置组件独立启用，旧类型可编辑保存、预览和发布，停用后保留配置', async ({page}) => {
     test.setTimeout(100_000);
+    const snapshotDate = legacyDefaults.DateTimePicker.data.value;
+    await page.clock.setFixedTime(new Date(`${snapshotDate}T12:00:00Z`));
     const requested = new Set<string>();
     let stored = '';
     let published = '';

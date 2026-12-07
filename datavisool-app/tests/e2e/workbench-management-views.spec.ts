@@ -135,11 +135,14 @@ test('插件管理切换视图保留组合筛选、详情和卸载确认', async
     await page.getByRole('button', {name: '卡片视图'}).click();
     await expect(search).toHaveValue('fixture.report');
     await expect(source).toContainText('脚手架安装');
-    const card = page.locator('article').filter({hasText: pluginId});
-    await expect(card).toContainText('已停用');
-    await card.getByRole('button', {name: '报表助手', exact: true}).click();
+    const cardTitle = page.getByRole('button', {name: '报表助手', exact: true});
+    const card = page.getByRole('article').filter({has: cardTitle});
+    await expect(card.getByText('未激活', {exact: true})).toBeVisible();
+    await cardTitle.click();
     const dialog = page.getByRole('dialog');
+    await expect(dialog).toContainText(pluginId);
     await expect(dialog).toContainText('1.2.0');
+    await expect(dialog).toContainText('已停用');
     await dialog.getByRole('button', {name: '卸载', exact: true}).click();
     await expect(dialog.getByRole('button', {name: '确认卸载'})).toBeVisible();
     await dialog.getByRole('button', {name: '取消', exact: true}).click();

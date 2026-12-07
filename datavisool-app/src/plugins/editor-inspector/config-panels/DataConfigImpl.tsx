@@ -36,11 +36,12 @@ export default observer(function DataConfigImpl(props: ConfigPanelProps) {
         return () => { activeRef.current = false; };
     }, []);
     const componentId = context?.target.id;
-    const componentConfig = controller.getConfig() as any;
-    const dataSource = (componentConfig?.data ?? defaultDataSource) as DataConfigType;
+    const readDataSource = (): DataConfigType | undefined => controller.getConfig()?.data;
+    const dataSource = readDataSource() ?? defaultDataSource;
+    let expectedForSave = dataSource;
     const isReadable = () => activeRef.current && controller.isCurrent?.() === true && context?.domain.isActive() === true;
     const isCurrent = () => isReadable() && context?.canEdit() === true;
-    const isCurrentDataSource = () => isCurrent() && isEqual(dataSource, controller.getConfig()?.data ?? defaultDataSource);
+    const isCurrentDataSource = (expected = dataSource) => isCurrent() && isEqual(expected, readDataSource() ?? defaultDataSource);
     if (!context || !componentId || !isReadable()) return null;
     const dataContext = context.domain.readDataSourceContext(componentId);
     if (!dataContext) return null;
@@ -48,12 +49,19 @@ export default observer(function DataConfigImpl(props: ConfigPanelProps) {
     const globalVariableOptions = (variables?.list() ?? []).map(item => ({label: item.key, value: item.id}));
     const readGlobalVariableValue = (id: string) => isCurrent() ? variables?.read(id)?.value : undefined;
     const changeComponentData = (data: unknown) => {
-        if (isCurrentDataSource() && isDataConfigControllerCurrent(controller, componentId, {})) controller.changeData(data);
+        if (!isCurrent() || !isDataConfigControllerCurrent(controller, componentId, {})) return;
+        const previous = readDataSource();
+        if (!isEqual(dataSource, previous ?? defaultDataSource)) return;
+        controller.changeData(data);
+        const current = readDataSource();
+        // Accept this render's result write when saving from the same form callbacks.
+        if (current && isEqual(current, {...previous, value: current.value})) expectedForSave = current;
     };
     const onSave = async (config: DataConfigType, testResult?: unknown) => {
-        if (!isCurrentDataSource()) return;
+        const expected = expectedForSave;
+        if (!isCurrentDataSource(expected)) return;
         const normalized = await context.trackTask(normalizeDataConfigAsync(dataSource, config as Record<string, any>));
-        if (!isCurrentDataSource() || !isDataConfigControllerCurrent(controller, componentId, {})) return;
+        if (!isCurrentDataSource(expected) || !isDataConfigControllerCurrent(controller, componentId, {})) return;
         controller.update({data: normalized} as any, {reRender: false});
         if (normalized.sourceType === 'static') controller.changeData(testResult ?? normalized.value);
         if (!isCurrent()) return;

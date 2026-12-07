@@ -368,8 +368,9 @@ test('插件环图只统计安装记录，与管理页的脚手架安装筛选�
     await expect(page).toHaveURL(/\/home\/plugins$/);
     await page.getByLabel('来源', {exact: true}).click();
     await page.getByRole('option', {name: '脚手架安装', exact: true}).click();
-    await expect(page.getByText(`插件数量 · ${pluginCount}`, {exact: true})).toBeVisible();
-    const disabledPlugin = page.getByRole('row').filter({has: page.getByRole('button', {name: '示例图表', exact: true})});
+    const installedRows = page.getByRole('table').locator('tbody').getByRole('row');
+    await expect(installedRows).toHaveCount(pluginCount);
+    const disabledPlugin = installedRows.filter({has: page.getByRole('button', {name: '示例图表', exact: true})});
     await expect(disabledPlugin).toContainText('已停用');
 });
 
