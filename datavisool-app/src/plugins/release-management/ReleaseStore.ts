@@ -5,10 +5,11 @@
  */
 
 import type {WorkbenchPageServices} from "@/shared/workbench/pageServices.ts";
-import {action, makeObservable, override} from "mobx";
+import {action, makeObservable, observable, override, runInAction} from "mobx";
 import {createElement} from "react";
 import {LocalizedText} from "@datavisool/ui/basic";
-import {HybridCryptoUtil, type EncryptResult} from "@/util/HybridCryptoUtil.ts";
+import type {IPage} from "@datavisool/sdk/types";
+import {HybridCryptoUtil} from "@/util/HybridCryptoUtil.ts";
 import {BaseResourceStore, IBaseResource} from "@/shared/resources/BaseResourceStore.ts";
 
 const liveText = (source: string) => createElement(LocalizedText, {source});
@@ -23,47 +24,115 @@ export interface IReleaseProjectItem extends IBaseResource {
     des?: string;
     expirationDate?: number;
     encrypt?: boolean;
-    password?: string | EncryptResult;
+    password?: string;
 }
 
 export class ReleaseStore extends BaseResourceStore<IReleaseProjectItem> {
     constructor(services: WorkbenchPageServices) {
         super(services);
         makeObservable(this, {
+            pendingStateChanges: observable,
+            saving: observable,
             updateReleaseState: action,
             updateItem: override,
+            changeCurrentPage: override,
+            setPageData: override,
+            getList: override,
+            destroy: override,
         })
     }
 
     getListApiUrl = '/api/release/pageList';
     deleteApiUrl = '/api/release/batchDel';
+    protected retainSearchValue = true;
+    protected correctOutOfRangePage = true;
+    private requestedPage = 1;
+    pendingStateChanges = new Set<string>();
+    saving = false;
+
+    changeCurrentPage(page: number) {
+        this.requestedPage = page;
+        this.getList();
+    }
+
+    getList(extraParams: Record<string, unknown> = {}) {
+        super.getList({current: this.requestedPage, ...extraParams});
+    }
+
+    setPageData(pageData: IPage<IReleaseProjectItem>) {
+        this.requestedPage = pageData.current;
+        super.setPageData(pageData);
+    }
 
     protected processRecords(records: IReleaseProjectItem[]) {
         records.forEach((item) => item.key = item.id);
     }
 
     async updateItem() {
+        if (this.saving) return;
+        const {id, name, expirationDate, encrypt, password} = this.currentItem;
+        if (!id) return;
         const context = this.captureRequestContext();
-        const item = {...this.currentItem};
-        if (typeof item.password === 'string' && item.password) {
-            item.password = await HybridCryptoUtil.encryptRequest(item.password, this.services);
-        }
-        if (!this.isRequestContextCurrent(context)) return;
-        const res = await this.services.post('/api/release/update', item);
-        if (res !== null && this.isRequestContextCurrent(context)) {
+        this.saving = true;
+        try {
+            const encryptedPassword = password ? await HybridCryptoUtil.encryptRequest(password, this.services) : undefined;
+            if (!this.isRequestContextCurrent(context)) return;
+            const result = await this.services.post<boolean>('/api/release/update', {id, name, expirationDate, encrypt, password: encryptedPassword});
+            if (!this.isRequestContextCurrent(context)) return;
+            if (result !== true) {
+                if (result !== null) this.services.globalMessage.error(liveText('保存失败'));
+                return;
+            }
             this.setModalVisible(false);
             this.getList();
-            this.services.globalMessage.success(liveText("操作成功"));
+            this.services.globalMessage.success(liveText('操作成功'));
+        } catch {
+            if (this.isRequestContextCurrent(context)) this.services.globalMessage.error(liveText('保存失败'));
+        } finally {
+            if (this.isRequestContextCurrent(context)) runInAction(() => { this.saving = false; });
         }
     }
 
-    updateReleaseState = (id: string, state: boolean) => {
+    async updateReleaseState(id: string, state: boolean) {
+        if (this.pendingStateChanges.has(id)) return;
         const context = this.captureRequestContext();
-        this.services.post('/api/release/update', {id, state: state ? 1 : 0}).then(res => {
-            if (res !== null && this.isRequestContextCurrent(context)) {
+        this.pendingStateChanges.add(id);
+        try {
+            const result = await this.services.post<boolean>('/api/release/update', {id, state: state ? 1 : 0});
+            if (!this.isRequestContextCurrent(context)) return;
+            if (result === true) {
+                runInAction(() => {
+                    const record = this.pageData.records.find(item => item.id === id);
+                    if (record) record.state = state;
+                });
                 this.services.globalMessage.success(liveText('操作成功'));
+            } else if (result !== null) {
+                this.services.globalMessage.error(liveText('操作失败'));
             }
-        })
+            this.getList();
+        } finally {
+            if (this.isRequestContextCurrent(context)) runInAction(() => { this.pendingStateChanges.delete(id); });
+        }
+    }
+
+    async deleteReleases(ids: string[]) {
+        const context = this.captureRequestContext();
+        const result = await this.services.post<boolean>(this.deleteApiUrl, ids);
+        if (!this.isRequestContextCurrent(context)) return false;
+        if (result !== true) {
+            if (result !== null) this.services.globalMessage.error(liveText('删除失败'));
+            return false;
+        }
+        this.getList();
+        this.services.globalMessage.success(liveText('删除成功'));
+        return true;
+    }
+
+    destroy() {
+        super.destroy();
+        this.requestedPage = 1;
+        this.pendingStateChanges.clear();
+        this.saving = false;
     }
 }
 

@@ -21,6 +21,7 @@ import com.zsq.datavisoolservice.model.po.*;
 import com.zsq.datavisoolservice.service.*;
 import com.zsq.datavisoolservice.util.AppContextUtil;
 import com.zsq.datavisoolservice.util.FileUtil;
+import com.zsq.datavisoolservice.util.ImageFileValidator;
 import com.zsq.datavisoolservice.util.MultipartFileUtil;
 import com.zsq.datavisoolservice.util.ProjectDataCodecUtil;
 import lombok.RequiredArgsConstructor;
@@ -30,6 +31,8 @@ import org.springframework.beans.BeanUtils;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBody;
 
@@ -51,6 +54,7 @@ import java.util.stream.Collectors;
 public class ProjectServiceImpl implements ProjectService {
 
     private static final int MAX_PROJECT_NAME_LENGTH = 50;
+    private static final String[] COVER_IMAGE_TYPES = {".png", ".jpg", ".jpeg", ".gif", ".bmp", ".webp"};
 
     private final ProjectMapper projectMapper;
     private final FontService fontService;
@@ -129,7 +133,8 @@ public class ProjectServiceImpl implements ProjectService {
         if (id == null)
             return null;
         User user = requireCurrentUser();
-        ProjectPO projectPo = projectMapper.selectOne(accessibleProjectQueryWrapper(id, user));
+        // Keep the source cover alive until the copied project row has committed.
+        ProjectPO projectPo = projectMapper.selectOne(accessibleProjectQueryWrapper(id, user).last("FOR SHARE"));
         if (projectPo == null)
             return null;
         projectPo.setId(null);
@@ -160,7 +165,8 @@ public class ProjectServiceImpl implements ProjectService {
         if (projectPo == null || projectPo.getId() == null || projectPo.getFile() == null)
             throw new AppException(500, "参数错误");
         User user = requireCurrentUser();
-        ProjectPO record = projectMapper.selectOne(accessibleProjectQueryWrapper(projectPo.getId(), user));
+        ProjectPO record = projectMapper.selectOne(accessibleProjectQueryWrapper(projectPo.getId(), user)
+                .select(ProjectPO::getId, ProjectPO::getCover).last("FOR UPDATE"));
         if (record == null)
             throw new AppException(AppStatusCode.UNAUTHORIZED);
         MultipartFile file = projectPo.getFile();
@@ -169,15 +175,24 @@ public class ProjectServiceImpl implements ProjectService {
                 AppBaseConfig.getCoverPath(),
                 null,
                 AppBaseConfig.AVATAR_MAX_SIZE,
-                AppBaseConfig.ALLOW_IMAGE_TYPE);
+                COVER_IMAGE_TYPES);
 
-        deleteStoredCoverFile(record.getCover(), record.getId());
+        String extension = fileName.substring(fileName.lastIndexOf('.') + 1);
+        String format = "jpg".equals(extension) ? "jpeg" : extension;
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCompletion(int status) {
+                if (status == STATUS_COMMITTED) cleanReplacedCover(record);
+                else if (status == STATUS_ROLLED_BACK) deleteStoredCoverFile(fileName, record.getId());
+            }
+        });
+        ImageFileValidator.validate(Path.of(AppBaseConfig.getCoverPath(), fileName), Set.of(format), "图片文件无效");
 
-        //数据入库
         ProjectPO update = new ProjectPO();
         update.setCover(fileName);
         update.setUpdateTime(LocalDateTime.now());
-        projectMapper.update(update, accessibleProjectUpdateWrapper(projectPo.getId(), user));
+        if (projectMapper.update(update, accessibleProjectUpdateWrapper(projectPo.getId(), user)) <= 0)
+            throw new AppException(AppStatusCode.DATA_EXCEPTION, "封面生成失败！");
         return String.join(AppBaseConfig.SEPARATOR, AppBaseConfig.COVER_PATH, fileName);
     }
 
@@ -217,8 +232,10 @@ public class ProjectServiceImpl implements ProjectService {
     }
 
     @Override
-    public List<ProjectPO> getExpiredData() {
-        return projectMapper.getExpiredData();
+    public void cleanExpiredCovers() {
+        for (ProjectPO project : projectMapper.getUnusedDeletedCovers()) {
+            deleteStoredCoverFile(project.getCover(), project.getId());
+        }
     }
 
     @Override
@@ -295,18 +312,8 @@ public class ProjectServiceImpl implements ProjectService {
             }
         }
         //4. 导出三方脚本了（三方脚本根据本项目设置直接从数据库中获取记录）
-        List<DynamicScriptPO> dynamicScriptList = dynamicScriptService.getAllDynamicScript(dependency.getId());
-        for (DynamicScriptPO dynamicScriptPO : dynamicScriptList) {
-            String script = dynamicScriptPO.getUrl();
-            if (!script.startsWith("http")) {
-                Path scriptZipPath = Path.of(script);
-                //收集动态脚本依赖
-                dynamicScriptsDep.add(new ProjectDependencyItemDTO(dynamicScriptPO.getName(), FileUtil.removeBeginSeparator(FileUtil.normalizePath(scriptZipPath.toString()))));
-            } else {
-                //收集动态脚本依赖
-                dynamicScriptsDep.add(new ProjectDependencyItemDTO(dynamicScriptPO.getName(), script));
-            }
-        }
+        for (DynamicScriptPO script : dynamicScriptService.getDynamicScriptsForRelease(dependency.getId()))
+            dynamicScriptsDep.add(new ProjectDependencyItemDTO(script.getName(), script.getUrl()));
         //5. 导出服务器组件
         List<String> components = dependency.getComponents();
         if (components != null && !components.isEmpty()) {
@@ -452,6 +459,16 @@ public class ProjectServiceImpl implements ProjectService {
             throw new AppException(AppStatusCode.UNAUTHORIZED);
         }
         return user;
+    }
+
+    private void cleanReplacedCover(ProjectPO previous) {
+        if (StringUtils.isBlank(previous.getCover())) return;
+        try {
+            boolean inUse = projectMapper.exists(new LambdaQueryWrapper<ProjectPO>().eq(ProjectPO::getCover, previous.getCover()));
+            if (!inUse) deleteStoredCoverFile(previous.getCover(), previous.getId());
+        } catch (RuntimeException e) {
+            log.warn("Failed to check old cover references, projectId:{}", previous.getId(), e);
+        }
     }
 
     private void deleteStoredCoverFile(String fileName, Long projectId) {

@@ -7,15 +7,16 @@ import localforage from 'localforage';
 import {Base64Util} from "@datavisool/sdk";
 
 // 初始配置
-const snapshots = localforage.createInstance({
+const storageOptions = {
     name: 'AutoSaveDB',
     storeName: 'autosave_store'
-});
+};
+const snapshots = localforage.createInstance(storageOptions);
 
 // 保存结构类型
 export interface IAutoSaveData {
     encoded: string;
-    meta: Record<string, any>;
+    meta: {id?: string; name?: string; [key: string]: unknown};
     saveTime: number;
 }
 
@@ -29,19 +30,47 @@ async function getSaveList(key: string): Promise<IAutoSaveData[]> {
     return Array.isArray(list) ? list : [];
 }
 
-/**
- * 追加保存项（自动裁剪只保留最多 10 条）
- */
+function withNewSnapshot(value: unknown, item: IAutoSaveData): IAutoSaveData[] {
+    const list: IAutoSaveData[] = Array.isArray(value) ? value : [];
+    return [...list, item].slice(-MAX_LIST_SIZE);
+}
+
+function appendIndexedSnapshot(key: string, item: IAutoSaveData): Promise<void> {
+    return new Promise((resolve, reject) => {
+        const connection = indexedDB.open(storageOptions.name);
+        connection.onerror = () => reject(connection.error);
+        connection.onsuccess = () => {
+            const db = connection.result;
+            try {
+                // Keep the read and write in one transaction so tabs cannot overwrite each other's append.
+                const transaction = db.transaction(storageOptions.storeName, 'readwrite');
+                transaction.oncomplete = () => { db.close(); resolve(); };
+                transaction.onabort = () => {
+                    db.close();
+                    reject(transaction.error ?? new Error('IndexedDB snapshot write was aborted.'));
+                };
+                const store = transaction.objectStore(storageOptions.storeName);
+                const read = store.get(key);
+                read.onsuccess = () => {
+                    try {
+                        store.put(withNewSnapshot(read.result, item), key);
+                    } catch (error) {
+                        reject(error);
+                        transaction.abort();
+                    }
+                };
+            } catch (error) {
+                db.close();
+                reject(error);
+            }
+        };
+    });
+}
+
 async function appendToSaveList(key: string, item: IAutoSaveData) {
-    const list = await getSaveList(key);
-    list.push(item);
-
-    // 超过最大长度，移除旧数据
-    while (list.length > MAX_LIST_SIZE) {
-        list.shift();
-    }
-
-    await snapshots.setItem(key, list);
+    await snapshots.ready();
+    if (snapshots.driver() === localforage.INDEXEDDB) return appendIndexedSnapshot(key, item);
+    await snapshots.setItem(key, withNewSnapshot(await getSaveList(key), item));
 }
 
 /**
@@ -50,8 +79,8 @@ async function appendToSaveList(key: string, item: IAutoSaveData) {
 export async function restoreAutoSave(
     key: string
 ): Promise<Array<{
-    content: string;
-    meta: Record<string, any>;
+    content: string | null;
+    meta: IAutoSaveData['meta'];
     saveTime: number;
 }>> {
     const list = await getSaveList(key);
@@ -59,11 +88,16 @@ export async function restoreAutoSave(
         return [];
     }
 
-    return list.map(item => ({
-        content: Base64Util.fromBase64(item.encoded),
-        meta: item.meta,
-        saveTime: item.saveTime
-    }));
+    return list.flatMap(item => {
+        if (!item?.meta || typeof item.meta !== 'object' || !Number.isFinite(item.saveTime)) return [];
+        let content: string | null = null;
+        try {
+            content = Base64Util.fromBase64(item.encoded);
+        } catch {
+            // An unreadable entry can still be selected and reported without losing the other backups.
+        }
+        return [{content, meta: item.meta, saveTime: item.saveTime}];
+    });
 }
 
 /**
@@ -72,7 +106,7 @@ export async function restoreAutoSave(
 export async function singleSave(
     key: string,
     dataProvider: () => string,
-    metaProvider?: () => Record<string, any>
+    metaProvider?: () => IAutoSaveData['meta']
 ) {
     const raw = dataProvider();
     const encoded = Base64Util.toBase64(raw);

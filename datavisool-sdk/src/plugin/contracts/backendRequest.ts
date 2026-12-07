@@ -1,6 +1,6 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
-import {createServiceKey, type ServiceType} from '../../plugin.js';
+import {createEventKey, createServiceKey, type ServiceType} from '../../plugin.js';
 
 export interface BackendResponse<T = unknown> {
     readonly code: number;
@@ -40,6 +40,12 @@ export interface BackendRequestService {
 }
 
 export const backendRequestKey = createServiceKey<BackendRequestService>('backendRequest');
+
+/** A request that failed in transit. HTTP responses and intentional cancellation do not emit it. */
+export const backendTransportFailedKey = createEventKey<{
+    readonly method: 'GET' | 'POST';
+    readonly path: string;
+}>('app/backend-request/transport-failed');
 
 declare module '../../plugin.js' {
     interface PluginServices {

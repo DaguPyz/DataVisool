@@ -110,6 +110,7 @@ const normalizeEventKind = (type: string, payload: Record<string, unknown> = {})
         case "run.failed": return "turn.failed";
         case "run.cancelled": return "turn.cancelled";
         case "run.interrupted": return "turn.interrupted";
+        case "run.budget_exhausted": return "turn.budgetExhausted";
         case "input.required":
         case "approval.required": return "turn.waiting";
         case "frontend.effect.requested":

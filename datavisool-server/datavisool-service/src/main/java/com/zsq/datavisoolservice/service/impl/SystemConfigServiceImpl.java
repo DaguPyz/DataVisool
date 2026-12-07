@@ -17,22 +17,20 @@ import com.zsq.datavisoolservice.model.po.ImagePO;
 import com.zsq.datavisoolservice.model.po.SystemConfigPO;
 import com.zsq.datavisoolservice.service.ImageService;
 import com.zsq.datavisoolservice.service.SystemConfigService;
+import com.zsq.datavisoolservice.util.ImageFileValidator;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.log4j.Log4j2;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
-import javax.imageio.ImageIO;
-import javax.imageio.ImageReader;
-import javax.imageio.stream.ImageInputStream;
 import java.io.IOException;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
-import java.util.Iterator;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 @Log4j2
@@ -135,7 +133,7 @@ public class SystemConfigServiceImpl extends ServiceImpl<SystemConfigMapper, Sys
             try (var input = file.getInputStream()) {
                 Files.copy(input, temp, StandardCopyOption.REPLACE_EXISTING);
             }
-            validateLogo(temp);
+            ImageFileValidator.validate(temp, Set.of("png", "jpeg", "gif", "bmp"), "请选择有效的 PNG、JPEG、GIF 或 BMP 图片");
             try {
                 Files.move(temp, dir.resolve(filename), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
             } catch (AtomicMoveNotSupportedException e) {
@@ -152,23 +150,4 @@ public class SystemConfigServiceImpl extends ServiceImpl<SystemConfigMapper, Sys
         }
     }
 
-    private void validateLogo(Path file) {
-        try (ImageInputStream stream = ImageIO.createImageInputStream(file.toFile())) {
-            if (stream == null) throw new AppException(AppStatusCode.INVALID_PARAM, "图片文件无效");
-            Iterator<ImageReader> readers = ImageIO.getImageReaders(stream);
-            if (!readers.hasNext()) throw new AppException(AppStatusCode.INVALID_PARAM, "请选择有效的 PNG、JPEG、GIF 或 BMP 图片");
-            ImageReader reader = readers.next();
-            try {
-                reader.setInput(stream, true, true);
-                if (!List.of("png", "jpeg", "gif", "bmp").contains(reader.getFormatName().toLowerCase(java.util.Locale.ROOT)))
-                    throw new AppException(AppStatusCode.INVALID_PARAM, "请选择有效的 PNG、JPEG、GIF 或 BMP 图片");
-                long width = reader.getWidth(0), height = reader.getHeight(0);
-                if (width <= 0 || height <= 0 || width * height > 40_000_000L || reader.read(0) == null)
-                    throw new AppException(AppStatusCode.INVALID_PARAM, "图片尺寸过大或文件无效");
-            } finally { reader.dispose(); }
-        } catch (IOException | RuntimeException e) {
-            if (e instanceof AppException appException) throw appException;
-            throw new AppException(AppStatusCode.INVALID_PARAM, "图片文件无效");
-        }
-    }
 }

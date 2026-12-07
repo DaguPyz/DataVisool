@@ -15,6 +15,10 @@ import java.util.List;
 
 @Mapper
 public interface ProjectMapper extends BaseMapper<ProjectPO> {
-    @Select("select id,cover from project where deleted = 1")
-    List<ProjectPO> getExpiredData();
+    @Select("""
+            SELECT removed.id, removed.cover FROM project removed
+            WHERE removed.deleted = 1 AND removed.cover IS NOT NULL AND removed.cover <> ''
+              AND NOT EXISTS (SELECT 1 FROM project live WHERE live.deleted = 0 AND live.cover = removed.cover)
+            """)
+    List<ProjectPO> getUnusedDeletedCovers();
 }

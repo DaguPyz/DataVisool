@@ -118,13 +118,14 @@ export interface UserPanelProps {
     title?: string;
     translate: (source: string) => string;
     visible: boolean;
+    submitting: boolean;
     onClose: () => void;
     onSubmitted: (data: IDataSource) => void;
     data?: IDataSource;
 }
 
 export default function DataBasePanel(props: UserPanelProps) {
-    const {visible, onClose, data, onSubmitted, title, translate: tx} = props;
+    const {visible, submitting, onClose, data, onSubmitted, title, translate: tx} = props;
     const [formValues, setFormValues] = useState<DataBaseFormValues>(DEFAULT_FORM_VALUES);
     const [formErrors, setFormErrors] = useState<DataBaseFormErrors>({});
     const initializedRecordRef = useRef<string | null>(null);
@@ -166,12 +167,15 @@ export default function DataBasePanel(props: UserPanelProps) {
 
         if (isEmptyValue(values.type))
             nextErrors.type = "请选择数据库类型";
-        if (isEmptyValue(values.name))
+        if (!values.name?.trim())
             nextErrors.name = "请输入数据库显示名称";
         if (isEmptyValue(values.ip))
             nextErrors.ip = "请输入IP/域名";
-        if (isEmptyValue(values.port))
+        const port = normalizePortValue(values.port);
+        if (port === undefined)
             nextErrors.port = "请输入端口";
+        else if (!Number.isInteger(port) || port < 1 || port > 65535)
+            nextErrors.port = "端口必须为 1 到 65535 的整数";
         if (isEmptyValue(values.username))
             nextErrors.username = "请输入用户名";
         if (isEmptyValue(values.password))
@@ -196,6 +200,7 @@ export default function DataBasePanel(props: UserPanelProps) {
     };
 
     const _onClose = () => {
+        if (submitting) return;
         initializedRecordRef.current = null;
         setFormValues(DEFAULT_FORM_VALUES);
         setFormErrors({});
@@ -239,10 +244,10 @@ export default function DataBasePanel(props: UserPanelProps) {
                     </div>
                 </div>
                 <div className="datasource-panel-actions">
-                    <Button type="default" onClick={_onClose} className="cancel-btn">
+                    <Button type="default" onClick={_onClose} disabled={submitting} className="cancel-btn">
                         {tx("取消")}
                     </Button>
-                    <Button type="primary" onClick={submit} className="submit-btn"
+                    <Button type="primary" onClick={submit} loading={submitting} className="submit-btn"
                             icon={<IconCheckCircle size={20} color="#FFFFFF"/>}>
                         {tx("提交")}
                     </Button>
@@ -300,7 +305,7 @@ export default function DataBasePanel(props: UserPanelProps) {
                             error={formErrors.port ? tx(formErrors.port) : undefined}
                         >
                             <NumberInput
-                                value={normalizePortValue(formValues.port)}
+                                value={normalizePortValue(formValues.port) ?? null}
                                 onChange={(value) => updateField("port", value)}
                                 placeholder={tx("请输入端口")}
                                 controlClassName="datasource-input datasource-number-input"

@@ -12,55 +12,48 @@ import {useEditorBlueprintSession} from '../session/EditorBlueprintSessionContex
 
 export interface BPNodeContainerProps {
     layout: BPNodeLayoutType;
+    connectedAnchors: ReadonlySet<string>;
     onOpenConfig(): void;
 }
 
-export const BPNodeContainer: React.FC<BPNodeContainerProps> = React.memo(({layout, onOpenConfig}) => {
+export const BPNodeContainer: React.FC<BPNodeContainerProps> = React.memo(({layout, connectedAnchors, onOpenConfig}) => {
     const registry = useBlueprintNodeRegistry();
     const [controller, setController] = useState<EditorBlueprintNodeController | null>(null);
     const session = useEditorBlueprintSession();
-    const manager = session;
-    const pageManager = session.currentPageManager;
+    const pageId = session.currentPageManager?.pageId;
     const {position, id, type} = layout;
     const definition = type ? registry.get(type) : undefined;
     const presentation = definition?.editor ?? (type ? builtInNodePresentations[type] : undefined);
 
     useEffect(() => {
-        if (!id || !pageManager || !manager.isActive() || !definition)
+        const page = session.currentPageManager;
+        if (!id || !page || page.pageId !== pageId || !session.isActive() || !definition)
             return;
 
         const nodeController = definition.createController(undefined, session.scene.blueprintNodeMetadata);
         const config = normalizeBlueprintNodeConfig(
-            pageManager.bpNodeConfigMap?.[id] ?? nodeController.getNodeInfo(id),
+            page.bpNodeConfigMap?.[id] ?? nodeController.getNodeInfo(id),
         ) as NodeInfoType | null;
         if (!config) {
-            manager.destroyController(nodeController);
+            session.destroyController(nodeController);
             return;
         }
-        const {bpAPMap = {}} = pageManager;
-        [...(config.input ?? []), ...(config.output ?? [])].forEach(anchor => {
-            const anchorId = anchor.id!;
-            if (bpAPMap[anchorId] !== undefined) {
-                anchor.used = true;
-                return;
-            }
-            anchor.used = Object.values(bpAPMap).some(value => Array.isArray(value)
-                ? value.includes(anchorId)
-                : value === anchorId);
-        });
-
         nodeController.update(config);
-        manager.setControllerConfig(id, config);
-        manager.registerController(id, nodeController);
+        session.setControllerConfig(id, config);
+        session.registerController(id, nodeController);
         setController(nodeController);
 
         return () => {
-            if (manager.currPageNodeControllers[id] === nodeController)
-                manager.unregisterController(id, nodeController);
+            if (session.currPageNodeControllers[id] === nodeController)
+                session.unregisterController(id, nodeController);
             else
-                manager.destroyController(nodeController);
+                session.destroyController(nodeController);
         };
-    }, [definition, id, manager, pageManager?.pageId]);
+    }, [definition, id, pageId, session]);
+
+    useEffect(() => {
+        if (controller) session.scheduleLineRender();
+    }, [controller, session]);
 
     return (
         <div className="bp-node-container" data-nid={id}
@@ -69,7 +62,7 @@ export const BPNodeContainer: React.FC<BPNodeContainerProps> = React.memo(({layo
                  onOpenConfig();
              }}
              style={{transform: `translate(${position?.x ?? 0}px,${position?.y ?? 0}px)`}}>
-            {controller && presentation && <BPNode controller={controller} icon={presentation.icon}
+            {controller && presentation && <BPNode controller={controller} connectedAnchors={connectedAnchors} icon={presentation.icon}
                                                     titleBgColor={presentation.color}
                                                     editableTitle={presentation.editableTitle}/>} 
         </div>

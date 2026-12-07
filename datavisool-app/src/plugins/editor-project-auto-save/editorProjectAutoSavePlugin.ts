@@ -3,6 +3,7 @@
 import {createElement, lazy} from 'react';
 import {IconMemoryCard} from '@datavisool/icons';
 import type {Plugin} from '@datavisool/sdk/plugin';
+import {backendTransportFailedKey} from '@datavisool/sdk/plugin/contracts/backendRequest';
 import type {DesignerProjectSession} from '@datavisool/sdk/plugin/contracts/designerRuntime';
 import {editorProjectKey} from '@datavisool/sdk/plugin/contracts/editorProject';
 import {editorProjectActionsKey} from '@datavisool/sdk/plugin/contracts/editorProjectActions';
@@ -48,6 +49,10 @@ export function createEditorProjectAutoSavePlugin(): Plugin {
                 for (const session of sessions.values()) session.close();
                 sessions.clear();
             });
+            context.onDispose(context.on(backendTransportFailedKey, ({method, path}) => {
+                if (!accepting || method !== 'POST' || path !== '/api/project/update') return;
+                for (const session of sessions.values()) session.backupOnNetworkError();
+            }));
 
             const RestoreDialog = lazy(() => import('./RestoreLocalStorage.tsx'));
             const recoveryDialog = createProjectDialog(({onClose, project}) => {

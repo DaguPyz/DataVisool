@@ -87,7 +87,10 @@ export const ThreeModelLoader: React.FC<LoaderProps> = ({
                      }
                 } else if (displayMode === 'clay') {
                     // 纯色/白模
-                    child.material = new THREE.MeshStandardMaterial({ color: '#cccccc' });
+                    child.material = new THREE.MeshStandardMaterial({
+                        color: '#cccccc',
+                        flatShading: !child.geometry.getAttribute('normal'),
+                    });
                 } else {
                     // 恢复正常
                     // 由于每次都是从 root 重新 clone 的，且上面 wireframe 模式克隆了材质，
@@ -112,9 +115,9 @@ export const ThreeModelLoader: React.FC<LoaderProps> = ({
         return (object as any).animations || [];
     }, [object]);
 
-    // 初始化 Mixer 和播放动画
+    // 暂停时保留 Mixer 和当前姿态，模型更换或卸载时释放。
     useEffect(() => {
-        if (!scene || !animationEnabled || !animations.length) return;
+        if (!scene || !animations.length) return;
 
         const mixer = new THREE.AnimationMixer(scene);
         mixerRef.current = mixer;
@@ -126,9 +129,10 @@ export const ThreeModelLoader: React.FC<LoaderProps> = ({
 
         return () => {
             mixer.stopAllAction();
+            mixer.uncacheRoot(scene);
             mixerRef.current = null;
         };
-    }, [scene, animations, animationEnabled]);
+    }, [scene, animations]);
 
     // 每帧更新动画
     useFrame((_, delta) => {

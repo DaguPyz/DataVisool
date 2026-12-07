@@ -111,6 +111,7 @@ export function Dropdown(props: DropdownProps) {
     const anchorRef = React.useRef<HTMLElement | null>(null);
     const popupRef = React.useRef<HTMLDivElement | null>(null);
     const hoverCloseTimerRef = React.useRef<number | null>(null);
+    const openedByHoverRef = React.useRef(false);
     const popupId = React.useId();
     const isControlled = open !== undefined;
     const [innerOpen, setInnerOpen] = React.useState(defaultOpen);
@@ -124,6 +125,8 @@ export function Dropdown(props: DropdownProps) {
             return;
         if (nextOpen)
             setPosition((current) => ({...current, measured: false}));
+        else
+            openedByHoverRef.current = false;
         if (!isControlled)
             setInnerOpen(nextOpen);
         onOpenChange?.(nextOpen);
@@ -149,8 +152,10 @@ export function Dropdown(props: DropdownProps) {
     }, [offset, placement]);
 
     React.useLayoutEffect(() => {
-        if (!isOpen)
+        if (!isOpen) {
+            openedByHoverRef.current = false;
             return;
+        }
         updatePosition();
     }, [isOpen, menuItems.length, overlay, updatePosition]);
 
@@ -222,7 +227,12 @@ export function Dropdown(props: DropdownProps) {
         if (!useClick || event.button !== 0 || event.defaultPrevented)
             return;
         anchorRef.current = resolveTriggerAnchor(event.currentTarget, event.target);
-        updateOpen(!isOpen);
+        clearHoverCloseTimer();
+        // The pointer can open the menu on entry before this same gesture presses the trigger.
+        const nextOpen = !isOpen || openedByHoverRef.current;
+        openedByHoverRef.current = false;
+        if (nextOpen !== isOpen)
+            updateOpen(nextOpen);
     };
 
     const triggerWrapper = (
@@ -234,7 +244,10 @@ export function Dropdown(props: DropdownProps) {
                 if (useHover) {
                     anchorRef.current = resolveTriggerAnchor(event.currentTarget, event.target);
                     clearHoverCloseTimer();
-                    updateOpen(true);
+                    if (!isOpen) {
+                        openedByHoverRef.current = true;
+                        updateOpen(true);
+                    }
                 }
             }}
             onMouseLeave={scheduleHoverClose}
@@ -242,7 +255,10 @@ export function Dropdown(props: DropdownProps) {
                 if (event.key === 'ArrowDown' || event.key === 'Enter' || event.key === ' ') {
                     event.preventDefault();
                     anchorRef.current = resolveTriggerAnchor(event.currentTarget, event.target);
-                    updateOpen(true);
+                    clearHoverCloseTimer();
+                    openedByHoverRef.current = false;
+                    if (!isOpen)
+                        updateOpen(true);
                 }
             }}
         >

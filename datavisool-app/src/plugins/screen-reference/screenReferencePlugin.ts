@@ -18,11 +18,10 @@ export function createScreenReferencePlugin(): Plugin {
         provides: [],
         async activate(context) {
             const {default: ScreenReferenceDefinition} = await import('./ScreenReferenceDefinition.ts');
-            const backendRequest = context.get(backendRequestKey);
             const globalMessage = context.get(globalMessageKey);
             context.onDispose(context.get(designerLayerRenderersKey).registerComponent({
                 definition: new ScreenReferenceDefinition(),
-                bindCanvas(controller, host) { controller.bindCanvas(host, backendRequest, globalMessage); },
+                bindCanvas(controller, host) { controller.bindCanvas(host, globalMessage); },
             }));
         },
     };

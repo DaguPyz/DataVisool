@@ -545,7 +545,7 @@ export class EditorBlueprintSession {
         this.lineFrame = undefined;
     }
 
-    private scheduleLineRender(): void {
+    scheduleLineRender(): void {
         this.cancelLineRender();
         const pageId = this.currentPageId;
         if (!pageId || typeof requestAnimationFrame !== 'function') return;

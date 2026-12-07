@@ -40,7 +40,7 @@ export function ApiDataConfig(props: ApiDataConfigProps) {
         filter: undefined,
     }, saved));
     const apiTestResRef = useRef<string>("")
-    const [count, setCount] = useState(0);
+    const [, setCount] = useState(0);
 
     const schema: Control = {
         type: 'grid',
@@ -260,7 +260,7 @@ export function ApiDataConfig(props: ApiDataConfigProps) {
                     globalMessage.warning(<LocalizedText source={"测试未通过"}/>);
                 }
             }).finally(() => {
-                setCount(count + 1);
+                setCount(current => current + 1);
             })
         })
     }

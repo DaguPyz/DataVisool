@@ -15,27 +15,29 @@ import * as THREE from 'three';
 const CameraUpdater = ({ position, fov, target }: { position?: [number, number, number], fov: number, target?: [number, number, number] }) => {
     const camera = useThree((state) => state.camera);
     const controls = useThree((state) => state.controls);
+    const [x, y, z] = position ?? [];
+    const [targetX, targetY, targetZ] = target ?? [];
 
     React.useEffect(() => {
-        if (position) {
-            camera.position.set(...position);
+        if (x !== undefined && y !== undefined && z !== undefined) {
+            camera.position.set(x, y, z);
         }
         if (fov) {
             // @ts-ignore
             camera.fov = fov;
         }
-        if (target) {
+        if (targetX !== undefined && targetY !== undefined && targetZ !== undefined) {
             if (controls) {
                 // @ts-ignore
-                controls.target.set(...target);
+                controls.target.set(targetX, targetY, targetZ);
                 // @ts-ignore
                 controls.update();
             } else {
-                camera.lookAt(...target);
+                camera.lookAt(targetX, targetY, targetZ);
             }
         }
         camera.updateProjectionMatrix();
-    }, [camera, controls, position, fov, target]);
+    }, [camera, controls, x, y, z, fov, targetX, targetY, targetZ]);
 
     return null;
 };
@@ -156,16 +158,7 @@ export const ThreeModelComponent = React.forwardRef((props: ThreeModelComponentP
         setLoadedObject(null);
     }, [modelUrl]);
     
-    // 动画配置
-    // const animationEnabled = animation.enabled !== false; // 默认开启? 或者默认关闭，看需求。这里先假设如果不传则不开启，或者默认开启。这里先跟 undefined 比较吧。
-    // 为了保险起见，如果 animation.enabled 为 undefined，我们默认为 true 还是 false? 用户说"如果模型本身有动画...也能保留"，暗示默认行为。
-    // 但是 StyleConfig 里默认可能是 undefined。让我们设为默认为 true 吧，如果用户显式关掉才关。
-    // 不过通常我们会默认为 false 除非用户开启。
-    // 让我们看 StyleConfig，新加的字段初始是 undefined。
-    // 让我们设为默认 false 吧，免得意外动起来。或者默认 true？
-    // 用户原话：“我希望他在我的组件里渲染的时候也能保留他的动画”。
-    // 这听起来像是“如果有动画就播”。
-    // 所以我将默认值设为 true。
+    // 未显式设置时播放模型自带的动画。
     const animEnabled = animation.enabled ?? true;
     const animSpeed = animation.speed ?? 1;
 
@@ -190,7 +183,7 @@ export const ThreeModelComponent = React.forwardRef((props: ThreeModelComponentP
                 <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100%', color: '#999' }}>
                     {uiTranslate("请配置模型URL")}</div>
             ) : (
-                <ErrorBoundary FallbackComponent={ErrorFallback}>
+                <ErrorBoundary FallbackComponent={ErrorFallback} resetKeys={[modelUrl, modelFormat]}>
                     <Canvas
                         resize={{ offsetSize: true }}
                         shadows

@@ -37,6 +37,7 @@ export function startProjectAutoSave(scope: EditorProjectAutoSaveScope, lifecycl
     const snapshot = (emergencyName?: string) => {
         if (canEdit()) void writeSnapshot(emergencyName);
     };
+    const backupOnNetworkError = () => snapshot('紧急错误备份');
     const snapshotTimer = window.setInterval(() => snapshot(), 5 * 60 * 1000);
     const recoveryTimer = window.setTimeout(() => {
         if (canEdit() && project.loaded && localStorage.getItem(errorKey) === '1') lifecycle.openRecovery();
@@ -47,7 +48,7 @@ export function startProjectAutoSave(scope: EditorProjectAutoSaveScope, lifecycl
         try {
             return await originalFetch.call(window, input, init);
         } catch (error) {
-            if (!(error instanceof DOMException && error.name === 'AbortError')) snapshot('紧急错误备份');
+            if (!(error instanceof DOMException && error.name === 'AbortError')) backupOnNetworkError();
             throw error;
         }
     };
@@ -58,6 +59,7 @@ export function startProjectAutoSave(scope: EditorProjectAutoSaveScope, lifecycl
         errorKey,
         canEdit,
         cancelRestore,
+        backupOnNetworkError,
         async restoreSnapshot(content: string) {
             if (!canEdit() || restore) return false;
             const request = new AbortController();

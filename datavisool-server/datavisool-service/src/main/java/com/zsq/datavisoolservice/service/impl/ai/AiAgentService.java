@@ -1801,6 +1801,12 @@ public class AiAgentService {
         return toOperationView(operation);
     }
 
+    boolean canAccessPreviousArtifact(AgentExecutionContext context, String ownerRunId) {
+        AiAgentRunPO owner = runMapper.selectById(ownerRunId);
+        return owner != null && Objects.equals(owner.getTurnId(), context.turnId())
+                && ("interrupted".equals(owner.getStatus()) || "budget_exhausted".equals(owner.getStatus()));
+    }
+
     /** 恢复模型窗口时使用真实回执更新等待状态，避免把已生效动作继续标记为待执行。 */
     public List<OperationView> contextOperationReceipts(AgentExecutionContext context) {
         return operationMapper.selectList(new LambdaQueryWrapper<AiAgentOperationPO>()
@@ -2161,6 +2167,7 @@ public class AiAgentService {
         AiAgentRunPO run = requireRunForTurn(value.getTurnId());
         AiAgentCheckpointPO checkpoint = checkpoint(run);
         Map<String, Object> usage = visibleUsage(run);
+        Map<String, Object> workspaceScope = normalizedWorkspaceScope(mapValue(context.get("canvasSnapshot")).get("workspaceScope"));
         return new TurnView(value.getTurnId(), value.getThreadId(),
                 thread == null ? stringValue(context.get("projectId")) : thread.getProjectId(),
                 turnRequestId(value), value.getInputText(), value.getStatus(),
@@ -2168,7 +2175,8 @@ public class AiAgentService {
                 stringValue(context.get("provider")), usage,
                 stringValue(error.get("code")), stringValue(error.get("message")),
                 value.getSteerVersion(), value.getCreatedAt(), value.getStartedAt(), value.getEndedAt(),
-                run.getRunId(), runLimits(run), checkpoint == null ? 0L : checkpoint.getRevision(), recoverable(value, run));
+                run.getRunId(), runLimits(run), checkpoint == null ? 0L : checkpoint.getRevision(),
+                recoverable(value, run), workspaceScope);
     }
 
     private ItemView toItemView(AiAgentItemPO value) {
@@ -2354,7 +2362,8 @@ public class AiAgentService {
                            String inputText, String status, String modelConfigId, String runtimeModelId,
                            String provider, Map<String, Object> usage, String errorCode, String errorMessage,
                            Integer steerVersion, Long createdAt, Long startedAt, Long endedAt,
-                           String runId, Map<String, Object> limits, Long checkpointVersion, boolean recoverable) {
+                           String runId, Map<String, Object> limits, Long checkpointVersion, boolean recoverable,
+                           Map<String, Object> workspaceScope) {
     }
 
     public record ItemView(String itemId, String threadId, String turnId, String type, Map<String, Object> content,

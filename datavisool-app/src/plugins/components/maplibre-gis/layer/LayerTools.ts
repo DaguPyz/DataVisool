@@ -1,6 +1,7 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 import {StructuredLayerConfig, StructuredSourceConfig} from "@datavisool/sdk/types";
 import {Map as MapLibreMap} from "maplibre-gl";
+import {resolveLayerFilter} from './layerFilterCompiler.ts';
 
 export type LayerIssue = {
     layerId: string;
@@ -37,8 +38,7 @@ export type ResolveSourceTypeById = (sourceId: string) => StructuredSourceConfig
  * 把 StructuredLayerConfig 转换为 MapLibre `addLayer` 可接受的 layer spec。
  *
  * 说明：
- * - 这里只做“字段透传 + 最小默认值兜底”，不做复杂编译逻辑：
- *   - paint/layout/filter 多数来自 UI 编辑器，按对象透传
+ * - paint/layout/filter 使用保存的字段，载入时修复早期属性不存在条件的表达式。
  * - vector 图层的 source-layer 字段只在 sourceType=vector 且 layer.sourceLayer 存在时注入
  * - visible=false：通过 layout.visibility='none' 实现隐藏（不移除 layer，保持结构稳定）
  *
@@ -68,8 +68,9 @@ export const buildLayer = (layer: StructuredLayerConfig, sourceId: string, sourc
     if (layer.visible === false)
         base.layout.visibility = 'none';
 
-    if (layer.filter)
-        base.filter = layer.filter;
+    const filter = resolveLayerFilter(layer.filter, layer.filterConfig);
+    if (filter)
+        base.filter = filter;
 
     if (layer.type === 'circle') {
         if (base.paint['circle-radius'] == null)

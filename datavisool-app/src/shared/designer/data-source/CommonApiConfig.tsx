@@ -32,7 +32,7 @@ export default function CommonApiConfig(props: CommonApiConfigProps) {
     const globalMessage = getContext().get(globalMessageKey);
     const {data, onSave, doTestBefore, doTestAfter} = props;
     const configRef = useConfigDraft(data, saved => saved ?? {} as ICommonApi);
-    const [count, setCount] = useState(0);
+    const [, setCount] = useState(0);
     const testResultRef = useRef<string>("");
 
     const schema: Control = {
@@ -183,7 +183,7 @@ export default function CommonApiConfig(props: CommonApiConfigProps) {
                     }).catch((e) => {
                         console.error('请求测试失败', e)
                     }).finally(() => {
-                        setCount(count + 1);
+                        setCount(current => current + 1);
                     })
                 })
             }

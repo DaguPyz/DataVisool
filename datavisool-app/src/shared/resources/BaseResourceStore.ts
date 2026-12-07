@@ -123,8 +123,7 @@ export abstract class BaseResourceStore<T extends IBaseResource> {
                 runInAction(() => {
                     const lastPage = Math.max(1, Math.ceil(res.total / res.size));
                     if (this.correctOutOfRangePage && res.size > 0 && res.current > lastPage) {
-                        this.pageData.current = lastPage;
-                        this.getList(extraParams);
+                        this.getList({...extraParams, current: lastPage});
                         return;
                     }
                     if (res.records) {

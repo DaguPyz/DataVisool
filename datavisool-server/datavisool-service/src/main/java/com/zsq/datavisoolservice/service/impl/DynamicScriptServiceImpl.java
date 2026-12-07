@@ -15,6 +15,7 @@ import com.zsq.datavisoolservice.global.AppException;
 import com.zsq.datavisoolservice.global.AppStatusCode;
 import com.zsq.datavisoolservice.mapper.DynamicScriptMapper;
 import com.zsq.datavisoolservice.mapper.ProjectMapper;
+import com.zsq.datavisoolservice.mapper.ProjectReleaseMapper;
 import com.zsq.datavisoolservice.model.auth.User;
 import com.zsq.datavisoolservice.model.dto.DynamicScriptDTO;
 import com.zsq.datavisoolservice.model.dto.DynamicScriptPageParamDTO;
@@ -22,12 +23,16 @@ import com.zsq.datavisoolservice.model.po.DynamicScriptPO;
 import com.zsq.datavisoolservice.model.po.ProjectPO;
 import com.zsq.datavisoolservice.service.DynamicScriptService;
 import com.zsq.datavisoolservice.util.AppContextUtil;
+import com.zsq.datavisoolservice.util.FileUtil;
 import com.zsq.datavisoolservice.util.MultipartFileUtil;
 import jakarta.annotation.Resource;
 import lombok.extern.log4j.Log4j2;
 import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
@@ -48,6 +53,9 @@ public class DynamicScriptServiceImpl implements DynamicScriptService {
     private DynamicScriptMapper dynamicScriptMapper;
     @Resource
     private ProjectMapper projectMapper;
+
+    @Resource
+    private ProjectReleaseMapper projectReleaseMapper;
 
     @Override
     public DynamicScriptDTO getDynamicScript(Long id) {
@@ -100,7 +108,7 @@ public class DynamicScriptServiceImpl implements DynamicScriptService {
     }
 
     @Override
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public Boolean saveOrUpdate(DynamicScriptDTO script) {
         if (script == null)
             return false;
@@ -118,7 +126,8 @@ public class DynamicScriptServiceImpl implements DynamicScriptService {
             //更新
             DynamicScriptPO oldDynamicScript = dynamicScriptMapper.selectOne(new LambdaQueryWrapper<DynamicScriptPO>()
                     .eq(DynamicScriptPO::getId, script.getId())
-                    .eq(DynamicScriptPO::getUserId, user.getId()));
+                    .eq(DynamicScriptPO::getUserId, user.getId())
+                    .last("FOR UPDATE"));
             if (oldDynamicScript == null)
                 throw new AppException(AppStatusCode.DATA_EXCEPTION, "动态脚本不存在，无法替换");
             if (ScriptEnum.LOCAL.equals(script.getType())) {
@@ -126,7 +135,7 @@ public class DynamicScriptServiceImpl implements DynamicScriptService {
                 //替换已有的脚本
                 if (scriptFile == null || scriptFile.isEmpty())
                     throw new AppException(AppStatusCode.INVALID_PARAM, "动态脚本文件不能为空");
-                String fileName = MultipartFileUtil.saveFile(scriptFile, AppBaseConfig.getDynamicScriptPath(), null, null, new String[]{".js"});
+                String fileName = storeLocalScript(scriptFile);
                 DynamicScriptPO dynamicScriptPO = new DynamicScriptPO();
                 dynamicScriptPO.setUrl(fileName);
                 dynamicScriptPO.setName(scriptFile.getOriginalFilename());
@@ -135,13 +144,8 @@ public class DynamicScriptServiceImpl implements DynamicScriptService {
                 int updated = dynamicScriptMapper.update(dynamicScriptPO, new LambdaQueryWrapper<DynamicScriptPO>()
                         .eq(DynamicScriptPO::getId, scriptId)
                         .eq(DynamicScriptPO::getUserId, user.getId()));
-                if (updated <= 0) {
-                    deleteLocalScriptFile(fileName);
+                if (updated <= 0)
                     throw new AppException(AppStatusCode.DATA_EXCEPTION, "动态脚本替换失败");
-                }
-                //删除旧文件
-                if (ScriptEnum.LOCAL.equals(oldDynamicScript.getType()))
-                    deleteLocalScriptFile(oldDynamicScript.getUrl());
             } else {
                 //远程脚本
                 DynamicScriptPO po = script.toPO();
@@ -149,9 +153,9 @@ public class DynamicScriptServiceImpl implements DynamicScriptService {
                 int updated = dynamicScriptMapper.update(po, new LambdaQueryWrapper<DynamicScriptPO>()
                         .eq(DynamicScriptPO::getId, scriptId)
                         .eq(DynamicScriptPO::getUserId, user.getId()));
-                if (updated > 0 && ScriptEnum.LOCAL.equals(oldDynamicScript.getType()))
-                    deleteLocalScriptFile(oldDynamicScript.getUrl());
+                if (updated <= 0) return false;
             }
+            cleanReplacedLocalScript(oldDynamicScript);
         } else {
             //新增
             if (ScriptEnum.LOCAL.equals(script.getType())) {
@@ -163,14 +167,15 @@ public class DynamicScriptServiceImpl implements DynamicScriptService {
                 if (originalFilename == null)
                     throw new AppException(AppStatusCode.INVALID_PARAM, "文件名为空");
                 //保存文件
-                String fileName = MultipartFileUtil.saveFile(scriptFile, AppBaseConfig.getDynamicScriptPath(), null, null, new String[]{".js"});
+                String fileName = storeLocalScript(scriptFile);
                 DynamicScriptPO po = new DynamicScriptPO();
                 po.setName(scriptFile.getOriginalFilename());
                 po.setUrl(fileName);
                 po.setType(ScriptEnum.LOCAL);
                 po.setProjectId(script.getProjectId());
                 po.setUserId(user.getId());
-                dynamicScriptMapper.insert(po);
+                if (dynamicScriptMapper.insert(po) <= 0)
+                    throw new AppException(AppStatusCode.DATA_EXCEPTION, "操作失败");
             } else {
                 //远程脚本
                 DynamicScriptPO po = script.toPO();
@@ -256,6 +261,15 @@ public class DynamicScriptServiceImpl implements DynamicScriptService {
 
     @Override
     public List<DynamicScriptPO> getAllDynamicScript(Long projectId) {
+        return listDynamicScripts(projectId, false);
+    }
+
+    @Override
+    public List<DynamicScriptPO> getDynamicScriptsForRelease(Long projectId) {
+        return listDynamicScripts(projectId, true);
+    }
+
+    private List<DynamicScriptPO> listDynamicScripts(Long projectId, boolean publishing) {
         User user = AppContextUtil.getCurrentUser();
         if (user == null)
             return new ArrayList<>();
@@ -268,16 +282,20 @@ public class DynamicScriptServiceImpl implements DynamicScriptService {
             if (projectId != null)
                 w.or().eq(DynamicScriptPO::getProjectId, projectId);
         });
+        // Hold the script versions until releaseProject commits the snapshot that references them.
+        if (publishing) queryWrapper.last("FOR SHARE");
         List<DynamicScriptPO> dynamicPOList = dynamicScriptMapper.selectList(queryWrapper);
         if (dynamicPOList != null && !dynamicPOList.isEmpty()) {
             return dynamicPOList.stream().map(dynamicScriptPO -> {
                 DynamicScriptPO dynamicScriptDTO = new DynamicScriptPO();
                 dynamicScriptDTO.setId(dynamicScriptPO.getId());
                 dynamicScriptDTO.setName(dynamicScriptPO.getName());
-                if (ScriptEnum.LOCAL.equals(dynamicScriptPO.getType()))
-                    dynamicScriptDTO.setUrl(String.join(AppBaseConfig.SEPARATOR, AppBaseConfig.DYNAMIC_SCRIPT_PATH, dynamicScriptPO.getUrl()));
-                else
+                if (ScriptEnum.LOCAL.equals(dynamicScriptPO.getType())) {
+                    String url = localScriptUrl(dynamicScriptPO.getUrl());
+                    dynamicScriptDTO.setUrl(publishing ? FileUtil.removeBeginSeparator(url) : url);
+                } else {
                     dynamicScriptDTO.setUrl(dynamicScriptPO.getUrl());
+                }
                 return dynamicScriptDTO;
             }).toList();
         } else
@@ -337,6 +355,33 @@ public class DynamicScriptServiceImpl implements DynamicScriptService {
         } catch (NumberFormatException e) {
             throw new AppException(AppStatusCode.INVALID_PARAM, "项目ID不合法");
         }
+    }
+
+    private String localScriptUrl(String fileName) {
+        return FileUtil.normalizePath(String.join(AppBaseConfig.SEPARATOR, AppBaseConfig.DYNAMIC_SCRIPT_PATH, fileName));
+    }
+
+    private String storeLocalScript(MultipartFile scriptFile) {
+        String fileName = MultipartFileUtil.saveFile(scriptFile, AppBaseConfig.getDynamicScriptPath(), null, null, new String[]{".js"});
+        deleteAfterTransaction(fileName, TransactionSynchronization.STATUS_ROLLED_BACK);
+        return fileName;
+    }
+
+    private void cleanReplacedLocalScript(DynamicScriptPO previous) {
+        if (!ScriptEnum.LOCAL.equals(previous.getType()) || previous.getUrl() == null) return;
+        String path = FileUtil.removeBeginSeparator(localScriptUrl(previous.getUrl()));
+        // Replacement has the row lock. READ_COMMITTED sees releases that committed while waiting for it.
+        if (!projectReleaseMapper.hasDynamicScriptReference(path))
+            deleteAfterTransaction(previous.getUrl(), TransactionSynchronization.STATUS_COMMITTED);
+    }
+
+    private void deleteAfterTransaction(String fileName, int requiredStatus) {
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCompletion(int status) {
+                if (status == requiredStatus) deleteLocalScriptFile(fileName);
+            }
+        });
     }
 
     private void deleteLocalScriptFile(String relativePath) {

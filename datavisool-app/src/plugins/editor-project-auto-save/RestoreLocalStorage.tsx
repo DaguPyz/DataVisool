@@ -72,7 +72,7 @@ const RestoreLocalStorage = ({onClose, session}: {onClose(): void; session: Reco
         if (!canEdit() || !selectedSnapshot || restoring) return;
         setRestoring(true);
         try {
-            const restored = await restoreSnapshot(selectedSnapshot.content);
+            const restored = selectedSnapshot.content !== null && await restoreSnapshot(selectedSnapshot.content);
             if (!live.current || !canEdit()) return;
             if (restored) {
                 closeModal();

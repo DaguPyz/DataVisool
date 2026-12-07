@@ -13,6 +13,7 @@ import {
     MapLibreProjectionType,
     MapLibreScrollZoomConfig
 } from '@datavisool/sdk/types';
+import {normalizeBounds, parseMapLibreCameraInitOptions} from '../camera/CameraTools.ts';
 
 /**
  * MapLibre 运行态（runtime）适配器
@@ -60,18 +61,6 @@ export const normalizeCenter = (v?: any): [number, number] | undefined => {
 };
 
 /**
- * 将 bounds: [w, s, e, n] 规范化为 MapLibre 可接受的 [[w,s],[e,n]]。
- */
-export const normalizeBounds = (b?: [number, number, number, number]): [[number, number], [number, number]] | undefined => {
-    if (!b || b.length !== 4)
-        return undefined;
-    const [w, s, e, n] = b;
-    if (![w, s, e, n].every(Number.isFinite))
-        return undefined;
-    return [[w, s], [e, n]];
-};
-
-/**
  * 将 camera.constraints 应用到 map 上。
  * - 该方法会直接调用 map.setMaxBounds / setMinZoom / setMaxZoom 等 API
  * - 传 undefined 给 MapLibre 时表示解除限制
@@ -95,6 +84,13 @@ export const applyCameraConstraints = (map: MapLibreMap, constraints?: MapLibreC
 export const applyCamera = (map: MapLibreMap, camera?: MapLibreCameraConfig) => {
     if (!camera)
         return;
+    if (camera.mode === 'bounds') {
+        const {bounds, fitBoundsOptions} = parseMapLibreCameraInitOptions(camera);
+        if (bounds) {
+            map.fitBounds(bounds, {...fitBoundsOptions, duration: 0});
+            return;
+        }
+    }
     if (camera.center)
         map.setCenter(camera.center);
     if (typeof camera.zoom === 'number')

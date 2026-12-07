@@ -35,9 +35,8 @@ const compileCompare = (c: LayerFilterCompareCondition) => {
 };
 
 const compileExists = (c: LayerFilterExistsCondition) => {
-    if (c.exists)
-        return ['has', c.key];
-    return ['!has', c.key];
+    const hasProperty = ['has', c.key];
+    return c.exists ? hasProperty : ['!', hasProperty];
 };
 
 const compileIn = (c: LayerFilterInCondition) => {
@@ -51,7 +50,7 @@ const compileIn = (c: LayerFilterInCondition) => {
  * 编译单条条件。
  * - geometry：按 geometry-type 过滤
  * - compare：按属性比较（==, !=, >, >=, <, <=）
- * - exists：按属性存在性（has/!has）
+ * - exists：按属性存在性（has 或取反）
  * - in：按属性是否属于 values（可取反）
  */
 export const compileFilterCondition = (c: LayerFilterCondition) => {
@@ -87,3 +86,16 @@ export const compileLayerFilter = (cfg?: LayerFilterGroupConfig): any | undefine
         return ['any', ...compiled];
     return ['!', ['any', ...compiled]];
 };
+
+function usesLegacyNegatedPresence(filter: unknown): boolean {
+    if (!Array.isArray(filter)) return false;
+    const [operator, ...conditions] = filter;
+    if (operator === '!has') return true;
+    return (operator === 'all' || operator === 'any' || operator === 'none' || operator === '!')
+        && conditions.some(usesLegacyNegatedPresence);
+}
+
+export function resolveLayerFilter(filter: unknown, config?: LayerFilterGroupConfig): unknown {
+    if (config && usesLegacyNegatedPresence(filter)) return compileLayerFilter(config) ?? filter;
+    return filter;
+}

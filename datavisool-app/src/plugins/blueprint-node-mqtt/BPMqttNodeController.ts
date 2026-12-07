@@ -6,99 +6,70 @@
 
 import {AbstractBPNodeController} from '@datavisool/sdk/core';
 import type {BPMqttNodeConfig, BlueprintNodeExecutionContext} from '@datavisool/sdk/plugin/contracts/editorBlueprint';
-import {ObjectUtil} from "@datavisool/sdk";
-import {AnchorPointType, NodeInfoType} from "@datavisool/sdk/types";
-import mqtt, {IClientOptions, MqttClient} from "mqtt";
-import DataUtil from "@/util/DataUtil.ts";
+import {ObjectUtil} from '@datavisool/sdk';
+import {AnchorPointType, type NodeInfoType} from '@datavisool/sdk/types';
+import mqtt, {type IClientOptions, type MqttClient} from 'mqtt';
+import DataUtil from '@/util/DataUtil.ts';
+import {parseMqttTopics} from '@/util/MqttTopics.ts';
 
 
 export default class BPMqttNodeController extends AbstractBPNodeController<BPMqttNodeConfig> {
 
     private mqttClient: MqttClient | null = null;
-    private clientVersion = 0;
+    private subscription?: {context: BlueprintNodeExecutionContext; filter?: string};
     private disposed = false;
 
-    private isCurrentClient(client: MqttClient, clientVersion: number): boolean {
-        return !this.disposed && this.mqttClient === client && this.clientVersion === clientVersion;
-    }
-
-
-    private doConnect(context: BlueprintNodeExecutionContext, params: unknown): void {
-        // eslint-disable-next-line @typescript-eslint/no-unused-vars
-        const {host, path = '/mqtt', port, topics, qos = 0, filter, ...rest} = this.config?.nodeConfig ?? {};
-        if (!host || !port || !topics) {
-            console.error('MQTT配置信息缺失');
-            return;
-        }
-        const clientVersion = ++this.clientVersion;
-        this.mqttClient?.end();
-        const client = mqtt.connect(`${host}:${port}${path}`, ObjectUtil.removeEmptyKeys(rest) as IClientOptions);
+    private connect(url: string, options: IClientOptions, context: BlueprintNodeExecutionContext, params: unknown): MqttClient {
+        const client = mqtt.connect(url, options);
         this.mqttClient = client;
-        if (this.isCurrentClient(client, clientVersion)) context.emit('connect', params);
+        let connected = false;
+        client.on('connect', () => {
+            if (this.mqttClient !== client) return;
+            connected = true;
+            if (context.isActive()) context.emit('connect', params);
+        });
+        client.on('close', () => {
+            if (this.mqttClient !== client || !connected) return;
+            connected = false;
+            if (context.isActive()) context.emit('close', params);
+        });
+        client.on('message', async (topic, message) => {
+            const subscription = this.subscription;
+            if (this.mqttClient !== client || !subscription?.context.isActive()) return;
+            const data = await DataUtil.applyFilterAsync({topic, message: message.toString()}, subscription.filter);
+            if (this.mqttClient === client && subscription.context.isActive()) subscription.context.emit('message', data);
+        });
+        return client;
     }
 
     execute(context: BlueprintNodeExecutionContext, params: unknown): void {
         const {anchorId, anchorType} = context;
-        if (anchorType === AnchorPointType.OUTPUT)
+        if (this.disposed || !context.isActive() || anchorType === AnchorPointType.OUTPUT) return;
+        if (anchorId !== 'subscribe' && anchorId !== 'publish') return;
+        if (anchorId === 'subscribe' && this.subscription) return;
+
+        const {host, port, path = '/mqtt', topics, qos = 0, filter, ...options} = this.config?.nodeConfig ?? {};
+        const topicList = typeof topics === 'string' ? parseMqttTopics(topics).filter(Boolean) : [];
+        if (!host || !port || topicList.length === 0) {
+            console.error('MQTT配置信息缺失');
             return;
+        }
+        const client = this.mqttClient ?? this.connect(
+            `${host}:${port}${path}`, ObjectUtil.removeEmptyKeys(options) as IClientOptions, context, params,
+        );
         if (anchorId === 'subscribe') {
-            if (!this.mqttClient)
-                this.doConnect(context, params);
-            if (this.mqttClient) {
-                const {topics, filter, qos = 0} = this.config?.nodeConfig ?? {};
-                const client = this.mqttClient;
-                const clientVersion = this.clientVersion;
-                client.subscribe(topics?.replaceAll('\\s', '').split(',') ?? [], {qos}, (err) => {
-                    if (!this.isCurrentClient(client, clientVersion))
-                        return;
-                    if (err) {
-                        console.warn('无法订阅该服务器' + err.message, this.config?.nodeConfig);
-                    } else {
-                        client.on('message', async (topic, message) => {
-                            if (!this.isCurrentClient(client, clientVersion))
-                                return;
-                            let data: any = {
-                                topic,
-                                message: message.toString()
-                            }
-                            data = await DataUtil.applyFilterAsync(data, filter);
-                            if (!this.isCurrentClient(client, clientVersion))
-                                return;
-                            context.emit('message', data);
-                        })
-                    }
-                })
-                client.on("close", () => {
-                    if (!this.isCurrentClient(client, clientVersion))
-                        return;
-                    context.emit('close', params);
-                })
-            }
+            // Subscribe once per client. MQTT.js restores the subscription when it reconnects.
+            this.subscription = {context, filter};
+            client.subscribe(topicList, {qos}, error => {
+                if (this.mqttClient !== client || !error) return;
+                this.subscription = undefined;
+                console.warn('无法订阅该服务器', error.message);
+            });
+            return;
         }
-        if (anchorId === 'publish') {
-            if (!this.mqttClient)
-                this.doConnect(context, params);
-            if (!this.mqttClient) {
-                console.warn('MQTT服务器未连接', this.config?.nodeConfig);
-                return;
-            }
-            const topics = this.config?.nodeConfig?.topics;
-            if (!topics) {
-                console.warn('bp execute warning. topic is empty');
-                return;
-            } else {
-                const client = this.mqttClient;
-                const clientVersion = this.clientVersion;
-                if (!client || !this.isCurrentClient(client, clientVersion))
-                    return;
-                const data = typeof params === 'string' ? params : JSON.stringify(params);
-                const topicArr = topics?.split(",");
-                topicArr?.forEach(topic => {
-                    topic = topic.trim();
-                    client.publish(topic, data)
-                })
-            }
-        }
+
+        const data = typeof params === 'string' ? params : JSON.stringify(params);
+        for (const topic of topicList) client.publish(topic, data);
     }
 
     getNodeInfo(nodeId: string): NodeInfoType | null {
@@ -141,13 +112,10 @@ export default class BPMqttNodeController extends AbstractBPNodeController<BPMqt
 
     destroy(): void {
         this.disposed = true;
-        this.clientVersion += 1;
-        let cleanupFailed = false;
-        let cleanupError: unknown;
-        try { this.mqttClient?.end(); } catch (error) { cleanupFailed = true; cleanupError = error; }
+        const client = this.mqttClient;
         this.mqttClient = null;
-        super.destroy();
-        if (cleanupFailed) throw cleanupError;
+        this.subscription = undefined;
+        try { client?.end(!client.connected); } finally { super.destroy(); }
     }
 
 }

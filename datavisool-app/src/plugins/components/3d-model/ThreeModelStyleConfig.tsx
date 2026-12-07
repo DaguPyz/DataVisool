@@ -421,14 +421,14 @@ const ThreeModelStyleConfig: React.FC<ConfigType & {
                                 key: 'enabled',
                                 type: 'switch',
                                 label: '播放动画',
-                                value: style?.animation?.enabled,
+                                value: style?.animation?.enabled ?? true,
                             },
                             {
                                 key: 'speed',
                                 type: 'number-input',
                                 label: '播放速度',
-                                value: style?.animation?.speed,
-                                rules: "{enabled} === true",
+                                value: style?.animation?.speed ?? 1,
+                                rules: "{enabled} === 'true'",
                                 config: {
                                     min: 0,
                                     max: 10,

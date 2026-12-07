@@ -56,9 +56,11 @@ const ProjectList = memo(({i18n, subscribeLocale, canOperate, openProjectCreatio
     const [view, setView] = useWorkbenchListView(PROJECT_LIST_VIEW_KEY);
     const [delDialog, setDelDialog] = React.useState(false);
     const [cloneDialog, setCloneDialog] = React.useState(false);
+    const [operationPending, setOperationPending] = React.useState(false);
     const [searchValue, setSearchValue] = React.useState("");
     const delIdRef = useRef<string>("");
     const cloneIdRef = useRef<string>("");
+    const pendingOperation = useRef(false);
     const viewportRef = useRef<HTMLDivElement>(null);
     const itemsRef = useRef<HTMLDivElement>(null);
     const pageAnchor = useRef(0);
@@ -106,7 +108,7 @@ const ProjectList = memo(({i18n, subscribeLocale, canOperate, openProjectCreatio
     };
 
     const operateHandler = (id: string, type: string) => {
-        if (!canOperate()) return;
+        if (!canOperate() || pendingOperation.current) return;
         switch (type) {
             case 'edit':
                 void navigate(`/designer?id=${id}`);
@@ -125,40 +127,40 @@ const ProjectList = memo(({i18n, subscribeLocale, canOperate, openProjectCreatio
         }
     }
 
-    const cancelDel = () => setDelDialog(false);
-
-    const confirmClone = async () => {
-        if (!canOperate()) return;
-        try {
-            const id = await trackWrite(baseApi.copyProject(cloneIdRef.current));
-            if (!pageLifetime.current) return;
-            if (!id) {
-                globalMessage.error(<LocalizedText source='克隆失败'/>);
-                return;
-            }
-            setCloneDialog(false);
-            void getProjectPageList();
-            globalMessage.success(<LocalizedText source='克隆成功'/>);
-        } catch {
-            if (pageLifetime.current) globalMessage.error(<LocalizedText source='克隆失败'/>);
-        }
+    const cancelOperation = () => {
+        if (pendingOperation.current) return;
+        setCloneDialog(false);
+        setDelDialog(false);
     };
 
-    const cancelClone = () => setCloneDialog(false);
-
-    const confirmDel = async () => {
-        if (!canOperate()) return;
+    const confirmOperation = async (operation: 'clone' | 'delete') => {
+        const lifetime = pageLifetime.current;
+        if (!lifetime || lifetime.signal.aborted || !canOperate() || pendingOperation.current) return;
+        const cloning = operation === 'clone';
+        const error = cloning ? '克隆失败' : '删除失败';
+        pendingOperation.current = true;
+        setOperationPending(true);
         try {
-            const deleted = await trackWrite(baseApi.deleteProject(delIdRef.current));
-            if (!pageLifetime.current) return;
-            if (!deleted) {
-                globalMessage.error(<LocalizedText source='删除失败'/>);
+            const result = await (cloning ? trackWrite(baseApi.copyProject(cloneIdRef.current))
+                : trackWrite(baseApi.deleteProject(delIdRef.current)));
+            if (lifetime.signal.aborted) return;
+            const succeeded = cloning ? typeof result === 'string' && Boolean(result) : result === true;
+            if (!succeeded) {
+                globalMessage.error(<LocalizedText source={error}/>);
                 return;
             }
-            setDelDialog(false);
-            await getProjectPageList();
+            if (cloning) {
+                setCloneDialog(false);
+                globalMessage.success(<LocalizedText source='克隆成功'/>);
+            } else {
+                setDelDialog(false);
+            }
+            void getProjectPageList();
         } catch {
-            if (pageLifetime.current) globalMessage.error(<LocalizedText source='删除失败'/>);
+            if (!lifetime.signal.aborted) globalMessage.error(<LocalizedText source={error}/>);
+        } finally {
+            pendingOperation.current = false;
+            if (!lifetime.signal.aborted) setOperationPending(false);
         }
     }
 
@@ -276,9 +278,10 @@ const ProjectList = memo(({i18n, subscribeLocale, canOperate, openProjectCreatio
                             showTotal={(total, range) => tx(`第 ${range[0]}-${range[1]} 条，共 ${total} 条`)}
                             onChange={pageChange}/>
             </div>
-            <DelProjectDialog visible={delDialog} onOk={confirmDel} onCancel={cancelDel} translate={tx}/>
-            <CloneProjectDialog onOk={confirmClone} onCancel={cancelClone}
-                                visible={cloneDialog} translate={tx}/>
+            <DelProjectDialog visible={delDialog} pending={operationPending}
+                              onOk={() => void confirmOperation('delete')} onCancel={cancelOperation} translate={tx}/>
+            <CloneProjectDialog visible={cloneDialog} pending={operationPending}
+                                onOk={() => void confirmOperation('clone')} onCancel={cancelOperation} translate={tx}/>
         </div>
     );
 })

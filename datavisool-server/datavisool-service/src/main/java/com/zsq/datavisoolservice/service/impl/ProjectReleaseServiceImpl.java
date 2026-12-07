@@ -854,19 +854,7 @@ public class ProjectReleaseServiceImpl extends ServiceImpl<ProjectReleaseMapper,
     }
 
     private ProjectReleasePO getRuntimeRelease(Long releaseId, EncryptResultDTO password) {
-        LambdaQueryWrapper<ProjectReleasePO> queryWrapper = new LambdaQueryWrapper<>();
-        queryWrapper.select(ProjectReleasePO::getId,
-                        ProjectReleasePO::getState,
-                        ProjectReleasePO::getEncrypt,
-                        ProjectReleasePO::getDataJson,
-                        ProjectReleasePO::getPassword,
-                        ProjectReleasePO::getName,
-                        ProjectReleasePO::getUpdateTime,
-                        ProjectReleasePO::getExpirationDate,
-                        ProjectReleasePO::getUserId,
-                        ProjectReleasePO::getGroupId)
-                .eq(ProjectReleasePO::getId, releaseId);
-        ProjectReleasePO projectReleasePO = projectReleaseMapper.selectOne(queryWrapper);
+        ProjectReleasePO projectReleasePO = projectReleaseMapper.selectRuntimeRelease(releaseId);
         if (projectReleasePO == null)
             throw new AppException(AppStatusCode.DATA_EXCEPTION, "发布的项目不存在");
         if (projectReleasePO.getState() == 0)

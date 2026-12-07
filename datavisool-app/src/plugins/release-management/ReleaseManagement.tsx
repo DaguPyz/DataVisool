@@ -12,7 +12,6 @@ import {LocalizedText} from "@datavisool/ui/basic";
 import {Button, Empty, Input, Pagination, Switch} from "@datavisool/ui";
 import {IconTrash, IconPencil, IconLock, IconEye, IconSearch, IconSend, IconUnlock} from "@datavisool/icons";
 import {useEffect, useState} from "react";
-import type {KeyboardEvent} from "react";
 import {observer} from "mobx-react";
 import {ReleaseStore, type IReleaseProjectItem} from "./ReleaseStore.ts";
 import ReleaseEditPanel from "./ReleaseEditPanel.tsx";
@@ -36,7 +35,6 @@ const ReleaseManagement = observer(({services}: {services: WorkbenchPageServices
     const {records, current, size, total} = pageData;
     const [view, setView] = useWorkbenchListView("datavisool-release-view", "list");
     const [selectedIds, setSelectedIds] = useState<string[]>([]);
-    const [releaseStates, setReleaseStates] = useState<Record<string, boolean>>({});
 
     useEffect(() => {
         releaseStore.init();
@@ -45,14 +43,10 @@ const ReleaseManagement = observer(({services}: {services: WorkbenchPageServices
 
     const isAllSelected = records.length > 0 && records.every(item => selectedIds.includes(item.id!));
 
-    const doSearch = (value?: string) => {
-        releaseStore.searchValue = value ?? "";
-        releaseStore.getList();
-    };
-
-    const onSearchKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-        if (event.key !== "Enter") return;
-        doSearch((event.target as HTMLInputElement).value);
+    const doSearch = (value: string) => {
+        setSelectedIds([]);
+        releaseStore.searchValue = value;
+        releaseStore.changeCurrentPage(1);
     };
 
     const toggleSelection = (id?: string) => {
@@ -69,15 +63,16 @@ const ReleaseManagement = observer(({services}: {services: WorkbenchPageServices
     };
 
     const handleBatchDelete = () => {
-        if (selectedIds.length === 0) {
+        const visibleSelection = selectedIds.filter(id => records.some(record => record.id === id));
+        if (visibleSelection.length === 0) {
             globalMessage.warning(<LocalizedText source="请选择要删除的项目"/>);
             return;
         }
         services.globalModal.confirm({
             title: <LocalizedText source="删除确认"/>,
             content: <LocalizedText source="确定删除选中的发布项目吗？删除后无法恢复，请谨慎操作！"/>,
-            onOk: () => {
-                releaseStore.doBatchDelete(selectedIds);
+            onOk: async () => {
+                if (!await releaseStore.deleteReleases(visibleSelection)) return false;
                 setSelectedIds([]);
             },
             okText: <LocalizedText source="确定"/>,
@@ -90,7 +85,7 @@ const ReleaseManagement = observer(({services}: {services: WorkbenchPageServices
         services.globalModal.confirm({
             title: <LocalizedText source="删除确认"/>,
             content: <LocalizedText source="确定删除已发布的项目嘛？删除后无法恢复，请谨慎操作！"/>,
-            onOk: () => releaseStore.doBatchDelete([id]),
+            onOk: () => releaseStore.deleteReleases([id]),
             okText: <LocalizedText source="确定"/>,
             cancelText: <LocalizedText source="取消"/>,
         });
@@ -110,8 +105,7 @@ const ReleaseManagement = observer(({services}: {services: WorkbenchPageServices
                     controlClassName={workbench.searchControl}
                     placeholder={tx("搜索已发布项目")}
                     prefix={<IconSearch size={16}/>}
-                    onKeyDown={onSearchKeyDown}
-                    onPressEnter={(e) => doSearch((e.target as HTMLInputElement).value)}
+                    onPressEnter={(event) => doSearch(event.currentTarget.value)}
                 />
                 <Button className={workbench.secondaryButton} type="default" icon={<IconTrash size={16}/>}
                         onClick={handleBatchDelete}>
@@ -142,7 +136,7 @@ const ReleaseManagement = observer(({services}: {services: WorkbenchPageServices
                             const id = record.id;
                             const checked = selectedIds.includes(id!);
                             const encrypted = !!record.encrypt;
-                            const publishing = id ? releaseStates[id] ?? !!record.state : !!record.state;
+                            const publishing = !!record.state;
                             const description = getDescription(record, tx);
                             const switchId = `release-status-${id}`;
                             return (
@@ -175,10 +169,9 @@ const ReleaseManagement = observer(({services}: {services: WorkbenchPageServices
                                                 controlClassName={styles.publishSwitch}
                                                 switchSize="sm"
                                                 value={publishing}
+                                                disabled={!id || releaseStore.pendingStateChanges.has(id)}
                                                 onChange={(checked) => {
-                                                    if (!record.id) return;
-                                                    setReleaseStates(prev => ({...prev, [record.id!]: checked}));
-                                                    releaseStore.updateReleaseState(record.id, checked);
+                                                    if (id) void releaseStore.updateReleaseState(id, checked);
                                                 }}
                                             />
                                             <label htmlFor={switchId} data-active={publishing}>{publishing ? tx("发布中") : tx("已停用")}</label>
@@ -186,7 +179,7 @@ const ReleaseManagement = observer(({services}: {services: WorkbenchPageServices
                                     </div>
                                     <div className={workbench.recordActions}>
                                         <button type="button" className={workbench.actionPrimary} onClick={() => {
-                                            releaseStore.setCurrentItem(record);
+                                            releaseStore.setCurrentItem({id, name: record.name, expirationDate: record.expirationDate, encrypt: encrypted});
                                             releaseStore.setModalVisible(true);
                                         }}>
                                             <IconPencil size={16}/>

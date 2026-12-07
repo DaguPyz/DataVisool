@@ -5,6 +5,7 @@
  */
 
 import type {BackendRequestOptions} from '@datavisool/sdk/plugin/contracts/backendRequest';
+import type {DesignerWorkspaceIdentity} from '@datavisool/sdk/plugin/contracts/designerRuntime';
 import {getEditorAiRequest} from './backendRequest.ts';
 import type {IAiDrivenExecutionLimitsSnapshot} from "@/plugins/editor-ai/types/AiDrivenTaskSubmitTypes.ts";
 import type {
@@ -36,6 +37,7 @@ interface WebTurnResponse {
     limits?: IAiDrivenExecutionLimitsSnapshot;
     checkpointVersion?: number;
     recoverable?: boolean;
+    workspaceScope?: DesignerWorkspaceIdentity | null;
 }
 
 const normalizeStatus = (value: string): AiDrivenTurnStatus => {
@@ -67,7 +69,10 @@ const toTurn = (value: WebTurnResponse, projectId: string): IAiDrivenTurn => {
         turnSequence: 0,
         requestId: value.requestId ?? "",
         status: normalizeStatus(value.status),
-        request: {inputText: value.inputText},
+        request: {
+            inputText: value.inputText,
+            ...(value.workspaceScope ? {canvasSnapshot: {workspaceScope: value.workspaceScope}} : {}),
+        },
         inputSummary: value.inputText,
         modelConfigId: value.modelConfigId ?? "",
         runtimeModelId: value.runtimeModelId ?? "",

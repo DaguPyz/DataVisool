@@ -19,20 +19,19 @@ const ReleaseEditPanel = observer(({store: releaseStore, translate: tx}: {
     locale: LocaleCode;
 }) => {
     const globalMessage = getContext().get(globalMessageKey);
+    const {currentItem, saving} = releaseStore;
+    const [wasEncrypted] = useState(currentItem.encrypt);
 
     const _close = () => {
-        releaseStore.setModalVisible(false)
+        if (!saving) releaseStore.setModalVisible(false);
     };
 
-    const {currentItem} = releaseStore;
-    const [encrypt, setEncrypt] = useState(currentItem?.encrypt);
-
     const doUpdate = () => {
-        if (currentItem?.encrypt && !currentItem?.password) {
+        if (currentItem.encrypt && !wasEncrypted && !currentItem.password) {
             globalMessage.error(<LocalizedText source='请输入密码！'/>);
             return;
         }
-        releaseStore.updateItem();
+        void releaseStore.updateItem();
     }
 
 
@@ -40,22 +39,20 @@ const ReleaseEditPanel = observer(({store: releaseStore, translate: tx}: {
                    mask maskClosable={false} centered showClose>
         <div className={'release-edit-panel'} style={{padding: '10px 20px'}}>
             <Grid gridGap={'20px'}>
-                <Input label={tx('名称')} value={currentItem?.name} onChange={(val) => currentItem!.name = val}/>
-                <NumberInput label={tx('有效期')} value={currentItem?.expirationDate} placeholder={tx('填写数字。单位：天')}
-                             onChange={(val) => currentItem!.expirationDate = val}/>
-                <Switch label={tx('加密')} value={currentItem?.encrypt} onChange={(val) => {
-                    currentItem!.encrypt = val;
-                    if (!val) {
-                        currentItem!.password = undefined;
-                    }
-                    setEncrypt(val);
+                <Input label={tx('名称')} value={currentItem.name ?? ''} disabled={saving}
+                       onChange={(val) => currentItem.name = val}/>
+                <NumberInput label={tx('有效期')} value={currentItem.expirationDate} placeholder={tx('填写数字。单位：天')}
+                             disabled={saving} onChange={(val) => currentItem.expirationDate = val}/>
+                <Switch label={tx('加密')} value={currentItem.encrypt} disabled={saving} onChange={(val) => {
+                    currentItem.encrypt = val;
+                    if (!val) currentItem.password = undefined;
                 }}/>
-                {encrypt && <Input label={tx('密码')} type={"password"} value={currentItem?.password as string}
-                                   onChange={(val) => currentItem!.password = val}/>}
+                {currentItem.encrypt && <Input label={tx('密码')} type="password" value={currentItem.password ?? ''}
+                                               disabled={saving} onChange={(val) => currentItem.password = val}/>}
             </Grid>
             <div style={{display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 20}}>
-            <Button type="primary" onClick={doUpdate}>{tx('更新')}</Button>
-            <Button type="default" onClick={_close}>{tx('取消')}</Button>
+            <Button type="primary" disabled={saving} onClick={doUpdate}>{tx('更新')}</Button>
+            <Button type="default" disabled={saving} onClick={_close}>{tx('取消')}</Button>
             </div>
         </div>
     </Dialog>

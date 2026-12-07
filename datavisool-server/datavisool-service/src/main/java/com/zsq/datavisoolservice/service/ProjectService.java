@@ -33,7 +33,7 @@ public interface ProjectService {
 
     Page<ProjectDTO> getProjectPageList(PageParamDTO pageParamDTO);
 
-    List<ProjectPO> getExpiredData();
+    void cleanExpiredCovers();
 
     List<ProjectDTO> quickSearchTopTen(Long current, Long exclude, String search);
 

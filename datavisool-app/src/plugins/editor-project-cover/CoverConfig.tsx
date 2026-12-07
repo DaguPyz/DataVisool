@@ -31,6 +31,7 @@ export const CoverConfig = ({onClose, canEdit, globalMessage, uploadCover, track
     const urlRef = useRef<string | null>(null);
     const imageFileRef = useRef<File | null>(null);
     const mounted = useRef(false);
+    const uploadPending = useRef(false);
     const [fileList, setFileList] = useState<CoverUploadFile[]>([]);
     const [saving, setSaving] = useState(false);
     const currentFile = fileList[0];
@@ -46,33 +47,33 @@ export const CoverConfig = ({onClose, canEdit, globalMessage, uploadCover, track
     }, []);
 
     const doSave = () => {
-        if (!canEdit()) return;
+        if (!canEdit() || uploadPending.current) return;
         if (!imageFileRef.current) {
             globalMessage.warning(<LocalizedText source={"请先上传封面"}/>);
             return;
         }
-        if (saving) return;
         const file = imageFileRef.current;
+        uploadPending.current = true;
         setSaving(true);
         trackUpload((async () => {
             try {
                 const data = await uploadCover(file);
                 if (!mounted.current) return;
-                setSaving(false);
                 if (data) {
                     globalMessage.info(<LocalizedText source={"封面生成成功！"}/>);
                     _onClose(true);
                 } else globalMessage.error(<LocalizedText source={"封面生成失败！"}/>);
             } catch {
-                if (!mounted.current) return;
-                setSaving(false);
-                globalMessage.error(<LocalizedText source={"封面生成失败！"}/>);
+                if (mounted.current) globalMessage.error(<LocalizedText source={"封面生成失败！"}/>);
+            } finally {
+                uploadPending.current = false;
+                if (mounted.current) setSaving(false);
             }
         })());
     }
 
     const _onClose = (completed = false) => {
-        if (!completed && !canEdit()) return;
+        if (!completed && (!canEdit() || uploadPending.current)) return;
         if (urlRef.current) {
             URL.revokeObjectURL(urlRef.current!);
             urlRef.current = null;
@@ -82,7 +83,7 @@ export const CoverConfig = ({onClose, canEdit, globalMessage, uploadCover, track
     }
 
     const clearSelectedFile = () => {
-        if (!canEdit()) return;
+        if (!canEdit() || uploadPending.current) return;
         if (urlRef.current) {
             URL.revokeObjectURL(urlRef.current);
             urlRef.current = null;
@@ -92,7 +93,7 @@ export const CoverConfig = ({onClose, canEdit, globalMessage, uploadCover, track
     }
 
     const beforeUpload = (file: File, selectedFiles: File[]) => {
-        if (!canEdit()) return DatavisoolUpload.LIST_IGNORE;
+        if (!canEdit() || uploadPending.current) return DatavisoolUpload.LIST_IGNORE;
         if (file !== selectedFiles[0]) return DatavisoolUpload.LIST_IGNORE;
         clearSelectedFile();
         imageFileRef.current = file;
@@ -132,6 +133,7 @@ export const CoverConfig = ({onClose, canEdit, globalMessage, uploadCover, track
                         beforeUpload={beforeUpload}
                         fileList={fileList}
                         accept={'image/*'}
+                        disabled={saving}
                         className={`cover-upload${currentFile?.url ? ' has-file' : ''}`}
                     >
                         <div className={`cover-drop-zone${currentFile?.url ? ' has-file' : ''}`}>
@@ -166,6 +168,7 @@ export const CoverConfig = ({onClose, canEdit, globalMessage, uploadCover, track
                                 className={'cover-text-btn danger'}
                                 icon={<IconRemove size={16} strokeWidth={0.875} aria-hidden="true"/>}
                                 onClick={clearSelectedFile}
+                                disabled={saving}
                             >
                                 {uiTranslate("移除")}
                             </Button>

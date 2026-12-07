@@ -4,7 +4,7 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 import {useEffect, useRef} from 'react';
-import BpCanvasUtil, {bpLineConfig, syncBpAnchorColorsFromLines} from "@/plugins/editor-blueprint/util/BpCanvasUtil.ts";
+import BpCanvasUtil, {bpLineConfig} from "@/plugins/editor-blueprint/util/BpCanvasUtil.ts";
 import {IdGenerate} from "@datavisool/sdk";
 import {AnchorPointType, IBPLine} from "@datavisool/sdk/types";
 import {Application, Graphics} from "pixi.js";
@@ -445,7 +445,6 @@ export default function LineLayer({metrics}: LineLayerProps) {
                 if (Object.keys(session.currPageNodeControllers).length === nodeCount) {
                     stopInitialLineRender();
                     BpCanvasUtil.reRenderAllLine(session);
-                    syncBpAnchorColorsFromLines(Object.values(pageManager.bpLines ?? {}));
                     return;
                 }
                 attempts++;

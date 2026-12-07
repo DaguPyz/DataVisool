@@ -35,6 +35,8 @@ public interface DynamicScriptService {
 
     List<DynamicScriptPO> getAllDynamicScript(Long projectId);
 
+    List<DynamicScriptPO> getDynamicScriptsForRelease(Long projectId);
+
     List<DynamicScriptPO> getDynamicScripts(List<String> urls);
 
     DynamicScriptPO createDynamicScript(DynamicScriptPO dynamicScriptPO);

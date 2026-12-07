@@ -1,5 +1,5 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
-import {Map as MapLibreMap} from "maplibre-gl";
+import type {FitBoundsOptions, Map as MapLibreMap} from "maplibre-gl";
 
 /**
  * Maplibre-gis 相机配置面板解析工具函数
@@ -12,6 +12,8 @@ import {
 
 export type MapLibreInitCameraOptions = {
     center?: [number, number];
+    bounds?: [[number, number], [number, number]];
+    fitBoundsOptions?: FitBoundsOptions;
     zoom?: number;
     bearing?: number;
     pitch?: number;
@@ -32,11 +34,11 @@ const normalizeCenter = (v?: any): [number, number] | undefined => {
     return [lng, lat];
 };
 
-const normalizeBounds = (b?: [number, number, number, number]): [[number, number], [number, number]] | undefined => {
+export const normalizeBounds = (b?: [number, number, number, number]): [[number, number], [number, number]] | undefined => {
     if (!b || b.length !== 4)
         return undefined;
     const [w, s, e, n] = b;
-    if (![w, s, e, n].every(Number.isFinite))
+    if (![w, s, e, n].every(Number.isFinite) || s < -90 || n > 90 || s > n)
         return undefined;
     return [[w, s], [e, n]];
 };
@@ -130,6 +132,20 @@ export const parseMapLibreCameraInitOptions = (camera?: MapLibreCameraConfig): M
         if (p !== camera.pitch)
             warnCorrected('pitch', camera.pitch, p);
         out.pitch = p;
+    }
+
+    const bounds = camera.mode === 'bounds' ? normalizeBounds(camera.bounds) : undefined;
+    if (bounds) {
+        const saved = camera.fitBoundsOptions;
+        const padding = saved?.padding;
+        const fit: FitBoundsOptions = {linear: saved?.linear};
+        if (out.bearing !== undefined) fit.bearing = out.bearing;
+        if (out.pitch !== undefined) fit.pitch = out.pitch;
+        if (typeof saved?.maxZoom === 'number' && Number.isFinite(saved.maxZoom)) fit.maxZoom = saved.maxZoom;
+        if (typeof padding === 'number') fit.padding = padding;
+        else if (padding) fit.padding = {top: 0, right: 0, bottom: 0, left: 0, ...padding};
+        out.bounds = bounds;
+        out.fitBoundsOptions = fit;
     }
 
     return out;

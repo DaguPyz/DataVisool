@@ -9,12 +9,13 @@ import {getBlueprintNodeTitleBgColor} from '@/plugins/editor-blueprint/util/Blue
 
 export interface BPNodeProps {
     controller: EditorBlueprintNodeController;
+    connectedAnchors: ReadonlySet<string>;
     icon?: ComponentType<{size?: number}>;
     titleBgColor?: string;
     editableTitle?: boolean;
 }
 
-const BPNode = ({controller, icon: Icon = IconNode, titleBgColor = '#247057', editableTitle = false}: BPNodeProps) => {
+const BPNode = ({controller, connectedAnchors, icon: Icon = IconNode, titleBgColor = '#247057', editableTitle = false}: BPNodeProps) => {
     const [, refresh] = useReducer((value: number) => value + 1, 0);
     const [editable, setEditable] = useState(false);
     const [nameDraft, setNameDraft] = useState('');
@@ -47,12 +48,13 @@ const BPNode = ({controller, icon: Icon = IconNode, titleBgColor = '#247057', ed
             </div>
             <div className="bp-node-body">
                 {cpList.map((cp, index) => {
-                    const {id, name: anchorName, type, used} = cp;
+                    const {id, name: anchorName, type} = cp;
+                    const used = id !== undefined && connectedAnchors.has(id);
                     return (
                         <div key={index}
                              className={`bp-node-ap ${type === AnchorPointType.INPUT ? 'node-ap-input' : 'node-ap-output'}`}>
                             <div className="bp-node-ap-circle">
-                                <span id={id} style={{background: used ? '#4ba6ff' : '#333333'}}
+                                <span id={id}
                                       className={`ap-circle ${used ? 'ap-circle-used' : ''} ${type === AnchorPointType.INPUT ? 'ap-circle-input' : 'ap-circle-output'}`}/>
                             </div>
                             <div className="bg-node-ap-label">{anchorName}</div>

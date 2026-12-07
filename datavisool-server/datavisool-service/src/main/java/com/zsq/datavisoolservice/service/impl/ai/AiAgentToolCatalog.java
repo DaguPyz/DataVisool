@@ -182,13 +182,14 @@ public class AiAgentToolCatalog {
             long revision = requiredLong(args.get("expectedRevision"), "expectedRevision");
             trace.record("artifact." + stage + ".received", () -> map("requestId", request.id(), "tool", request.name(),
                     "path", path, "expectedRevision", revision, "content", args.get("content")));
-            return workspaceService.withRepairArtifact(projectId, context.runId(), path, revision, artifact -> {
+            return workspaceService.withRepairArtifact(projectId, context.runId(), path, revision,
+                    owner -> canAccessPreviousArtifact(context, owner), artifact -> {
                 if (!artifact.staged()) throw AiAgentErrorFeedback.invalid("该工具只接受 begin_canvas_artifact 创建的产物", "path", path, Map.of("mode", "staged", "sourceTool", "begin_canvas_artifact"));
                 ToolResult existing = submittedArtifactReceipt(request, context, artifact, trace);
                 if (existing != null) throw AiAgentErrorFeedback.invalid("产物已提交，不能再写入或校验", "path", map("path", path, "status", existing.status()), Map.of("status", "writing/validated", "recovery", "读取原操作回执，不能重复写入"));
                 if ("write_canvas_artifact".equals(request.name())) {
                     if (!(args.get("content") instanceof String content) || content.isEmpty()) throw AiAgentErrorFeedback.invalid("content 必须是非空文本", "content", args.get("content"), Map.of("type", "string", "minLength", 1));
-                    var updated = workspaceService.appendCanvasArtifact(projectId, context.runId(), path, revision, content);
+                    var updated = workspaceService.appendCanvasArtifact(projectId, artifact.ownerRunId(), path, revision, content);
                     artifactTrace(trace, "artifact.write.applied", request, updated, map("previousRevision", artifact.workspaceRevision(),
                             "beforeContent", artifact.content(), "afterContent", updated.content(),
                             "contentSha256", contentSha256(updated.content()), "mode", "staged"));
@@ -217,6 +218,10 @@ public class AiAgentToolCatalog {
                 "contentSha256", contentSha256(artifact.content()), "byteSize", artifact.content().getBytes(StandardCharsets.UTF_8).length,
                 "artifactUpdated", updated, "ready", "validated".equals(status));
         return new ToolResult(request.id(), request.name(), status, body, false);
+    }
+
+    private boolean canAccessPreviousArtifact(AiAgentService.AgentExecutionContext context, String ownerRunId) {
+        return agentService != null && agentService.canAccessPreviousArtifact(context, ownerRunId);
     }
 
     private void traceArtifactRejection(AiAgentDebugTrace trace, ToolExecutionRequest request, Map<String, Object> args,
@@ -253,12 +258,13 @@ public class AiAgentToolCatalog {
                 throw AiAgentErrorFeedback.invalid("提交时只传产物路径与版本，不能同时传组件内容", "$", args.keySet(), Map.of("forbiddenFields", List.of("components", "patches", "payload", "payloadJson")));
             long projectId = projectId(context);
             String path = requiredText(args.get("path"), "path");
-            var artifact = workspaceService.readRepairArtifact(projectId, context.runId(), path);
+            var artifact = workspaceService.readRepairArtifact(projectId, context.runId(), path,
+                    owner -> canAccessPreviousArtifact(context, owner));
             if (!artifact.staged() || !request.name().equals(artifact.toolName()))
                 throw AiAgentErrorFeedback.invalid("产物绑定的工具与本次提交不匹配", "path", map("path", path, "mode", artifact.staged() ? "staged" : "legacy", "toolName", artifact.toolName()), Map.of("mode", "staged", "toolName", request.name()));
             ToolResult existing = submittedArtifactReceipt(request, context, artifact, trace);
             if (existing != null) return existing;
-            return workspaceService.withRepairArtifact(projectId, context.runId(), path,
+            return workspaceService.withRepairArtifact(projectId, artifact.ownerRunId(), path,
                     requiredLong(args.get("expectedRevision"), "expectedRevision"), current -> {
                         ToolResult submitted = submittedArtifactReceipt(request, context, current, trace);
                         if (submitted != null) return submitted;
@@ -513,7 +519,7 @@ public class AiAgentToolCatalog {
     private ToolResult processArtifact(ToolExecutionRequest request, AiAgentService.AgentExecutionContext context,
                                       AiAgentWorkspaceService.RepairArtifact originalArtifact, Consumer<ToolExecutionRequest> guard,
                                       AiAgentDebugTrace trace, boolean updated, boolean submit) {
-        var artifact = workspaceService.formatRepairArtifact(projectId(context), context.runId(),
+        var artifact = workspaceService.formatRepairArtifact(projectId(context), originalArtifact.ownerRunId(),
                 originalArtifact.path(), originalArtifact.workspaceRevision());
         if (artifact.workspaceRevision() != originalArtifact.workspaceRevision()) {
             updated = true;
@@ -576,13 +582,13 @@ public class AiAgentToolCatalog {
             artifactTrace(trace, "artifact.validation.failed", request, artifact, map("stage", "prerequisite", "error", result.result()));
         }
         if (!submit && "validated".equals(result.status())) {
-            var validated = workspaceService.recordArtifactValidation(projectId(context), context.runId(), artifact.path(), contentSha256(artifact.content()));
+            var validated = workspaceService.recordArtifactValidation(projectId(context), artifact.ownerRunId(), artifact.path(), contentSha256(artifact.content()));
             artifactTrace(trace, "artifact.validated", request, validated, map("stage", "ready", "mode", "staged",
                     "contentSha256", contentSha256(validated.content())));
             return artifactFileReceipt(request, validated, "validated", updated || validated.workspaceRevision() != artifact.workspaceRevision());
         }
         if (result.requiresFrontendEffect()) {
-            workspaceService.recordRepairSubmission(projectId(context), context.runId(), artifact.path(), map(
+            workspaceService.recordRepairSubmission(projectId(context), artifact.ownerRunId(), artifact.path(), map(
                     "status", result.status(), "result", result.result(), "requiresFrontendEffect", true));
             artifactTrace(trace, "artifact.frontend.submitted", request, artifact, map("status", result.status(), "result", result.result(),
                     "workspaceRevision", workspaceService.workspaceRevision(projectId(context))));
@@ -617,7 +623,8 @@ public class AiAgentToolCatalog {
         try {
             long projectId = projectId(context);
             String path = requiredText(args.get("path"), "path");
-            var artifact = workspaceService.readRepairArtifact(projectId, context.runId(), path);
+            var artifact = workspaceService.readRepairArtifact(projectId, context.runId(), path,
+                    owner -> canAccessPreviousArtifact(context, owner));
             if (!artifact.staged()) return new ToolResult(request.id(), request.name(), "rejected",
                     error("artifact_format_unsupported", "不支持旧格式的修复文件", "path", path,
                             Map.of("sourceTool", "begin_canvas_artifact")), false);
@@ -665,11 +672,11 @@ public class AiAgentToolCatalog {
             }
             long before = artifact.workspaceRevision();
             String beforeContent = artifact.content();
-            artifact = workspaceService.patchRepairArtifact(projectId, context.runId(), path,
+            artifact = workspaceService.patchRepairArtifact(projectId, artifact.ownerRunId(), path,
                     requiredLong(args.get("expectedRevision"), "expectedRevision"), replacements);
             artifactTrace(trace, "artifact.patch.applied", request, artifact, map("previousRevision", before,
                     "beforeContent", beforeContent, "afterContent", artifact.content(), "edits", args.get("edits")));
-            return workspaceService.withRepairArtifact(projectId, context.runId(), path, artifact.workspaceRevision(),
+            return workspaceService.withRepairArtifact(projectId, artifact.ownerRunId(), path, artifact.workspaceRevision(),
                     current -> processArtifact(request, context, current, guard, trace, true, false));
         } catch (AiAgentWorkspaceService.WorkspaceException error) {
             var result = workspaceFailure(request, error);

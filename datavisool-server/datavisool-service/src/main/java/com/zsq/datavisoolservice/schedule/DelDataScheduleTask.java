@@ -8,7 +8,6 @@ package com.zsq.datavisoolservice.schedule;
 
 import com.zsq.datavisoolservice.config.AppBaseConfig;
 import com.zsq.datavisoolservice.model.po.ImagePO;
-import com.zsq.datavisoolservice.model.po.ProjectPO;
 import com.zsq.datavisoolservice.model.po.RemoteComponentPO;
 import com.zsq.datavisoolservice.model.po.UserPO;
 import com.zsq.datavisoolservice.service.ImageService;
@@ -81,7 +80,7 @@ public class DelDataScheduleTask {
         // 删除过期的图片资源
         deleteImageFile();
         //删除过期的项目封面
-        deleteProjectCover();
+        projectService.cleanExpiredCovers();
         // 删除过期的用户头像
         deleteUserAvatar();
         // 彻底删除数据库中的过期数据
@@ -108,17 +107,6 @@ public class DelDataScheduleTask {
         if (expiredData == null || expiredData.isEmpty())
             return;
         List<String> urls = expiredData.stream().map(ImagePO::getUrl).map(url -> AppBaseConfig.getImagePath() + AppBaseConfig.SEPARATOR + url).toList();
-        deletePhysicalFile(urls);
-    }
-
-    /**
-     * 删除过期的项目封面
-     */
-    private void deleteProjectCover() {
-        List<ProjectPO> expiredData = projectService.getExpiredData();
-        if (expiredData == null || expiredData.isEmpty())
-            return;
-        List<String> urls = expiredData.stream().map(ProjectPO::getCover).map(cover -> AppBaseConfig.getCoverPath() + AppBaseConfig.SEPARATOR + cover).toList();
         deletePhysicalFile(urls);
     }
 

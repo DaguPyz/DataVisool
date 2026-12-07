@@ -11,6 +11,11 @@ interface ReleaseBundle {
     components?: {value: string}[] | null;
 }
 
+function publishedResourcePath(value: string): string {
+    // Older release snapshots store site-root static files without the leading slash.
+    return /^static\//.test(value) ? `/${value}` : value;
+}
+
 export async function openReleasedProject(
     request: BackendRequestService,
     id: string,
@@ -35,9 +40,9 @@ export async function openReleasedProject(
             id, name: response.name, data: JSON.parse(ProjectDataCodecUtil.decompressIfNeeded(bundle.projectJson)),
         }),
         bundledResources: {
-            fonts: (bundle.fonts ?? []).map(({name, value}) => ({name, url: value})),
-            scripts: scripts.map(({value}) => value),
-            components: (bundle.components ?? []).map(({value}) => value),
+            fonts: (bundle.fonts ?? []).map(({name, value}) => ({name, url: publishedResourcePath(value)})),
+            scripts: scripts.map(({value}) => publishedResourcePath(value)),
+            components: (bundle.components ?? []).map(({value}) => publishedResourcePath(value)),
         },
         releasePassword: password,
         dataAccess: {

@@ -79,7 +79,8 @@ const DynamicScriptList = observer(({projectId, title, variant, services, workbe
     };
 
     const handleBatchDelete = () => {
-        if (selectedIds.length === 0) {
+        const visibleSelection = selectedIds.filter(id => records.some(record => record.id === id));
+        if (visibleSelection.length === 0) {
             globalMessage.warning(<LocalizedText source="请选择要删除的项目"/>);
             return;
         }
@@ -91,8 +92,8 @@ const DynamicScriptList = observer(({projectId, title, variant, services, workbe
             okText: <LocalizedText source="删除"/>,
             cancelText: <LocalizedText source="取消"/>,
             okType: 'danger',
-            onOk: () => {
-                scriptManagementStore.doBatchDelete(selectedIds);
+            onOk: async () => {
+                if (!await scriptManagementStore.deleteScripts(visibleSelection)) return false;
                 setSelectedIds([]);
             },
         });
@@ -106,31 +107,31 @@ const DynamicScriptList = observer(({projectId, title, variant, services, workbe
             okText: <LocalizedText source="删除"/>,
             cancelText: <LocalizedText source="取消"/>,
             okType: 'danger',
-            onOk: () => scriptManagementStore.doBatchDelete([id]),
+            onOk: () => scriptManagementStore.deleteScripts([id]),
         });
     };
 
     const handleEditName = (record: IDynamicScript) => {
-        setCurrentItem(record);
+        const {id} = record;
+        if (!id) return;
+        let name = record.name ?? '';
         services.globalModal.confirm({
             title: <LocalizedText source="修改脚本名称"/>,
             content: <div className={styles.renameContent}>
                 <LocalizedInput
                     source="请输入脚本名称"
-                    defaultValue={record.name}
-                    onChange={(value) => {
-                        setCurrentItem({...record, name: value});
-                    }}
+                    defaultValue={name}
+                    onChange={(value) => { name = value; }}
                 />
             </div>,
             okText: <LocalizedText source="确定"/>,
             cancelText: <LocalizedText source="取消"/>,
             onOk: () => {
-                if (!scriptManagementStore.currentItem.name?.trim()) {
+                if (!name.trim()) {
                     globalMessage.error(<LocalizedText source="请输入脚本名称"/>);
                     return false;
                 }
-                scriptManagementStore.updateItem();
+                return scriptManagementStore.renameScript(id, name);
             }
         });
     };

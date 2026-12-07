@@ -6,7 +6,7 @@
 import type {IDataSource} from "@/api/DatabaseTypes.ts";
 import type {WorkbenchPageServices} from "@/shared/workbench/pageServices.ts";
 
-import {action, makeObservable} from "mobx";
+import {action, makeObservable, observable, runInAction} from "mobx";
 import {createElement} from "react";
 import {LocalizedText} from "@datavisool/ui/basic";
 import {EncryptResult, HybridCryptoUtil} from "@/util/HybridCryptoUtil.ts";
@@ -15,9 +15,12 @@ import {BaseResourceStore} from "@/shared/resources/BaseResourceStore.ts";
 const liveText = (source: string) => createElement(LocalizedText, {source});
 
 export class DataBaseStore extends BaseResourceStore<IDataSource> {
+    submitting = false;
+
     constructor(services: WorkbenchPageServices) {
         super(services);
         makeObservable(this, {
+            submitting: observable,
             testConnect: action.bound,
             openDataSourceEditor: action.bound,
             doCreateOrUpdateDataSource: action.bound
@@ -43,10 +46,12 @@ export class DataBaseStore extends BaseResourceStore<IDataSource> {
             type: 'loading',
             duration: 0
         });
-        this.services.get(`/api/commonDatabase/test/${id}`).then(res => {
+        this.services.get<boolean>(`/api/commonDatabase/test/${id}`).then(res => {
             this.services.globalMessage.destroy('testDBConnect');
-            if (res !== null)
+            if (res === true)
                 this.services.globalMessage.success(liveText('连接正常'));
+            if (res === false)
+                this.services.globalMessage.error(liveText('数据连接不存在'));
         })
     }
 
@@ -63,15 +68,29 @@ export class DataBaseStore extends BaseResourceStore<IDataSource> {
     }
 
     doCreateOrUpdateDataSource = async (data: IDataSource) => {
+        if (this.submitting) return;
         const context = this.captureRequestContext();
-        const encoded = await HybridCryptoUtil.encryptRequest(JSON.stringify(data), this.services);
-        if (!this.isRequestContextCurrent(context)) return;
-        const path = data.id ? '/api/commonDatabase/update' : '/api/commonDatabase/add';
-        const res = await this.services.post(path, encoded);
-        if (res !== null && this.isRequestContextCurrent(context)) {
+        this.submitting = true;
+        try {
+            const encoded = await HybridCryptoUtil.encryptRequest(JSON.stringify(data), this.services, this.readSignal);
+            if (!this.isRequestContextCurrent(context)) return;
+            const path = data.id ? '/api/commonDatabase/update' : '/api/commonDatabase/add';
+            const result = await this.services.post<string | boolean>(path, encoded);
+            if (!this.isRequestContextCurrent(context) || result === null) return;
+            if (result === false) {
+                this.services.globalMessage.error(liveText('数据连接不存在'));
+                return;
+            }
             this.services.globalMessage.success(liveText('操作成功'));
             this.getList();
             this.setModalVisible(false);
+        } catch {
+            if (this.isRequestContextCurrent(context))
+                this.services.globalMessage.error(liveText('操作失败'));
+        } finally {
+            runInAction(() => {
+                this.submitting = false;
+            });
         }
     }
 }

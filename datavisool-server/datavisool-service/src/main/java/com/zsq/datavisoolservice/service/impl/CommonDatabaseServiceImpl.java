@@ -28,6 +28,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 
 import java.sql.SQLException;
 import java.time.LocalDateTime;
@@ -70,6 +71,7 @@ public class CommonDatabaseServiceImpl implements CommonDatabaseService {
         User currentUser = AppContextUtil.getCurrentUser();
         if (datasourceDTO == null || currentUser == null)
             return null;
+        validateConnectionFields(datasourceDTO, true);
         datasourceDTO.setCreateTime(LocalDateTime.now());
         CommonDatabasePO commonDatabasePO = new CommonDatabasePO();
         BeanUtils.copyProperties(datasourceDTO, commonDatabasePO);
@@ -84,6 +86,7 @@ public class CommonDatabaseServiceImpl implements CommonDatabaseService {
         if (datasourceDTO == null || datasourceDTO.getId() == null)
             return false;
         User user = requireCurrentUser();
+        validateConnectionFields(datasourceDTO, false);
         CommonDatabasePO commonDatabasePo = new CommonDatabasePO();
         commonDatabasePo.setName(datasourceDTO.getName());
         commonDatabasePo.setType(datasourceDTO.getType());
@@ -122,7 +125,8 @@ public class CommonDatabaseServiceImpl implements CommonDatabaseService {
         User user = requireCurrentUser();
         LambdaQueryWrapper<CommonDatabasePO> wrapper = new LambdaQueryWrapper<>();
         wrapper.select(CommonDatabasePO::getId, CommonDatabasePO::getName, CommonDatabasePO::getUsername, CommonDatabasePO::getPassword, CommonDatabasePO::getType,
-                CommonDatabasePO::getIp, CommonDatabasePO::getPort, CommonDatabasePO::getDatabaseName, CommonDatabasePO::getUrl, CommonDatabasePO::getAllowSqlScript);
+                CommonDatabasePO::getIp, CommonDatabasePO::getPort, CommonDatabasePO::getDatabaseName,
+                CommonDatabasePO::getUrl, CommonDatabasePO::getAllowSqlScript, CommonDatabasePO::getDes);
         wrapper.eq(CommonDatabasePO::getId, id)
                 .eq(CommonDatabasePO::getUserId, user.getId());
         return datasourceMapper.selectOne(wrapper);
@@ -136,7 +140,8 @@ public class CommonDatabaseServiceImpl implements CommonDatabaseService {
             return false;
         LambdaQueryWrapper<CommonDatabasePO> wrapper = new LambdaQueryWrapper<>();
         wrapper.select(CommonDatabasePO::getName, CommonDatabasePO::getUsername, CommonDatabasePO::getPassword, CommonDatabasePO::getType,
-                CommonDatabasePO::getIp, CommonDatabasePO::getPort, CommonDatabasePO::getDatabaseName, CommonDatabasePO::getUserId, CommonDatabasePO::getAllowSqlScript);
+                CommonDatabasePO::getIp, CommonDatabasePO::getPort, CommonDatabasePO::getDatabaseName,
+                CommonDatabasePO::getUrl, CommonDatabasePO::getAllowSqlScript, CommonDatabasePO::getDes);
         wrapper.eq(CommonDatabasePO::getId, id)
                 .eq(CommonDatabasePO::getUserId, user.getId());
         CommonDatabasePO commonDatabasePO = datasourceMapper.selectOne(wrapper);
@@ -198,10 +203,15 @@ public class CommonDatabaseServiceImpl implements CommonDatabaseService {
         page.setSize(pageParamDTO.getSize() == 0 ? 10 : pageParamDTO.getSize());
         page.setCurrent(pageParamDTO.getCurrent() == 0 ? 1 : pageParamDTO.getCurrent());
         LambdaQueryWrapper<CommonDatabasePO> wrapper = new LambdaQueryWrapper<>();
-        wrapper.select(CommonDatabasePO::getId, CommonDatabasePO::getName, CommonDatabasePO::getType, CommonDatabasePO::getAllowSqlScript);
+        wrapper.select(CommonDatabasePO::getId, CommonDatabasePO::getName, CommonDatabasePO::getType,
+                CommonDatabasePO::getAllowSqlScript, CommonDatabasePO::getDes);
         wrapper.eq(CommonDatabasePO::getUserId, user.getId());
-        if (pageParamDTO.getSearchValue() != null && !pageParamDTO.getSearchValue().isEmpty())
-            wrapper.like(CommonDatabasePO::getName, pageParamDTO.getSearchValue());
+        if (StringUtils.hasText(pageParamDTO.getSearchValue())) {
+            String search = pageParamDTO.getSearchValue().strip();
+            wrapper.and(fields -> fields.like(CommonDatabasePO::getName, search)
+                    .or().like(CommonDatabasePO::getType, search)
+                    .or().like(CommonDatabasePO::getDes, search));
+        }
         Page<CommonDatabasePO> datasourcePOPage = datasourceMapper.selectPage(page, wrapper);
         Page<CommonDataBaseDTO> datasourceDTOPage = new Page<>();
         BeanUtils.copyProperties(datasourcePOPage, datasourceDTOPage);
@@ -243,6 +253,22 @@ public class CommonDatabaseServiceImpl implements CommonDatabaseService {
         return new LambdaQueryWrapper<CommonDatabasePO>()
                 .eq(CommonDatabasePO::getId, id)
                 .eq(CommonDatabasePO::getUserId, user.getId());
+    }
+
+    private void validateConnectionFields(CommonDataBaseDTO data, boolean creating) {
+        String name = data.getName();
+        if ((creating || name != null) && !StringUtils.hasText(name))
+            throw new AppException(AppStatusCode.INVALID_PARAM, "请输入数据库显示名称");
+        String port = data.getPort();
+        if ((creating || port != null) && !isValidPort(port))
+            throw new AppException(AppStatusCode.INVALID_PARAM, "端口必须为 1 到 65535 的整数");
+    }
+
+    private boolean isValidPort(String port) {
+        if (port == null || !port.matches("[0-9]{1,5}"))
+            return false;
+        int number = Integer.parseInt(port);
+        return number >= 1 && number <= 65535;
     }
 
     private User requireCurrentUser() {

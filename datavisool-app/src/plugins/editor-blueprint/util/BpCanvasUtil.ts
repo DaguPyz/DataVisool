@@ -53,7 +53,15 @@ export default class BpCanvasUtil {
         if (!session.isActive()) return;
         const currentPageManager = session.currentPageManager;
         if (!currentPageManager) return;
-        const lines = Object.values(currentPageManager.bpLines ?? {});
+        const lineMap = currentPageManager.bpLines ?? {};
+        for (const [id, graphic] of Object.entries(session.lineInstances)) {
+            if (lineMap[id]) continue;
+            graphic.removeAllListeners();
+            graphic.destroy();
+            delete session.lineInstances[id];
+            session.pixiApp?.canvas.style.removeProperty('cursor');
+        }
+        const lines = Object.values(lineMap);
         const updatedLines: IBPLine[] = [];
         for (let i = 0; i < lines.length; i++) {
             const line = {...lines[i]};
@@ -253,27 +261,4 @@ export default class BpCanvasUtil {
         bezier.fill(color);
     }
 
-    /**
-     * 更新已使用的锚点颜色
-     * @param fromId 起始锚点id
-     * @param toId 结束锚点id
-     * @param color 颜色
-     */
-    public static updateAnchorsColor = (fromId: string, toId: string, color: string) => {
-        if (fromId && toId) {
-            const formEle = document.getElementById(fromId);
-            const toEle = document.getElementById(toId);
-            formEle && formEle.style.setProperty('background-color', color, 'important');
-            toEle && toEle.style.setProperty('background-color', color, 'important');
-        }
-    }
 }
-
-export const syncBpAnchorColorsFromLines = (lines: IBPLine[]) => {
-    const anchors = document.getElementsByClassName('ap-circle');
-    Array.from(anchors).forEach(anchor => (anchor as HTMLElement).style.setProperty('background-color', '#333333', 'important'));
-    lines.forEach(line => {
-        if (line.startAnchorId && line.endAnchorId)
-            BpCanvasUtil.updateAnchorsColor(line.startAnchorId, line.endAnchorId, '#4ba6ff');
-    });
-};

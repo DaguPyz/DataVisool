@@ -280,6 +280,7 @@ class ProjectArchiveCompatHelper {
             return imported;
         } catch (Exception e) {
             importWriteContext.cleanup();
+            if (e instanceof AppException appException) throw appException;
             log.error("导入失败:{}", e.getMessage(), e);
             if (e instanceof ProjectComponentConversionException conversionException) throw conversionException;
             throw new RuntimeException("导入失败,失败原因: " + e.getMessage(), e);
@@ -657,7 +658,7 @@ class ProjectArchiveCompatHelper {
             ImportSizeGuard importSizeGuard
     ) throws IOException {
         if (StringUtils.isBlank(secretPassphrase)) {
-            throw new RuntimeException("请求参数错误：缺少导入口令（该项目包已加密）");
+            throw new AppException(AppStatusCode.INVALID_PARAM, "缺少导入口令（该项目包已加密）");
         }
         JSONObject encryption = manifest.getJSONObject("encryption");
         if (encryption == null || !"passphrase-v1".equals(normalizeText(encryption.getString("algorithm")))) {
@@ -717,7 +718,7 @@ class ProjectArchiveCompatHelper {
                 log.warn("导入加密项目包解密失败后清理临时文件失败: {}", innerZip, cleanupError);
             }
             if (e.getErrorCode() == ManifestSecretCodecUtil.ErrorCode.AES_DECRYPT) {
-                throw new RuntimeException("请求参数错误：导入口令错误", e);
+                throw new AppException(AppStatusCode.INVALID_PARAM, "导入口令错误");
             }
             throw new RuntimeException("导入失败：解密项目包失败（" + e.getMessage() + "）", e);
         }
@@ -730,7 +731,7 @@ class ProjectArchiveCompatHelper {
         Object commonApisField = commonDatasource.get("commonApis");
         Object databasesField = commonDatasource.get("databases");
         if ((commonApisField instanceof String || databasesField instanceof String) && StringUtils.isBlank(secretPassphrase)) {
-            throw new RuntimeException("请求参数错误：缺少导入口令（该项目包包含加密数据源）");
+            throw new AppException(AppStatusCode.INVALID_PARAM, "缺少导入口令（该项目包包含加密数据源）");
         }
         JSONArray commonApis = resolveImportedDatasourceArray(commonApisField, secretPassphrase, "commonApis");
         JSONArray databases = resolveImportedDatasourceArray(databasesField, secretPassphrase, "databases");
@@ -790,7 +791,7 @@ class ProjectArchiveCompatHelper {
             return ManifestSecretCodecUtil.decryptWithPassphraseV1(payload, secretPassphrase);
         } catch (ManifestSecretCodecUtil.ManifestSecretCodecException e) {
             if (e.getErrorCode() == ManifestSecretCodecUtil.ErrorCode.AES_DECRYPT) {
-                throw new RuntimeException("请求参数错误：导入口令错误", e);
+                throw new AppException(AppStatusCode.INVALID_PARAM, "导入口令错误");
             }
             throw new RuntimeException("导入失败：解密 " + fieldName + " 失败（" + e.getMessage() + "）", e);
         }
@@ -2555,6 +2556,7 @@ class ProjectArchiveCompatHelper {
             refs.add(commonDatabaseRef(
                     id,
                     "",
+                    defaultString(row.getName()),
                     row.getType() == null ? "" : row.getType().name(),
                     defaultString(row.getIp()),
                     defaultString(row.getPort()),
@@ -3482,6 +3484,7 @@ class ProjectArchiveCompatHelper {
     private Map<String, Object> commonDatabaseRef(
             String originId,
             String refKey,
+            String name,
             String type,
             String ip,
             String port,
@@ -3495,6 +3498,7 @@ class ProjectArchiveCompatHelper {
         LinkedHashMap<String, Object> map = new LinkedHashMap<>();
         map.put("originId", originId);
         map.put("refKey", refKey);
+        map.put("name", name);
         map.put("type", type);
         map.put("ip", ip);
         map.put("port", port);

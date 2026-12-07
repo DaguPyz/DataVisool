@@ -70,8 +70,29 @@ export class DynamicScriptManagementStore extends BaseResourceStore<IDynamicScri
         super.init();
     }
 
-    getList() {
-        super.getList({ projectId: this.projectId });
+    getList(extraParams: Record<string, unknown> = {}) {
+        super.getList({...extraParams, projectId: this.projectId});
+    }
+
+    renameScript(id: string, name: string) {
+        return this.applyChange(this.updateApiUrl, {id, name, projectId: this.projectId}, '保存失败', '操作成功');
+    }
+
+    deleteScripts(ids: string[]) {
+        return this.applyChange(this.deleteApiUrl, ids, '删除失败', '删除成功');
+    }
+
+    private async applyChange(url: string, data: unknown, failure: string, success: string) {
+        const context = this.captureRequestContext();
+        const result = await this.services.post<boolean>(url, data);
+        if (!this.isRequestContextCurrent(context)) return false;
+        if (result !== true) {
+            if (result !== null) this.services.globalMessage.error(liveText(failure));
+            return false;
+        }
+        this.services.globalMessage.success(liveText(success));
+        this.getList();
+        return true;
     }
 
     saveOrUpdateDynamicScript = async () => {

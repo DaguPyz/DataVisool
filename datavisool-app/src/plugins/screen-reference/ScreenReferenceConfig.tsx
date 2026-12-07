@@ -5,20 +5,30 @@
  */
 
 import {getContext} from '@/visloom/index.ts';
+import {backendRequestKey} from '@datavisool/sdk/plugin/contracts/backendRequest';
 import {globalMessageKey} from '@datavisool/sdk/plugin/contracts/globalMessage';
 import {LocalizedText} from '@datavisool/ui/basic';
-import React from 'react';
-import {ScreenReferenceController} from "./ScreenReferenceController.ts";
+import React, {useCallback} from 'react';
+import type {ScreenReferenceController} from "./ScreenReferenceController.ts";
 import type {ConfigType} from '@/shared/designer/ComponentConfigProps.ts';
 import {URLUtil} from "@datavisool/sdk";
 import {FieldChangeData, DatavisoolGUI} from "@datavisool/ui";
 import {Control} from "@datavisool/ui";
 
 export const ScreenReferenceConfig: React.FC<ConfigType<ScreenReferenceController>> = ({controller}) => {
-    const globalMessage = getContext().get(globalMessageKey);
-
-    const config = controller.getConfig()?.style;
+    const context = getContext();
+    const globalMessage = context.get(globalMessageKey);
+    const backendRequest = context.get(backendRequestKey);
+    const screenId = controller.getConfig()?.style?.screenId;
     const {id: projectId} = URLUtil.parseUrlParams();
+
+    const searchScreens = useCallback(async (search: string) => {
+        const params = new URLSearchParams({search});
+        if (screenId) params.set('current', screenId);
+        if (projectId) params.set('exclude', projectId);
+        const response = await backendRequest.get<{name: string; id: string}[]>(`/api/project/quickSearch?${params}`);
+        return response?.map(({name, id}) => ({label: name, value: id})) ?? [];
+    }, [backendRequest, projectId, screenId]);
 
     const onFieldChange = (fieldChangeData: FieldChangeData) => {
         const {dataFragment, data} = fieldChangeData;
@@ -37,17 +47,10 @@ export const ScreenReferenceConfig: React.FC<ConfigType<ScreenReferenceControlle
                 key: "screenId",
                 type: "select",
                 label: "大屏ID",
-                value: config?.screenId,
+                value: screenId,
                 config: {
                     showSearch: true,
-                    handleSearch: async (search: string) => {
-                        const params = new URLSearchParams({
-                            current: config?.screenId ?? "",
-                            exclude: projectId ?? "",
-                            search,
-                        });
-                        return controller.searchScreens(params);
-                    }
+                    handleSearch: searchScreens,
                 }
             }
         ]

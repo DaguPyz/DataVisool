@@ -254,18 +254,27 @@ export class AiDrivenHistoryStore {
         }
 
         const status = turnStatusFromEvent(event);
-        if (!this.turns.some((turn) => turn.turnId === event.turnId)) {
+        const currentTurn = this.turns.find((turn) => turn.turnId === event.turnId);
+        if (!currentTurn) {
             if (event.kind === "turn.created" || status) {
                 this.missingTurnEvents.set(event.turnId, event);
-                void this.loadMissingTurn(event.turnId);
+                void this.loadTurn(event.turnId);
             }
             return;
         }
         if (!status)
             return;
-        this.turns = this.turns.map((turn) => turn.turnId === event.turnId
-            ? applyTurnStatus(turn, status, event.createdAt)
-            : turn);
+        const next = applyTurnStatus(currentTurn, status, event.createdAt);
+        if (next === currentTurn)
+            return;
+        if ((status === "interrupted" || status === "budgetExhausted")
+            && (currentTurn.status !== status || currentTurn.latestRun?.runId !== event.runId)) {
+            // Read the current run, checkpoint and budget together before offering to resume.
+            this.missingTurnEvents.set(event.turnId, event);
+            void this.loadTurn(event.turnId);
+            return;
+        }
+        this.turns = this.turns.map((turn) => turn === currentTurn ? next : turn);
     };
 
     clear = () => {
@@ -304,7 +313,7 @@ export class AiDrivenHistoryStore {
         this.threadId = threadId;
     }
 
-    private async loadMissingTurn(turnId: string) {
+    private async loadTurn(turnId: string) {
         if (this.loadingMissingTurnIds.has(turnId))
             return;
         this.loadingMissingTurnIds.add(turnId);
@@ -323,11 +332,13 @@ export class AiDrivenHistoryStore {
                 const latestEvent = this.missingTurnEvents.get(turnId);
                 const latestStatus = latestEvent ? turnStatusFromEvent(latestEvent) : null;
                 const next = latestStatus ? applyTurnStatus(turn, latestStatus, latestEvent!.createdAt) : turn;
-                this.turns = mergeTurns(this.turns, [next]);
+                const current = this.turns.find((entry) => entry.turnId === turnId);
+                if (!current || current.updatedAt <= next.updatedAt)
+                    this.turns = mergeTurns(this.turns, [next]);
                 this.missingTurnEvents.delete(turnId);
             });
         } catch (error) {
-            aiDrivenDevWarn("Missing Turn recovery failed:", error);
+            aiDrivenDevWarn("Turn refresh failed:", error);
             if (this.isCurrent(version, projectId, threadId))
                 await this.loadTurns(true);
         } finally {
@@ -370,13 +381,17 @@ const mergeTurns = (current: IAiDrivenTurn[], incoming: IAiDrivenTurn[]) => {
         || left.turnId.localeCompare(right.turnId));
 };
 
-const applyTurnStatus = (turn: IAiDrivenTurn, status: AiDrivenTurnStatus, createdAt: number): IAiDrivenTurn => ({
-    ...turn,
-    status,
-    startedAt: status === "running" && turn.startedAt === null ? createdAt : turn.startedAt,
-    updatedAt: Math.max(turn.updatedAt, createdAt),
-    endedAt: isTerminalTurnStatus(status) ? createdAt : null,
-});
+const applyTurnStatus = (turn: IAiDrivenTurn, status: AiDrivenTurnStatus, createdAt: number): IAiDrivenTurn => {
+    if (createdAt < turn.updatedAt)
+        return turn;
+    return {
+        ...turn,
+        status,
+        startedAt: status === "running" && turn.startedAt === null ? createdAt : turn.startedAt,
+        updatedAt: createdAt,
+        endedAt: isTerminalTurnStatus(status) ? createdAt : null,
+    };
+};
 
 const turnStatusFromEvent = (event: IAiDrivenThreadEvent): AiDrivenTurnStatus | null => {
     switch (event.kind) {

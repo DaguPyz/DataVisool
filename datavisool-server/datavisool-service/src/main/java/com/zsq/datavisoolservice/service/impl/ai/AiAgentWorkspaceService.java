@@ -42,6 +42,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.function.Predicate;
 import java.util.TreeMap;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -583,6 +584,11 @@ public class AiAgentWorkspaceService {
 
     <T> T withRepairArtifact(long projectId, String runId, String path, long expectedRevision,
                              java.util.function.Function<RepairArtifact, T> action) {
+        return withRepairArtifact(projectId, runId, path, expectedRevision, owner -> false, action);
+    }
+
+    <T> T withRepairArtifact(long projectId, String runId, String path, long expectedRevision,
+                             Predicate<String> canAccessPreviousOwner, java.util.function.Function<RepairArtifact, T> action) {
         Objects.requireNonNull(action, "action");
         synchronized (lockFor(projectId)) {
             Path root = ensureProject(projectId);
@@ -590,22 +596,27 @@ public class AiAgentWorkspaceService {
             long actualRevision = readRevision(root);
             if (actualRevision != expectedRevision)
                 throw new RevisionConflictException(expectedRevision, actualRevision);
-            return action.apply(readRepairArtifact(projectId, runId, path));
+            return action.apply(readRepairArtifact(projectId, runId, path, canAccessPreviousOwner));
         }
     }
 
     RepairArtifact readRepairArtifact(long projectId, String runId, String path) {
+        return readRepairArtifact(projectId, runId, path, owner -> false);
+    }
+
+    RepairArtifact readRepairArtifact(long projectId, String runId, String path, Predicate<String> canAccessPreviousOwner) {
         synchronized (lockFor(projectId)) {
             Path root = ensureProject(projectId);
             validateTree(root);
-            Map<String, Object> metadata = repairMetadata(root, runId, path);
+            Map<String, Object> metadata = repairMetadata(root, runId, path, canAccessPreviousOwner);
             try {
                 return new RepairArtifact(path, metadata.get("toolName").toString(), metadata.get("field").toString(),
                         ComponentDocumentParser.cast((Map<?, ?>) metadata.get("payload")),
                         metadata.get("operationId").toString(), readUtf8(resolveSafe(root, path, false)), readRevision(root),
                         metadata.get("submitted") instanceof Map<?, ?> m ? ComponentDocumentParser.cast(m) : Map.of(),
                         Boolean.TRUE.equals(metadata.get("staged")),
-                        metadata.get("validated") instanceof Map<?, ?> m ? ComponentDocumentParser.cast(m) : Map.of());
+                        metadata.get("validated") instanceof Map<?, ?> m ? ComponentDocumentParser.cast(m) : Map.of(),
+                        metadata.get("runId").toString());
             } catch (IOException e) {
                 throw storageFailure("读取修复产物失败", "path", path,
                         "existing readable repair artifact", "read artifact content", e);
@@ -797,6 +808,10 @@ public class AiAgentWorkspaceService {
     }
 
     private Map<String, Object> repairMetadata(Path root, String runId, String path) {
+        return repairMetadata(root, runId, path, owner -> false);
+    }
+
+    private Map<String, Object> repairMetadata(Path root, String runId, String path, Predicate<String> canAccessPreviousOwner) {
         if (runId == null || runId.isBlank()) {
             throw invalid("runId is required to access a repair artifact", "runId", runId,
                     "non-empty run identifier", Map.of("path", Objects.toString(path, "")));
@@ -823,8 +838,10 @@ public class AiAgentWorkspaceService {
         }
         if (metadata == null) throw invalid("repair artifact metadata is empty", "path", path,
                 "valid repair metadata object", Map.of("metadataPath", META_DIRECTORY + "/repairs/<artifact-id>.json"));
-        if (!Objects.equals(runId, metadata.get("runId"))) throw invalid("repair artifact belongs to a different run",
-                "runId", runId, metadata.get("runId"),
+        Object ownerRunId = metadata.get("runId");
+        if (!Objects.equals(runId, ownerRunId)
+                && !(ownerRunId instanceof String owner && canAccessPreviousOwner.test(owner)))
+            throw invalid("repair artifact belongs to a different run", "runId", runId, ownerRunId,
                 Map.of("path", Objects.toString(path, ""), "toolName", Objects.toString(metadata.get("toolName"), "unknown")));
         for (String required : List.of("toolName", "field", "payload", "operationId")) {
             if (!metadata.containsKey(required) || metadata.get(required) == null) {
@@ -2370,7 +2387,7 @@ public class AiAgentWorkspaceService {
     record RepairEdit(String oldText, String newText) { }
     record RepairArtifact(String path, String toolName, String field, Map<String, Object> payload,
                           String operationId, String content, long workspaceRevision, Map<String, Object> submitted,
-                          boolean staged, Map<String, Object> validated) { }
+                          boolean staged, Map<String, Object> validated, String ownerRunId) { }
 
     public record MovedPath(String from, String to) { }
 

@@ -12,6 +12,8 @@ export interface InspectorConsumerGate {
     readSignal?(): AbortSignal;
 }
 
+const mapControls = ['getMap', 'readCurrentProjection', 'applyLayers', 'refreshMap'] as const;
+
 function linkAbortSignals(signals: readonly (AbortSignal | undefined)[]) {
     const controller = new AbortController();
     const listeners: Array<{signal: AbortSignal; listener: () => void}> = [];
@@ -116,6 +118,13 @@ export function createInspectorConsumerDomain(
             createHostDataUpdater,
             renameLayer: name => canWrite() && facade.isCurrent() && facade.renameLayer(name),
         };
+        for (const name of mapControls) {
+            const action = Reflect.get(facade, name);
+            if (typeof action !== 'function') continue;
+            Reflect.set(consumerFacade, name, (...args: unknown[]) => {
+                if (canWrite() && facade.isCurrent()) return Reflect.apply(action, facade, args);
+            });
+        }
         return Object.freeze(consumerFacade);
     };
 

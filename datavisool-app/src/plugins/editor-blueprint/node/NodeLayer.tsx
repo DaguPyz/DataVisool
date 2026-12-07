@@ -28,7 +28,19 @@ const NodeLayer = observer(({onOpenConfig}: {onOpenConfig(): void}) => {
 
     if (!currentPageManager)
         return null;
-    const {bpNodeLayoutMap} = currentPageManager;
+    const {bpNodeLayoutMap, bpAPMap, bpLines} = currentPageManager;
+    const connectedAnchors = new Set<string>();
+    for (const [source, destinations] of Object.entries(bpAPMap)) {
+        const targets = Array.isArray(destinations) ? destinations : [destinations];
+        if (targets.length === 0) continue;
+        connectedAnchors.add(source);
+        targets.forEach(target => connectedAnchors.add(target));
+    }
+    for (const {startAnchorId, endAnchorId} of Object.values(bpLines)) {
+        if (!startAnchorId || !endAnchorId) continue;
+        connectedAnchors.add(startAnchorId);
+        connectedAnchors.add(endAnchorId);
+    }
 
     return (
         <div id={'bp-node-container'} style={{position: 'relative', width: 0, height: 0}}
@@ -36,7 +48,8 @@ const NodeLayer = observer(({onOpenConfig}: {onOpenConfig(): void}) => {
             <div id="bp-node-content" style={{width: 0, height: 0}}>
                 <BPInteractionEngine>
                     {Object.values(bpNodeLayoutMap).map((layout) => {
-                        return <BPNodeContainer key={layout.id} layout={layout} onOpenConfig={onOpenConfig}/>
+                        return <BPNodeContainer key={layout.id} layout={layout} connectedAnchors={connectedAnchors}
+                                                onOpenConfig={onOpenConfig}/>
                     })}
                 </BPInteractionEngine>
             </div>

@@ -1,7 +1,9 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
 import type {Plugin} from '@datavisool/sdk/plugin';
-import {backendRequestKey, BackendRequestError, type BackendResponse, type BackendUploadOptions} from '@datavisool/sdk/plugin/contracts/backendRequest';
+import {
+    backendRequestKey, backendTransportFailedKey, BackendRequestError, type BackendResponse, type BackendUploadOptions,
+} from '@datavisool/sdk/plugin/contracts/backendRequest';
 import {globalMessageKey} from '@datavisool/sdk/plugin/contracts/globalMessage';
 import {routerKey} from '@datavisool/sdk/plugin/contracts/router';
 import {sessionKey} from '@datavisool/sdk/plugin/contracts/session';
@@ -109,6 +111,13 @@ export function createBackendRequestPlugin({loginPath}: {readonly loginPath: str
                         result = await readResponse<T>(response);
                     } catch (error) {
                         if (controller.signal.aborted || axios.isCancel(error) || scopeChanged()) return cancel();
+                        const code = axios.isAxiosError(error) ? error.code : undefined;
+                        if (code === axios.AxiosError.ERR_NETWORK || code === axios.AxiosError.ETIMEDOUT
+                            || code === axios.AxiosError.ECONNABORTED) {
+                            void context.emit(backendTransportFailedKey, {method, path: url}).catch(notificationError => {
+                                console.error('通知后端连接失败时发生错误', notificationError);
+                            });
+                        }
                         result = {code: 500, msg: error instanceof Error ? error.message : '请求失败'};
                     }
                     if (controller.signal.aborted || scopeChanged()) return cancel();

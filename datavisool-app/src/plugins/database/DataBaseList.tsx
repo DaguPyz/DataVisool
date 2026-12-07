@@ -190,6 +190,7 @@ const DataBaseList = observer(({services}: {services: WorkbenchPageServices}) =>
     const renderEditPanel = () => (
         <DataBasePanel
             visible={modalVisible}
+            submitting={dataSourceStore.submitting}
             title={currentItem.id ? tx("编辑数据库链接") : tx("创建数据库连接")}
             translate={tx}
             data={currentItem}
