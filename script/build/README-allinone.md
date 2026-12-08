@@ -79,3 +79,24 @@ DATAVISOOL_TEST_DOCKER_CONTEXT=1 node --test script/build/tests/docker-build-con
 ```
 
 真实镜像验收应在目标 Docker 环境中检查首次启动、应用首页与 API、业务读写、上传资源和容器重建后的数据保留。每种镜像架构需分别验收，不能从构建成功推断另一架构也通过。
+
+生命周期验收使用本机独立 Compose 项目。测试先正常关停和生成冷备，将备份恢复到空目录中的第二套部署，再核对数据库和上传资源。提供旧镜像时，恢复后的部署会升级到目标镜像，并核对迁移历史与实际运行的镜像。开启浏览器验证后，还会重新登录、打开保存的项目以及访问原发布链接，检查图片实际加载。
+
+```sh
+node script/build/tests/allinone-smoke.mjs \
+  --image datavisool-web-allinone:CURRENT-arm64 \
+  --previous-image datavisool-web-allinone:PREVIOUS-arm64 \
+  --browser-lifecycle --report /tmp/datavisool-allinone-lifecycle.json
+```
+
+将两个标签换成本机已有镜像。升级需要两个不同构建，且两者使用同一 MySQL 基础版本。浏览器验证使用工作区的 pnpm 和 Playwright。省略 `--previous-image` 可执行当前镜像的启动、备份及恢复用例。
+
+源镜像支持应用插件协议 G 时，可设置 `DATAVISOOL_E2E_DEPLOYMENT_PLUGIN=1`。浏览器验收会安装真实插件包，恢复后核对安装记录，再用原发布链接加载插件的图片、样式和分块。可配合 `--browser-lifecycle` 单独验证冷备，也可在源镜像与目标镜像均支持协议 G 时跟随升级验收运行。
+
+Windows 实机用例使用已解压的同架构旧版和目标版发布包，要求本机 Docker Desktop 使用 Linux 容器引擎，工作区已安装 Playwright 及浏览器。它在临时目录运行包自带的 `deploy_windows.cmd`，验证首次启动、修改端口重启和正常停止，再用部署 CLI 验证冷恢复与镜像升级后的原项目、图片和发布链接。
+
+```powershell
+$env:DATAVISOOL_WINDOWS_PREVIOUS_PACKAGE = 'C:\test\allinone-previous'
+$env:DATAVISOOL_WINDOWS_TARGET_PACKAGE = 'C:\test\allinone-target'
+node --test script/build/tests/windows-allinone-lifecycle.test.mjs
+```

@@ -83,6 +83,7 @@ pnpm exec playwright test 'tests/e2e/editor-(dock-inventory|dock-i18n|resource-l
 
 | 阶段 | 用例 | 验证内容 |
 | --- | --- | --- |
+| 部署与恢复 | `deployment-lifecycle-backend.spec.ts` | 从真实发布产物登录并核对原项目、图片和发布链接。覆盖常规 ZIP 启停、外置 MySQL 的 Docker app 重建、重连、失败迁移后的冷备恢复和重新升级，以及 Docker allinone 冷备恢复与升级。参见[常规 ZIP 和 Docker app 验收](../../script/build/README.md#发布包验收)及 [Docker allinone 验收](../../script/build/README-allinone.md#验证)。 |
 | 账号与会话 | `account-ownership-backend.spec.ts`、`login-backend.spec.ts` | 访客、普通用户、所有者和系统管理员的权限，退出后会话失效，编辑中失效后重新登录，主项目与子项目并行保存，同一项目并发保存后读回完整快照。 |
 | 应用插件 | `plugin-management.spec.ts`、`app-plugin-package-lifecycle-backend.spec.ts` | 在真实部署上传脚手架生成的插件 ZIP。检查图片标识、启停、依赖、升级后旧发布会话读取旧分块、新会话加载新版、入口和激活错误、停用响应丢失后的状态校正、管理权限及卸载所有版本。 |
 | 数据资源 | `account-ownership-backend.spec.ts`、`api-management-backend.spec.ts`、`database-management-connections.spec.ts` | 公共 API 管理及真实持久化，字体、视频、3D 模型、脚本和图片的归属，混合视频与模型删除请求，以及真实 JDBC 连接。公共 API 的外部响应由测试提供。 |

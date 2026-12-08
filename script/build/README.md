@@ -42,3 +42,33 @@ Docker allinone 默认发布应用端口 `0.0.0.0:8080` 和数据库端口 `127.
 Docker allinone 首次启动使用宿主机 `data/`，不存在时自动创建，并 bind mount 到容器 `/data`，保存数据库、凭据、上传资源和日志；`data/config/database.json` 权限为 600。Docker 中已有的同名数据卷不会被使用、修改或删除，仅存在数据卷不会阻止首次部署；已有同名容器仍须通过归属和挂载检查。搬迁前先用原入口 `--stop` 正常停机并确认 MySQL 正常关闭，再复制整个 `data/`、`config/` 和 `.env` 到同架构、同应用版本且 MySQL 基础版本相同的包，保留数据库凭据。仅在目标包中将 `DATAVISOOL_PROJECT_NAME` 恢复为 `datavisool-web-allinone`，不复制 `run/` 或 `.datavisool-deployment`。
 
 当前 Docker 一键入口不提供升级或备份命令。详细参数、数据位置及停止行为见各发布包内的 `部署说明.md`；Docker allinone 的构建和数据说明也见 [README-allinone.md](README-allinone.md)。
+
+## 发布包验收
+
+macOS 和 Linux 可用实际发布包运行以下验收。需要本机 Docker Linux 容器引擎、缓存的 `mysql:8.0` 镜像，以及已安装 Playwright 和浏览器的工作区。每轮创建独立 MySQL 测试容器和临时发布目录，完成后清理。
+
+- Docker app 用例验证只读检查、镜像缺失时从包内导入、数据库密码错误时的启动失败、修正后启动，以及换端口重建和外部 MySQL 重启后的数据读回。需要 Docker Compose v2.20+ 和与引擎架构匹配的解压目录。
+- 常规 ZIP 用例用 JDK 17 启动 Java 应用，验证配置检查、端口占用、自动分配端口、重复启动、重启和停止。Docker 只用于提供独立的 MySQL。
+
+```sh
+DATAVISOOL_DOCKER_APP_PACKAGE=/path/to/unpacked-docker-app \
+  node --test script/build/tests/docker-app-lifecycle.test.mjs
+
+DATAVISOOL_NATIVE_TEST_PACKAGE=/path/to/datavisool-web-release.zip \
+  DATAVISOOL_NATIVE_TEST_JAVA_HOME=/path/to/jdk-17 \
+  node --test script/build/tests/native-package-lifecycle.test.mjs
+```
+
+两条用例都实际登录、保存项目、上传图片并发布，再从原链接读回数据。支持协议 G 的发布包可设 `DATAVISOOL_E2E_DEPLOYMENT_PLUGIN=1`，同时核对安装记录和插件资源。设置 `DATAVISOOL_E2E_ENGINE=webkit` 或 `firefox` 可切换浏览器。
+
+### 外置 MySQL 冷备与升级
+
+此用例使用仓库中的 Docker app 部署 CLI，通过本机的 `mysql` 和 `mysqldump` 实际导出和导入 SQL。源镜像须早于 `2026.12.5.1` 插件安装记录迁移，目标镜像须包含该迁移并支持应用插件协议 G。先将两个与本机 Docker 引擎架构匹配的镜像加载到本地。
+
+```sh
+DATAVISOOL_DOCKER_APP_PREVIOUS_IMAGE=datavisool-web:previous-arm64 \
+  DATAVISOOL_DOCKER_APP_TARGET_IMAGE=datavisool-web:target-arm64 \
+  node --test script/build/tests/docker-app-backup-lifecycle.test.mjs
+```
+
+用例检查运行中的应用拒绝备份，数据库导出失败时不生成 `COMPLETE`。随后制造真实的插件表迁移冲突，从完整冷备恢复到独立空库，用原镜像打开项目和发布链接，再重试升级。升级后继续安装测试插件并验证发布页加载插件资源。源数据库与恢复数据库各自使用独立容器。

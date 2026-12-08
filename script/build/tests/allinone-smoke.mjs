@@ -10,12 +10,16 @@ import { setEnv, writePrivate } from '../lib/common.mjs';
 
 const BUILD_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SCRIPT_DIR = path.join(BUILD_DIR, 'docker-allinone');
-const SMOKE_HELP = `用法：node script/build/tests/allinone-smoke.mjs --image IMAGE:TAG [--report FILE]
-在本机 Docker 上启动 Docker allinone 镜像，验证应用、数据库写入、正常停止备份和宿主机 data/ 恢复。
+const REPO_DIR = path.resolve(BUILD_DIR, '../..');
+const SMOKE_HELP = `用法：node script/build/tests/allinone-smoke.mjs --image IMAGE:TAG [--previous-image IMAGE:TAG] [--browser-lifecycle] [--report FILE]
+验证正常启动、宿主机数据保留和冷备恢复到另一个 Compose 项目。
+指定 --previous-image 时，从旧镜像启动并升级恢复后的部署；两个镜像必须使用同一 MySQL 基础版本。
+指定 --browser-lifecycle 时，使用 Playwright 验证登录、打开项目、上传图片和原有发布链接。
 此脚本会创建并清理唯一 Compose 项目及临时宿主机数据目录；不会清理其他项目或容器。`;
 
 function safeText(value) {
   return String(value)
+    .replace(/SmokeAdmin-[a-f0-9]+/g, '[redacted test credential]')
     .replace(/(["']?)(?:root_password|app_password|MYSQL_ROOT_PASSWORD|MYSQL_PASSWORD|DB_PASSWORD)\1\s*[:=]\s*(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[^\s,}]+)/gi, '[redacted credential]')
     .replace(/database\.json[^\n]*/gi, '[redacted credentials file reference]');
 }
@@ -25,9 +29,9 @@ function persistReport(report, reportPath) {
   writePrivate(reportPath, `${JSON.stringify(report, null, 2)}\n`);
 }
 
-function command(program, args, { timeoutMs = 30_000, stream = false, env = process.env } = {}) {
+export function command(program, args, { timeoutMs = 30_000, stream = false, env = process.env, cwd, stdin = 'ignore' } = {}) {
   return new Promise((resolve, reject) => {
-    const child = spawn(program, args, { env, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
+    const child = spawn(program, args, { cwd, env, windowsHide: true, stdio: [stdin, 'pipe', 'pipe'] });
     let stdout = '';
     let stderr = '';
     let timedOut = false;
@@ -56,6 +60,22 @@ function command(program, args, { timeoutMs = 30_000, stream = false, env = proc
       }
       resolve(stdout.trimEnd());
     });
+  });
+}
+
+export function runBrowserLifecycle({ host = '127.0.0.1', port, phase, workspace, adminPassword, env = process.env }) {
+  const appDir = path.join(REPO_DIR, 'datavisool-app');
+  const playwrightCli = path.join(appDir, 'node_modules', '@playwright', 'test', 'cli.js');
+  return command(process.execPath, [playwrightCli, 'test', 'deployment-lifecycle-backend.spec.ts',
+    '--workers=1', '--reporter=line', '--output', path.join(workspace, 'browser', phase)], {
+    cwd: appDir,
+    timeoutMs: 150_000,
+    stream: true,
+    env: {...env, DATAVISOOL_E2E_APP_URL: `http://${host}:${port}`,
+      DATAVISOOL_E2E_ALLOW_WRITES: 'disabled',
+      DATAVISOOL_E2E_DEPLOYMENT_PHASE: phase === 'seed' ? 'seed' : 'verify',
+      DATAVISOOL_E2E_DEPLOYMENT_FIXTURE: path.join(workspace, 'fixture.json'),
+      DATAVISOOL_E2E_USERNAME: 'admin', DATAVISOOL_E2E_PASSWORD: adminPassword},
   });
 }
 
@@ -154,8 +174,8 @@ try:
         if result.returncode != 0:
             raise RuntimeError('database probe query failed')
         return result.stdout.strip()
-    migration_rows = int(query('SELECT COUNT(*) FROM migration_history'))
-    if migration_rows < 1:
+    migrations = query('SELECT file_name FROM migration_history WHERE success = 1 ORDER BY file_name').splitlines()
+    if not migrations:
         raise RuntimeError('application migrations have not completed')
     if mode == 'seed':
         query('CREATE TABLE IF NOT EXISTS allinone_smoke_marker (id VARCHAR(64) PRIMARY KEY, value VARCHAR(64) NOT NULL)')
@@ -173,7 +193,8 @@ try:
        stderr=subprocess.DEVNULL, timeout=30, check=False)
     payload = {
         'credentials_sha256': hashlib.sha256((root_password + '\0' + password).encode()).hexdigest(),
-        'migration_rows': migration_rows,
+        'migration_rows': len(migrations),
+        'migrations': migrations,
         'database_marker_rows': marker_rows,
         'resource_marker': resource_marker,
         'root_login_ok': root_query.returncode == 0,
@@ -190,10 +211,12 @@ except Exception as exc:
  * { host, port, database, user, password }; callback inputs and results are never reported.
  */
 export async function runAllInOneSmoke(image, {
-  reportPath, scriptDir = SCRIPT_DIR, env = process.env, hostDatabaseProbe,
+  reportPath, scriptDir = SCRIPT_DIR, env = process.env, hostDatabaseProbe, previousImage, browserLifecycle = false,
 } = {}) {
-  if (!image || !/^[a-z0-9][a-z0-9./:_-]*:[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$/.test(image) || image.endsWith(':latest')) {
-    throw new Error('请提供明确版本的 Docker allinone 镜像 IMAGE:TAG');
+  for (const reference of previousImage ? [image, previousImage] : [image]) {
+    if (!reference || !/^[a-z0-9][a-z0-9./:_-]*:[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$/.test(reference) || reference.endsWith(':latest')) {
+      throw new Error('请提供明确版本的 Docker allinone 镜像 IMAGE:TAG');
+    }
   }
   if (hostDatabaseProbe !== undefined && typeof hostDatabaseProbe !== 'function') {
     throw new Error('hostDatabaseProbe must be a function when provided');
@@ -203,10 +226,15 @@ export async function runAllInOneSmoke(image, {
   const databaseName = `smoke_db_${runId.slice(0, 8)}`;
   const databaseUser = `smoke_user_${runId.slice(0, 8)}`;
   const databasePassword = `smoke-${runId.slice(0, 12)} $literal 'quote' "double" trailing\\`;
+  const adminPassword = `SmokeAdmin-${runId}`;
+  const initialImage = previousImage || image;
   const passwordDotenv = JSON.stringify(databasePassword).replaceAll('$', '$$$$');
   const expectedCredentialsHash = createHash('sha256').update(databasePassword + '\0' + databasePassword).digest('hex');
   const workspace = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'datavisool-allinone-smoke-')));
   const projectDir = path.join(workspace, 'deployment');
+  const restoredDir = path.join(workspace, 'restored-deployment');
+  const restoredName = `${projectName}-restore`;
+  const restoredDataDir = path.join(restoredDir, 'data');
   const dataDir = path.join(projectDir, 'data');
   const mysqlDataDir = path.join(dataDir, 'mysql');
   const resourceMarkerPath = path.join(dataDir, 'resource', '.allinone-smoke-marker');
@@ -221,7 +249,7 @@ export async function runAllInOneSmoke(image, {
   const composeFile = path.join(projectDir, 'docker-compose.yml');
   const envFile = path.join(projectDir, '.env');
   const report = {
-    image, projectName, status: 'running', startedAt: new Date().toISOString(),
+    image, previousImage, projectName, status: 'running', startedAt: new Date().toISOString(),
     steps: [], checks: {}, errors: [],
   };
   let deploymentInitialized = false;
@@ -261,11 +289,34 @@ export async function runAllInOneSmoke(image, {
     [entry, subcommand, '--dir', projectDir, ...args], {
       env: smokeEnv, timeoutMs: options.timeoutMs || 60_000, stream: options.stream || false,
     });
+  const restoredEnv = {...smokeEnv, DATAVISOOL_PROJECT_NAME: restoredName, COMPOSE_PROJECT_NAME: restoredName};
+  const restoredEnvFile = path.join(restoredDir, '.env');
+  const restoredComposeFile = path.join(restoredDir, 'docker-compose.yml');
+  const composeRestored = (args) => command('docker', ['compose', '--project-name', restoredName,
+    '--project-directory', restoredDir, '--env-file', restoredEnvFile, '-f', restoredComposeFile, ...args],
+  {env: restoredEnv, timeoutMs: 60_000});
+  const deployRestored = (subcommand, args) => command(process.execPath,
+    [path.join(restoredDir, 'deploy.mjs'), subcommand, '--dir', restoredDir, '--wait-timeout', '600', ...args],
+  {env: restoredEnv, timeoutMs: 660_000, stream: true});
+  const configureProject = (file, reference, name) => setEnv(file, {
+    DATAVISOOL_IMAGE: reference, DATAVISOOL_PROJECT_NAME: name,
+    APP_BIND_ADDRESS: '127.0.0.1', APP_PORT: '0', MYSQL_BIND_ADDRESS: '127.0.0.1', MYSQL_PORT: '0',
+    DB_NAME: databaseName, DB_USER: databaseUser, DB_PASSWORD: passwordDotenv,
+  });
+  const initProject = (dir, reference, commandEnv) => command(process.execPath,
+    [path.join(scriptDir, 'deploy-allinone.mjs'), 'init', '--dir', dir, '--image', reference],
+  {env: commandEnv});
+  const runBrowser = async (host, port, phase) => {
+    if (!browserLifecycle) return;
+    await runBrowserLifecycle({host, port, phase, workspace, adminPassword, env: smokeEnv});
+    report.checks.browserLifecycle ||= [];
+    report.checks.browserLifecycle.push(phase);
+  };
   const inspectContainerState = async id => parseJson(
     await docker(['inspect', '--format', '{{json .State}}', id]), 'container state inspection');
   const inspectContainerPublishedPorts = async id => inspectPublishedPorts(parseJson(
     await docker(['inspect', '--format', '{{json .NetworkSettings.Ports}}', id]), 'container port bindings inspection'));
-  const inspectDataMount = async id => {
+  const inspectDataMount = async (id, expectedSource = dataDir) => {
     const mounts = parseJson(await docker(['inspect', '--format', '{{json .Mounts}}', id]), 'container mounts inspection');
     const mount = mounts.find(item => item.Destination === '/data');
     const observed = mount ? {
@@ -273,12 +324,12 @@ export async function runAllInOneSmoke(image, {
       source: mount.Source,
       destination: mount.Destination,
       rw: mount.RW,
-      expectedSource: dataDir,
-    } : { type: null, source: null, destination: '/data', rw: null, expectedSource: dataDir };
+      expectedSource,
+    } : { type: null, source: null, destination: '/data', rw: null, expectedSource };
     report.checks.dataMounts ||= [];
     report.checks.dataMounts.push(observed);
     requireCondition(mount?.Type === 'bind'
-      && path.resolve(mount.Source || '') === path.resolve(dataDir)
+      && path.resolve(mount.Source || '') === path.resolve(expectedSource)
       && mount.RW === true,
     `container /data must be a writable bind mount from the temporary deployment data directory; observed ${JSON.stringify(observed)}`);
     return mount;
@@ -287,11 +338,22 @@ export async function runAllInOneSmoke(image, {
   try {
     const osType = await docker(['info', '--format', '{{.OSType}}']);
     requireCondition(osType.trim() === 'linux', 'Docker must use Linux containers');
-    const labels = parseJson(await docker(['image', 'inspect', '--format', '{{json .Config.Labels}}', image]), 'image labels') || {};
+    const labels = parseJson(await docker(['image', 'inspect', '--format', '{{json .Config.Labels}}', initialImage]), 'image labels') || {};
     requireCondition(labels['io.datavisool.deployment'] === 'allinone', 'selected image is not a Docker allinone deployment');
     requireCondition(Boolean(labels['io.datavisool.mysql.base']), 'selected image has no MySQL base label');
-    const imageVolumes = parseJson(await docker(['image', 'inspect', '--format', '{{json .Config.Volumes}}', image]), 'image volumes') || {};
-    const exposedPorts = parseJson(await docker(['image', 'inspect', '--format', '{{json .Config.ExposedPorts}}', image]), 'image exposed ports') || {};
+    const imageVolumes = parseJson(await docker(['image', 'inspect', '--format', '{{json .Config.Volumes}}', initialImage]), 'image volumes') || {};
+    const exposedPorts = parseJson(await docker(['image', 'inspect', '--format', '{{json .Config.ExposedPorts}}', initialImage]), 'image exposed ports') || {};
+    let upgradedImageId;
+    if (previousImage) {
+      const [before, after] = await Promise.all([previousImage, image].map(reference =>
+        docker(['image', 'inspect', '--format', '{{json .}}', reference]).then(output => parseJson(output, 'upgrade image'))));
+      requireCondition(before.Id !== after.Id, 'upgrade requires two distinct application images');
+      requireCondition(after.Config.Labels?.['io.datavisool.deployment'] === 'allinone'
+        && after.Config.Labels?.['io.datavisool.mysql.base'] === labels['io.datavisool.mysql.base'],
+      'upgrade image must be an all-in-one image with the same MySQL base');
+      upgradedImageId = after.Id;
+      report.checks.upgradeImages = {previous: before.Id, target: after.Id};
+    }
     requireCondition(JSON.stringify(Object.keys(imageVolumes).sort()) === JSON.stringify(['/data']), 'image must declare only /data as a volume');
     requireCondition(JSON.stringify(Object.keys(exposedPorts).sort()) === JSON.stringify(['8080/tcp']), 'image must expose only 8080/tcp');
     report.checks.imageLabels = { deployment: labels['io.datavisool.deployment'], mysqlBase: labels['io.datavisool.mysql.base'] };
@@ -300,18 +362,13 @@ export async function runAllInOneSmoke(image, {
     progress('image preflight', 'deployment label, MySQL base, /data volume, and 8080/tcp verified');
 
     deploymentInitialized = true;
-    await command(process.execPath, [path.join(scriptDir, 'deploy-allinone.mjs'), 'init', '--dir', projectDir, '--image', image], {
-      env: smokeEnv, timeoutMs: 60_000,
-    });
-    setEnv(envFile, {
-      DATAVISOOL_IMAGE: image,
-      DATAVISOOL_PROJECT_NAME: projectName,
-      APP_BIND_ADDRESS: '127.0.0.1',
-      APP_PORT: '0',
-      MYSQL_BIND_ADDRESS: '127.0.0.1',
-      MYSQL_PORT: '0',
-      DB_NAME: databaseName, DB_USER: databaseUser, DB_PASSWORD: passwordDotenv,
-    });
+    await initProject(projectDir, initialImage, smokeEnv);
+    configureProject(envFile, initialImage, projectName);
+    const appConfigFile = path.join(projectDir, 'config/application.yml');
+    const appConfig = fs.readFileSync(appConfigFile, 'utf8');
+    requireCondition(/^datavisool:[ \t]*$/m.test(appConfig), 'test deployment has no datavisool config section');
+    // The outer temporary directory is private. The service inside the container needs to read the mounted file.
+    fs.writeFileSync(appConfigFile, appConfig.replace(/^datavisool:[ \t]*$/m, `datavisool:\n  initial-admin-password: ${adminPassword}`));
     await deploy('check');
     const rendered = parseJson(await compose(['config', '--format', 'json']), 'Compose configuration');
     const app = rendered.services?.app;
@@ -375,6 +432,7 @@ export async function runAllInOneSmoke(image, {
       credentialsSha256: firstProbe.credentials_sha256,
     };
     progress('first start verified', 'health, home, public-key API, migration, and database/resource writes passed');
+    await runBrowser(firstPublishedPorts.app.host, firstPublishedPorts.app.port, 'seed');
 
     await deploy('stop');
     const state = await inspectContainerState(containerId);
@@ -430,7 +488,7 @@ export async function runAllInOneSmoke(image, {
       'host database or resource data disappeared after restart');
     const secondProbe = parseJson(await docker(['exec', containerId, 'python3', '-c', databaseProbe('verify', marker), 'verify', marker]), 'restored database probe');
     requireCondition(secondProbe.credentials_sha256 === firstProbe.credentials_sha256, 'database credential hash changed across down/up');
-    requireCondition(secondProbe.migration_rows === firstProbe.migration_rows, 'migration history changed across down/up');
+    requireCondition(JSON.stringify(secondProbe.migrations) === JSON.stringify(firstProbe.migrations), 'migration history changed across down/up');
     requireCondition(secondProbe.database_marker_rows === 1, 'database marker did not persist across down/up');
     requireCondition(secondProbe.resource_marker === marker, 'resource marker did not persist across down/up');
     report.checks.restoredDatabase = {
@@ -439,8 +497,47 @@ export async function runAllInOneSmoke(image, {
       credentialsSha256: secondProbe.credentials_sha256,
       resourceMarkerPreserved: secondProbe.resource_marker === marker,
     };
-    report.status = 'passed';
     progress('persistence verified', 'database marker, resource marker, migrations, and credential hash survived down/up');
+
+    await initProject(restoredDir, initialImage, restoredEnv);
+    requireCondition(fs.readdirSync(restoredDataDir).length === 0, 'restore must start with an empty data directory');
+    await command('tar', ['-xzf', path.join(backupPath, 'data.tar.gz'), '-C', restoredDataDir]);
+    // Keep the new deployment identity and its Compose file. Restore only the backed-up settings and data.
+    await command('tar', ['-xzf', path.join(backupPath, 'config.tar.gz'), '-C', restoredDir, '.env', 'config/application.yml']);
+    setEnv(restoredEnvFile, { DATAVISOOL_PROJECT_NAME: restoredName });
+    progress('fresh restore', 'starting another deployment from the cold backup');
+    await deployRestored('up', []);
+
+    const verifyRestored = async (phase, expectedImageId) => {
+      const restoredContainer = await composeRestored(['ps', '-q', 'app']);
+      requireCondition(restoredContainer && restoredContainer !== containerId, 'restore must run in a different container');
+      const state = await inspectContainerState(restoredContainer);
+      requireCondition(state.Health?.Status === 'healthy', `${phase} container is not healthy`);
+      await inspectDataMount(restoredContainer, restoredDataDir);
+      if (expectedImageId) {
+        const observed = await docker(['inspect', '--format', '{{.Image}}', restoredContainer]);
+        requireCondition(observed === expectedImageId, 'running container does not use the requested upgrade image');
+      }
+      const {app: port} = await inspectContainerPublishedPorts(restoredContainer);
+      const probe = parseJson(await docker(['exec', restoredContainer, 'python3', '-c', databaseProbe('verify', marker), 'verify', marker]),
+        `${phase} database probe`);
+      requireCondition(probe.credentials_sha256 === firstProbe.credentials_sha256, `${phase} changed the database credentials`);
+      requireCondition(probe.database_marker_rows === 1 && probe.resource_marker === marker, `${phase} lost backed-up data`);
+      const migrationsPreserved = expectedImageId ? firstProbe.migrations.every(migration => probe.migrations.includes(migration))
+        : JSON.stringify(probe.migrations) === JSON.stringify(firstProbe.migrations);
+      requireCondition(migrationsPreserved, `${phase} did not retain the original migration history`);
+      await runBrowser(port.host, port.port, phase);
+      report.checks[phase] = {projectName: restoredName, migrationRows: probe.migration_rows, appPort: port.port};
+    };
+    await verifyRestored('restoredBackup');
+    progress('fresh restore verified', 'the backup data and resource were loaded from the independent deployment directory');
+    if (previousImage) {
+      progress('application upgrade', 'switching the restored deployment to the requested target image');
+      await deployRestored('upgrade', ['--image', image]);
+      await verifyRestored('upgradedDeployment', upgradedImageId);
+      progress('application upgrade verified', 'the target image is running and the previous data is still accessible');
+    }
+    report.status = 'passed';
   } catch (error) {
     failure = error;
     report.status = 'failed';
@@ -459,6 +556,16 @@ export async function runAllInOneSmoke(image, {
     }
     progress('failure', safeText(error?.message || error));
   } finally {
+    let restoredCleanupSucceeded = true;
+    if (fs.existsSync(restoredComposeFile) && fs.existsSync(restoredEnvFile)) {
+      try { await composeRestored(['down', '--remove-orphans']); }
+      catch (cleanupError) {
+        restoredCleanupSucceeded = false;
+        if (!failure) failure = cleanupError;
+        report.errors.push(`restore cleanup failed: ${safeText(cleanupError.message)}`);
+        report.status = 'failed';
+      }
+    }
     if (deploymentInitialized && fs.existsSync(composeFile) && fs.existsSync(envFile)) {
       try {
         await compose(['down', '--remove-orphans'], { timeoutMs: 60_000 });
@@ -474,7 +581,7 @@ export async function runAllInOneSmoke(image, {
       report.cleanup = 'no Compose project was created';
       cleanupSucceeded = true;
     }
-    if (cleanupSucceeded) {
+    if (cleanupSucceeded && restoredCleanupSucceeded) {
       try { fs.rmSync(workspace, { recursive: true, force: true }); }
       catch (cleanupError) {
         if (!failure) failure = cleanupError;
@@ -499,10 +606,14 @@ export async function runAllInOneSmoke(image, {
 }
 
 function parseCli(args) {
-  const options = { image: '', report: '' };
+  const options = { image: '', report: '', previousImage: '', browserLifecycle: false };
   for (let index = 0; index < args.length; index += 1) {
     if (args[index] === '--help' || args[index] === '-h') return { help: true };
-    const key = args[index] === '--image' ? 'image' : args[index] === '--report' ? 'report' : '';
+    if (args[index] === '--browser-lifecycle') {
+      options.browserLifecycle = true;
+      continue;
+    }
+    const key = { '--image': 'image', '--report': 'report', '--previous-image': 'previousImage' }[args[index]];
     if (!key) throw new Error(`未知参数：${args[index]}`);
     if (!args[index + 1] || args[index + 1].startsWith('--')) throw new Error(`${args[index]} 缺少参数`);
     options[key] = args[++index];
@@ -515,7 +626,9 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   try {
     const options = parseCli(process.argv.slice(2));
     if (options.help) process.stdout.write(`${SMOKE_HELP}\n`);
-    else await runAllInOneSmoke(options.image, { reportPath: options.report || undefined });
+    else await runAllInOneSmoke(options.image, {
+      reportPath: options.report || undefined, previousImage: options.previousImage || undefined, browserLifecycle: options.browserLifecycle,
+    });
   } catch (error) {
     process.stderr.write(`[allinone-smoke] ERROR: ${safeText(error.message || error)}\n`);
     process.exitCode = 1;
