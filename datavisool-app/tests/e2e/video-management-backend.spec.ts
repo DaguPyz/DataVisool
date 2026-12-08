@@ -3,6 +3,7 @@ import {expect, test, type Page} from '@playwright/test';
 import {execFileSync} from 'node:child_process';
 import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
+import {editor, layers, open, openComponentInspector, publishProject, releaseUrl, renderedLayer, save} from './editor-dock/support';
 
 const backend = process.env.DATAVISOOL_SERVER_DEV_TARGET || '';
 const username = process.env.DATAVISOOL_E2E_USERNAME || '';
@@ -55,17 +56,17 @@ async function clickConfirm(page: Page, action: string) { await confirm(page).ge
 
 test.beforeEach(async () => { sql('DELETE FROM video WHERE user_id=1'); });
 
-for (const width of [1440, 1024, 700, 390]) test(`页面及上传窗口布局 ${width}px`, async ({page}) => {
+for (const width of [1440, 1024, 700, 390, 320]) test(`页面及上传窗口布局 ${width}px`, async ({page}) => {
     await page.setViewportSize({width, height: 900}); await page.emulateMedia({reducedMotion: 'reduce'});
     const headers = await login(page); await seed(page, headers, ['layout-video.mov']); await refresh(page);
     await expect(card(page, 'layout-video.mov')).toBeVisible();
     await expect(header(page).getByPlaceholder('搜索视频名称')).toBeVisible();
     const dim = await page.evaluate(() => ({scroll: document.documentElement.scrollWidth, width: innerWidth}));
     expect(dim.scroll).toBeLessThanOrEqual(dim.width);
-    await page.screenshot({path: `../测试报告/视频管理/视频管理-${width}.png`, animations: 'disabled'});
+    await page.screenshot({path: test.info().outputPath(`视频管理-${width}.png`), animations: 'disabled'});
     await openUpload(page);
     await expect(modal(page).getByText('点击或拖拽视频文件上传')).toBeVisible();
-    if (width === 390) await page.screenshot({path: '../测试报告/视频管理/视频管理-390-上传.png', animations: 'disabled'});
+    if (width === 390) await page.screenshot({path: test.info().outputPath('视频管理-390-上传.png'), animations: 'disabled'});
     const rect = await modal(page).boundingBox();
     expect(rect!.x).toBeGreaterThanOrEqual(0); expect(rect!.x + rect!.width).toBeLessThanOrEqual(width + 1);
     await expect(modal(page).getByRole('button', {name: '取消'})).toBeInViewport();
@@ -129,13 +130,14 @@ test('重命名取消、保存和单项删除', async ({page}) => {
     await expect(card(page, 'renamed.mov')).toHaveCount(0); expect(sql(`SELECT deleted FROM video WHERE id=${id}`)).toBe('1');
 });
 
-test('复制资源链接', async ({page, context}) => {
-    await context.grantPermissions(['clipboard-read', 'clipboard-write'], {origin: 'http://127.0.0.1:4179'});
+test('复制资源链接', async ({page, context, baseURL}) => {
+    const origin = new URL(baseURL!).origin;
+    await context.grantPermissions(['clipboard-read', 'clipboard-write'], {origin});
     const headers = await login(page); await seed(page, headers, ['copy.mov']); await refresh(page);
     const file = sql("SELECT url FROM video WHERE name='copy.mov'");
     await openMenu(page, 'copy.mov', '复制链接');
     await expect(page.getByText('链接已复制')).toBeVisible();
-    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(`http://127.0.0.1:4179/static/videos/${file}`);
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(new URL(`/static/videos/${file}`, origin).href);
 });
 
 test('点击视频卡片可预览播放', async ({page}) => {
@@ -148,9 +150,89 @@ test('点击视频卡片可预览播放', async ({page}) => {
     await expect.poll(() => page.locator('video').evaluate(element => element.readyState)).toBeGreaterThan(0);
     await page.locator('video').evaluate(element => element.play());
     await expect.poll(() => page.locator('video').evaluate(element => element.currentTime)).toBeGreaterThan(0);
-    await page.screenshot({path: '../测试报告/视频管理/视频管理-点击卡片.png', animations: 'disabled'});
+    await page.screenshot({path: test.info().outputPath('视频管理-点击卡片.png'), animations: 'disabled'});
     await page.locator('.datavisool-dialog:visible').getByRole('button', {name: '关闭'}).click();
     await expect(page.locator('video')).toHaveCount(0);
+});
+
+test('视频从资源库删除后，已发布大屏仍可跳转并继续播放', async ({page, browser, baseURL}) => {
+    const name = 'released-video.mov';
+    const headers = await login(page);
+    await openUpload(page);
+    await modal(page).locator('input[type=file]').setInputFiles({name, mimeType: 'video/quicktime', buffer: video});
+    const [uploaded] = await Promise.all([
+        page.waitForResponse(response => new URL(response.url()).pathname === '/api/video/upload'),
+        modal(page).getByRole('button', {name: '上传', exact: true}).click(),
+    ]);
+    expect((await uploaded.json()).code).toBe(200);
+    await expect(card(page, name)).toBeVisible();
+    const [resourceId, path] = sql("SELECT id,url FROM video WHERE name='released-video.mov' AND deleted=0").split('\t');
+    expect(resourceId).toMatch(/^\d+$/);
+    expect(path).toBeTruthy();
+    const videoUrl = `/static/videos/${path}`;
+
+    const designer = await page.context().newPage();
+    try {
+        await editor(designer, headers);
+        const item = designer.locator('.dl-component-list .list-item[data-type="BaseVideo"]');
+        if (!await item.isVisible()) await open(designer, '组件库');
+        await item.dblclick();
+        await expect.poll(() => layers(designer)).toMatchObject([{type: 'BaseVideo'}]);
+        const [{id}] = await layers(designer);
+        const inspector = await openComponentInspector(designer, id, '样式');
+        const playback = inspector.getByRole('button', {name: '播放控制', exact: true});
+        if (await playback.getAttribute('aria-expanded') === 'false') await playback.click();
+        const autoplay = inspector.getByLabel('自动播放', {exact: true}).getByRole('switch');
+        await expect(autoplay).toBeChecked();
+        await autoplay.click();
+        const basics = inspector.getByRole('button', {name: '基础设置', exact: true});
+        if (await basics.getAttribute('aria-expanded') === 'false') await basics.click();
+        const source = inspector.getByLabel('视频地址', {exact: true}).getByRole('textbox');
+        await source.fill(videoUrl);
+        await source.press('Tab');
+        const draft = renderedLayer(designer, '#designer-ds-content', id).locator('video');
+        await expect(draft).toHaveJSProperty('currentSrc', new URL(videoUrl, baseURL!).href);
+        await expect.poll(() => draft.evaluate(element => element.videoWidth)).toBeGreaterThan(0);
+        await save(designer);
+        const released = await publishProject(designer);
+
+        await openMenu(page, name, '删除');
+        const [removed] = await Promise.all([
+            page.waitForResponse(response => new URL(response.url()).pathname === '/api/video/batchDelete'),
+            clickConfirm(page, '确定'),
+        ]);
+        expect((await removed.json()).data).toBe(true);
+        await expect(card(page, name)).toHaveCount(0);
+        expect(sql(`SELECT deleted FROM video WHERE id=${resourceId}`)).toBe('1');
+
+        const visitor = await browser.newPage({baseURL});
+        try {
+            await visitor.goto(releaseUrl(released));
+            const playable = renderedLayer(visitor, '.datavisool-project-release', id).locator('video');
+            await expect(playable).toHaveJSProperty('currentSrc', new URL(videoUrl, baseURL!).href);
+            await expect.poll(() => playable.evaluate(element => element.videoWidth)).toBeGreaterThan(0);
+
+            const chunk = await visitor.request.get(videoUrl, {headers: {Range: 'bytes=1024-1151'}});
+            expect(chunk.status()).toBe(206);
+            expect(chunk.headers()['content-range']).toBe(`bytes 1024-1151/${video.length}`);
+            expect((await chunk.body()).equals(video.subarray(1024, 1152))).toBe(true);
+
+            const duration = await playable.evaluate(element => element.duration);
+            expect(duration).toBeGreaterThan(2);
+            const seekTo = duration / 2;
+            await playable.evaluate((element, time) => { element.currentTime = time; }, seekTo);
+            await expect.poll(() => playable.evaluate(element => element.seeking ? -1 : element.currentTime)).toBeCloseTo(seekTo, 1);
+            await playable.evaluate(async element => {
+                element.muted = true;
+                await element.play();
+            });
+            await expect.poll(() => playable.evaluate(element => element.currentTime)).toBeGreaterThan(seekTo + 0.2);
+        } finally {
+            await visitor.close();
+        }
+    } finally {
+        await designer.close();
+    }
 });
 
 test('搜索、普通分页、无结果和清空', async ({page}) => {
@@ -239,7 +321,7 @@ test('重命名业务失败不应显示成功', async ({page}) => {
     });
     await clickConfirm(page, '确定'); await expect(page.getByText('模拟重命名失败')).toBeVisible();
     await page.waitForTimeout(1000);
-    await page.screenshot({path: '../测试报告/视频管理/视频管理-重命名失败.png', animations: 'disabled'});
+    await page.screenshot({path: test.info().outputPath('视频管理-重命名失败.png'), animations: 'disabled'});
     expect(sql("SELECT COUNT(*) FROM video WHERE name='rename-fail.mov' AND deleted=0")).toBe('1');
     expect(await page.evaluate(() => (window as any).__videoMessages)).not.toContain('重命名成功');
 });
@@ -321,7 +403,7 @@ test('小屏幕预览可关闭且不改变多选', async ({page}) => {
     await expect(page.locator('video')).toBeFocused();
     const bounds = await page.locator('.datavisool-dialog:visible').boundingBox();
     expect(bounds!.x).toBeGreaterThanOrEqual(0); expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(391);
-    await page.screenshot({path: '../测试报告/视频管理/视频管理-390-预览.png', animations: 'disabled'});
+    await page.screenshot({path: test.info().outputPath('视频管理-390-预览.png'), animations: 'disabled'});
     await page.keyboard.press('Escape'); await expect(page.locator('video')).toHaveCount(0);
     await expect(item.getByRole('checkbox')).toBeChecked();
     await expect(item.getByRole('button', {name: '预览视频 mobile-preview.mov'})).toBeFocused();

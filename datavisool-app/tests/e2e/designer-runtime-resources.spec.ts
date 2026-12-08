@@ -5,9 +5,9 @@ import {fileURLToPath} from 'node:url';
 import {expect, test} from '@playwright/test';
 
 const fontName = 'MigrationFixtureFont';
-const fontUrl = '/fixture-assets/migration-font.ttf';
-const scriptUrl = '/fixture-assets/migration-script.js';
-const remoteUrl = '/fixture-assets/migration-remote.js';
+const fontUrl = '/static/fixture-assets/migration-font.ttf';
+const scriptUrl = '/static/fixture-assets/migration-script.js';
+const remoteUrl = '/static/fixture-assets/migration-remote.js';
 const remoteType = 'MigrationRemoteText';
 const fontBytes = readFileSync(fileURLToPath(new URL('../../../测试资源/bea6c59f2bcb4a4e8e0bdb8a89c64e1f.ttf', import.meta.url)));
 const legacyProject = {
@@ -89,7 +89,12 @@ for (const mode of ['edit', 'preview', 'release'] as const) {
             } else if (url.pathname === '/api/release/getReleaseData') {
                 data = {
                     name: '旧资源发布项目',
-                    dataJson: JSON.stringify({projectJson: JSON.stringify(legacyProject), fonts: [{name: fontName, value: fontUrl}], dynamicScripts: [{value: scriptUrl}], components: [{value: remoteUrl}]}),
+                    dataJson: JSON.stringify({
+                        projectJson: JSON.stringify(legacyProject),
+                        fonts: [{name: fontName, value: fontUrl.slice(1)}],
+                        dynamicScripts: [{value: scriptUrl.slice(1)}],
+                        components: [{value: remoteUrl.slice(1)}],
+                    }),
                 };
             }
             return route.fulfill({json: {code: 200, msg: '', data}});
@@ -115,7 +120,8 @@ for (const mode of ['edit', 'preview', 'release'] as const) {
         }
 
         await page.evaluate(async () => {
-            const {startApplication} = await import(/* @vite-ignore */ '/src/bootstrap/startApplication.ts');
+            const applicationModule = '/src/bootstrap/startApplication.ts';
+            const {startApplication} = await import(/* @vite-ignore */ applicationModule);
             await (await startApplication()).get('router').navigate('/home/console');
         });
         await expect(page.locator('.base-text-component')).toHaveCount(0);
@@ -141,7 +147,8 @@ test('并行会话共用远程脚本，最后一个会话关闭时释放脚本�
     }));
     await page.goto('/login');
     const result = await page.evaluate(async type => {
-        const {startApplication} = await import(/* @vite-ignore */ '/src/bootstrap/startApplication.ts');
+        const applicationModule = '/src/bootstrap/startApplication.ts';
+        const {startApplication} = await import(/* @vite-ignore */ applicationModule);
         const application = await startApplication();
         application.get('session').setUserInfo({
             id: 'shared-resource-fixture', username: 'tester', token: 'fixture-token', roles: ['ROLE_USER'],

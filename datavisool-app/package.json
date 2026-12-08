@@ -71,6 +71,7 @@
     "@types/react": "^18.2.45",
     "@types/react-dom": "^18.2.18",
     "@types/three": "^0.182.0",
+    "@types/ws": "8.18.1",
     "@typescript-eslint/eslint-plugin": "^6.0.0",
     "@typescript-eslint/parser": "^6.0.0",
     "@vitejs/plugin-react": "^4.2.1",
@@ -80,6 +81,7 @@
     "less": "^3.11.1",
     "react-refresh": "^0.8.3",
     "typescript": "^5.0.2",
-    "vite": "^5.0.7"
+    "vite": "^5.0.7",
+    "ws": "8.19.0"
   }
 }

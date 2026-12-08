@@ -51,7 +51,6 @@ vi.mock('@/plugins/editor-blueprint/util/BpCanvasUtil.ts', () => ({
         selectedColor: '#4aa8ff',
         selectedWidth: 2.6,
     },
-    syncBpAnchorColorsFromLines: vi.fn(),
 }));
 
 import {EditorBlueprintSessionProvider} from '@/plugins/editor-blueprint/session/EditorBlueprintSessionContext.tsx';

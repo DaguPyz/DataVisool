@@ -1,6 +1,7 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 import {execFileSync} from 'node:child_process';
 import {expect, test, type Locator, type Page, type TestInfo} from '@playwright/test';
+import {layers, open, renderedLayer, save} from './editor-dock/support';
 
 const username = process.env.DATAVISOOL_E2E_USERNAME;
 const password = process.env.DATAVISOOL_E2E_PASSWORD;
@@ -20,7 +21,8 @@ test.skip(!enabled, '需要本机隔离后端、指定格式的独立测试库�
 function sql(query: string): string {
     if (!enabled) throw new Error('只允许使用项目管理隔离测试库');
     return execFileSync(mysqlBinary, [
-        '--protocol=tcp', '-h', '127.0.0.1', '-u', 'root', '--batch', '--skip-column-names', database, '-e', query,
+        '--protocol=tcp', '-h', '127.0.0.1', '-u', 'root', '--default-character-set=utf8mb4',
+        '--batch', '--skip-column-names', database, '-e', query,
     ], {encoding: 'utf8', env: {...process.env, MYSQL_PWD: mysqlPassword}}).trim();
 }
 
@@ -58,22 +60,26 @@ async function list(page: Page) {
 }
 
 function card(page: Page, name: string): Locator {
-    return page.locator('.project-list-item').filter({has: page.locator('.project-name-content', {hasText: name})});
+    return page.locator('.project-list-item').filter({has: page.getByRole('heading', {name, exact: true})});
 }
 
 async function menu(page: Page, name: string, operation: string) {
     const item = card(page, name);
     await expect(item).toHaveCount(1);
     await item.getByRole('button', {name: '更多操作', exact: true}).click();
-    await page.getByRole('menuitem', {name: operation, exact: true}).click();
+    await page.locator('.project-item-menu').getByRole('menuitem', {name: operation, exact: true}).click();
 }
 
 async function search(page: Page, value: string) {
     const input = page.getByPlaceholder('搜索项目并回车');
     await input.fill(value);
-    const response = page.waitForResponse((r) => new URL(r.url()).pathname === '/api/project/pageList');
+    const finished = page.waitForEvent('requestfinished', request =>
+        request.method() === 'POST'
+        && new URL(request.url()).pathname === '/api/project/pageList'
+        && request.postDataJSON()?.searchValue === value.trim());
     await input.press('Enter');
-    expect((await (await response).json()).code).toBe(200);
+    const response = await (await finished).response();
+    expect(await response?.json()).toMatchObject({code: 200});
 }
 
 async function shot(page: Page, info: TestInfo, name: string) {
@@ -540,6 +546,68 @@ test('复制与删除支持取消和确认，数据库结果一致', async ({pag
     expect(sql(`SELECT deleted FROM project WHERE id=${id}`)).toBe('0');
 });
 
+test('项目副本可独立编辑，删除源项目后副本仍保留已保存的图层', async ({page}) => {
+    const name = `项目复制生命周期-${Date.now()}`;
+    const copyName = `${name} - 副本`;
+    const canvas = '#designer-ds-content';
+    const textType = 'BaseText';
+    const headers = await login(page);
+    const sourceId = await seed(page, headers, name);
+
+    async function openProject(projectName: string, projectId: string) {
+        await list(page);
+        await search(page, projectName);
+        await card(page, projectName).getByRole('button', {name: '编辑', exact: true}).click();
+        await expect(page).toHaveURL(new RegExp(`/designer\\?id=${projectId}$`));
+        await expect(page.locator(canvas)).toBeVisible();
+    }
+
+    async function addText() {
+        const library = page.locator('.dl-component-list');
+        if (!(await library.isVisible())) await open(page, '组件库');
+        await library.getByPlaceholder('搜索组件').fill('基础文本');
+        await library.locator(`[data-type="${textType}"]`).dblclick();
+    }
+
+    await openProject(name, sourceId);
+    await addText();
+    await expect.poll(() => layers(page)).toMatchObject([{type: textType}]);
+    const [originalLayer] = await layers(page);
+    await save(page);
+
+    await list(page);
+    await search(page, name);
+    await menu(page, name, '复制');
+    const copied = page.waitForResponse(response => new URL(response.url()).pathname === `/api/project/copy/${sourceId}`);
+    await page.getByRole('dialog').getByRole('button', {name: '确认'}).click();
+    const result = await (await copied).json();
+    expect(result.code).toBe(200);
+    const copyId = validId(String(result.data));
+
+    await openProject(copyName, copyId);
+    await expect(renderedLayer(page, canvas, originalLayer.id)).toBeVisible();
+    await addText();
+    await expect.poll(() => layers(page)).toHaveLength(2);
+    const addedLayer = (await layers(page)).find(layer => layer.id !== originalLayer.id);
+    expect(addedLayer?.type).toBe(textType);
+    await save(page);
+
+    await openProject(name, sourceId);
+    await expect.poll(() => layers(page)).toMatchObject([{id: originalLayer.id, type: textType}]);
+    await list(page);
+    await search(page, name);
+    await menu(page, name, '删除');
+    const deleted = page.waitForResponse(response => new URL(response.url()).pathname === `/api/project/del/${sourceId}`);
+    await page.getByRole('dialog').getByRole('button', {name: '确认'}).click();
+    expect((await (await deleted).json()).data).toBe(true);
+    await expect(card(page, name)).toHaveCount(0);
+
+    await openProject(copyName, copyId);
+    await expect(renderedLayer(page, canvas, originalLayer.id)).toBeVisible();
+    await expect(renderedLayer(page, canvas, addedLayer!.id)).toBeVisible();
+    await expect.poll(() => layers(page)).toHaveLength(2);
+});
+
 test('搜索结果分页及切换', async ({page}, info) => {
     const headers = await login(page);
     const prefix = `分页测试-${Date.now()}`;
@@ -571,7 +639,7 @@ test('删除最后一页的最后一个项目后仍可看到其他项目', async
     await page.locator('.datavisool-pagination-item').filter({hasText: /^2$/}).click();
     await expect(page.locator('.project-list-item')).toHaveCount(1);
     await page.locator('.project-list-item').getByRole('button', {name: '更多操作', exact: true}).click();
-    await page.getByRole('menuitem', {name: '删除', exact: true}).click();
+    await page.locator('.project-item-menu').getByRole('menuitem', {name: '删除', exact: true}).click();
     const removed = page.waitForResponse((r) => new URL(r.url()).pathname.startsWith('/api/project/del/'));
     await page.getByRole('dialog').getByRole('button', {name: '确认'}).click();
     const removedResponse = await removed;
@@ -587,8 +655,9 @@ test('删除最后一页的最后一个项目后仍可看到其他项目', async
     const remainingProjects = projects.filter(({id}) => id !== removedProjectId);
     for (const [index, project] of remainingProjects.entries()) {
         const countBeforeDelete = remainingProjects.length - index;
-        await expect(page.locator('.datavisool-pagination-total'))
-            .toHaveText(`第 1-${countBeforeDelete} 条，共 ${countBeforeDelete} 条`);
+        await expect(page.locator('.project-list-item')).toHaveCount(countBeforeDelete);
+        await expect(page.locator('.project-list-total')).toHaveText(`共 ${countBeforeDelete} 条`);
+        await expect(page.locator('.project-list-pagination')).toHaveCount(0);
         await menu(page, project.name, '删除');
         const deletion = page.waitForResponse((response) =>
             new URL(response.url()).pathname === `/api/project/del/${project.id}`);

@@ -14,6 +14,8 @@ import java.util.Map;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 class AiAgentStagedArtifactTest {
     @Test void oldInlineCanvasArgumentsAreRejectedBeforeWritingOrDispatch(@TempDir Path root) {
@@ -128,6 +130,31 @@ class AiAgentStagedArtifactTest {
         var fresh = Map.<String, Object>of("path", changed.result().get("path"), "expectedRevision", workspace.workspaceRevision(1));
         assertEquals("artifact_validation_required", catalog.execute(call("create_canvas_components", fresh), context("run")).result().get("code"));
         assertTrue(requests.isEmpty());
+    }
+
+    @Test void interruptedRunArtifactCanBeFinishedAndSubmittedOnceByTheResumedRun(@TempDir Path root) {
+        var workspace = new AiAgentWorkspaceService(root);
+        var requests = new ArrayList<Map<String, Object>>();
+        var agent = mock(AiAgentService.class);
+        var resumed = context("resumed-run");
+        when(agent.canAccessPreviousArtifact(resumed, "run")).thenReturn(true);
+        var catalog = new AiAgentToolCatalog(agent, (current, type, request, revision) -> {
+            assertEquals(resumed.runId(), current.runId());
+            requests.add(request);
+            return new AiAgentService.OperationView(request.get("operationId").toString(), type, "pending", Map.of(), revision, null, 0L);
+        }, workspace);
+        var staged = begin(catalog, "create_canvas_components");
+        var write = new java.util.LinkedHashMap<>(reference(staged));
+        write.put("content", CONTENT);
+        var written = catalog.execute(call("write_canvas_artifact", write), resumed);
+        assertEquals("writing", written.status(), written.asJson());
+        var validated = catalog.execute(call("validate_canvas_artifact", reference(written)), resumed);
+        assertEquals("validated", validated.status(), validated.asJson());
+        var submission = call("create_canvas_components", reference(validated));
+        assertEquals("pending", catalog.execute(submission, resumed).status());
+        assertEquals("pending", catalog.execute(submission, resumed).status());
+        assertEquals("rejected", catalog.execute(submission, context("other-run")).status());
+        assertEquals(1, requests.size());
     }
 
     @Test void logsRestoreChunksErrorsRepairsReadyAndSubmissionAsSeparatePhases(@TempDir Path root) {

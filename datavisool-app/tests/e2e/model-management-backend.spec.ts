@@ -1,7 +1,11 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
-import {expect, test, type Page} from '@playwright/test';
+import {expect, test, type Locator, type Page} from '@playwright/test';
 import {execFileSync} from 'node:child_process';
 import {zipSync, strToU8} from 'fflate';
+import {glb, gltf, gltfWithBuffer, vertices} from './fixtures/triangle-model';
+import {coloredObj} from './fixtures/colored-models';
+import {measureRedMesh, routeLocalComponentAssets} from './fixtures/component-assets';
+import {editor, layers, open, openComponentInspector, publishProject, releaseUrl, renderedLayer, save} from './editor-dock/support';
 
 const backend = process.env.DATAVISOOL_SERVER_DEV_TARGET || '';
 const username = process.env.DATAVISOOL_E2E_USERNAME || '';
@@ -14,17 +18,7 @@ const enabled = process.env.DATAVISOOL_E2E_ALLOW_WRITES === 'isolated' && !!user
     && /^datavisool_model_test_[a-z0-9_]+$/.test(db)
     && /^datavisool-model-e2e-[a-z0-9-]+$/.test(container);
 const obj = Buffer.from('v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n');
-const vertices = Buffer.alloc(36);
-[0,0,0,1,0,0,0,1,0].forEach((v, i) => vertices.writeFloatLE(v, i * 4));
-const modelJson = {asset: {version: '2.0'}, scene: 0, scenes: [{nodes: [0]}], nodes: [{mesh: 0}], meshes: [{primitives: [{attributes: {POSITION: 0}}]}], accessors: [{bufferView: 0, componentType: 5126, count: 3, type: 'VEC3', min: [0,0,0], max: [1,1,0]}], bufferViews: [{buffer: 0, byteOffset: 0, byteLength: 36}], buffers: [{byteLength: 36, uri: `data:application/octet-stream;base64,${vertices.toString('base64')}`}]};
-const gltf = Buffer.from(JSON.stringify(modelJson));
-const glbJson = Buffer.from(JSON.stringify({...modelJson, buffers: [{byteLength: 36}]}));
-const glbJsonPadded = Buffer.concat([glbJson, Buffer.alloc((4 - glbJson.length % 4) % 4, 0x20)]);
-const glb = Buffer.alloc(12 + 8 + glbJsonPadded.length + 8 + vertices.length);
-glb.writeUInt32LE(0x46546c67, 0); glb.writeUInt32LE(2, 4); glb.writeUInt32LE(glb.length, 8);
-glb.writeUInt32LE(glbJsonPadded.length, 12); glb.writeUInt32LE(0x4e4f534a, 16); glbJsonPadded.copy(glb, 20);
-glb.writeUInt32LE(vertices.length, 20 + glbJsonPadded.length); glb.writeUInt32LE(0x004e4942, 24 + glbJsonPadded.length); vertices.copy(glb, 28 + glbJsonPadded.length);
-const bundleGltf = Buffer.from(JSON.stringify({...modelJson, buffers: [{byteLength: 36, uri: 'triangle.bin'}]}));
+const bundleGltf = gltfWithBuffer('triangle.bin');
 const bundle = Buffer.from(zipSync({'scene/triangle.gltf': new Uint8Array(bundleGltf), 'scene/triangle.bin': new Uint8Array(vertices), 'scene/triangle.obj': new Uint8Array(obj), 'scene/readme.txt': strToU8('fixture')}));
 const invalidBundle = Buffer.from(zipSync({'notes.txt': strToU8('no model')}));
 
@@ -63,6 +57,42 @@ async function openUpload(page: Page) { await header(page).getByRole('button', {
 async function openMenu(page: Page, name: string, action: string) { await card(page, name).getByRole('button', {name: '更多操作'}).click(); await page.getByRole('menuitem', {name: action, exact: true}).click(); }
 async function clickConfirm(page: Page, action: string) { await confirm(page).getByRole('button', {name: action, exact: true}).click(); }
 
+async function expandModelSetting(inspector: Locator, label: string) {
+    const section = inspector.getByRole('button', {name: label, exact: true});
+    if (await section.getAttribute('aria-expanded') === 'false') await section.click();
+}
+
+async function openModelEditor(page: Page, headers: Record<string, string>, baseURL: string) {
+    await routeLocalComponentAssets(page.context(), baseURL, 'ThreeModel');
+    await editor(page, headers);
+    const item = page.locator('.dl-component-list .list-item[data-type="ThreeModel"]');
+    if (!await item.isVisible()) await open(page, '组件库');
+    await item.dblclick();
+    await expect.poll(() => layers(page)).toMatchObject([{type: 'ThreeModel'}]);
+    const [layer] = await layers(page);
+    const inspector = await openComponentInspector(page, layer.id, '样式');
+    await expandModelSetting(inspector, '相机与控制');
+    const rotate = inspector.getByLabel('自动旋转', {exact: true}).getByRole('switch');
+    await expect(rotate).toBeChecked();
+    await rotate.click();
+    await expandModelSetting(inspector, '模型源');
+    return {layerId: layer.id, inspector, canvas: renderedLayer(page, '#designer-ds-content', layer.id).locator('canvas')};
+}
+
+async function chooseAndRender(page: Page, model: Awaited<ReturnType<typeof openModelEditor>>, name: string, url: string) {
+    const {canvas, inspector} = model;
+    await inspector.getByRole('button', {name: '从资源库选择', exact: true}).click();
+    const picker = page.getByRole('dialog').filter({has: page.getByText('选择模型', {exact: true})});
+    const [download] = await Promise.all([
+        page.waitForResponse(response => new URL(response.url()).pathname === url),
+        picker.getByText(name, {exact: true}).click(),
+    ]);
+    expect(download.ok()).toBe(true);
+    await expect(picker).toBeHidden();
+    await expect(inspector.getByLabel('URL', {exact: true}).getByRole('textbox')).toHaveValue(url);
+    await expect.poll(async () => (await measureRedMesh(canvas)).pixels, {timeout: 20_000}).toBeGreaterThan(100);
+}
+
 test.beforeEach(async () => { sql('DELETE FROM three_d_model WHERE user_id=1'); });
 
 for (const width of [1440, 1024, 700, 390]) test(`页面及上传窗口布局 ${width}px`, async ({page}) => {
@@ -70,9 +100,9 @@ for (const width of [1440, 1024, 700, 390]) test(`页面及上传窗口布局 ${
     const headers = await login(page); await seed(page, headers, ['layout.obj']); await refresh(page);
     await expect(card(page, 'layout.obj')).toBeVisible(); await expect(header(page).getByPlaceholder('搜索模型名称')).toBeVisible();
     const dim = await page.evaluate(() => ({scroll: document.documentElement.scrollWidth, width: innerWidth})); expect(dim.scroll).toBeLessThanOrEqual(dim.width);
-    await page.screenshot({path: `../测试报告/3D模型管理/模型管理-${width}.png`, animations: 'disabled'});
+    await page.screenshot({path: test.info().outputPath(`模型管理-${width}.png`), animations: 'disabled'});
     await openUpload(page); await expect(modal(page).getByText('支持 .glb、.gltf、.fbx、.obj 或 .zip 多文件模型')).toBeVisible();
-    if (width === 390) await page.screenshot({path: '../测试报告/3D模型管理/模型管理-390-上传.png', animations: 'disabled'});
+    if (width === 390) await page.screenshot({path: test.info().outputPath('模型管理-390-上传.png'), animations: 'disabled'});
     const rect = await modal(page).boundingBox(); expect(rect!.x).toBeGreaterThanOrEqual(0); expect(rect!.x + rect!.width).toBeLessThanOrEqual(width + 1);
     await expect(modal(page).getByRole('button', {name: '取消'})).toBeInViewport();
 });
@@ -93,46 +123,53 @@ test('空状态、文件格式检查、上限、移除与取消重置', async ({
     expect(sql('SELECT COUNT(*) FROM three_d_model WHERE deleted=0')).toBe('0');
 });
 
-test('真实 OBJ 上传并核对数据库与文件内容', async ({page}) => {
-    await login(page); await openUpload(page); await modal(page).locator('input[type=file]').setInputFiles({name: 'triangle.obj', mimeType: 'text/plain', buffer: obj});
+test('真实 OBJ 上传并核对数据库与文件内容', async ({page, baseURL}) => {
+    const headers = await login(page);
+    await openUpload(page);
+    await modal(page).locator('input[type=file]').setInputFiles({name: 'triangle.obj', mimeType: 'text/plain', buffer: coloredObj});
     const response = page.waitForResponse(r => new URL(r.url()).pathname === '/api/model/upload');
     await modal(page).getByRole('button', {name: '上传模型', exact: true}).click(); const body = await (await response).json();
     expect(body.code).toBe(200); expect(body.data).toHaveLength(1); await expect(card(page, 'triangle.obj')).toBeVisible(); await expect(card(page, 'triangle.obj')).toContainText('OBJ');
     const [id, path, size, compressed] = sql("SELECT id,url,size,is_compressed FROM three_d_model WHERE name='triangle.obj' AND deleted=0").split('\t');
-    expect(id).toMatch(/^\d+$/); expect(Number(size)).toBe(obj.length); expect(compressed).toBe('0');
-    const resource = await page.request.get(`/static/models/${path}`); expect(resource.status()).toBe(200); expect((await resource.body()).equals(obj)).toBe(true);
-    const meshCount = await page.evaluate(async modelPath => {
-        const loaderPath = '/node_modules/three/examples/jsm/loaders/OBJLoader.js';
-        const {OBJLoader} = await import(loaderPath);
-        const loaded = await new OBJLoader().loadAsync(`/static/models/${modelPath}`);
-        let count = 0; loaded.traverse((node: any) => { if (node.isMesh) count++; }); return count;
-    }, path);
-    expect(meshCount).toBe(1);
+    expect(id).toMatch(/^\d+$/); expect(Number(size)).toBe(coloredObj.length); expect(compressed).toBe('0');
+    const url = `/static/models/${path}`;
+    const resource = await page.request.get(url);
+    expect(resource.status()).toBe(200);
+    expect((await resource.body()).equals(coloredObj)).toBe(true);
+    await chooseAndRender(page, await openModelEditor(page, headers, baseURL!), 'triangle.obj', url);
 });
 
-test('真实 glTF、GLB 多文件上传', async ({page}) => {
-    await login(page); await openUpload(page);
-    await modal(page).locator('input[type=file]').setInputFiles([{name: 'triangle.gltf', mimeType: 'model/gltf+json', buffer: gltf}, {name: 'triangle.glb', mimeType: 'model/gltf-binary', buffer: glb}]);
-    const response = page.waitForResponse(r => new URL(r.url()).pathname === '/api/model/upload');
-    await modal(page).getByRole('button', {name: '上传模型', exact: true}).click(); const body = await (await response).json(); expect(body.code).toBe(200); expect(body.data).toHaveLength(2);
-    await expect(card(page, 'triangle.gltf')).toContainText('GLTF/GLB'); await expect(card(page, 'triangle.glb')).toContainText('GLTF/GLB');
+test('真实 glTF、GLB 多文件上传', async ({page, baseURL}) => {
+    const headers = await login(page);
+    await openUpload(page);
+    await modal(page).locator('input[type=file]').setInputFiles([
+        {name: 'triangle.gltf', mimeType: 'model/gltf+json', buffer: gltf},
+        {name: 'triangle.glb', mimeType: 'model/gltf-binary', buffer: glb},
+    ]);
+    const [response] = await Promise.all([
+        page.waitForResponse(result => new URL(result.url()).pathname === '/api/model/upload'),
+        modal(page).getByRole('button', {name: '上传模型', exact: true}).click(),
+    ]);
+    const uploaded = await response.json();
+    expect(uploaded.code).toBe(200);
+    expect(uploaded.data).toHaveLength(2);
+    await expect(card(page, 'triangle.gltf')).toContainText('GLTF/GLB');
+    await expect(card(page, 'triangle.glb')).toContainText('GLTF/GLB');
+
+    const model = await openModelEditor(page, headers, baseURL!);
     for (const [name, expected] of [['triangle.gltf', gltf], ['triangle.glb', glb]] as const) {
         const path = sql(`SELECT url FROM three_d_model WHERE name='${name}' AND deleted=0`);
-        const resource = await page.request.get(`/static/models/${path}`); expect(resource.status()).toBe(200); expect((await resource.body()).equals(expected)).toBe(true);
-        const meshCount = await page.evaluate(async modelPath => {
-            const loaderPath = '/node_modules/three/examples/jsm/loaders/GLTFLoader.js';
-            const {GLTFLoader} = await import(loaderPath);
-            const data = await (await fetch(`/static/models/${modelPath}`)).arrayBuffer();
-            const parsed = await new GLTFLoader().parseAsync(data, '/');
-            let count = 0; parsed.scene.traverse((node: any) => { if (node.isMesh) count++; });
-            return count;
-        }, path);
-        expect(meshCount).toBe(1);
+        const url = `/static/models/${path}`;
+        const resource = await page.request.get(url);
+        expect(resource.status()).toBe(200);
+        expect((await resource.body()).equals(expected)).toBe(true);
+        await chooseAndRender(page, model, name, url);
     }
 });
 
-test('ZIP 模型包上传并核对主文件和附属文件', async ({page}) => {
-    await login(page); await openUpload(page); await modal(page).locator('input[type=file]').setInputFiles({name: 'bundle.zip', mimeType: 'application/zip', buffer: bundle});
+test('ZIP 模型包上传并核对主文件和附属文件', async ({page, baseURL}) => {
+    const headers = await login(page);
+    await openUpload(page); await modal(page).locator('input[type=file]').setInputFiles({name: 'bundle.zip', mimeType: 'application/zip', buffer: bundle});
     const response = page.waitForResponse(r => new URL(r.url()).pathname === '/api/model/upload');
     await modal(page).getByRole('button', {name: '上传模型', exact: true}).click(); const body = await (await response).json(); expect(body.code).toBe(200); expect(body.data).toHaveLength(1);
     await expect(card(page, 'bundle.zip')).toContainText('ZIP');
@@ -141,13 +178,7 @@ test('ZIP 模型包上传并核对主文件和附属文件', async ({page}) => {
     expect((await (await page.request.get(`/static/models/${path}`)).body()).equals(bundleGltf)).toBe(true);
     const binary = path.replace('triangle.gltf', 'triangle.bin'); expect((await (await page.request.get(`/static/models/${binary}`)).body()).equals(vertices)).toBe(true);
     const readme = path.replace('triangle.gltf', 'readme.txt'); expect(await (await page.request.get(`/static/models/${readme}`)).text()).toBe('fixture');
-    const meshCount = await page.evaluate(async modelPath => {
-        const loaderPath = '/node_modules/three/examples/jsm/loaders/GLTFLoader.js';
-        const {GLTFLoader} = await import(loaderPath);
-        const loaded = await new GLTFLoader().loadAsync(`/static/models/${modelPath}`);
-        let count = 0; loaded.scene.traverse((node: any) => { if (node.isMesh) count++; }); return count;
-    }, path);
-    expect(meshCount).toBe(1);
+    await chooseAndRender(page, await openModelEditor(page, headers, baseURL!), 'bundle.zip', `/static/models/${path}`);
 });
 
 test('拖拽 OBJ 模型上传', async ({page}) => {
@@ -176,11 +207,13 @@ test('重命名取消、保存和单项删除', async ({page}) => {
     await expect(card(page, 'renamed.obj')).toHaveCount(0); expect(sql(`SELECT deleted FROM three_d_model WHERE id=${id}`)).toBe('1');
 });
 
-test('复制模型链接', async ({page, context}) => {
-    await context.grantPermissions(['clipboard-read', 'clipboard-write'], {origin: 'http://127.0.0.1:4179'});
+test('复制模型链接', async ({page, context, baseURL}) => {
+    const origin = new URL(baseURL!).origin;
+    await context.grantPermissions(['clipboard-read', 'clipboard-write'], {origin});
     const headers = await login(page); await seed(page, headers, ['copy.obj']); await refresh(page);
     const path = sql("SELECT url FROM three_d_model WHERE name='copy.obj'"); await openMenu(page, 'copy.obj', '复制链接');
-    await expect(page.getByText('链接已复制')).toBeVisible(); expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(`http://127.0.0.1:4179/static/models/${path}`);
+    await expect(page.getByText('链接已复制')).toBeVisible();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(new URL(`/static/models/${path}`, origin).href);
 });
 
 test('替换应更新原模型而不是新增记录', async ({page}) => {
@@ -194,7 +227,7 @@ test('替换应更新原模型而不是新增记录', async ({page}) => {
     await modal(page).getByRole('button', {name: '替换', exact: true}).click(); const result = await response;
     expect((await result.json()).code).toBe(200); await listRefresh;
     await expect(modal(page)).toHaveCount(0);
-    await page.screenshot({path: '../测试报告/3D模型管理/模型管理-替换结果.png', animations: 'disabled'});
+    await page.screenshot({path: test.info().outputPath('模型管理-替换结果.png'), animations: 'disabled'});
     await expect.poll(() => Number(sql('SELECT COUNT(*) FROM three_d_model WHERE deleted=0'))).toBeGreaterThan(0);
     const rows = sql('SELECT COUNT(*) FROM three_d_model WHERE deleted=0');
     const currentPath = sql(`SELECT url FROM three_d_model WHERE id=${id} AND deleted=0`);
@@ -276,7 +309,7 @@ test('重命名业务失败不应显示成功', async ({page}) => {
     await card(page, 'rename-fail.obj').getByRole('button', {name: '编辑'}).click(); await confirm(page).getByPlaceholder('请输入新的模型名称').fill('should-not-save.obj');
     await page.evaluate(() => {(window as any).__modelMessages = []; new MutationObserver(() => {for (const message of document.querySelectorAll('.datavisool-global-message-content')) (window as any).__modelMessages.push(message.textContent);}).observe(document.body, {childList: true, subtree: true});});
     await clickConfirm(page, '确定'); await expect(page.getByText('模拟重命名失败')).toBeVisible(); await page.waitForTimeout(1000);
-    await page.screenshot({path: '../测试报告/3D模型管理/模型管理-重命名失败.png', animations: 'disabled'});
+    await page.screenshot({path: test.info().outputPath('模型管理-重命名失败.png'), animations: 'disabled'});
     expect(sql("SELECT COUNT(*) FROM three_d_model WHERE name='rename-fail.obj' AND deleted=0")).toBe('1'); expect(await page.evaluate(() => (window as any).__modelMessages)).not.toContain('重命名成功');
 });
 
@@ -371,6 +404,73 @@ test('单模型与 ZIP 模型互相替换保留编号和旧资源', async ({page
     expect((await (await page.request.get(`/static/models/${zipPath}`)).body()).equals(bundleGltf)).toBe(true);
     expect((await (await page.request.get(`/static/models/${zipPath.replace('triangle.gltf', 'triangle.bin')}`)).body()).equals(vertices)).toBe(true);
     expect(sql('SELECT COUNT(*) FROM three_d_model WHERE deleted=0')).toBe('1');
+});
+
+test('替换和删除资源后，已发布大屏仍加载并绘制原模型', async ({page, browser, baseURL}) => {
+    const headers = await login(page);
+    const originalName = 'published-original.obj';
+    const replacementName = 'published-replacement.obj';
+    await openUpload(page);
+    await modal(page).locator('input[type=file]').setInputFiles({
+        name: originalName, mimeType: 'text/plain', buffer: coloredObj,
+    });
+    const [upload] = await Promise.all([
+        page.waitForResponse(result => new URL(result.url()).pathname === '/api/model/upload'),
+        modal(page).getByRole('button', {name: '上传模型', exact: true}).click(),
+    ]);
+    expect((await upload.json()).code).toBe(200);
+    await expect(card(page, originalName)).toBeVisible();
+    const [resourceId, path] = sql("SELECT id,url FROM three_d_model WHERE name='published-original.obj' AND deleted=0").split('\t');
+    expect(resourceId).toMatch(/^\d+$/);
+    const originalUrl = `/static/models/${path}`;
+
+    const designer = await page.context().newPage();
+    try {
+        const model = await openModelEditor(designer, headers, baseURL!);
+        await chooseAndRender(designer, model, originalName, originalUrl);
+        await save(designer);
+        const published = await publishProject(designer);
+
+        await card(page, originalName).getByRole('button', {name: '替换', exact: true}).click();
+        await modal(page).locator('input[type=file]').setInputFiles({
+            name: replacementName, mimeType: 'text/plain', buffer: obj,
+        });
+        const [replacement] = await Promise.all([
+            page.waitForResponse(result => new URL(result.url()).pathname === '/api/model/upload'),
+            modal(page).getByRole('button', {name: '替换', exact: true}).click(),
+        ]);
+        expect((await replacement.json()).code).toBe(200);
+        await expect(card(page, replacementName)).toBeVisible();
+        const [name, nextPath] = sql(`SELECT name,url FROM three_d_model WHERE id=${resourceId} AND deleted=0`).split('\t');
+        expect(name).toBe(replacementName);
+        expect(nextPath).not.toBe(path);
+
+        await card(page, replacementName).getByRole('button', {name: '删除', exact: true}).click();
+        const [removed] = await Promise.all([
+            page.waitForResponse(result => new URL(result.url()).pathname === '/api/model/batchDelete'),
+            clickConfirm(page, '确定'),
+        ]);
+        expect((await removed.json()).data).toBe(true);
+        await expect(card(page, replacementName)).toHaveCount(0);
+        expect(sql(`SELECT deleted FROM three_d_model WHERE id=${resourceId}`)).toBe('1');
+
+        const anonymous = await browser.newContext({baseURL});
+        try {
+            await routeLocalComponentAssets(anonymous, baseURL!, 'ThreeModel');
+            const visitor = await anonymous.newPage();
+            const downloaded = visitor.waitForResponse(result => new URL(result.url()).pathname === originalUrl);
+            await visitor.goto(releaseUrl(published));
+            const asset = await downloaded;
+            expect(asset.ok()).toBe(true);
+            expect((await asset.body()).equals(coloredObj)).toBe(true);
+            const canvas = renderedLayer(visitor, '.datavisool-project-release', model.layerId).locator('canvas');
+            await expect.poll(async () => (await measureRedMesh(canvas)).pixels, {timeout: 20_000}).toBeGreaterThan(100);
+        } finally {
+            await anonymous.close();
+        }
+    } finally {
+        await designer.close();
+    }
 });
 
 test('不能替换其他用户模型及一次替换多个文件', async ({page}) => {

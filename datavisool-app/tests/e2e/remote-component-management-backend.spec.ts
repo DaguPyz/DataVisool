@@ -2,6 +2,8 @@
 import {expect, test, type Page} from '@playwright/test';
 import {execFileSync} from 'node:child_process';
 import {strToU8, zipSync} from 'fflate';
+import {editor, layers, open, renderedLayer, save} from './editor-dock/support';
+import {remoteTextComponent} from './fixtures/remote-text-component';
 
 const backend = process.env.DATAVISOOL_SERVER_DEV_TARGET || '';
 const username = process.env.DATAVISOOL_E2E_USERNAME || '';
@@ -58,10 +60,10 @@ for (const width of [1440, 1024, 700, 390]) test(`页面和上传窗口布局 ${
     await page.setViewportSize({width, height: 900}); await page.emulateMedia({reducedMotion: 'reduce'});
     const headers = await login(page); await seed(page, headers, ['layout.js']); await refresh(page); await expect(card(page, 'layout.js')).toBeVisible();
     const dim = await page.evaluate(() => ({scroll: document.documentElement.scrollWidth, width: innerWidth}));
-    await page.screenshot({path: `../测试报告/服务器组件管理/服务器组件-${width}.png`, animations: 'disabled'});
+    await page.screenshot({path: test.info().outputPath(`服务器组件-${width}.png`), animations: 'disabled'});
     expect.soft(dim.scroll).toBeLessThanOrEqual(dim.width);
     await openUpload(page); await expect(modal(page).getByText('点击或拖拽 js / mjs / zip 文件上传')).toBeVisible();
-    if (width === 390) await page.screenshot({path: '../测试报告/服务器组件管理/服务器组件-390-上传.png', animations: 'disabled'});
+    if (width === 390) await page.screenshot({path: test.info().outputPath('服务器组件-390-上传.png'), animations: 'disabled'});
     const rect = await modal(page).boundingBox(); expect.soft(rect!.x).toBeGreaterThanOrEqual(0); expect.soft(rect!.x + rect!.width).toBeLessThanOrEqual(width + 1);
     await expect.soft(modal(page).getByRole('button', {name: '取消'})).toBeInViewport();
 });
@@ -112,6 +114,51 @@ test('替换和取消替换更新原记录', async ({page}) => {
     await expect(card(page, 'original.js')).toBeVisible(); const [id, path] = sql("SELECT id,url FROM remote_component WHERE component_name='original.js' AND deleted=0").split('\t');
     expect(id).toBe(original.split('\t')[0]); expect(path).not.toBe(original.split('\t')[1]); expect(sql('SELECT COUNT(*) FROM remote_component WHERE deleted=0')).toBe('1');
     expect((await (await page.request.get(`/static/components/${path}`)).body()).equals(replacement)).toBe(true);
+});
+
+test('替换服务器组件后重新打开项目使用新版本并保留原数据', async ({page}) => {
+    const name = '服务器组件版本测试';
+    const type = 'E2ERemoteVersion';
+    const originalText = '原版本保存的文本';
+    const replacementText = '新版本的默认文本';
+    const headers = await login(page);
+    await openUpload(page);
+    await choose(page, 'runtime-version.js', remoteTextComponent({name, type, text: originalText, revision: 'v1'}));
+    expect(await submit(page)).toMatchObject({code: 200, data: true});
+    await expect(card(page, 'runtime-version.js')).toBeVisible();
+
+    const designer = await page.context().newPage();
+    try {
+        const project = await editor(designer, headers);
+        await open(designer, '组件库');
+        const library = designer.locator('.dl-component-list');
+        const catalogItem = library.locator(`[data-type="${type}"]`);
+        await library.getByPlaceholder('搜索组件').fill(name);
+        await catalogItem.dblclick();
+        await expect.poll(() => layers(designer)).toMatchObject([{type}]);
+        const [layer] = await layers(designer);
+        const rendered = renderedLayer(designer, '#designer-ds-content', layer.id);
+        await expect(rendered.locator('[data-fixture-revision="v1"]')).toHaveText(originalText);
+        await save(designer);
+
+        await card(page, 'runtime-version.js').getByRole('button', {name: '替换', exact: true}).click();
+        await choose(page, 'runtime-version-next.js', remoteTextComponent({name, type, text: replacementText, revision: 'v2'}));
+        expect(await submit(page, '替换')).toMatchObject({code: 200, data: true});
+
+        await designer.reload();
+        await expect(designer).toHaveURL(new RegExp(`/designer\\?id=${project.id}$`));
+        await expect(rendered.locator('[data-fixture-revision="v2"]')).toHaveText(originalText);
+        await expect(rendered.locator('[data-fixture-revision="v1"]')).toHaveCount(0);
+        if (!(await library.isVisible())) await open(designer, '组件库');
+        await library.getByPlaceholder('搜索组件').fill(name);
+        await expect(catalogItem).toHaveCount(1);
+        await catalogItem.dblclick();
+        const instances = designer.locator('#designer-ds-content [data-fixture-revision="v2"]');
+        await expect(instances).toHaveCount(2);
+        await expect(instances.filter({hasText: replacementText})).toHaveText(replacementText);
+    } finally {
+        await designer.close();
+    }
 });
 
 test('无入口 ZIP 真实后端拒绝', async ({page}) => {

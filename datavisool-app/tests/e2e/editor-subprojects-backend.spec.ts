@@ -1,23 +1,52 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
-import {test,expect,type Page} from '@playwright/test';
+import {test,expect,type Locator,type Page} from '@playwright/test';
 import {setup,editor,open,shot,layers,save} from './editor-dock/support';
 import ProjectDataCodecUtil from '../../src/util/ProjectDataCodecUtil.ts';
 setup();const panel=(p:Page)=>p.locator('.sub-project');const item=(p:Page,name:string)=>panel(p).locator('.sub-project-item').filter({hasText:name});
 
-async function addSnapshot(page: Page, rootId: string, name: string, content: string) {
-    await page.evaluate(async ({rootId, name, content}) => {
-        const entry = '/src/plugins/editor-project-auto-save/AutoSaveManager.ts';
-        const {singleSave} = await import(/* @vite-ignore */ entry);
-        await singleSave(`DATAVISOOL_${rootId}`, () => content, () => ({id: rootId, name}));
-    }, {rootId, name, content});
+async function addEncodedSnapshot(page: Page, rootId: string, name: string, encoded: string) {
+    const key = `DATAVISOOL_${rootId}`;
+    const snapshot = {encoded, meta: {id: rootId, name}, saveTime: Date.now()};
+    // Seed the persisted format directly so the legacy recovery cases also run against the packaged app.
+    await page.evaluate(({key, snapshot}) => new Promise<void>((resolve, reject) => {
+        const request = indexedDB.open('AutoSaveDB');
+        request.onupgradeneeded = () => { request.result.createObjectStore('autosave_store'); };
+        request.onerror = () => reject(request.error);
+        request.onsuccess = () => {
+            const db = request.result;
+            const transaction = db.transaction('autosave_store', 'readwrite');
+            transaction.oncomplete = () => { db.close(); resolve(); };
+            transaction.onabort = () => { db.close(); reject(transaction.error); };
+            const store = transaction.objectStore('autosave_store');
+            const saved = store.get(key);
+            saved.onsuccess = () => {
+                const list = Array.isArray(saved.result) ? saved.result : [];
+                store.put([...list, snapshot], key);
+            };
+        };
+    }), {key, snapshot});
+}
+
+function addSnapshot(page: Page, rootId: string, name: string, content: string) {
+    return addEncodedSnapshot(page, rootId, name, Buffer.from(content).toString('base64'));
+}
+
+async function openSnapshots(page: Page) {
+    await page.getByRole('button', {name: '更多项目操作'}).click();
+    await page.getByRole('menuitem', {name: '本地自动存储恢复'}).click();
+    return page.locator('.restore-local-storage-modal');
+}
+
+async function restoreSnapshot(dialog: Locator, name: RegExp) {
+    const choice = dialog.getByRole('button', {name});
+    await expect(choice).toBeVisible();
+    await choice.click();
+    await dialog.getByRole('button', {name: '恢复', exact: true}).click();
 }
 
 async function chooseSnapshot(page: Page, name: string) {
-    await page.getByRole('button', {name: '更多项目操作'}).click();
-    await page.getByRole('menuitem', {name: '本地自动存储恢复'}).click();
-    const dialog = page.locator('.restore-local-storage-modal');
-    await dialog.getByRole('button', {name: new RegExp(name)}).click();
-    await dialog.getByRole('button', {name: '恢复', exact: true}).click();
+    const dialog = await openSnapshots(page);
+    await restoreSnapshot(dialog, new RegExp(name));
     return dialog;
 }
 
@@ -80,17 +109,31 @@ test('旧格式快照按内容中的项目 ID 恢复，主子画布分别保留'
     await expect.poll(() => readWorkspace(page)).toEqual({id, width: 872});
 });
 
-test('损坏的本地快照保留当前画布，并允许重新选择', async ({page}) => {
-    const {id} = await editor(page);
-    await page.getByRole('button', {name: '添加基础文本'}).click();
-    await expect.poll(async () => (await layers(page)).length).toBe(1);
-    await addSnapshot(page, id, '损坏快照', JSON.stringify({id, dataJson: 'invalid'}));
-    const dialog = await chooseSnapshot(page, '损坏快照');
-    await expect(dialog).toBeVisible();
-    await expect(page.getByText('备份数据错误，无法恢复')).toBeVisible();
-    await expect.poll(() => readWorkspace(page)).toEqual({id, width: 1920});
-    await expect.poll(async () => (await layers(page)).length).toBe(1);
-});
+for (const damage of ['内容', '编码'] as const) {
+    test(`损坏的本地快照（${damage}）保留当前画布，并允许重新选择`, async ({page}) => {
+        const {id} = await editor(page);
+        await page.getByRole('button', {name: '添加基础文本'}).click();
+        await expect.poll(async () => (await layers(page)).length).toBe(1);
+        if (damage === '内容') {
+            await addSnapshot(page, id, '损坏快照', JSON.stringify({id, dataJson: 'invalid'}));
+        } else {
+            await addEncodedSnapshot(page, id, '损坏快照', '***invalid base64***');
+        }
+        await addSnapshot(page, id, '可用快照', JSON.stringify({id, dataJson: JSON.stringify({
+            canvasManager: {width: 800, height: 450},
+        })}));
+        const dialog = await openSnapshots(page);
+        await expect(dialog.getByRole('button', {name: /可用快照/})).toBeVisible();
+        await restoreSnapshot(dialog, /损坏快照/);
+        await expect(dialog).toBeVisible();
+        await expect(page.getByText('备份数据错误，无法恢复')).toBeVisible();
+        await expect.poll(() => readWorkspace(page)).toEqual({id, width: 1920});
+        await expect.poll(async () => (await layers(page)).length).toBe(1);
+        await restoreSnapshot(dialog, /可用快照/);
+        await expect(dialog).toHaveCount(0);
+        await expect.poll(() => readWorkspace(page)).toEqual({id, width: 800});
+    });
+}
 async function create(p:Page,name:string){await panel(p).getByRole('button',{name:'新建子项目',exact:true}).first().click();const d=p.locator('.new-project-dialog');await expect(d).toBeVisible();await d.getByPlaceholder('请输入项目名称').fill(name);const response=p.waitForResponse(r=>new URL(r.url()).pathname==='/api/project/createSubProject');await d.getByRole('button',{name:'创建项目'}).click();const body=await(await response).json();expect(body.code).toBe(200);await expect(item(p,name)).toBeVisible();return String(body.data);}
 for(const width of [1440,1024,700,390,320])test(`子项目布局 ${width}px`,async({page})=>{await page.setViewportSize({width,height:900});await editor(page);await open(page,'子项目');await expect(panel(page).getByText('主项目',{exact:true})).toBeVisible();await shot(page,'编辑器子项目',`子项目-${width}`);const box=(await panel(page).boundingBox())!;expect(box.x+box.width).toBeLessThanOrEqual(width+1);});
 test('创建、搜索、取消及真实删除',async({page})=>{const {id,headers}=await editor(page);await open(page,'子项目');const one=`子项目甲-${Date.now()}`,two=`子项目乙-${Date.now()}`;const subId=await create(page,one);await create(page,two);const search=panel(page).getByPlaceholder('搜索项目');await search.fill(`  ${one}  `);await expect(item(page,one)).toBeVisible();await expect(item(page,two)).toHaveCount(0);await search.fill('不存在');await expect(panel(page).getByText('未找到项目')).toBeVisible();await search.fill('');await expect(item(page,two)).toBeVisible();await item(page,one).getByRole('button',{name:`删除子项目「${one}」`}).click();let d=page.getByRole('dialog').last();await d.getByRole('button',{name:'取消'}).click();await expect(item(page,one)).toBeVisible();await item(page,one).getByRole('button',{name:`删除子项目「${one}」`}).click();d=page.getByRole('dialog').last();const deleted=page.waitForResponse(r=>new URL(r.url()).pathname===`/api/project/deleteSubProject/${id}/${subId}`);await d.getByRole('button',{name:'删除',exact:true}).click();expect((await(await deleted).json()).data).toBe(true);await expect(item(page,one)).toHaveCount(0);const res=await page.request.get(`/api/project/getSubProjectList/${id}`,{headers});const data=await res.json();expect(data.data.some((x:{id:string})=>String(x.id)===subId)).toBe(false);});

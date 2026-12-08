@@ -14,7 +14,25 @@ async function setCode(p:Page,value:string){const cm=p.locator('.datavisool-conf
 for(const width of [1440,1024,960,700,521,520,451,450,390,320]) test(`布局与控件边界 ${width}px`,async({page})=>{await page.setViewportSize({width,height:900});await editor(page);await expect(actions(page)).toBeVisible();await expect(zoom(page)).toBeVisible();await shot(page,'编辑器底部工具栏',`底部-${width}`);for(const el of [actions(page),zoom(page)]){const b=(await el.boundingBox())!;expect.soft(b.x).toBeGreaterThanOrEqual(0);expect.soft(b.x+b.width).toBeLessThanOrEqual(width+1);expect.soft(b.y+b.height).toBeLessThanOrEqual(901);}const boxes=await Promise.all([actions(page).boundingBox(),zoom(page).boundingBox(),status(page).boundingBox()]);for(let i=0;i<boxes.length;i++){const a=boxes[i]!;expect.soft(a.x).toBeGreaterThanOrEqual(0);expect.soft(a.x+a.width).toBeLessThanOrEqual(width+1);expect.soft(a.y).toBeGreaterThanOrEqual(0);for(let j=i+1;j<boxes.length;j++){const b=boxes[j]!;expect.soft(a.x+a.width<=b.x || b.x+b.width<=a.x || a.y+a.height<=b.y || b.y+b.height<=a.y,'底部区域不应相互遮挡').toBe(true);}}});
 for(const width of [1440,1024,960,700,390,320]) test(`各屏宽可查看项目状态 ${width}px`,async({page})=>{await page.setViewportSize({width,height:900});await editor(page);await expect(status(page)).toBeVisible();});
 for(const width of [1440,1024,700,390,320]) test(`各屏宽可使用 100% 重置 ${width}px`,async({page})=>{await page.setViewportSize({width,height:900});await editor(page);const reset=zoom(page).getByRole('button',{name:'重置视图'});await expect(reset).toBeVisible();await fillZoom(page,'200');await percent(page).press('Enter');await reset.click();await expect(percent(page)).toHaveValue('100%');});
-test('组件事件开关控制现有组件的原生事件',async({page})=>{await editor(page);const id=await addText(page);const button=actions(page).getByRole('button',{name:'允许触发组件原生事件'});const inner=page.locator(`[data-layer-transform="${id}"]`);await expect(button).toHaveAttribute('aria-pressed','false');await expect(inner).toHaveCSS('pointer-events','none');await button.click();await expect(button).toHaveAttribute('aria-pressed','true');await expect(inner).toHaveCSS('pointer-events','auto');await button.click();await expect(button).toHaveAttribute('aria-pressed','false');await expect(inner).toHaveCSS('pointer-events','none');});
+test('组件事件开关控制现有组件的原生事件', async ({page}) => {
+    await editor(page);
+    await open(page, '添加基础色块');
+    await expect.poll(async () => (await layers(page)).map(item => item.type)).toEqual(['BaseColorBlock']);
+    const [{id}] = await layers(page);
+    const button = actions(page).getByRole('button', {name: '允许触发组件原生事件'});
+    const component = page.locator(`[data-layer-transform="${id}"]`);
+    await expect(component).toHaveCSS('pointer-events', 'none');
+    await expect(button).toHaveAttribute('aria-pressed', 'false');
+    await button.click();
+    await expect(button).toHaveAttribute('aria-pressed', 'true');
+    await expect(component).toHaveCSS('pointer-events', 'auto');
+    await component.evaluate(element => element.addEventListener('click', () => element.setAttribute('data-clicked', 'true')));
+    await component.click();
+    await expect(component).toHaveAttribute('data-clicked', 'true');
+    await button.click();
+    await expect(button).toHaveAttribute('aria-pressed', 'false');
+    await expect(component).toHaveCSS('pointer-events', 'none');
+});
 test('吸附开关的状态和键盘操作',async({page})=>{await editor(page);const snap=actions(page).getByRole('button',{name:'开启排版吸附'});await expect(snap).toHaveAttribute('aria-pressed','true');await snap.focus();await page.keyboard.press('Space');await expect(snap).toHaveAttribute('aria-pressed','false');await page.keyboard.press('Enter');await expect(snap).toHaveAttribute('aria-pressed','true');});
 test('开启关闭标尺与缩放时重绘',async({page})=>{await editor(page);const ruler=actions(page).getByRole('button',{name:'显示标尺'});await expect(ruler).toHaveAttribute('aria-pressed','false');await expect(page.locator('.datavisool-ruler-overlay')).toHaveCount(0);await ruler.click();await expect(ruler).toHaveAttribute('aria-pressed','true');await expect(page.locator('.datavisool-artboard-ruler')).toHaveCount(4);const before=await page.locator('.datavisool-artboard-ruler-top').evaluate(e=>e.getBoundingClientRect().width);await zoom(page).getByRole('button',{name:'缩小画布'}).click();await expect.poll(()=>page.locator('.datavisool-artboard-ruler-top').evaluate(e=>e.getBoundingClientRect().width)).not.toBe(before);await ruler.click();await expect(page.locator('.datavisool-ruler-overlay')).toHaveCount(0);});
 test('无选择、多选与分组不能打开代码编辑',async({page})=>{await editor(page);await code(page).click();await expect(page.getByText('请选择组件后进行操作')).toBeVisible();const id=await addText(page);await page.getByRole('button',{name:'添加基础色块'}).click();await expect.poll(async()=>(await layers(page)).length).toBe(2);await selectText(page,id);await page.locator('.layer-item').filter({hasText:'基础色块'}).click({modifiers:['Meta']});await code(page).click();await expect(page.locator('.datavisool-config-code-dialog')).toHaveCount(0);await page.keyboard.press('Meta+g');await expect(page.locator('.layer-group')).toHaveCount(1);await page.locator('.group-header').click();await code(page).click();await expect(page.locator('.datavisool-config-code-dialog')).toHaveCount(0);});

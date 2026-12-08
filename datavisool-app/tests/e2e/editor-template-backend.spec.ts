@@ -106,6 +106,7 @@ test('创建模板刷新已打开的模板库，重开后仍可插入', async ({
 });
 
 test('保存弹窗保留打开时快照，画布克隆并清空选区后仍保存原图层', async ({page}) => {
+    test.skip(Boolean(process.env.DATAVISOOL_E2E_APP_URL), '需要通过 Vite 源码入口修改弹窗背后的编辑器选区');
     await editor(page);
     const {dialog} = await openSaveDialogFromLayerContextMenu(page);
     const original = (await layers(page))[0];
@@ -113,18 +114,17 @@ test('保存弹窗保留打开时快照，画布克隆并清空选区后仍保�
     await page.evaluate(async () => {
         const entry = '/src/bootstrap/startApplication.ts';
         const {startApplication} = await import(/* @vite-ignore */ entry);
-        const runtime: any = await startApplication();
-        const canvas = runtime.get('editorCanvas');
-        await canvas.performAction('doClone');
-        await new Promise(resolve => window.setTimeout(resolve, 40));
-        canvas.select([], 'system');
+        await (await startApplication()).get('editorCanvas').performAction('doClone');
     });
     await expect.poll(async () => (await layers(page)).length).toBe(2);
-    await expect.poll(() => page.evaluate(async () => {
+    const clone = (await layers(page)).find(item => item.id !== original.id)!;
+    await expect(page.locator(`.layer-item[data-id="${clone.id}"]`)).toHaveClass(/layer-selected/);
+    await page.evaluate(async () => {
         const entry = '/src/bootstrap/startApplication.ts';
         const {startApplication} = await import(/* @vite-ignore */ entry);
-        return (await startApplication() as any).get('editorCanvas').readSelection().ids;
-    })).toEqual([]);
+        (await startApplication()).get('editorCanvas').select([], 'system');
+    });
+    await expect(page.locator('.layer-list .layer-selected')).toHaveCount(0);
 
     const name = `快照模板-${Date.now()}`;
     await dialog.getByPlaceholder('请输入模板名称').fill(name);
@@ -143,6 +143,7 @@ test('保存弹窗保留打开时快照，画布克隆并清空选区后仍保�
 });
 
 test('停用模板插件关闭草稿、移除右键项，并等待已开始的创建请求完成', async ({page}) => {
+    test.skip(Boolean(process.env.DATAVISOOL_E2E_APP_URL), '需要通过 Vite 源码入口停用模板插件');
     const {headers} = await editor(page);
     const {dialog, row} = await openSaveDialogFromLayerContextMenu(page);
 

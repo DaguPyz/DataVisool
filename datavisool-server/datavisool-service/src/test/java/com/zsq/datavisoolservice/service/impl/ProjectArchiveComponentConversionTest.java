@@ -8,6 +8,8 @@ import com.alibaba.fastjson2.JSON;
 import com.zsq.datavisoolservice.config.AppBaseConfig;
 import com.zsq.datavisoolservice.constants.DataBaseEnum;
 import com.zsq.datavisoolservice.constants.ScriptEnum;
+import com.zsq.datavisoolservice.global.AppException;
+import com.zsq.datavisoolservice.global.AppStatusCode;
 import com.zsq.datavisoolservice.mapper.*;
 import com.zsq.datavisoolservice.model.auth.User;
 import com.zsq.datavisoolservice.model.dto.ProjectImportParamDTO;
@@ -224,13 +226,49 @@ class ProjectArchiveComponentConversionTest {
             assertEquals("datavisool-project", manifest.getString("format"));
             assertEquals(encrypted ? 4 : 2, manifest.getIntValue("formatVersion"));
             if (encrypted) {
-                RuntimeException error = assertThrows(RuntimeException.class, () -> importArchive(archive, "wrong-passphrase"));
-                assertTrue(error.getMessage().contains("口令"));
+                AppException missing = assertThrows(AppException.class, () -> importArchive(archive, ""));
+                AppException wrong = assertThrows(AppException.class, () -> importArchive(archive, "wrong-passphrase"));
+                assertEquals(AppStatusCode.INVALID_PARAM.code(), missing.getCode());
+                assertEquals("缺少导入口令（该项目包已加密）", missing.getMsg());
+                assertEquals(AppStatusCode.INVALID_PARAM.code(), wrong.getCode());
+                assertEquals("导入口令错误", wrong.getMsg());
                 verify(projects, times(1)).update(isNull(), any());
             }
             importArchive(archive, encrypted ? "test-passphrase" : null);
         }
         verify(projects, times(2)).update(isNull(), any());
+    }
+
+    @Test void keepsDatabaseDisplayNameThroughEncryptedExportAndImport() throws Exception {
+        CommonDatabasePO source = new CommonDatabasePO();
+        source.setId(151L);
+        source.setName("运营报表只读连接");
+        source.setType(DataBaseEnum.MySQL);
+        source.setDatabaseName("reporting");
+        when(databases.selectList(any())).thenReturn(List.of(source));
+        when(databases.insert(any(CommonDatabasePO.class))).thenAnswer(invocation -> {
+            CommonDatabasePO imported = invocation.getArgument(0);
+            imported.setId(202L);
+            return 1;
+        });
+
+        ProjectDependencyParamDTO export = new ProjectDependencyParamDTO();
+        export.setId(42L);
+        export.setName("数据源迁移");
+        export.setProjectJson("{}");
+        export.setDatabaseIds(List.of("151"));
+        export.setSecretMode("passphrase-v1");
+        export.setSecretPassphrase("test-passphrase");
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        var body = helper.exportProject(export).getBody();
+        assertNotNull(body);
+        body.writeTo(output);
+        importArchive(output.toByteArray(), "test-passphrase");
+
+        var restored = ArgumentCaptor.forClass(CommonDatabasePO.class);
+        verify(databases).insert(restored.capture());
+        assertEquals("运营报表只读连接", restored.getValue().getName());
+        assertEquals("reporting", restored.getValue().getDatabaseName());
     }
 
     @Test void exportsAndImportsSameNamedComponentAndDynamicScriptIndependently() throws Exception {

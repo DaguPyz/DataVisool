@@ -3,6 +3,7 @@ import {execFileSync} from 'node:child_process';
 import {readFileSync} from 'node:fs';
 import path from 'node:path';
 import {expect, test, type Page} from '@playwright/test';
+import {encryptApiPayload} from './fixtures/encrypted-api-payload';
 
 const username = process.env.DATAVISOOL_E2E_USERNAME;
 const password = process.env.DATAVISOOL_E2E_PASSWORD;
@@ -10,6 +11,7 @@ const backend = process.env.DATAVISOOL_SERVER_DEV_TARGET;
 const database = process.env.DATAVISOOL_TEST_MYSQL_DATABASE || '';
 const mysqlPassword = process.env.DATAVISOOL_TEST_MYSQL_PASSWORD;
 const mysqlBinary = process.env.DATAVISOOL_TEST_MYSQL_BINARY || 'mysql';
+const mysqlPort = process.env.DATAVISOOL_TEST_MYSQL_CLI_PORT || '3306';
 const serverLog = process.env.DATAVISOOL_TEST_SERVER_LOG;
 const enabled = process.env.DATAVISOOL_E2E_ALLOW_WRITES === 'isolated'
     && !!username && !!password && !!backend && !!mysqlPassword
@@ -25,7 +27,7 @@ let projectName = '';
 function sql(query: string): string {
     if (!enabled) throw new Error('只允许使用指定命名规则的隔离测试库');
     return execFileSync(mysqlBinary, [
-        '--protocol=tcp', '-h', '127.0.0.1', '-u', 'root', '--batch', '--skip-column-names', database, '-e', query,
+        '--protocol=tcp', '-h', '127.0.0.1', '-P', mysqlPort, '-u', 'root', '--batch', '--skip-column-names', database, '-e', query,
     ], {encoding: 'utf8', env: {...process.env, MYSQL_PWD: mysqlPassword}}).trim();
 }
 
@@ -105,9 +107,9 @@ test('真实数据库中上传资源、发布项目并核对控制台', async ({
     expect((await model.json()).code).toBe(200);
     await post('/api/commonApi/create', {name: '测试API', url: 'http://127.0.0.1:1/test', method: 'GET'});
     await post('/api/aiModel/create', {name: '测试AI模型', provider: 'deepseek', baseUrl: 'https://example.invalid', enabled: 0, isDefault: 0});
-    const encryptedDatabase = await page.evaluate(async () => {
-        const module = await import('/src/util/HybridCryptoUtil.ts');
-        return module.HybridCryptoUtil.encryptRequest(JSON.stringify({name: '测试数据库', type: 'MySQL', ip: '127.0.0.1', port: '1', databaseName: 'test', username: 'test', password: 'test', url: 'jdbc:mysql://127.0.0.1:1/test'}));
+    const encryptedDatabase = await encryptApiPayload(page, {
+        name: '测试数据库', type: 'MySQL', ip: '127.0.0.1', port: '1',
+        databaseName: 'test', username: 'test', password: 'test', url: 'jdbc:mysql://127.0.0.1:1/test',
     });
     await post('/api/commonDatabase/add', encryptedDatabase);
     const releaseId = String(await post('/api/release/release', {
@@ -148,51 +150,56 @@ test('真实数据库中上传资源、发布项目并核对控制台', async ({
 
 test('数据库中存入无效更新时间时，页面应使用创建时间', async ({page}, testInfo) => {
     test.skip(!enabled, '需要独立测试库、测试账号与明确的隔离写入开关');
-    if (!projectId) {
-        [projectId, projectName] = sql("SELECT id,name FROM project WHERE deleted=0 AND name LIKE '真实资源测试-%' ORDER BY create_time DESC LIMIT 1").split('\t');
-    }
-    expect(projectId).toMatch(/^\d+$/);
     const token = await login(page);
-    const resourceTotal = await expectedResourceTotal(page, token);
-    sql(`SET SESSION sql_mode=''; UPDATE project SET update_time='0000-00-00 00:00:00' WHERE id=${projectId};`);
+    const headers = {Authorization: `Bearer ${token}`};
+    const dashboard = page.locator('[aria-busy]').filter({has: page.getByRole('heading', {name: '控制台', exact: true})});
+    const resourceCount = page.getByRole('region', {name: '核心指标'}).locator('article')
+        .filter({has: page.getByRole('heading', {name: '资源总量', exact: true})}).locator('strong').first();
+    await expect(dashboard).toHaveAttribute('aria-busy', 'false');
+    await expect(resourceCount).toHaveText(/^\d/);
+    const resourceTotal = await resourceCount.innerText();
+    const name = `项目时间回退-${Date.now()}`;
+    const created = await page.request.post('/api/project/create', {
+        headers, data: {name, dataJson: JSON.stringify({canvasManager: {width: 1280, height: 720}})},
+    });
+    const {code, data: id} = await created.json();
+    expect(code).toBe(200);
+    expect(id).toMatch(/^\d+$/);
     try {
-        expect(sql(`SELECT CAST(update_time AS CHAR) FROM project WHERE id=${projectId}`)).toBe('0000-00-00 00:00:00');
+        sql(`SET SESSION sql_mode=''; UPDATE project SET update_time='0000-00-00 00:00:00' WHERE id=${id};`);
+        expect(sql(`SELECT CAST(update_time AS CHAR) FROM project WHERE id=${id}`)).toBe('0000-00-00 00:00:00');
         const response = await page.request.post('/api/project/pageList', {
-            headers: {Authorization: `Bearer ${token}`}, data: {current: 1, size: 50},
+            headers, data: {current: 1, size: 50},
         });
         const body = await response.json();
         if (body.code !== 200) {
             await page.goto('/home/console');
-            const dashboard = page.locator('[aria-busy]').filter({has: page.getByRole('heading', {name: '控制台', exact: true})});
             await expect(dashboard).toHaveAttribute('aria-busy', 'false');
             await expect(dashboard.getByRole('alert')).toContainText('部分数据加载失败');
-            const card = page.getByRole('region', {name: '核心指标'}).locator('article')
-                .filter({has: page.getByRole('heading', {name: '资源总量', exact: true})});
-            await expect(card.locator('strong').first()).toHaveText(resourceTotal);
+            await expect(resourceCount).toHaveText(resourceTotal);
             const screenshot = testInfo.outputPath('console-invalid-database-date.png');
             await page.screenshot({path: screenshot, animations: 'disabled'});
             await testInfo.attach('console-invalid-database-date', {path: screenshot, contentType: 'image/png'});
         }
         expect(body.code).toBe(200);
-        const project = body.data.records.find((record: {id: string}) => String(record.id) === projectId);
+        const project = body.data.records.find((record: {id: string}) => String(record.id) === id);
         expect(project).toBeTruthy();
         expect(project.createTime).toBeTruthy();
         expect(project.updateTime).toBeFalsy();
         const loaded = page.waitForResponse((value) => new URL(value.url()).pathname === '/api/project/pageList');
         await page.goto('/home/console');
         expect((await (await loaded).json()).code).toBe(200);
-        const activity = page.locator('button[data-type="project"]').filter({hasText: projectName});
+        const activity = page.locator('button[data-type="project"]').filter({hasText: name});
         await expect(activity).toBeVisible();
         await expect(activity.locator('time')).toHaveText(displayTime(project.createTime));
-        await expectInvalidDateLog('project', projectId);
-        const card = page.getByRole('region', {name: '核心指标'}).locator('article')
-            .filter({has: page.getByRole('heading', {name: '资源总量', exact: true})});
-        await expect(card.locator('strong').first()).toHaveText(resourceTotal);
+        await expectInvalidDateLog('project', id);
+        await expect(resourceCount).toHaveText(resourceTotal);
         const screenshot = testInfo.outputPath('console-invalid-database-date-fixed.png');
         await page.screenshot({path: screenshot, animations: 'disabled'});
         await testInfo.attach('console-invalid-database-date-fixed', {path: screenshot, contentType: 'image/png'});
     } finally {
-        sql(`UPDATE project SET update_time=create_time WHERE id=${projectId};`);
+        sql(`UPDATE project SET update_time=create_time WHERE id=${id};`);
+        await page.request.get(`/api/project/del/${id}`, {headers});
     }
 });
 

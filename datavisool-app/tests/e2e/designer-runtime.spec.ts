@@ -1,8 +1,10 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
-import {expect, test, type Page} from '@playwright/test';
+import {expect, test, type Page, type WebSocketRoute} from '@playwright/test';
+import type {DataConfigType} from '@datavisool/sdk/types';
 import type {Map as MapLibreMap} from 'maplibre-gl';
 import ProjectDataCodecUtil from '../../src/util/ProjectDataCodecUtil.ts';
+import {communicationBlueprint, connectionButton} from './fixtures/transport-blueprint';
 
 const editingProject = {canvasManager: {width: 840, height: 480, adaptationType: 'none'}};
 const publishedProject = {canvasManager: {width: 960, height: 540, adaptationType: 'none'}};
@@ -221,6 +223,64 @@ test('高德地图随当前画布缩放并在切换到原尺寸时恢复', async
     await expect(releasedMap).toHaveCSS('width', '200px', {timeout: projectViewTimeout});
     await expect(releasedMap).toHaveCSS('height', '100px');
     await expect.poll(() => page.evaluate(() => Reflect.get(window, 'amapDestroyed'))).toBe(2);
+});
+
+test('高德地图 SDK 晚到时不创建已经离开的画布，重新进入后可渲染并释放', async ({page}) => {
+    await page.addInitScript(() => {
+        Reflect.set(window, 'amapLifecycle', {loaded: false, created: 0, destroyed: 0, detached: 0});
+    });
+    const mapProject = {
+        canvasManager: {width: 960, height: 540, adaptationType: 'none'},
+        layerManager: {
+            layerHeader: 'delayed-amap', layerTail: 'delayed-amap',
+            layerConfigs: {
+                'delayed-amap': {id: 'delayed-amap', name: '异步地图', type: 'AMap', width: 320, height: 180, x: 0, y: 0, order: 1},
+            },
+            elemConfigs: {
+                'delayed-amap': {
+                    base: {id: 'delayed-amap', name: '异步地图', type: 'AMap'},
+                    style: {
+                        key: 'fixture', securityJsCode: 'fixture',
+                        customCode: '(container) => { const state = globalThis.amapLifecycle; state.created++; '
+                            + 'if (!container.isConnected) state.detached++; return {destroy() { state.destroyed++; }}; }',
+                    },
+                },
+            },
+        },
+    };
+    const plainProject = {canvasManager: {width: 960, height: 540, adaptationType: 'none'}};
+    for (const [id, data] of [['delayed-amap', mapProject], ['amap-clean-scene', plainProject]] as const) {
+        await page.route(`**/api/project/getProjectData/${id}`, route => route.fulfill({json: {
+            code: 200, msg: '', data: {id, name: String(id), dataJson: JSON.stringify(data)},
+        }}));
+    }
+    await page.route('https://webapi.amap.com/maps?*', route => route.fulfill({
+        contentType: 'application/javascript', body: 'window.AMap = {}; window.___onAPILoaded();',
+    }));
+    let finishLoading!: () => void;
+    const pendingSDK = new Promise<void>(resolve => { finishLoading = resolve; });
+    await page.route('https://webapi.amap.com/loca?*', async route => {
+        await pendingSDK;
+        await route.fulfill({contentType: 'application/javascript', body: 'window.amapLifecycle.loaded = true;'});
+    });
+    const state = () => page.evaluate(() => Reflect.get(window, 'amapLifecycle'));
+    try {
+        const sdk = page.waitForRequest('https://webapi.amap.com/loca?*');
+        await page.goto('/preview?id=delayed-amap');
+        await sdk;
+        await expect(page.locator('.a-map')).toHaveCount(1);
+        await navigate(page, '/preview?id=amap-clean-scene');
+        await expect(page.locator('.a-map')).toHaveCount(0);
+        finishLoading();
+        await expect.poll(state).toEqual({loaded: true, created: 0, destroyed: 0, detached: 0});
+
+        await navigate(page, '/preview?id=delayed-amap');
+        await expect.poll(state).toEqual({loaded: true, created: 1, destroyed: 0, detached: 0});
+        await navigate(page, '/preview?id=amap-clean-scene');
+        await expect.poll(state).toEqual({loaded: true, created: 1, destroyed: 1, detached: 0});
+    } finally {
+        finishLoading();
+    }
 });
 
 test('MapLibre 地图插件打开已有配置、转发蓝图事件并释放地图', async ({page}) => {
@@ -588,6 +648,248 @@ test('旧版序列化蓝图仅在预览和发布执行，运行视图不加载�
     expect(editorBlueprintUiRequests).toEqual([]);
     expect(popupUiRequests).toEqual([]);
     expect(pixiRequests).toEqual([]);
+});
+
+for (const loop of [true, false]) {
+    test(`发布蓝图定时器${loop ? '连续执行并在退出后清理' : '首次触发后只额外执行一次'}`, async ({page}) => {
+        await page.clock.install();
+        const [graph] = blueprintRuntimeProject.bluePrintManager;
+        const data = {...blueprintRuntimeProject, bluePrintManager: [{...graph, bpNodeConfigMap: {
+            ...graph.bpNodeConfigMap,
+            'graph-timer': {...graph.bpNodeConfigMap['graph-timer'], loop, interval: 60},
+        }}]};
+        await mockPublishedProject(page, 'timer-lifecycle', data);
+        await page.goto(`/release/${Buffer.from('timer-lifecycle').toString('base64')}`);
+        const count = () => page.evaluate(() => Reflect.get(window, '__bpGraphTimerRuns') as number);
+        await expect.poll(count).toBe(1);
+        for (let minutes = 1; minutes <= 12; minutes++) {
+            await page.clock.fastForward(60_000);
+            await expect.poll(count).toBe(loop ? minutes + 1 : 2);
+        }
+
+        await navigate(page, '/designer?id=empty-after-timer');
+        await expect(page.locator('#designer-ds-content')).toBeVisible();
+        const stoppedAt = await count();
+        await page.clock.fastForward(180_000);
+        expect(await count()).toBe(stoppedAt);
+    });
+}
+
+async function mockPublishedProject(page: Page, id: string, project: unknown) {
+    await page.route(`**/api/release/getReleaseInfo/${id}`, route => route.fulfill({json: {code: 200, msg: '', data: {encrypt: false}}}));
+    await page.route('**/api/release/getReleaseData', route => route.fulfill({json: {
+        code: 200, msg: '', data: {name: id, dataJson: JSON.stringify({projectJson: JSON.stringify(project)})},
+    }}));
+}
+
+async function openLiveDataRelease(page: Page, data: DataConfigType) {
+    const id = 'live-reading';
+    const project = {
+        ...publishedProject,
+        layerManager: {
+            layerHeader: id, layerTail: id,
+            layerConfigs: {[id]: {id, type: 'BaseText', name: '实时读数', x: 30, y: 30, width: 240, height: 60, order: 1}},
+            elemConfigs: {[id]: {base: {id, type: 'BaseText', name: '实时读数'}, data}},
+        },
+    };
+    await mockPublishedProject(page, id, project);
+    await page.goto(`/release/${Buffer.from(id).toString('base64')}`);
+    return page.locator(`#${id}`);
+}
+
+test('发布页的 WebSocket 断线后重连，切走项目时取消待执行的重连', async ({page, baseURL}) => {
+    await page.clock.install();
+    const url = new URL('/__fixture/readings', baseURL);
+    url.protocol = 'ws:';
+    const connections: WebSocketRoute[] = [];
+    await page.routeWebSocket(url.href, socket => {
+        connections.push(socket);
+        socket.send(`实时值 ${connections.length}`);
+    });
+    const reading = await openLiveDataRelease(page, {sourceType: 'webSocket', webSocket: {url: url.href}});
+    await expect(reading.getByText('实时值 1', {exact: true})).toBeVisible();
+
+    await connections[0].close({code: 1012, reason: 'test restart'});
+    await expect(reading.getByText('数据加载失败...')).toBeVisible();
+    await page.clock.fastForward(3_200);
+    await expect(reading.getByText('实时值 2', {exact: true})).toBeVisible();
+    await expect(reading.getByText('数据加载失败...')).toHaveCount(0);
+
+    await connections[1].close({code: 1012, reason: 'test restart'});
+    await expect(reading.getByText('数据加载失败...')).toBeVisible();
+    await navigate(page, '/designer?id=empty-after-websocket');
+    await expect(reading).toHaveCount(0);
+    await expect(page.locator('#designer-ds-content')).toBeVisible();
+    await page.clock.fastForward(12_000);
+    expect(connections).toHaveLength(2);
+});
+
+test('发布页的 MQTT 断线后重新订阅，离开发布页时断开连接', async ({page, baseURL}) => {
+    const target = new URL('/mqtt', baseURL);
+    target.protocol = 'ws:';
+    const subscriptions: Array<{socket: WebSocketRoute; topic: string}> = [];
+    const closedByClient: WebSocketRoute[] = [];
+    await page.routeWebSocket(target.href, socket => {
+        socket.onClose(() => { closedByClient.push(socket); });
+        socket.onMessage(message => {
+            const bytes = Buffer.from(message);
+            const type = bytes[0] >> 4;
+            if (type === 1) socket.send(Buffer.from([0x20, 2, 0, 0])); // CONNACK for MQTT 3.1.1.
+            if (type !== 8) return;
+            const topic = bytes.subarray(6, 6 + bytes.readUInt16BE(4));
+            subscriptions.push({socket, topic: topic.toString()});
+            socket.send(Buffer.from([0x90, 3, bytes[2], bytes[3], 0])); // SUBACK, preserving packet ID.
+            const payload = Buffer.from(`MQTT reading ${subscriptions.length}`);
+            socket.send(Buffer.concat([Buffer.from([0x30, 2 + topic.length + payload.length, 0, topic.length]), topic, payload]));
+        });
+    });
+    const reading = await openLiveDataRelease(page, {sourceType: 'mqtt', mqtt: {
+        host: `ws://${target.hostname}`, port: Number(target.port), topics: 'live/readings',
+        filter: 'value => value.message', protocolVersion: 4, reconnectPeriod: 250,
+    }});
+    await expect(reading.getByText('MQTT reading 1', {exact: true})).toBeVisible();
+    await subscriptions[0].socket.close({code: 1012, reason: 'test broker restart'});
+    await expect(reading.getByText('MQTT reading 2', {exact: true})).toBeVisible({timeout: 10_000});
+    expect(subscriptions.map(({topic}) => topic)).toEqual(['live/readings', 'live/readings']);
+
+    await navigate(page, '/designer?id=empty-after-mqtt');
+    await expect(reading).toHaveCount(0);
+    await expect.poll(() => closedByClient.includes(subscriptions[1].socket)).toBe(true);
+});
+
+test('发布页的定时 API 请求失败后恢复，切走项目后不再发请求', async ({page}) => {
+    await page.clock.install();
+    let attempts = 0;
+    await page.route('**/__fixture/polling-readings', route => {
+        attempts++;
+        return attempts === 1
+            ? route.fulfill({status: 503, json: {message: 'test provider restart'}})
+            : route.fulfill({json: `数据恢复 ${attempts}`});
+    });
+    const reading = await openLiveDataRelease(page, {sourceType: 'api', apiData: {
+        url: '/__fixture/polling-readings', method: 'get', autoFlush: true, frequency: 5,
+    }});
+    await expect(reading.getByText('数据加载失败...')).toBeVisible();
+    await page.clock.fastForward(5_100);
+    await expect(reading.getByText('数据恢复 2', {exact: true})).toBeVisible();
+    await expect(reading.getByText('数据加载失败...')).toHaveCount(0);
+    await navigate(page, '/designer?id=empty-after-polling');
+    await expect(reading).toHaveCount(0);
+    const stoppedAt = attempts;
+    await page.clock.fastForward(20_000);
+    expect(attempts).toBe(stoppedAt);
+});
+
+test('蓝图 WebSocket 节点发送数据并处理应答、断线、重新初始化和清理', async ({page, baseURL}) => {
+    const url = new URL('/__fixture/blueprint-ws', baseURL);
+    url.protocol = 'ws:';
+    const connections: WebSocketRoute[] = [];
+    const outgoing: unknown[] = [];
+    const clientClosed: WebSocketRoute[] = [];
+    await page.routeWebSocket(url.href, socket => {
+        connections.push(socket);
+        const connection = connections.length;
+        socket.onClose(() => { clientClosed.push(socket); });
+        socket.onMessage(payload => {
+            outgoing.push(JSON.parse(payload.toString()));
+            socket.send(JSON.stringify({ack: connection}));
+        });
+    });
+
+    const id = 'blueprint-websocket';
+    await mockPublishedProject(page, id, communicationBlueprint('ws', 'BPWebSocketNode', {url: url.href, filter: 'item => JSON.parse(item)'}, [
+        ['open-connection:click:1', 'ws:init:0'],
+        ['send-reading:click:1', 'make-payload:execute:0'], ['make-payload:afterExecute:1', 'ws:send:0'],
+        ['ws:onOpen:1', 'track-open:execute:0'], ['ws:onMessage:1', 'track-message:execute:0'], ['ws:onClose:1', 'track-close:execute:0'],
+    ]));
+    await page.goto(`/release/${Buffer.from(id).toString('base64')}`);
+    const events = () => page.evaluate(() => Reflect.get(window, 'blueprintTransportEvents') ?? []);
+    const connect = page.getByRole('button', {name: '建立测试连接'});
+    const send = page.getByRole('button', {name: '发送测试数据'});
+    await connect.click();
+    await expect.poll(events).toEqual([['open', connectionButton]]);
+    await send.click();
+    await expect.poll(events).toEqual([['open', connectionButton], ['message', {ack: 1}]]);
+    expect(outgoing).toEqual([{reading: 42}]);
+    await connections[0].close({code: 1012, reason: 'test disruption'});
+    await expect.poll(events).toEqual([['open', connectionButton], ['message', {ack: 1}], ['close', connectionButton]]);
+    await connect.click();
+    await expect.poll(() => connections.length).toBe(2);
+    await expect.poll(events).toHaveLength(4);
+    await send.click();
+    await expect.poll(events).toEqual([
+        ['open', connectionButton], ['message', {ack: 1}], ['close', connectionButton], ['open', connectionButton], ['message', {ack: 2}],
+    ]);
+    expect(outgoing).toEqual([{reading: 42}, {reading: 42}]);
+    await navigate(page, '/designer?id=empty-after-blueprint-websocket');
+    await expect(page.locator('#designer-ds-content')).toBeVisible();
+    await expect.poll(() => clientClosed.includes(connections[1])).toBe(true);
+});
+
+test('蓝图 MQTT 节点验证订阅、发布和重连后的消息交付', async ({page, baseURL}) => {
+    const target = new URL('/mqtt', baseURL);
+    target.protocol = 'ws:';
+    const topic = Buffer.from('blueprint/readings');
+    const subscriptions: WebSocketRoute[] = [];
+    const outgoing: unknown[] = [];
+    const clientClosed: WebSocketRoute[] = [];
+    await page.routeWebSocket(target.href, socket => {
+        const brokerMessage = (value: string) => {
+            const payload = Buffer.from(value);
+            socket.send(Buffer.concat([Buffer.from([0x30, 2 + topic.length + payload.length, 0, topic.length]), topic, payload]));
+        };
+        socket.onClose(() => { clientClosed.push(socket); });
+        socket.onMessage(message => {
+            const bytes = Buffer.from(message);
+            switch (bytes[0] >> 4) {
+                case 1:
+                    socket.send(Buffer.from([0x20, 2, 0, 0]));
+                    break;
+                case 8:
+                    expect(bytes.subarray(6, 6 + bytes.readUInt16BE(4))).toEqual(topic);
+                    subscriptions.push(socket);
+                    socket.send(Buffer.from([0x90, 3, bytes[2], bytes[3], 0]));
+                    brokerMessage(`已连接 ${subscriptions.length}`);
+                    break;
+                case 3: {
+                    const topicEnd = 4 + bytes.readUInt16BE(2);
+                    expect(bytes.subarray(4, topicEnd)).toEqual(topic);
+                    outgoing.push(JSON.parse(bytes.subarray(topicEnd).toString()));
+                    brokerMessage(`已收到 ${outgoing.length}`);
+                    break;
+                }
+            }
+        });
+    });
+    const id = 'blueprint-mqtt';
+    await mockPublishedProject(page, id, communicationBlueprint('mq', 'BPMqttNode', {
+        host: `ws://${target.hostname}`, port: Number(target.port), topics: topic.toString(), protocolVersion: 4,
+        reconnectPeriod: 250, filter: 'value => value.message',
+    }, [
+        ['open-connection:click:1', 'mq:subscribe:0'],
+        ['send-reading:click:1', 'make-payload:execute:0'], ['make-payload:afterExecute:1', 'mq:publish:0'],
+        ['mq:connect:1', 'track-open:execute:0'], ['mq:message:1', 'track-message:execute:0'], ['mq:close:1', 'track-close:execute:0'],
+    ]));
+    await page.goto(`/release/${Buffer.from(id).toString('base64')}`);
+    const events = () => page.evaluate(() => Reflect.get(window, 'blueprintTransportEvents') ?? []);
+    await page.getByRole('button', {name: '建立测试连接'}).click();
+    await expect.poll(events).toEqual([['open', connectionButton], ['message', '已连接 1']]);
+    const send = page.getByRole('button', {name: '发送测试数据'});
+    await send.click();
+    await expect.poll(events).toEqual([['open', connectionButton], ['message', '已连接 1'], ['message', '已收到 1']]);
+    expect(outgoing).toEqual([{reading: 42}]);
+    await subscriptions[0].close({code: 1012, reason: 'test broker restart'});
+    await expect.poll(events, {timeout: 10_000}).toEqual([
+        ['open', connectionButton], ['message', '已连接 1'], ['message', '已收到 1'], ['close', connectionButton],
+        ['open', connectionButton], ['message', '已连接 2'],
+    ]);
+    await send.click();
+    await expect.poll(events).toHaveLength(7);
+    expect((await events()).at(-1)).toEqual(['message', '已收到 2']);
+    expect(outgoing).toEqual([{reading: 42}, {reading: 42}]);
+    await navigate(page, '/designer?id=empty-after-blueprint-mqtt');
+    await expect(page.locator('#designer-ds-content')).toBeVisible();
+    await expect.poll(() => clientClosed.includes(subscriptions[1])).toBe(true);
 });
 
 test('运行弹框由原管理器销毁，延迟导入完成时不会为旧任务重新打开', async ({page}) => {
@@ -976,6 +1278,7 @@ test('画布事件和吸附按编辑场景隔离，预览和发布允许组件�
     await expect(component).toHaveCSS('pointer-events', 'auto');
 
     await page.reload();
+    await expect(footer).toBeVisible({timeout: projectViewTimeout});
     await expect(event).toHaveAttribute('aria-pressed', 'false');
     await expect(snap).toHaveAttribute('aria-pressed', 'true');
     await expect(component).toHaveCSS('pointer-events', 'none');

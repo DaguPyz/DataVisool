@@ -1,6 +1,8 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 import {expect, test, type Page, type Request} from '@playwright/test';
 import {execFileSync} from 'node:child_process';
+import {randomUUID} from 'node:crypto';
+import {encryptApiPayload} from './fixtures/encrypted-api-payload';
 
 const username = process.env.DATAVISOOL_E2E_USERNAME;
 const password = process.env.DATAVISOOL_E2E_PASSWORD;
@@ -33,6 +35,7 @@ type DataSource = {
 
 const pageListPath = '/api/commonDatabase/pageList';
 const addPath = '/api/commonDatabase/add';
+const updatePath = '/api/commonDatabase/update';
 const batchDeletePath = '/api/commonDatabase/batchDel';
 
 function uniqueSuffix() {
@@ -50,11 +53,11 @@ function sqlString(value: string) {
     return `'${value.replace(/'/g, "''")}'`;
 }
 
-async function login(page: Page) {
+async function login(page: Page, account = {username: username!, password: password!}) {
     await page.addInitScript(() => localStorage.setItem('datavisool-i18n-locale', 'zh-CN'));
     await page.goto('/login');
-    await page.getByLabel('用户名').fill(username!);
-    await page.getByLabel('密码').fill(password!);
+    await page.getByLabel('用户名').fill(account.username);
+    await page.getByLabel('密码').fill(account.password);
     await page.getByRole('button', {name: '登录', exact: true}).click();
     await expect(page).toHaveURL(/\/home\/console$/);
     const token = await page.evaluate(() => JSON.parse(localStorage.getItem('DATAVISOOL_USER_INFO') || '{}').token as string);
@@ -70,12 +73,7 @@ async function goToDatabaseList(page: Page) {
 }
 
 async function createDataSource(page: Page, headers: Record<string, string>, data: DataSource) {
-    const encrypted = await page.evaluate(async (source) => {
-        const module = await import('/src/util/HybridCryptoUtil.ts');
-        return module.HybridCryptoUtil.encryptRequest(JSON.stringify(source));
-    }, data);
-    const response = await page.request.post(addPath, {headers, data: encrypted});
-    const body = await response.json();
+    const body = await submitDataSource(page, headers, data);
     expect(body.code).toBe(200);
     const id = String(body.data);
     expect(id).toMatch(/^\d+$/);
@@ -83,10 +81,7 @@ async function createDataSource(page: Page, headers: Record<string, string>, dat
 }
 
 async function submitDataSource(page: Page, headers: Record<string, string>, data: DataSource) {
-    const encrypted = await page.evaluate(async (source) => {
-        const module = await import('/src/util/HybridCryptoUtil.ts');
-        return module.HybridCryptoUtil.encryptRequest(JSON.stringify(source));
-    }, data);
+    const encrypted = await encryptApiPayload(page, data);
     const response = await page.request.post(addPath, {headers, data: encrypted});
     return await response.json();
 }
@@ -121,7 +116,8 @@ function batchDeleteButton(page: Page) {
 async function search(page: Page, value: string) {
     const input = page.getByPlaceholder('搜索数据源名称/类型/描述');
     const response = page.waitForResponse((result) => new URL(result.url()).pathname === pageListPath
-        && result.request().method() === 'POST');
+        && result.request().method() === 'POST'
+        && result.request().postDataJSON()?.searchValue === value.trim());
     await input.fill(value);
     await input.press('Enter');
     const body = await (await response).json();
@@ -197,6 +193,36 @@ test.describe('数据源管理页面行为', () => {
         await expect(sourceCard(page, name)).toBeVisible();
     });
 
+    test('类型和描述搜索只显示当前账号的数据源', async ({page, browser, baseURL}) => {
+        const name = `归属搜索_${uniqueSuffix()}`;
+        const marker = `搜索归属描述_${uniqueSuffix()}`;
+        createdIds.push(await createDataSource(page, headers, sourceData(name, {des: marker, type: 'PostgresSQL'})));
+        expect((await search(page, marker)).records).toMatchObject([{name, des: marker}]);
+
+        const account = {username: `dbqa_${randomUUID().slice(0, 8)}`, password: `DbQa-${randomUUID()}-3!`};
+        const registration = await page.request.post('/api/user/create', {
+            headers, data: {...account, name: account.username},
+        });
+        const body = await registration.json();
+        test.skip(body.code === 10003, '此用例需要系统管理员创建临时普通账号');
+        expect(body.code).toBe(200);
+        const accountId = String(body.data);
+        expect(accountId).toMatch(/^\d+$/);
+        const other = await browser.newPage({baseURL});
+        try {
+            await login(other, account);
+            await goToDatabaseList(other);
+            for (const filter of [marker, 'PostgresSQL']) {
+                expect(await search(other, filter)).toMatchObject({total: 0, records: []});
+                await expect(sourceCard(other, name)).toHaveCount(0);
+            }
+        } finally {
+            const removed = await page.request.post('/api/user/batchDel', {headers, data: [accountId]});
+            await other.close();
+            expect(await removed.json()).toMatchObject({code: 200, data: true});
+        }
+    });
+
     test('每页 10 条，分页可以显示第 11 条记录', async ({page}) => {
         const marker = `pagination_${uniqueSuffix()}`;
         const before = await page.request.post(pageListPath, {headers, data: {current: 1, size: 1}});
@@ -255,24 +281,20 @@ test.describe('数据源管理页面行为', () => {
         const confirmation = confirmations.last();
         await expect(confirmation).toContainText('确定删除该数据库链接吗？');
         const deleteResponse = page.waitForResponse((response) => new URL(response.url()).pathname === batchDeletePath);
-        const listResponse = page.waitForResponse((response) => new URL(response.url()).pathname === pageListPath);
+        const previousPage = totalPages - 1;
+        const listResponse = page.waitForResponse((response) => new URL(response.url()).pathname === pageListPath
+            && response.request().postDataJSON()?.current === previousPage);
         await confirmation.getByRole('button', {name: '确定', exact: true}).click();
         expect((await (await deleteResponse).json()).code).toBe(200);
-        const refreshed = await listResponse;
-        const refreshedBody = await refreshed.json();
-        expect(refreshedBody.code).toBe(200);
-        const afterDeleteCount = await page.getByRole('article').count();
-        const remainingTotal = refreshedBody.data.total as number;
-        await expect(sourceCard(page, lastName)).toHaveCount(0);
-
-        const firstPage = pagination.getByRole('button', {name: '第 1 页'});
-        const firstPageResponse = page.waitForResponse((response) => new URL(response.url()).pathname === pageListPath);
-        await firstPage.click();
-        expect((await (await firstPageResponse).json()).code).toBe(200);
+        expect(await (await listResponse).json()).toMatchObject({
+            code: 200, data: {total: expectedTotal - 1, current: previousPage},
+        });
         await expect(page.getByRole('article')).toHaveCount(10);
-        await expect(pagination.getByText(`第 1-10 条，共 ${remainingTotal} 条`)).toBeVisible();
-        expect({afterDeleteCount, remainingTotal, recoveredCount: await page.getByRole('article').count()})
-            .toEqual({afterDeleteCount: 10, remainingTotal: expectedTotal - 1, recoveredCount: 10});
+        await expect(sourceCard(page, lastName)).toHaveCount(0);
+        if (previousPage > 1) {
+            await expect(pagination.getByRole('button', {name: `第 ${previousPage} 页`}))
+                .toHaveAttribute('aria-current', 'page');
+        }
     });
 
     test('单条删除取消保留记录，确认后删除记录', async ({page}) => {
@@ -434,6 +456,55 @@ test.describe('数据源管理页面行为', () => {
         await expect(reopened.getByText('高风险操作', {exact: true})).toHaveCount(0);
     });
 
+    test('无效编辑保留原记录，修正为有效端口后可以只更新所填字段', async ({page}) => {
+        const name = `更新校验_${uniqueSuffix()}`;
+        const id = await createDataSource(page, headers, sourceData(name, {port: '1'}));
+        createdIds.push(id);
+        const readSaved = () => JSON.parse(sql(`SELECT JSON_OBJECT('name', name, 'port', port, 'type', type) FROM common_database WHERE id=${id}`));
+        const update = async (fields: Partial<DataSource>) => {
+            const data = await encryptApiPayload(page, {id, ...fields});
+            const response = await page.request.post(updatePath, {headers, data});
+            return response.json();
+        };
+
+        const saved = {name, port: '1', type: 'MySQL'};
+        for (const fields of [{name: '   '}, {port: '65536'}, {port: '3.5'}]) {
+            expect((await update(fields)).code).toBe(10001);
+            expect(readSaved()).toEqual(saved);
+        }
+        expect(await update({port: '65535'})).toMatchObject({code: 200, data: true});
+        expect(readSaved()).toEqual({...saved, port: '65535'});
+    });
+
+    test('提交失败后保留输入，可以重试并且只保存一次', async ({page}) => {
+        const name = `提交重试_${uniqueSuffix()}`;
+        await page.route(`**${addPath}`, route => route.fulfill({
+            json: {code: 10001, msg: '本次写入失败，请重试'},
+        }), {times: 1});
+        const panel = await openCreatePanel(page);
+        await panel.getByRole('combobox').click();
+        await page.getByRole('option', {name: 'MySQL', exact: true}).click();
+        await fillRequiredFields(panel, name);
+        const submit = panel.getByRole('button', {name: '提交', exact: true});
+        await submit.click();
+        await expect(page.getByText('本次写入失败，请重试', {exact: true})).toBeVisible();
+        await expect(panel.getByPlaceholder('请输入数据库显示名称')).toHaveValue(name);
+        await expect(submit).toBeEnabled();
+        expect(sql(`SELECT COUNT(*) FROM common_database WHERE name=${sqlString(name)} AND deleted=0`)).toBe('0');
+
+        const [response] = await Promise.all([
+            page.waitForResponse(item => new URL(item.url()).pathname === addPath),
+            submit.click(),
+        ]);
+        const body = await response.json();
+        expect(body.code).toBe(200);
+        const id = String(body.data);
+        expect(id).toMatch(/^\d+$/);
+        createdIds.push(id);
+        await expect(panel).toBeHidden();
+        expect(sql(`SELECT COUNT(*) FROM common_database WHERE name=${sqlString(name)} AND deleted=0`)).toBe('1');
+    });
+
     test('提交按钮在请求完成前重复点击只发送一次请求', async ({page}) => {
         const requests: Request[] = [];
         let release!: () => void;
@@ -453,8 +524,10 @@ test.describe('数据源管理页面行为', () => {
             const submit = panel.getByRole('button', {name: '提交', exact: true});
             await submit.click();
             await expect.poll(() => requests.length).toBeGreaterThan(0);
-            await submit.click();
-            await page.waitForTimeout(300);
+            await expect(submit).toBeDisabled();
+            const bounds = (await submit.boundingBox())!;
+            await page.mouse.click(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
+            expect(requests).toHaveLength(1);
         } finally {
             release();
             for (const request of requests) {

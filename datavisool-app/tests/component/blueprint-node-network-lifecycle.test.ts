@@ -78,20 +78,31 @@ it('runs saved MQTT subscriptions and publishing and releases the connection on 
     connections.filter.mockResolvedValue({reading: 8});
     const filter = 'legacy-mqtt-filter';
     const controller = new BPMqttNodeController({
-        nodeConfig: {host: 'ws://fixture.invalid', port: 1884, path: '/mqtt', topics: 'legacy,second', qos: 1, filter},
+        nodeConfig: {host: 'ws://fixture.invalid', port: 1884, path: '/mqtt', topics: 'legacy, second reading, ', qos: 1, filter},
     });
     const emit = vi.fn();
     controller.execute(execution('subscribe', emit), 'startup');
     expect(connections.mqtt).toHaveBeenCalledWith('ws://fixture.invalid:1884/mqtt', expect.any(Object));
-    expect(client.subscribe).toHaveBeenCalledWith(['legacy', 'second'], {qos: 1}, expect.any(Function));
+    expect(client.subscribe).toHaveBeenCalledWith(['legacy', 'second reading'], {qos: 1}, expect.any(Function));
+    expect(emit).not.toHaveBeenCalled();
+    listeners.get('connect')!();
+    controller.execute(execution('subscribe', emit), 'duplicate');
+    expect(client.subscribe).toHaveBeenCalledOnce();
     controller.execute(execution('publish', emit), 'payload');
-    expect(client.publish.mock.calls).toEqual([['legacy', 'payload'], ['second', 'payload']]);
+    expect(client.publish.mock.calls).toEqual([['legacy', 'payload'], ['second reading', 'payload']]);
     await listeners.get('message')!('legacy', 'reading');
     expect(connections.filter).toHaveBeenCalledWith({topic: 'legacy', message: 'reading'}, filter);
     listeners.get('close')!();
+    listeners.get('close')!();
     expect(emit.mock.calls).toEqual([['connect', 'startup'], ['message', {reading: 8}], ['close', 'startup']]);
 
+    let finish!: (result: string) => void;
+    connections.filter.mockReturnValueOnce(new Promise<string>(resolve => { finish = resolve; }));
+    const pending = listeners.get('message')!('legacy', 'in-progress');
     controller.destroy();
+    finish('ignored');
+    await pending;
+    listeners.get('connect')!();
     await listeners.get('message')!('legacy', 'late');
     expect(client.end).toHaveBeenCalledOnce();
     expect(emit).toHaveBeenCalledTimes(3);

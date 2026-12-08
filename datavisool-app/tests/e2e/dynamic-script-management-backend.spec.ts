@@ -64,10 +64,10 @@ for (const width of [1440, 1024, 700, 390]) test(`页面及创建窗口布局 ${
     await expect(header(page).getByPlaceholder('搜索动态脚本')).toBeVisible();
     const bounds = await page.evaluate(() => ({scroll: document.documentElement.scrollWidth, viewport: innerWidth}));
     expect(bounds.scroll).toBeLessThanOrEqual(bounds.viewport);
-    await page.screenshot({path: `../测试报告/动态脚本管理/动态脚本-${width}.png`, animations: 'disabled'});
+    await page.screenshot({path: test.info().outputPath(`动态脚本-${width}.png`), animations: 'disabled'});
     await openCreate(page);
     await expect(modal(page).getByPlaceholder('请输入脚本链接或 CDN 地址')).toBeVisible();
-    if (width === 390) await page.screenshot({path: '../测试报告/动态脚本管理/动态脚本-390-创建.png', animations: 'disabled'});
+    if (width === 390) await page.screenshot({path: test.info().outputPath('动态脚本-390-创建.png'), animations: 'disabled'});
     const rect = await modal(page).boundingBox();
     expect(rect!.x).toBeGreaterThanOrEqual(0); expect(rect!.x + rect!.width).toBeLessThanOrEqual(width + 1);
     await expect(modal(page).getByRole('button', {name: '添加'})).toBeInViewport();

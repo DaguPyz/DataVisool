@@ -16,7 +16,7 @@ test.skip(!enabled, '需要独立用户管理测试库、专用容器、本地�
 test.use({trace:'off', screenshot:'off', video:'off'});
 test.setTimeout(50_000);
 function sql(query:string) { if(!enabled) throw Error('禁止操作非隔离库'); return execFileSync('docker',['exec','-e',`MYSQL_PWD=${dbPassword}`,container,'mysql','-uroot','--default-character-set=utf8mb4','--batch','--skip-column-names',db,'-e',query],{encoding:'utf8'}).trim(); }
-const row = (p:Page, name:string) => p.locator('[class*="tableRow"]').filter({has:p.locator('strong').getByText(name,{exact:true})});
+const row = (p:Page, name:string) => p.getByRole('article').filter({has:p.locator('strong').getByText(name,{exact:true})});
 const modal = (p:Page) => p.getByRole('dialog').filter({hasText:/新增用户|编辑用户/});
 const confirm = (p:Page) => p.getByRole('dialog').last();
 async function login(p:Page) {
@@ -39,11 +39,11 @@ test.beforeEach(()=>sql('DELETE FROM auth_user_role WHERE user_id <> 1; DELETE F
 
 for(const width of [1440,1024,700,390]) test(`页面与弹窗布局 ${width}px`,async({page})=>{
     await page.setViewportSize({width,height:900}); await page.emulateMedia({reducedMotion:'reduce'}); const h=await login(page); await seed(page,h,'layout'); await reload(page); await expect(row(page,'layout')).toBeVisible();
-    await page.screenshot({path:`../测试报告/用户管理/用户管理-${width}.png`,animations:'disabled'});
+    await page.screenshot({path:test.info().outputPath(`用户管理-${width}.png`),animations:'disabled'});
     expect.soft(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     const createBox=await page.locator('header').getByRole('button',{name:'新建用户'}).boundingBox(); const deleteBox=await page.locator('header').getByRole('button',{name:'删除',exact:true}).boundingBox(); expect.soft(createBox!.width).toBeGreaterThanOrEqual(90); expect.soft(deleteBox!.width).toBeGreaterThanOrEqual(70);
     await openCreate(page); const box=await modal(page).boundingBox(); expect.soft(box!.x).toBeGreaterThanOrEqual(0); expect.soft(box!.x+box!.width).toBeLessThanOrEqual(width+1);
-    if(width===390) await page.screenshot({path:'../测试报告/用户管理/用户管理-390-新增.png',animations:'disabled'});
+    if(width===390) await page.screenshot({path:test.info().outputPath('用户管理-390-新增.png'),animations:'disabled'});
     await modal(page).getByRole('button',{name:'提交'}).scrollIntoViewIfNeeded(); await expect(modal(page).getByRole('button',{name:'提交'})).toBeInViewport();
 });
 
@@ -91,11 +91,11 @@ for(const operation of ['create','update','batchDel']) test(`模拟${operation}�
     if(operation==='batchDel'){await row(page,'falsecase').getByRole('button',{name:'删除'}).click(); const response=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/user/batchDel'); await confirm(page).getByRole('button',{name:'确定'}).click(); await response; await page.waitForTimeout(500); await expect(page.getByText('删除成功')).toHaveCount(0,{timeout:3000}); await expect(page.getByText('删除失败',{exact:true})).toBeVisible(); await expect(confirm(page)).toBeVisible();}
 });
 
-test('默认角色及指定密码登录',async({page,browser})=>{
+test('默认角色及指定密码登录',async({page,browser,baseURL})=>{
     await login(page); await openCreate(page); await modal(page).getByPlaceholder('用于登录的用户名').fill('default_user'); await modal(page).getByPlaceholder('用于显示的姓名').fill('默认角色'); await modal(page).getByPlaceholder('至少8个字符，最多72字节').fill(newPassword);
     const response=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/user/createEncrypted'); await modal(page).getByRole('button',{name:'提交'}).click(); expect((await (await response).json()).code).toBe(200); await expect(row(page,'默认角色')).toBeVisible();
     expect(sql("SELECT COUNT(*) FROM auth_user_role aur JOIN user u ON aur.user_id=u.id JOIN auth_role r ON r.id=aur.role_id WHERE u.username='default_user' AND r.name='ROLE_USER' AND aur.deleted=0")).toBe('1');
-    const context=await browser.newContext({baseURL:'http://127.0.0.1:4179'}); await context.addInitScript(()=>localStorage.setItem('datavisool-i18n-locale','zh-CN')); const p=await context.newPage(); await p.goto('/login'); await p.getByLabel('用户名').fill('default_user'); await p.getByLabel('密码').fill(newPassword); await p.getByRole('button',{name:'登录',exact:true}).click(); await expect(p).toHaveURL(/\/home\/console$/, {timeout:15000}); await context.close();
+    const context=await browser.newContext({baseURL}); await context.addInitScript(()=>localStorage.setItem('datavisool-i18n-locale','zh-CN')); const p=await context.newPage(); await p.goto('/login'); await p.getByLabel('用户名').fill('default_user'); await p.getByLabel('密码').fill(newPassword); await p.getByRole('button',{name:'登录',exact:true}).click(); await expect(p).toHaveURL(/\/home\/console$/, {timeout:15000}); await context.close();
 });
 
 test('编辑时移除并重新授予普通用户角色',async({page})=>{
@@ -103,8 +103,8 @@ test('编辑时移除并重新授予普通用户角色',async({page})=>{
     await row(page,'rolechange').getByRole('button',{name:'编辑'}).click(); await modal(page).getByRole('button',{name:/普通用户/}).click(); response=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/user/update'); await modal(page).getByRole('button',{name:'提交'}).click(); expect((await (await response).json()).data).toBe(true); await expect(modal(page)).toHaveCount(0); expect(sql("SELECT COUNT(*) FROM auth_user_role aur JOIN user u ON aur.user_id=u.id WHERE u.username='login_rolechange' AND aur.deleted=0")).toBe('1');
 });
 
-test('普通用户不能调用用户列表和创建接口',async({page,browser})=>{
-    const h=await login(page); await seed(page,h,'limited'); const context=await browser.newContext({baseURL:'http://127.0.0.1:4179'}); await context.addInitScript(()=>localStorage.setItem('datavisool-i18n-locale','zh-CN')); const p=await context.newPage(); await p.goto('/login'); await p.getByLabel('用户名').fill('login_limited'); await p.getByLabel('密码').fill(newPassword); await p.getByRole('button',{name:'登录',exact:true}).click(); await expect(p).toHaveURL(/\/home\/console$/, {timeout:15000}); const token=await p.evaluate(()=>JSON.parse(localStorage.getItem('DATAVISOOL_USER_INFO')||'{}').token); const headers={Authorization:`Bearer ${token}`};
+test('普通用户不能调用用户列表和创建接口',async({page,browser,baseURL})=>{
+    const h=await login(page); await seed(page,h,'limited'); const context=await browser.newContext({baseURL}); await context.addInitScript(()=>localStorage.setItem('datavisool-i18n-locale','zh-CN')); const p=await context.newPage(); await p.goto('/login'); await p.getByLabel('用户名').fill('login_limited'); await p.getByLabel('密码').fill(newPassword); await p.getByRole('button',{name:'登录',exact:true}).click(); await expect(p).toHaveURL(/\/home\/console$/, {timeout:15000}); const token=await p.evaluate(()=>JSON.parse(localStorage.getItem('DATAVISOOL_USER_INFO')||'{}').token); const headers={Authorization:`Bearer ${token}`};
     const list=await p.request.post('/api/user/pageList',{headers,data:{current:1,size:10}}); const create=await p.request.post('/api/user/create',{headers,data:{username:'forbidden',name:'forbidden'}}); expect(list.ok() && (await list.json().catch(()=>({}))).code===200).toBe(false); expect(create.ok() && (await create.json().catch(()=>({}))).code===200).toBe(false); expect(sql("SELECT COUNT(*) FROM user WHERE username='forbidden'")).toBe('0'); await context.close();
 });
 
@@ -121,11 +121,11 @@ test('编辑用户名不能与其他用户重复',async({page})=>{
     const h=await login(page); await seed(page,h,'first'); await seed(page,h,'second'); await reload(page); await row(page,'second').getByRole('button',{name:'编辑'}).click(); await modal(page).getByPlaceholder('用于登录的用户名').fill('login_first'); const response=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/user/update'); await modal(page).getByRole('button',{name:'提交'}).click(); await response; await page.waitForTimeout(500); expect(sql("SELECT COUNT(*) FROM user WHERE username='login_first' AND deleted=0")).toBe('1'); await expect(modal(page)).toBeVisible();
 });
 
-test('初始密码由管理员指定并加密提交，旧默认密码不再可用',async({page,browser})=>{
+test('初始密码由管理员指定并加密提交，旧默认密码不再可用',async({page,browser,baseURL})=>{
     const h=await login(page); await openCreate(page); await modal(page).getByPlaceholder('用于登录的用户名').fill('secure_login'); await modal(page).getByPlaceholder('用于显示的姓名').fill('secure_name'); await modal(page).getByPlaceholder('至少8个字符，最多72字节').fill(newPassword);
     const response=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/user/createEncrypted'); await modal(page).getByRole('button',{name:'提交'}).click(); const result=await response; expect(result.request().postData()).not.toContain(newPassword); expect((await result.json()).code).toBe(200); await expect(row(page,'secure_name')).toBeVisible();
     expect(sql("SELECT LEFT(la.password,4) FROM local_auth la JOIN user u ON u.id=la.user_id WHERE u.username='secure_login'")).toMatch(/^\$2[aby]\$/);
-    const context=await browser.newContext({baseURL:'http://127.0.0.1:4179'}); await context.addInitScript(()=>localStorage.setItem('datavisool-i18n-locale','zh-CN')); const p=await context.newPage(); await p.goto('/login'); await p.getByLabel('用户名').fill('secure_login'); await p.getByLabel('密码').fill('123456'); const failedLogin=p.waitForResponse(r=>new URL(r.url()).pathname==='/api/authenticate/login'); await p.getByRole('button',{name:'登录',exact:true}).click(); expect((await (await failedLogin).json()).code).not.toBe(200); await expect(p).toHaveURL(/\/login/); await p.getByLabel('密码').fill(newPassword); await p.getByRole('button',{name:'登录',exact:true}).click(); await expect(p).toHaveURL(/\/home\/console$/, {timeout:15000}); await context.close();
+    const context=await browser.newContext({baseURL}); await context.addInitScript(()=>localStorage.setItem('datavisool-i18n-locale','zh-CN')); const p=await context.newPage(); await p.goto('/login'); await p.getByLabel('用户名').fill('secure_login'); await p.getByLabel('密码').fill('123456'); const failedLogin=p.waitForResponse(r=>new URL(r.url()).pathname==='/api/authenticate/login'); await p.getByRole('button',{name:'登录',exact:true}).click(); expect((await (await failedLogin).json()).code).not.toBe(200); await expect(p).toHaveURL(/\/login/); await p.getByLabel('密码').fill(newPassword); await p.getByRole('button',{name:'登录',exact:true}).click(); await expect(p).toHaveURL(/\/home\/console$/, {timeout:15000}); await context.close();
     for(const pwd of ['', '123456', '😀'.repeat(4), 'a'.repeat(73)]) {const res=await page.request.post('/api/user/create',{headers:h,data:{username:`invalid${pwd.length}`,name:'invalid',password:pwd}}); expect((await res.json()).code).not.toBe(200);}
 });
 
@@ -135,4 +135,40 @@ test('并发创建相同用户名由数据库保证唯一',async({page})=>{
 
 test('删除用户后允许再次使用用户名',async({page})=>{
     const h=await login(page); await seed(page,h,'reuse'); await reload(page); await remove(page,'reuse'); await expect(row(page,'reuse')).toHaveCount(0); await seed(page,h,'reuse'); expect(sql("SELECT COUNT(*) FROM user WHERE username='login_reuse' AND deleted=0")).toBe('1');
+});
+
+test('账号删除和同名重建后的登录凭证生效范围', async ({page, browser, baseURL}) => {
+    const displayName = 'login_lifecycle';
+    const accountName = `login_${displayName}`;
+    const renewedPassword = 'Renewed-Account-7612!';
+
+    async function expectSignIn(accountPassword: string, allowed: boolean) {
+        const context = await browser.newContext({baseURL});
+        try {
+            const account = await context.newPage();
+            await account.addInitScript(() => localStorage.setItem('datavisool-i18n-locale', 'zh-CN'));
+            await account.goto('/login');
+            await account.getByLabel('用户名').fill(accountName);
+            await account.getByLabel('密码').fill(accountPassword);
+            const response = account.waitForResponse(result => new URL(result.url()).pathname === '/api/authenticate/login');
+            await account.getByRole('button', {name: '登录', exact: true}).click();
+            expect((await (await response).json()).code === 200).toBe(allowed);
+            await expect(account).toHaveURL(allowed ? /\/home\/console$/ : /\/login$/);
+        } finally {
+            await context.close();
+        }
+    }
+
+    const headers = await login(page);
+    const originalId = await seed(page, headers, displayName);
+    await expectSignIn(newPassword, true);
+    await reload(page);
+    await remove(page, displayName);
+    await expect(row(page, displayName)).toHaveCount(0);
+    await expectSignIn(newPassword, false);
+
+    const renewedId = await seed(page, headers, displayName, {password: renewedPassword});
+    expect(renewedId).not.toBe(originalId);
+    await expectSignIn(newPassword, false);
+    await expectSignIn(renewedPassword, true);
 });

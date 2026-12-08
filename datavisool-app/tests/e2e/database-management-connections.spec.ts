@@ -3,6 +3,9 @@ import {readFileSync} from 'node:fs';
 import {randomUUID} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 import {expect, test, type Page, type TestInfo} from '@playwright/test';
+import {editor, open, publishProject, releaseUrl, renderedLayer} from './editor-dock/support';
+import {encryptApiPayload} from './fixtures/encrypted-api-payload';
+import {responseData, storeCanvas, transferText} from './fixtures/project-transfer';
 
 interface Target {
     label: string;
@@ -28,6 +31,9 @@ const guarded = env.DATAVISOOL_E2E_ALLOW_WRITES === 'isolated'
 const targets: Target[] = guarded && env.DATAVISOOL_TEST_TARGETS
     ? JSON.parse(readFileSync(env.DATAVISOOL_TEST_TARGETS, 'utf8')) : [];
 const mysql = targets.find(target => target.type === 'MySQL' && !target.unavailable);
+const replacementMysql = mysql && targets.find(target => target.type === 'MySQL' && !target.unavailable
+    && target.host === mysql.host && target.port === mysql.port && target.database !== mysql.database
+    && target.probeSql === mysql.probeSql && target.probeValue !== mysql.probeValue);
 const api = '/api/commonDatabase/';
 const uniqueName = (prefix: string) => prefix + '-' + randomUUID().slice(0, 8);
 const card = (page: Page, name: string) => page.locator('article').filter({has: page.getByRole('heading', {name, exact: true})});
@@ -97,11 +103,13 @@ async function fillNew(page: Page, target: Target, name: string, url = '', descr
     expect(['127.0.0.1', 'localhost']).toContain(target.host);
     await button(page, '新建数据源').first().click();
     const form = panel(page);
+    const port = form.getByPlaceholder('请输入端口');
+    await expect(port).toHaveValue('');
     await form.getByRole('combobox').click();
     await page.getByRole('option', {name: target.type, exact: true}).click();
     await form.getByPlaceholder('请输入数据库显示名称').fill(name);
     await form.getByPlaceholder('请输入 IP / 域名').fill(target.host);
-    await form.getByPlaceholder('请输入端口').fill(String(target.port));
+    await port.fill(String(target.port));
     await form.getByPlaceholder('请输入用户名').fill(target.user);
     await form.getByPlaceholder('请输入密码').fill(target.password);
     await form.getByPlaceholder('请输入数据库名称').fill(target.database);
@@ -172,6 +180,16 @@ for (const target of targets) {
     }
 }
 
+test('连续新建数据源时可以重复填写相同端口', async ({page}) => {
+    test.skip(!mysql, '需可用 MySQL 目标');
+    const first = await create(page, mysql!, uniqueName('同端口首次新建'));
+    const name = uniqueName('同端口再次新建');
+    const second = await create(page, mysql!, name);
+    expect(second).not.toBe(first);
+    await search(page, name);
+    await expect(card(page, name)).toBeVisible();
+});
+
 test('编辑密码后真实连接失败，改回并刷新后恢复', async ({page}, info) => {
     test.skip(!mysql, '需可用 MySQL 目标');
     const target = mysql!;
@@ -207,7 +225,7 @@ test('刷新后列表和编辑显示已保存的描述；只改名称保留描�
     expect(stored(id)).toMatchObject({name, des, url: mysql!.url, scripts: 1, deleted: 0});
     await page.reload();
     await search(page, name);
-    expect.soft(await card(page, name).locator('p').innerText(), '列表描述').toBe(des);
+    await expect.soft(card(page, name).getByText(des, {exact: true}), '列表描述').toBeVisible();
     await expect(card(page, name).getByText('SQL脚本')).toBeVisible();
     await edit(page, name);
     const form = panel(page);
@@ -271,6 +289,13 @@ test('打开 SQL 脚本开关后调用只读存储过程', async ({page}) => {
     await save(page, 'update');
     const body = await execute(page, id, sql);
     expect(body.code, body.msg).toBe(200);
+    expect(String(Object.values(body.data[0])[0])).toBe(String(mysql!.probeValue));
+
+    await edit(page, name);
+    await panel(page).getByRole('switch').click();
+    await save(page, 'update');
+    expect((await execute(page, id, sql)).code).toBe(10001);
+    await verifyProbe(page, id, mysql!);
 });
 
 test('多尺寸列表和新建窗口的可见范围、操作位置与截图', async ({page}, info) => {
@@ -285,7 +310,7 @@ test('多尺寸列表和新建窗口的可见范围、操作位置与截图', as
     await expect(page.getByText('操作成功', {exact: true})).toHaveCount(0);
     const grid = page.locator('article').first().locator('..');
     const measurements = [];
-    for (const [width, height] of [[1920, 1080], [1440, 900], [1024, 768], [700, 900], [390, 844]]) {
+    for (const [width, height] of [[1920, 1080], [1440, 900], [1024, 768], [700, 900], [390, 844], [320, 740]]) {
         await page.setViewportSize({width, height});
         await page.emulateMedia({reducedMotion: 'reduce'});
         await page.evaluate(() => document.fonts.ready);
@@ -315,8 +340,10 @@ test('多尺寸列表和新建窗口的可见范围、操作位置与截图', as
         expect.soft(submit.x + submit.width, width + 'px 提交按钮右缘').toBeLessThanOrEqual(width + 1);
         if (width === 390 || width === 1440) await shot(page, info, '新建-' + width);
         const lastField = dialog.getByPlaceholder('请输入描述信息...');
-        await lastField.fill('滚动至底部验证');
+        await dialog.locator('.datasource-panel-content').hover();
+        await page.mouse.wheel(0, 1600);
         await expect(lastField).toBeInViewport();
+        await lastField.fill('滚动至底部验证');
         await button(page, '取消').click();
         await expect(dialog).toBeHidden();
     }
@@ -343,30 +370,114 @@ test('另一会话删除了记录，旧卡片测试应提示连接不可用', as
     const body = await connect(page, name, id);
     expect(body.data === true).toBe(false);
     await expect(page.getByText('正在测试数据库连接，请稍后...', {exact: true})).toHaveCount(0);
+    await expect(page.getByText('数据连接不存在', {exact: true})).toBeVisible();
     if (await page.getByText('连接正常', {exact: true}).count()) await shot(page, info, '已删除连接');
     await expect(page.getByText('连接正常', {exact: true})).toHaveCount(0, {timeout: 500});
 });
 
-test('有效的长 Oracle 用户名可保存，出错后保留输入、允许改用短账号重试', async ({page}) => {
-    const oracle = targets.find(target => target.type === 'Oracle' && target.longUser && !target.unavailable);
-    test.skip(!oracle, '需同时提供两个能直连同一 Oracle 目标的长短用户名');
-    const target = oracle!;
-    const name = uniqueName('Oracle长用户名');
-    await fillNew(page, {...target, user: target.longUser!}, name, target.url);
-    const {body} = await action(page, 'add', () => button(page, '提交').click());
-    expect.soft(body.code, '已通过原生客户端认证的长用户名：' + body.msg).toBe(200);
-    let id = body.data;
-    if (body.code !== 200) {
-        const form = panel(page);
-        await expect(form.getByPlaceholder('请输入数据库显示名称')).toHaveValue(name);
-        await expect(form.getByPlaceholder('请输入用户名')).toHaveValue(target.longUser!);
-        await form.getByPlaceholder('请输入用户名').fill(target.user);
-        id = await save(page, 'add');
-    }
+test('已发布数据查询随连接更换生效，保留发布时的 SQL，连接删除后停止查询', async ({page, browser, baseURL}) => {
+    test.skip(!mysql || !replacementMysql, '需要同一隔离实例中两套返回不同标记的只读 MySQL 目标');
+    const primary = mysql!;
+    const replacement = replacementMysql!;
+    const name = uniqueName('发布数据库连接');
+    const id = await create(page, primary, name, primary.url);
     await search(page, name);
-    const connected = await connect(page, name, String(id));
-    expect(connected.code, connected.msg).toBe(200);
-    await verifyProbe(page, String(id), target);
+    expect(await connect(page, name, id)).toMatchObject({code: 200, data: true});
+
+    const token = await page.evaluate(() => JSON.parse(localStorage.getItem('DATAVISOOL_USER_INFO')!).token);
+    const designer = await page.context().newPage();
+    const visitor = await browser.newPage({baseURL});
+    const layer = 'database-lifecycle-reading';
+    const stage = '项目草稿专用查询结果';
+
+    const storeQuery = async (project: {id: string; headers: Record<string, string>}, sql: string) => {
+        await storeCanvas(designer, project, [{
+            ...transferText(layer, '数据库读数'),
+            data: {sourceType: 'database', database: {targetDb: id, sql, filter: 'rows => String(Object.values(rows[0])[0])'}},
+        }]);
+        await designer.reload();
+        await expect(renderedLayer(designer, '#designer-ds-content', layer)).toBeVisible();
+    };
+
+    const expectReading = async (view: Page, surface: string, data: Array<Record<string, unknown>>, reading: string) => {
+        expect(Object.values(data[0] ?? {}).map(String)).toContain(reading);
+        await expect(renderedLayer(view, surface, layer).getByText(reading, {exact: true})).toBeVisible();
+    };
+
+    const expectPreview = async (reading: string) => {
+        const [preview, query] = await Promise.all([
+            designer.waitForEvent('popup'),
+            designer.context().waitForEvent('response', {
+                predicate: response => new URL(response.url()).pathname === '/api/db/executor/execute'
+                    && response.request().postDataJSON()?.id === id,
+            }),
+            open(designer, '预览项目'),
+        ]);
+        try {
+            await expectReading(preview, '.datavisool-project-view', await responseData(query), reading);
+        } finally {
+            await preview.close();
+        }
+    };
+
+    try {
+        const project = await editor(designer, {Authorization: 'Bearer ' + token});
+        await storeQuery(project, primary.probeSql);
+        await expectPreview(primary.probeValue);
+        const release = await publishProject(designer);
+        const visitRelease = async () => {
+            const [query] = await Promise.all([
+                visitor.waitForResponse(response => new URL(response.url()).pathname === '/api/release/executeDatabase'),
+                visitor.goto(releaseUrl(release)),
+            ]);
+            expect(query.request().postDataJSON()).toMatchObject({releaseId: release, runtimeDataSourceId: expect.any(String)});
+            return query;
+        };
+        const releaseSurface = '.datavisool-project-release';
+        await expectReading(visitor, releaseSurface, await responseData(await visitRelease()), primary.probeValue);
+
+        await edit(page, name);
+        const form = panel(page);
+        await form.getByPlaceholder('请输入数据库名称').fill(replacement.database);
+        await form.getByPlaceholder('请输入 URL', {exact: false}).fill(replacement.url);
+        await form.getByPlaceholder('请输入用户名').fill(replacement.user);
+        await form.getByPlaceholder('请输入密码').fill(replacement.password);
+        await save(page, 'update');
+        await expectReading(visitor, releaseSurface, await responseData(await visitRelease()), replacement.probeValue);
+        await expectPreview(replacement.probeValue);
+
+        await storeQuery(project, "SELECT '项目草稿专用查询结果' AS reading");
+        await expectPreview(stage);
+        await expectReading(visitor, releaseSurface, await responseData(await visitRelease()), replacement.probeValue);
+
+        await search(page, name);
+        await card(page, name).getByRole('button', {name: '删除', exact: true}).click();
+        const removal = await action(page, 'batchDel', () => button(page, '确定').click());
+        expect(removal.body).toMatchObject({code: 200, data: true});
+        await expect(card(page, name)).toHaveCount(0);
+        const failed = await visitRelease();
+        expect(await failed.json()).toMatchObject({code: 10008, msg: '数据连接不存在'});
+        await expect(visitor.locator(releaseSurface)).toBeVisible();
+        await expect(renderedLayer(visitor, releaseSurface, layer).getByText(replacement.probeValue, {exact: true})).toHaveCount(0);
+    } finally {
+        await visitor.close();
+        await designer.close();
+    }
+});
+
+test('Oracle 长用户名保存后仍可建立连接并读取数据', async ({page}) => {
+    const oracle = targets.find(target => target.type === 'Oracle' && target.longUser && !target.unavailable);
+    test.skip(!oracle, '需要已验证可用的 Oracle 长用户名');
+    const target = {...oracle!, user: oracle!.longUser!};
+    const name = uniqueName('Oracle长用户名');
+    const id = await create(page, target, name, target.url);
+    await page.reload();
+    await edit(page, name);
+    await expect(panel(page).getByPlaceholder('请输入用户名')).toHaveValue(target.user);
+    await button(page, '取消').click();
+    await search(page, name);
+    expect(await connect(page, name, id)).toMatchObject({code: 200, data: true});
+    await verifyProbe(page, id, target);
 });
 
 test('复制可用的 Oracle 服务名连接后，副本也能连接同一数据库', async ({page}, info) => {
@@ -392,30 +503,24 @@ test('复制可用的 Oracle 服务名连接后，副本也能连接同一数据
 test('页面应拦截空白名称及无效端口，元库不应产生记录', async ({page}) => {
     test.skip(!mysql, '需可用 MySQL 目标');
     const cases = [
-        {name: '   ', port: String(mysql!.port), label: '纯空格名称'},
-        {name: uniqueName('端口零'), port: '0', label: '端口 0'},
-        {name: uniqueName('端口越界'), port: '65536', label: '端口 65536'},
+        {name: '   ', port: String(mysql!.port), error: '请输入数据库显示名称'},
+        {name: uniqueName('端口零'), port: '0', error: '端口必须为 1 到 65535 的整数'},
+        {name: uniqueName('端口越界'), port: '65536', error: '端口必须为 1 到 65535 的整数'},
     ];
+    const requests: string[] = [];
+    page.on('request', request => {
+        if (new URL(request.url()).pathname === api + 'add') requests.push(request.url());
+    });
     for (const item of cases) {
         await fillNew(page, mysql!, item.name);
         const form = panel(page);
         await form.getByPlaceholder('请输入端口').fill(item.port);
-        const settled = Promise.race([
-            page.waitForResponse(r => new URL(r.url()).pathname === api + 'add').then(r => r.json()),
-            form.locator('.datasource-form-error').first().waitFor({state: 'visible'}).then(() => null),
-        ]);
         await button(page, '提交').click();
-        const result = await settled;
-        if (result?.code === 200) {
-            const row = stored(String(result.data));
-            expect.soft(row.deleted, item.label + '被保存为有效记录').not.toBe(0);
-            await expect(form).toBeHidden();
-        } else {
-            await expect(form).toBeVisible();
-            await button(page, '取消').click();
-            await expect(form).toBeHidden();
-        }
+        await expect(form.locator('.datasource-form-error').filter({hasText: item.error})).toBeVisible();
+        await button(page, '取消').click();
+        await expect(form).toBeHidden();
     }
+    expect(requests).toEqual([]);
 });
 
 test('按名称筛选后的下一页、上一页和清空搜索', async ({page}) => {
@@ -424,12 +529,10 @@ test('按名称筛选后的下一页、上一页和清空搜索', async ({page})
     const token = await page.evaluate(() => JSON.parse(localStorage.getItem('DATAVISOOL_USER_INFO')!).token);
     // Only the prerequisite records are seeded through the API. Pagination is exercised through the list.
     for (let i = 0; i < 12; i++) {
-        const encrypted = await page.evaluate(async name => {
-            const {HybridCryptoUtil} = await import('/src/util/HybridCryptoUtil.ts');
-            return HybridCryptoUtil.encryptRequest(JSON.stringify({
-                name, type: 'MySQL', ip: '127.0.0.1', port: '1', databaseName: 'fixture', username: 'qa', password: 'fixture',
-            }));
-        }, i < 11 ? prefix + '-' + i : uniqueName('其他记录'));
+        const encrypted = await encryptApiPayload(page, {
+            name: i < 11 ? prefix + '-' + i : uniqueName('其他记录'),
+            type: 'MySQL', ip: '127.0.0.1', port: '1', databaseName: 'fixture', username: 'qa', password: 'fixture',
+        });
         const response = await page.request.post(api + 'add', {headers: {Authorization: 'Bearer ' + token}, data: encrypted});
         expect((await response.json()).code).toBe(200);
     }
@@ -444,18 +547,25 @@ test('按名称筛选后的下一页、上一页和清空搜索', async ({page})
     expect((await search(page, '')).total).toBeGreaterThan(11);
 });
 
-test('描述框允许的 500 字应能保存，改为 255 字后可重试', async ({page}) => {
+test('新建和编辑都能保存 500 字描述，刷新后仍可查询', async ({page}) => {
     test.skip(!mysql, '需可用 MySQL 目标');
     const name = uniqueName('描述长度');
-    await fillNew(page, mysql!, name, mysql!.url, '描'.repeat(500));
+    const original = '描'.repeat(500);
+    const marker = uniqueName('描述末尾');
+    const changed = '改'.repeat(500 - marker.length) + marker;
+    await fillNew(page, mysql!, name, mysql!.url, original);
     const form = panel(page);
     await expect(form.locator('.datasource-description-count')).toContainText('500 / 500');
-    const {body} = await action(page, 'add', () => button(page, '提交').click());
-    expect.soft(body.code, body.msg).toBe(200);
-    if (body.code !== 200) {
-        await expect(form.getByPlaceholder('请输入描述信息...')).toHaveValue('描'.repeat(500));
-        await form.getByPlaceholder('请输入描述信息...').fill('描'.repeat(255));
-        const id = String(await save(page, 'add'));
-        expect(stored(id).des).toBe('描'.repeat(255));
-    }
+    const id = String(await save(page, 'add'));
+    expect(stored(id).des).toBe(original);
+    await edit(page, name);
+    await expect(form.getByPlaceholder('请输入描述信息...')).toHaveValue(original);
+    await form.getByPlaceholder('请输入描述信息...').fill(changed);
+    await save(page, 'update');
+    expect(stored(id).des).toBe(changed);
+    await page.reload();
+    await search(page, marker);
+    await expect(card(page, name)).toBeVisible();
+    await edit(page, name);
+    await expect(form.getByPlaceholder('请输入描述信息...')).toHaveValue(changed);
 });

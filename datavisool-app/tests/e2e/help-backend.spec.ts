@@ -32,7 +32,7 @@ test.describe('默认帮助入口',()=>{
     for(const width of [1440,1024,700,390,320]) test(`页面与卡片布局 ${width}px`,async({page})=>{
         await page.setViewportSize({width,height:900}); await page.emulateMedia({reducedMotion:'reduce'}); await login(page); await openHelp(page);
         const labels=['使用文档','视频教程','联系支持','社区交流']; for(const label of labels) await expect(card(page,label)).toBeVisible();
-        await page.screenshot({path:`../测试报告/帮助/帮助-${width}.png`,animations:'disabled'});
+        await page.screenshot({path:test.info().outputPath(`帮助-${width}.png`),animations:'disabled'});
         const boxes=await Promise.all(labels.map(async label=>(await card(page,label).boundingBox())!));
         expect.soft(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
         for(const box of boxes){expect.soft(box.x).toBeGreaterThanOrEqual(0); expect.soft(box.x+box.width).toBeLessThanOrEqual(width+1);}
@@ -44,7 +44,7 @@ test.describe('默认帮助入口',()=>{
     test('视频教程以安全的新页面打开指定地址',async({page,context})=>{await trapExternal(context,'https://www.bilibili.com/**'); await login(page); await openHelp(page); const opened=context.waitForEvent('page'); await card(page,'视频教程').click(); const popup=await opened; await popup.waitForLoadState('domcontentloaded'); const url=new URL(popup.url()); expect(url.origin).toBe('https://www.bilibili.com'); expect(url.pathname).toBe('/video/BV1z1421m7v2/'); expect(url.searchParams.get('share_source')).toBe('copy_web'); expect(await popup.evaluate(()=>window.opener)).toBeNull(); await expect(popup).toHaveTitle('External test page'); await popup.close(); await expect(page.getByRole('heading',{name:'帮助信息'})).toBeVisible();});
     test('模拟外部浏览器打开失败时给出提示',async({page})=>{await login(page); await openHelp(page); await page.evaluate(()=>{window.open=()=>{throw new Error('模拟打开失败');};}); await card(page,'视频教程').click(); await expect(page.getByText('无法打开链接，请检查浏览器设置')).toBeVisible();});
     for(const label of ['联系支持','社区交流']) test(`${label}二维码、遮罩关闭和再次打开`,async({page})=>{await login(page); await openHelp(page); await card(page,label).click(); await expect(qr(page)).toBeVisible(); await expect(qr(page).getByText('微信扫码添加')).toBeVisible(); const image=qr(page).getByRole('img',{name:'联系作者'}); await expect.poll(()=>image.evaluate((el:HTMLImageElement)=>el.complete && el.naturalWidth>0)).toBe(true); await closeQr(page); await card(page,label).click(); await expect(qr(page)).toBeVisible(); await closeQr(page);});
-    for(const width of [1440,700,390,320]) test(`二维码弹窗布局 ${width}px`,async({page})=>{await page.setViewportSize({width,height:900}); await page.emulateMedia({reducedMotion:'reduce'}); await login(page); await openHelp(page); await card(page,'联系支持').click(); await expect(qr(page)).toBeVisible(); await expect.poll(()=>qr(page).getByRole('img',{name:'联系作者'}).evaluate((el:HTMLImageElement)=>el.naturalWidth>0)).toBe(true); await page.screenshot({path:`../测试报告/帮助/帮助-联系支持-${width}.png`,animations:'disabled'}); const box=(await qr(page).boundingBox())!; expect.soft(box.x).toBeGreaterThanOrEqual(0); expect.soft(box.x+box.width).toBeLessThanOrEqual(width+1); const image=(await qr(page).getByRole('img',{name:'联系作者'}).boundingBox())!; expect.soft(image.x).toBeGreaterThanOrEqual(0); expect.soft(image.x+image.width).toBeLessThanOrEqual(width+1); await closeQr(page);});
+    for(const width of [1440,700,390,320]) test(`二维码弹窗布局 ${width}px`,async({page})=>{await page.setViewportSize({width,height:900}); await page.emulateMedia({reducedMotion:'reduce'}); await login(page); await openHelp(page); await card(page,'联系支持').click(); await expect(qr(page)).toBeVisible(); await expect.poll(()=>qr(page).getByRole('img',{name:'联系作者'}).evaluate((el:HTMLImageElement)=>el.naturalWidth>0)).toBe(true); await page.screenshot({path:test.info().outputPath(`帮助-联系支持-${width}.png`),animations:'disabled'}); const box=(await qr(page).boundingBox())!; expect.soft(box.x).toBeGreaterThanOrEqual(0); expect.soft(box.x+box.width).toBeLessThanOrEqual(width+1); const image=(await qr(page).getByRole('img',{name:'联系作者'}).boundingBox())!; expect.soft(image.x).toBeGreaterThanOrEqual(0); expect.soft(image.x+image.width).toBeLessThanOrEqual(width+1); await closeQr(page);});
     for(const label of ['联系支持','社区交流']) test(`${label}窗口键盘操作与焦点恢复`,async({page})=>{
         await login(page); await openHelp(page); const trigger=card(page,label); await trigger.focus(); await page.keyboard.press('Enter');
         const dialog=page.getByRole('dialog',{name:'微信扫码添加'}); const close=dialog.getByRole('button',{name:'关闭'});
@@ -53,11 +53,28 @@ test.describe('默认帮助入口',()=>{
         await page.keyboard.press('Escape'); await expect(dialog).not.toBeVisible(); await expect(trigger).toBeFocused();
         await page.keyboard.press('Enter'); await expect(close).toBeFocused(); await close.click(); await expect(dialog).not.toBeVisible(); await expect(trigger).toBeFocused();
     });
-    test('设置关于页共用联系窗口支持键盘关闭',async({page})=>{
-        await login(page); await page.getByRole('menuitem',{name:'设置',exact:true}).click(); await page.locator('[class*="navCard"]').getByText('关于',{exact:true}).click();
-        const trigger=page.locator('[class*="contentCard"]').getByRole('button',{name:/联系我们/}); await trigger.focus(); await trigger.click();
-        const dialog=page.getByRole('dialog',{name:'微信扫码添加'}); await expect(dialog.getByRole('button',{name:'关闭'})).toBeFocused();
-        await page.keyboard.press('Escape'); await expect(dialog).not.toBeVisible(); await expect(trigger).toBeFocused();
+    test('从帮助打开文档，搜索并重开文章后返回工作台', async ({page}) => {
+        await login(page);
+        await openHelp(page);
+        await card(page, '使用文档').click();
+        await page.getByRole('button', {name: '搜索文档', exact: true}).click();
+        const dialog = page.getByRole('dialog', {name: '搜索文档'});
+        const input = dialog.getByRole('searchbox', {name: '搜索文档'});
+        await expect(input).toBeFocused();
+        await input.fill('datavisool-no-match-e2e');
+        await expect(dialog.getByRole('status')).toHaveText('没有找到相关内容，试试其他关键词。');
+        await input.fill('AI 模型管理');
+        await expect(dialog.locator('a[href="/docs/zh-cn/functions/home/ai_model_management"]')).toBeVisible();
+        await input.press('Enter');
+        await expect(dialog).toBeHidden();
+        await expect(page).toHaveURL('/docs/zh-cn/functions/home/ai_model_management');
+        const heading = page.getByRole('heading', {name: 'AI 模型管理', level: 1});
+        await expect(heading).toBeVisible();
+        await page.reload();
+        await expect(heading).toBeVisible();
+        await expect(page.getByRole('heading', {name: '配置字段', exact: true})).toBeVisible();
+        await page.getByRole('link', {name: '返回工作台'}).click();
+        await expect(page).toHaveURL(/\/home\/console$/);
     });
     test('升级提示中的联系窗口关闭后返回原窗口',async({page})=>{
         await page.route('**/api/webUpdate/check?*',route=>route.fulfill({json:{code:200,msg:'成功',data:{available:true,needUpgrade:true,latestVersion:'2099.1.0'}}}));
@@ -73,7 +90,7 @@ test.describe('默认帮助入口',()=>{
         await expect(dialog).toBeVisible(); await expect(dialog.getByRole('button',{name:'Close'})).toBeFocused(); await dialog.getByRole('button',{name:'Close'}).click(); await expect(dialog).not.toBeVisible();
     });
     test('英文语言下帮助页四个入口和返回中文',async({page})=>{await login(page); await page.getByRole('menuitem',{name:'设置',exact:true}).click(); await page.locator('[class*="navCard"]').getByText('通用',{exact:true}).click(); await page.getByRole('combobox').click(); await page.getByRole('option',{name:'English',exact:true}).click(); await page.getByRole('menuitem',{name:'Help',exact:true}).click(); await expect(page.getByRole('heading',{name:'Help',exact:true})).toBeVisible(); for(const text of ['Documentation','Video tutorial','Contact support','Community']) await expect(help(page).getByRole('heading',{name:text,exact:true})).toBeVisible(); await page.reload(); await expect(page.getByRole('heading',{name:'Help',exact:true})).toBeVisible(); await page.getByRole('menuitem',{name:'Settings',exact:true}).click(); await page.locator('[class*="navCard"]').getByText('General',{exact:true}).click(); await page.getByRole('combobox').click(); await page.getByRole('option',{name:'Simplified Chinese',exact:true}).click(); await page.getByRole('menuitem',{name:'帮助',exact:true}).click(); await expect(page.getByRole('heading',{name:'帮助信息'})).toBeVisible();});
-    test('普通用户可访问帮助与文档入口',async({page,browser})=>{const headers=await login(page); const name=`help_user_${Date.now()}`; const res=await page.request.post('/api/user/create',{headers,data:{username:name,name:'帮助测试用户',password:'Help-Only-Account9!'}}); expect((await res.json()).code).toBe(200); const context=await browser.newContext({baseURL:'http://127.0.0.1:4179'}); await context.addInitScript(()=>localStorage.setItem('datavisool-i18n-locale','zh-CN')); const p=await context.newPage(); await p.goto('/login'); await p.getByLabel('用户名').fill(name); await p.getByLabel('密码').fill('Help-Only-Account9!'); await p.getByRole('button',{name:'登录',exact:true}).click(); await expect(p).toHaveURL(/\/home\/console$/); await openHelp(p); await card(p,'使用文档').click(); await expect(p).toHaveURL(/\/docs\/zh-cn\/?$/); await expect(p.getByRole('heading',{level:1})).toContainText('DataVisool'); await context.close();});
+    test('普通用户可访问帮助与文档入口',async({page,browser,baseURL})=>{const headers=await login(page); const name=`help_user_${Date.now()}`; const res=await page.request.post('/api/user/create',{headers,data:{username:name,name:'帮助测试用户',password:'Help-Only-Account9!'}}); expect((await res.json()).code).toBe(200); const context=await browser.newContext({baseURL}); await context.addInitScript(()=>localStorage.setItem('datavisool-i18n-locale','zh-CN')); const p=await context.newPage(); await p.goto('/login'); await p.getByLabel('用户名').fill(name); await p.getByLabel('密码').fill('Help-Only-Account9!'); await p.getByRole('button',{name:'登录',exact:true}).click(); await expect(p).toHaveURL(/\/home\/console$/); await openHelp(p); await card(p,'使用文档').click(); await expect(p).toHaveURL(/\/docs\/zh-cn\/?$/); await expect(p.getByRole('heading',{level:1})).toContainText('DataVisool'); await context.close();});
 });
 
 test('外部文档配置以隔离新页面打开',async({page,context})=>{

@@ -61,7 +61,7 @@ describe('blueprint node rendering lifecycle', () => {
         const view = render(<StrictMode>
             <BlueprintNodeRegistryProvider registry={registry as never}>
             <EditorBlueprintSessionProvider value={manager}>
-                <BPNodeContainer layout={layout} onOpenConfig={() => undefined}/>
+                <BPNodeContainer layout={layout} connectedAnchors={new Set()} onOpenConfig={() => undefined}/>
             </EditorBlueprintSessionProvider>
             </BlueprintNodeRegistryProvider>
         </StrictMode>);

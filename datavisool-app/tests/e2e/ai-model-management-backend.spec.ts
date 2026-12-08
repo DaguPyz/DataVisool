@@ -1,6 +1,9 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 import {expect, test, type Page} from '@playwright/test';
 import {execFileSync} from 'node:child_process';
+import {editor, open} from './editor-dock/support';
+import {listenHttp} from './fixtures/local-transports';
+import {responseData} from './fixtures/project-transfer';
 
 const backend = process.env.DATAVISOOL_SERVER_DEV_TARGET || '';
 const username = process.env.DATAVISOOL_E2E_USERNAME || '';
@@ -57,10 +60,11 @@ test.beforeEach(() => {sql('DELETE FROM ai_model WHERE user_id=1');});
 for (const width of [1440, 1024, 700, 390]) test(`页面及新建窗口布局 ${width}px`, async ({page}) => {
     await page.setViewportSize({width,height:900}); await page.emulateMedia({reducedMotion:'reduce'});
     const headers = await login(page); await seed(page,headers,'layout-model'); await refresh(page); await expect(card(page,'layout-model')).toBeVisible();
-    await page.screenshot({path:`../测试报告/AI模型管理/AI模型管理-${width}.png`,animations:'disabled'});
+    await page.screenshot({path:test.info().outputPath(`AI模型管理-${width}.png`),animations:'disabled'});
     const dimensions = await page.evaluate(() => ({scroll:document.documentElement.scrollWidth,width:innerWidth})); expect.soft(dimensions.scroll).toBeLessThanOrEqual(dimensions.width);
-    await openCreate(page); await expect(modal(page).getByText('新建 AI 模型')).toBeVisible();
-    if (width === 390) await page.screenshot({path:'../测试报告/AI模型管理/AI模型管理-390-新建.png',animations:'disabled'});
+    await openCreate(page);
+    await expect(modal(page).locator('[data-ai-model-title]')).toHaveText('新建AI模型');
+    if (width === 390) await page.screenshot({path:test.info().outputPath('AI模型管理-390-新建.png'),animations:'disabled'});
     const box = await modal(page).boundingBox(); expect.soft(box!.x).toBeGreaterThanOrEqual(0); expect.soft(box!.x+box!.width).toBeLessThanOrEqual(width+1);
     await expect.soft(modal(page).getByPlaceholder('例如：默认对话模型')).toBeInViewport();
     await modal(page).getByRole('button',{name:'创建',exact:true}).scrollIntoViewIfNeeded(); await expect.soft(modal(page).getByRole('button',{name:'创建',exact:true})).toBeInViewport();
@@ -131,6 +135,95 @@ test('默认模型只能有一个且默认自动启用', async ({page}) => {
     await card(page,'default-b').getByRole('button',{name:'编辑'}).click(); await expect(status(page,'启用状态')).not.toBeChecked(); await status(page,'默认模型').click(); await expect(status(page,'启用状态')).toBeChecked();
     const response=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/aiModel/update'); await modal(page).getByRole('button',{name:'保存'}).click(); expect((await (await response).json()).data).toBe(true);
     expect(sql(`SELECT CONCAT(is_default,':',enabled) FROM ai_model WHERE id=${a}`)).toBe('0:1'); expect(sql(`SELECT CONCAT(is_default,':',enabled) FROM ai_model WHERE id=${b}`)).toBe('1:1');
+});
+
+test('切换默认 AI 模型后新开的编辑器使用更新后的接入配置', async ({page, browser, baseURL}) => {
+    const first = {path: 'first', name: '配置联动 A', key: 'synthetic-editor-key-a', answer: '已收到第一套模型配置的回复'};
+    const next = {path: 'next', name: '配置联动 B', key: 'synthetic-editor-key-b', answer: '已收到第二套模型配置的回复'};
+    const requests: Array<{path: string; model: string; authorized: boolean}> = [];
+    const provider = await listenHttp((request, response) => {
+        const configuration = [first, next].find(item => request.url === `/${item.path}/v1/chat/completions`);
+        if (request.method !== 'POST' || !configuration) {
+            response.writeHead(404).end();
+            return;
+        }
+        const reply = async () => {
+            const chunks: Buffer[] = [];
+            for await (const chunk of request) chunks.push(chunk);
+            const {model} = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+            requests.push({path: configuration.path, model, authorized: request.headers.authorization === `Bearer ${configuration.key}`});
+            const completion = {id: `mock-${configuration.path}`, object: 'chat.completion.chunk', model};
+            response.writeHead(200, {'Content-Type': 'text/event-stream'});
+            response.write(`data: ${JSON.stringify({
+                ...completion, choices: [{index: 0, delta: {role: 'assistant', content: configuration.answer}, finish_reason: null}],
+            })}\n\n`);
+            response.write(`data: ${JSON.stringify({
+                ...completion, choices: [{index: 0, delta: {}, finish_reason: 'stop'}],
+                usage: {prompt_tokens: 3, completion_tokens: 2, total_tokens: 5},
+            })}\n\n`);
+            response.end('data: [DONE]\n\n');
+        };
+        void reply().catch(error => response.destroy(error));
+    });
+
+    async function runWithDefault(configuration: typeof first, modelId: string) {
+        const context = await browser.newContext({baseURL});
+        try {
+            const designer = await context.newPage();
+            const project = await editor(designer);
+            await open(designer, 'AI驱动');
+            const panel = designer.locator('.ai-driven-card');
+            await expect(panel.locator('.ai-driven-input-model-connection')).toContainText(configuration.name);
+            const requirement = '请返回本机模型配置验证结果';
+            await panel.getByPlaceholder('请输入需求').fill(requirement);
+            const submitted = designer.waitForResponse(response => new URL(response.url()).pathname === '/api/aiDriven/task/submit');
+            const callIndex = requests.length;
+            await panel.getByRole('button', {name: '发送', exact: true}).click();
+            const response = await submitted;
+            const {turnId} = await responseData<{turnId: string}>(response);
+            const payload = response.request().postDataJSON();
+            expect(payload.modelConfigId).toBe(modelId);
+            expect(payload.runtimeModelId).toBeTruthy();
+            await expect.poll(() => requests[callIndex]).toEqual({
+                path: configuration.path, model: payload.runtimeModelId, authorized: true,
+            });
+            await expect.poll(async () => {
+                const turn = await designer.request.post('/api/aiDriven/turn/read', {
+                    headers: project.headers, data: {projectId: project.id, turnId},
+                });
+                return (await responseData<{status: string}>(turn)).status;
+            }, {timeout: 15_000}).toBe('completed');
+            await panel.getByRole('button', {name: 'AI 历史记录'}).click();
+            const history = designer.getByRole('complementary', {name: 'AI 历史记录'});
+            await history.locator('.ai-driven-history-thread-item').click();
+            await history.getByRole('button', {name: new RegExp(requirement)}).click();
+            await expect(history.getByText(configuration.answer, {exact: true})).toBeVisible();
+        } finally {
+            await context.close();
+        }
+    }
+
+    try {
+        const headers = await login(page);
+        const firstId = await seed(page, headers, first.name, {
+            baseUrl: `${provider.origin}/${first.path}/v1`, apiKey: first.key, isDefault: 1,
+        });
+        const nextId = await seed(page, headers, next.name, {
+            baseUrl: `${provider.origin}/${next.path}/v1`, apiKey: next.key,
+        });
+        await runWithDefault(first, firstId);
+
+        await refresh(page);
+        await card(page, next.name).getByRole('button', {name: '编辑', exact: true}).click();
+        await status(page, '默认模型').click();
+        const saved = page.waitForResponse(response => new URL(response.url()).pathname === '/api/aiModel/update');
+        await modal(page).getByRole('button', {name: '保存', exact: true}).click();
+        expect(await responseData<boolean>(await saved)).toBe(true);
+        await runWithDefault(next, nextId);
+        expect(requests.map(request => request.path)).toEqual([first.path, next.path]);
+    } finally {
+        await provider.close();
+    }
 });
 
 test('复制接入地址', async ({page,context}) => {

@@ -761,8 +761,22 @@ public class AiAgentResumeTest {
     }
 
     @Test
+    public void resumedTurnOnlyInheritsArtifactsFromItsOwnInterruptedOrBudgetExhaustedRuns() {
+        var resumed = resume(request(null));
+        var current = service.executionContext(resumed.runId(), "2");
+        assertTrue(service.canAccessPreviousArtifact(current, "run-1"));
+        assertFalse(service.canAccessPreviousArtifact(newTurnContext(), "run-1"));
+        assertFalse(service.canAccessPreviousArtifact(current, "missing-run"));
+        jdbc.update("update ai_agent_run set status='budget_exhausted' where run_id='run-1'");
+        assertTrue(service.canAccessPreviousArtifact(current, "run-1"));
+        jdbc.update("update ai_agent_run set status='completed' where run_id='run-1'");
+        assertFalse(service.canAccessPreviousArtifact(current, "run-1"));
+    }
+
+    @Test
     public void resumesTheSameTurnWithANewRunAndPreservesCheckpointUsageAndCanvasFacts() {
         appliedCanvasFact();
+        assertEquals(stableWorkspaceScope(), service.readTurn("turn-1", "10").workspaceScope());
         Map<String, Object> requestedScope = new LinkedHashMap<>(stableWorkspaceScope());
         requestedScope.put("untrustedRequestField", "must-not-replace-persisted-scope");
         AiAgentService.TaskView result = resume(request(null, requestedScope));

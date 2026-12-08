@@ -1,7 +1,9 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 import {execFileSync} from 'node:child_process';
 import {expect, test, type Page} from '@playwright/test';
-import {localMysqlEnabled} from './editor-dock/support';
+import {localMysqlEnabled, open, publishProject, releaseUrl, renderedLayer, save} from './editor-dock/support';
+import {routeLocalComponentAssets} from './fixtures/component-assets';
+import {remoteTextComponent} from './fixtures/remote-text-component';
 
 const backend=process.env.DATAVISOOL_SERVER_DEV_TARGET || '';
 const username=process.env.DATAVISOOL_E2E_USERNAME || '';
@@ -39,7 +41,10 @@ async function catalog(p:Page):Promise<Item[]> {return p.evaluate(()=>Object.val
 async function shown(p:Page){return items(p).evaluateAll(nodes=>nodes.map(e=>e.getAttribute('data-type')));}
 async function layers(p:Page):Promise<Array<{id:string;type:string;x:number;y:number}>> {return p.evaluate(()=>Object.values((window as any).DATAVISOOL_ENV.currentManager.layerManager.layerConfigs));}
 async function clickCat(p:Page,name:string){await cat(p,name).scrollIntoViewIfNeeded(); await cat(p,name).click();}
-async function picture(p:Page,name:string){await p.emulateMedia({reducedMotion:'reduce'}); const path=!dockerEnabled&&localEnabled?test.info().outputPath(`${name}.png`):`../测试报告/编辑器组件库/${name}.png`; await p.screenshot({path,animations:'disabled'});}
+async function picture(p: Page, name: string) {
+    await p.emulateMedia({reducedMotion: 'reduce'});
+    await p.screenshot({path: test.info().outputPath(`${name}.png`), animations: 'disabled'});
+}
 
 test.beforeEach(async({page})=>{
     const cleanupSql="DELETE FROM remote_component WHERE component_name IN ('e2e-remote-text.js','e2e-custom-category.js','e2e-custom-subcategory.js')";
@@ -178,20 +183,57 @@ test('英文组件库标题、分类与按英文名称搜索',async({page})=>{
     await search.fill('no-such-component-38921'); await expect(items(page)).toHaveCount(0); await expect(panel(page).getByRole('status')).toHaveText('No matching components');
 });
 
-test('真实后端服务器组件加载、搜索、添加及重开',async({page})=>{
-    const {id,token}=await openEditor(page);
-    const script=`window.__DATAVISOOL_REMOTE_COMPONENT_TEMP__ = class RemoteFixture extends window.DataVisoolSDK.AbstractDesignerDefinition {
-        getBaseInfo(){return {compName:'远程测试文本',compKey:'E2ERemoteText',categorize:'info',width:320,height:200,source:'remote'}}
-        getController(){return window.DATAVISOOL_ENV.definitions.BaseText.getController()}
-        getInitConfig(){return window.DATAVISOOL_ENV.definitions.BaseText.getInitConfig()}
-        getChartImg(){return window.DATAVISOOL_ENV.definitions.BaseText.getChartImg()}
-    };`;
-    const upload=await page.request.post('/api/remote/component/upload',{headers:{Authorization:`Bearer ${token}`},multipart:{componentFile:{name:'e2e-remote-text.js',mimeType:'text/javascript',buffer:Buffer.from(script)}}}); expect(await upload.json()).toMatchObject({code:200,data:true});
-    await page.reload(); await expect(page.locator('#designer-ds-content')).toBeVisible({timeout:60000}); await page.getByRole('button',{name:'组件库',exact:true}).click();
-    await panel(page).getByPlaceholder('搜索组件').fill('远程测试文本'); const remote=panel(page).locator('[data-type="E2ERemoteText"]'); await expect(remote).toBeVisible(); await remote.dblclick();
-    await expect.poll(async()=>(await layers(page)).length).toBe(1); const [layer]=await layers(page); expect(layer.type).toBe('E2ERemoteText'); await expect(page.locator(`[data-layer-transform="${layer.id}"]`)).toBeVisible();
-    const saved=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/project/update'); await page.getByRole('button',{name:'更多项目操作'}).click(); await page.getByRole('menuitem',{name:'保存项目'}).click(); expect((await (await saved).json()).data).toBe(true);
-    await page.goto(`/designer?id=${id}`); await expect(page.locator('#designer-ds-content')).toBeVisible({timeout:60000}); await expect.poll(async()=>(await layers(page)).some(x=>x.type==='E2ERemoteText'),{timeout:30000}).toBe(true);
+const remoteText = '来自服务器组件的展示文本';
+
+async function addRemoteText(page: Page) {
+    const {id, token} = await openEditor(page);
+    const script = remoteTextComponent({name: '远程测试文本', type: 'E2ERemoteText', text: remoteText, revision: 'v1'});
+    const uploaded = await page.request.post('/api/remote/component/upload', {
+        headers: {Authorization: `Bearer ${token}`},
+        multipart: {componentFile: {name: 'e2e-remote-text.js', mimeType: 'text/javascript', buffer: script}},
+    });
+    expect(await uploaded.json()).toMatchObject({code: 200, data: true});
+    await page.reload();
+    await expect(page.locator('#designer-ds-content')).toBeVisible({timeout: 60_000});
+    await open(page, '组件库');
+    await panel(page).getByPlaceholder('搜索组件').fill('远程测试文本');
+    await panel(page).locator('[data-type="E2ERemoteText"]').dblclick();
+    await expect.poll(() => layers(page)).toMatchObject([{type: 'E2ERemoteText'}]);
+    const [layer] = await layers(page);
+    await expect(renderedLayer(page, '#designer-ds-content', layer.id).getByText(remoteText, {exact: true})).toBeVisible();
+    return {projectId: id, layerId: layer.id};
+}
+
+test('真实后端服务器组件加载、搜索、添加及重开', async ({page}) => {
+    const {projectId, layerId} = await addRemoteText(page);
+    await save(page);
+    await page.goto(`/designer?id=${projectId}`);
+    await expect(renderedLayer(page, '#designer-ds-content', layerId).getByText(remoteText, {exact: true})).toBeVisible();
+});
+
+test('服务器组件在预览和发布后实际绘制已保存的文本', async ({page, browser, baseURL}) => {
+    const {layerId} = await addRemoteText(page);
+    await save(page);
+    const [preview] = await Promise.all([
+        page.waitForEvent('popup'),
+        open(page, '预览项目'),
+    ]);
+    try {
+        await expect(renderedLayer(preview, '.datavisool-project-view', layerId).getByText(remoteText, {exact: true})).toBeVisible();
+    } finally {
+        await preview.close();
+    }
+
+    const released = await publishProject(page);
+    const anonymous = await browser.newContext({baseURL});
+    try {
+        await routeLocalComponentAssets(anonymous, baseURL!);
+        const visitor = await anonymous.newPage();
+        await visitor.goto(releaseUrl(released));
+        await expect(renderedLayer(visitor, '.datavisool-project-release', layerId).getByText(remoteText, {exact: true})).toBeVisible();
+    } finally {
+        await anonymous.close();
+    }
 });
 
 test('搜索前后空格不应影响匹配',async({page})=>{

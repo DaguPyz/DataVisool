@@ -9,7 +9,7 @@ const pages = [
     {path: 'modelResource', endpoint: '/api/model/page', selection: '选择模型', detail: {type: 'GLB', size: 2097152, url: '/static/model/report.glb'}},
     {path: 'videoResource', endpoint: '/api/video/page', selection: /选择视频/, checkbox: true, detail: {type: 'video/mp4', url: '/static/videos/report.mp4'}},
     {path: 'remoteComponent', endpoint: '/api/remote/component/pageList', selection: /^(选择组件|取消选择组件)$/, detail: {url: '/static/components/report.js'}},
-    {path: 'releaseManagement', endpoint: '/api/release/pageList', selection: '选择项目', defaultList: true, detail: {state: true, encrypt: true}},
+    {path: 'releaseManagement', endpoint: '/api/release/pageList', selection: '选择项目', defaultList: true, detail: {state: 1, encrypt: true}},
     {path: 'aiModel', endpoint: '/api/aiModel/pageList', selection: /^(选择模型|取消选择)$/, detail: {provider: 'deepseek', baseUrl: 'https://example.test/v1'}},
     {path: 'user', endpoint: '/api/user/pageList', selection: '选择用户', defaultList: true, detail: {username: 'report-editor', email: 'editor@example.test'}},
 ];
@@ -31,14 +31,25 @@ test.beforeEach(async ({page}) => {
 for (const entry of pages) {
     test(`${entry.path} 切换视图保留当前页、搜索文本和选中项`, async ({page}) => {
         const requests: number[] = [];
+        const releaseStates = new Map<string, number>();
         const query = '运营报表';
         const name = (current: number) => `${query} ${current}`;
+        if (entry.path === 'releaseManagement') {
+            await page.route('**/api/release/update', async route => {
+                const {id, state} = route.request().postDataJSON();
+                releaseStates.set(id, state);
+                await route.fulfill({json: {code: 200, msg: '', data: true}});
+            });
+        }
         await page.route(url => url.pathname === entry.endpoint, async route => {
             const {current} = route.request().postDataJSON();
             requests.push(current);
+            const id = String(current);
+            const record = {id, name: name(current), componentName: name(current), ...entry.detail};
+            const state = releaseStates.get(id);
             await route.fulfill({json: {
                 code: 200, msg: '', data: {
-                    records: [{id: String(current), name: name(current), componentName: name(current), ...entry.detail}],
+                    records: [state === undefined ? record : {...record, state}],
                     total: 2, current, size: 1,
                 },
             }});
