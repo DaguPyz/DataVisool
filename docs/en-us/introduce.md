@@ -26,4 +26,4 @@ Available menus and operations depend on the account role. **User Management** i
 
 ## Scope of This Guide
 
-This guide ships with DataVisool Web 2026.9.0. Follow the [Quick Start](/quick_start/quick_start.md) to build your first dashboard. Site administrators can also read the [Web Deployment Guide](/deploy/web.md) and the [Upgrade Guide](/upgrade/upgrade.md).
+This guide ships with DataVisool Web 2026.10.0. Follow the [Quick Start](/quick_start/quick_start.md) to build your first dashboard. Site administrators can also read the [Web Deployment Guide](/deploy/web.md) and the [Upgrade Guide](/upgrade/upgrade.md).

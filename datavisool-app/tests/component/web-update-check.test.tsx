@@ -14,7 +14,7 @@ vi.mock('@datavisool/ui', () => ({
 }));
 
 const ready = () => true;
-const upgrade = {needUpgrade: true, latestVersion: '2026.10.0'};
+const upgrade = {needUpgrade: true, latestVersion: '2099.1.0'};
 let controller: AbortController;
 
 function Notice() {

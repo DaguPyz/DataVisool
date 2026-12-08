@@ -131,7 +131,7 @@ public class AppBaseConfig {
 
     /**
      * 系统版本
-     */public static String VERSION = "2026.9.0";
+     */public static String VERSION = "2026.10.0";
 
     @Value("${datavisool.resource-path.root:#{null}}")
     public void setRootPath(String path) {

@@ -1,15 +1,15 @@
 {
   "description": "Runtime dependency metadata collected from local packages; not a legal assessment.",
   "input_sha256": {
-    "pnpm-lock.yaml": "0c72d81622f23738f510883d6953dbe50dd5abdde235f95842f9c54b3fb53020",
+    "pnpm-lock.yaml": "a348a7a5b0c14c0ae2d3b9a18755b7af5035a3b64f92dc6e4eb42ea8f75bd223",
     "pnpm-workspace.yaml": "5a659a317c72d6f6d61093cf7fdfb61e68d6b8475bbdf9abaad4c4b27b595724",
-    "datavisool-app/package.json": "879a157c023ae9e9429044d558cd44354098489c913345ee247d28c88ae46764",
+    "datavisool-app/package.json": "6605951190980599633c6ed212c038854c9858c2fd656f487a7ab7c314bf87f1",
     "datavisool-icons/package.json": "2b39eac6f12565c8b8e35ceac4df5eec4ac9c6f945f44bdd02752d5a507f8eca",
     "datavisool-interaction-engine/package.json": "5a08b974800599d2feaf719bdc1096b264f9fa124718eb13af06aef7f10f36a1",
-    "datavisool-sdk/package.json": "4b9c67a68b6caae4e24ddcc769d3705389b904dc9cd71415a20ee8760083cec7",
+    "datavisool-sdk/package.json": "dc48a3bbcca57d0af15e4fc53954d2eeb75e13cbaef9222e253be400d9608b35",
     "datavisool-ui/package.json": "521718def3750f387601583a358f6c356787d029c439531663d7de88dd7ea9b4",
-    "datavisool-server/pom.xml": "83a0d38a03a66eb5f63be6478c960eac82fa9adf1ecaca4acba93e1596c9e60a",
-    "datavisool-server/datavisool-service/pom.xml": "eed72868afa1e93949c4b119fd18562954360227e42a0fde9fe9b7994fcecf02",
+    "datavisool-server/pom.xml": "71eed2ba4e54f884b3283650959a39e23e0db1f27b7d9e0284278fd1eadfa875",
+    "datavisool-server/datavisool-service/pom.xml": "7f6a5ccf214b73cde0338e0786aaccd186a68a163864610d01a0c5a576753392",
     "third-party/pinned-sources.json": "3d5afcd9a6f452c7f3f19352cc70eda10d716d69951613ab33f597b86fa484c9"
   },
   "npm": [
@@ -1682,6 +1682,19 @@
         {
           "source": "LICENSE",
           "sha256": "dbbf03317f0101fed5643cd87ca80fb769e358fa4f428445bf2315deeb23a154"
+        }
+      ],
+      "needs_review": false
+    },
+    {
+      "package": "acorn",
+      "version": "8.16.0",
+      "license": "MIT",
+      "repository": "git+https://github.com/acornjs/acorn.git",
+      "notices": [
+        {
+          "source": "LICENSE",
+          "sha256": "76a876cf886ff9be2a8b5e2e86514fed06223c8c9f0c1e9ee9606e93841e00b7"
         }
       ],
       "needs_review": false
@@ -5791,6 +5804,19 @@
       "needs_review": false
     },
     {
+      "package": "semver",
+      "version": "7.7.4",
+      "license": "ISC",
+      "repository": "git+https://github.com/npm/node-semver.git",
+      "notices": [
+        {
+          "source": "LICENSE",
+          "sha256": "4ec3d4c66cd87f5c8d8ad911b10f99bf27cb00cdfcff82621956e379186b016b"
+        }
+      ],
+      "needs_review": false
+    },
+    {
       "package": "set-function-length",
       "version": "1.2.2",
       "license": "MIT",
@@ -7462,6 +7488,84 @@
       "needs_review": false
     },
     {
+      "package": "com.twelvemonkeys.common:common-image",
+      "version": "3.12.0",
+      "scope": "compile",
+      "licenses": [
+        {
+          "name": "The BSD License",
+          "url": "https://github.com/haraldk/TwelveMonkeys#license"
+        }
+      ],
+      "notices": [],
+      "needs_review": true
+    },
+    {
+      "package": "com.twelvemonkeys.common:common-io",
+      "version": "3.12.0",
+      "scope": "compile",
+      "licenses": [
+        {
+          "name": "The BSD License",
+          "url": "https://github.com/haraldk/TwelveMonkeys#license"
+        }
+      ],
+      "notices": [],
+      "needs_review": true
+    },
+    {
+      "package": "com.twelvemonkeys.common:common-lang",
+      "version": "3.12.0",
+      "scope": "compile",
+      "licenses": [
+        {
+          "name": "The BSD License",
+          "url": "https://github.com/haraldk/TwelveMonkeys#license"
+        }
+      ],
+      "notices": [],
+      "needs_review": true
+    },
+    {
+      "package": "com.twelvemonkeys.imageio:imageio-core",
+      "version": "3.12.0",
+      "scope": "compile",
+      "licenses": [
+        {
+          "name": "The BSD License",
+          "url": "https://github.com/haraldk/TwelveMonkeys#license"
+        }
+      ],
+      "notices": [],
+      "needs_review": true
+    },
+    {
+      "package": "com.twelvemonkeys.imageio:imageio-metadata",
+      "version": "3.12.0",
+      "scope": "compile",
+      "licenses": [
+        {
+          "name": "The BSD License",
+          "url": "https://github.com/haraldk/TwelveMonkeys#license"
+        }
+      ],
+      "notices": [],
+      "needs_review": true
+    },
+    {
+      "package": "com.twelvemonkeys.imageio:imageio-webp",
+      "version": "3.12.0",
+      "scope": "compile",
+      "licenses": [
+        {
+          "name": "The BSD License",
+          "url": "https://github.com/haraldk/TwelveMonkeys#license"
+        }
+      ],
+      "notices": [],
+      "needs_review": true
+    },
+    {
       "package": "com.zaxxer:HikariCP",
       "version": "5.0.1",
       "scope": "compile",
@@ -7476,7 +7580,7 @@
     },
     {
       "package": "com.zsq:datavisool-common",
-      "version": "2026.9.0",
+      "version": "2026.10.0",
       "scope": "compile",
       "licenses": [
         {

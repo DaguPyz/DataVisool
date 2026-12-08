@@ -26,4 +26,4 @@ DataVisool Web 是一款在浏览器中使用的可视化设计工具，适用�
 
 ## 文档适用范围
 
-本手册随 DataVisool Web 2026.9.0 发布。[快速开始](/quick_start/quick_start.md)带你做出第一张看板。负责维护站点的管理员可以查阅 [Web 部署](/deploy/web.md)和[升级指南](/upgrade/upgrade.md)。
+本手册随 DataVisool Web 2026.10.0 发布。[快速开始](/quick_start/quick_start.md)带你做出第一张看板。负责维护站点的管理员可以查阅 [Web 部署](/deploy/web.md)和[升级指南](/upgrade/upgrade.md)。
