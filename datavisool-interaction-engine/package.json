@@ -2,7 +2,7 @@
   "license": "SEE LICENSE IN LICENSE",
   "name": "@datavisool/interaction-engine",
   "private": false,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "DataVisool high-performance interaction engine scaffold.",
   "author": "DAGU",
   "type": "module",

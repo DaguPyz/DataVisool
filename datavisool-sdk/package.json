@@ -1,7 +1,7 @@
 {
   "license": "SEE LICENSE IN LICENSE",
   "name": "@datavisool/sdk",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Component development contracts, lifecycle and shared helpers",
   "type": "module",
   "main": "dist/main.js",

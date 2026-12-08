@@ -259,7 +259,7 @@ export async function publishPackage({
     }
 
     const publishArgs = ['publish', '--access', 'public', '--tag', tag, '--no-git-checks', registryArg];
-    log('\n开始发布预演，prepublishOnly 会自动构建 dist。');
+    log('\n开始发布预演。');
     requireSuccess(await run('pnpm', [...publishArgs, '--dry-run']), '发布预演');
     log(`\n账号：${account}\n包：${name}@${version}\n标签：${tag}\n可见性：public\nregistry：${registry}`);
     if (!/^(y|yes)$/i.test(await ask('确认正式发布到 npm？[y/N]：'))) throw new Cancelled();

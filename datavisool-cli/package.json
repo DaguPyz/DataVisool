@@ -1,6 +1,6 @@
 {
   "name": "datavisool-cli",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "",
   "main": "bin/index.js",
   "type": "commonjs",
@@ -29,7 +29,8 @@
     "template:build": "cd template && node ../bin/index.js build",
     "debug:template:build": "cd template && node --inspect-brk ../bin/index.js build",
     "debug:template:dev": "cd template && node --inspect-brk ../bin/index.js dev",
-    "pack:local": "pnpm pack --pack-destination /private/tmp/datavisool-cli-local"
+    "pack:local": "pnpm pack --pack-destination /private/tmp/datavisool-cli-local",
+    "release": "node ./scripts/publish.mjs"
   },
   "author": "DAGU",
   "license": "SEE LICENSE IN LICENSE",

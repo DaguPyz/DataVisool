@@ -10,6 +10,7 @@
     "check:packages": "node script/packages/check-package-boundaries.mjs",
     "check:editor-plugins": "node script/verification/check-editor-plugin-boundaries.mjs",
     "test:package-artifacts": "pnpm run build:packages && node script/packages/verify-package-artifacts.mjs",
+    "release:datavisool-cli": "node datavisool-cli/scripts/publish.mjs",
     "release:datavisool-icons": "node datavisool-icons/scripts/publish.mjs",
     "release:datavisool-ui": "node datavisool-ui/scripts/publish.mjs",
     "release:datavisool-sdk": "node datavisool-sdk/scripts/publish.mjs",
