@@ -208,8 +208,13 @@ test('停用品牌设置会等待上传并通知工作台刷新图片', async ({
     await page.goto('/home/setting');
     const brand = page.locator('[class*="navCard"]').getByRole('menuitem', {name: '品牌'});
     await brand.click();
+    const licenseNotice = /替换品牌主图或 LOGO 前，须取得许可方的书面授权。/;
+    const mainImage = page.getByRole('button', {name: /品牌主图/});
+    await expect(page.getByText(licenseNotice)).toBeVisible();
+    await expect(mainImage).toHaveAccessibleDescription(licenseNotice);
+    await expect(page.getByRole('button', {name: /品牌LOGO/})).toHaveAccessibleDescription(licenseNotice);
     const chooser = page.waitForEvent('filechooser');
-    await page.getByRole('button', {name: /品牌主图/}).click();
+    await mainImage.click();
     await (await chooser).setFiles({name: 'brand.gif', mimeType: 'image/gif', buffer: image});
     const pending = await upload;
     const stopping = page.evaluate(async () => {

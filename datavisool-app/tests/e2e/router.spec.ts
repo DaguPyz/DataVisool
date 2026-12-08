@@ -23,19 +23,24 @@ async function serveFixture(page: Page) {
     });
 }
 
-test('替换布局提供者后，原有菜单和第三方页面键仍可用', async ({page}) => {
+test('替换布局提供者后，原有菜单和第三方页面键仍可用', async ({page}, testInfo) => {
     await serveFixture(page);
     await page.goto('/home/reports/42');
     await expect(page.locator('.home-left').getByRole('menuitem', {name: '控制台', exact: true})).toBeVisible();
     await expect(page.locator('.home-content').getByRole('heading', {name: 'Report 42'})).toBeVisible();
     await page.reload();
     await expect(page.locator('.home-content').getByRole('heading', {name: 'Report 42'})).toBeVisible();
+    const classicHighlight = page.locator('.home-primary-menu .datavisool-menu-active-indicator.is-visible');
+    const highlightColor = await classicHighlight.evaluate(indicator => getComputedStyle(indicator).backgroundColor);
+    expect(highlightColor).not.toBe('rgba(0, 0, 0, 0)');
 
     await page.goto('/home/reports/42?layout=alternate');
     const alternateLayout = page.getByRole('main', {name: 'Alternate layout'});
-    const consoleMenu = page.getByRole('region', {name: 'Alternate navigation'})
-        .getByRole('menuitem', {name: '控制台', exact: true});
+    const alternateNavigation = page.getByRole('region', {name: 'Alternate navigation'});
+    const alternateHighlight = alternateNavigation.locator('.datavisool-menu-active-indicator.is-visible');
+    const consoleMenu = alternateNavigation.getByRole('menuitem', {name: '控制台', exact: true});
     await expect(consoleMenu).toBeVisible();
+    await expect(alternateHighlight).toHaveCSS('background-color', highlightColor);
     await expect(page.locator('header').getByRole('img', {name: '品牌主图'})).toBeVisible();
     await expect(page.locator('header').getByRole('button', {name: '账号菜单'})).toBeVisible();
     await expect(alternateLayout.getByRole('heading', {name: 'Report 42'})).toBeVisible();
@@ -45,6 +50,12 @@ test('替换布局提供者后，原有菜单和第三方页面键仍可用', as
     await consoleMenu.click();
     await expect(page).toHaveURL('/home/console');
     await expect(alternateLayout.getByRole('heading', {name: '控制台', exact: true})).toBeVisible();
+    await expect(consoleMenu).toHaveAttribute('aria-current', 'page');
+    await expect.poll(async () => {
+        const [item, highlight] = await Promise.all([consoleMenu.boundingBox(), alternateHighlight.boundingBox()]);
+        return item && highlight ? Math.abs(item.y - highlight.y) : Infinity;
+    }).toBeLessThanOrEqual(1);
+    await alternateNavigation.screenshot({path: testInfo.outputPath('alternate-layout-navigation.png'), animations: 'disabled'});
 });
 
 async function readLayoutDiagnostics(page: Page) {
@@ -94,22 +105,28 @@ test('单值区域冲突时收起品牌区并直接显示业务路由', async ({
     ]);
 });
 
-test('替换导航提供者后仍接收原有菜单和第三方菜单', async ({page}) => {
+test('替换导航提供者后仍接收原有菜单和第三方菜单', async ({page}, testInfo) => {
     await serveFixture(page);
     await page.goto('/home/reports/42?navigation=alternate');
     const sidebar = page.locator('.home-left');
     const menus = sidebar.getByRole('navigation', {name: 'Alternate menu'});
+    const toggle = sidebar.getByRole('button', {name: /^(收起|展开)侧栏$/});
     await expect(sidebar.getByRole('img', {name: '品牌主图'})).toBeVisible();
     await expect(sidebar.getByRole('button', {name: '账号菜单'})).toBeVisible();
     await expect(menus.getByRole('button', {name: 'Reports'})).toHaveAttribute('aria-current', 'page');
     await expect(menus.getByRole('button', {name: '用户管理'})).toHaveCount(0);
     await expect(page.getByRole('heading', {name: 'Report 42'})).toBeVisible();
+    await expect(toggle).toHaveCount(0);
 
     const consoleMenu = menus.getByRole('button', {name: '控制台', exact: true});
+    await page.setViewportSize({width: 390, height: 900});
+    await expect(sidebar).toHaveCSS('width', '195px');
+    await expect(sidebar.getByRole('img', {name: '品牌主图'})).toBeVisible();
     await consoleMenu.click();
     await expect(page).toHaveURL('/home/console');
     await expect(consoleMenu).toHaveAttribute('aria-current', 'page');
     await expect(page.getByRole('heading', {name: '控制台', exact: true})).toBeVisible();
+    await sidebar.screenshot({path: testInfo.outputPath('alternate-navigation-390.png'), animations: 'disabled'});
 });
 
 test('导航服务和浏览器后退都会发布已匹配的路由', async ({page}) => {

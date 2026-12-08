@@ -1,7 +1,8 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
-import {IconLandscape, IconUpload} from '@datavisool/icons';
+import {IconInfo, IconLandscape, IconUpload} from '@datavisool/icons';
 import {observer} from 'mobx-react';
+import {useId} from 'react';
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import type {BrandLogo} from '@datavisool/sdk/plugin/contracts/brand';
 import defaultBrand from './assets/datavisool-brand.png';
@@ -21,6 +22,8 @@ interface BrandSettingsProps {
 
 const BrandSettings = observer(function BrandSettings({images, upload}: BrandSettingsProps) {
     const tx = useDataVisoolUITranslate();
+    const licenseNoticeId = useId();
+
     function chooseImage(logo: BrandLogo) {
         const input = document.createElement('input');
         input.type = 'file';
@@ -41,9 +44,14 @@ const BrandSettings = observer(function BrandSettings({images, upload}: BrandSet
                     <p className={styles.generalDesc}>{tx('支持 PNG、JPEG、GIF 或 BMP 图片。')}</p>
                 </div>
             </div>
+            <p id={licenseNoticeId} className={styles.brandLicenseNotice}>
+                <IconInfo size={16} aria-hidden="true"/>
+                <span>{tx('根据 DataVisool 许可证，企业或其他组织内部使用本软件时须保留 DataVisool 品牌标识。替换品牌主图或 LOGO 前，须取得许可方的书面授权。')}</span>
+            </p>
             <div className={styles.brandGrid}>
                 {choices.map(({logo, title, size, fallback}) => (
                     <button key={logo} type="button" onClick={() => chooseImage(logo)}
+                            aria-describedby={licenseNoticeId}
                             className={`${workbench.record} ${styles.brandUploadCard}`} data-logo={logo}>
                         <span className={styles.generalMeta}>
                             <span className={styles.generalTitle}>{tx(title)}</span>

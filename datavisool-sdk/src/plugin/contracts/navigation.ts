@@ -23,6 +23,8 @@ export interface NavigationMenuEntry {
 }
 
 export interface NavigationProps {
+    /** 启用图标导航。省略时使用导航的响应式布局。 */
+    readonly compact?: boolean;
     /** 可在执行跳转前播放过场。过场结束或取消后都应结束返回的 Promise。 */
     readonly runTransition?: (navigate: () => Promise<void>) => Promise<void>;
 }

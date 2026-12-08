@@ -14,6 +14,27 @@
   gap: 12px;
 }
 
+.brandLicenseNotice {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--management-border);
+  border-radius: var(--management-control-radius);
+  background: var(--management-hover);
+  color: var(--management-secondary);
+  font-size: var(--datavisool-font-size-control);
+  line-height: 20px;
+  overflow-wrap: anywhere;
+
+  svg {
+    flex: 0 0 auto;
+    margin-top: 2px;
+    color: var(--management-accent);
+  }
+}
+
 .brandGrid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

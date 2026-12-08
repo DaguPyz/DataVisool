@@ -1,7 +1,9 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
-import {Suspense, useEffect, useRef, useState, useSyncExternalStore} from 'react';
+import {Suspense, useEffect, useId, useRef, useState, useSyncExternalStore} from 'react';
+import {IconChevronLeft, IconChevronRight} from '@datavisool/icons';
 import {Loading} from '@datavisool/ui';
+import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
 import type {createWorkbenchRegionRegistry, WorkbenchRouteViewProps} from '@datavisool/sdk/plugin/contracts/workbenchLayout';
 import './HomeLayout.less';
 import './WorkbenchTransition.less';
@@ -25,7 +27,14 @@ interface HomeLayoutProps extends WorkbenchRouteViewProps {
 
 export default function HomeLayout({regions, canNavigate, outlet, location}: HomeLayoutProps) {
     const {logo, navigation, account, content} = useSyncExternalStore(regions.subscribe, regions.getSnapshot);
-    const compact = useSyncExternalStore(subscribeCompact, getCompact);
+    const autoCompact = useSyncExternalStore(subscribeCompact, getCompact);
+    const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+    const navigationSupportsCompact = navigation?.supportsCompact === true;
+    const compact = navigation ? navigationSupportsCompact && (autoCompact || sidebarCollapsed) : autoCompact;
+    const sidebarId = useId();
+    const tx = useDataVisoolUITranslate();
+    const toggleLabel = tx(compact ? '展开侧栏' : '收起侧栏');
+    const ToggleIcon = compact ? IconChevronRight : IconChevronLeft;
     const cancelPendingTransition = useRef<() => void>();
     const leaveTimer = useRef<number>();
     const [routeStage, setRouteStage] = useState<'idle' | 'leaving' | 'entering'>('idle');
@@ -68,12 +77,19 @@ export default function HomeLayout({regions, canNavigate, outlet, location}: Hom
     return (
         <div className="datavisool-home">
             {(logo || navigation || account) && (
-                <div className="home-left">
-                    <div className="home-side-card">
+                <div className="home-left" data-compact={compact}>
+                    {navigationSupportsCompact && !autoCompact && (
+                        <button type="button" className="home-sidebar-toggle" title={toggleLabel}
+                                aria-label={toggleLabel} aria-controls={sidebarId} aria-expanded={!compact}
+                                onClick={() => setSidebarCollapsed(collapsed => !collapsed)}>
+                            <ToggleIcon size={16} aria-hidden="true"/>
+                        </button>
+                    )}
+                    <div id={sidebarId} className="home-side-card">
                         <div className="datavisool-home-body-left">
                             <div className="datavisool-home-menus">
                                 {logo && <div className="sidebar-brand"><logo.View compact={compact}/></div>}
-                                {navigation && <div className="workbench-navigation"><navigation.View runTransition={runTransition}/></div>}
+                                {navigation && <div className="workbench-navigation"><navigation.View compact={compact} runTransition={runTransition}/></div>}
                                 {account && <div className="sidebar-footer"><account.View compact={compact}/></div>}
                             </div>
                         </div>

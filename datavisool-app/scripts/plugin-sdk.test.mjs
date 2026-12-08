@@ -446,6 +446,10 @@ export async function checkContracts(layout: LayoutService, signal: AbortSignal)
     const routeLayout: typeof workbench.View = editor.View;
     const reports = layout.resolveLayout('reports');
     workbench.registerRegion('logo', {id: 'brand', View: ({compact}) => compact ? 'DV' : 'DataVisool'});
+    workbench.registerRegion('navigation', {id: 'menu', View: ({compact}) => compact ? 'Icons' : 'Menu', supportsCompact: true});
+    workbench.registerRegion('navigation', {id: 'legacy-menu', View: () => 'Menu'});
+    // @ts-expect-error Support for compact mode is declared by the navigation region.
+    workbench.registerRegion('logo', {id: 'invalid', View: () => null, supportsCompact: true});
     reports.setTitle('Reports');
     // @ts-expect-error The workbench does not define a report toolbar region.
     workbench.registerRegion('toolbar', {id: 'reports-toolbar', View: () => null});

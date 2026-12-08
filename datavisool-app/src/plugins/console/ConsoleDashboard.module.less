@@ -289,8 +289,11 @@
 .activityHeatmapViewport {
   direction: rtl;
   overflow-x: auto;
+  overflow-y: hidden;
   overscroll-behavior-inline: contain;
-  scrollbar-width: thin;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar { display: none; }
 }
 
 .activityHeatmap {

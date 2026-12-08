@@ -108,6 +108,54 @@ test('工作台默认打开控制台并按角色显示登记的菜单', async ({
     await expect(navigation.getByRole('button', {name: '账号菜单'})).toBeVisible();
 });
 
+test('宽屏侧栏可手动收起为图标菜单并展开', async ({page}, testInfo) => {
+    await page.setViewportSize({width: 1024, height: 925});
+    await page.emulateMedia({reducedMotion: 'reduce'});
+    await prepareWorkbench(page, 'ROLE_SYSTEM_ADMIN');
+    await page.goto('/home/server');
+
+    const sidebar = page.locator('.home-left');
+    const toggle = sidebar.getByRole('button', {name: /^(收起|展开)侧栏$/});
+    const indicator = sidebar.locator('.datavisool-menu-active-indicator');
+    const projects = sidebar.getByRole('menuitem', {name: '项目列表', exact: true});
+    await expect(sidebar).toHaveCSS('width', '240px');
+    await expect(toggle).toHaveAccessibleName('收起侧栏');
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    await expect(projects).toHaveAttribute('aria-current', 'page');
+    await page.screenshot({path: testInfo.outputPath('sidebar-expanded.png'), animations: 'disabled'});
+
+    await toggle.click();
+    await expect(toggle).toHaveAccessibleName('展开侧栏');
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await expect(sidebar).toHaveCSS('width', '64px');
+    const compactLogo = sidebar.getByRole('img', {name: '品牌LOGO'});
+    await expect.poll(() => compactLogo.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
+    await expect(projects).toHaveAttribute('title', '项目列表');
+    await expect(projects.locator('.datavisool-menu-item-label')).toHaveCSS('width', '1px');
+    await expect(indicator).toHaveCSS('width', `${(await projects.boundingBox())!.width}px`);
+    await page.screenshot({path: testInfo.outputPath('sidebar-compact.png'), animations: 'disabled'});
+
+    await sidebar.getByRole('menuitem', {name: '数据源管理', exact: true}).click();
+    const api = sidebar.getByRole('menuitem', {name: 'API管理', exact: true});
+    await expect(api).toHaveCSS('padding-left', '0px');
+    await api.click();
+    await expect(page).toHaveURL('/home/api');
+    await expect(api).toHaveAttribute('aria-current', 'page');
+    await expect(sidebar).toHaveCSS('width', '64px');
+
+    await toggle.press('Enter');
+    await expect(toggle).toHaveAccessibleName('收起侧栏');
+    await expect(toggle).toBeFocused();
+    await expect(sidebar).toHaveCSS('width', '240px');
+    await expect(sidebar.getByRole('img', {name: '品牌主图'})).toBeVisible();
+    await expect(api).toHaveAttribute('aria-current', 'page');
+    await expect(indicator).toHaveCSS('width', `${(await api.boundingBox())!.width}px`);
+
+    await page.setViewportSize({width: 700, height: 900});
+    await expect(sidebar).toHaveCSS('width', '64px');
+    await expect(toggle).toHaveCount(0);
+});
+
 test('导航在直达、历史切换和角色变化后同步菜单状态', async ({page}) => {
     await prepareWorkbench(page);
     await page.goto('/home/api');

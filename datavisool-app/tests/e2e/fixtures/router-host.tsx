@@ -1,5 +1,7 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
+import '@datavisool/ui/style.css';
+import '@/index.less';
 import {createAppPlugins} from '@/bootstrap/appPlugins.ts';
 import {createAppRuntime, mountAppRuntime} from '@/bootstrap/createAppRuntime.ts';
 import {useSyncExternalStore} from 'react';

@@ -70,17 +70,17 @@ export function createNavigationPlugin(): Plugin {
                 listeners.clear();
             });
 
-            function Navigation({runTransition}: NavigationProps) {
+            function Navigation({compact, runTransition}: NavigationProps) {
                 useSyncExternalStore(subscribe, getRevision);
                 const roles = getRoles();
                 const entries = useSyncExternalStore(workbenchPages.subscribe, workbenchPages.getMenuEntries);
                 const visible = entries.filter(entry => isVisible(entry, roles));
                 const location = router.getLocation();
                 return <NavigationMenu entries={visible} currentPage={workbenchPages.getPageKey(location)} locationKey={location?.key}
-                                       navigate={navigate} canNavigate={canNavigate} runTransition={runTransition}/>;
+                                       navigate={navigate} canNavigate={canNavigate} compact={compact} runTransition={runTransition}/>;
             }
 
-            registerWorkbenchRegion(context, 'navigation', {id: 'workbench-navigation', View: Navigation});
+            registerWorkbenchRegion(context, 'navigation', {id: 'workbench-navigation', View: Navigation, supportsCompact: true});
 
             context.provide(navigationKey, {Navigation});
         },

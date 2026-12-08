@@ -23,6 +23,8 @@ export interface WorkbenchRegionProps {
 export interface WorkbenchRegionContribution<K extends keyof WorkbenchRegionProps> {
     readonly id: string;
     readonly View: ComponentType<WorkbenchRegionProps[K]>;
+    /** Whether the navigation view can render in compact mode. */
+    readonly supportsCompact?: K extends 'navigation' ? boolean : never;
 }
 
 export interface RegionRegistration extends Registration {

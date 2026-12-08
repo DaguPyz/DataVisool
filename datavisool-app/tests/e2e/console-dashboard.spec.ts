@@ -476,10 +476,15 @@ test('离开控制台后，已提交的新建项目完成时不把用户拉回�
     await expect(page.locator('.new-project-dialog')).toBeHidden();
 });
 
-test('窄屏可横向查看发布表格并打开新建项目表单', async ({page}, testInfo) => {
+test('窄屏可横向查看热力图和发布表格并打开新建项目表单', async ({page}, testInfo) => {
     await page.setViewportSize({width: 390, height: 844});
     await prepareDashboard(page);
     await loaded(page);
+    const chart = activityHeatmap(page);
+    await chart.locator('xpath=../..').hover();
+    await page.mouse.wheel(-300, 0);
+    await expect(chart.locator('[data-activity-day="0"]')).toBeInViewport({ratio: 1});
+
     const table = page.locator('table');
     const scrollArea = table.locator('..');
     const sizes = await scrollArea.evaluate((element) => ({client: element.clientWidth, scroll: element.scrollWidth}));
@@ -518,7 +523,10 @@ for (const [width, stacked] of [[1920, false], [1200, false], [700, true], [390,
         if (!lastTotalBox || !activityBox) throw new Error('统计分组应可见');
         if (stacked) expect(activityBox.y).toBeGreaterThanOrEqual(lastTotalBox.y + lastTotalBox.height - 1);
         else expect(activityBox.x).toBeGreaterThanOrEqual(lastTotalBox.x + lastTotalBox.width - 1);
-        await expect(activityHeatmap(page).locator('[data-activity-day="364"]')).toBeInViewport({ratio: 1});
+        const chart = activityHeatmap(page);
+        const chartViewport = chart.locator('xpath=../..');
+        await expect(chartViewport).toHaveCSS('scrollbar-width', 'none');
+        await expect(chart.locator('[data-activity-day="364"]')).toBeInViewport({ratio: 1});
         await expect(page.getByRole('heading', {name: '资源概览'})).toBeVisible();
         const [ringBox, totalBox] = await Promise.all([
             resourceRing(page).boundingBox(),

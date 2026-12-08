@@ -16,6 +16,7 @@ export interface MenuClickInfo {
 export interface MenuItem {
     key: string;
     label: React.ReactNode;
+    title?: string;
     icon?: React.ReactNode;
     children?: MenuItemType[];
     disabled?: boolean;
@@ -135,6 +136,11 @@ export function Menu(props: MenuProps) {
     React.useLayoutEffect(() => {
         updateIndicatorByKey(activeMenuKey);
         markIndicatorReady();
+        const menuNode = menuRef.current;
+        if (!activeMenuKey || !menuNode || typeof ResizeObserver === 'undefined') return;
+        const observer = new ResizeObserver(() => updateIndicatorByKey(activeMenuKey));
+        observer.observe(menuNode);
+        return () => observer.disconnect();
     }, [activeMenuKey, markIndicatorReady, mergedOpenKeys, updateIndicatorByKey]);
 
     React.useEffect(() => () => {
@@ -203,6 +209,7 @@ export function Menu(props: MenuProps) {
                             type="button"
                             className={cn('datavisool-menu-item', hasChildren && 'datavisool-menu-submenu-trigger', itemClassName)}
                             style={itemStyle}
+                            title={item.title}
                             disabled={item.disabled}
                             role="menuitem"
                             aria-current={selected ? 'page' : undefined}
