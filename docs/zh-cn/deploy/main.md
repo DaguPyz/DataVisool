@@ -8,11 +8,10 @@
 | --- | --- | --- | --- |
 | 常规部署包 | Java 17 | 自行准备 MySQL | 包含 `server.jar`、`component-docs/`、外部配置及平台启动脚本 |
 | Docker app | Docker 与 Compose | 自行准备 MySQL 8.0 | 应用在容器中运行，资源保留在部署目录 |
-| Docker allinone | Docker 与 Compose | 容器内 MySQL | 应用和数据库在同一容器中，数据保存在宿主机 `data/` |
 
 - [Windows 常规部署](/deploy/web/windows.md)
 - [Linux 常规部署](/deploy/web/linux.md)
-- [Docker app / allinone 部署](/deploy/web/docker.md)
+- [Docker app 部署](/deploy/web/docker.md)
 - [Web 升级与验证](/upgrade/upgrade.md)
 
 本节面向已取得部署包的使用者。源码开发启动见 [开发环境](/start.md)。

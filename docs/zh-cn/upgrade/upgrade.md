@@ -8,7 +8,6 @@
 | --- | --- | --- |
 | 常规部署 | MySQL 数据库、`config/application.yml`、实际资源与 AI 存储目录 | `server.jar` 与同次构建的 `component-docs/` 应配套更新 |
 | Docker app | 外部 MySQL、包根目录 `.env`、`config/`、`resource/` 与 `logs/` | 使用匹配主机架构的 app 包，保留数据目录及数据库连接 |
-| Docker allinone | `.env`、`config/`、整个 `data/` | 数据库也在 `data/` 中；不可只替换资源子目录或随意更换 MySQL 基础版本 |
 
 当前 Docker 入口没有“一键升级”或“备份”命令。跨版本、跨部署形态迁移前，应按目标包说明确认数据兼容性；不能把仅适用于同应用、同 MySQL 版本的目录搬迁直接当成跨版本升级流程。
 

@@ -8,7 +8,6 @@ This page covers DataVisool Web deployments. The project version checked for thi
 | --- | --- | --- |
 | Standard deployment | MySQL database, `config/application.yml`, actual resource and AI storage directories | Update `server.jar` together with the `component-docs/` from the same build |
 | Docker app | External MySQL, `.env` at the package root, `config/`, `resource/`, and `logs/` | Use an app package for the host architecture and keep the data directories and database connection |
-| Docker allinone | `.env`, `config/`, and the entire `data/` directory | The database is also under `data/`; do not replace only a resource subdirectory or change the MySQL base version arbitrarily |
 
 The current Docker entry points do not provide a one-click upgrade or backup command. Before migrating across versions or deployment types, confirm data compatibility in the target package notes. A directory move that applies only to the same app and MySQL version is not automatically a cross-version upgrade procedure.
 

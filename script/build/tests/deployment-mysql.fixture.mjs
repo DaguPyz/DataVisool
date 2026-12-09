@@ -2,7 +2,7 @@
 
 import assert from 'node:assert/strict';
 import { setTimeout as delay } from 'node:timers/promises';
-import { command } from './allinone-smoke.mjs';
+import { command } from './deployment-lifecycle.fixture.mjs';
 
 export const mysqlTestImage = 'mysql:8.0';
 

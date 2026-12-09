@@ -9,9 +9,12 @@ import { fileURLToPath } from 'node:url';
 
 const build = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const launcher = path.join(build, 'launcher', 'deploy_linux.sh');
-const helpers = ['docker-app', 'docker-allinone'].map(name => path.join(build, name, 'launch.sh'));
+const dockerAppHelper = path.join(build, 'docker-app', 'launch.sh');
 const hasShell = fs.existsSync('/bin/sh');
-const powershellScripts = [path.join(build, 'launcher', 'deploy_windows.ps1'), ...['docker-app', 'docker-allinone'].map(name => path.join(build, name, 'launch.ps1'))];
+const powershellScripts = [
+  path.join(build, 'launcher', 'deploy_windows.ps1'),
+  path.join(build, 'docker-app', 'launch.ps1'),
+];
 
 function run(script, args, locale = {}) {
   const env = { ...process.env, LANG: 'C', LC_ALL: '', LC_MESSAGES: '', ...locale };
@@ -20,7 +23,7 @@ function run(script, args, locale = {}) {
   return spawnSync('/bin/sh', [script, ...args], { env, encoding: 'utf8' });
 }
 
-for (const script of [launcher, ...helpers]) {
+for (const script of [launcher, dockerAppHelper]) {
   test(`${path.relative(build, script)} selects language for help and errors`, { skip: !hasShell }, () => {
     let result = run(script, ['--help'], { DATAVISOOL_LANG: 'en-US', LANG: 'zh_CN.UTF-8' });
     assert.equal(result.status, 0);
@@ -39,20 +42,17 @@ for (const script of [launcher, ...helpers]) {
   });
 }
 
-test('root launcher forwards the selected language to each Docker helper', { skip: !hasShell }, t => {
+test('root launcher forwards the selected language to the Docker app helper', { skip: !hasShell }, t => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'datavisool-language-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   fs.copyFileSync(launcher, path.join(root, 'deploy_linux.sh'));
-  for (const name of ['docker-app', 'docker-allinone']) {
-    const target = path.join(root, name);
-    fs.mkdirSync(target);
-    fs.copyFileSync(path.join(build, name, 'launch.sh'), path.join(target, 'launch.sh'));
-    const result = run(path.join(root, 'deploy_linux.sh'), ['--help'], { DATAVISOOL_LANG: 'en-US' });
-    assert.equal(result.status, 0);
-    assert.match(result.stdout, /Usage:/);
-    assert.match(result.stdout, name === 'docker-app' ? /Docker app/ : /Docker all-in-one/);
-    fs.rmSync(target, { recursive: true });
-  }
+  const target = path.join(root, 'docker-app');
+  fs.mkdirSync(target);
+  fs.copyFileSync(dockerAppHelper, path.join(target, 'launch.sh'));
+  const result = run(path.join(root, 'deploy_linux.sh'), ['--help'], { DATAVISOOL_LANG: 'en-US' });
+  assert.equal(result.status, 0);
+  assert.match(result.stdout, /Usage:/);
+  assert.match(result.stdout, /Docker app/);
 });
 
 const candidates = process.env.PWSH_BIN ? [process.env.PWSH_BIN] : ['pwsh', 'powershell.exe'];

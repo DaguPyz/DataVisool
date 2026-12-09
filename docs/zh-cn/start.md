@@ -8,7 +8,7 @@
 | --- | --- |
 | `datavisool-app/` | React、TypeScript 与 Vite 前端应用 |
 | `datavisool-server/` | Maven 后端工程，应用模块为 `datavisool-service` |
-| `script/build/` | 常规 ZIP、Docker app 与 Docker allinone 发布包构建脚本 |
+| `script/build/` | 常规 ZIP 和 Docker app 发布包构建脚本 |
 
 准备 Git、Node.js、pnpm、JDK 17、Maven 和可用的 MySQL。仅运行前端开发服务器不需要 Docker。统一构建所有发布包时，Node.js 需为 20+；Docker 包还需要 Docker Buildx。
 

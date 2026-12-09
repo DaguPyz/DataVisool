@@ -9,7 +9,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { writePrivate } from '../lib/common.mjs';
-import { command, runBrowserLifecycle } from './allinone-smoke.mjs';
+import { command, runBrowserLifecycle } from './deployment-lifecycle.fixture.mjs';
 import { deploymentMysql, localDeploymentDocker } from './deployment-mysql.fixture.mjs';
 
 const archive = process.env.DATAVISOOL_NATIVE_TEST_PACKAGE;

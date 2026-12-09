@@ -16,7 +16,6 @@ function fixture(t) {
   const version = '9.8.7-test';
   fs.mkdirSync(path.join(localScriptDir, 'native'), { recursive: true });
   fs.mkdirSync(path.join(localScriptDir, 'docker-app'), { recursive: true });
-  fs.mkdirSync(path.join(localScriptDir, 'docker-allinone'), { recursive: true });
   fs.mkdirSync(localRepoRoot, { recursive: true });
   fs.mkdirSync(path.join(localRepoRoot, 'datavisool-server', 'datavisool-service', 'target'), { recursive: true });
   fs.writeFileSync(path.join(localRepoRoot, 'package.json'), JSON.stringify({ version }));
@@ -34,15 +33,14 @@ function fixture(t) {
     calls.push(call);
 
     const script = args[0];
-    const step = script === path.join(localScriptDir, 'native', 'deploy.js') ? 'native'
-      : script === path.join(localScriptDir, 'docker-app', 'build-app.mjs') ? 'docker-app'
-        : script === path.join(localScriptDir, 'docker-allinone', 'build-allinone.mjs') ? 'docker-allinone' : '';
-    if (step.startsWith('docker-')) {
+    const step = script === path.join(localScriptDir, 'native', 'deploy.js') ? 'native' : 'docker-app';
+    if (step === 'docker-app') {
+      assert.equal(script, path.join(localScriptDir, 'docker-app', 'build-app.mjs'));
       const preparedDir = args[args.indexOf('--artifact-dir') + 1];
-      artifactSnapshots.push({ step, directory: preparedDir, files: snapshotFiles(preparedDir) });
+      artifactSnapshots.push({ directory: preparedDir, files: snapshotFiles(preparedDir) });
     }
     if (behavior.failAt === step) throw new Error(`${step} failed`);
-    if (!step || behavior.omitArtifactAt === step) return '';
+    if (behavior.omitArtifactAt === step) return '';
 
     if (step === 'native') {
       const inputs = writeArtifactFixture(root, {
@@ -68,7 +66,6 @@ function expectedArtifacts(scriptDir, version) {
   return {
     native: [path.join(scriptDir, 'release', `datavisool-web-v${version}-release.zip`)],
     'docker-app': platforms.map(platform => path.join(scriptDir, 'release', `datavisool-web-app-${version}-${platform}.tar.gz`)),
-    'docker-allinone': platforms.map(platform => path.join(scriptDir, 'release', `datavisool-web-allinone-${version}-${platform}.tar.gz`)),
   };
 }
 
@@ -90,16 +87,15 @@ function snapshotFiles(root) {
   return result;
 }
 
-test('runs native, app image, and all-in-one image builds in order with fixed full-build flags', t => {
+test('builds the native ZIP and both Docker app architectures in order', t => {
   const f = fixture(t);
   runFixture(f, ['--target-jdk', '/opt/jdk 17', '--maven-home', '/opt/maven home', '--mvn-command', 'mvn-custom']);
 
-  assert.equal(f.calls.length, 3);
-  assert.deepEqual(f.calls.map(call => path.basename(call.args[0])), ['deploy.js', 'build-app.mjs', 'build-allinone.mjs']);
+  assert.deepEqual(f.calls.map(call => path.basename(call.args[0])), ['deploy.js', 'build-app.mjs']);
   assert.ok(f.calls.every(call => call.command === process.execPath));
   assert.ok(f.calls.every(call => call.options.cwd === f.localRepoRoot));
 
-  const [native, app, allinone] = f.calls;
+  const [native, app] = f.calls;
   assert.deepEqual(native.args.slice(1), [
     '--skip-build=false', '--dry-run=false',
     '--local-jar', path.join(f.localRepoRoot, 'datavisool-server', 'datavisool-service', 'target', 'server.jar'),
@@ -109,29 +105,27 @@ test('runs native, app image, and all-in-one image builds in order with fixed fu
   assert.equal(native.options.env.DEPLOY_SKIP_BUILD, 'true');
   assert.equal(native.options.env.DEPLOY_DRY_RUN, 'true');
 
-  for (const call of [app, allinone]) {
-    assert.deepEqual(call.args.slice(1, 4), ['--version', f.version, '--artifact-dir']);
-    assert.ok(!call.args.includes('--platform'));
-    assert.ok(!call.args.includes('--skip-export'));
-    assert.ok(!call.args.includes('--no-cache'));
-  }
-  assert.equal(f.artifactSnapshots.length, 2);
-  assert.equal(f.artifactSnapshots[0].directory, f.artifactSnapshots[1].directory,
-    'both Docker builds must receive the same prepared outputs');
-  assert.deepEqual(f.artifactSnapshots[0].files, f.artifactSnapshots[1].files);
-  assert.equal(fs.existsSync(f.artifactSnapshots[0].directory), false, 'shared temporary artifacts must be cleaned');
+  assert.deepEqual(app.args.slice(1, 4), ['--version', f.version, '--artifact-dir']);
+  assert.ok(!app.args.includes('--platform'));
+  assert.ok(!app.args.includes('--skip-export'));
+  assert.ok(!app.args.includes('--no-cache'));
+  assert.equal(f.artifactSnapshots.length, 1);
+  const [prepared] = f.artifactSnapshots;
+  assert.ok(prepared.files.some(([filename]) => filename === 'server.jar'));
+  assert.ok(prepared.files.some(([filename]) => filename === path.join('component-docs', 'current.json')));
+  assert.equal(fs.existsSync(prepared.directory), false, 'temporary artifacts must be cleaned');
 
-  for (const outputs of Object.values(expectedArtifacts(f.localScriptDir, f.version))) {
-    for (const artifact of outputs) assert.ok(fs.statSync(artifact).size > 0, `${artifact} should be non-empty`);
-  }
+  const outputs = Object.values(expectedArtifacts(f.localScriptDir, f.version)).flat();
+  assert.deepEqual(fs.readdirSync(path.join(f.localScriptDir, 'release')).sort(),
+    outputs.map(output => path.basename(output)).sort());
+  for (const artifact of outputs) assert.ok(fs.statSync(artifact).size > 0, `${artifact} should be non-empty`);
 });
 
-test('--no-cache reaches both Docker builds and does not alter native arguments', t => {
+test('--no-cache reaches the Docker app build and does not alter native arguments', t => {
   const f = fixture(t);
   runFixture(f, ['--no-cache']);
   assert.ok(!f.calls[0].args.includes('--no-cache'));
   assert.ok(f.calls[1].args.includes('--no-cache'));
-  assert.ok(f.calls[2].args.includes('--no-cache'));
 });
 
 test('stops immediately when a build command fails and never reports later outputs', t => {
@@ -139,11 +133,12 @@ test('stops immediately when a build command fails and never reports later outpu
   f.behavior.failAt = 'docker-app';
   assert.throws(() => runFixture(f), /docker-app failed/);
   assert.deepEqual(f.calls.map(call => path.basename(call.args[0])), ['deploy.js', 'build-app.mjs']);
-  assert.equal(fs.existsSync(expectedArtifacts(f.localScriptDir, f.version)['docker-allinone'][0]), false);
+  assert.equal(fs.existsSync(expectedArtifacts(f.localScriptDir, f.version).native[0]), true);
+  assert.ok(expectedArtifacts(f.localScriptDir, f.version)['docker-app'].every(output => !fs.existsSync(output)));
   assert.equal(fs.existsSync(f.artifactSnapshots[0].directory), false, 'failed builds must clean shared artifacts');
 });
 
-test('a missing native JAR stops before either Docker build without using stale output', t => {
+test('a missing native JAR stops before the Docker build without using stale output', t => {
   const f = fixture(t);
   f.behavior.omitJar = true;
   assert.throws(() => runFixture(f), /JAR|Jar|jar/);
@@ -168,7 +163,7 @@ test('stops when a successful child omitted an expected artifact', t => {
 
 test('rejects existing output before starting any build', t => {
   const f = fixture(t);
-  const existing = expectedArtifacts(f.localScriptDir, f.version)['docker-allinone'][1];
+  const existing = expectedArtifacts(f.localScriptDir, f.version)['docker-app'][1];
   fs.mkdirSync(path.dirname(existing), { recursive: true });
   fs.writeFileSync(existing, 'previous package');
 
@@ -204,7 +199,8 @@ test('dry run prints a plan without execution, filesystem writes, or output coll
   });
 
   assert.equal(f.calls.length, 0);
-  assert.match(logs.join('\n'), /native|常规|docker-app|docker-allinone/i);
+  assert.match(logs.join('\n'), /共 3 份发布包/);
+  assert.match(logs.join('\n'), /\[2\/2\] Docker app/);
   assert.match(logs.join('\n'), /--artifact-dir/);
   assert.deepEqual(snapshotFiles(f.root), before);
 });

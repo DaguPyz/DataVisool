@@ -395,9 +395,7 @@ test('default app build loads both architecture tags and aliases the host archit
 });
 
 test('default app build exports both one-click architecture packages', { skip: !hasTar }, t => {
-  assertDualArchitecturePublish(t, {
-    build, scriptDir, imageName: 'datavisool-web', bundlePrefix: 'datavisool-web-app', assetsDir: 'docker-app',
-  });
+  assertDualArchitecturePublish(t, { build, scriptDir });
 });
 
 test('explicit amd64 app build only builds amd64 and keeps the unqualified version alias', t => {

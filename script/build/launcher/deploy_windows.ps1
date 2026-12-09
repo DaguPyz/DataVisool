@@ -509,22 +509,18 @@ function Acquire-LauncherLock {
 
 $restartStopCompleted = $false
 try {
-    $dispatchRoot = [System.IO.Path]::GetFullPath($PSScriptRoot)
-    $dispatchNative = Test-Path -LiteralPath (Join-Path $dispatchRoot 'server.jar') -PathType Leaf
-    $dispatchApp = Test-Path -LiteralPath (Join-Path $dispatchRoot 'docker-app') -PathType Container
-    $dispatchAllInOne = Test-Path -LiteralPath (Join-Path $dispatchRoot 'docker-allinone') -PathType Container
-    if (($dispatchNative -and ($dispatchApp -or $dispatchAllInOne)) -or ($dispatchApp -and $dispatchAllInOne)) {
-        throw (Get-DvMessage '此目录混有多种部署产物。请将单个发布包解压到独立目录。' 'This directory contains multiple deployment types. Extract one package to a separate directory.')
+    $packageRoot = [System.IO.Path]::GetFullPath($PSScriptRoot)
+    $nativeJar = Join-Path $packageRoot 'server.jar'
+    $hasNative = Test-Path -LiteralPath $nativeJar -PathType Leaf
+    if (Test-Path -LiteralPath (Join-Path $packageRoot 'docker-allinone') -PathType Container) {
+        throw (Get-DvMessage 'Docker all-in-one 已停止支持。请将新的发布包解压到独立目录。' 'Docker all-in-one is no longer supported. Extract a new release package into a separate directory.')
     }
-    if ($dispatchAllInOne -and -not $dispatchNative -and -not $dispatchApp) {
-        $dockerLauncher = Join-Path (Join-Path $dispatchRoot 'docker-allinone') 'launch.ps1'
-        if (-not (Test-Path -LiteralPath $dockerLauncher -PathType Leaf)) { throw (Get-DvMessage "检测到 Docker allinone 发布包，但缺少启动 helper：'$dockerLauncher'。" "Docker all-in-one package detected, but its launcher is missing: '$dockerLauncher'.") }
-        & $dockerLauncher @Arguments
-        if ($null -ne $LASTEXITCODE) { exit $LASTEXITCODE }
-        exit 0
-    }
-    if ($dispatchApp -and -not $dispatchNative -and -not $dispatchAllInOne) {
-        $dockerLauncher = Join-Path (Join-Path $dispatchRoot 'docker-app') 'launch.ps1'
+    $dockerApp = Join-Path $packageRoot 'docker-app'
+    if (Test-Path -LiteralPath $dockerApp -PathType Container) {
+        if ($hasNative) {
+            throw (Get-DvMessage '此目录混有多种部署产物。请将单个发布包解压到独立目录。' 'This directory contains multiple deployment types. Extract one package to a separate directory.')
+        }
+        $dockerLauncher = Join-Path $dockerApp 'launch.ps1'
         if (-not (Test-Path -LiteralPath $dockerLauncher -PathType Leaf)) { throw (Get-DvMessage "检测到 Docker app 发布包，但缺少启动 helper：'$dockerLauncher'。" "Docker app package detected, but its launcher is missing: '$dockerLauncher'.") }
         & $dockerLauncher @Arguments
         if ($null -ne $LASTEXITCODE) { exit $LASTEXITCODE }
@@ -552,17 +548,6 @@ try {
         'restart' { Write-Host (Get-DvMessage '准备重启应用，正在检查部署目录……' 'Preparing to restart; checking the deployment directory...') }
     }
 
-    $packageRoot = [System.IO.Path]::GetFullPath($PSScriptRoot)
-    $nativeJar = Join-Path $packageRoot 'server.jar'
-    $dockerApp = Join-Path $packageRoot 'docker-app'
-    $dockerAllInOne = Join-Path $packageRoot 'docker-allinone'
-    $hasNative = Test-Path -LiteralPath $nativeJar -PathType Leaf
-    $hasDockerApp = Test-Path -LiteralPath $dockerApp -PathType Container
-    $hasDockerAllInOne = Test-Path -LiteralPath $dockerAllInOne -PathType Container
-    if (($hasNative -and ($hasDockerApp -or $hasDockerAllInOne)) -or ($hasDockerApp -and $hasDockerAllInOne)) {
-        throw (Get-DvMessage '此目录混有多种部署产物。请将单个发布包解压到独立目录。' 'This directory contains multiple deployment types. Extract one package to a separate directory.')
-    }
-    if ($hasDockerApp -or $hasDockerAllInOne) { throw (Get-DvMessage '检测到 Docker 部署包；此一键脚本目前仅支持 Docker app 包和常规部署，Docker allinone 包尚不支持。' 'A Docker package was detected, but its launcher could not be selected.') }
     if (-not $hasNative) { throw (Get-DvMessage '无法识别常规部署包：缺少 server.jar。请从解压后的发布包运行。' 'Unrecognized native package: server.jar is missing. Run from the extracted package.') }
 
     $configPath = Join-Path $packageRoot 'config\application.yml'

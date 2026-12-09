@@ -89,7 +89,7 @@ test('登录并打开已保存的项目，原有发布链接仍显示文字和�
     expect(phase).toMatch(/^(seed|verify)$/);
     expect(baseURL).toMatch(/^http:\/\/127\.0\.0\.1:\d+$/);
     expect(path.isAbsolute(fixtureFile)).toBe(true);
-    expect(path.basename(path.dirname(fixtureFile))).toMatch(/^datavisool-(allinone|docker-app|native)-smoke-/);
+    expect(path.basename(path.dirname(fixtureFile))).toMatch(/^datavisool-(docker-app|native)-smoke-/);
     expect(loginPassword.length).toBeGreaterThanOrEqual(8);
     const headers = await login(page, {username: 'admin', password: loginPassword});
     const fixture: DeploymentFixture = phase === 'seed'

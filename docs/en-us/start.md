@@ -8,7 +8,7 @@ This page is for developers working on the DataVisool Web source code. If you on
 | --- | --- |
 | `datavisool-app/` | React, TypeScript, and Vite frontend application |
 | `datavisool-server/` | Maven backend project; the application module is `datavisool-service` |
-| `script/build/` | Build scripts for standard ZIP, Docker app, and Docker allinone release packages |
+| `script/build/` | Build scripts for standard ZIP and Docker app release packages |
 
 Install Git, Node.js, pnpm, JDK 17, Maven, and have a MySQL instance available. Docker is not required to run the frontend development server. Node.js 20+ is required to build all release packages; Docker packages also require Docker Buildx.
 

@@ -3,7 +3,7 @@
 
 正常启动或 `--restart` 时，若 `JAVA_HOME` 无效、找不到 Java，或版本不是 17，脚本会交互询问 JDK 安装根目录。Linux/macOS 输入包含 `bin/java` 的目录，Windows 输入包含 `bin/java.exe` 的目录；macOS 可输入 JDK 包内的 `Contents/Home`。验证 Java 17 后继续，无效路径或版本可重新输入，空输入或取消则终止。路径只用于本次运行，不会保存或修改系统环境变量；无终端或 `--check` 时只报错、不询问。
 
-`deploy.js` 在本机执行常规构建（JDK 17、Maven、pnpm），生成 `server.jar` 和 `datavisool-server/datavisool-service/target/component-docs`，再生成 ZIP 发布包。统一构建入口会先完成这一次常规构建，再让 Docker app 和 Docker allinone 共用相同产物，避免重复编译。
+`deploy.js` 在本机执行常规构建（JDK 17、Maven、pnpm），生成 `server.jar` 和 `datavisool-server/datavisool-service/target/component-docs`，再生成 ZIP 发布包。统一构建入口会先完成这一次常规构建，再让 Docker app 复用相同产物，避免重复编译。
 
 在仓库根目录执行：
 

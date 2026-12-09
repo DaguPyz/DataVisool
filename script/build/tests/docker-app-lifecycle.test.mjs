@@ -8,7 +8,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { containerOwner, setEnv, validateImage, writePrivate } from '../lib/common.mjs';
-import { command, runBrowserLifecycle } from './allinone-smoke.mjs';
+import { command, runBrowserLifecycle } from './deployment-lifecycle.fixture.mjs';
 import { deploymentMysql, localDeploymentDocker } from './deployment-mysql.fixture.mjs';
 
 const packageDir = process.env.DATAVISOOL_DOCKER_APP_PACKAGE;

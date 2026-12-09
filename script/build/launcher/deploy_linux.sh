@@ -17,19 +17,16 @@ entry_dir=${entry_path%/*}
 [ "$entry_dir" != "$entry_path" ] || entry_dir=.
 case "$entry_dir" in -*) entry_dir=./$entry_dir ;; esac
 entry_dir=$(CDPATH= cd -P "$entry_dir" 2>/dev/null && pwd -P) || exit 1
-if [ -d "$entry_dir/docker-app" ] && [ ! -f "$entry_dir/server.jar" ] && [ ! -d "$entry_dir/docker-allinone" ]; then
+if [ -d "$entry_dir/docker-allinone" ]; then
+  printf '%s\n' "$(dv_msg '错误：Docker all-in-one 已停止支持。请将新的发布包解压到独立目录。' 'Error: Docker all-in-one is no longer supported. Extract a new release package into a separate directory.')" >&2
+  exit 1
+fi
+if [ -d "$entry_dir/docker-app" ] && [ ! -f "$entry_dir/server.jar" ]; then
   if [ ! -r "$entry_dir/docker-app/launch.sh" ]; then
     printf "$(dv_msg '错误：Docker app 包缺少 docker-app/launch.sh，请重新解压完整发布包。\n' 'Error: docker-app/launch.sh is missing. Extract the complete package again.\n')" >&2
     exit 1
   fi
   exec /bin/sh "$entry_dir/docker-app/launch.sh" "$@"
-fi
-if [ -d "$entry_dir/docker-allinone" ] && [ ! -f "$entry_dir/server.jar" ] && [ ! -d "$entry_dir/docker-app" ]; then
-  if [ ! -r "$entry_dir/docker-allinone/launch.sh" ]; then
-    printf "$(dv_msg '错误：Docker allinone 包缺少 docker-allinone/launch.sh，请重新解压完整发布包。\n' 'Error: docker-allinone/launch.sh is missing. Extract the complete package again.\n')" >&2
-    exit 1
-  fi
-  exec /bin/sh "$entry_dir/docker-allinone/launch.sh" "$@"
 fi
 
 usage() {
@@ -107,35 +104,11 @@ case "$mode" in
   restart) printf "$(dv_msg '准备重启应用，正在检查部署目录……\n' 'Preparing to restart; checking the deployment directory...\n')" ;;
 esac
 
-script_path=$0
-case "$script_path" in
-  */*) ;;
-  *) script_path=$(command -v "$script_path") || fail "$(dv_msg '无法定位部署脚本。' 'Cannot locate the deployment script.')" ;;
-esac
-script_dir=${script_path%/*}
-[ "$script_dir" != "$script_path" ] || script_dir=.
-case "$script_dir" in
-  -*) script_dir=./$script_dir ;;
-esac
-package_root=$(CDPATH= cd -P "$script_dir" 2>/dev/null && pwd -P) || fail "$(dv_msg '无法定位解压目录。' 'Cannot locate the extracted package directory.')"
-
-native_marker=no
-app_marker=no
-allinone_marker=no
-[ -f "$package_root/server.jar" ] && native_marker=yes
-[ -d "$package_root/docker-app" ] && app_marker=yes
-[ -d "$package_root/docker-allinone" ] && allinone_marker=yes
-
-if [ "$native_marker" = yes ] && { [ "$app_marker" = yes ] || [ "$allinone_marker" = yes ]; }; then
+package_root=$entry_dir
+if [ -d "$package_root/docker-app" ]; then
   fail "$(dv_msg '压缩包同时包含常规部署和 Docker 产物标记，无法判断部署类型。' 'The package contains both native and Docker deployment files; its type is ambiguous.')"
 fi
-if [ "$app_marker" = yes ] && [ "$allinone_marker" = yes ]; then
-  fail "$(dv_msg '压缩包同时包含 Docker 应用和 Docker 一体化产物标记，无法判断部署类型。' 'The package contains both Docker app and all-in-one deployment files; its type is ambiguous.')"
-fi
-if [ "$native_marker" != yes ]; then
-  if [ "$app_marker" = yes ] || [ "$allinone_marker" = yes ]; then
-    fail "$(dv_msg '检测到 Docker 部署包；此一键脚本目前仅支持常规 Java 部署，请按包内的 部署说明.md 操作。' 'A Docker package was detected; use its included deployment instructions.')"
-  fi
+if [ ! -f "$package_root/server.jar" ]; then
   fail "$(dv_msg '未识别此压缩包：缺少 server.jar 或 Docker 产物标记。' 'Unrecognized package: server.jar and Docker deployment files are missing.')"
 fi
 

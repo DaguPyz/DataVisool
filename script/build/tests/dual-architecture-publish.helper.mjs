@@ -20,13 +20,10 @@ function snapshotFiles(root) {
   return snapshot;
 }
 
-export function assertDualArchitecturePublish(t, {
-  build,
-  scriptDir,
-  imageName,
-  bundlePrefix,
-  assetsDir,
-}) {
+export function assertDualArchitecturePublish(t, { build, scriptDir }) {
+  const imageName = 'datavisool-web';
+  const bundlePrefix = 'datavisool-web-app';
+  const assetsDir = 'docker-app';
   const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'datavisool-dual-architecture-publish-')));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   const outputDir = path.join(root, 'release packages');
@@ -69,9 +66,8 @@ export function assertDualArchitecturePublish(t, {
   assert.deepEqual(buildCalls.map(call => call.args[call.args.indexOf('--platform') + 1]), targets.map(target => target.platform));
   assert.equal(buildCalls[0].contextDir, buildCalls[1].contextDir,
     'both architecture builds must use one prepared Docker context');
-  assert.deepEqual(buildCalls[0].contextFiles, imageName === 'datavisool-web'
-    ? ['LICENSE', 'THIRD_PARTY_NOTICES.txt', 'component-docs', 'entrypoint.sh', 'healthcheck.sh', 'server.jar']
-    : ['LICENSE', 'THIRD_PARTY_NOTICES.txt', 'application.yml', 'component-docs', 'patch-mysql-entrypoint.py', 'runtime.py', 'server.jar']);
+  assert.deepEqual(buildCalls[0].contextFiles,
+    ['LICENSE', 'THIRD_PARTY_NOTICES.txt', 'component-docs', 'entrypoint.sh', 'healthcheck.sh', 'server.jar']);
   assert.equal(fs.existsSync(buildCalls[0].contextDir), false,
     'the temporary Docker context must be removed after both builds');
   const dockerfile = fs.readFileSync(path.join(scriptDir, 'Dockerfile'), 'utf8');
@@ -95,17 +91,11 @@ export function assertDualArchitecturePublish(t, {
       assert.ok(deploymentDoc.includes(expected), `deployment instructions for ${target.platform} must include ${expected}`);
     }
     assert.ok(deploymentDoc.includes('./deploy_linux.sh'), 'deployment instructions must use the package-root one-click entry');
-    assert.doesNotMatch(deploymentDoc, /deploy-app\.mjs|deploy-allinone\.mjs/,
-      'deployment instructions must not direct users to the legacy Node.js managers');
+    assert.doesNotMatch(deploymentDoc, /deploy-app\.mjs/,
+      'deployment instructions must direct users to the package launchers');
     assert.doesNotMatch(deploymentDoc, /\{\{\s*[A-Z][A-Z0-9_]*\s*\}\}/,
       'deployment instructions must not contain unresolved release placeholders; Docker Go templates are valid examples');
     assert.ok(!fs.existsSync(path.join(payload, 'README.md')), 'legacy README.md must not be bundled');
-    assert.ok(!fs.existsSync(path.join(payload, 'README-allinone.md')), 'legacy README-allinone.md must not be bundled');
-    if (imageName === 'datavisool-web') {
-      assert.doesNotMatch(deploymentDoc, /datavisool-web-allinone|docker-allinone/i, 'the app-only package must not include all-in-one deployment content');
-    } else if (imageName === 'datavisool-web-allinone') {
-      assert.doesNotMatch(deploymentDoc, /datavisool-web-app|docker-app/i, 'the all-in-one package must not include app-only deployment content');
-    }
     assert.equal(fs.readFileSync(path.join(payload, assetsDir, 'IMAGE'), 'utf8'), `${image}\n`);
     assert.equal(fs.readFileSync(path.join(payload, assetsDir, 'PLATFORM'), 'utf8'), `${target.platform}\n`);
     assert.equal(fs.readFileSync(path.join(payload, assetsDir, 'VERSION'), 'utf8'), `${version}\n`);
@@ -125,7 +115,6 @@ export function assertDualArchitecturePublish(t, {
       'application.yml must only be packaged under the root config directory');
     assert.ok(!fs.existsSync(path.join(payload, 'lib')), 'runtime archive must not carry the legacy Node.js library');
     assert.ok(!fs.existsSync(path.join(payload, 'docker-app/deploy-app.mjs')));
-    assert.ok(!fs.existsSync(path.join(payload, 'docker-allinone/deploy-allinone.mjs')));
     assert.ok(!fs.existsSync(path.join(payload, '.env')), 'credentials must not be included in the release archive');
     assert.equal(fs.readFileSync(path.join(payload, 'image.tar'), 'utf8'), `saved-image=${image}\n`);
 
@@ -164,7 +153,7 @@ export function assertDualArchitecturePublish(t, {
     if (process.platform !== 'win32') {
       const rootLauncher = path.join(payload, 'deploy_linux.sh');
       const help = run('/bin/sh', [rootLauncher, '--help'], { capture: true });
-      assert.match(help, new RegExp(imageName === 'datavisool-web' ? 'Docker app' : 'Docker allinone'));
+      assert.match(help, /Docker app/);
       assert.match(help, /--check/);
 
       const fakeBin = path.join(root, `fake-docker-${target.architecture}`);

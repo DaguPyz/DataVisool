@@ -2,13 +2,12 @@
 
 本组文档说明拿到 DataVisool Web 发布包后的部署。`datavisool-service` 同时提供前端页面、`/api/**` 接口和 `/static/**` 业务资源。
 
-当前发布包有三种部署方式：
+当前发布包有两种部署方式：
 
 | 方式 | 运行内容 | 数据库 | 运行环境 |
 | --- | --- | --- | --- |
 | 常规部署 | `server.jar` | 外部 MySQL | Java 17 |
 | Docker app | 应用容器 | 外部 MySQL 8.0 | Docker Engine、Docker Compose v2.20+ |
-| Docker allinone | 单容器内的应用与 MySQL | 包内 MySQL | Docker Engine、Docker Compose v2.20+ |
 
 ## 常规部署包
 
@@ -31,10 +30,6 @@
 
 ## Docker 发布包
 
-当前 Docker 发布包分为 Docker app 与 Docker allinone，使用包内镜像和一键启动脚本，部署机不需要 Node.js、Java 或 JDK。系统架构需与发布包标注的 `amd64` 或 `arm64` 匹配；部署机需要本机 Docker Engine 或 Docker Desktop 的 Linux 容器引擎，以及 Docker Compose v2.20+。
+Docker app 发布包包含应用镜像和一键启动脚本，部署机不需要 Node.js、Java 或 JDK。系统架构需与发布包标注的 `amd64` 或 `arm64` 匹配；部署机需要本机 Docker Engine 或 Docker Desktop 的 Linux 容器引擎，以及 Docker Compose v2.20+。
 
 详细步骤、`.env` 配置、持久化目录和日常操作见 [Web Docker 部署](/deploy/web/docker.md)。
-
-## 部署文档范围
-
-这里的 Docker app/allinone 是当前 Web 服务的 Docker 发布包。

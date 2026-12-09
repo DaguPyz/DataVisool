@@ -96,14 +96,10 @@ function extractTopLevelShellFunction(source, name) {
 shellTest('shell lock cleanup keeps a complete owner across the reaper interleaving', t => {
   const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'datavisool-shell-lock-interleave-'));
   t.after(() => fs.rmSync(tempRoot, { recursive: true, force: true }));
-  for (const launcherPath of [
-    path.join(DOCKER_APP_DIR, 'launch.sh'),
-    path.join(BUILD_DIR, 'docker-allinone', 'launch.sh'),
-  ]) {
-    const source = fs.readFileSync(launcherPath, 'utf8');
-    const functions = ['lock_tombstone_path', 'remove_lock_tombstone', 'release_lock', 'cleanup', 'acquire_lock']
-      .map(name => extractTopLevelShellFunction(source, name)).join('\n');
-    const script = `
+  const source = fs.readFileSync(path.join(DOCKER_APP_DIR, 'launch.sh'), 'utf8');
+  const functions = ['lock_tombstone_path', 'remove_lock_tombstone', 'release_lock', 'cleanup', 'acquire_lock']
+    .map(name => extractTopLevelShellFunction(source, name)).join('\n');
+  const script = `
 set -eu
 root=$1
 run_dir=$root/run
@@ -159,11 +155,10 @@ acquire_lock
 [ "$(cat "$lock_dir/owner")" = "$$" ] || fail 'A later acquire could not record a complete owner.'
 release_lock
 `;
-    const result = spawnSync('/bin/sh', ['-c', script, 'lock-test', path.join(tempRoot, path.basename(path.dirname(launcherPath)))], {
-      encoding: 'utf8', timeout: 5000,
-    });
-    assert.equal(result.status, 0, `${launcherPath}: ${result.stdout}\n${result.stderr}`);
-  }
+  const result = spawnSync('/bin/sh', ['-c', script, 'lock-test', tempRoot], {
+    encoding: 'utf8', timeout: 5000,
+  });
+  assert.equal(result.status, 0, `${result.stdout}\n${result.stderr}`);
 });
 
 const DOCKER_PTY_DRIVER = String.raw`

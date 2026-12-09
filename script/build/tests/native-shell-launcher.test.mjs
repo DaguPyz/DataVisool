@@ -900,13 +900,15 @@ shellTest('--check never prompts for a Java home', { skip: !HAS_PYTHON3 }, t => 
   assert.equal(fs.existsSync(path.join(root, 'run')), false);
 });
 
-shellTest('Docker all-in-one packages without their POSIX helper fail clearly and are not modified', t => {
+shellTest('the launcher refuses a retired Docker all-in-one package without running its helper', t => {
   const root = makePackage(t);
   fs.unlinkSync(path.join(root, 'server.jar'));
   fs.mkdirSync(path.join(root, 'docker-allinone'));
+  fs.writeFileSync(path.join(root, 'docker-allinone/launch.sh'), '#!/bin/sh\ntouch "${0%/*}/started"\n');
   const result = run(path.join(root, 'deploy_linux.sh'), [], { cwd: os.tmpdir() });
   assert.notEqual(result.status, 0);
-  assert.match(result.stderr, /docker-allinone\/launch\.sh|POSIX.*helper|启动脚本/);
+  assert.match(result.stderr, /Docker all-in-one 已停止支持/);
+  assert.equal(fs.existsSync(path.join(root, 'docker-allinone/started')), false);
   assert.equal(fs.existsSync(path.join(root, '.env')), false);
   assert.equal(fs.existsSync(path.join(root, 'run')), false);
 });
@@ -923,7 +925,7 @@ shellTest('missing config and mixed package markers are rejected', t => {
   assert.equal(fs.existsSync(missingConfigJava.record), false);
 
   const mixedRoot = makePackage(t);
-  fs.mkdirSync(path.join(mixedRoot, 'docker-allinone'));
+  fs.mkdirSync(path.join(mixedRoot, 'docker-app'));
   const mixed = run(path.join(mixedRoot, 'deploy_linux.sh'), [], { cwd: os.tmpdir() });
   assert.notEqual(mixed.status, 0);
   assert.match(mixed.stderr, /同时包含常规部署和 Docker 产物标记/);

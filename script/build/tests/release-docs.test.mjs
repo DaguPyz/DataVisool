@@ -27,14 +27,14 @@ test('deployment document renders amd64 metadata as x86_64', () => {
 
 test('deployment document renders arm64 metadata as ARM64', () => {
   const rendered = renderDeploymentDoc(template, {
-    version: '3.2.1', platform: 'linux/arm64', image: 'registry.example/datavisool-web-allinone:3.2.1-arm64',
+    version: '3.2.1', platform: 'linux/arm64', image: 'registry.example/datavisool-web:3.2.1-arm64',
   });
   assert.equal(rendered, [
     '# 3.2.1',
     'Platform: linux/arm64',
     'Architecture: ARM64（arm64）',
     'Archive suffix: arm64',
-    'Image: registry.example/datavisool-web-allinone:3.2.1-arm64',
+    'Image: registry.example/datavisool-web:3.2.1-arm64',
   ].join('\n'));
   assert.doesNotMatch(rendered, /\{\{[^}]+\}\}/);
 });

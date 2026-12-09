@@ -2,13 +2,12 @@
 
 This section explains how to deploy a DataVisool Web release package. `datavisool-service` serves the frontend, `/api/**` endpoints, and `/static/**` business resources.
 
-There are three deployment methods:
+There are two deployment methods:
 
 | Method | What runs | Database | Runtime environment |
 | --- | --- | --- | --- |
 | Standard deployment | `server.jar` | External MySQL | Java 17 |
 | Docker app | Application container | External MySQL 8.0 | Docker Engine and Docker Compose v2.20+ |
-| Docker allinone | App and MySQL in one container | MySQL in the package | Docker Engine and Docker Compose v2.20+ |
 
 ## Standard Package
 
@@ -31,10 +30,6 @@ If you manage the Java process yourself, you can run `java -jar` manually; examp
 
 ## Docker Packages
 
-The current Docker packages are Docker app and Docker allinone. They use the images and one-click startup scripts included in the package; the deployment host does not need Node.js, Java, or JDK. The host architecture must match the package's `amd64` or `arm64` label. The host needs its local Docker Engine or Docker Desktop Linux container engine and Docker Compose v2.20+.
+The Docker app package includes an application image and one-click startup scripts. Choose the `amd64` or `arm64` package that matches the host, and run it with Docker Engine or Docker Desktop's Linux container engine and Docker Compose v2.20+.
 
 See [Web Docker Deployment](/deploy/web/docker.md) for detailed steps, `.env` configuration, persistent directories, and routine operations.
-
-## Scope
-
-Docker app and allinone here are the current Web service deployment packages.
