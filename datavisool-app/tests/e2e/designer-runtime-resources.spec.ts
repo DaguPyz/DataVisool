@@ -70,7 +70,7 @@ for (const mode of ['edit', 'preview', 'release'] as const) {
             if (pathname === scriptUrl) return route.fulfill({contentType: 'text/javascript', body: 'globalThis.__migrationResourceScriptRuns = (globalThis.__migrationResourceScriptRuns || 0) + 1;'});
             return route.abort();
         });
-        await page.route(url => url.pathname.startsWith('/api/'), route => {
+        await page.route(url => url.pathname.startsWith('/api/') && url.pathname !== '/api/setup/status', route => {
             const url = new URL(route.request().url());
             requests.push(url.pathname + url.search);
             let data: unknown = [];
@@ -132,7 +132,7 @@ for (const mode of ['edit', 'preview', 'release'] as const) {
 }
 
 test('并行会话共用远程脚本，最后一个会话关闭时释放脚本和资源地址', async ({page}) => {
-    await page.route(url => url.pathname.startsWith('/api/'), route => {
+    await page.route(url => url.pathname.startsWith('/api/') && url.pathname !== '/api/setup/status', route => {
         const {pathname} = new URL(route.request().url());
         let data: unknown = [];
         if (pathname.startsWith('/api/project/getProjectData/'))

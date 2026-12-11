@@ -22,7 +22,7 @@ test.beforeEach(async ({page}) => {
         }));
     });
     await page.route(`**${remoteUrl}`, route => route.fulfill({contentType: 'text/javascript', body: remoteScript}));
-    await page.route(url => url.pathname.startsWith('/api/'), route => {
+    await page.route(url => url.pathname.startsWith('/api/') && url.pathname !== '/api/setup/status', route => {
         const {pathname} = new URL(route.request().url());
         let data: unknown = [];
         if (pathname.startsWith('/api/project/getProjectData/')) {

@@ -17,7 +17,7 @@ async function installWorkbenchMocks(page: Page, recordsByPath: Record<string, u
         localStorage.setItem('DATAVISOOL_USER_INFO', JSON.stringify(user));
     }, adminUser);
     await page.route('**/static/logo/**', route => route.fulfill({status: 404}));
-    await page.route(url => new URL(url).pathname.startsWith('/api/'), route => {
+    await page.route(url => url.pathname.startsWith('/api/') && url.pathname !== '/api/setup/status', route => {
         const path = new URL(route.request().url()).pathname;
         const data = path === '/api/user/getUser/1' ? {id: '1', name: 'Test User', username: 'tester'}
             : Object.hasOwn(recordsByPath, path) ? recordsByPath[path]

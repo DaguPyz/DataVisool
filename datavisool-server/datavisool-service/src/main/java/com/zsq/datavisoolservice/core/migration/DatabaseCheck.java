@@ -11,7 +11,7 @@ import org.springframework.core.env.Environment;
 
 import java.sql.Connection;
 import java.sql.DriverManager;
-import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.logging.Logger;
 
@@ -27,39 +27,33 @@ public class DatabaseCheck {
         initialize(url, username, password);
     }
 
-    private static String datasourceProperty(Environment environment, String name) {
+    public static String datasourceProperty(Environment environment, String name) {
         String value = environment.getProperty("spring.datasource.druid." + name);
         return value != null ? value : environment.getRequiredProperty("spring.datasource." + name);
     }
 
     public static void initialize(String url, String username, String password) {
-        String dbName = extractDbName(url);
-        if (dbName == null)
-            throw new RuntimeException("无法从 URL 中提取数据库名: " + url);
-
-        //使用原始连接测试目标库是否存在
-        log.info("正在测试数据库连接...");
+        if (url.isBlank() || username.isBlank()) {
+            throw new IllegalStateException("数据库 URL 和用户名不能为空，请检查 config/application.yml。");
+        }
         try (Connection conn = DriverManager.getConnection(url, username, password)) {
-            log.info("数据库预连接成功: " + dbName);
-        } catch (Exception e) {
-            log.warning("数据库连接失败: " + e.getMessage());
-            String systemUrl = url.replace("/" + dbName, "/mysql");
+            log.info("数据库预连接成功");
+        } catch (SQLException e) {
+            // Keep the legacy MySQL auto-create path for deployments that provision a new catalog.
+            int slash = url.indexOf('/', url.indexOf("://") + 3);
+            String dbName = extractDbName(url);
+            if (!url.startsWith("jdbc:mysql://") || e.getErrorCode() != 1049
+                    || dbName == null || !dbName.matches("[A-Za-z0-9_$-]{1,64}")) {
+                throw new IllegalStateException("数据库连接失败，请检查连接配置及数据库状态。", e);
+            }
+            String systemUrl = url.substring(0, slash + 1) + "mysql" + url.substring(slash + 1 + dbName.length());
             try (Connection conn = DriverManager.getConnection(systemUrl, username, password);
-                 Statement stmt = conn.createStatement()) {
-
-                ResultSet rs = stmt.executeQuery("show databases like '" + dbName + "'");
-                if (!rs.next()) {
-                    log.info("数据库 " + dbName + " 不存在，正在创建...");
-                    stmt.executeUpdate("create database `" + dbName + "` default character set utf8mb4 collate utf8mb4_general_ci");
-                    log.info("数据库" + dbName + "创建成功");
-                } else {
-                    log.info("数据库" + dbName + "已存在");
-                }
-
-            } catch (Exception exception) {
-                log.warning("数据库初始化失败:  " + exception.getMessage());
-                log.warning("请手动初始化数据库");
-                System.exit(1);
+                 Statement statement = conn.createStatement()) {
+                statement.executeUpdate("create database if not exists `" + dbName
+                        + "` default character set utf8mb4 collate utf8mb4_general_ci");
+                log.info("数据库创建成功");
+            } catch (SQLException exception) {
+                throw new IllegalStateException("无法创建 MySQL 数据库，请检查账号权限或手动创建数据库。", exception);
             }
         }
     }

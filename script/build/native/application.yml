@@ -1,4 +1,6 @@
 # Licensed under the DataVisool License. See the LICENSE file distributed with this software.
+datavisool.setup.enabled: true
+
 server:
   port: 8080
   servlet:
@@ -9,10 +11,10 @@ spring:
     type: com.alibaba.druid.pool.DruidDataSource
     driver-class-name: com.mysql.cj.jdbc.Driver
     druid:
-      # 首次启动会询问数据库名、用户名和密码；已有填写值会保留。
-      url: jdbc:mysql://127.0.0.1:3306/?serverTimezone=GMT%2B8&useUnicode=true&characterEncoding=utf-8
-      username:
-      password:
+      # 全新部署留空，首次设置会填写这三项。
+      url: ""
+      username: ""
+      password: ""
       initial-size: 5
       min-idle: 5
       max-active: 20

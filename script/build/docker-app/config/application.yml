@@ -1,4 +1,6 @@
 # Licensed under the DataVisool License. See the LICENSE file distributed with this software.
+datavisool.setup.enabled: true
+
 server:
   port: 8080
   shutdown: graceful
@@ -12,9 +14,9 @@ spring:
     type: com.alibaba.druid.pool.DruidDataSource
     driver-class-name: com.mysql.cj.jdbc.Driver
     druid:
-      url: "jdbc:mysql://${DB_HOST}:${DB_PORT:3306}/${DB_NAME}?serverTimezone=GMT%2B8&useUnicode=true&characterEncoding=utf-8"
-      username: ${DB_USER}
-      password: ${DB_PASSWORD}
+      url: ""
+      username: ""
+      password: ""
       initial-size: 5
       min-idle: 5
       max-active: 20

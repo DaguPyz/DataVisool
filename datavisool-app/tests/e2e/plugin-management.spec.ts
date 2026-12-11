@@ -49,7 +49,7 @@ test('插件卡片显示自定义图标和停用插件的包内图片，图片�
         localStorage.setItem('datavisool-plugin-view', 'cards');
         localStorage.setItem('DATAVISOOL_USER_INFO', JSON.stringify({id: 'tester', username: 'user', token: 'test', roles: ['ROLE_SYSTEM_ADMIN']}));
     });
-    await page.route(url => url.pathname.startsWith('/api/'), route => route.fulfill({json: {
+    await page.route(url => url.pathname.startsWith('/api/') && url.pathname !== '/api/setup/status', route => route.fulfill({json: {
         code: 200, msg: '', data: new URL(route.request().url()).pathname === '/api/app-plugins' ? records : [],
     }}));
     const image = await readFile(new URL('../../../script/verification/fixtures/plugin-package/sales-chart/esm/bars.svg', import.meta.url));
@@ -215,7 +215,7 @@ test('普通用户直达管理页不会读取安装记录', async ({page}) => {
         localStorage.setItem('DATAVISOOL_USER_INFO', JSON.stringify({id: 'tester', username: 'user', token: 'test', roles: ['ROLE_USER']}));
     });
     let reads = 0;
-    await page.route(url => url.pathname.startsWith('/api/'), route => {
+    await page.route(url => url.pathname.startsWith('/api/') && url.pathname !== '/api/setup/status', route => {
         if (new URL(route.request().url()).pathname === '/api/app-plugins') reads++;
         return route.fulfill({json: {code: 200, data: [], msg: ''}});
     });
@@ -243,7 +243,7 @@ test('同 ID 安装记录独立于内置实例，入口可重试，停用写入�
         localStorage.setItem('datavisool-i18n-locale', 'zh-CN');
         localStorage.setItem('DATAVISOOL_USER_INFO', JSON.stringify({id: 'tester', username: 'user', token: 'test', roles: ['ROLE_SYSTEM_ADMIN']}));
     });
-    await page.route(url => url.pathname.startsWith('/api/'), route => {
+    await page.route(url => url.pathname.startsWith('/api/') && url.pathname !== '/api/setup/status', route => {
         const path = new URL(route.request().url()).pathname;
         let data: unknown = [];
         if (path === base || path === base + '/enabled') data = records;

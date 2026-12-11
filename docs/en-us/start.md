@@ -57,6 +57,8 @@ pnpm -F datavisool-app dev
 
 Vite provides the development page and API proxy. Sign-in, project saving, and resource read/write operations also require a running backend and database.
 
+To try initial setup in development, copy `script/build/native/application.yml` to `config/application.yml` in an isolated test directory and point `--spring.config.location` at that file. The browser checks `/api/setup/status` through Vite before opening the setup wizard.
+
 ## Build and Check
 
 Build the frontend from the repository root:

@@ -94,7 +94,7 @@ try {
     $templatePath = Join-Path $AppDir '.env.example'
     $templateText = [System.IO.File]::ReadAllText($templatePath)
     foreach ($key in @('DB_NAME', 'DB_USER', 'DB_PASSWORD')) {
-        if ($templateText -notmatch ('(?m)^' + [regex]::Escape($key) + '=$')) { throw "The Docker app template must leave $key blank." }
+        if ($templateText -match ('(?m)^' + [regex]::Escape($key) + '=')) { throw "New deployments should leave $key to the browser or explicit environment configuration." }
     }
     $originalRoot = $script:Root
     $script:Root = Join-Path $FixtureRoot '中文部署目录'
@@ -104,10 +104,11 @@ try {
     foreach ($key in @('DB_NAME', 'DB_USER', 'DB_PASSWORD')) {
         if (-not [string]::IsNullOrEmpty([string]$templateValues[$key])) { throw "The Docker app Compose defaults filled in $key." }
     }
-    try { [void](Get-RequiredDatabaseValues -Document (Get-EnvDocument -Text $templateText) -ComposeValues $templateValues -Interactive:$false); throw 'Blank first-deployment credentials were accepted.' }
-    catch { if ($_.Exception.Message -notmatch 'DB_NAME, DB_USER, DB_PASSWORD') { throw } }
+    $script:WizardConfig = $true
+    try { [void](New-PreparedEnv -Image $expectedImage -ProjectName $expectedProject -Interactive:$false) }
+    finally { $script:WizardConfig = $false }
 
-    $applicationConfig = [System.IO.File]::ReadAllText((Join-Path $AppDir 'config/application.yml'))
+    $applicationConfig = 'jdbc:mysql://' + '$' + '{DB_HOST}:' + '$' + '{DB_PORT:3306}/' + '$' + '{DB_NAME} ' + '$' + '{DB_USER} ' + '$' + '{DB_PASSWORD}'
     $databaseNameVariable = '$' + '{DB_NAME}'
     $legacyDatabaseNameVariable = '$' + '{DB_NAME:lcp_server}'
     $legacyDatabaseName = $applicationConfig.Replace($databaseNameVariable, $legacyDatabaseNameVariable)

@@ -592,37 +592,18 @@ shellTest('interactive config repair changes only the database name and preserve
   assert.doesNotMatch(log, /p'a#ss:\$HOME/);
 });
 
-shellTest('first startup asks for the blank database name, username, and password while retaining host and port', { skip: !HAS_PYTHON3 }, t => {
+shellTest('a new package starts the setup page without prompting or editing application.yml', t => {
   const root = makePackage(t);
   const fake = fakeJava(t, root);
   const template = fs.readFileSync(path.join(BUILD_DIR, 'native/application.yml'), 'utf8');
   const configPath = path.join(root, 'config/application.yml');
   fs.writeFileSync(configPath, template);
-
-  const secret = 'first-deploy-secret-must-not-echo';
-  const result = runPty(path.join(root, 'deploy_linux.sh'), [], {
-    cwd: os.tmpdir(),
-    env: {
-      JAVA_HOME: fake.home,
-      JAVA_RECORD: fake.record,
-      PTY_DATABASE_NAME: 'first_db',
-      PTY_USERNAME: 'first_user',
-      PTY_PASSWORD: secret,
-      PTY_TIMEOUT: '30',
-    },
-    timeout: 35000,
-  });
-
-  assert.equal(result.status, 0, `${result.stdout}\n${result.stderr}`);
-  assert.match(result.stdout, /MySQL 数据库名称/);
-  assert.match(result.stdout, /MySQL 用户名/);
-  assert.match(result.stdout, /MySQL 密码/);
-  assert.doesNotMatch(`${result.stdout}\n${result.stderr}`, new RegExp(secret));
-  const saved = fs.readFileSync(configPath, 'utf8');
-  assert.match(saved, /url: 'jdbc:mysql:\/\/127\.0\.0\.1:3306\/first_db\?serverTimezone=GMT%2B8&useUnicode=true&characterEncoding=utf-8'/);
-  assert.match(saved, /username: 'first_user'/);
-  assert.match(saved, /password: 'first-deploy-secret-must-not-echo'/);
-  assert.match(fs.readFileSync(path.join(root, 'config', fs.readdirSync(path.join(root, 'config')).find(name => name.startsWith('application.yml.bak.'))), 'utf8'), /username:\s*\n/);
+  const env = { JAVA_HOME: fake.home, JAVA_RECORD: fake.record };
+  assert.equal(run(path.join(root, 'deploy_linux.sh'), ['--check'], { cwd: root, env }).status, 0);
+  const result = run(path.join(root, 'deploy_linux.sh'), [], { cwd: root, env });
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(fs.readFileSync(configPath, 'utf8'), template);
+  assert.deepEqual(fs.readdirSync(path.dirname(configPath)), ['application.yml']);
 });
 
 shellTest('a URL without a query receives only the entered database name', { skip: !HAS_PYTHON3 }, t => {

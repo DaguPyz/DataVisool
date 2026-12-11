@@ -13,20 +13,20 @@
 
 常规 ZIP 中包含 `server.jar`、同级 `component-docs/`、`config/application.yml`、部署说明和平台启动入口。请解压完整发布包，并保留 `server.jar` 与 `component-docs/` 的同级关系。包内入口包括 Linux、Windows 和 macOS 启动脚本，其中 Windows 还提供命令行辅助脚本。手动启动命令见操作系统部署页。
 
-推荐使用包内启动入口，它会检查 Java 17、交互补齐缺少的数据库连接值，并记录进程和日志：
+推荐使用包内启动入口。它会检查 Java 17，并记录进程和日志。
 
 - Linux：见 [Linux Web 部署](/deploy/web/linux.md)。
 - Windows：见 [Windows Web 部署](/deploy/web/windows.md)。
 
-启动脚本默认连接本机 `127.0.0.1:3306`。首次启动会询问数据库名、用户名和密码；准备好可用的 MySQL 实例及具备建库和迁移权限的账号后，按提示填写。实际数据库名由部署者提供。
+启动后打开脚本输出的地址，按页面顺序选择语言、设置并测试数据库连接、设置管理员账号和确认初始化。请先准备可从 DataVisool 访问的 MySQL 库和具备迁移权限的账号。
 
-首次使用空数据库时，启动器会提示设置 `admin` 的初始密码（至少 8 个字符、最多 72 个 UTF-8 字节），输入不回显且不会写入配置文件。非交互启动可设置 `DATAVISOOL_ADMIN_PASSWORD`；已有数据库不会重置管理员密码。
+空库通过引导设置 `admin` 的初始密码。已有部署沿用原 `config/application.yml` 和数据库账号。引导成功后，数据库连接保存在该文件中。数据库密码可填写明文或 `${DB_PASSWORD}` 一类的占位符，后者从 Java 进程的环境中取值。
 
 应用在数据库初始化前检查配置生效后的监听端口和地址，无法绑定时提示端口可能被占用或地址不可用。`server.port=0` 使用系统分配的端口，跳过固定端口检查；`--check` 不启动应用，也不检查端口。
 
 `datavisool.resource-path.root` 可以不配置；未配置时资源根目录以 Java 进程工作目录为基准。若要把上传资源存到其他位置，可在 `config/application.yml` 中显式配置，并确保运行账号有读写权限。AI 存储和授权目录也按需配置。
 
-若自行管理 Java 进程，可手动运行 `java -jar` 命令；示例见操作系统部署页。手动启动前需自行填写 `config/application.yml` 中的数据库连接信息，且仍需保留 `component-docs/`。
+若自行管理 Java 进程，可参考操作系统部署页手动运行 `java -jar`。启动时使用发布包的 `config/application.yml`，并保留同级的 `component-docs/`。
 
 ## Docker 发布包
 

@@ -13,17 +13,15 @@ The launcher selects Chinese or English from the system language and falls back 
 
 ## 启动
 
-首次连接空数据库前，在包内 `config/application.yml` 的现有 `datavisool:` 下添加 `initial-admin-password`，填写自己设置的管理员密码（至少 8 个字符、最多 72 个 UTF-8 字节；特殊字符按 YAML 规则引用或转义）。初始化成功后删除该配置及可能包含密码的备份。已有数据库不会重置管理员密码。
-
 解压发布包后，在包根目录运行对应系统入口：Linux 执行 `./deploy_linux.sh`，macOS 执行 `./deploy_macos.command`，Windows 双击 `deploy_windows.cmd`。Windows 和 macOS 使用 Docker Desktop 的 Linux 容器模式。
 
-首次启动会在包根目录创建 `.env`，并依次询问数据库名、用户名和密码；密码输入不回显。已存在的有效连接值及其他设置会保留，只询问缺失项。数据库连接地址默认是 `host.docker.internal:3306`，可按实际环境修改 `.env` 中的 `DB_HOST` 和 `DB_PORT`。`config/application.yml` 中的 `${DB_*}` 配置由这些值提供。
+首次启动会在包根目录创建 `.env`。打开应用地址，在浏览器完成语言、数据库连接、管理员账号和确认设置。数据库主机须能从容器内访问。数据库在宿主机时，可以填写 `host.docker.internal`。空库通过引导创建 `admin`，已有 DataVisool 数据库沿用现有账号。
 
 Linux/macOS 首次启动时，留空的 `APP_UID` 和 `APP_GID` 自动使用当前用户的身份，以便应用写入资源和日志目录；以 root 启动时使用容器默认身份。已填写的值会保留。旧配置若仍填写 `10001` 且目录不可写，需要将其改为目录所有者对应的身份；已有部署请保持原身份，避免无法访问原数据。Windows 使用容器默认身份。
 
 `.env` 中声明的变量（包括自定义引用变量）不会被启动终端的同名变量覆盖；隔离仅作用于 Docker 子进程，不修改终端环境。`DOCKER_*`、`HOME`、`USERPROFILE`、`HOMEDRIVE` 和 `HOMEPATH` 控制 Docker 连接或配置目录，不能写入 `.env`，需要时在启动环境中设置。Windows 启动时会将 `.env` 及新建备份的访问权限限制为当前用户、SYSTEM 和 Administrators；`--check` 不修改权限。
 
-已停止的实例若缺少根目录 `.env`，再次启动会沿用 `run/project.name` 记录的原项目名，从模板重新补齐配置。模板中已有的值会直接使用，缺少的数据库值会提示输入；其余自定义设置需重新填写。不要删除原 `run/` 身份记录。
+已有部署可继续沿用原来的只读 `config/application.yml` 单文件挂载、`.env` 中的 `DB_*` 和资源挂载。应保留原 `.env` 及 `run/` 身份记录。
 
 如果本机没有包内指定的镜像，启动脚本会从包根目录的 `image.tar` 导入该镜像，不会拉取其他镜像。脚本会在启动前检查部署配置，并等待应用健康检查；默认最多等待 300 秒，可用 `--wait-timeout 600` 延长。
 
@@ -39,7 +37,9 @@ Linux/macOS 首次启动时，留空的 `APP_UID` 和 `APP_GID` 自动使用当�
 
 ## 数据保存
 
-上传资源、AI 工作文件及模型密钥保存在包根目录的 `resource/`；应用文件日志保存在 `logs/`。容器将这两个目录挂载到应用的持久化路径，容器重建不会删除目录内容。`.env` 和 `config/application.yml` 也位于包根目录；保持发布包目录在原位置，不要删除 `.datavisool-deployment` 或 `run/` 身份记录，也不要手动更换 `.env` 中固定的 `DATAVISOOL_PROJECT_NAME`。
+新装通过可写目录挂载将宿主机 `./config/` 映射到容器的 `/config/`，容器账号需要能在该目录写文件。引导成功后，数据库配置保存在宿主机的 `config/application.yml`，容器重建后继续读取。数据库密码可填写明文，也可填写 `${DB_PASSWORD}` 一类的占位符。使用占位符时，先把对应变量写入包根目录的 `.env`，Compose 会将该文件的变量传入容器。
+
+上传资源、AI 工作文件和模型密钥保存在 `resource/`，应用日志保存在 `logs/`。保留原发布目录、`.datavisool-deployment` 和 `run/`，并沿用 `.env` 中既有的 `DATAVISOOL_PROJECT_NAME`。
 
 应用使用外部 MySQL，发布包不会创建或管理数据库。数据库账号需具备应用运行所需的读写和数据库迁移权限。
 

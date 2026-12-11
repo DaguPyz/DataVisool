@@ -13,12 +13,9 @@ services:
       - "${APP_BIND_ADDRESS:-0.0.0.0}:${APP_PORT:-8080}:8080"
     extra_hosts:
       - "host.docker.internal:host-gateway"
+    env_file:
+      - ./.env
     environment:
-      DB_HOST: ${DB_HOST:-host.docker.internal}
-      DB_PORT: ${DB_PORT:-3306}
-      DB_NAME: ${DB_NAME:?请在 .env 中设置宿主机数据库名称 DB_NAME}
-      DB_USER: ${DB_USER:?请在 .env 中设置宿主机数据库账号 DB_USER}
-      DB_PASSWORD: ${DB_PASSWORD:?请在 .env 中设置宿主机数据库密码 DB_PASSWORD}
       # Keep default runtime data on the mounted volume when YAML paths are omitted.
       DATAVISOOL_RESOURCE_PATH_ROOT: /usr/app/resource
       DATAVISOOL_AI_STORAGE_PATH: /usr/app/resource/ai-driven
@@ -26,9 +23,8 @@ services:
       TZ: Asia/Shanghai
     volumes:
       - type: bind
-        source: ./config/application.yml
-        target: /config/application.yml
-        read_only: true
+        source: ./config
+        target: /config
         bind:
           create_host_path: false
       - type: bind

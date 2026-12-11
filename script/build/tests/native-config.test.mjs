@@ -87,20 +87,15 @@ shellTest('preconfigured database values work when all comments have been remove
   assert.equal(fs.existsSync(path.join(root, 'logs')), false);
 });
 
-shellTest('the shipped template leaves all three database credentials blank and --check reports them without writing', t => {
-  const source = fs.readFileSync(path.join(BUILD_DIR, 'native/application.yml'), 'utf8');
-  assert.match(source, /url: jdbc:mysql:\/\/127\.0\.0\.1:3306\/\?serverTimezone=GMT%2B8&useUnicode=true&characterEncoding=utf-8/);
-  assert.match(source, /^\s+username:\s*$/m);
-  assert.match(source, /^\s+password:\s*$/m);
-  const { root, configPath, javaHome } = makePackage(t, source);
+shellTest('the new template passes --check before database setup and is left unchanged', t => {
+  const template = fs.readFileSync(path.join(BUILD_DIR, 'native/application.yml'), 'utf8');
+  assert.match(template, /^datavisool\.setup\.enabled: true$/m);
+  for (const key of ['url', 'username', 'password']) assert.match(template, new RegExp('^ +' + key + ': ""$', 'm'));
+  const { root, configPath, javaHome } = makePackage(t, template);
+  const original = fs.readFileSync(configPath);
   const result = checkConfig(root, javaHome);
-  const output = `${result.stdout}\n${result.stderr}`;
-
-  assert.notEqual(result.status, 0);
-  assert.match(output, /url（数据库名称）/);
-  assert.match(output, /username/);
-  assert.match(output, /password/);
-  assertUnchangedAndNoBackup(root, configPath, Buffer.from(source));
+  assert.equal(result.status, 0, result.stderr);
+  assertUnchangedAndNoBackup(root, configPath, original);
 });
 
 shellTest('a missing database name is reported by --check without writing', t => {

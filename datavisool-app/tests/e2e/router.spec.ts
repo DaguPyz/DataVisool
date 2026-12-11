@@ -13,7 +13,7 @@ async function serveFixture(page: Page) {
         }));
     });
     await page.route('**/static/logo/**', route => route.fulfill({status: 404}));
-    await page.route(url => url.pathname.startsWith('/api/'), route => route.fulfill({
+    await page.route(url => url.pathname.startsWith('/api/') && url.pathname !== '/api/setup/status', route => route.fulfill({
         json: {code: 200, msg: '', data: {records: [], total: 0}},
     }));
     await page.route(url => url.pathname === '/src/index.tsx', async route => {

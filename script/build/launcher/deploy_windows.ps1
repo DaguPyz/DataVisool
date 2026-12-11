@@ -26,16 +26,15 @@ function Write-Usage {
 @'
 Native deployment
 Usage: deploy_windows.cmd [--help|-h|--check|--status|--stop|--restart]
-  (no option)  Check requirements, request missing settings, and start the application.
+  (no option)  Check requirements and start the application.
   --check      Check requirements without prompting, changing files or starting.
   --status     Show the recorded instance status.
   --stop       Stop the recorded instance.
   --restart    Stop the instance and then start it again.
   --help, -h   Show this help.
-Java 17 and an existing MySQL database are required. Missing database settings are requested interactively.
-Configuration is backed up before changes. Logs are in logs/startup.stdout.log and logs/startup.stderr.log.
+Java 17 is required. Open the printed URL to set up a new deployment.
+Logs are in logs/startup.stdout.log and logs/startup.stderr.log.
 On Windows, stopping directly terminates Java without running its shutdown hooks.
-For a new database, the administrator password is requested without writing it to the configuration.
 Startup waits up to 120 seconds for the application and local HTTP checks.
 '@ | Write-Output
         return
@@ -43,14 +42,14 @@ Startup waits up to 120 seconds for the application and local HTTP checks.
     @'
 用法：deploy_windows.cmd [--help|-h|--check|--status|--stop|--restart]
 
-  (无参数)   检查环境，交互式补齐数据库配置并在后台启动应用。
+  (无参数)   检查环境并在后台启动应用。
   --check    只检查压缩包、数据库配置和 Java 17；不提示、不修改文件、不启动。
   --status   查看本脚本启动的应用进程状态。
   --stop     停止本脚本启动的应用进程（Windows 会直接终止进程，不运行 Java 关闭钩子）。
   --restart  停止本脚本启动的应用进程，再检查配置和 Java 17 并在后台启动；未运行时直接启动。
   --help, -h 显示帮助。
 
-数据库配置保存到 config/application.yml，每次修改都会在同目录生成独立备份文件。
+全新部署请在启动后的网页里完成首次设置。
 后台进程日志位于 logs/startup.stdout.log 和 logs/startup.stderr.log。
 需要 Java 17。找不到可用 Java 17 时，正常启动会询问 JDK 安装目录（不会修改系统环境）。本脚本只支持常规部署，不安装软件、不创建数据库，也不注册系统服务。
 '@ | Write-Output
@@ -570,11 +569,15 @@ try {
         $utf8Strict = [System.Text.UTF8Encoding]::new($false, $true)
         $offset = if ($hasUtf8Bom) { 3 } else { 0 }
         $configText = $utf8Strict.GetString($rawBytes, $offset, $rawBytes.Length - $offset)
-        $database = Get-DatabaseConfiguration -Text $configText
-        if ($database.Missing.Count -gt 0) {
-            $missingText = [string]::Join(', ', [string[]]$database.Missing.ToArray())
-            throw (Get-DvMessage "以下数据库配置项未填写或仍是模板值：$missingText。检查模式不会提示或修改配置；运行 deploy_windows.cmd 补齐。" "Database settings are missing or still placeholders: $missingText. Check mode does not modify configuration; run deploy_windows.cmd to complete setup.")
+        $wizardConfig = $configText -cmatch '(?m)^datavisool\.setup\.enabled:[ 	]+true([ 	]|?$)'
+        if (-not $wizardConfig) {
+            $database = Get-DatabaseConfiguration -Text $configText
+            if ($database.Missing.Count -gt 0) {
+                $missingText = [string]::Join(', ', [string[]]$database.Missing.ToArray())
+                throw (Get-DvMessage "以下数据库配置项未填写或仍是模板值：$missingText。检查模式不会提示或修改配置；运行 deploy_windows.cmd 补齐。" "Database settings are missing or still placeholders: $missingText. Check mode does not modify configuration; run deploy_windows.cmd to complete setup.")
+            }
         }
+
         Write-Output (Get-DvMessage "检查通过：常规部署包、数据库配置和 Java 17 均符合要求。配置文件：'$configPath'。应用未启动。" "Checks passed: package, database configuration and Java 17 are valid. Configuration: '$configPath'. The application was not started.")
         exit 0
     }
@@ -612,20 +615,23 @@ try {
         $utf8Strict = [System.Text.UTF8Encoding]::new($false, $true)
         $offset = if ($hasUtf8Bom) { 3 } else { 0 }
         $configText = $utf8Strict.GetString($rawBytes, $offset, $rawBytes.Length - $offset)
-        $database = Get-DatabaseConfiguration -Text $configText
+        $wizardConfig = $configText -cmatch '(?m)^datavisool\.setup\.enabled:[ 	]+true([ 	]|?$)'
+        if (-not $wizardConfig) {
+            $database = Get-DatabaseConfiguration -Text $configText
 
-        if ([Console]::IsInputRedirected -and $database.Missing.Count -gt 0) {
-            $missingText = [string]::Join(', ', [string[]]$database.Missing.ToArray())
-            throw (Get-DvMessage "需要交互输入数据库配置（$missingText），但当前没有可用的终端输入。请在 Windows 终端中运行 deploy_windows.cmd。" "Database settings ($missingText) require interactive input. Run deploy_windows.cmd in a Windows terminal.")
-        }
-
-        if ($database.Missing.Count -gt 0) {
-            Write-Output (Get-DvMessage '请补齐缺失的 MySQL 配置项；数据库名称无需包含主机或连接参数；密码输入时不会显示。' 'Complete the missing MySQL settings. Enter only the database name; password input is hidden.')
-            $answers = @{}
-            foreach ($path in $database.Paths) {
-                if ($database.Missing.Contains($path)) { $answers[$path] = Read-InteractiveValue -Path $path -UrlConfiguration $database.Url }
+            if ([Console]::IsInputRedirected -and $database.Missing.Count -gt 0) {
+                $missingText = [string]::Join(', ', [string[]]$database.Missing.ToArray())
+                throw (Get-DvMessage "需要交互输入数据库配置（$missingText），但当前没有可用的终端输入。请在 Windows 终端中运行 deploy_windows.cmd。" "Database settings ($missingText) require interactive input. Run deploy_windows.cmd in a Windows terminal.")
             }
-            Write-UpdatedConfiguration -ConfigPath $configPath -Database $database -Answers $answers -HasUtf8Bom $hasUtf8Bom -OriginalBytes $rawBytes
+
+            if ($database.Missing.Count -gt 0) {
+                Write-Output (Get-DvMessage '请补齐缺失的 MySQL 配置项；数据库名称无需包含主机或连接参数；密码输入时不会显示。' 'Complete the missing MySQL settings. Enter only the database name; password input is hidden.')
+                $answers = @{}
+                foreach ($path in $database.Paths) {
+                    if ($database.Missing.Contains($path)) { $answers[$path] = Read-InteractiveValue -Path $path -UrlConfiguration $database.Url }
+                }
+                Write-UpdatedConfiguration -ConfigPath $configPath -Database $database -Answers $answers -HasUtf8Bom $hasUtf8Bom -OriginalBytes $rawBytes
+            }
         }
 
         [void][System.IO.Directory]::CreateDirectory($paths.Directory)
@@ -722,17 +728,22 @@ try {
                     }
                     throw (Get-DvMessage "应用启动失败（退出码 $($process.ExitCode)）。请查看日志：'$($paths.Stdout)' 和 '$($paths.Stderr)'。" "Application startup failed (exit code $($process.ExitCode)). Check logs: '$($paths.Stdout)' and '$($paths.Stderr)'.")
                 }
-                if ($startupLog.Contains('Started DatavisoolServerApplication in ') -and $startupLog -match "Tomcat started on port ([0-9]+) \(http\) with context path '([^']*)'") {
+                if (($startupLog -match 'Started (DatavisoolServerApplication|SetupWebServer) in ') -and $startupLog -match "Tomcat started on port ([0-9]+) \(http\) with context path '([^']*)'") {
                     $port = $Matches[1]
                     $context = $Matches[2]
                     if ($context -eq '/') { $context = '' }
                     try {
-                        $health = Invoke-WebRequest -Uri "http://127.0.0.1:$port$context/api/security/getEncryptKey" -UseBasicParsing -TimeoutSec 2 -Proxy $null
+                        $probe = if ($wizardConfig -or $startupLog.Contains('Started SetupWebServer in ')) { 'api/setup/status' } else { 'api/security/getEncryptKey' }
+                        $health = Invoke-WebRequest -Uri "http://127.0.0.1:$port$context/$probe" -UseBasicParsing -TimeoutSec 2 -Proxy $null
                         $homepage = Invoke-WebRequest -Uri "http://127.0.0.1:$port$context/index.html" -UseBasicParsing -TimeoutSec 2 -Proxy $null
                         $process.Refresh()
                         if ([int]$health.StatusCode -eq 200 -and [int]$homepage.StatusCode -eq 200 -and -not $process.HasExited) { $ready = $true; break }
                     }
-                    catch { }
+                    catch {
+                        if ($probe -eq 'api/setup/status' -and $null -ne $_.Exception.Response -and [int]$_.Exception.Response.StatusCode -eq 503) {
+                            throw (Get-DvMessage "应用启动失败。访问 http://localhost:$port$context/ 查看原因。" "Application startup failed. Visit http://localhost:$port$context/ for details.")
+                        }
+                    }
                 }
                 Start-Sleep -Seconds 1
             }

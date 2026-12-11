@@ -11,19 +11,19 @@ import de.vandermeer.asciitable.AT_Context;
 import de.vandermeer.asciitable.AsciiTable;
 import com.zsq.datavisoolservice.security.BCryptUtil;
 import lombok.extern.log4j.Log4j2;
-import org.apache.commons.lang3.time.DateFormatUtils;
-import org.apache.ibatis.jdbc.SQL;
 import org.apache.ibatis.jdbc.ScriptRunner;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 import org.springframework.jdbc.core.BeanPropertyRowMapper;
+import org.springframework.jdbc.core.ConnectionCallback;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 import org.springframework.util.CollectionUtils;
-import org.springframework.util.ResourceUtils;
 
 import java.io.IOException;
+import java.io.FileNotFoundException;
 import java.io.InputStreamReader;
 import java.io.OutputStream;
 import java.io.PrintWriter;
@@ -33,6 +33,7 @@ import java.nio.charset.StandardCharsets;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
+import java.sql.Timestamp;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -51,29 +52,20 @@ public class DatabaseMigration {
     private static final String BASELINE = "baseline";
     private static final String ADMIN_PASSWORD_MARKER = "!DATAVISOOL_INITIAL_ADMIN_PASSWORD_REQUIRED!";
 
-    /**
-     * 默认日期格式
-     */
-    public static final String DEFAULT_DATE_FORMAT = "yyyy-MM-dd HH:mm:ss";
-
-    /**
-     * 所有的脚本
-     */
-    private static final TreeSet<Migration> allMigrations = new TreeSet<>();
+    private TreeSet<Migration> allMigrations;
 
     /**
      * 创建migration表
      */
     private static final String TABLE_CREATE_SQL = """
-            CREATE TABLE IF NOT EXISTS `migration_history` (
-              `id` varchar(32) NOT NULL,
-              `version` varchar(128) NOT NULL,
-              `file_name` varchar(255) NOT NULL,
-              `execute_user` varchar(128) NOT NULL,
-              `execute_date` timestamp NOT NULL,
-              `success` tinyint(1) NOT NULL,
-              PRIMARY KEY (`id`)
-            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+            CREATE TABLE IF NOT EXISTS migration_history (
+              id varchar(32) NOT NULL PRIMARY KEY,
+              version varchar(128) NOT NULL,
+              file_name varchar(255) NOT NULL,
+              execute_user varchar(128) NOT NULL,
+              execute_date timestamp NOT NULL,
+              success smallint NOT NULL
+            )
             """;
 
     @Value("${spring.datasource.druid.url}")
@@ -82,11 +74,14 @@ public class DatabaseMigration {
     @Value("${spring.datasource.druid.username}")
     private String username;
 
-    @Value("${spring.datasource.druid.password}")
+    @Value("#{environment.getProperty('spring.datasource.druid.password')}")
     private String password;
 
     @Value("${DATAVISOOL_ADMIN_PASSWORD:${datavisool.initial-admin-password:}}")
     private String initialAdminPassword;
+
+    @Autowired(required = false)
+    private SetupAdminCredential setupAdmin;
 
     private final JdbcTemplate jdbcTemplate;
 
@@ -98,6 +93,9 @@ public class DatabaseMigration {
      * 数据库脚本执行入口
      */
     public void migration() throws Exception {
+        if (getAllMigrations().isEmpty()) {
+            throw new IllegalStateException("缺少当前应用数据库类型的初始化脚本。");
+        }
         //自动脚本执行前准备工作，创建migration表
         prepareMigrationTable();
         //获取需要执行的脚本
@@ -130,7 +128,7 @@ public class DatabaseMigration {
         //过滤出本次需要执行的脚本
         Set<Migration> migrationsToDo;
         if (CollectionUtils.isEmpty(migrationHistories)) {
-            return migrations;
+            return new TreeSet<>(migrations);
         } else {
             Migration lastMigration = migrationHistories.last();
             migrationsToDo = migrations.tailSet(lastMigration, !lastMigration.isSuccess());
@@ -187,14 +185,14 @@ public class DatabaseMigration {
     }
 
     private boolean doBaseLine(Migration baseline) throws SQLException {
-        List<String> tables = jdbcTemplate.queryForList("SHOW TABLES", String.class);
+        Set<String> tables = tableNames();
         tables.remove(MIGRATION_TABLE_NAME);
         if (!CollectionUtils.isEmpty(tables)) {
             log.info("在非空数据库上执行基线脚本...");
             baseline.setSuccess(true);
         } else {
             log.info("在空数据库上执行基线脚本...");
-            String adminHash = initialAdminPasswordHash(initialAdminPassword);
+            String adminHash = setupAdmin == null ? initialAdminPasswordHash(initialAdminPassword) : setupAdmin.hash;
             baseline.setSuccess(runScript(baseline.getUpgradeFile(), true, adminHash));
         }
         baseline.setExecuteUser(username);
@@ -207,76 +205,93 @@ public class DatabaseMigration {
      * sql脚本执行前准备工作，创建migration表
      */
     private void prepareMigrationTable() {
-        List<String> tables = jdbcTemplate.queryForList("SHOW TABLES", String.class);
-        if (!tables.contains(MIGRATION_TABLE_NAME))
-            jdbcTemplate.execute(TABLE_CREATE_SQL);
+        if (!tableNames().contains(MIGRATION_TABLE_NAME)) {
+            String options = SystemDatabase.forUrl(url) == SystemDatabase.MYSQL ? " ENGINE=InnoDB DEFAULT CHARSET=utf8mb4" : "";
+            jdbcTemplate.execute(TABLE_CREATE_SQL + options);
+        }
+    }
+
+    private Set<String> tableNames() {
+        return jdbcTemplate.execute((ConnectionCallback<Set<String>>) SystemDatabase::tableNames);
     }
 
     /**
      * 从指定的目录加载所有的符合格式的脚本文件
      */
-    private TreeSet<Migration> getAllMigrations() throws IOException {
-        synchronized (this) {
-            if (CollectionUtils.isEmpty(allMigrations)) {
-                //加载脚本文件
-                PathMatchingResourcePatternResolver resolver = new PathMatchingResourcePatternResolver();
-                // 使用资源模式匹配器获取资源列表
-                Resource[] resources = resolver.getResources(ResourceUtils.CLASSPATH_URL_PREFIX + "migration/*.sql");
-                Map<String, List<Resource>> resourceMap = Arrays.stream(resources)
-                        .filter(Migration::isMigrationFile)
-                        .collect(Collectors.groupingBy(r -> Objects.requireNonNull(r.getFilename()).substring(1)));
+    public static boolean hasMigrationScripts(SystemDatabase database) throws IOException {
+        return Arrays.stream(migrationFiles(database))
+                .anyMatch(resource -> resource.getFilename().startsWith(ScriptType.UPGRADE.getPrefix())
+                        && resource.getFilename().endsWith("__" + BASELINE + ".sql"));
+    }
 
-                for (List<Resource> resourceList : resourceMap.values()) {
-                    Resource upgradeFile = null, rollbackFile = null;
-                    for (Resource resource : resourceList) {
-                        if (Objects.requireNonNull(resource.getFilename()).startsWith(ScriptType.UPGRADE.getPrefix())) {
-                            upgradeFile = resource;
-                        } else if (resource.getFilename().startsWith(ScriptType.ROLLBACK.getPrefix())) {
-                            rollbackFile = resource;
-                        }
-                    }
-                    if (upgradeFile != null) {
-                        Migration migration = new Migration(upgradeFile, rollbackFile);
-                        if (!allMigrations.add(migration)) {
-                            throw new RuntimeException("Duplicate version " + migration.getVersion());
-                        }
-                    }
+    private static Resource[] migrationFiles(SystemDatabase database) throws IOException {
+        try {
+            return Arrays.stream(new PathMatchingResourcePatternResolver().getResources(database.migrationPattern()))
+                    .filter(Migration::isMigrationFile).toArray(Resource[]::new);
+        } catch (FileNotFoundException missingDirectory) {
+            return new Resource[0];
+        }
+    }
+
+    private TreeSet<Migration> getAllMigrations() throws IOException {
+        if (allMigrations != null) return allMigrations;
+        TreeSet<Migration> migrations = new TreeSet<>();
+        Map<String, List<Resource>> resourceMap = Arrays.stream(migrationFiles(SystemDatabase.forUrl(url)))
+                .collect(Collectors.groupingBy(resource -> resource.getFilename().substring(1)));
+        for (List<Resource> resourceList : resourceMap.values()) {
+            Resource upgrade = null;
+            Resource rollback = null;
+            for (Resource resource : resourceList) {
+                if (resource.getFilename().startsWith(ScriptType.UPGRADE.getPrefix())) {
+                    upgrade = resource;
+                } else {
+                    rollback = resource;
                 }
             }
+            if (upgrade != null && !migrations.add(new Migration(upgrade, rollback))) {
+                throw new IllegalStateException("Duplicate migration version in " + upgrade.getFilename());
+            }
         }
-        return allMigrations;
+        allMigrations = migrations;
+        return migrations;
     }
 
     private void upsertMigration(Migration migration) {
-        SQL query = new SQL();
-        query.SELECT("*").FROM(MIGRATION_TABLE_NAME)
-                .WHERE("`id` = '" + migration.getId() + "'");
-        List<Migration> migrations = jdbcTemplate.query(query.toString(), new BeanPropertyRowMapper<>(Migration.class));
-        SQL sql = new SQL();
-        if (!CollectionUtils.isEmpty(migrations) && !migrations.get(0).isSuccess()) {
-            sql.UPDATE(MIGRATION_TABLE_NAME)
-                    .SET("success = " + String.format("'%s'", (migration.isSuccess() ? "1" : "0"))
-                            , "execute_date = " + String.format("'%s'", DateFormatUtils.format(new Date(), DEFAULT_DATE_FORMAT)))
-                    .WHERE("`id` = " + String.format("'%s'", migration.getId()));
-        } else {
-            sql.INSERT_INTO(MIGRATION_TABLE_NAME)
-                    .INTO_VALUES(String.format("'%s'", migration.getId())
-                            , String.format("'%s'", migration.getVersion())
-                            , String.format("'%s'", migration.getFileName())
-                            , String.format("'%s'", migration.getExecuteUser())
-                            , String.format("'%s'", DateFormatUtils.format(migration.getExecuteDate(), DEFAULT_DATE_FORMAT))
-                            , String.format("'%s'", migration.isSuccess() ? "1" : "0"));
+        int success = migration.isSuccess() ? 1 : 0;
+        Timestamp executedAt = new Timestamp(migration.getExecuteDate().getTime());
+        List<Boolean> histories = jdbcTemplate.query("select success from migration_history where id = ?",
+                (result, row) -> result.getBoolean(1), migration.getId());
+        if (!histories.isEmpty() && !histories.get(0)) {
+            jdbcTemplate.update("update migration_history set success = ?, execute_date = ? where id = ?",
+                    success, executedAt, migration.getId());
+            return;
         }
-        jdbcTemplate.execute(sql.toString());
+        jdbcTemplate.update("""
+                insert into migration_history (id, version, file_name, execute_user, execute_date, success)
+                values (?, ?, ?, ?, ?, ?)
+                """, migration.getId(), migration.getVersion(), migration.getFileName(), migration.getExecuteUser(),
+                executedAt, success);
     }
 
     private boolean runScript(Resource resource, boolean stopOnError) {
         return runScript(resource, stopOnError, null);
     }
 
+    public static boolean isValidInitialAdminPassword(String value) {
+        return value != null && !value.isBlank() && value.codePointCount(0, value.length()) >= 8
+                && value.getBytes(StandardCharsets.UTF_8).length <= 72;
+    }
+
+    public static final class SetupAdminCredential {
+        private final String hash;
+
+        public SetupAdminCredential(String password) {
+            this.hash = initialAdminPasswordHash(password);
+        }
+    }
+
     static String initialAdminPasswordHash(String value) {
-        if (value == null || value.isBlank() || value.codePointCount(0, value.length()) < 8
-                || value.getBytes(StandardCharsets.UTF_8).length > 72) {
+        if (!isValidInitialAdminPassword(value)) {
             throw new IllegalStateException("首次初始化数据库需要设置管理员密码：DATAVISOOL_ADMIN_PASSWORD 或 datavisool.initial-admin-password，至少 8 个字符且不超过 72 字节。");
         }
         return BCryptUtil.hashPassword(value);

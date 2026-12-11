@@ -19,7 +19,7 @@ async function mockProjects(page: Page, projects: Project[]) {
         }));
     });
     await page.route('**/static/logo/**', route => route.fulfill({status: 404}));
-    await page.route('**/api/**', async route => {
+    await page.route(url => url.pathname.startsWith('/api/') && url.pathname !== '/api/setup/status', async route => {
         const request = route.request();
         const path = new URL(request.url()).pathname;
         if (!path.startsWith('/api/')) return route.continue();
@@ -60,7 +60,7 @@ async function operate(page: Page, name: string, operation: string) {
 
 test('项目卡片直接预览、键盘编辑和双击进入编辑器', async ({page, context}) => {
     await mockProjects(page, [{id: '39', name: '导航示例'}]);
-    await context.route('**/api/**', route => route.fulfill({json: {code: 200, data: null}}));
+    await context.route(url => url.pathname.startsWith('/api/') && url.pathname !== '/api/setup/status', route => route.fulfill({json: {code: 200, data: null}}));
     await page.goto('/home/server');
 
     const opened = context.waitForEvent('page');

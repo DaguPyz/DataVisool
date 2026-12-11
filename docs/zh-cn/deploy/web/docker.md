@@ -16,13 +16,13 @@ Docker app 发布包包含匹配架构的镜像、应用配置、`component-docs
 ./deploy_linux.sh
 ```
 
-Windows 可双击 `deploy_windows.cmd`，也可在 PowerShell 执行 `.\deploy_windows.cmd`。macOS 使用 `deploy_macos.command` 和 Docker Desktop 的 Linux 容器模式。首次运行会在包根目录创建 `.env`，提示填写缺少的数据库配置；不带参数即启动。若包内指定的镜像尚未加载，启动器会从包根目录的 `image.tar` 导入，不会拉取其他镜像。
+Windows 双击 `deploy_windows.cmd`。macOS 使用 `deploy_macos.command` 和 Docker Desktop 的 Linux 容器模式。启动器会准备包根目录的 `.env`，再启动应用。包内指定的镜像尚未加载时，启动器从 `image.tar` 导入。
 
-此包只运行应用容器，数据库需自行提供 MySQL 8.0，并预先准备数据库和应用账号。首次启动提示填写数据库名、用户名和密码，值会保存到包根目录 `.env`。默认连接地址为 `host.docker.internal:3306`；如数据库不在该地址，编辑 `.env` 的 `DB_HOST`、`DB_PORT` 为容器可访问的地址和端口，再启动。数据库账号需要应用运行和迁移所需权限。
+准备容器可访问的 MySQL 8.0 数据库和有迁移权限的账号。启动后在浏览器中配置数据库连接和管理员。MySQL 在宿主机时，可在引导页填写 `host.docker.internal` 作为主机。
 
 应用默认发布在 `0.0.0.0:8080`，可在 `.env` 中用 `APP_BIND_ADDRESS`、`APP_PORT` 调整。上传资源、AI 工作文件和模型密钥保存在 `resource/`；应用文件日志保存在 `logs/`。请保持这两个目录、`.env`、`config/` 和启动脚本在同一发布目录。
 
-首次使用空数据库时，启动前还需在包根目录 `config/application.yml` 的 `datavisool:` 下设置 `initial-admin-password`，作为 `admin` 的初始密码（至少 8 个字符、最多 72 个 UTF-8 字节）。初始化成功后删除该配置及可能包含密码的备份。已有数据库不会重置管理员密码。
+新装将宿主机的 `./config/` 可写挂载到容器的 `/config/`。引导成功后把连接保存到宿主机的 `config/application.yml`。数据库密码可用明文或 `${DB_PASSWORD}` 一类的占位符。使用占位符时先在 `.env` 中设置对应变量，Compose 会将其传入容器。已有部署继续使用原 `.env`、原只读配置文件挂载和已有管理员账号。
 
 ## 日常操作
 

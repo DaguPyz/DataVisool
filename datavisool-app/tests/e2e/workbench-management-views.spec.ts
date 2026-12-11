@@ -22,7 +22,7 @@ test.beforeEach(async ({page}) => {
         }));
     });
     await page.route('**/static/logo/**', route => route.fulfill({status: 404}));
-    await page.route(url => url.pathname.startsWith('/api/'), route => route.fulfill({
+    await page.route(url => url.pathname.startsWith('/api/') && url.pathname !== '/api/setup/status', route => route.fulfill({
         json: {code: 200, msg: '', data: route.request().url().endsWith('/api/user/getUser/1')
             ? {id: '1', name: '测试管理员', username: 'tester'} : []},
     }));

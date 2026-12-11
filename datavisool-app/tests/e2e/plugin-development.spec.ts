@@ -65,7 +65,7 @@ test('开发模式命中 TS 断点，保存后替换分块，并隔离三种失�
                 id: 'dev', username: 'developer', token: 'test', roles: ['ROLE_SYSTEM_ADMIN'],
             }));
         });
-        await page.route(url => url.pathname.startsWith('/api/'), route => route.fulfill({json: {code: 200, msg: '', data: []}}));
+        await page.route(url => url.pathname.startsWith('/api/') && url.pathname !== '/api/setup/status', route => route.fulfill({json: {code: 200, msg: '', data: []}}));
         await page.goto('/home/setting');
         await page.getByRole('menuitem', {name: '开发模式', exact: true}).click();
         await page.getByLabel('本机开发地址').fill(address);

@@ -241,13 +241,13 @@ function envFile({
   ].join('\n');
 }
 
-test('the Docker app release template leaves DB_NAME, DB_USER, and DB_PASSWORD blank and Compose requires each value', () => {
-  const template = fs.readFileSync(path.join(DOCKER_APP_DIR, '.env.example'), 'utf8');
-  for (const key of ['DB_NAME', 'DB_USER', 'DB_PASSWORD']) assert.match(template, new RegExp(`^${key}=$`, 'm'));
+test('the Docker app release leaves database configuration to the browser and mounts the config directory', () => {
+  const config = fs.readFileSync(path.join(DOCKER_APP_DIR, 'config/application.yml'), 'utf8');
+  assert.match(config, /^datavisool\.setup\.enabled: true$/m);
+  for (const key of ['url', 'username', 'password']) assert.match(config, new RegExp('^ +' + key + ': ""$', 'm'));
   const compose = fs.readFileSync(path.join(DOCKER_APP_DIR, 'docker-compose.yml'), 'utf8');
-  for (const key of ['DB_NAME', 'DB_USER', 'DB_PASSWORD']) assert.match(compose, new RegExp(`${key}: \\\$\\{${key}:\\?`));
-  assert.doesNotMatch(compose, /DB_NAME:\s*\$\{DB_NAME:-/);
-  assert.doesNotMatch(fs.readFileSync(path.join(DOCKER_APP_DIR, 'config/application.yml'), 'utf8'), /\$\{DB_NAME:lcp_server\}/);
+  assert.doesNotMatch(compose, /\$\{DB_(?:NAME|USER|PASSWORD):\?/);
+  assert.match(compose, /source: \.\/config\n\s+target: \/config\n/);
 });
 
 function fakeDockerSource() {
@@ -377,7 +377,9 @@ if (args[0] === 'context' && args[1] === 'inspect') {
           },
           ports: [{ host_ip: effective('APP_BIND_ADDRESS') || '127.0.0.1', published: effective('APP_PORT') || '18080', target: 8080, protocol: 'tcp' }],
           volumes: [
-            { type: 'bind', source: path.join(projectDirectory, 'config/application.yml'), target: '/config/application.yml', read_only: true, bind: { create_host_path: false } },
+            state.wizard
+              ? { type: 'bind', source: path.join(projectDirectory, 'config'), target: '/config', bind: { create_host_path: false } }
+              : { type: 'bind', source: path.join(projectDirectory, 'config/application.yml'), target: '/config/application.yml', read_only: true, bind: { create_host_path: false } },
             { type: 'bind', source: path.join(projectDirectory, 'resource'), target: state.badResourceMount ? '/wrong/resource' : '/usr/app/resource', bind: { create_host_path: false } },
             { type: 'bind', source: path.join(projectDirectory, 'logs'), target: '/datavisool/server/logs', bind: { create_host_path: false } },
           ],
@@ -387,7 +389,7 @@ if (args[0] === 'context' && args[1] === 'inspect') {
   } else if (args.includes('--services')) stdout('app\n');
   else if (args.includes('--images')) stdout((effective('DATAVISOOL_IMAGE') || 'datavisool-web:test-amd64') + '\n');
   else if (args.includes('--quiet')) {
-    if (!effective('DB_USER') || !effective('DB_PASSWORD')) fail('DB_USER and DB_PASSWORD are required');
+    if (!state.wizard && (!effective('DB_USER') || !effective('DB_PASSWORD'))) fail('DB_USER and DB_PASSWORD are required');
   }
 } else if (args[0] === 'compose' && args.includes('up')) {
   const container = addContainer();
@@ -435,6 +437,7 @@ function makePackage(t, {
   imagePresent = false,
   healthFailure = false,
   fakeDocker = true,
+  wizard = false,
 } = {}) {
   const tempRoot = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'datavisool-docker-launcher-')));
   const root = path.join(tempRoot, '部署包 with spaces & 中文');
@@ -455,7 +458,10 @@ function makePackage(t, {
   fs.writeFileSync(path.join(appDir, 'PLATFORM'), `${packagePlatform}\n`);
   fs.writeFileSync(path.join(root, '.datavisool-deployment'), 'docker-app-launcher-v1\n');
   fs.mkdirSync(path.join(root, 'config'));
-  fs.copyFileSync(path.join(DOCKER_APP_DIR, 'config/application.yml'), path.join(root, 'config/application.yml'));
+  const configPath = path.join(root, 'config/application.yml');
+  const config = fs.readFileSync(path.join(DOCKER_APP_DIR, 'config/application.yml'), 'utf8');
+  fs.writeFileSync(configPath, wizard ? config : config.replace(/^datavisool\.setup\.enabled: true\n/m, ''));
+  if (!wizard) fs.appendFileSync(path.join(appDir, '.env.example'), '\nDB_HOST=host.docker.internal\nDB_PORT=3306\nDB_NAME=\nDB_USER=\nDB_PASSWORD=\n');
   fs.writeFileSync(path.join(root, 'image.tar'), 'fake Docker archive');
   if (withEnv) fs.writeFileSync(path.join(root, '.env'), envFile({ project, image }));
   fs.mkdirSync(path.join(root, 'resource'));
@@ -477,6 +483,7 @@ function makePackage(t, {
     imagePresent,
     imagePlatform: packagePlatform,
     healthFailure,
+    wizard,
     stopFailure: false,
     nextContainerId: '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef',
     containers: [],
@@ -547,6 +554,17 @@ function productionProbeScript(shellPath, packageRoot, envSource) {
     'printf "%s\\nparent-custom=%s\\nparent-path=%s\\n" "$result" "${CUSTOM_PASSWORD-}" "${PATH-}"',
   ].join('\n');
 }
+
+shellTest('new Docker launch starts without database values and leaves the wizard template untouched', t => {
+  const f = makePackage(t, { withEnv: false, wizard: true });
+  const file = path.join(f.root, 'config/application.yml');
+  const before = fs.readFileSync(file);
+  const result = f.invoke([]);
+  assert.equal(result.status, 0, result.stderr);
+  assert.ok(f.calls().some(call => call.args.includes('up')));
+  assert.deepEqual(fs.readFileSync(file), before);
+  assert.doesNotMatch(fs.readFileSync(path.join(f.root, '.env'), 'utf8'), /^DB_(NAME|USER|PASSWORD)=/m);
+});
 
 shellTest('the root Linux launcher dispatches a complete Docker app package without Java or an interactive prompt', t => {
   const f = makePackage(t);

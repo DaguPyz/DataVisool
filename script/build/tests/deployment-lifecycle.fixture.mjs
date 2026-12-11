@@ -1,9 +1,35 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 import path from 'node:path';
+import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { setTimeout as delay } from 'node:timers/promises';
 
 const REPO_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
+
+export async function setupRequest(port, endpoint, body) {
+  const response = await fetch(`http://127.0.0.1:${port}/api/setup/${endpoint}`, {
+    method: body ? 'POST' : 'GET',
+    headers: body ? { 'Content-Type': 'application/json' } : {},
+    body: body ? JSON.stringify(body) : undefined,
+    signal: AbortSignal.timeout(15_000),
+  });
+  return { code: response.status, status: await response.json() };
+}
+
+export async function initializeDeployment(port, database, adminPassword) {
+  assert.equal((await setupRequest(port, 'status')).status.status, 'setup_required');
+  assert.deepEqual(await setupRequest(port, 'database/test', database), { code: 200, status: { database: 'empty' } });
+  assert.equal((await setupRequest(port, 'initialize', { database, adminPassword })).code, 202);
+  const deadline = Date.now() + 120_000;
+  while (Date.now() < deadline) {
+    const result = await setupRequest(port, 'status').catch(() => null);
+    if (result?.status?.status === 'ready') return;
+    assert.ok(!result?.status?.error, `初始化失败（${result?.status?.stage}）：${result?.status?.error}`);
+    await delay(500);
+  }
+  assert.fail('初始化后未进入 ready 状态');
+}
 
 function safeText(value) {
   return String(value)

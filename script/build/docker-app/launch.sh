@@ -327,6 +327,10 @@ architecture=$(docker_cli info --format '{{.Architecture}}' 2>/dev/null) || fail
 case "$architecture" in amd64|x86_64) engine_platform=linux/amd64 ;; arm64|aarch64) engine_platform=linux/arm64 ;; *) fail "$(dv_msg '不支持当前 Docker 引擎架构。' 'The Docker engine architecture is not supported.')" ;; esac
 [ "$engine_platform" = "$expected_platform" ] || fail "$(dv_msg "发布包架构 $expected_platform 与 Docker 引擎 $engine_platform 不匹配。" "Package architecture $expected_platform does not match Docker engine architecture $engine_platform.")"
 [ -f "$package_root/config/application.yml" ] && [ -r "$package_root/config/application.yml" ] || fail "$(dv_msg '缺少可读取的 config/application.yml。' 'config/application.yml is missing or unreadable.')"
+wizard_config=no
+if LC_ALL=C grep -Eq '^datavisool\.setup\.enabled:[[:space:]]+true([[:space:]]|$)' "$package_root/config/application.yml"; then
+  wizard_config=yes
+fi
 if [ "$mode" != check ]; then
   acquire_lock
   if [ "$mode" = restart ]; then stop_application; fi
@@ -490,6 +494,7 @@ ask_value() {
   case "$answer" in *"
 "*) fail "$(dv_msg '输入不能包含换行或回车。' 'Input cannot contain a newline or carriage return.')" ;; esac
 }
+if [ "$wizard_config" = no ]; then
 for db_key in DB_HOST DB_PORT DB_NAME DB_USER DB_PASSWORD; do
   case "$db_key" in
     DB_HOST) value=$db_host; prompt="$(dv_msg 'MySQL 主机（宿主机默认用 host.docker.internal）' 'MySQL host (host.docker.internal for the host by default)')" ;;
@@ -512,6 +517,7 @@ case "$db_port" in ''|*[!0-9]*|0|0*) fail "$(dv_msg 'MySQL 端口必须是 1–6
 [ "${#db_port}" -le 5 ] && [ "$db_port" -le 65535 ] || fail "$(dv_msg 'MySQL 端口必须是 1–65535。' 'The MySQL port must be in 1–65535.')"
 case "$db_name" in ''|*[!a-zA-Z0-9_-]*) fail "$(dv_msg '数据库名称只允许字母、数字、下划线或短横线。' 'The database name may contain only letters, digits, underscores and hyphens.')" ;; esac
 [ "${#db_name}" -le 64 ] || fail "$(dv_msg '数据库名称最多 64 位。' 'The database name must be at most 64 characters.')"
+fi
 case "$app_port" in ''|*[!0-9]*|0|0*) fail "$(dv_msg 'APP_PORT 必须是 1–65535。' 'APP_PORT must be in 1–65535.')" ;; esac
 [ "${#app_port}" -le 5 ] && [ "$app_port" -le 65535 ] || fail "$(dv_msg 'APP_PORT 必须是 1–65535。' 'APP_PORT must be in 1–65535.')"
 
@@ -570,7 +576,7 @@ validate_compose() {
   mount_config=$(compose_app config --format json 2>/dev/null) || fail "$(dv_msg '无法解析 Compose 挂载配置。' 'Cannot parse the Compose mount configuration.')"
   # Parse JSON data, not shell code. Only the resolved image and mount fields are
   # used; no database values are printed or passed as command-line arguments.
-  printf '%s\n' "$mount_config" | DATAVISOOL_VALIDATE_ROOT="$package_root" DATAVISOOL_VALIDATE_IMAGE="$expected_image" LC_ALL=C awk '
+  printf '%s\n' "$mount_config" | DATAVISOOL_VALIDATE_ROOT="$package_root" DATAVISOOL_VALIDATE_IMAGE="$expected_image" DATAVISOOL_VALIDATE_WIZARD="$wizard_config" LC_ALL=C awk '
     function ws() {while(substr(data,pos,1) ~ /[ \t\r\n]/ && pos<=length(data))pos++}
     function bad() {invalid=1; exit 1}
     function hex(s, n,i,c) {n=0; for(i=1;i<=length(s);i++){c=index("0123456789abcdef",tolower(substr(s,i,1)))-1;if(c<0)bad();n=n*16+c}return n}
@@ -621,7 +627,8 @@ validate_compose() {
         p=base "|volumes|" i;t=fields[p "|target"]
         if(t=="/usr/app/resource")source=root "/resource"
         else if(t=="/datavisool/server/logs")source=root "/logs"
-        else if(t=="/config/application.yml")source=root "/config/application.yml"
+        else if(t=="/config")source=root "/config"
+        else if(t=="/config/application.yml" && ENVIRON["DATAVISOOL_VALIDATE_WIZARD"]!="yes")source=root "/config/application.yml"
         else exit 1
         if(seen[t]++||fields[p "|type"]!="bind"||fields[p "|source"]!=source||fields[p "|bind|create_host_path"]=="true")exit 1
         if(t=="/config/application.yml"){if(fields[p "|read_only"]!="true")exit 1}
@@ -629,7 +636,7 @@ validate_compose() {
       }
       if(fields[base "|healthcheck|disable"]=="true")exit 1
     }
-  ' || fail "$(dv_msg 'Compose 挂载配置不符合要求：请保留当前目录的 resource/、logs/ 和只读 config/application.yml。' 'Invalid Compose mounts. Retain the current resource/, logs/ and read-only config/application.yml mounts.')"
+  ' || fail "$(dv_msg 'Compose 挂载配置不符合要求，请检查 config/、resource/ 和 logs/。' 'Invalid Compose mounts. Check config/, resource/ and logs/.')"
 }
 if [ "$mode" != check ]; then
   if [ "$env_source" != "$env_file" ] || [ -n "$updates" ]; then
@@ -662,7 +669,14 @@ if [ "$mode" != check ]; then
   fi
   chmod 600 "$env_file" || fail "$(dv_msg '无法保护 .env 的文件权限。' 'Cannot secure .env permissions.')"
 fi
-for directory in resource logs; do
+directories='resource logs'
+if [ "$wizard_config" = yes ]; then
+    directories="$directories config"
+    if [ "$mode" != check ] && [ "$(id -u)" = 0 ] && [ ! -L "$package_root/config" ]; then
+        chown "$app_uid:$app_gid" "$package_root/config" || fail "$(dv_msg '无法设置 config/ 所有者。' 'Cannot set the config/ owner.')"
+    fi
+fi
+for directory in $directories; do
     if [ ! -e "$package_root/$directory" ] && [ "$mode" != check ]; then
       mkdir "$package_root/$directory" || fail "$(dv_msg "无法创建 $directory 目录。" "Cannot create directory $directory.")"
       if [ "$(id -u)" = 0 ]; then chown "$app_uid:$app_gid" "$package_root/$directory" || fail "$(dv_msg "无法设置 $directory 所有者。" "Cannot set the owner of $directory.")"; fi

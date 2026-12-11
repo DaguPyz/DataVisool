@@ -63,7 +63,7 @@ async function prepareDashboard(page: Page, options: {
         }));
     }, options.role ?? 'ROLE_SYSTEM_ADMIN');
     await page.route('**/static/logo/**', (route) => route.fulfill({status: 404}));
-    await page.route('**/api/**', async (route) => {
+    await page.route(url => url.pathname.startsWith('/api/') && url.pathname !== '/api/setup/status', async (route) => {
         const path = new URL(route.request().url()).pathname;
         if (!path.startsWith('/api/')) return route.continue();
         if (options.handler && await options.handler(route, path)) return;

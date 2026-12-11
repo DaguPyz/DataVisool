@@ -56,6 +56,7 @@ public class SecurityConfig {
                 // 权限配置
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.GET, "/api/app-plugins/enabled").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/setup/status").permitAll()
                         .requestMatchers(SecurityPathConfig.getPermitAllPaths()).permitAll()
                         .requestMatchers(request -> RequestPathClassifier.isFrontendRoutePath(request.getRequestURI())).permitAll()
                         .anyRequest().authenticated())

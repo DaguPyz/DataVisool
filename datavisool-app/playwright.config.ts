@@ -35,7 +35,7 @@ export default defineConfig({
     },
     projects: [{name: engine, use: browser}],
     webServer: deployedApp ? undefined : {
-        command: 'pnpm run dev --host 127.0.0.1 --port 4179 --strictPort',
+        command: 'pnpm run prepare:workspace && pnpm exec vite --config tests/vite.config.ts --host 127.0.0.1 --port 4179 --strictPort',
         url: 'http://127.0.0.1:4179/login',
         reuseExistingServer: false,
         timeout: 120_000,

@@ -110,7 +110,7 @@ test('内置组件独立启用，旧类型可编辑保存、预览和发布，�
         contentType: 'image/svg+xml',
         body: '<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><rect width="8" height="8" fill="#244466"/></svg>',
     }));
-    await page.route(url => url.pathname.startsWith('/api/'), route => {
+    await page.route(url => url.pathname.startsWith('/api/') && url.pathname !== '/api/setup/status', route => {
         const {pathname} = new URL(route.request().url());
         let data: unknown = [];
         if (pathname.startsWith('/api/project/getProjectData/')) {

@@ -36,7 +36,7 @@ test('登录、预览和发布不加载Canvas实现，首次设计器进入只�
     // 启动与生产相同的插件集合，但由本用例加入一个可撤回的 stop veto 来触发真实 cancel。
     await page.route('**/src/index.tsx', route => route.abort());
     await page.route('**/static/logo/**', route => route.fulfill({status: 404}));
-    await page.route(url => new URL(url).pathname.startsWith('/api/'), route => {
+    await page.route(url => url.pathname.startsWith('/api/') && url.pathname !== '/api/setup/status', route => {
         const {pathname} = new URL(route.request().url());
         let data: unknown = [];
         if (pathname.startsWith('/api/project/getProjectData/')) {

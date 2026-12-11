@@ -25,7 +25,7 @@ async function mockDataSources(page: Page, sources: DataSource[]) {
         }));
     });
     await page.route('**/static/logo/**', route => route.fulfill({status: 404}));
-    await page.route(url => url.pathname.startsWith('/api/'), route => {
+    await page.route(url => url.pathname.startsWith('/api/') && url.pathname !== '/api/setup/status', route => {
         const request = route.request();
         const path = new URL(request.url()).pathname;
         let data: unknown = path === '/api/app-plugins/enabled' ? [] : null;

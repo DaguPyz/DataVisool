@@ -6,10 +6,8 @@
 
 package com.zsq.datavisoolservice;
 
-import com.zsq.datavisoolservice.core.migration.DatabaseCheck;
-import com.zsq.datavisoolservice.config.ServerPortCheck;
+import com.zsq.datavisoolsetup.SetupBootstrap;
 import org.mybatis.spring.annotation.MapperScan;
-import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.context.annotation.EnableAspectJAutoProxy;
 import org.springframework.scheduling.annotation.EnableScheduling;
@@ -25,13 +23,7 @@ import org.springframework.transaction.annotation.EnableTransactionManagement;
 public class DatavisoolServerApplication {
 
     public static void main(String[] args) {
-        SpringApplication application = new SpringApplication(DatavisoolServerApplication.class);
-        // Config files, profiles and environment placeholders are resolved before this initializer.
-        application.addInitializers(context -> {
-            ServerPortCheck.verify(context.getEnvironment());
-            DatabaseCheck.dbCheck(context.getEnvironment());
-        });
-        application.run(args);
+        SetupBootstrap.run(args);
     }
 
 }

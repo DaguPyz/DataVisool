@@ -1,0 +1,390 @@
+/* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
+
+.dv-setup {
+    min-height: 100%;
+    background: var(--datavisool-color-bg-panel);
+    color: var(--datavisool-color-text-primary);
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.dv-setup__header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 68px;
+    padding: 0 clamp(20px, 4vw, 52px);
+    border-bottom: 1px solid var(--datavisool-color-border);
+    background: var(--datavisool-color-bg-app);
+}
+
+.dv-setup__header img {
+    object-fit: contain;
+}
+
+.dv-setup__header strong {
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.dv-setup__header > span {
+    margin-left: 4px;
+    padding-left: 16px;
+    border-left: 1px solid var(--datavisool-color-border-strong);
+    color: var(--datavisool-color-text-secondary);
+}
+
+.dv-setup__frame {
+    width: min(100% - 40px, 680px);
+    margin: 0 auto;
+    padding: clamp(28px, 6vh, 64px) 0 48px;
+}
+
+.dv-setup__steps {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin: 0;
+    padding: 0 16px;
+    list-style: none;
+}
+
+.dv-setup__steps li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    color: var(--datavisool-color-text-tertiary);
+    font-size: 13px;
+    line-height: 1.35;
+}
+
+.dv-setup__steps li:not(:last-child),
+.dv-setup__steps li:not(:last-child)::after {
+    flex: 1;
+}
+
+.dv-setup__steps li:not(:last-child)::after {
+    content: '';
+    border-block-start: 1px solid var(--datavisool-color-border-strong);
+}
+
+.dv-setup__step-marker {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    border: 1px solid var(--datavisool-color-border-strong);
+    border-radius: 50%;
+    background: var(--datavisool-color-bg-elevated);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.dv-setup__steps li[data-completed] {
+    color: var(--datavisool-color-text-secondary);
+}
+
+.dv-setup__steps li[data-completed]::after {
+    border-color: var(--datavisool-color-primary);
+}
+
+.dv-setup__steps li[data-completed] .dv-setup__step-marker {
+    color: var(--datavisool-color-primary);
+}
+
+.dv-setup__steps li[aria-current="step"] {
+    color: var(--datavisool-color-text-primary);
+    font-weight: 600;
+}
+
+.dv-setup__steps li[aria-current="step"] .dv-setup__step-marker {
+    border-color: var(--datavisool-color-action);
+    background: var(--datavisool-color-action);
+    color: var(--datavisool-color-on-action);
+}
+
+.dv-setup__form {
+    margin-top: 24px;
+    padding: clamp(18px, 5vw, 36px);
+    border: 1px solid var(--datavisool-color-border);
+    border-radius: 10px;
+    background: var(--datavisool-color-bg-app);
+}
+
+.dv-setup h1 {
+    margin: 0 0 20px;
+    color: inherit;
+    font-size: clamp(22px, 4vw, 28px);
+    font-weight: 600;
+    letter-spacing: -.02em;
+}
+
+.dv-setup__description {
+    margin: -12px 0 24px;
+    color: var(--datavisool-color-text-secondary);
+}
+
+.dv-setup__fieldset {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.dv-setup__fieldset legend {
+    margin: 0 0 8px;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--datavisool-color-text-secondary);
+}
+
+.dv-setup__choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 20px;
+}
+
+.dv-setup__choice {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 0 0 2px;
+    border-bottom: 1px solid transparent;
+    cursor: pointer;
+}
+
+.dv-setup__choice:has(:checked) {
+    border-bottom-color: var(--datavisool-color-primary);
+}
+
+.dv-setup__choice input {
+    width: 15px;
+    height: 15px;
+    accent-color: var(--datavisool-color-primary);
+}
+
+.dv-setup__database,
+.dv-setup__admin {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(96px, 24%);
+    gap: 14px 16px;
+    margin-top: 18px;
+}
+
+.dv-setup__admin {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.dv-setup__field {
+    display: grid;
+    min-width: 0;
+    gap: 6px;
+    color: var(--datavisool-color-text-secondary);
+    font-weight: 500;
+}
+
+.dv-setup__full {
+    grid-column: 1 / -1;
+}
+
+.dv-setup__field input {
+    width: 100%;
+    min-width: 0;
+    min-height: 40px;
+    padding: 8px 12px;
+    border: 1px solid var(--datavisool-color-border-strong);
+    border-radius: 6px;
+    background: var(--datavisool-color-bg-card);
+    color: var(--datavisool-color-text-primary);
+    font: inherit;
+    font-weight: 400;
+}
+
+.dv-setup__field input[readonly] {
+    color: var(--datavisool-color-text-secondary);
+    background: var(--datavisool-color-bg-panel);
+}
+
+.dv-setup__field input[aria-invalid="true"] {
+    border-color: var(--datavisool-color-danger);
+}
+
+.dv-setup :is(input, button):focus-visible {
+    outline: 2px solid var(--datavisool-color-primary);
+    outline-offset: 2px;
+}
+
+.dv-setup__password {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 10px;
+}
+
+.dv-setup small {
+    color: var(--datavisool-color-text-tertiary);
+    font-weight: 400;
+}
+
+.dv-setup [role="alert"] {
+    color: var(--datavisool-color-danger);
+}
+
+.dv-setup__feedback {
+    min-height: 1.5em;
+    margin: 16px 0 0;
+    color: var(--datavisool-color-text-secondary);
+}
+
+.dv-setup__feedback-success {
+    color: var(--datavisool-color-success);
+}
+
+.dv-setup__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 24px;
+    padding-top: 18px;
+    border-top: 1px solid var(--datavisool-color-border);
+}
+
+.dv-setup__actions:empty {
+    display: none;
+}
+
+.dv-setup__actions button,
+.dv-setup__link {
+    min-height: 40px;
+    padding: 0 14px;
+    border: 1px solid var(--datavisool-color-border-strong);
+    border-radius: 6px;
+    background: var(--datavisool-color-bg-panel);
+    color: var(--datavisool-color-text-secondary);
+    font: inherit;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.dv-setup__actions button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+}
+
+.dv-setup__actions button svg {
+    flex: none;
+}
+
+.dv-setup__actions .dv-setup__primary {
+    border-color: var(--datavisool-color-action);
+    background: var(--datavisool-color-action);
+    color: var(--datavisool-color-on-action);
+}
+
+.dv-setup__link {
+    padding: 0 6px;
+    border-color: transparent;
+    background: transparent;
+    color: var(--datavisool-color-primary);
+}
+
+.dv-setup button:not(:disabled):hover {
+    border-color: var(--datavisool-color-primary);
+}
+
+.dv-setup button:disabled,
+.dv-setup fieldset[disabled] button {
+    border-color: var(--datavisool-color-border);
+    background: var(--datavisool-color-bg-card);
+    color: var(--datavisool-color-text-tertiary);
+    cursor: not-allowed;
+}
+
+.dv-setup__summary + .dv-setup__summary {
+    margin-top: 14px;
+    padding-top: 8px;
+    border-top: 1px solid var(--datavisool-color-border);
+}
+
+.dv-setup__summary-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.dv-setup__summary-heading h2 {
+    margin: 0;
+    color: inherit;
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.dv-setup__summary dl {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 16px;
+    margin: 0;
+}
+
+.dv-setup__summary dt {
+    color: var(--datavisool-color-text-tertiary);
+    font-size: 13px;
+}
+
+.dv-setup__summary dd {
+    margin: 3px 0 0;
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 640px) {
+    .dv-setup__steps {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        align-items: start;
+        gap: 0;
+        padding: 0;
+    }
+
+    .dv-setup__steps li {
+        position: relative;
+        flex-direction: column;
+        gap: 6px;
+        font-size: clamp(11px, 3.2vw, 13px);
+        text-align: center;
+    }
+
+    .dv-setup__steps li:not(:last-child)::after {
+        position: absolute;
+        inset-block-start: 12px;
+        inset-inline: calc(50% + 18px) calc(-50% + 18px);
+    }
+
+    .dv-setup__step-label {
+        overflow-wrap: anywhere;
+    }
+}
+
+@media (max-width: 520px) {
+    .dv-setup__header {
+        min-height: 56px;
+    }
+
+    .dv-setup__choice,
+    .dv-setup__field input,
+    .dv-setup__actions button,
+    .dv-setup__link {
+        min-height: 44px;
+    }
+
+    .dv-setup__actions button {
+        padding-inline: 10px;
+    }
+}

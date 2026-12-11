@@ -480,10 +480,9 @@ test('native ZIP fallback preserves launchers and executable permissions without
   assert.equal(entries.has(`component-docs/builtin/${fixture.corpusVersion}/components/Unused/Unused.md`), false);
   assert.deepEqual(entries.get('config/application.yml'), fs.readFileSync(path.join(SCRIPT_DIR, 'native/application.yml')));
   const packagedConfig = entries.get('config/application.yml').toString('utf8');
-  assert.match(packagedConfig, /jdbc:mysql:\/\/127\.0\.0\.1:3306\/\?serverTimezone=/);
-  assert.match(packagedConfig, /^\s+username:\s*$/m);
-  assert.match(packagedConfig, /^\s+password:\s*$/m);
-  assert.match(entries.get('部署说明.md').toString('utf8'), /数据库名、用户名和密码均留空。首次启动会依次询问这三项/);
+  assert.match(packagedConfig, /^datavisool\.setup\.enabled: true$/m);
+  for (const key of ['url', 'username', 'password']) assert.match(packagedConfig, new RegExp(`^ +${key}: ""$`, 'm'));
+  assert.match(entries.get('部署说明.md').toString('utf8'), /从浏览器打开启动脚本输出的地址/);
   for (const name of ['deploy_windows.cmd', 'deploy_windows.ps1', 'deploy_linux.sh', 'deploy_macos.command']) {
     assert.deepEqual(entries.get(name), launcherSourceBytes(name));
     assert.equal(modes.get(name), name === 'deploy_linux.sh' || name === 'deploy_macos.command' ? 0o755 : 0o644);

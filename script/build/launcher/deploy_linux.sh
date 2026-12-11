@@ -35,17 +35,16 @@ usage() {
 Native deployment launcher
 
 Usage:
-  ./deploy_linux.sh           Complete required configuration and start in the background
+  ./deploy_linux.sh           Start in the background
   ./deploy_linux.sh --check   Check deployment requirements without prompting or starting
   ./deploy_linux.sh --status  Show the process recorded for this deployment
   ./deploy_linux.sh --stop    Stop the recorded process
   ./deploy_linux.sh --restart  Stop and restart the application
   ./deploy_linux.sh --help    Show this help
 
-Java 17 and MySQL are required. Missing database settings are requested interactively.
+Java 17 is required. Open the printed URL to set up a new deployment.
 If Java 17 is unavailable, the launcher asks for a JDK path for this run only.
-Configuration is backed up before changes; logs are in logs/startup.log and process records in run/.
-For a new database, the administrator password is requested without saving it to the configuration.
+Logs are in logs/startup.log and process records in run/.
 Startup waits up to 120 seconds for the application and local HTTP checks.
 EOF
     return
@@ -54,17 +53,16 @@ EOF
 常规部署一键启动
 
 用法：
-  ./deploy_linux.sh          补齐必要配置，然后在后台启动应用
+  ./deploy_linux.sh          在后台启动应用
   ./deploy_linux.sh --check  只检查部署条件，不询问、不修改、不启动
   ./deploy_linux.sh --status 查看此目录记录的应用进程
   ./deploy_linux.sh --stop   停止此目录记录的应用进程
   ./deploy_linux.sh --restart 停止成功后重新启动；未运行时直接启动
   ./deploy_linux.sh --help   显示帮助
 
-需要 Java 17 和已有 MySQL。数据库名、用户名或密码未填写时交互补齐。
+需要 Java 17。全新部署在启动后的网页中完成首次设置。
 启动或重启时找不到可用 Java 17，会询问 JDK 安装目录；留空取消，路径仅本次使用。
-配置保存前自动备份；日志在 logs/startup.log，进程信息在 run/。
-空数据库首次初始化时会提示输入管理员密码，输入不会保存到配置文件。
+日志在 logs/startup.log，进程信息在 run/。
 启动时等待应用启动及本机 HTTP 检查，最长 120 秒；脚本不会安装软件或配置开机自启。
 EOF
 }
@@ -403,7 +401,13 @@ while ! validate_java17; do
   fi
 done
 
-missing_keys=$(database_config inspect "$config_file") || fail "$(dv_msg '请检查数据库配置行。' 'Check the database configuration entries.')"
+wizard_config=no
+missing_keys=
+if LC_ALL=C grep -Eq '^datavisool\.setup\.enabled:[[:space:]]+true([[:space:]]|$)' "$config_file"; then
+  wizard_config=yes
+else
+  missing_keys=$(database_config inspect "$config_file") || fail "$(dv_msg '请检查数据库配置行。' 'Check the database configuration entries.')"
+fi
 if [ "$mode" = check ]; then
   if [ -n "$missing_keys" ]; then
     printf "$(dv_msg '缺少必要配置：\n' 'Required configuration is missing:\n')" >&2
@@ -412,7 +416,7 @@ if [ "$mode" = check ]; then
     done
     fail "$(dv_msg '请不带参数运行脚本交互补齐，或手动编辑 config/application.yml。' 'Run the script without arguments to complete the configuration, or edit config/application.yml.')"
   fi
-  printf "$(dv_msg '检查通过：配置已填写，Java 17 可用。检查模式：未启动应用，未测试数据库连接。\n' 'Checks passed: configuration is filled in and Java 17 is available. The application was not started and the database connection was not tested.\n')"
+  printf "$(dv_msg '检查通过：配置可读，Java 17 可用。检查模式：未启动应用，未测试数据库连接。\n' 'Checks passed: configuration is readable and Java 17 is available. The application was not started and the database connection was not tested.\n')"
   exit 0
 fi
 
@@ -426,7 +430,9 @@ case "$inspection" in
   2) fail "$(dv_msg '无法验证已记录的应用进程；为避免启动重复实例，请检查系统 ps 命令权限。' 'Cannot verify the recorded process; no duplicate instance was started. Check permission to run ps.')" ;;
 esac
 # Another launcher may have updated the configuration before this lock was acquired.
-missing_keys=$(database_config inspect "$config_file") || fail "$(dv_msg '请检查数据库配置行。' 'Check the database configuration entries.')"
+if [ "$wizard_config" = no ]; then
+  missing_keys=$(database_config inspect "$config_file") || fail "$(dv_msg '请检查数据库配置行。' 'Check the database configuration entries.')"
+fi
 
 ask_value() {
   key=$1
@@ -559,11 +565,20 @@ while :; do
       fi
       fail "$(dv_msg "应用启动失败，请查看日志：$log_file" "Application startup failed. Check the log: $log_file")"
     fi
-    if printf '%s\n' "$current_log" | grep -Fq 'Started DatavisoolServerApplication in '; then
+    if printf '%s\n' "$current_log" | grep -Eq 'Started (DatavisoolServerApplication|SetupWebServer) in '; then
       port=$(printf '%s\n' "$current_log" | sed -n 's/.*Tomcat started on port \([0-9][0-9]*\) (http).*/\1/p' | tail -n 1)
       context=$(printf '%s\n' "$current_log" | sed -n "s/.*Tomcat started on port [0-9][0-9]* (http) with context path '\(.*\)'.*/\1/p" | tail -n 1)
       [ "$context" != / ] || context=
-      if [ -n "$port" ] && [ "$(curl --noproxy '*' -sS -o /dev/null -w '%{http_code}' --max-time 2 "http://127.0.0.1:$port$context/api/security/getEncryptKey" 2>/dev/null)" = 200 ] && [ "$(curl --noproxy '*' -sS -o /dev/null -w '%{http_code}' --max-time 2 "http://127.0.0.1:$port$context/index.html" 2>/dev/null)" = 200 ] && kill -0 "$new_pid" 2>/dev/null; then
+      if [ -z "$port" ]; then sleep 1; continue; fi
+      probe=api/security/getEncryptKey
+      if [ "$wizard_config" = yes ] || printf '%s\n' "$current_log" | grep -Fq 'Started SetupWebServer in '; then
+        probe=api/setup/status
+      fi
+      code=$(curl --noproxy '*' -sS -o /dev/null -w '%{http_code}' --max-time 2 "http://127.0.0.1:$port$context/$probe" 2>/dev/null)
+      if [ "$code" = 503 ] && [ "$probe" = api/setup/status ]; then
+        fail "$(dv_msg "应用启动失败。访问 http://localhost:$port$context/ 查看原因，或检查 $log_file。" "Application startup failed. Visit http://localhost:$port$context/ or check $log_file.")"
+      fi
+      if [ -n "$port" ] && [ "$code" = 200 ] && [ "$(curl --noproxy '*' -sS -o /dev/null -w '%{http_code}' --max-time 2 "http://127.0.0.1:$port$context/index.html" 2>/dev/null)" = 200 ] && kill -0 "$new_pid" 2>/dev/null; then
         ready=yes
         break
       fi

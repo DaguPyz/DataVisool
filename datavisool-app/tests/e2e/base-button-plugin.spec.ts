@@ -39,7 +39,7 @@ async function mockProject(page: Page) {
     });
     await page.route('**/static/logo/**', route => route.fulfill({status: 404}));
     await page.route(`**${fontUrl}`, route => route.fulfill({contentType: 'font/ttf', body: fontBytes}));
-    await page.route(url => url.pathname.startsWith('/api/'), route => {
+    await page.route(url => url.pathname.startsWith('/api/') && url.pathname !== '/api/setup/status', route => {
         const {pathname} = new URL(route.request().url());
         let data: unknown = [];
         if (pathname.startsWith('/api/project/getProjectData/')) {

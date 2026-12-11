@@ -8,7 +8,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { containerOwner, setEnv, validateImage, writePrivate } from '../lib/common.mjs';
-import { command, runBrowserLifecycle } from './deployment-lifecycle.fixture.mjs';
+import { command, initializeDeployment, runBrowserLifecycle, setupRequest } from './deployment-lifecycle.fixture.mjs';
 import { deploymentMysql, localDeploymentDocker } from './deployment-mysql.fixture.mjs';
 
 const packageDir = process.env.DATAVISOOL_DOCKER_APP_PACKAGE;
@@ -86,14 +86,11 @@ test('Docker app 发布包修正外部数据库连接后启动，改端口重建
 
   const firstPort = await availablePort();
   fs.copyFileSync(path.join(appDir, 'docker-app', '.env.example'), envFile);
-  await assert.rejects(launch('--check'), /DB_NAME/i);
   const { uid, gid } = containerOwner();
   setEnv(envFile, { DATAVISOOL_IMAGE: image, DATAVISOOL_PROJECT_NAME: project, APP_BIND_ADDRESS: '127.0.0.1',
-    APP_PORT: String(firstPort), APP_UID: uid, APP_GID: gid, DB_HOST: 'lifecycle-db', DB_PORT: '3306', DB_NAME: mysql.database, DB_USER: mysql.user,
+    APP_PORT: String(firstPort), APP_UID: uid, APP_GID: gid,
     DB_PASSWORD: `SmokeAdmin-${runId}wrong` });
   const config = fs.readFileSync(configFile, 'utf8');
-  assert.match(config, /^datavisool:[ \t]*\r?$/m);
-  writePrivate(configFile, config.replace(/^datavisool:[ \t]*\r?$/m, `datavisool:\n  initial-admin-password: ${adminPassword}`));
   for (const name of ['resource', 'logs']) {
     const directory = path.join(appDir, name);
     fs.mkdirSync(directory);
@@ -113,11 +110,13 @@ test('Docker app 发布包修正外部数据库连接后启动，改端口重建
   const tables = 'SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE()';
   assert.equal(await mysql.query(tables), '0');
 
-  await assert.rejects(launch('--wait-timeout', '25'), /failed its health check/i);
-  const failing = await appState();
-  assert.notEqual(failing.State.Health?.Status, 'healthy');
-  assert.ok((await docker(['logs', '--tail', '120', failing.Id])).includes('Access denied for user'), '启动日志应指出 MySQL 拒绝了错误凭据');
+  await launch('--wait-timeout', '180');
+  const database = { type: 'mysql', host: 'lifecycle-db', port: 3306, database: mysql.database,
+    username: mysql.user, password: '${DB_PASSWORD}' };
+  assert.equal((await setupRequest(firstPort, 'status')).status.status, 'setup_required');
+  assert.equal((await setupRequest(firstPort, 'database/test', database)).status.error, 'database_access_denied');
   assert.equal(await mysql.query(tables), '0');
+  assert.equal(fs.readFileSync(configFile, 'utf8'), config);
   assert.ok(await imageId(), '实际启动应从发布包加载镜像或复用已有同标签镜像');
 
   setEnv(envFile, { DB_PASSWORD: mysql.password });
@@ -125,6 +124,11 @@ test('Docker app 发布包修正外部数据库连接后启动，改端口重建
   const started = await appState();
   assert.equal(started.State.Health.Status, 'healthy');
   assert.equal(started.Image, await imageId());
+  await initializeDeployment(firstPort, database, adminPassword);
+  const initialized = fs.readFileSync(configFile, 'utf8');
+  assert.ok(initialized.includes('${DB_PASSWORD}'));
+  assert.ok(!initialized.includes(mysql.password));
+  assert.deepEqual(fs.readdirSync(path.dirname(configFile)), ['application.yml']);
   assert.ok(Number(await mysql.query(tables)) > 0, '应用应在指定的外部 MySQL 库初始化表');
   await runBrowserLifecycle({ port: firstPort, phase: 'seed', workspace, adminPassword, env });
   const { imageUrl } = JSON.parse(fs.readFileSync(path.join(workspace, 'fixture.json'), 'utf8'));
@@ -134,12 +138,13 @@ test('Docker app 发布包修正外部数据库连接后启动，改端口重建
   await launch('--status');
 
   const newPort = await availablePort();
-  writePrivate(configFile, config);
   setEnv(envFile, { APP_PORT: String(newPort) });
   await launch('--restart', '--wait-timeout', '300');
   const restarted = await appState();
   assert.notEqual(restarted.Id, started.Id);
   assert.equal(restarted.State.Health.Status, 'healthy');
+  assert.equal((await setupRequest(newPort, 'status')).status.status, 'ready');
+  assert.equal(fs.readFileSync(configFile, 'utf8'), initialized);
   await assert.rejects(fetch(`http://127.0.0.1:${firstPort}/login`, { signal: AbortSignal.timeout(3000) }), /fetch failed/);
   await runBrowserLifecycle({ port: newPort, phase: 'docker-app-recreate', workspace, adminPassword, env });
   assert.ok(fs.readFileSync(imageFile).equals(originalImage), '上传图片内容在宿主机挂载上发生变化');
@@ -148,6 +153,23 @@ test('Docker app 发布包修正外部数据库连接后启动，改端口重建
   await mysql.waitForReady();
   await runBrowserLifecycle({ port: newPort, phase: 'docker-app-mysql-reconnect', workspace, adminPassword, env });
   assert.equal((await appState()).State.StartedAt, restarted.State.StartedAt);
+
+  const composeFile = path.join(appDir, 'docker-app', 'docker-compose.yml');
+  const legacyCompose = fs.readFileSync(composeFile, 'utf8')
+    .replace('        source: ./config\n        target: /config\n',
+      '        source: ./config/application.yml\n        target: /config/application.yml\n        read_only: true\n');
+  const legacyConfig = initialized.replace(/^datavisool\.setup\.enabled: true\n/m, '')
+    .replace(/^      url: .*$/m, () => '      url: "jdbc:mysql://${DB_HOST}:${DB_PORT:3306}/${DB_NAME}?serverTimezone=GMT%2B8"')
+    .replace(/^      username: .*$/m, () => '      username: ${DB_USER}');
+  fs.writeFileSync(composeFile, legacyCompose);
+  writePrivate(configFile, legacyConfig);
+  if (process.getuid() === 0) fs.chownSync(configFile, uid, gid);
+  setEnv(envFile, { DB_HOST: 'lifecycle-db', DB_PORT: '3306', DB_NAME: mysql.database, DB_USER: mysql.user });
+  await launch('--restart', '--wait-timeout', '300');
+  assert.equal((await setupRequest(newPort, 'status')).status.status, 'ready');
+  assert.equal(fs.readFileSync(configFile, 'utf8'), legacyConfig);
+  assert.ok((await appState()).Mounts.some(mount => mount.Destination === '/config/application.yml' && !mount.RW));
+  await runBrowserLifecycle({ port: newPort, phase: 'docker-app-legacy-config', workspace, adminPassword, env });
 
   await launch('--stop');
   assert.equal((await appState()).State.Running, false);

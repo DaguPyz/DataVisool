@@ -102,11 +102,11 @@ test('init preserves existing config, credentials and resources; installed entry
   assert.match(help.join('\n'), /\/usr\/app\/datavisool-web-app/);
 });
 
-test('real Compose rejects missing database credentials', { skip: !hasDocker }, t => {
+test('real Compose validates a new deployment before any database credentials are provided', { skip: !hasDocker }, t => {
   const f = fixture(t);
-  assert.throws(() => deploy(['check', '--dir', f.dir], {
+  assert.doesNotThrow(() => deploy(['check', '--dir', f.dir], {
     env: f.env, log() {}, execute: (cmd, args, opts) => run(cmd, args, { ...opts, capture: true }),
-  }), /DB_NAME|DB_USER/);
+  }));
 });
 
 test('real Compose keeps literal credentials, single app, and full-width host paths', { skip: !hasDocker }, t => {
@@ -133,7 +133,8 @@ test('real Compose keeps literal credentials, single app, and full-width host pa
   assert.equal(fs.existsSync(marker), false);
   const mounts = Object.fromEntries(rendered.services.app.volumes.map(v => [v.target, v]));
   assert.equal(path.normalize(mounts['/usr/app/resource'].source), path.join(f.dir, 'resource'));
-  assert.equal(mounts['/config/application.yml'].read_only, true);
+  assert.equal(path.normalize(mounts['/config'].source), path.join(f.dir, 'config'));
+  assert.equal(mounts['/config'].read_only ?? false, false);
   assert.equal(mounts['/usr/app/resource'].bind?.create_host_path ?? false, false);
 });
 
@@ -329,9 +330,8 @@ test('build exports the explicitly selected architecture with architecture metad
   assert.ok(fs.existsSync(path.join(bundle, 'docker-app/docker-compose.yml')));
   assert.ok(fs.existsSync(path.join(bundle, 'docker-app/.env.example')));
   const packagedEnvExample = fs.readFileSync(path.join(bundle, 'docker-app/.env.example'), 'utf8');
-  assert.match(packagedEnvExample, /double quotes/i);
-  assert.match(packagedEnvExample, /single-quoted/i);
-  assert.match(packagedEnvExample, /Never source/i);
+  assert.match(packagedEnvExample, /^# DB_PASSWORD=/m);
+  assert.doesNotMatch(packagedEnvExample, /^DB_(?:NAME|USER|PASSWORD)=/m);
   assert.ok(!fs.existsSync(path.join(bundle, 'docker-app/deploy-app.mjs')));
   assert.ok(!fs.existsSync(path.join(bundle, 'lib')));
   assert.ok(fs.existsSync(path.join(bundle, 'docker-app/launch.sh')));

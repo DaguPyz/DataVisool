@@ -637,7 +637,7 @@ function printHelp() {
   发布 ZIP 可以直接用系统自带压缩工具、Windows 资源管理器、macOS Finder 或 7-Zip 解压。
   ZIP 内包含 server.jar、component-docs/、部署说明.md 和 config/application.yml 配置模板。
   同时包含 Windows、Linux 和 macOS 的四个部署脚本（部署机无需 Node.js）。
-  解压后可直接编辑 config/application.yml，填写实际数据库信息后按部署说明启动服务。
+  解压并启动应用后，在浏览器中完成首次设置。
   发布包官方名称为 datavisool-web-v<版本号>-release.zip，默认输出到 script/build/release/ 目录。
 
 常用参数:

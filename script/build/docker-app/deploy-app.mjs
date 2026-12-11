@@ -56,9 +56,13 @@ export function deploy(args, { execute = run, scriptDir = SCRIPT_DIR, log = cons
       image = `datavisool-web:${JSON.parse(fs.readFileSync(path.join(scriptDir, '../../../package.json'), 'utf8')).version}`;
     }
     validateImage(image);
+    const hasConfigDirectory = fs.existsSync(path.join(dir, 'config'));
     fs.mkdirSync(path.join(dir, 'config'), { recursive: true });
     dir = fs.realpathSync(dir);
     const { uid, gid } = containerOwner();
+    if (!hasConfigDirectory && process.platform !== 'win32' && process.getuid() === 0) {
+      fs.chownSync(path.join(dir, 'config'), uid, gid);
+    }
     for (const name of ['resource', 'logs']) {
       const directory = path.join(dir, name);
       if (!fs.existsSync(directory)) {
@@ -75,7 +79,7 @@ export function deploy(args, { execute = run, scriptDir = SCRIPT_DIR, log = cons
     }
     copyMissing(path.join(scriptDir, 'deploy-app.mjs'), path.join(dir, 'deploy.mjs'), 0o644);
     copyMissing(path.join(scriptDir, '../lib/common.mjs'), path.join(dir, 'lib/common.mjs'), 0o644);
-    log(`已初始化：${dir}（已有文件未覆盖）\n下一步：编辑 .env 的数据库信息，再执行 node "${path.join(dir, 'deploy.mjs')}" check / up。`);
+    log(`已准备部署目录：${dir}\n执行 node "${path.join(dir, 'deploy.mjs')}" up，打开应用地址完成首次设置。`);
     return;
   }
 

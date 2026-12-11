@@ -9,7 +9,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { writePrivate } from '../lib/common.mjs';
-import { command, runBrowserLifecycle } from './deployment-lifecycle.fixture.mjs';
+import { command, initializeDeployment, runBrowserLifecycle, setupRequest } from './deployment-lifecycle.fixture.mjs';
 import { deploymentMysql, localDeploymentDocker } from './deployment-mysql.fixture.mjs';
 
 const archive = process.env.DATAVISOOL_NATIVE_TEST_PACKAGE;
@@ -62,26 +62,23 @@ test('常规部署 ZIP 识别端口占用，正常启动和重启后保留应用
   await command('unzip', ['-q', path.resolve(archive), '-d', appDir], { timeoutMs: 60_000 });
   const config = fs.readFileSync(configFile, 'utf8');
   await assert.rejects(launch(['--check'], { JAVA_HOME: path.join(workspace, 'missing-jdk') }), /Java is not executable/);
-  await assert.rejects(launch(['--check']), /Required configuration is missing:[\s\S]*url \(database name\)/);
+  await launch(['--check']);
   assert.equal(fs.readFileSync(configFile, 'utf8'), config);
   assert.equal(fs.existsSync(path.join(appDir, 'run')), false);
 
   await mysql.start(['--publish', '127.0.0.1::3306']);
   await mysql.waitForReady();
   const mysqlPort = await mysql.publishedPort();
-  const configure = port => writePrivate(configFile, config
-    .replace(/^  port: 8080\s*$/m, `  port: ${port}\n  address: 127.0.0.1`)
-    .replace(/^      url: jdbc:mysql:\/\/127\.0\.0\.1:3306\/\?/m, `      url: jdbc:mysql://127.0.0.1:${mysqlPort}/${mysql.database}?`)
-    .replace(/^      username:[ \t]*$/m, `      username: ${mysql.user}`)
-    .replace(/^      password:[ \t]*$/m, `      password: ${mysql.password}`));
+  const localConfig = config.replace(/^  port: 8080$/m, '  port: 8080\n  address: 127.0.0.1');
+  const configurePort = (contents, port) => writePrivate(configFile, contents.replace(/^  port: \d+$/m, `  port: ${port}`));
 
   const busy = await holdPort();
   try {
-    configure(busy.port);
+    configurePort(localConfig, busy.port);
     const before = fs.readFileSync(configFile);
     await launch(['--check']);
     assert.ok(before.equals(fs.readFileSync(configFile)), '--check 修改了应用配置');
-    await assert.rejects(launch([], { DATAVISOOL_ADMIN_PASSWORD: adminPassword }), new RegExp(`Port ${busy.port} cannot be bound`));
+    await assert.rejects(launch(), new RegExp(`Port ${busy.port} cannot be bound`));
     assert.equal(await (await fetch(`http://127.0.0.1:${busy.port}`, { signal: AbortSignal.timeout(3000) })).text(), 'existing listener');
     assert.equal(fs.existsSync(pidFile), false);
     assert.equal(await mysql.query('SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE()'), '0');
@@ -89,8 +86,8 @@ test('常规部署 ZIP 识别端口占用，正常启动和重启后保留应用
     await busy.close();
   }
 
-  configure(0);
-  const ready = await launch([], { DATAVISOOL_ADMIN_PASSWORD: adminPassword });
+  configurePort(localConfig, 0);
+  const ready = await launch();
   const address = /Application is ready at http:\/\/localhost:(\d+)\//.exec(ready);
   assert.ok(address, '启动器应报告系统实际分配的端口');
   const firstPort = Number(address[1]);
@@ -100,14 +97,20 @@ test('常规部署 ZIP 识别端口占用，正常启动和重启后保留应用
   assert.ok((await launch(['--status'])).includes(`PID: ${firstPid}`));
   await launch();
   assert.equal(savedPid(), firstPid);
+  await initializeDeployment(firstPort, {
+    type: 'mysql', host: '127.0.0.1', port: mysqlPort, database: mysql.database, username: mysql.user, password: mysql.password,
+  }, adminPassword);
+  const initialized = fs.readFileSync(configFile, 'utf8');
+  assert.deepEqual(fs.readdirSync(path.dirname(configFile)), ['application.yml']);
   await runBrowserLifecycle({ port: firstPort, phase: 'seed', workspace, adminPassword, env });
 
   const spare = await holdPort();
   const secondPort = spare.port;
   await spare.close();
-  configure(secondPort);
+  configurePort(initialized, secondPort);
   await launch(['--restart']);
   assert.notEqual(savedPid(), firstPid);
+  assert.equal((await setupRequest(secondPort, 'status')).status.status, 'ready');
   await assert.rejects(fetch(`http://127.0.0.1:${firstPort}/login`, { signal: AbortSignal.timeout(3000) }), /fetch failed/);
   await runBrowserLifecycle({ port: secondPort, phase: 'native-restart', workspace, adminPassword, env });
   await launch(['--stop']);

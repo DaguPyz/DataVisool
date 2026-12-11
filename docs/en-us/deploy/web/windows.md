@@ -11,9 +11,9 @@ For example, extract the package to `C:\datavisool-web\`. Keep these files and d
 - `config\application.yml`
 - `deploy_windows.cmd` and the other package files
 
-Install Java 17 on the deployment host and prepare a working MySQL instance. By default, the startup entry point uses `127.0.0.1:3306`. On first run, it interactively asks for the database name, username, and password. The account needs the permissions required to run the application and migrate the database.
+Install Java 17 on the deployment host and prepare a reachable MySQL database and an account with migration permissions. Open the address printed by the launcher to complete setup in the browser.
 
-On the first startup with an empty database, the launcher asks you to set an administrator password (at least 8 characters and no more than 72 UTF-8 bytes). Input is not echoed and the password is not saved to the configuration file. For a non-interactive startup, set `DATAVISOOL_ADMIN_PASSWORD`. An existing database's administrator password is not reset.
+Set the administrator password in the setup page for an empty database. Existing deployments keep the original connection settings and administrator account.
 
 You can omit the resource root; by default, it is based on the Java process working directory. To use a dedicated data directory, configure `datavisool.resource-path.root` in `config\application.yml` and ensure the service account can write to it.
 

@@ -16,13 +16,13 @@ After extracting the complete release package, run the appropriate entry point f
 ./deploy_linux.sh
 ```
 
-On Windows, double-click `deploy_windows.cmd` or run `.\deploy_windows.cmd` from PowerShell. On macOS, use `deploy_macos.command` with Docker Desktop's Linux container mode. On first run, the launcher creates `.env` at the package root and prompts for any missing database configuration. With no arguments, it starts the service. If the specified image has not been loaded, the launcher imports it from `image.tar` in the package root; it does not pull another image.
+On Windows, double-click `deploy_windows.cmd`. On macOS, run `deploy_macos.command` with Docker Desktop in Linux container mode. The launcher prepares `.env` at the package root and starts the application. It imports the specified image from `image.tar` if needed.
 
-This package runs only the application container. Provide MySQL 8.0 separately and prepare the database and application account first. On first startup, enter the database name, username, and password when prompted; the values are saved to `.env` at the package root. The default connection address is `host.docker.internal:3306`. If MySQL is elsewhere, set `DB_HOST` and `DB_PORT` in `.env` to an address and port reachable from the container, then start the service. The database account needs the permissions required by the application and migrations.
+Prepare a MySQL 8.0 database that the container can reach and an account with migration permissions. After startup, configure the database and administrator in the browser. Use `host.docker.internal` as the host when MySQL runs on the Docker host.
 
 By default, the application is published at `0.0.0.0:8080`. Set `APP_BIND_ADDRESS` and `APP_PORT` in `.env` to change it. Uploaded resources, AI work files, and model keys are stored in `resource/`; application file logs are stored in `logs/`. Keep these directories, `.env`, `config/`, and the startup script in the same release directory.
 
-The first start with an empty database also requires an initial `admin` password in `datavisool:` under `config/application.yml` at the package root. It must be at least 8 characters and no more than 72 UTF-8 bytes. After initialization, remove this setting and any backup that may contain the password. An existing database's administrator password is not reset.
+A new deployment mounts the host's writable `./config/` directory at `/config/`. Setup saves the connection in `config/application.yml` on the host. Enter the database password directly or use an environment variable placeholder such as `${DB_PASSWORD}`. Set the variable in `.env` so Compose passes it into the container. Existing deployments can keep their `.env`, read-only configuration file mount, and administrator account.
 
 ## Routine Operations
 

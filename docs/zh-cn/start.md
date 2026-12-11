@@ -57,6 +57,8 @@ pnpm -F datavisool-app dev
 
 Vite 只提供开发页面和接口代理。登录、项目保存、资源读写等功能还需要已启动的后端和数据库。
 
+在开发环境验证首次设置时，将 `script/build/native/application.yml` 复制到独立测试目录的 `config/application.yml`，通过 `--spring.config.location` 指定这份空白模板启动后端。浏览器通过 Vite 代理查询 `/api/setup/status`，随后进入引导。
+
 ## 构建与检查
 
 从仓库根目录构建前端：

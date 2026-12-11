@@ -34,7 +34,7 @@ Usage: deploy_windows.cmd [--help|-h|--check|--status|--stop|--restart]
   --stop       Stop the recorded instance.
   --restart    Stop the instance and then start it again.
   --help, -h   Show this help.
-Default health-check timeout: 300 seconds. Requires a local Docker Linux engine, Compose v2.20+ and an existing MySQL database.
+Default health-check timeout: 300 seconds. Requires a local Docker Linux engine and Compose v2.20+. Finish a new deployment in the browser.
 The package image is imported from image.tar if missing; resource/ and logs/ remain on the host.
 '@ | Write-Output
         return
@@ -298,7 +298,8 @@ function Assert-PackageFiles {
     $platform = (Read-TextFile (Join-Path $script:AppDir 'PLATFORM')).Trim()
     if ($platform -notin @('linux/amd64', 'linux/arm64')) { throw (Get-DvMessage "不支持发布包平台 '$platform'；仅支持 linux/amd64 或 linux/arm64。" "Unsupported package platform '$platform'; only linux/amd64 and linux/arm64 are supported.") }
     $applicationConfig = Read-TextFile (Join-Path $script:Root 'config\application.yml')
-    Assert-DatabaseConfigReferences -ApplicationConfig $applicationConfig
+    $script:WizardConfig = $applicationConfig -cmatch '(?m)^datavisool\.setup\.enabled:[ \t]+true([ \t]|\r?$)'
+    if (-not $script:WizardConfig) { Assert-DatabaseConfigReferences -ApplicationConfig $applicationConfig }
     return [pscustomobject]@{ Image = $image; Platform = $platform }
 }
 
@@ -730,7 +731,6 @@ function New-PreparedEnv {
     $document = Get-EnvDocument -Text $sourceText
     $envSourcePath = if ($hasExistingEnv) { $script:EnvPath } else { Join-Path $script:AppDir '.env.example' }
     $effective = Get-ComposeEnvironment -EnvFile $envSourcePath
-    $db = Get-RequiredDatabaseValues -Document $document -ComposeValues $effective -Interactive:$Interactive
     $configuredImage = [string]$effective['DATAVISOOL_IMAGE']
     if ($hasExistingEnv -and -not [string]::IsNullOrWhiteSpace($configuredImage) -and $configuredImage -cne $Image) {
         throw (Get-DvMessage ".env 中 DATAVISOOL_IMAGE='$configuredImage' 与发布包指定镜像不一致；启动器不会切换或升级镜像。" "DATAVISOOL_IMAGE='$configuredImage' differs from the package image; the launcher will not switch or upgrade it.")
@@ -745,10 +745,13 @@ function New-PreparedEnv {
     if (-not $document.Entries.ContainsKey('DATAVISOOL_PROJECT_NAME') -or [string]::IsNullOrWhiteSpace($configuredProject) -or $configuredProject -ceq 'datavisool-web-app' -or $configuredProject -cne $ProjectName) {
         Set-EnvDocumentValue -Document $document -Key 'DATAVISOOL_PROJECT_NAME' -Value $ProjectName
     }
-    foreach ($key in @('DB_HOST', 'DB_PORT', 'DB_NAME', 'DB_USER', 'DB_PASSWORD')) {
-        $effectiveValue = if ($effective.ContainsKey($key)) { [string]$effective[$key] } else { '' }
-        $isMissing = -not (Test-EnvDocumentHasValue -Document $document -Key $key) -or [string]::IsNullOrWhiteSpace($effectiveValue)
-        if ($isMissing) { Set-EnvDocumentValue -Document $document -Key $key -Value $db[$key] -Quote:$true }
+    if (-not $script:WizardConfig) {
+        $db = Get-RequiredDatabaseValues -Document $document -ComposeValues $effective -Interactive:$Interactive
+        foreach ($key in @('DB_HOST', 'DB_PORT', 'DB_NAME', 'DB_USER', 'DB_PASSWORD')) {
+            $effectiveValue = if ($effective.ContainsKey($key)) { [string]$effective[$key] } else { '' }
+            $isMissing = -not (Test-EnvDocumentHasValue -Document $document -Key $key) -or [string]::IsNullOrWhiteSpace($effectiveValue)
+            if ($isMissing) { Set-EnvDocumentValue -Document $document -Key $key -Value $db[$key] -Quote:$true }
+        }
     }
     $appPort = [string]$effective['APP_PORT']
     return [pscustomobject]@{ Text = $document.Text; Values = @{ APP_PORT = $appPort } }
@@ -766,7 +769,7 @@ function Assert-ExpectedEnv {
     $projectMissing = -not $document.Entries.ContainsKey('DATAVISOOL_PROJECT_NAME')
     $defaultProjectIsExpected = $configuredProject -ceq 'datavisool-web-app' -and $ProjectName -ceq (Get-GeneratedProjectName)
     if ($configuredProject -cne $ProjectName -and -not $projectMissing -and -not $defaultProjectIsExpected) { throw (Get-DvMessage '.env 中 DATAVISOOL_PROJECT_NAME 必须与部署身份一致；检查模式不会修改文件。' 'DATAVISOOL_PROJECT_NAME in .env must match the deployment identity; check mode does not modify files.') }
-    if ($RequireDatabase) { [void](Get-RequiredDatabaseValues -Document $document -ComposeValues $effective -Interactive:$false) }
+    if ($RequireDatabase -and -not $script:WizardConfig) { [void](Get-RequiredDatabaseValues -Document $document -ComposeValues $effective -Interactive:$false) }
     return $document
 }
 
@@ -811,8 +814,15 @@ function Assert-ComposeConfig {
     if ($uid -notmatch '^[0-9]+$' -or $gid -notmatch '^[0-9]+$' -or [string]$app.user -cne ($uid + ':' + $gid)) {
         throw (Get-DvMessage 'Compose 展开后的容器 user 与 APP_UID/APP_GID 不一致。' 'Expanded Compose container user does not match APP_UID/APP_GID.')
     }
+    $directoryMount = $script:WizardConfig -or @($app.volumes | Where-Object { [string]$_.target -ceq '/config' }).Count -gt 0
+    $configVolume = if ($directoryMount) {
+        [pscustomobject]@{ Source = Join-Path $script:Root 'config'; Target = '/config'; ReadOnly = $false }
+    }
+    else {
+        [pscustomobject]@{ Source = Join-Path $script:Root 'config\application.yml'; Target = '/config/application.yml'; ReadOnly = $true }
+    }
     $expectedVolumes = @(
-        [pscustomobject]@{ Source = Join-Path $script:Root 'config\application.yml'; Target = '/config/application.yml'; ReadOnly = $true },
+        $configVolume,
         [pscustomobject]@{ Source = Join-Path $script:Root 'resource'; Target = '/usr/app/resource'; ReadOnly = $false },
         [pscustomobject]@{ Source = Join-Path $script:Root 'logs'; Target = '/datavisool/server/logs'; ReadOnly = $false }
     )

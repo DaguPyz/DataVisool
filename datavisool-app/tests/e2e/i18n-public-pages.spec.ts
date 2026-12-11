@@ -9,7 +9,7 @@ test.beforeEach(async ({page}) => {
         if (!localStorage.getItem(preference)) localStorage.setItem(preference, 'zh-CN');
     });
     await page.route('**/static/logo/**', route => route.fulfill({status: 404}));
-    await page.route(url => url.pathname.startsWith('/api/'), route => route.fulfill({json: {code: 200, msg: '', data: null}}));
+    await page.route(url => url.pathname.startsWith('/api/') && url.pathname !== '/api/setup/status', route => route.fulfill({json: {code: 200, msg: '', data: null}}));
 });
 
 test('登录页与已打开的服务条款一起更新，刷新后保持英文', async ({page}) => {

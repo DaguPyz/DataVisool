@@ -20,7 +20,7 @@ async function setup(page: Page, options: {fonts?: Font[]; handler?: (route: Rou
     });
     await page.route('**/static/logo/**', route => route.fulfill({status: 404}));
     await page.route('**/static/font/fixture.ttf', route => route.fulfill({status: 200, contentType: 'font/ttf', body: readFileSync(fixture)}));
-    await page.route('**/api/**', async route => {
+    await page.route(url => url.pathname.startsWith('/api/') && url.pathname !== '/api/setup/status', async route => {
         const request = route.request();
         const path = new URL(request.url()).pathname;
         if (!path.startsWith('/api/')) return route.continue();

@@ -36,7 +36,7 @@ test.beforeEach(async ({page}) => {
         }));
     });
     await page.route('**/static/logo/**', route => route.fulfill({status: 404}));
-    await page.route(url => url.pathname.startsWith('/api/'), route => {
+    await page.route(url => url.pathname.startsWith('/api/') && url.pathname !== '/api/setup/status', route => {
         const {pathname} = new URL(route.request().url());
         const data = /^\/api\/project\/(?:getProjectData|getProjectInfo)\//.test(pathname)
             ? {id: 'i18n-fixture', name: 'Fixture project', pid: null, dataJson: JSON.stringify(project)}
