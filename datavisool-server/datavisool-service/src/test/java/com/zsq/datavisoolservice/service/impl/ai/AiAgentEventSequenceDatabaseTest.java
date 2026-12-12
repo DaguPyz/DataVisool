@@ -50,7 +50,7 @@ class AiAgentEventSequenceDatabaseTest {
                 mysqlUrl == null ? "jdbc:h2:mem:" + UUID.randomUUID() + ";MODE=MySQL;DB_CLOSE_DELAY=-1;LOCK_TIMEOUT=5000" : mysqlUrl,
                 mysqlUrl == null ? "sa" : "root", "");
         jdbc = new JdbcTemplate(dataSource);
-        new ResourceDatabasePopulator(new ClassPathResource("migration/V2026.8.18.1__ai_agent.sql"))
+        new ResourceDatabasePopulator(new ClassPathResource("migration/mysql/V2026.8.18.1__ai_agent.sql"))
                 .execute(dataSource);
         jdbc.execute("alter table ai_agent_thread add column event_sequence_no bigint not null default 0");
 

@@ -65,7 +65,7 @@ public class ThreeDModelValidationTest {
         SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(user, null, user.getAuthorities()));
         JdbcDataSource dataSource = new JdbcDataSource();
         dataSource.setURL("jdbc:h2:mem:" + UUID.randomUUID() + ";MODE=MySQL;DB_CLOSE_DELAY=-1");
-        new ResourceDatabasePopulator(new ClassPathResource("migration/V2026.1.8.2__model.sql")).execute(dataSource);
+        new ResourceDatabasePopulator(new ClassPathResource("migration/mysql/V2026.1.8.2__model.sql")).execute(dataSource);
         jdbc = new JdbcTemplate(dataSource);
         MybatisConfiguration configuration = new MybatisConfiguration();
         configuration.setMapUnderscoreToCamelCase(true);

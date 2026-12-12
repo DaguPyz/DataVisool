@@ -50,7 +50,7 @@ class InitialAdminPasswordTest {
 
     private Migration baseline() {
         try {
-            String sql = new ClassPathResource("migration/V2024.6.18.1__baseline.sql").getContentAsString(StandardCharsets.UTF_8)
+            String sql = new ClassPathResource("migration/mysql/V2024.6.18.1__baseline.sql").getContentAsString(StandardCharsets.UTF_8)
                     .replace("not null on update CURRENT_TIMESTAMP", "not null");
             ByteArrayResource resource = new ByteArrayResource(sql.getBytes(StandardCharsets.UTF_8)) {
                 @Override public String getFilename() { return "V2024.6.18.1__baseline.sql"; }

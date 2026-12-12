@@ -63,11 +63,11 @@ public class MediaResourceUserIsolationTest {
         JdbcDataSource dataSource = new JdbcDataSource();
         dataSource.setURL("jdbc:h2:mem:" + UUID.randomUUID() + ";MODE=MySQL;DB_CLOSE_DELAY=-1");
         // H2 的索引名在同一 schema 中唯一，MySQL 的索引名只需在各表中唯一。
-        String modelSchema = new ClassPathResource("migration/V2026.1.8.2__model.sql")
+        String modelSchema = new ClassPathResource("migration/mysql/V2026.1.8.2__model.sql")
                 .getContentAsString(StandardCharsets.UTF_8)
                 .replace("`idx_user_id`", "`idx_three_d_model_user_id`");
         new ResourceDatabasePopulator(
-                new ClassPathResource("migration/V2026.1.8.1__video.sql"),
+                new ClassPathResource("migration/mysql/V2026.1.8.1__video.sql"),
                 new ByteArrayResource(modelSchema.getBytes(StandardCharsets.UTF_8))
         ).execute(dataSource);
         jdbc = new JdbcTemplate(dataSource);

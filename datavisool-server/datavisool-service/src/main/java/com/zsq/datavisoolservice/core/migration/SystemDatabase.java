@@ -8,17 +8,15 @@ import java.util.HashSet;
 import java.util.Set;
 
 public enum SystemDatabase {
-    MYSQL("mysql", "com.mysql.cj.jdbc.Driver", "migration"),
-    POSTGRESQL("postgresql", "org.postgresql.Driver", "migration/postgresql");
+    MYSQL("mysql", "com.mysql.cj.jdbc.Driver"),
+    POSTGRESQL("postgresql", "org.postgresql.Driver");
 
     private final String protocol;
     private final String driver;
-    private final String migrationDirectory;
 
-    SystemDatabase(String protocol, String driver, String migrationDirectory) {
+    SystemDatabase(String protocol, String driver) {
         this.protocol = protocol;
         this.driver = driver;
-        this.migrationDirectory = migrationDirectory;
     }
 
     public String driver() {
@@ -31,7 +29,7 @@ public enum SystemDatabase {
     }
 
     String migrationPattern() {
-        return "classpath:" + migrationDirectory + "/*.sql";
+        return "classpath:migration/" + protocol + "/*.sql";
     }
 
     public static SystemDatabase forUrl(String url) {

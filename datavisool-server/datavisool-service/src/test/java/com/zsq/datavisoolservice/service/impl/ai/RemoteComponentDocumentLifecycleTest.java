@@ -43,7 +43,7 @@ class RemoteComponentDocumentLifecycleTest {
         AppBaseConfig.ROOT_PATH = root.toString(); AppBaseConfig.REMOTE_COMPONENT_PATH = "components"; AppBaseConfig.FILE_MAX_SIZE = 1024 * 1024;
         var data = new JdbcDataSource(); data.setURL("jdbc:h2:mem:" + UUID.randomUUID() + ";MODE=MySQL;DB_CLOSE_DELAY=-1");
         new JdbcTemplate(data).execute("create table remote_component (id bigint auto_increment primary key, component_name varchar(255), url varchar(1024), user_id bigint, deleted int default 0, create_time timestamp default current_timestamp, update_time timestamp default current_timestamp)");
-        String schema = new ClassPathResource("migration/V2026.10.7.2__component_document.sql").getContentAsString(StandardCharsets.UTF_8)
+        String schema = new ClassPathResource("migration/mysql/V2026.10.7.2__component_document.sql").getContentAsString(StandardCharsets.UTF_8)
                 .replace("not null on update CURRENT_TIMESTAMP", "on update CURRENT_TIMESTAMP not null");
         new ResourceDatabasePopulator(new org.springframework.core.io.ByteArrayResource(schema.getBytes(StandardCharsets.UTF_8))).execute(data);
         var config = new MybatisConfiguration(); config.setMapUnderscoreToCamelCase(true);

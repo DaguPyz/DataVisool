@@ -252,15 +252,15 @@ public class AiModelUserIsolationTest {
             database.update("insert into auth_user_role (user_id, role_id) values (1, 1)");
         }
         // H2 要求 ON UPDATE 位于 NOT NULL 前；仅适配旧建表脚本的语法，新增迁移原样执行。
-        String originalSchema = new ClassPathResource("migration/V2026.4.11.1__ai_model.sql")
+        String originalSchema = new ClassPathResource("migration/mysql/V2026.4.11.1__ai_model.sql")
                 .getContentAsString(StandardCharsets.UTF_8)
                 .replace("not null on update CURRENT_TIMESTAMP", "on update CURRENT_TIMESTAMP not null");
         new ResourceDatabasePopulator(
                 new ByteArrayResource(originalSchema.getBytes(StandardCharsets.UTF_8)),
-                new ClassPathResource("migration/V2026.8.2.1__ai_model_drop_model_name.sql")
+                new ClassPathResource("migration/mysql/V2026.8.2.1__ai_model_drop_model_name.sql")
         ).execute(dataSource);
         database.update("insert into ai_model (id, name, provider, is_default) values (1, 'Legacy', 'openai', 1)");
-        new ResourceDatabasePopulator(new ClassPathResource("migration/V2026.10.6.1__ai_model_user.sql"))
+        new ResourceDatabasePopulator(new ClassPathResource("migration/mysql/V2026.10.6.1__ai_model_user.sql"))
                 .execute(dataSource);
         return dataSource;
     }

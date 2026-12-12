@@ -48,7 +48,7 @@ public class UserAgentConfigIsolationTest {
         jdbc.execute("create table system_config (name varchar(255), `value` longtext)");
         jdbc.update("insert into system_config values ('ai_driven_runtime_settings', ?)",
                 "{\"modelRequest\":{\"timeoutSeconds\":999}}");
-        new ResourceDatabasePopulator(new ClassPathResource("migration/V2026.10.7.3__user_agent_config.sql")).execute(dataSource);
+        new ResourceDatabasePopulator(new ClassPathResource("migration/mysql/V2026.10.7.3__user_agent_config.sql")).execute(dataSource);
         MybatisConfiguration configuration = new MybatisConfiguration();
         configuration.setMapUnderscoreToCamelCase(true);
         configuration.setEnvironment(new Environment("test", new SpringManagedTransactionFactory(), dataSource));

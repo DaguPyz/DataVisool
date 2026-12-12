@@ -54,13 +54,13 @@ public class AiAgentResumeTest {
         JdbcDataSource dataSource = new JdbcDataSource();
         dataSource.setURL("jdbc:h2:mem:" + UUID.randomUUID() + ";MODE=MySQL;DB_CLOSE_DELAY=-1");
         jdbc = new JdbcTemplate(dataSource);
-        new ResourceDatabasePopulator(new ClassPathResource("migration/V2026.8.18.1__ai_agent.sql")).execute(dataSource);
+        new ResourceDatabasePopulator(new ClassPathResource("migration/mysql/V2026.8.18.1__ai_agent.sql")).execute(dataSource);
         jdbc.execute("alter table ai_agent_thread add column event_sequence_no bigint not null default 0");
         jdbc.execute("alter table ai_agent_turn add column request_id varchar(64)");
         jdbc.execute("alter table ai_agent_run add column consumed_steer_version int not null default 0");
         jdbc.execute("alter table ai_agent_run add column worker_id varchar(64)");
         jdbc.execute("alter table ai_agent_run add column lease_expires_at bigint");
-        new ResourceDatabasePopulator(new ClassPathResource("migration/V2026.10.6.2__ai_agent_resume_budget.sql")).execute(dataSource);
+        new ResourceDatabasePopulator(new ClassPathResource("migration/mysql/V2026.10.6.2__ai_agent_resume_budget.sql")).execute(dataSource);
         jdbc.execute("create table project(id bigint primary key, user_id bigint, deleted int default 0, name varchar(128), des text, create_time timestamp, update_time timestamp, data_json text, cover text, pid bigint)");
         jdbc.update("insert into project(id, user_id, deleted) values(10, 2, 0)");
         MybatisConfiguration configuration = new MybatisConfiguration();

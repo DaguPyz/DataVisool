@@ -15,7 +15,7 @@
 
 | 应用数据库 | 发布包内的脚本路径 |
 | --- | --- |
-| MySQL | `migration/*.sql` |
+| MySQL | `migration/mysql/*.sql` |
 | PostgreSQL | `migration/postgresql/*.sql` |
 
 后端读取当前连接库里的 `migration_history`，按版本执行待升级脚本。最近一次执行成功时，从下一个版本开始。最近一次执行失败时，从失败的版本重试。

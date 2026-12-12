@@ -79,8 +79,8 @@ class AppPluginInstallationTest {
 
     @BeforeAll
     static void schema(@Autowired DataSource ds) throws Exception {
-        new ResourceDatabasePopulator(new ClassPathResource("migration/V2026.11.6.1__auth_revoked_token.sql")).execute(ds);
-        var migration = new ClassPathResource("migration/V2026.12.5.1__app_plugin_installation.sql");
+        new ResourceDatabasePopulator(new ClassPathResource("migration/mysql/V2026.11.6.1__auth_revoked_token.sql")).execute(ds);
+        var migration = new ClassPathResource("migration/mysql/V2026.12.5.1__app_plugin_installation.sql");
         if (MYSQL != null) {
             new ResourceDatabasePopulator(migration).execute(ds);
         } else {
