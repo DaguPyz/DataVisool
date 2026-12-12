@@ -15,5 +15,11 @@ public interface UserAgentConfigMapper extends BaseMapper<UserAgentConfigPO> {
             values (#{userId}, #{key}, #{value})
             on duplicate key update config_value = #{value}, update_time = CURRENT_TIMESTAMP
             """)
+    @Insert(value = """
+            insert into user_agent_config (user_id, config_key, config_value)
+            values (#{userId}, #{key}, #{value})
+            on conflict (user_id, config_key) do update
+            set config_value = excluded.config_value, update_time = CURRENT_TIMESTAMP
+            """, databaseId = "POSTGRESQL")
     int upsert(@Param("userId") Long userId, @Param("key") String key, @Param("value") String value);
 }

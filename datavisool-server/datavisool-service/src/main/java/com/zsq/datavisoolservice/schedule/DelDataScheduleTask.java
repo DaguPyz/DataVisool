@@ -7,6 +7,7 @@
 package com.zsq.datavisoolservice.schedule;
 
 import com.zsq.datavisoolservice.config.AppBaseConfig;
+import com.zsq.datavisoolservice.core.migration.SystemDatabase;
 import com.zsq.datavisoolservice.model.po.ImagePO;
 import com.zsq.datavisoolservice.model.po.RemoteComponentPO;
 import com.zsq.datavisoolservice.model.po.UserPO;
@@ -51,6 +52,8 @@ public class DelDataScheduleTask {
     @Resource
     private JdbcTemplate jdbcTemplate;
 
+    @Resource
+    private SystemDatabase systemDatabase;
 
     private static final String[] TABLES = new String[]{
             "project",
@@ -58,7 +61,7 @@ public class DelDataScheduleTask {
             "common_api",
             "ai_model",
             "user",
-            "file",
+            "image",
             "local_auth",
             "remote_component",
             "remote_component_document",
@@ -126,7 +129,8 @@ public class DelDataScheduleTask {
      */
     private void deleteExpiredData() {
         for (String table : TABLES) {
-            jdbcTemplate.execute(String.format(DELETE_SQL, table));
+            String tableName = systemDatabase == SystemDatabase.POSTGRESQL && "user".equals(table) ? "\"user\"" : table;
+            jdbcTemplate.execute(String.format(DELETE_SQL, tableName));
         }
     }
 

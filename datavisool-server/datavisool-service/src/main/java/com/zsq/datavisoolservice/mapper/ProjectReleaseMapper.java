@@ -41,5 +41,11 @@ public interface ProjectReleaseMapper extends BaseMapper<ProjectReleasePO> {
                 )
             )
             """)
+    @Select(value = """
+            SELECT EXISTS (
+                SELECT 1 FROM project_release
+                WHERE deleted = 0 AND datavisool_release_has_dynamic_script(data_json, #{path})
+            )
+            """, databaseId = "POSTGRESQL")
     boolean hasDynamicScriptReference(@Param("path") String path);
 }

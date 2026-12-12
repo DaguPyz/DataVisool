@@ -141,7 +141,7 @@ public class AppPluginInstallationService {
         storage.locked(() -> {
             transaction.executeWithoutResult(status -> {
                 if (!exists(id)) throw notFound();
-                db.update("update app_plugin_installation set enabled=? where plugin_id=?", enabled, id);
+                db.update("update app_plugin_installation set enabled=? where plugin_id=?", enabled ? 1 : 0, id);
             });
             return null;
         });
