@@ -41,7 +41,7 @@ test('插件卡片显示自定义图标和停用插件的包内图片，图片�
     const records = samples.map(({id, name, logo}) => ({
         pluginId: id, pluginVersion: '1.0.0', enabled: false, createTime: '2026-12-05T08:00:00',
         entryUrl: packagePath(id) + 'esm/view/entry.js',
-        manifest: {protocolVersion: 1, id, name, logo, category: 'service', version: '1.0.0', sdk: '^0.1.1',
+        manifest: {protocolVersion: 1, id, name, logo, category: 'service', version: '1.0.0', sdk: '^0.2.0',
             entry: './esm/view/entry.js', requires: [], runtimeRequires: [], provides: []},
     }));
     await page.addInitScript(() => {
@@ -137,7 +137,7 @@ test('管理页组合筛选、详情、等待唤醒、失败重试和持久安�
         await expect(detail(page)).toContainText(panel);
         const created = (await record(service)).createTime;
         await expect(detail(page)).toContainText(created.replace('T', ' '));
-        await expect(detail(page)).toContainText('^0.1.1');
+        await expect(detail(page)).toContainText('^0.2.0');
         await detail(page).getByRole('button', {name: '停用', exact: true}).click();
         await expect(detail(page).getByRole('alert')).toContainText(consumer);
         await detail(page).getByRole('button', {name: '卸载', exact: true}).click();
@@ -235,7 +235,7 @@ test('同 ID 安装记录独立于内置实例，入口可重试，停用写入�
     const records = [builtinId, externalId].map(id => ({
         pluginId: id, pluginVersion: '1.0.0', enabled: true, createTime: '2026-12-05T08:00:00',
         entryUrl: '/static/app-plugins/' + id + '/entry.js',
-        manifest: {protocolVersion: 1, id, name: id, category: 'service', version: '1.0.0', sdk: '^0.1.1',
+        manifest: {protocolVersion: 1, id, name: id, category: 'service', version: '1.0.0', sdk: '^0.2.0',
             ...(id === externalId ? {description: externalDescription} : {}),
             entry: './entry.js', requires: [], runtimeRequires: [], provides: []},
     }));

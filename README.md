@@ -5,7 +5,7 @@
 
   <p><strong>Bring data, visuals, and interactions together.</strong></p>
   <p>A browser-based designer for dashboards and data visualizations.</p>
-  <p>React · TypeScript · Spring Boot · MySQL</p>
+  <p>React · TypeScript · Spring Boot · MySQL · PostgreSQL</p>
   <p><a href="README_CN.md">简体中文</a> &nbsp; | &nbsp; English</p>
 
   <p>
@@ -44,13 +44,13 @@ DataVisool Web brings canvas editing, data configuration, and visual interaction
 | --- | --- |
 | **Visual canvas**<br>Add charts, text, images, video, maps, and 3D models; adjust their layout and appearance. | **Data connections**<br>Configure static data, APIs, databases, WebSocket, and MQTT sources. |
 | **Blueprint interactions**<br>Connect component events and actions to build interactive behavior. | **AI assistance**<br>Configure a model and use AI-driven features in the designer. |
-| **Custom components**<br>Build server components with the component development tools and upload them for use in the designer. | **Project management**<br>Preview and publish projects, manage access settings, and import or export project packages. |
+| **Extensions**<br>Add canvas components, workbench pages, and services with plugins, or maintain existing server components. | **Project management**<br>Preview and publish projects, manage access settings, and import or export project packages. |
 
 ## Getting Started
 
 ### Access DataVisool
 
-Open a deployed DataVisool Web instance in your browser and sign in with an account provided by its administrator. To deploy a service, see the [Web deployment guide](docs/zh-cn/deploy/web.md) (in Chinese).
+Open a deployed DataVisool Web instance in your browser and sign in with an account provided by its administrator. To deploy a service, see the [Web deployment guide](docs/en-us/deploy/web.md).
 
 ### Create Your First Project
 
@@ -60,7 +60,7 @@ Open a deployed DataVisool Web instance in your browser and sign in with an acco
 4. Optionally, use the blueprint editor to connect events and actions.
 5. Save, preview, and publish your project.
 
-The [quick start](docs/zh-cn/quick_start/quick_start.md) includes screenshots and detailed steps (in Chinese).
+The [quick start](docs/en-us/quick_start/quick_start.md) includes screenshots and detailed steps.
 
 ## Migrate from LCP
 
@@ -72,7 +72,7 @@ Back up the original, import into an empty DataVisool Web project, and check the
 
 ## Run from Source
 
-Install Node.js, pnpm, JDK 17, Maven, and MySQL. Set up a local or isolated database and configure its connection in `datavisool-server/datavisool-service/src/main/resources/application-dev.yml` before starting the server. Set `DB_PASSWORD` in the environment; for a new database also set `DATAVISOOL_ADMIN_PASSWORD` to the initial `admin` password (at least 8 characters and at most 72 UTF-8 bytes). Remove the latter after initialization. Existing databases retain their administrator password. The default development profile enables database checks and migrations.
+Install Node.js, pnpm, JDK 17, Maven, and MySQL for the default `dev` profile. Release packages also offer PostgreSQL during initial setup. Set up a local or isolated database and configure its connection in `datavisool-server/datavisool-service/src/main/resources/application-dev.yml` before starting the server. Set `DB_PASSWORD` in the environment; for a new database also set `DATAVISOOL_ADMIN_PASSWORD` to the initial `admin` password (at least 8 characters and at most 72 UTF-8 bytes). Remove the latter after initialization. Existing databases retain their administrator password. The default development profile enables database checks and migrations.
 
 From the repository root:
 
@@ -92,30 +92,33 @@ In a second terminal at the repository root:
 pnpm -F datavisool-app dev
 ```
 
-Open the address printed by Vite. The frontend development server proxies `/api/**` and `/static/**` to `http://127.0.0.1:8080` by default; login and project storage require the backend and database. For configuration, builds, and tests, see [source development](docs/zh-cn/start.md) (in Chinese).
+Open the address printed by Vite. The frontend development server proxies `/api/**` and `/static/**` to `http://127.0.0.1:8080` by default; login and project storage require the backend and database. For configuration, builds, and tests, see [source development](docs/en-us/start.md).
 
 ## Project Structure
 
 | Directory | Contents |
 | --- | --- |
 | [`datavisool-app`](datavisool-app/) | React application, dashboard designer, and frontend tests |
-| [`datavisool-cli`](datavisool-cli/) | Custom component scaffolding, preview, and ZIP builds |
+| [`datavisool-cli`](datavisool-cli/) | Scaffolding, development, and ZIP builds for application plugins and legacy server components |
+| [`datavisool-icons`](datavisool-icons/) | Shared icon library |
 | [`datavisool-interaction-engine`](datavisool-interaction-engine/) | Canvas drag, resize, selection, and snapping |
-| [`datavisool-sdk`](datavisool-sdk/) | Component contracts, types, and utilities |
+| [`datavisool-sdk`](datavisool-sdk/) | Plugin and component contracts, plugin package validation, types, and utilities |
 | [`datavisool-ui`](datavisool-ui/) | Shared React UI components |
 | [`datavisool-server`](datavisool-server/) | Spring Boot service, APIs, and resource handling |
-| [`docs/zh-cn`](docs/zh-cn/) | Chinese user guide, deployment, and development documentation |
+| [`docs/en-us`](docs/en-us/) and [`docs/zh-cn`](docs/zh-cn/) | English and Chinese user guide, deployment, and development documentation |
 | [`script/build`](script/build/) | Scripts for building Web deployment packages |
 
 ## Documentation
 
-- [User Guide](docs/zh-cn/README.md) — product features and common tasks (Chinese)
-- [Quick Start](docs/zh-cn/quick_start/quick_start.md) — create and publish a dashboard (Chinese)
+- [User Guide](docs/en-us/README.md) — product features and common tasks
+- [Quick Start](docs/en-us/quick_start/quick_start.md) — create and publish a dashboard
 - [Migrating from LCP](docs/migration-lcp-en.md) — package support, boundaries, and remedies
 - [Legacy Package Compatibility](datavisool-doc/旧项目包导入兼容清单.md) — supported conversions and limitations (Chinese)
-- [Web Deployment](docs/zh-cn/deploy/web.md) — Java and Docker deployment options (Chinese)
-- [Source Development](docs/zh-cn/start.md) — local setup and builds (Chinese)
-- [Custom Component Development](docs/zh-cn/develop/index.md) — component development and upload (Chinese)
+- [Web Deployment](docs/en-us/deploy/web.md) — Java and Docker deployment options
+- [Source Development](docs/en-us/start.md) — local setup and builds
+- [Plugin Management](docs/en-us/functions/home/plugin_management.md) — Install, enable, update, and troubleshoot plugins
+- [Application Plugin Development](docs/en-us/develop/app_plugins.md) — Create, test locally, package, and validate plugins
+- [Component Development](docs/en-us/develop/index.md) — Maintain legacy server components
 
 ## Feedback and Contributions
 

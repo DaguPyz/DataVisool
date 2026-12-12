@@ -6,8 +6,8 @@ There are two deployment methods:
 
 | Method | What runs | Database | Runtime environment |
 | --- | --- | --- | --- |
-| Standard deployment | `server.jar` | External MySQL | Java 17 |
-| Docker app | Application container | External MySQL 8.0 | Docker Engine and Docker Compose v2.20+ |
+| Standard deployment | `server.jar` | External MySQL or PostgreSQL | Java 17 |
+| Docker app | Application container | External MySQL 8.0 or PostgreSQL | Docker Engine and Docker Compose v2.20+ |
 
 ## Standard Package
 
@@ -18,9 +18,18 @@ Use the startup entry point included in the package. It checks for Java 17 and r
 - Linux: see [Linux Web Deployment](/deploy/web/linux.md).
 - Windows: see [Windows Web Deployment](/deploy/web/windows.md).
 
-Open the address printed by the launcher. Choose a language, enter and test the database connection, set up the administrator, and confirm initialization. Prepare a reachable MySQL database and an account with migration permissions.
+## Initial setup
 
-Set the initial `admin` password in the browser for an empty database. Existing deployments keep their database configuration and accounts. Setup saves the connection in `config/application.yml`. Enter the database password directly or supply an environment variable placeholder such as `${DB_PASSWORD}`. Set the referenced variable in the Java process environment.
+Both packages use an application database to store projects, users, and settings. Prepare an empty database or use an existing DataVisool database. The application needs network access and an account with read, write, and migration permissions.
+
+1. After startup, open the URL printed by the launcher and select a language in the browser.
+2. Choose MySQL (default port `3306`) or PostgreSQL (default port `5432`). Enter the host, port, database, username, and password, then select **Test connection**.
+3. For an empty database, set an initial `admin` password of at least 8 characters and at most 72 UTF-8 bytes. Existing databases keep their administrator accounts.
+4. Review the connection and select **Start initialization**. Sign in with the administrator account when setup succeeds.
+
+Setup saves the driver, connection URL, username, and password configuration to `config/application.yml`. Enter the password directly or use a placeholder such as `${DB_PASSWORD}`. For a placeholder, define the variable in the Java process environment or the Docker package's `.env` before startup. Existing deployments with valid settings keep their configuration and database.
+
+## Standard package runtime settings
 
 Before database initialization, the application checks whether it can bind to the configured listening address and port. If it cannot, it reports that the port may be in use or the address may be unavailable. `server.port=0` uses a system-assigned port and skips the fixed-port check. `--check` does not start the application or check the port.
 

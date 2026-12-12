@@ -14,7 +14,7 @@
 
 每次上传或替换一个组件文件。
 
-上传前请先按[组件开发说明](/develop/develop_pro.md)完成组件开发和打包。
+用旧版 `datavisool-cli build` 生成的组件包在本页上传，打包步骤见[服务器组件开发](/develop/develop_pro.md)。用 `datavisool-cli plugin build` 生成的应用插件 ZIP 请交给系统管理员在[插件管理](/functions/home/plugin_management.md)上传。
 
 ## 管理组件
 

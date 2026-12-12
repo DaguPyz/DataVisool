@@ -387,6 +387,9 @@ test('the plugin explorer shows the startup list and both dependency kinds', () 
     assert.deepEqual(kinds, new Set(['required', 'runtime']));
     const plugin = id => overview.plugins.find(p => p.id === id);
     assert.equal(plugin('project-loading').name, '共用项目加载框架');
+    assert.equal(plugin('a-map').name, '自定义高德地图');
+    assert.equal(plugin('maplibre-gis').name, 'GIS(MapLibre)');
+    assert.equal(plugin('plugin-management').name, '插件管理');
     assert.deepEqual(plugin('project-loading').dependencies, [
         {service: 'designerProjectHost', kind: 'required', provider: 'designer-runtime'},
         {service: 'backendRequest', kind: 'required', provider: 'backend-request'},

@@ -37,23 +37,21 @@ The project follows a Monorepo structure defined in `pnpm-workspace.yaml`.
 | Package Name | Path | Description |
 | :--- | :--- | :--- |
 | **datavisool-app** | `datavisool-app/` | **Main Application Core**. Contains the Designer, Blueprint system, Renderer, and entry points. |
-| `datavisool-cli` | `datavisool-cli/` | Custom component scaffolding |
+| `datavisool-cli` | `datavisool-cli/` | Application plugin and legacy server component development and packaging |
+| `@datavisool/icons` | `datavisool-icons/` | Shared icons |
 | `@datavisool/interaction-engine` | `datavisool-interaction-engine/` | Canvas interactions |
-| `@datavisool/sdk` | `datavisool-sdk/` | Component contracts and shared utilities |
+| `@datavisool/sdk` | `datavisool-sdk/` | Plugin and component contracts, package validation, and utilities |
 | `@datavisool/ui` | `datavisool-ui/` | Shared React components |
 
 Web-specific authentication, permissions, and other capabilities absent from the shared SDK are maintained by the App.
 
 ### Core Application Modules (`datavisool-app/src`)
 
-- **`src/designer`**: The heart of the editor.
-    - **Canvas**: Main rendering area (`DesignerCanvas.tsx`).
-    - **Blueprint**: Logic editor (`BluePrint.tsx`).
-    - **Header/Footer/Left/Right**: Layout panels.
-- **`src/plugins/components`** registers and implements canvas components such as charts and text.
-- **`src/shared`** contains common G2Plot code and UI components, along with shared editor modules for data sources, themes, and filters.
-- **`src/lc`**: DataVisool specific base components.
-- **`src/framework`**: Application framework and initialization logic.
+`src/index.tsx` ➔ `src/bootstrap/startApplication.ts` ➔ `src/bootstrap/appPlugins.ts`. The initial runtime checks server status with the language and initial setup plugins. Once the server is ready, the app stops this runtime, starts the main plugin list, mounts the UI, and restores enabled external plugins.
 
-## 4. Readiness
-This document serves as the alignment baseline for future development tasks, including component expansion, blueprint enhancements, and bug fixes.
+- `src/visloom` handles dependency ordering, activation, service registration, events, and cleanup.
+- `src/plugins/editor-canvas`, `editor-blueprint`, and `editor-layers` own the canvas, blueprint editor, and layer panel.
+- `src/plugins/designer-model`, `designer-session`, and `designer-runtime` provide the designer model, editing session, and project runtime.
+- `src/plugins/components` provides canvas components. `src/shared` holds common chart, UI, and editor modules.
+
+See [Run from Source](../docs/en-us/start.md), [Application Plugin Development](../docs/en-us/develop/app_plugins.md), and [Plugin Management](../docs/en-us/functions/home/plugin_management.md).

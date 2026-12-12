@@ -23,7 +23,7 @@ export async function createPluginProject(id, destination = id, {template, name,
     if (!info) throw new Error('未知模板，可选 ' + [...templateInfo.keys()].join('、'));
     const [title, defaultDescription, category, requires, runtimeRequires, provides, logo] = info;
     const manifest = validatePluginManifest({protocolVersion: 1, id, name: name ?? title, description: description ?? defaultDescription, category, logo,
-        version: '1.0.0', sdk: '^0.1.1', entry: './esm/entry.js', requires, runtimeRequires, provides});
+        version: '1.0.0', sdk: '^0.2.0', entry: './esm/entry.js', requires, runtimeRequires, provides});
     const root = path.resolve(destination);
     await mkdir(path.dirname(root), {recursive: true});
     await mkdir(root); // Never merge a template into an existing project.

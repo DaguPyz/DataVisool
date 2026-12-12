@@ -1,8 +1,8 @@
 # Frequently Asked Questions
 
-## Why can't I see User Management or Settings?
+## Why can't I see User Management, Plugin Management, or Settings?
 
-The **User Management** and **Settings** entries on the home page are shown only to system administrators. Standard accounts can open Account Settings from the account menu in the lower-left corner. Do not try to bypass an access request by changing the URL; the server checks permissions as well.
+Only system administrators see **User Management**, [Plugin Management](/functions/home/plugin_management.md), and **Settings** in the sidebar. Standard accounts can open Account Settings from the account menu in the lower-left corner.
 
 ## Why can't I find a local snapshot in another browser?
 
@@ -26,11 +26,11 @@ Add and enable a model configuration under **AI Model Management** on the home p
 
 ## Why can't SQL run a non-SELECT statement after I enabled “Allow SQL Scripts”?
 
-The database connection form has this switch, but the Web SQL execution interface still requires statements to begin with `SELECT`. Do not treat the switch as a guarantee that writes, stored procedures, or arbitrary SQL are supported. See [Database Management](/functions/home/database.md).
+Published pages always require statements to start with `SELECT`. For designer tests, confirm the switch was saved and check database permissions and driver support. With the switch off, the backend rejects statements starting with `WITH` even if they pass the frontend check. See [Database Management](/functions/home/database.md).
 
 ## How do I check for Web updates?
 
-System administrators can check for Web updates under **Settings → About**. An update notice provides version information; a site maintainer still needs to update the server. This is not an automatic desktop-app download and installation flow. See the [Upgrade Guide](/upgrade/upgrade.md).
+The application automatically checks for updates when a system administrator enters the workbench. **Settings** ➔ **About** shows the current version and a link to report issues. A site maintainer performs the server upgrade. See the [Upgrade Guide](/upgrade/upgrade.md).
 
 ## Why can't I drag a Blueprint node onto the canvas?
 

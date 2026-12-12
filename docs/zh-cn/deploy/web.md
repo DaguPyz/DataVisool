@@ -6,8 +6,8 @@
 
 | 方式 | 运行内容 | 数据库 | 运行环境 |
 | --- | --- | --- | --- |
-| 常规部署 | `server.jar` | 外部 MySQL | Java 17 |
-| Docker app | 应用容器 | 外部 MySQL 8.0 | Docker Engine、Docker Compose v2.20+ |
+| 常规部署 | `server.jar` | 外部 MySQL 或 PostgreSQL | Java 17 |
+| Docker app | 应用容器 | 外部 MySQL 8.0 或 PostgreSQL | Docker Engine、Docker Compose v2.20+ |
 
 ## 常规部署包
 
@@ -18,9 +18,18 @@
 - Linux：见 [Linux Web 部署](/deploy/web/linux.md)。
 - Windows：见 [Windows Web 部署](/deploy/web/windows.md)。
 
-启动后打开脚本输出的地址，按页面顺序选择语言、设置并测试数据库连接、设置管理员账号和确认初始化。请先准备可从 DataVisool 访问的 MySQL 库和具备迁移权限的账号。
+## 首次设置
 
-空库通过引导设置 `admin` 的初始密码。已有部署沿用原 `config/application.yml` 和数据库账号。引导成功后，数据库连接保存在该文件中。数据库密码可填写明文或 `${DB_PASSWORD}` 一类的占位符，后者从 Java 进程的环境中取值。
+常规包和 Docker app 都要连接应用数据库，用于保存项目、用户和设置。提前创建空库，或接入已有的 DataVisool 数据库。请确保应用能访问该库，账号具备读写和迁移权限。
+
+1. 启动后打开脚本输出的地址，在浏览器选择语言。
+2. 选择 MySQL（默认端口 `3306`）或 PostgreSQL（默认端口 `5432`），填写主机、端口、库名、用户名和密码，点击 **测试连接**。
+3. 空库需设置 `admin` 的初始密码，至少 8 个字符、最多 72 个 UTF-8 字节。已有库沿用原管理员账号。
+4. 核对连接信息，点击 **开始初始化**。成功后用管理员账号登录。
+
+引导成功后，驱动、连接地址、用户名和密码配置保存在 `config/application.yml`。密码可以填写明文或 `${DB_PASSWORD}` 等占位符。使用占位符时，启动前在 Java 进程环境或 Docker 包的 `.env` 中提供对应变量。已有有效配置的部署继续使用原配置和数据库。
+
+## 常规包运行配置
 
 应用在数据库初始化前检查配置生效后的监听端口和地址，无法绑定时提示端口可能被占用或地址不可用。`server.port=0` 使用系统分配的端口，跳过固定端口检查；`--check` 不启动应用，也不检查端口。
 

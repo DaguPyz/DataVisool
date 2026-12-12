@@ -21,6 +21,7 @@
   - [服务器组件](/functions/home/server_component.md)
   - [发布管理](/functions/home/release_management.md)
   - [用户管理（系统管理员）](/functions/home/user_management.md)
+  - [插件管理（系统管理员）](/functions/home/plugin_management.md)
   - [设置](/functions/home/setting.md)
   - [帮助](/functions/home/more_info.md)
 - [主设计器](/functions/main_desiner/main_designer.md)

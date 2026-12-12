@@ -1,6 +1,8 @@
 # 组件开发
 
-DataVisool Web 支持内置组件和服务器组件。自定义服务器组件由 `datavisool-cli` 生成与打包，上传后可在设计器中使用；CLI 将组件 SDK、React 和 UI 包映射到当前 Web 宿主提供的全局对象。
+开发新的画布组件、工作台页面或服务，先看[应用插件开发](/develop/app_plugins.md)。使用 `datavisool-cli plugin` 创建和打包，在[插件管理](/functions/home/plugin_management.md)中安装。
+
+维护旧版服务器组件时，可继续使用已标记过时的顶层 `create`、`dev` 和 `build` 命令，并在[服务器组件](/functions/home/server_component.md)页面上传。以下说明适用于这类组件。
 
 `创建组件 → 实现定义、控制器和视图 → 本地预览 → 打包 ZIP → Web 上传`
 

@@ -7,10 +7,14 @@ This page is for developers working on the DataVisool Web source code. If you on
 | Directory | Contents |
 | --- | --- |
 | `datavisool-app/` | React, TypeScript, and Vite frontend application |
+| `datavisool-cli/` | CLI for [application plugins](/develop/app_plugins.md) and legacy server components |
+| `datavisool-sdk/` | Shared plugin and component contracts and package validation |
+| `datavisool-ui/`, `datavisool-icons/` | Shared UI components and icons |
+| `datavisool-interaction-engine/` | Canvas interaction engine |
 | `datavisool-server/` | Maven backend project; the application module is `datavisool-service` |
 | `script/build/` | Build scripts for standard ZIP and Docker app release packages |
 
-Install Git, Node.js, pnpm, JDK 17, Maven, and have a MySQL instance available. Docker is not required to run the frontend development server. Node.js 20+ is required to build all release packages; Docker packages also require Docker Buildx.
+Install Git, Node.js, pnpm, JDK 17, Maven, and prepare MySQL for the default `dev` profile. Release packages also support PostgreSQL during initial setup. Docker is not required to run the frontend development server. Node.js 20+ is required to build all release packages; Docker packages also require Docker Buildx.
 
 ## Install Frontend Dependencies
 
@@ -32,7 +36,7 @@ mvn -f datavisool-service/pom.xml spring-boot:run
 
 Do not combine `spring-boot:run` with `-am` in this multi-module project. `-am` would also select the common module, which has no application entry point.
 
-The default configuration activates the `dev` profile. Its file is `datavisool-server/datavisool-service/src/main/resources/application-dev.yml`. Before development, configure your own local or isolated test database and set the `DB_PASSWORD` environment variable. For a new database, also set `DATAVISOOL_ADMIN_PASSWORD` on the first startup to create the `admin` account. The password must be at least 8 characters and no more than 72 UTF-8 bytes. After initialization, you can remove this variable; an existing database's password will not be reset. Database checking and migration are enabled by default and run when the service starts. If the target database does not exist, the check may attempt to create it. Do not point a local development connection at a production database containing real data.
+The default configuration activates the `dev` profile. Its file is `datavisool-server/datavisool-service/src/main/resources/application-dev.yml`. Before development, configure your own local or isolated test database and set the `DB_PASSWORD` environment variable. For a new database, also set `DATAVISOOL_ADMIN_PASSWORD` on the first startup to create the `admin` account. The password must be at least 8 characters and no more than 72 UTF-8 bytes. After initialization, you can remove this variable; an existing database's password will not be reset. Database checking and migration are enabled by default and run when the service starts. The check may attempt database creation only when MySQL reports an unknown database. Do not point a local development connection at a production database containing real data.
 
 ## Start the Frontend
 

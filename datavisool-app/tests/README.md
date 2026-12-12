@@ -41,7 +41,9 @@ pnpm -F datavisool-app exec playwright install chromium
 
 控制台另有固定时间、模拟数据的 1440 像素 Chromium 截图对比，基线保存在 `tests/e2e/console-dashboard.spec.ts-snapshots/`。本次基线在 macOS 生成，跨系统运行需建立并核验对应平台的基线。
 
-页面测试报告保存在项目根目录的 `测试报告/<页面名称>/`，内容与格式遵循 [测试报告内容规则](../../测试报告/测试报告内容规则.md)。需要保留的截图放在对应页面目录。报告根据实际测试结果整理，不由测试命令自动生成。
+应用插件和手册可用 `pnpm -F datavisool-app exec playwright test tests/e2e/user-guide.spec.ts tests/e2e/plugin-management.spec.ts tests/e2e/workbench-management-views.spec.ts --workers=1` 验证。插件安装、更新和卸载的联调用例需要独立测试后端。仅在隔离环境设置 `DATAVISOOL_SERVER_DEV_TARGET`（本机 HTTP 地址）、`DATAVISOOL_E2E_USERNAME`（默认 `admin`）、`DATAVISOOL_E2E_PASSWORD` 和 `DATAVISOOL_E2E_ALLOW_WRITES=isolated`。未配置时该用例跳过。构建工作区共享包后，可从仓库根目录执行 `node --test script/verification/plugin-package.test.mjs` 验证 ZIP 样例及四种 CLI 模板。
+
+页面测试报告和截图保存在项目根目录的 `测试报告/<页面名称>/`。根据实际结果整理报告，以 `# <页面名称>测试报告` 为标题，依次写 `## 测了哪些内容`、`## 哪些通过了`、`## 哪些没通过`。把测试日期、环境和范围写在第一节，只记录实际验证的操作、显示和数据。全部通过时，最后一节只写“无”。本地详细规则位于 `测试报告/测试报告内容规则.md`。测试命令不会自动生成这份报告。
 
 字体管理的模拟接口和布局用例位于 `tests/e2e/font-management.spec.ts`；真实后端用例位于 `tests/e2e/font-management-backend.spec.ts`。在 `datavisool-app` 下运行 `pnpm exec playwright test font-management --workers=1`。真实后端用例要求本机独立后端、全新且名称以 `datavisool_font_test_` 开头的 MySQL 测试库、专用的 `datavisool-font-e2e-` 前缀 Docker 容器和独立资源目录，设置 `DATAVISOOL_SERVER_DEV_TARGET`、`DATAVISOOL_E2E_USERNAME`、`DATAVISOOL_E2E_PASSWORD`、`DATAVISOOL_E2E_ALLOW_WRITES=isolated`、`DATAVISOOL_TEST_MYSQL_DATABASE`、`DATAVISOOL_TEST_MYSQL_CONTAINER`、`DATAVISOOL_TEST_MYSQL_PASSWORD`。用例上传并删除字体，且不清理全部测试数据或文件；执行后应清理整个隔离环境。模拟接口用例覆盖上传失败等情况，不代替真实后端验证。页面截图和结果见字体管理测试报告。
 

@@ -14,6 +14,8 @@ Drag charts onto the canvas in your browser, connect data, then publish the dash
 
 - [Product Overview](/introduce.md)
 - [Features](/functions/functions.md)
+- [Plugin Management](/functions/home/plugin_management.md)
+- [Application Plugin Development](/develop/app_plugins.md)
 - [Component Development](/develop/index.md)
 - [Software Deployment](/deploy/main.md)
 - [Web Deployment](/deploy/web.md)

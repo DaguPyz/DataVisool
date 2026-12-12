@@ -4,17 +4,17 @@
 
 ## 环境与创建项目
 
-需要 Node.js、pnpm，以及 TypeScript/React 基础。当前 CLI 源码包名和命令名均为 `datavisool-cli`，源码版本为 `0.2.0`；其 `package.json` 未声明 Node.js 最低版本。当前公开 npm registry 中尚未找到 `datavisool-cli`，所以先从 DataVisool-Desktop 源码仓库运行 CLI，并在组件项目中链接本地 SDK：
+需要 Node.js、pnpm 和 TypeScript/React 基础。仓库中的 `datavisool-cli` 版本为 `0.3.0`。本页使用保留的旧命令维护服务器组件。开发应用插件请看[应用插件开发](/develop/app_plugins.md)。
 
 ```bash
-# 在 DataVisool-Desktop 仓库根目录执行
+# 在 DataVisool 仓库根目录执行
 pnpm install
-pnpm -F @datavisool/sdk build
+pnpm run build:packages
 node ./datavisool-cli/bin/index.js create my-components /absolute/path/my-components
 
-# 在组件项目目录执行；本地路径替换为 DataVisool-Desktop 仓库位置
+# 在组件项目目录执行；本地路径替换为 DataVisool 仓库位置
 cd /absolute/path/my-components
-pnpm add -D /path/to/DataVisool-Desktop/datavisool-sdk
+pnpm add -D /path/to/DataVisool/datavisool-sdk
 pnpm install
 ```
 
@@ -23,16 +23,16 @@ pnpm install
 这样组件项目可使用当前源码中的 SDK 和 CLI；组件开发期间，在项目目录通过 CLI 源文件运行预览与构建：
 
 ```bash
-node /path/to/DataVisool-Desktop/datavisool-cli/bin/index.js dev
-node /path/to/DataVisool-Desktop/datavisool-cli/bin/index.js build remote-button
+node /path/to/DataVisool/datavisool-cli/bin/index.js dev
+node /path/to/DataVisool/datavisool-cli/bin/index.js build remote-button
 ```
 
-模板 `package.json` 自带的 `dev`、`build` 脚本会调用全局 `datavisool-cli` 命令。待 CLI 正式发布后，可使用 `npm install -g datavisool-cli` 安装，并改用这些脚本；安装后先运行 `datavisool-cli --version` 确认版本。模板声明的 SDK 版本范围为 `@datavisool/sdk: ^0.1.0`。
+模板仍声明 `@datavisool/sdk: ^0.1.0`。以上命令将组件项目链接到本地构建的 SDK。模板的 `dev` 和 `build` 脚本需要能找到 `datavisool-cli` 命令，直接运行仓库脚本无需全局安装。
 
 ## 开发与本地预览
 
 ```bash
-node /path/to/DataVisool-Desktop/datavisool-cli/bin/index.js dev
+node /path/to/DataVisool/datavisool-cli/bin/index.js dev
 ```
 
 打开 `http://localhost:3000/`，首页列出模板识别到的组件；选择组件后可预览视图并编辑组件自己的配置面板。独立预览页会为由宿主提供的内置配置面板显示提示，最终配置效果应在 DataVisool Web 设计器中复核。
@@ -61,14 +61,14 @@ node /path/to/DataVisool-Desktop/datavisool-cli/bin/index.js dev
 ## 打包并上传
 
 ```bash
-node /path/to/DataVisool-Desktop/datavisool-cli/bin/index.js build
+node /path/to/DataVisool/datavisool-cli/bin/index.js build
 ```
 
 不带组件名时，CLI 会打包 `src/components/` 下包含 `definition.ts` 的组件目录。指定目录名可构建单个组件；多个名称可用多个参数或逗号分隔：
 
 ```bash
-node /path/to/DataVisool-Desktop/datavisool-cli/bin/index.js build remote-button
-node /path/to/DataVisool-Desktop/datavisool-cli/bin/index.js build remote-button,remote-chart
+node /path/to/DataVisool/datavisool-cli/bin/index.js build remote-button
+node /path/to/DataVisool/datavisool-cli/bin/index.js build remote-button,remote-chart
 ```
 
 每个组件会输出 `dist/<组件目录名>.zip`，并在 `dist/<组件目录名>/` 下保留入口 JS 和 `assets/` 等静态资源。上传时选择生成的 ZIP，确保样式和图片随包保存。

@@ -13,10 +13,11 @@ fail() { printf "$(dv_msg '错误：%s\n' 'Error: %s\n')" "$1" >&2; exit 1; }
 usage() {
   if [ "$DATAVISOOL_LANG" = en-US ]; then
     cat <<'EOF'
-Docker app (application with an existing MySQL database)
+Docker app (application with an existing MySQL or PostgreSQL database)
 Usage: deploy_linux.sh [--check|--status|--stop|--restart|--logs|--help]
        deploy_linux.sh [--restart] [--wait-timeout SECONDS]
-Without options, configure missing database settings and start the local image.
+Without options, start the application from the local image.
+For a new deployment, finish setup in the browser. Connection settings are saved in config/application.yml.
 --check is read-only; --status, --stop and --logs manage the existing instance.
 --restart stops the existing instance before starting it again.
 The health check waits up to 300 seconds by default. Local Docker and Compose v2.20+ are required.
@@ -26,10 +27,11 @@ EOF
     return
   fi
   cat <<'EOF'
-Docker app 一键部署（应用连接已有 MySQL）
+Docker app 一键部署（应用连接已有 MySQL 或 PostgreSQL）
 用法：deploy_linux.sh [--check|--status|--stop|--restart|--logs|--help]
       deploy_linux.sh [--restart] [--wait-timeout 秒数]
-无参数：补齐 .env 中缺失的数据库配置，导入本地镜像并后台启动。
+无参数启动应用，缺少镜像时从包内导入。
+新装请在浏览器完成首次设置，连接配置保存到 config/application.yml。
 --check：只读检查，不询问、不创建文件、不导入镜像、不启动。
 --status / --stop / --logs：查看状态、停止、跟随日志，不要求数据库配置完整。
 --restart：停止成功后按当前配置重新启动；未运行时直接启动。

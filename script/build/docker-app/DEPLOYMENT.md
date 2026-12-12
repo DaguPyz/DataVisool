@@ -3,7 +3,7 @@
 
 本发布包包含应用镜像 `{{IMAGE}}`，版本 `{{VERSION}}`，目标平台 `{{PLATFORM}}`（架构 `{{ARCHITECTURE}}`）。`amd64` 适用于 x86_64 Intel/AMD 服务器；`arm64` 适用于 ARM64 服务器。服务器架构必须匹配本包。
 
-部署机需要 Docker Engine 或 Docker Desktop 的 Linux 容器引擎，以及 Docker Compose v2.20+。部署不需要 Node.js、Java 或 JDK。应用连接已有的 MySQL 8.0；数据库和账号需预先创建，并允许应用容器访问。
+部署机需要 Docker Engine 或 Docker Desktop 的 Linux 容器引擎，以及 Docker Compose v2.20+。部署不需要 Node.js、Java 或 JDK。应用连接已有的 MySQL 8.0 或 PostgreSQL。请预先创建数据库和账号，并允许应用容器访问。
 
 ## 提示语言 / Prompt language
 
@@ -15,7 +15,7 @@ The launcher selects Chinese or English from the system language and falls back 
 
 解压发布包后，在包根目录运行对应系统入口：Linux 执行 `./deploy_linux.sh`，macOS 执行 `./deploy_macos.command`，Windows 双击 `deploy_windows.cmd`。Windows 和 macOS 使用 Docker Desktop 的 Linux 容器模式。
 
-首次启动会在包根目录创建 `.env`。打开应用地址，在浏览器完成语言、数据库连接、管理员账号和确认设置。数据库主机须能从容器内访问。数据库在宿主机时，可以填写 `host.docker.internal`。空库通过引导创建 `admin`，已有 DataVisool 数据库沿用现有账号。
+首次启动会在包根目录创建 `.env`。打开应用地址，在浏览器选择语言和数据库类型，测试连接后确认初始化。MySQL 默认端口为 `3306`，PostgreSQL 为 `5432`。数据库主机须能从容器内访问。数据库在宿主机时，可以填写 `host.docker.internal`。空库通过引导创建 `admin`，已有 DataVisool 数据库沿用现有账号。
 
 Linux/macOS 首次启动时，留空的 `APP_UID` 和 `APP_GID` 自动使用当前用户的身份，以便应用写入资源和日志目录；以 root 启动时使用容器默认身份。已填写的值会保留。旧配置若仍填写 `10001` 且目录不可写，需要将其改为目录所有者对应的身份；已有部署请保持原身份，避免无法访问原数据。Windows 使用容器默认身份。
 
@@ -39,8 +39,8 @@ Linux/macOS 首次启动时，留空的 `APP_UID` 和 `APP_GID` 自动使用当�
 
 新装通过可写目录挂载将宿主机 `./config/` 映射到容器的 `/config/`，容器账号需要能在该目录写文件。引导成功后，数据库配置保存在宿主机的 `config/application.yml`，容器重建后继续读取。数据库密码可填写明文，也可填写 `${DB_PASSWORD}` 一类的占位符。使用占位符时，先把对应变量写入包根目录的 `.env`，Compose 会将该文件的变量传入容器。
 
-上传资源、AI 工作文件和模型密钥保存在 `resource/`，应用日志保存在 `logs/`。保留原发布目录、`.datavisool-deployment` 和 `run/`，并沿用 `.env` 中既有的 `DATAVISOOL_PROJECT_NAME`。
+上传资源、外部插件（`resource/app-plugins/`）、AI 工作文件和模型密钥保存在 `resource/`，应用日志保存在 `logs/`。保留原发布目录、`.datavisool-deployment` 和 `run/`，并沿用 `.env` 中既有的 `DATAVISOOL_PROJECT_NAME`。
 
-应用使用外部 MySQL，发布包不会创建或管理数据库。数据库账号需具备应用运行所需的读写和数据库迁移权限。
+应用使用外部 MySQL 或 PostgreSQL，发布包不会创建或管理数据库。数据库账号需具备应用运行所需的读写和数据库迁移权限。
 
 当前一键启动入口暂不提供升级或备份命令。

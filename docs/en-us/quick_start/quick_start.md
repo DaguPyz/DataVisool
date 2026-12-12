@@ -44,7 +44,7 @@ Open **更多项目操作 (More Project Actions)** in the designer's upper-right
 
 [Read the Blueprint workflow](/functions/blue_print/use_flow.md)
 
-To use AI-assisted editing, an administrator must first configure an available model.
+For AI-assisted editing, sign in with your own account and add and enable a configuration in [AI Model Management](/functions/home/ai_model_management.md).
 
 [Read about AI-assisted editing](/functions/main_desiner/ai_fusion.md)
 

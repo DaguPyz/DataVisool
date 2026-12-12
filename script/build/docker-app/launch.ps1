@@ -28,13 +28,13 @@ Docker app deployment
 Usage: deploy_windows.cmd [--help|-h|--check|--status|--stop|--restart]
   --logs                 Follow container logs.
   --wait-timeout SECONDS Set the startup health-check timeout.
-  (no option)  Check requirements, request missing settings, and start the application.
+  (no option)  Check requirements and start the application.
   --check      Check requirements without prompting, changing files or starting.
   --status     Show the recorded instance status.
   --stop       Stop the recorded instance.
   --restart    Stop the instance and then start it again.
   --help, -h   Show this help.
-Default health-check timeout: 300 seconds. Requires a local Docker Linux engine and Compose v2.20+. Finish a new deployment in the browser.
+Default health-check timeout: 300 seconds. Requires a local Docker Linux engine and Compose v2.20+. For a new deployment, configure MySQL or PostgreSQL in the browser. Connection settings are saved in config/application.yml.
 The package image is imported from image.tar if missing; resource/ and logs/ remain on the host.
 '@ | Write-Output
         return
@@ -51,9 +51,9 @@ The package image is imported from image.tar if missing; resource/ and logs/ rem
   --wait-timeout SECONDS      启动健康检查等待时间，默认 300 秒（仅启动/重启）。
   --help, -h                  显示帮助。
 
-需要本机 Docker Linux 引擎和 Docker Compose v2.20 或更高版本，以及可访问的 MySQL。
+需要本机 Docker Linux 引擎和 Docker Compose v2.20 或更高版本，以及可访问的 MySQL 或 PostgreSQL。
 应用镜像按发布包指定版本运行；缺少该镜像时从包根目录的 image.tar 导入，不会拉取镜像。
-数据库配置写入包根目录 .env；resource/ 和 logs/ 保存在包根目录并映射到容器。
+新装请在浏览器完成首次设置，连接配置保存到 config/application.yml。resource/ 和 logs/ 保存在包根目录并映射到容器。
 '@ | Write-Host
 }
 

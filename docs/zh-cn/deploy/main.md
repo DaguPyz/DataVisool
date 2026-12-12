@@ -6,8 +6,8 @@
 
 | 部署方式 | 主机条件 | 数据库 | 说明 |
 | --- | --- | --- | --- |
-| 常规部署包 | Java 17 | 自行准备 MySQL | 包含 `server.jar`、`component-docs/`、外部配置及平台启动脚本 |
-| Docker app | Docker 与 Compose | 自行准备 MySQL 8.0 | 应用在容器中运行，资源保留在部署目录 |
+| 常规部署包 | Java 17 | 自行准备 MySQL 或 PostgreSQL | 包含 `server.jar`、`component-docs/`、外部配置及平台启动脚本 |
+| Docker app | Docker 与 Compose | 自行准备 MySQL 8.0 或 PostgreSQL | 应用在容器中运行，资源保留在部署目录 |
 
 - [Windows 常规部署](/deploy/web/windows.md)
 - [Linux 常规部署](/deploy/web/linux.md)

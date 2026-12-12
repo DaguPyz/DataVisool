@@ -9,12 +9,12 @@ The Console data in this guide is fictional sample data.
 ## Page Contents
 
 - **Total Projects:** Number of projects the current account can access.
-- **Total Resources:** Combined count of fonts, videos, 3D models, dynamic scripts, AI models, server components, databases, and APIs.
+- **Total Resources** counts fonts, videos, 3D models, dynamic scripts, AI models, server components, databases, and APIs. For system administrators it also includes installed external plugins.
 - **Published Versions:** Number of release records in Release Management.
-- **Updated in the Last 2 Weeks:** Number of projects, resources, and release records with an update in the last 14 days.
+- **Updates in the past year** shows a heatmap of daily updates to projects, resources, and releases over the last 365 days.
 - **Resource Overview:** Shows counts and proportions by creative resources and service resources. Select an item to open its management page.
 - **Recent Updates:** Shows the five most recently updated projects, resources, or release records. Select a record to open its management page.
-- **Recent Releases:** Shows the five latest release records, including their names, descriptions, update times, expiration periods, and statuses.
+- **Recent Releases** shows the names, descriptions, publication times, expiration periods, and statuses of the five most recent releases.
 
 Select **New Project** in the upper-right corner to open the project creation form. The notification icon is currently unavailable.
 

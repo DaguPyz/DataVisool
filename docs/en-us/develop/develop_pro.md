@@ -4,17 +4,17 @@ Server components run in the browser. Use `datavisool-cli` to create a component
 
 ## Requirements and Project Setup
 
-You need Node.js, pnpm, and a basic understanding of TypeScript and React. Both the current CLI source package and command are named `datavisool-cli`; its source version is `0.2.0`, and its `package.json` does not declare a minimum Node.js version. The current public npm registry does not have `datavisool-cli`, so run the CLI from the DataVisool-Desktop source repository and link the local SDK in the component project first:
+You need Node.js, pnpm, and basic TypeScript and React knowledge. The repository contains `datavisool-cli` version `0.3.0`. This page uses the deprecated commands for maintaining server components. For new plugins see [Application Plugin Development](/develop/app_plugins.md).
 
 ```bash
-# 在 DataVisool-Desktop 仓库根目录执行
+# Run from the DataVisool repository root
 pnpm install
-pnpm -F @datavisool/sdk build
+pnpm run build:packages
 node ./datavisool-cli/bin/index.js create my-components /absolute/path/my-components
 
-# 在组件项目目录执行；本地路径替换为 DataVisool-Desktop 仓库位置
+# Replace the paths with your component and DataVisool directories
 cd /absolute/path/my-components
-pnpm add -D /path/to/DataVisool-Desktop/datavisool-sdk
+pnpm add -D /path/to/DataVisool/datavisool-sdk
 pnpm install
 ```
 
@@ -23,16 +23,16 @@ pnpm install
 This setup lets the component project use the SDK and CLI from the current source repository. During development, run the CLI source file from the component project to preview and build:
 
 ```bash
-node /path/to/DataVisool-Desktop/datavisool-cli/bin/index.js dev
-node /path/to/DataVisool-Desktop/datavisool-cli/bin/index.js build remote-button
+node /path/to/DataVisool/datavisool-cli/bin/index.js dev
+node /path/to/DataVisool/datavisool-cli/bin/index.js build remote-button
 ```
 
-The template's `package.json` includes `dev` and `build` scripts that call the global `datavisool-cli` command. After the CLI is officially published, install it with `npm install -g datavisool-cli` and use those scripts. After installation, confirm the version with `datavisool-cli --version`. The SDK version range in the template is `@datavisool/sdk: ^0.1.0`.
+The template still declares `@datavisool/sdk: ^0.1.0`. The commands above link the locally built SDK to the component project. The template's `dev` and `build` scripts require `datavisool-cli` on the command path. Running the repository script directly works without a global install.
 
 ## Develop and Preview Locally
 
 ```bash
-node /path/to/DataVisool-Desktop/datavisool-cli/bin/index.js dev
+node /path/to/DataVisool/datavisool-cli/bin/index.js dev
 ```
 
 Open `http://localhost:3000/`. The home page lists components recognized from the template. Select one to preview its view and edit its own configuration panel. In the standalone preview, a notice appears for a built-in configuration panel provided by the host. Verify the final configuration in the DataVisool Web designer.
@@ -61,14 +61,14 @@ The controller must implement the `AbstractDesignerController` lifecycle. `creat
 ## Build and Upload
 
 ```bash
-node /path/to/DataVisool-Desktop/datavisool-cli/bin/index.js build
+node /path/to/DataVisool/datavisool-cli/bin/index.js build
 ```
 
 Without a component name, the CLI builds component directories under `src/components/` that contain `definition.ts`. Specify one directory name to build a single component; pass multiple names as separate arguments or comma-separated values:
 
 ```bash
-node /path/to/DataVisool-Desktop/datavisool-cli/bin/index.js build remote-button
-node /path/to/DataVisool-Desktop/datavisool-cli/bin/index.js build remote-button,remote-chart
+node /path/to/DataVisool/datavisool-cli/bin/index.js build remote-button
+node /path/to/DataVisool/datavisool-cli/bin/index.js build remote-button,remote-chart
 ```
 
 Each component produces `dist/<组件目录名>.zip`, with its entry JavaScript and static resources such as `assets/` under `dist/<组件目录名>/`. Select the generated ZIP to upload and keep its styles and images in the package.

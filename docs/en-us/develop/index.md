@@ -1,6 +1,8 @@
 # Component Development
 
-DataVisool Web supports built-in and server components. Build a custom server component with `datavisool-cli`, then upload it to use it in the designer. The CLI maps the component SDK, React, and UI packages to global objects provided by the current Web host.
+For new canvas components, workbench pages, or services, see [Application Plugin Development](/develop/app_plugins.md). Use `datavisool-cli plugin` to create and package a plugin and [Plugin Management](/functions/home/plugin_management.md) to install it.
+
+To maintain legacy server components, use the deprecated top-level `create`, `dev`, and `build` commands. Upload the resulting ZIP under [Server Components](/functions/home/server_component.md). The following steps cover this workflow.
 
 `Create component → implement its definition, controller, and view → preview locally → package as ZIP → upload to Web`
 

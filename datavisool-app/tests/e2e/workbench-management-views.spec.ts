@@ -132,7 +132,7 @@ test('插件管理切换视图保留组合筛选、详情和卸载确认', async
     await page.route(url => url.pathname === '/api/app-plugins', route => route.fulfill({
         json: {code: 200, msg: '', data: [{
             pluginId, pluginVersion: '1.2.0', enabled: false, createTime: '2026-11-23T12:00:00',
-            manifest: {id: pluginId, name: '报表助手', category: 'service', version: '1.2.0', sdk: '^0.1.1', provides: []},
+            manifest: {id: pluginId, name: '报表助手', category: 'service', version: '1.2.0', sdk: '^0.2.0', provides: []},
         }]},
     }));
     await page.goto('/home/plugins');

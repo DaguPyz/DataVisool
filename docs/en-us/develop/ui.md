@@ -2,7 +2,7 @@
 
 Custom components can use `DatavisoolGUI` from `@datavisool/ui/schema` to generate a configuration panel from a `Control` schema. The current Web host exposes the schema UI on `window.DataVisoolUI`, and `datavisool-cli` maps `@datavisool/ui/schema` to that global object. This approach can be used by server components uploaded to the current Web host.
 
-The CLI template declares only `@datavisool/sdk` by default. To use `DatavisoolGUI`, add an `@datavisool/ui` development dependency that matches the host version. This supports local preview and TypeScript type checking; the CLI treats the UI package as a host external dependency when building. When building from the DataVisool-Desktop source, first run `pnpm -F @datavisool/ui build` from the repository root. Then, from the component project, run `pnpm add -D /path/to/DataVisool-Desktop/datavisool-ui`, replacing the path with the local repository path.
+The CLI template declares only `@datavisool/sdk` by default. To use `DatavisoolGUI`, add an `@datavisool/ui` development dependency that matches the host version. This supports local preview and TypeScript type checking; the CLI treats the UI package as a host external dependency when building. When building from the DataVisool source, first run `pnpm run build:packages` from the repository root. Then, from the component project, run `pnpm add -D /path/to/DataVisool/datavisool-ui`, replacing the path with the local repository path.
 
 ## Minimal Example
 

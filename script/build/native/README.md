@@ -18,17 +18,17 @@ node script/build/native/deploy.js --dry-run
 node script/build/native/deploy.js
 ```
 
-每个常规部署产物单独生成一个 ZIP：`script/build/release/datavisool-web-v<版本号>-release.zip`，包内包含应用 `server.jar`、同次构建的 `component-docs/`、对应部署说明、`config/application.yml` 和四个平台入口脚本。组件文档只打包 `current.json` 指向的内置版本及其索引引用的文件；缺失或内容校验失败时停止打包。默认读取本地 JAR 同目录的 `component-docs`，使用 `--local-jar` 复用其他位置的 JAR 时，也可用 `--component-docs DIR` 显式指定同次构建的文档。部署机需预先安装 Java 17，并准备可用的 MySQL 数据库；部署机不需要 Node.js。
+每个常规部署产物单独生成一个 ZIP：`script/build/release/datavisool-web-v<版本号>-release.zip`，包内包含应用 `server.jar`、同次构建的 `component-docs/`、对应部署说明、`config/application.yml` 和四个平台入口脚本。组件文档只打包 `current.json` 指向的内置版本及其索引引用的文件；缺失或内容校验失败时停止打包。默认读取本地 JAR 同目录的 `component-docs`，使用 `--local-jar` 复用其他位置的 JAR 时，也可用 `--component-docs DIR` 显式指定同次构建的文档。部署机需预先安装 Java 17，并准备可用的 MySQL 或 PostgreSQL 数据库；部署机不需要 Node.js。
 
 打包使用每次独立的临时目录，清理时只移除本次创建的目录；不会删除输出目录下已有的同名文件夹。ZIP 完整生成后才发布到最终路径，归档失败不会留下占用正式文件名的半成品；已存在的最终 ZIP（包括并发构建刚生成的文件）不会被覆盖。
 
 单独运行 Docker 构建脚本时，必须先准备好同一次常规构建生成的 JAR 与 `datavisool-server/datavisool-service/target/component-docs`；Docker 脚本默认读取这两处，不会自动编译，缺少时直接报错。可用 `--jar PATH` 和 `--component-docs DIR` 指定产物路径。Docker 镜像使用专用 JAR 副本，其中不含内置 `application*.yml`；常规 ZIP 仍使用常规部署 JAR。
 
-解压后启动。Windows 双击 `deploy_windows.cmd`，macOS 双击 `deploy_macos.command`，Linux 运行 `sh deploy_linux.sh`。使用新包模板时，从浏览器打开启动脚本输出的地址，选择语言，填写并测试应用数据库连接，在空库时设置 `admin` 的初始密码，最后确认初始化。数据库连接保存到 `config/application.yml`，数据库密码可填写明文或 `${DB_PASSWORD}` 一类的占位符。使用占位符时，在启动 Java 的环境中提供对应变量。
+解压后启动。Windows 双击 `deploy_windows.cmd`，macOS 双击 `deploy_macos.command`，Linux 运行 `sh deploy_linux.sh`。使用新包模板时，从浏览器打开启动脚本输出的地址，选择语言，选择 MySQL（默认端口 `3306`）或 PostgreSQL（默认端口 `5432`），填写并测试应用数据库连接，在空库时设置 `admin` 的初始密码，最后确认初始化。数据库连接保存到 `config/application.yml`，数据库密码可填写明文或 `${DB_PASSWORD}` 一类的占位符。使用占位符时，在启动 Java 的环境中提供对应变量。
 
 应用启动时会在数据库初始化前检查实际解析后的 HTTP 监听端口和地址；如果无法绑定，会提示端口可能被占用或地址不可用。`server.port=0` 使用系统分配的端口，跳过固定端口检查。检查不会预留端口；`--check` 不启动应用，也不会检查端口。
 
-入口支持无参数启动、`--help/-h`、`--check`、`--status`、`--stop` 和 `--restart`。无参数启动会检查 Java 17 并启动应用；`--check` 只读检查，缺项时报错提示，不询问或修改文件；`--status` 查看、`--stop` 停止由当前发布目录记录的实例，这两个操作不要求 Java 或数据库配置通过检查。`--restart` 会先停止该目录记录的实例，成功后再按正常启动流程运行；未运行时直接启动；停止失败或 Linux/macOS 等待超过 15 秒时不会启动第二个实例。例如 Linux/macOS 执行 `sh deploy_linux.sh --restart`，Windows 执行 `deploy_windows.cmd --restart`。同一目录重复启动不会创建第二个实例。PID 保存在 `run/application.pid`；Linux/macOS 的实例信息保存在 `run/application.start`，Windows 的实例信息保存在 `run/application.json`。Linux/macOS 启动日志位于 `logs/startup.log`，Windows 的标准输出和错误日志分别位于 `logs/startup.stdout.log`、`logs/startup.stderr.log`。Linux/macOS 停止时发送 TERM 并最多等待 15 秒，不会强制结束；Windows 直接终止 Java 进程，不保证 Java 关闭钩子执行，执行前应确认没有重要请求或数据写入。已有部署继续使用原连接配置、数据库账号和资源目录。启动时等待应用及本机 HTTP 接口就绪，最长 120 秒；超时后仍可使用 --status 和 --stop 管理进程。Linux/macOS 需要 curl。脚本不会安装 Java、注册系统服务或配置开机自启。版本来自 `package.json`，默认 JAR 来源仍是 `datavisool-server/datavisool-service/target/server.jar`。
+入口支持无参数启动、`--help/-h`、`--check`、`--status`、`--stop` 和 `--restart`。无参数启动会检查 Java 17 并启动应用；`--check` 只读检查 Java 和配置，引导模板允许数据库字段留空，不测试数据库连通性；`--status` 查看、`--stop` 停止由当前发布目录记录的实例，这两个操作不要求 Java 或数据库配置通过检查。`--restart` 会先停止该目录记录的实例，成功后再按正常启动流程运行；未运行时直接启动；停止失败或 Linux/macOS 等待超过 15 秒时不会启动第二个实例。例如 Linux/macOS 执行 `sh deploy_linux.sh --restart`，Windows 执行 `deploy_windows.cmd --restart`。同一目录重复启动不会创建第二个实例。PID 保存在 `run/application.pid`；Linux/macOS 的实例信息保存在 `run/application.start`，Windows 的实例信息保存在 `run/application.json`。Linux/macOS 启动日志位于 `logs/startup.log`，Windows 的标准输出和错误日志分别位于 `logs/startup.stdout.log`、`logs/startup.stderr.log`。Linux/macOS 停止时发送 TERM 并最多等待 15 秒，不会强制结束；Windows 直接终止 Java 进程，不保证 Java 关闭钩子执行，执行前应确认没有重要请求或数据写入。已有部署继续使用原连接配置、数据库账号和资源目录。启动时等待应用及本机 HTTP 接口就绪，最长 120 秒；超时后仍可使用 --status 和 --stop 管理进程。Linux/macOS 需要 curl。脚本不会安装 Java、注册系统服务或配置开机自启。版本来自 `package.json`，默认 JAR 来源仍是 `datavisool-server/datavisool-service/target/server.jar`。
 
 脚本会立即显示当前操作，并在检查运行条件、启动后台进程、发送停止请求和等待退出时给出阶段提示；`--restart` 会依次显示停止和重新启动的进度。应用和本机 HTTP 接口就绪后才显示访问地址。
 

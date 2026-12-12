@@ -9,7 +9,7 @@ Database Management creates database connections that can be reused in projects.
 ## Supported Databases
 
 - MySQL
-- PostgresSQL
+- PostgreSQL (shown as `PostgresSQL` in the form)
 - Oracle
 - SQLServer
 
@@ -19,8 +19,15 @@ Select **New Data Source** and enter the database type, display name, IP address
 
 If the URL is blank for Oracle, enter the service name as the database name, for example `FREEPDB1`. If you use an SID, enter the corresponding JDBC address in the URL field.
 
-From a card, you can edit, copy, test, or delete the connection. Connection tests run against a saved data source. The list supports name search and pagination.
+Edit, copy, test, or delete saved connections. Search by name, type, or description and page through the results.
 
 ## SQL Execution Limit
 
-When a project runs SQL through a database connection, the statement must currently begin with `SELECT`. Although the form provides an **Allow Stored Procedures, Functions, and SQL Scripts** switch, this does not mean that write statements or other non-query statements can run. Use statements that begin with `SELECT` for queries.
+| Where SQL runs | Allow Stored Procedures, Functions, and SQL Scripts off | On |
+| --- | --- | --- |
+| Designer SQL test | The backend requires `SELECT` after trimming whitespace | Other SQL scripts can run, subject to the database, driver, and account permissions |
+| Published page | Requires a `SELECT` prefix | Still requires a `SELECT` prefix |
+
+With the switch off, the designer accepts statements starting with `WITH`, but the regular execution endpoint rejects them. Start queries intended for published pages with `SELECT`.
+
+**Testing can change data.** Use a read-only database account for queries. Checking the first keyword cannot enforce read-only access.

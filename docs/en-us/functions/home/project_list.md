@@ -1,6 +1,6 @@
 # Project List
 
-The Project List shows projects available to the current account as cards. It displays up to six projects per page and supports keyword search; press Enter to submit a search.
+Switch between card and list views to browse projects available to your account. The number of projects per page adapts to the column count and available height. Enter a keyword and press Enter to search.
 
 > **Screenshot note:** This screenshot comes from the October 2026 Web guide.
 
@@ -12,15 +12,10 @@ Select **New Project**, enter a project name, an optional description, and the c
 
 After the project is created, DataVisool opens it in the designer.
 
-## Project Card Actions
+## Project Actions
 
-Open the menu in the upper-right corner of a card to:
+Select **Edit** or double-click a project to open the designer. Select **Preview** to open it in a new browser tab.
 
-- **Edit:** Open the designer. You can also double-click the card.
-- **Preview:** Open the project preview in a new browser tab.
-- **Copy:** Create a copy of the current project.
-- **Rename:** Edit and save the project name on the card.
-- **Settings:** Open the current project's [Project Settings](/functions/home/project_setting.md).
-- **Delete:** Delete the project after confirming.
+Under **More actions**, you can rename or copy the project, open [Project Settings](/functions/home/project_setting.md) with **Settings**, or choose **Delete** and confirm removal.
 
 Use the controls at the bottom of the list to change pages. Before deleting a project, make sure it is no longer needed; deleted projects cannot be restored from the Project List.

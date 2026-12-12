@@ -44,7 +44,7 @@
 
 [查看蓝图使用流程](/functions/blue_print/use_flow.md)
 
-AI 辅助编辑需要管理员先配置可用模型。
+要使用 AI 辅助编辑，请先用自己的账号进入[AI 模型管理](/functions/home/ai_model_management.md)，添加并启用模型配置。
 
 [查看 AI 驱动说明](/functions/main_desiner/ai_fusion.md)
 

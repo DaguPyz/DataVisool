@@ -4,7 +4,7 @@
 
 | 发布包 | 容器内容 | 数据库 | 持久化位置 |
 | --- | --- | --- | --- |
-| Docker app | Web 应用 | 连接已有 MySQL 8.0 | 包根目录 `resource/`、`logs/` |
+| Docker app | Web 应用 | 已有 MySQL 8.0 或 PostgreSQL | 包根目录 `config/`、`resource/`、`logs/` |
 
 Docker app 发布包包含匹配架构的镜像、应用配置、`component-docs/`（已打入镜像）、Compose 文件、环境变量模板和系统启动入口。部署机需使用本机 Docker Engine 或 Docker Desktop 的 Linux 容器引擎、Docker Compose v2.20+，并选择与服务器相符的 `amd64` 或 `arm64` 包；不需要 Node.js、Java 或 JDK。当前启动器不支持远程 Docker 引擎。
 
@@ -18,7 +18,7 @@ Docker app 发布包包含匹配架构的镜像、应用配置、`component-docs
 
 Windows 双击 `deploy_windows.cmd`。macOS 使用 `deploy_macos.command` 和 Docker Desktop 的 Linux 容器模式。启动器会准备包根目录的 `.env`，再启动应用。包内指定的镜像尚未加载时，启动器从 `image.tar` 导入。
 
-准备容器可访问的 MySQL 8.0 数据库和有迁移权限的账号。启动后在浏览器中配置数据库连接和管理员。MySQL 在宿主机时，可在引导页填写 `host.docker.internal` 作为主机。
+准备容器可访问的 MySQL 8.0 或 PostgreSQL 数据库和有读写及迁移权限的账号。启动后在浏览器完成[首次设置](/deploy/web.md)。数据库在宿主机时，可在引导页填写 `host.docker.internal` 作为主机。
 
 应用默认发布在 `0.0.0.0:8080`，可在 `.env` 中用 `APP_BIND_ADDRESS`、`APP_PORT` 调整。上传资源、AI 工作文件和模型密钥保存在 `resource/`；应用文件日志保存在 `logs/`。请保持这两个目录、`.env`、`config/` 和启动脚本在同一发布目录。
 

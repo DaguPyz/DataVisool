@@ -8,9 +8,9 @@ The **Data Source Management** group in the Web sidebar contains the Database Ma
 
 ## Database Management
 
-MySQL, PostgresSQL, Oracle, and SQLServer are supported. Save the database type, connection address, and account details, then test the connection from its data source card. You can also edit, copy, or delete the connection.
+Data sources support MySQL, PostgreSQL, Oracle, and SQL Server. Test, edit, copy, or delete a connection after saving it.
 
-The form also includes an optional **Allow Stored Procedures, Functions, and SQL Scripts** switch. When enabled, the data source card displays an SQL script indicator. SQL run through a database connection in a project must still begin with `SELECT`; do not rely on this switch to execute write statements or other non-query statements.
+Enabling **Allow Stored Procedures, Functions, and SQL Scripts** adds an SQL script indicator and lets designer tests run scripts permitted by the database account. Published pages still require statements to start with `SELECT`.
 
 See [Database Management](/functions/home/database.md) for field details and limitations.
 

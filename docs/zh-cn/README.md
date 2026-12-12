@@ -14,6 +14,8 @@
 
 - [产品介绍](/introduce.md)
 - [功能介绍](/functions/functions.md)
+- [插件管理](/functions/home/plugin_management.md)
+- [应用插件开发](/develop/app_plugins.md)
 - [组件开发](/develop/index.md)
 - [软件部署](/deploy/main.md)
 - [Web 端部署](/deploy/web.md)

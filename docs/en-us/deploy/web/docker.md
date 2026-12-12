@@ -4,7 +4,7 @@
 
 | Package | Container contents | Database | Persistent location |
 | --- | --- | --- | --- |
-| Docker app | Web application | Connects to an existing MySQL 8.0 | `resource/` and `logs/` at the package root |
+| Docker app | Web application | Existing MySQL 8.0 or PostgreSQL | `config/`, `resource/`, and `logs/` at the package root |
 
 The Docker app package includes an image for the matching architecture, application configuration, `component-docs/` (bundled in the image), Compose files, an environment-variable template, and system startup entry points. The deployment host needs its local Docker Engine or Docker Desktop Linux container engine and Docker Compose v2.20+. Select the `amd64` or `arm64` package matching the server; Node.js, Java, and JDK are not required. The current launcher does not support a remote Docker Engine.
 
@@ -18,7 +18,7 @@ After extracting the complete release package, run the appropriate entry point f
 
 On Windows, double-click `deploy_windows.cmd`. On macOS, run `deploy_macos.command` with Docker Desktop in Linux container mode. The launcher prepares `.env` at the package root and starts the application. It imports the specified image from `image.tar` if needed.
 
-Prepare a MySQL 8.0 database that the container can reach and an account with migration permissions. After startup, configure the database and administrator in the browser. Use `host.docker.internal` as the host when MySQL runs on the Docker host.
+Prepare a MySQL 8.0 or PostgreSQL database reachable from the container and an account with read, write, and migration permissions. After startup, complete [initial setup](/deploy/web.md) in the browser. If the database runs on the host, use `host.docker.internal` as the database host.
 
 By default, the application is published at `0.0.0.0:8080`. Set `APP_BIND_ADDRESS` and `APP_PORT` in `.env` to change it. Uploaded resources, AI work files, and model keys are stored in `resource/`; application file logs are stored in `logs/`. Keep these directories, `.env`, `config/`, and the startup script in the same release directory.
 

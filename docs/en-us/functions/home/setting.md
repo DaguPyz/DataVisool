@@ -1,6 +1,6 @@
 # Settings
 
-The Settings page contains Account, General, Branding, and About sections. Signed-in users can open Account Settings from the account menu at the bottom of the sidebar. Only system administrators (`SYSTEM_ADMIN`) see a separate **Settings** entry in the sidebar.
+Settings includes Account, General, Branding, About, and Developer mode. Signed-in users can open Settings from the account menu at the bottom of the sidebar. Only system administrators (`SYSTEM_ADMIN`) see the separate **Settings** sidebar entry.
 
 > **Screenshot note:** This screenshot comes from the October 2026 Web guide.
 
@@ -8,7 +8,7 @@ The Settings page contains Account, General, Branding, and About sections. Signe
 
 ## Account
 
-View the current account information and edit the display name, phone number, email, or password. The display-name field is labeled **Username** in the page and updates the name shown in the sidebar; it does not change the username used to sign in.
+Edit your **Display name**, phone number, email, or password. The display name appears in the sidebar. The **Username** used for sign-in is read-only here.
 
 ## General
 
@@ -20,4 +20,8 @@ System administrators can save a management-center cover image and a login-page 
 
 ## About
 
-Review the version number or select **Report an Issue** to open GitHub Issues.
+Review the version or select **Report an Issue** to open GitHub Issues. The application checks for updates automatically when a system administrator enters the workbench.
+
+## Developer mode
+
+To test an application plugin, paste the URL printed by the CLI into **Local development URL** and select **Connect**. Select **Disconnect** when finished. Local testing leaves the server installation unchanged. See [Application Plugin Development](/develop/app_plugins.md).

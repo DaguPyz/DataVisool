@@ -6,8 +6,8 @@ The current user guide covers DataVisool Web. The browser uses one Web service f
 
 | Deployment method | Host requirements | Database | Contents |
 | --- | --- | --- | --- |
-| Standard package | Java 17 | Prepare MySQL separately | `server.jar`, `component-docs/`, external configuration, and platform startup scripts |
-| Docker app | Docker and Compose | Prepare MySQL 8.0 separately | App runs in a container; resources remain in the deployment directory |
+| Standard package | Java 17 | Prepare MySQL or PostgreSQL separately | `server.jar`, `component-docs/`, external configuration, and platform startup scripts |
+| Docker app | Docker and Compose | Prepare MySQL 8.0 or PostgreSQL separately | App runs in a container; resources remain in the deployment directory |
 
 - [Standard deployment on Windows](/deploy/web/windows.md)
 - [Standard deployment on Linux](/deploy/web/linux.md)

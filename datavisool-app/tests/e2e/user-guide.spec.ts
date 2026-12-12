@@ -38,6 +38,27 @@ test('切换语言后当前手册正文、目录和搜索一起更新', async ({
     await expect.poll(() => page.evaluate(() => document.getElementById(decodeURIComponent(location.hash.slice(1)))?.textContent)).toContain('登录');
 });
 
+test('从工作台手册进入插件管理和开发指南，并按中文名称查询插件', async ({page}) => {
+    await page.setViewportSize({width: 1440, height: 900});
+    await page.goto('/docs/zh-cn/functions/home/home');
+    const article = page.getByRole('main');
+    await article.getByRole('link', {name: '插件管理', exact: true}).click();
+    await expect(article.getByRole('heading', {name: '插件管理', exact: true})).toBeVisible();
+    await article.getByRole('link', {name: '应用插件开发', exact: true}).click();
+    await expect(article.getByRole('heading', {name: '应用插件开发', exact: true})).toBeVisible();
+    await switchLocale(page, 'en-US');
+    await expect(article.getByRole('heading', {name: 'Application Plugin Development'})).toBeVisible();
+    await article.getByRole('link', {name: 'Plugin Management', exact: true}).click();
+    await expect(article.getByRole('heading', {name: 'Plugin Management', exact: true})).toBeVisible();
+    await switchLocale(page, 'zh-CN');
+    await page.goto('/docs/zh-cn/develop/plugins');
+    const picker = article.getByRole('combobox', {name: '选择插件'});
+    await picker.click();
+    await picker.fill('插件管理');
+    await page.getByRole('option', {name: /^plugin-management ·/}).click();
+    await expect(page).toHaveURL('/docs/zh-cn/develop/plugins?plugin=plugin-management');
+});
+
 test('插件专题随语言切换并保留源代码接口', async ({page}) => {
     await page.goto('/docs/zh-cn/develop/plugins/router');
     const article = page.getByRole('main');

@@ -11,7 +11,7 @@
 - `config/application.yml`
 - `deploy_linux.sh` 及包内其他文件
 
-部署机需安装 Java 17，并准备可用的 MySQL 库和有迁移权限的账号。启动后打开脚本输出的地址，在浏览器完成首次设置。
+部署机需安装 Java 17，并准备可访问的 MySQL 或 PostgreSQL 数据库和有读写及迁移权限的账号。
 
 使用空库时，在引导页设置管理员密码。已有部署沿用原连接配置和管理员账号。
 
@@ -25,21 +25,20 @@
 ./deploy_linux.sh
 ```
 
-首次启动按提示填写数据库连接信息。脚本会在后台运行 Java，并把启动日志写到 `logs/startup.log`。后续可使用：
+脚本在后台启动 Java。首次部署时，在浏览器中完成[首次设置](/deploy/web.md)。可用 `tail -f logs/startup.log` 查看启动日志。常用管理命令如下。
 
 ```bash
 ./deploy_linux.sh --check
 ./deploy_linux.sh --status
-./deploy_linux.sh --logs
 ./deploy_linux.sh --restart
 ./deploy_linux.sh --stop
 ```
 
-`--check` 只读检查，不会提示或修改配置。`--status`、`--stop` 和 `--restart` 管理当前发布目录记录的进程。启动脚本不会安装 Java、注册 systemd 服务或配置开机自启。常驻运行时，可按需把发布目录入口接入你自己的 systemd 配置。
+`--check` 只读检查 Java 和配置。新包引导模板允许数据库字段留空。该命令不启动应用，也不检查端口占用或数据库连通性。使用 `--status`、`--stop` 和 `--restart` 管理当前发布目录记录的进程。脚本不安装 Java 或系统服务，也不配置开机自启。
 
 ## 手动运行（可选）
 
-若自行管理进程，可在启动前填好 `config/application.yml`，然后使用 Java Agent 启动。示例假设发布包位于 `/opt/datavisool-web/`：
+自行管理 Java 进程时，可直接运行 `java -jar`。以下示例假设发布包位于 `/opt/datavisool-web/`。
 
 ```bash
 cd /opt/datavisool-web
@@ -51,4 +50,4 @@ java -jar /opt/datavisool-web/server.jar \
 
 ## 验证
 
-打开 `http://服务器IP:8080/` 检查页面。应用 API 例如 `/api/show/list`；业务资源会通过 `/static/**` 提供。端口默认为 `8080`，可在配置文件的 `server.port` 修改。
+打开 `http://服务器IP:8080/`，首次设置完成后确认可以登录。默认端口 `8080` 可通过 `server.port` 修改。访问同一站点的 `GET /api/setup/status` 查看状态，`setup_required` 表示等待设置，`initializing` 表示初始化中，`ready` 表示已就绪，`startup_failed` 时请检查启动日志。业务资源通过 `/static/**` 提供。

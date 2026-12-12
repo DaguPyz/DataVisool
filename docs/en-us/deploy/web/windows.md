@@ -11,7 +11,7 @@ For example, extract the package to `C:\datavisool-web\`. Keep these files and d
 - `config\application.yml`
 - `deploy_windows.cmd` and the other package files
 
-Install Java 17 on the deployment host and prepare a reachable MySQL database and an account with migration permissions. Open the address printed by the launcher to complete setup in the browser.
+Install Java 17 and prepare a reachable MySQL or PostgreSQL database and an account with read, write, and migration permissions.
 
 Set the administrator password in the setup page for an empty database. Existing deployments keep the original connection settings and administrator account.
 
@@ -26,7 +26,7 @@ Set-Location C:\datavisool-web
 .\deploy_windows.cmd
 ```
 
-Enter the database connection details when prompted on first startup. The application runs in the background; standard output and error are written to `logs\startup.stdout.log` and `logs\startup.stderr.log`, respectively. For subsequent operations, run:
+The application starts in the background. Complete [initial setup](/deploy/web.md) in the browser on first use. Standard output and errors go to `logs\startup.stdout.log` and `logs\startup.stderr.log` respectively. Use these commands to manage the process.
 
 ```powershell
 .\deploy_windows.cmd --check
@@ -35,11 +35,11 @@ Enter the database connection details when prompted on first startup. The applic
 .\deploy_windows.cmd --stop
 ```
 
-`--check` performs a read-only check; it does not prompt for or modify configuration. It reports an error if database values are missing. `--status`, `--stop`, and `--restart` manage the process recorded for the current release directory. The script does not install Java, register a Windows service, or configure startup at boot. For a persistent service, you can connect the package entry point to your Windows service manager.
+`--check` checks Java and configuration without changing files. The new setup template allows blank database fields. The check does not start the application or test port availability or database connectivity. Use `--status`, `--stop`, and `--restart` to manage the process recorded for this release directory. The launcher does not install Java, register a system service, or configure startup at boot.
 
 ## Run Manually (Optional)
 
-If you manage the process yourself, fill in `config\application.yml` before startup, then use Java to run the application. This example assumes the package is at `C:\datavisool-web\`:
+To manage the process yourself, run `java -jar` directly. This example assumes the release is in `C:\datavisool-web\`.
 
 ```powershell
 Set-Location C:\datavisool-web
@@ -51,4 +51,4 @@ Manual startup does not use the package script's process-state or log management
 
 ## Verify the Deployment
 
-Open `http://<server-IP>:8080/` and check the page. An example application API is `/api/show/list`; business resources are served through `/static/**`. The default port is `8080`; change it with `server.port` in the configuration file.
+Open `http://<server-IP>:8080/` and verify sign-in after setup. Change the default port `8080` with `server.port`. Check `GET /api/setup/status` on the same site. The status is `setup_required` before setup, `initializing` during initialization, or `ready` when the application is ready. For `startup_failed`, check the startup logs. Application resources are served under `/static/**`.

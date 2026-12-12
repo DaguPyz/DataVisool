@@ -38,3 +38,20 @@ for (const spec of JSON.parse(await readFile(new URL('cases.json', fixture)))) {
         }
     });
 }
+
+for (const template of ['component', 'service', 'workbench', 'blank']) {
+    test('create and package the ' + template + ' template with the current SDK', async t => {
+        const dir = await mkdtemp(join(tmpdir(), 'plugin-template-'));
+        t.after(() => rm(dir, {recursive: true, force: true}));
+        const run = (cwd, ...args) => execFileSync(process.execPath, [fileURLToPath(cli), 'plugin', ...args], {cwd});
+        const id = 'acme.' + template;
+        run(dir, 'create', id, 'project', '--template', template);
+        const project = join(dir, 'project');
+        const created = JSON.parse(await readFile(join(project, 'manifest.json')));
+        const pkg = JSON.parse(await readFile(join(project, 'package.json')));
+        assert.equal(created.sdk, pkg.devDependencies['@datavisool/sdk']);
+        run(project, 'build');
+        const zip = join(project, 'dist', id + '-' + created.version + '.zip');
+        assert.deepEqual(await validatePluginZip(zip), created);
+    });
+}

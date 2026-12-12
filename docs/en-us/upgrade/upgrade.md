@@ -1,20 +1,20 @@
 # Web Upgrade Guide
 
-This page covers DataVisool Web deployments. The project version checked for this guide is `2026.11.0`; check **Settings → About** and the deployment package notes for the server's actual version and available updates.
+This guide covers DataVisool Web `2026.11.0`. Find the current version under **Settings** ➔ **About**. The application checks for updates when a system administrator enters the workbench. Read the target release notes before upgrading.
 
 ## Identify the Deployment Type
 
 | Deployment type | Data and configuration to keep | Upgrade notes |
 | --- | --- | --- |
-| Standard deployment | MySQL database, `config/application.yml`, actual resource and AI storage directories | Update `server.jar` together with the `component-docs/` from the same build |
-| Docker app | External MySQL, `.env` at the package root, `config/`, `resource/`, and `logs/` | Use an app package for the host architecture and keep the data directories and database connection |
+| Standard deployment | MySQL or PostgreSQL application database, `config/application.yml`, resource and AI storage directories | Update `server.jar` and `component-docs/` from the same build together |
+| Docker app | External MySQL or PostgreSQL, `.env`, `config/`, `resource/`, `logs/`, `run/`, and `.datavisool-deployment` if present | Match the host architecture and preserve the deployment identity, data, and connection settings |
 
-The current Docker entry points do not provide a one-click upgrade or backup command. Before migrating across versions or deployment types, confirm data compatibility in the target package notes. A directory move that applies only to the same app and MySQL version is not automatically a cross-version upgrade procedure.
+The Docker launcher has no one-click upgrade or backup command. Check compatibility before changing versions or deployment methods. Keep the same database engine during the upgrade. Switching engines requires a separate data migration.
 
 ## Before Upgrading
 
 1. Record the current version, deployment path, access URL, and port.
-2. Back up the MySQL database, external configuration, and the resource, AI storage, and key-file directories actually in use. Resource paths may be customized, so backing up only the directory containing the JAR is not sufficient.
+2. Back up the application database (MySQL or PostgreSQL), external configuration, resources, AI storage, and key files. For installed external plugins, include `app-plugins/` under the actual resource directory.
 3. Keep the original deployment package for rollback and confirm that the backup can be read. If the database schema has already been migrated, rollback also requires a matching database backup; restoring only the old JAR is not enough.
 4. Verify in a test environment that the target version can load the existing projects and resources.
 
@@ -26,7 +26,8 @@ A startup script reporting that a process has started does not mean the site is 
 
 - Sign in and open the Project List and existing projects.
 - Load images, fonts, videos, 3D models, and server components.
-- Use database/API connections, model settings, and AI features.
+- Check installed versions and runtime status in [Plugin Management](/functions/home/plugin_management.md). Verify that the plugins your projects depend on activate successfully.
+- Test database and API connections, model settings, and AI features.
 - Open Preview and existing release links; check passwords and expiration dates.
 - Check logs for migration, resource-path, or component-document loading errors.
 

@@ -29,7 +29,9 @@ Docker app 压缩包只保留包根目录的一键启动方式，包含匹配架
 
 解压后运行包根目录入口：Linux 执行 `./deploy_linux.sh`，macOS 执行 `./deploy_macos.command`，Windows 双击 `deploy_windows.cmd`。无参数启动服务，也可使用 `--check`、`--status`、`--logs`、`--stop`、`--restart` 查看和控制服务。入口使用发布包内指定的镜像；本机未加载时会导入包内 `image.tar`，不会拉取其他版本。
 
-Docker app 只运行应用容器，连接用户提供的 MySQL 8.0。上传资源、AI 文件和模型密钥保存在发布目录的 `resource/`，应用文件日志保存在 `logs/`；保持该目录不变以保留数据。首次启动提示补齐数据库配置，数据库配置保存在包根目录 `.env`。
+Docker app 只运行应用容器，连接外部 MySQL 8.0 或 PostgreSQL。新装时，启动后在浏览器中测试连接并完成初始化。容器通过可写目录挂载，将连接配置保存到宿主机 `config/application.yml`。使用 `${DB_PASSWORD}` 等密码占位符时，先在包根目录的 `.env` 中提供变量值。旧部署继续沿用原配置挂载和 `.env` 中的 `DB_*`。
+
+上传资源、外部插件、AI 文件和模型密钥保存在发布目录的 `resource/`，应用日志保存在 `logs/`。保留原发布目录及 `run/`、`.datavisool-deployment` 和 `.env` 中的部署标识。
 
 当前 Docker 一键入口不提供升级或备份命令。详细参数、数据位置及停止行为见各发布包内的 `部署说明.md`。
 

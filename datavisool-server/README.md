@@ -26,7 +26,11 @@ node script/build/native/deploy.js --dry-run
 node script/build/native/deploy.js
 ```
 
-默认会执行 `mvn -pl datavisool-service -am clean package -DskipTests`，然后在本机生成 ZIP：`script/build/release/datavisool-web-v<版本号>-release.zip`。包内包含 `server.jar`、`component-docs/`、`部署说明.md`、`config/application.yml` 和四个平台入口脚本。解压后运行对应平台入口：数据库连接模板默认使用本机 `127.0.0.1:3306`，首次运行会依次询问留空的数据库名、用户名和密码，密码输入不回显；已有有效值会保留，只询问缺失项。数据库名写入 JDBC URL 时保留主机、端口和查询参数。远程 MySQL 需先在配置文件中修改主机和端口；URL 格式或主机无效时，需恢复模板或手动修正。修改前会备份原配置。应用随后在后台运行，可查看状态、停止或通过 `--restart` 重启。部署机需要 Java 17 和可用的 MySQL，不需要 Node.js。构建工具在仓库侧使用 Node.js。首次部署及配置细节见[部署说明](../datavisool-doc/部署说明.md)。详细参数可执行 `node script/build/native/deploy.js --help` 查看。
+默认会执行 `mvn -pl datavisool-service -am clean package -DskipTests`，然后在本机生成 ZIP：`script/build/release/datavisool-web-v<版本号>-release.zip`。包内包含 `server.jar`、`component-docs/`、`部署说明.md`、`config/application.yml` 和四个平台入口脚本。
+
+部署机需要 Java 17 和可用的 MySQL 或 PostgreSQL 数据库。解压后运行对应平台入口，从浏览器打开脚本输出的地址。选择语言和数据库类型，填写并测试连接，空库设置 `admin` 初始密码，确认后开始初始化。成功后连接保存到 `config/application.yml`。数据库密码可以用明文或 `${DB_PASSWORD}` 等环境变量占位符。已有部署保留原配置、账号和数据。
+
+`--check` 只读检查 Java 和配置，允许引导模板的数据库字段留空，不检查数据库连通性。应用在后台运行，可用 `--status`、`--stop` 和 `--restart` 管理。配置细节见[部署说明](../datavisool-doc/部署说明.md)。在仓库根目录执行 `node script/build/native/deploy.js --help` 查看构建参数。
 
 ## 资源目录
 

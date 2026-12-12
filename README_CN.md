@@ -5,7 +5,7 @@
 
   <p><strong>把数据、画面与交互，组合成你的可视化作品。</strong></p>
   <p>一个在浏览器中搭建数据大屏与可视化看板的设计器。</p>
-  <p>React · TypeScript · Spring Boot · MySQL</p>
+  <p>React · TypeScript · Spring Boot · MySQL · PostgreSQL</p>
   <p>简体中文 &nbsp; | &nbsp; <a href="README.md">English</a></p>
 
   <p>
@@ -44,7 +44,7 @@ DataVisool Web 将画布编辑、数据配置和蓝图交互带到浏览器中�
 | --- | --- |
 | **可视化画布**<br>添加图表、文本、图片、视频、地图和 3D 模型，调整布局与样式。 | **数据接入**<br>配置静态数据、API、数据库、WebSocket 和 MQTT 等数据来源。 |
 | **蓝图交互**<br>连接组件事件与动作，编排页面交互。 | **AI 辅助**<br>配置模型，在设计器中使用 AI 驱动能力。 |
-| **扩展组件**<br>使用组件开发工具构建服务器组件，上传后在设计器中使用。 | **项目管理**<br>预览和发布项目、管理访问设置，以及导入或导出项目包。 |
+| **应用扩展**<br>用插件添加画布组件、工作台页面和服务，也可维护已有服务器组件。 | **项目管理**<br>预览和发布项目、管理访问设置，以及导入或导出项目包。 |
 
 ## 开始使用
 
@@ -72,7 +72,7 @@ DataVisool Web 将画布编辑、数据配置和蓝图交互带到浏览器中�
 
 ## 从源码运行
 
-准备 Node.js、pnpm、JDK 17、Maven 和 MySQL。启动后端前，准备本地或隔离数据库，在 `datavisool-server/datavisool-service/src/main/resources/application-dev.yml` 中配置连接，并设置环境变量 `DB_PASSWORD`。全新数据库还需设置 `DATAVISOOL_ADMIN_PASSWORD` 作为 `admin` 初始密码（至少 8 个字符且不超过 72 个 UTF-8 字节）；初始化完成后可移除该变量，已有数据库的管理员密码不会被重置。默认开发配置会执行数据库检查和迁移。
+准备 Node.js、pnpm、JDK 17、Maven 和 MySQL（源码 `dev` 配置的默认数据库）。首次部署发布包时也可选择 PostgreSQL。启动后端前，准备本地或隔离数据库，在 `datavisool-server/datavisool-service/src/main/resources/application-dev.yml` 中配置连接，并设置环境变量 `DB_PASSWORD`。全新数据库还需设置 `DATAVISOOL_ADMIN_PASSWORD` 作为 `admin` 初始密码（至少 8 个字符且不超过 72 个 UTF-8 字节）；初始化完成后可移除该变量，已有数据库的管理员密码不会被重置。默认开发配置会执行数据库检查和迁移。
 
 在仓库根目录执行：
 
@@ -99,12 +99,13 @@ pnpm -F datavisool-app dev
 | 目录 | 内容 |
 | --- | --- |
 | [`datavisool-app`](datavisool-app/) | React 应用、可视化设计器和前端测试 |
-| [`datavisool-cli`](datavisool-cli/) | 自定义组件脚手架、预览和 ZIP 打包 |
+| [`datavisool-cli`](datavisool-cli/) | 应用插件和旧版服务器组件的脚手架、调试和 ZIP 打包 |
+| [`datavisool-icons`](datavisool-icons/) | 共享图标库 |
 | [`datavisool-interaction-engine`](datavisool-interaction-engine/) | 画布拖拽、缩放、选区和吸附 |
-| [`datavisool-sdk`](datavisool-sdk/) | 组件契约、类型与公共工具 |
+| [`datavisool-sdk`](datavisool-sdk/) | 插件和组件契约、插件包校验、类型与公共工具 |
 | [`datavisool-ui`](datavisool-ui/) | 共享 React UI 组件库 |
 | [`datavisool-server`](datavisool-server/) | Spring Boot 服务、接口与资源管理 |
-| [`docs/zh-cn`](docs/zh-cn/) | 中文使用、部署和开发文档 |
+| [`docs/zh-cn`](docs/zh-cn/) 和 [`docs/en-us`](docs/en-us/) | 中英文使用、部署和开发文档 |
 | [`script/build`](script/build/) | Web 发布包构建脚本 |
 
 ## 文档
@@ -115,7 +116,9 @@ pnpm -F datavisool-app dev
 - [旧项目包导入兼容清单](datavisool-doc/旧项目包导入兼容清单.md) — 旧项目转换范围与限制
 - [Web 部署](docs/zh-cn/deploy/web.md) — Java 和 Docker 部署方式
 - [源码开发启动](docs/zh-cn/start.md) — 本地配置和构建
-- [组件开发](docs/zh-cn/develop/index.md) — 开发和上传服务器组件
+- [插件管理](docs/zh-cn/functions/home/plugin_management.md) — 安装、启停、更新和排查应用插件
+- [应用插件开发](docs/zh-cn/develop/app_plugins.md) — 创建、本机调试、打包和校验
+- [组件开发](docs/zh-cn/develop/index.md) — 维护旧版服务器组件
 
 ## 反馈与参与
 

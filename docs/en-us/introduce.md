@@ -13,7 +13,7 @@ DataVisool Web is a browser-based visual design tool for large-screen data displ
 | Configure interactions | Connect [Blueprint](/functions/blue_print/blue_print.md) nodes, global variables, loop containers, and native component events |
 | Edit with AI assistance | [Model management](/functions/home/ai_model_management.md), tasks and conversations, context settings, and change confirmation |
 | Manage and deliver | Import and export project ZIP files, preview in the browser, manage release records, and set access expiration and passwords |
-| Extend components | Build modules with the [component development tools](/develop/develop_pro.md), then upload them under Server Components for use in projects |
+| Extend the application | [Build application plugins](/develop/app_plugins.md) to add canvas components, workbench pages, or services, or maintain [legacy server components](/develop/develop_pro.md) |
 
 ## Where to Start
 
@@ -22,7 +22,7 @@ DataVisool Web is a browser-based visual design tool for large-screen data displ
 - **Main Designer:** Arrange the canvas, configure components and data, and work with AI and Blueprints.
 - **Release Management:** Manage published versions and their access settings.
 
-Available menus and operations depend on the account role. **User Management** is available only to system administrators. Configure models, databases, and resources for your environment; an empty list does not mean these services have been configured automatically.
+Available menus and operations depend on your role. Only system administrators can use **User Management** and [Plugin Management](/functions/home/plugin_management.md). Configure models, databases, and resources for your environment before use.
 
 ## Scope of This Guide
 

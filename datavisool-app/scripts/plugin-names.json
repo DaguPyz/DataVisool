@@ -1,5 +1,6 @@
 {
   "3d-model": "3D模型",
+  "a-map": "自定义高德地图",
   "access-denied": "无权限提示页",
   "ai-model-management": "AI 模型管理",
   "antd-base-area": "Antd基础面积图",
@@ -122,9 +123,11 @@
   "layout-dispatcher": "应用布局调度",
   "login": "登录页面",
   "loop-container": "循环容器",
+  "maplibre-gis": "GIS(MapLibre)",
   "model-resource": "3D 模型资源管理",
   "navigation": "导航菜单",
   "not-found": "404 页面",
+  "plugin-management": "插件管理",
   "preview-project-loader": "预览项目加载",
   "project-creation": "新建项目",
   "project-list": "项目列表",

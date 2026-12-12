@@ -14,7 +14,7 @@ Server Components adds custom components to the Main Designer's component list. 
 
 Upload or replace one component file at a time.
 
-Before uploading, complete component development and packaging using the [Component Development Guide](/develop/develop_pro.md).
+Upload components built with the legacy `datavisool-cli build` command here. See [Server Component Development](/develop/develop_pro.md). For a ZIP built with `datavisool-cli plugin build`, ask a system administrator to upload it in [Plugin Management](/functions/home/plugin_management.md).
 
 ## Manage Components
 

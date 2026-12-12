@@ -35,36 +35,31 @@
 | 包名 (Package) | 目录 | 说明 |
 | :--- | :--- | :--- |
 | **datavisool-app** | `/datavisool-app` | **主应用核心**。包含设计器主体、画布、蓝图系统及运行时逻辑。 |
-| `datavisool-cli` | `/datavisool-cli` | 自定义组件脚手架 |
+| `datavisool-cli` | `/datavisool-cli` | 应用插件及旧版服务器组件的开发和打包 |
+| `@datavisool/icons` | `/datavisool-icons` | 共享图标库 |
 | `@datavisool/interaction-engine` | `/datavisool-interaction-engine` | 画布交互引擎 |
-| `@datavisool/sdk` | `/datavisool-sdk` | 组件契约和共享工具 |
+| `@datavisool/sdk` | `/datavisool-sdk` | 插件和组件契约、插件包校验及共享工具 |
 | `@datavisool/ui` | `/datavisool-ui` | 共享 React 组件库 |
 
 Web 专用的登录、权限及其他共享 SDK 未提供的能力由 App 自行维护。
 
 ### 3.2 核心应用模块 (`datavisool-app/src`)
 
-主应用 (`datavisool-app`) 是项目的大脑，其 `src` 目录结构如下：
+`src/index.tsx` ➔ `src/bootstrap/startApplication.ts` ➔ `src/bootstrap/appPlugins.ts`。入口先启动语言和首次设置插件。服务就绪后停止引导实例，按正式清单启动插件并挂载界面，再恢复已启用的外部插件。
 
-- **`src/designer` (设计器核心)**:
-    - **Canvas**: 画布区域。
-    - **Header**: 顶部工具栏。
-    - **Left/Right**: 左右侧面板（组件库、图层、属性配置）。
-    - **Blueprint**: 蓝图逻辑编排模块。
-- **`src/plugins/components`（画布组件插件）**：图表、文本、媒体等组件的注册与实现。
-- **`src/shared`（应用共享模块）**：`components` 提供 G2Plot 图表和通用界面，`designer` 提供数据源、主题、滤镜等编辑器共用模块。
-- **`src/designer/blueprint` (蓝图系统)**:
-    - 可视化逻辑编辑器，处理组件交互和事件流。
+- `src/visloom` 负责插件依赖、激活、服务注册、事件分发和停用清理。
+- `src/plugins/editor-canvas` 负责画布，`src/plugins/editor-blueprint` 负责蓝图编辑，`src/plugins/editor-layers` 负责图层面板。
+- `src/plugins/components` 负责图表、文本和媒体等画布组件。
+- `src/shared` 存放图表、通用界面及编辑器共享模块。插件间协作使用 SDK 的公开契约。详见[插件改造大纲](../datavisool-doc/一切皆插件改造大纲.md)和[应用插件开发](../docs/zh-cn/develop/app_plugins.md)。
 
 ## 4. 数据流与状态管理 (Data Flow)
 
 ### 4.1 状态管理 (MobX)
-- `ProjectManager`: 管理项目整体配置。
-- `DesignerManager`: 管理画布交互状态。
-- `LayerListStore`: 管理组件图层树。
+
+设计器相关代码位于 `src/plugins/`。`designer-model` 提供设计器模型，`designer-session` 管理当前编辑会话，`designer-runtime` 创建项目运行环境。图层面板的状态见 `editor-layers/EditorLayersState.ts`。
 
 ### 4.2 数据持久化
-- **自动保存**: 利用 `localforage` 将快照存入 IndexedDB。
+- **本地快照** 每 5 分钟在当前浏览器保存一次，最多保留 10 条。主动保存项目会写入服务器。
 - **项目文件**: 保存为 JSON 格式，包含画布配置、组件树 (Layer) 和蓝图逻辑 (Blueprint)。
 
 ## 5. 核心功能特性 (Key Features)
@@ -79,7 +74,7 @@ Web 专用的登录、权限及其他共享 SDK 未提供的能力由 App 自行
 
 ### 环境准备
 - Node.js (推荐 LTS)
-- **pnpm** (必须安装: `npm install -g pnpm`)
+- pnpm、JDK 17、Maven 和 MySQL（默认 `dev` 配置）
 
 ### 安装与启动
 
@@ -89,25 +84,26 @@ Web 专用的登录、权限及其他共享 SDK 未提供的能力由 App 自行
    ```
 
 2. **启动开发环境**:
-   当前开发态已经收敛为单后端联调模式。先启动 `datavisool-service`，再启动 Vite；Vite 只会把 `/api/**` 和 `/static/**` 代理到 `datavisool-service`，不再依赖其他转发服务。
+   先按[源码开发启动](../docs/zh-cn/start.md)设置隔离的开发数据库和 `DB_PASSWORD`。全新数据库还需设置 `DATAVISOOL_ADMIN_PASSWORD` 用于首次创建 `admin`。先启动后端，再启动 Vite。后者将 `/api/**` 和 `/static/**` 代理到后端。
    ```bash
    # 1) 启动后端（需要 JDK 17 和可用的数据源配置）
-   cd backend
-   mvn -pl datavisool-service -am spring-boot:run
+   cd datavisool-server
+   mvn -pl datavisool-common -am install -DskipTests
+   mvn -f datavisool-service/pom.xml spring-boot:run
 
    # 2) 新开终端启动前端 Vite
    # 在项目根目录运行
-   pnpm --F datavisool-app dev
+   pnpm -F datavisool-app dev
    ```
 
    如果本地 `datavisool-service` 不是运行在 `http://127.0.0.1:8080`，可以在启动前端前临时指定：
    ```bash
-   DATAVISOOL_SERVER_DEV_TARGET=http://127.0.0.1:18080 pnpm --F datavisool-app dev
+   DATAVISOOL_SERVER_DEV_TARGET=http://127.0.0.1:18080 pnpm -F datavisool-app dev
    ```
 
 3. **构建项目**:
    ```bash
-   pnpm --F datavisool-app build
+   pnpm -F datavisool-app build
    ```
 
    共享 SDK 或 UI 版本调整后，可运行以下命令检查 Web 相关行为并执行生产构建：

@@ -21,6 +21,7 @@ This section follows the menus in the current Web interface and describes common
   - [Server Components](/functions/home/server_component.md)
   - [Release Management](/functions/home/release_management.md)
   - [User Management (System Administrators)](/functions/home/user_management.md)
+  - [Plugin Management (System Administrators)](/functions/home/plugin_management.md)
   - [Settings](/functions/home/setting.md)
   - [Help](/functions/home/more_info.md)
 - [Main Designer](/functions/main_desiner/main_designer.md)

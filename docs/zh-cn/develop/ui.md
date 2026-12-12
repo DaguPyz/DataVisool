@@ -2,7 +2,7 @@
 
 自定义组件可以用 `@datavisool/ui/schema` 的 `DatavisoolGUI` 根据 `Control` schema 生成配置面板。当前 Web 宿主将 schema UI 导出放入 `window.DataVisoolUI`，`datavisool-cli` 也会把 `@datavisool/ui/schema` 映射到该全局对象，因此这套写法可用于上传到当前 Web 的服务器组件。
 
-CLI 模板默认只声明 `@datavisool/sdk`。使用 `DatavisoolGUI` 时，还需在组件项目中添加与宿主版本匹配的 `@datavisool/ui` 开发依赖，以支持本地预览和 TypeScript 类型检查；CLI 打包时会把 UI 包作为宿主外部依赖处理。从 DataVisool-Desktop 源码构建时，可先在仓库根目录执行 `pnpm -F @datavisool/ui build`，再在组件项目目录运行 `pnpm add -D /path/to/DataVisool-Desktop/datavisool-ui`，并将路径替换为本机仓库位置。
+CLI 模板默认只声明 `@datavisool/sdk`。使用 `DatavisoolGUI` 时，还需在组件项目中添加与宿主版本匹配的 `@datavisool/ui` 开发依赖，以支持本地预览和 TypeScript 类型检查；CLI 打包时会把 UI 包作为宿主外部依赖处理。从 DataVisool 源码构建时，可先在仓库根目录执行 `pnpm run build:packages`，再在组件项目目录运行 `pnpm add -D /path/to/DataVisool/datavisool-ui`，并将路径替换为本机仓库位置。
 
 ## 最小示例
 

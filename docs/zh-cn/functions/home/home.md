@@ -16,9 +16,9 @@
 - [发布管理](/functions/home/release_management.md)：查看、更新和启停已发布内容。
 - [AI 模型管理](/functions/home/ai_model_management.md)：维护 AI 功能可用的模型配置。
 - [帮助](/functions/home/more_info.md)：打开使用文档、视频教程、联系支持和社区交流入口。
-- [设置](/functions/home/setting.md)与[用户管理](/functions/home/user_management.md)：仅系统管理员在侧栏中看到这两个入口。
+- 系统管理员还可从侧栏打开[用户管理](/functions/home/user_management.md)、[插件管理](/functions/home/plugin_management.md)和[设置](/functions/home/setting.md)。
 
-项目卡片右上角的操作菜单可打开该项目的[项目设置](/functions/home/project_setting.md)，目前此页用于管理项目级动态脚本。
+在项目列表点击 **更多操作** ➔ **设置**，进入[项目设置](/functions/home/project_setting.md)管理项目级动态脚本。
 
 ## 账号菜单
 
@@ -27,5 +27,5 @@
 ## 建议
 
 - 首次进入可先查看[控制台](/functions/home/console.md)，了解当前账号的项目和资源情况。
-- 创建项目后，可从项目卡片的“设置”入口添加仅对该项目生效的动态脚本。
+- 创建项目后，可在项目设置中添加仅对该项目生效的动态脚本。
 - 需要多个项目共用的字体、视频、模型或动态脚本，可从资源管理入口维护。

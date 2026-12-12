@@ -10,7 +10,7 @@ import type {MenuInfo, MenuToConfigMappingType} from '@datavisool/sdk/core';
 import type {ComponentBaseProps, UpdateOptions} from '@datavisool/sdk/types';
 ```
 
-公开入口：`@datavisool/sdk`、`@datavisool/sdk/core`、`@datavisool/sdk/utils`、`@datavisool/sdk/react`、`@datavisool/sdk/host`、`@datavisool/sdk/types`。只使用工具函数时优先选择 `/utils`。
+组件常用入口包括 `@datavisool/sdk`、`@datavisool/sdk/core`、`@datavisool/sdk/utils`、`@datavisool/sdk/react`、`@datavisool/sdk/host`、`@datavisool/sdk/types`。只使用工具函数时优先选择 `/utils`。
 
 数据加载、蓝图执行、内置配置面板由宿主实现。远程组件使用 `datavisool-cli` 构建，CLI 将 SDK 引用映射到宿主的 `DataVisoolSDK`。宿主控制器继承 SDK 控制器并实现数据加载，公共生命周期和默认动作不再重复维护。
 
@@ -22,11 +22,16 @@ React 组件渲染失败时，SDK 默认显示简短提示。宿主可通过 `se
 
 ## 应用插件
 
-从 `@datavisool/sdk/plugin` 导入插件生命周期、上下文和事件接口。使用内置服务时，导入相应契约，并在插件的 `requires` 中声明服务名。例如路由服务使用以下导入：
+外部插件的创建、调试和打包见[应用插件开发](../docs/zh-cn/develop/app_plugins.md)。从 `@datavisool/sdk/plugin` 导入插件上下文类型。以路由为例，在 `manifest.json` 中声明 `"requires": ["router"]` 后，可在入口中取得路由服务。
 
 ```ts
-import type {Plugin} from '@datavisool/sdk/plugin';
-import type {} from '@datavisool/sdk/plugin/contracts/router';
+import type {PluginContext} from '@datavisool/sdk/plugin';
+import {routerKey} from '@datavisool/sdk/plugin/contracts/router';
+
+export function activate(context: PluginContext) {
+    const router = context.get(routerKey);
+    console.log(router.getLocation()?.pathname);
+}
 ```
 
 插件提供自定义服务时，可在公共声明中扩展 `@datavisool/sdk/plugin` 的 `PluginServices` 接口。能力注册与依赖关系由 [Visloom 插件内核](../datavisool-doc/一切皆插件改造大纲.md) 管理。

@@ -16,9 +16,9 @@ The Console data in this guide is fictional sample data.
 - [Release Management](/functions/home/release_management.md): Review, update, enable, or disable published content.
 - [AI Model Management](/functions/home/ai_model_management.md): Maintain model configurations available to AI features.
 - [Help](/functions/home/more_info.md): Open the user guide, video tutorials, support, and community links.
-- [Settings](/functions/home/setting.md) and [User Management](/functions/home/user_management.md): These entries appear in the sidebar only for system administrators.
+- System administrators also see [User Management](/functions/home/user_management.md), [Plugin Management](/functions/home/plugin_management.md), and [Settings](/functions/home/setting.md) in the sidebar.
 
-Use the action menu in the upper-right corner of a project card to open its [Project Settings](/functions/home/project_setting.md). This page currently manages project-level dynamic scripts.
+In the Project List, choose **More actions** ➔ **Settings** to manage project scripts in [Project Settings](/functions/home/project_setting.md).
 
 ## Account Menu
 
@@ -27,5 +27,5 @@ The bottom of the sidebar shows the current account's avatar, name, and role. Op
 ## Suggestions
 
 - On your first visit, start with the [Console](/functions/home/console.md) to review the projects and resources available to your account.
-- After creating a project, use **Settings** on its project card to add dynamic scripts that apply only to that project.
+- After creating a project, add scripts specific to that project in Project Settings.
 - To share fonts, videos, models, or dynamic scripts across projects, manage them from the Resource Management entries.

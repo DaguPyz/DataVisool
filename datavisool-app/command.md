@@ -1,13 +1,11 @@
 <!-- Licensed under the DataVisool License. See the LICENSE file distributed with this software. -->
-#### 镜像命令
+## 构建发布包
+
+在仓库根目录先预览构建计划，再按需构建。统一入口可生成常规 ZIP 以及 amd64、arm64 两种 Docker app 发布包。Docker 构建需要 Buildx。选项和产物目录见[构建说明](../script/build/README.md)。
 
 ```shell
-# 构建镜像
-docker build -t datavisool-web:2025.2 .
-
-# 导出镜像到指定目录
-docker save -o E:\light-chaser\pro\2025.1\bootstrap\docker\datavisool-web.tar datavisool-web:2025.2
-
+node script/build/build-all.mjs --dry-run
+node script/build/build-all.mjs
 ```
 
 ## 辅助工具
