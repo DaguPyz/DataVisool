@@ -3,13 +3,13 @@
   "input_sha256": {
     "pnpm-lock.yaml": "a348a7a5b0c14c0ae2d3b9a18755b7af5035a3b64f92dc6e4eb42ea8f75bd223",
     "pnpm-workspace.yaml": "5a659a317c72d6f6d61093cf7fdfb61e68d6b8475bbdf9abaad4c4b27b595724",
-    "datavisool-app/package.json": "6605951190980599633c6ed212c038854c9858c2fd656f487a7ab7c314bf87f1",
+    "datavisool-app/package.json": "cf4558acce439a5631648156c7d0c47a689755c60f060f5482aff780ac5922d2",
     "datavisool-icons/package.json": "2b39eac6f12565c8b8e35ceac4df5eec4ac9c6f945f44bdd02752d5a507f8eca",
     "datavisool-interaction-engine/package.json": "5a08b974800599d2feaf719bdc1096b264f9fa124718eb13af06aef7f10f36a1",
     "datavisool-sdk/package.json": "dc48a3bbcca57d0af15e4fc53954d2eeb75e13cbaef9222e253be400d9608b35",
     "datavisool-ui/package.json": "521718def3750f387601583a358f6c356787d029c439531663d7de88dd7ea9b4",
-    "datavisool-server/pom.xml": "71eed2ba4e54f884b3283650959a39e23e0db1f27b7d9e0284278fd1eadfa875",
-    "datavisool-server/datavisool-service/pom.xml": "7f6a5ccf214b73cde0338e0786aaccd186a68a163864610d01a0c5a576753392",
+    "datavisool-server/pom.xml": "0c7284cfd95cafe854cb3532ec2e635fd8b2dc016880477da1ee9df166cd45dd",
+    "datavisool-server/datavisool-service/pom.xml": "8307fa1832cc37e7c124facf82668dd9da543212d588960a656a4f4870306e68",
     "third-party/pinned-sources.json": "3d5afcd9a6f452c7f3f19352cc70eda10d716d69951613ab33f597b86fa484c9"
   },
   "npm": [
@@ -7580,7 +7580,7 @@
     },
     {
       "package": "com.zsq:datavisool-common",
-      "version": "2026.10.0",
+      "version": "2026.11.0",
       "scope": "compile",
       "licenses": [
         {

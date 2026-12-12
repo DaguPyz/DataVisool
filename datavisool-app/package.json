@@ -2,7 +2,7 @@
   "name": "datavisool-app",
   "private": true,
   "license": "SEE LICENSE IN LICENSE",
-  "version": "2026.10.0",
+  "version": "2026.11.0",
   "type": "module",
   "scripts": {
     "docs:generate": "node scripts/component-docs.mjs",

@@ -1,7 +1,7 @@
 {
   "name": "datavisool-web",
   "private": true,
-  "version": "2026.10.0",
+  "version": "2026.11.0",
   "description": "DataVisool Web 数据可视化设计器",
   "main": "index.js",
   "scripts": {

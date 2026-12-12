@@ -2,7 +2,7 @@
 
 [简体中文](migration-lcp.md) | English
 
-This guide describes the current DataVisool Web implementation in this repository (application version `2026.10.0`). Migration starts with a **project ZIP exported from LCP**, not an old installation directory or database. Web and Desktop have different import rules.
+This guide describes the current DataVisool Web implementation in this repository (application version `2026.11.0`). Migration starts with a **project ZIP exported from LCP**, not an old installation directory or database. Web and Desktop have different import rules.
 
 ## Current status
 

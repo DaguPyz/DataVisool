@@ -583,7 +583,7 @@ com.twelvemonkeys.imageio:imageio-core@3.12.0 | license metadata: [{"name": "The
 com.twelvemonkeys.imageio:imageio-metadata@3.12.0 | license metadata: [{"name": "The BSD License", "url": "https://github.com/haraldk/TwelveMonkeys#license"}] | notice SHA256: MISSING LOCAL LICENSE/NOTICE TEXT
 com.twelvemonkeys.imageio:imageio-webp@3.12.0 | license metadata: [{"name": "The BSD License", "url": "https://github.com/haraldk/TwelveMonkeys#license"}] | notice SHA256: MISSING LOCAL LICENSE/NOTICE TEXT
 com.zaxxer:HikariCP@5.0.1 | license metadata: [{"name": "The Apache Software License, Version 2.0", "url": "http://www.apache.org/licenses/LICENSE-2.0.txt"}] | notice SHA256: MISSING LOCAL LICENSE/NOTICE TEXT
-com.zsq:datavisool-common@2026.10.0 | license metadata: [{"name": "DataVisool License 1.0", "url": ""}] | notice SHA256: cfa26d2d1f1b14409a90c88178027745f0feb014ab97fc0fd83bf4c27d31bbb9
+com.zsq:datavisool-common@2026.11.0 | license metadata: [{"name": "DataVisool License 1.0", "url": ""}] | notice SHA256: cfa26d2d1f1b14409a90c88178027745f0feb014ab97fc0fd83bf4c27d31bbb9
 de.vandermeer:ascii-utf-themes@0.0.1 | license metadata: [{"name": "Apache 2", "url": "http://www.apache.org/licenses/LICENSE-2.0.txt"}] | notice SHA256: b40930bbcf80744c86c46a12bc9da056641d722716c378f5659b9e555ef833e1
 de.vandermeer:asciitable@0.3.2 | license metadata: [{"name": "Apache 2", "url": "http://www.apache.org/licenses/LICENSE-2.0.txt"}] | notice SHA256: MISSING LOCAL LICENSE/NOTICE TEXT
 de.vandermeer:char-translation@0.0.2 | license metadata: [{"name": "Apache 2", "url": "http://www.apache.org/licenses/LICENSE-2.0.txt"}] | notice SHA256: b40930bbcf80744c86c46a12bc9da056641d722716c378f5659b9e555ef833e1

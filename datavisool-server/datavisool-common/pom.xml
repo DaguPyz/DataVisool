@@ -13,7 +13,7 @@
     <parent>
         <groupId>com.zsq</groupId>
         <artifactId>datavisool-server</artifactId>
-        <version>2026.10.0</version>
+        <version>2026.11.0</version>
     </parent>
 
     <artifactId>datavisool-common</artifactId>

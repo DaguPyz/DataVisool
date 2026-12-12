@@ -1,6 +1,6 @@
 # Web Upgrade Guide
 
-This page covers DataVisool Web deployments. The project version checked for this guide is `2026.10.0`; check **Settings → About** and the deployment package notes for the server's actual version and available updates.
+This page covers DataVisool Web deployments. The project version checked for this guide is `2026.11.0`; check **Settings → About** and the deployment package notes for the server's actual version and available updates.
 
 ## Identify the Deployment Type
 
