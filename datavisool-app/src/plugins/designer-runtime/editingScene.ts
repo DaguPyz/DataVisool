@@ -17,6 +17,7 @@ import type {IBluePrintManager, IBPLine} from '@datavisool/sdk/types';
 import {cloneDeep as cloneValue} from 'lodash';
 import type DesignerManager from '@/plugins/designer-runtime/internal/designer/manager/DesignerManager.ts';
 import {AnchorPointType} from '@datavisool/sdk/types';
+import {readLayerPorts} from './instanceBlueprintPorts.ts';
 import {createSceneLayers, disposeSceneLayers} from './editingSceneLayers.ts';
 import {applySceneChangeSteps, oppositeChangeTarget, type ApplySceneChangeStep} from './applySceneChangeSteps.ts';
 
@@ -383,16 +384,7 @@ export function createEditingScene(
                 id: nodeId,
                 name: layer.name,
                 type: 'BPLayerNode',
-                input: definition.getActionList().map(item => ({
-                    id: `${nodeId}:${item.id}:${AnchorPointType.INPUT}`,
-                    name: item.name,
-                    type: AnchorPointType.INPUT,
-                })),
-                output: definition.getEventList().map(item => ({
-                    id: `${nodeId}:${item.id}:${AnchorPointType.OUTPUT}`,
-                    name: item.name,
-                    type: AnchorPointType.OUTPUT,
-                })),
+                ...readLayerPorts(manager, layer.type!, nodeId, layerManager.readComponentConfig(nodeId)),
             };
         },
     });

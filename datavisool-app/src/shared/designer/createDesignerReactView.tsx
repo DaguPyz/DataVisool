@@ -177,9 +177,19 @@ export function createDesignerReactInstance(
         },
     };
 
+    const blueprint = behavior.blueprint;
+    if (blueprint) {
+        controller.runBlueprintAction = (id, value) => {
+            const view = readView();
+            if (!eventsEnabled || destroyed || !view || !controller.config) return;
+            if (blueprint.ports(controller.config).actions.some(action => action.id === id))
+                blueprint.run(view, id, value);
+        };
+    }
+
     return {
         controller,
-        viewProps: typeof behavior.viewProps === 'function' ? behavior.viewProps(context) : initialConfig,
+        viewProps: typeof behavior.viewProps === 'function' ? behavior.viewProps(context, dispatch) : initialConfig,
         emit: (eventId: string, ...args: unknown[]) =>
             dispatch(eventId, args.length ? args[0] : controller.config),
     };

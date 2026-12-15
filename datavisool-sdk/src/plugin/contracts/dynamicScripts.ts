@@ -9,9 +9,18 @@ export interface DynamicScriptListProps {
     readonly variant?: 'resource';
 }
 
+export interface DynamicScriptResource {
+    readonly name: string;
+    readonly url: string;
+    /** Local resources can be snapshotted without executing them in the workbench. */
+    readText?(signal: AbortSignal): Promise<string>;
+}
+
 export interface DynamicScriptsService {
     /** Render the script manager for a project or for the workbench resource library. */
     readonly ScriptList: ComponentType<DynamicScriptListProps>;
+    /** List accessible script references without installing them into the document. */
+    listResources?(signal: AbortSignal): Promise<readonly DynamicScriptResource[]>;
 }
 
 export const dynamicScriptsKey = createServiceKey<DynamicScriptsService>('dynamicScripts');

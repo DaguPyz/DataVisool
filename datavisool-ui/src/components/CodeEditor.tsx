@@ -83,6 +83,8 @@ export const normalizeEditorValue = (value?: unknown): string | undefined => {
 };
 
 export interface CodeEditorProps extends UIContainerProps {
+    /** Access the embedded editor for cursor navigation and commands. Cleared on unmount. */
+    onEditorReady?: (editor: CodeMirrorInstance | null) => void;
     value?: string;
     defaultValue?: string;
     onChange?: (value?: string) => void;
@@ -109,6 +111,7 @@ export interface CodeEditorProps extends UIContainerProps {
 }
 
 interface CodeMirrorSurfaceProps {
+    onEditorReady?: CodeEditorProps['onEditorReady'];
     value: string;
     onChange: (value: string) => void;
     language?: CodeEditorLanguage;
@@ -332,6 +335,11 @@ function CodeMirrorSurface(props: CodeMirrorSurfaceProps) {
     }, []);
 
     React.useEffect(() => {
+        props.onEditorReady?.(editorRef.current);
+        return () => props.onEditorReady?.(null);
+    }, [props.onEditorReady]);
+
+    React.useEffect(() => {
         const editor = editorRef.current;
         if (!editor)
             return;
@@ -419,6 +427,7 @@ export function CodeEditor(props: CodeEditorProps) {
         editorClassName,
         editorStyle,
         showStatusBar = true,
+        onEditorReady,
         label,
         id,
         className,
@@ -537,6 +546,7 @@ export function CodeEditor(props: CodeEditorProps) {
                 </div>
                 <CodeMirrorSurface
                     value={currentValue}
+                    onEditorReady={onEditorReady}
                     onChange={commitChange}
                     language={language}
                     readOnly={isReadonly}

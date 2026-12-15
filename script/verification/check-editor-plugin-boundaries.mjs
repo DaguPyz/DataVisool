@@ -43,6 +43,7 @@ const componentEntries = new Map([
     ['antd-word-cloud', 'plugin.ts'],
     ['g2plot-custom', 'plugin.ts'],
     ['echarts', 'plugin.ts'],
+    ['universal-code', 'plugin.ts'],
     ['a-map', 'plugin.ts'],
     ['maplibre-gis', 'plugin.ts'],
     ['base-button', 'plugin.ts'],

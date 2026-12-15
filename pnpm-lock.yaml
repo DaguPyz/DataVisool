@@ -34,6 +34,9 @@ importers:
       '@react-three/fiber':
         specifier: ^8.18.0
         version: 8.18.0(@types/react@18.3.28)(react-dom@18.2.0)(react@18.2.0)(three@0.182.0)
+      acorn:
+        specifier: 8.16.0
+        version: 8.16.0
       antd:
         specifier: ^6.1.1
         version: 6.3.3(react-dom@18.2.0)(react@18.2.0)

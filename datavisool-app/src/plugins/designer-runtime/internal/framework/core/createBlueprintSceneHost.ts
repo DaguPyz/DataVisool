@@ -2,6 +2,7 @@
 
 import {DesignerMode} from '@datavisool/sdk/types';
 import type {BlueprintRuntimeHost} from '@datavisool/sdk/plugin/contracts/blueprintRuntime';
+import type {DesignerReactController} from '@datavisool/sdk/plugin/contracts/designerLayerRenderers';
 import type {BlueprintNodeRuntimeScene} from '@datavisool/sdk/plugin/contracts/editorBlueprint';
 import {cloneDeep} from 'lodash';
 import type {DesignerController} from '@datavisool/sdk/core';
@@ -22,7 +23,9 @@ export function createBlueprintSceneHost(manager: DesignerManager): BlueprintRun
             const type = layerConfigs[id]?.type;
             if (!controller || !type) return;
             const action = manager.runtimeContext.registry.definitions[type]?.getActionList()?.find(action => action.id === actionId);
-            action?.handler(controller, value);
+            if (action) action.handler(controller, value);
+            else if (manager.runtimeContext.registry.readReactDefinition?.(type)?.behavior.blueprint)
+                (controller as DesignerReactController).runBlueprintAction?.(actionId, value);
         },
         writeVariable(id, value) {
             const owner = manager.variableOwner ?? manager;
@@ -73,7 +76,6 @@ function createBlueprintNodeScene(manager: DesignerManager, isActive: () => bool
             const legacy = !reactDefinition && LegacyController ? new LegacyController() : null;
             let controller: DesignerController | null = legacy;
             let legacyPending = false;
-            let untrackCanvasComponentMount: (() => void) | undefined;
 
             function destroy() {
                 const instance = controller;
@@ -88,7 +90,7 @@ function createBlueprintNodeScene(manager: DesignerManager, isActive: () => bool
                 untrackCanvasComponentMount?.();
                 if (!legacyPending) destroy();
             }
-            untrackCanvasComponentMount = registry.trackCanvasComponentMount(layer.type, definition, dispose);
+            const untrackCanvasComponentMount = registry.trackCanvasComponentMount(layer.type, definition, dispose);
 
             void Promise.resolve().then(async () => {
                 if (!isMounted()) { dispose(); return; }

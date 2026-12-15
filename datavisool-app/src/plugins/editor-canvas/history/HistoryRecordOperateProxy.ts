@@ -342,6 +342,9 @@ export class HistoryRecordOperateProxy {
     }
 
     public doAdd(layer: ILayerItem, initialConfig?: Record<string, any>): void {
+        // 组件默认配置可能带有空 ID，画布和重做记录都应使用本次创建的图层 ID。
+        const config = cloneDeep(initialConfig);
+        if (config) config.base = {...config.base, id: layer.id};
         const addPrev: IAddOperateData[] = [];
         const addNext: IAddOperateData[] = [];
         const updLayerPrev: IUpdLayerOperateData[] = [];
@@ -370,7 +373,7 @@ export class HistoryRecordOperateProxy {
         addNext.push({
             id: layer.id,
             layerConfig: cloneDeep(layer),
-            ...(initialConfig ? {elemConfig: cloneDeep(initialConfig)} : {}),
+            ...(config ? {elemConfig: cloneDeep(config)} : {}),
             layerHeader: layerManager?.layerHeader,
             layerTail: layerManager?.layerTail
         });
@@ -389,8 +392,7 @@ export class HistoryRecordOperateProxy {
             setAddRecordCompId(null);
         }
         runInAction(() => {
-            if (initialConfig)
-                layerManager.elemConfigs![layer.id!] = cloneDeep(initialConfig);
+            if (config) layerManager.elemConfigs![layer.id!] = config;
             layerConfigs[layer.id + ""] = layer;
         })
         updateLayer(updLayerNext);

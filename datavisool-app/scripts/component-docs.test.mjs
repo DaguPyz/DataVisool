@@ -6,11 +6,12 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {appRoot, describeDocument, generateComponentDocs} from './component-docs.mjs';
 
-test('55 份组件文档按类型命名，48 份完整规格；索引不含正文和完整规则', () => {
+test('56 份组件文档按类型命名，48 份完整规格；索引不含正文和完整规则', () => {
     const dir = mkdtempSync(join(tmpdir(), 'datavisool-docs-'));
     try {
         const index = generateComponentDocs({outputRoot: join(dir, 'docs'), summaryFile: join(dir, 'summary.json')});
-        assert.equal(index.documents.length, 55);
+        assert.equal(index.documents.length, 56);
+        assert.equal(index.documents.find(d => d.componentType === 'UniversalCode')?.componentInfo.selectable, false);
         assert.equal(index.documents.filter(d => d.hasFullSpec).length, 48);
         assert(index.documents.every(d => d.path.endsWith(`/${d.componentType}.md`)));
         assert(!JSON.stringify(index).includes('allowedStylePaths'));

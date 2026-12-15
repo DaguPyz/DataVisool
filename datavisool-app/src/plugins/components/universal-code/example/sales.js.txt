@@ -1,0 +1,99 @@
+const { echarts } = ctx.libs
+const chart = echarts.init(document.querySelector('#trend'))
+let days = 30
+
+// 数据源更新时重绘图表
+ctx.onDataChange(rows => {
+  if (Array.isArray(rows)) render(rows.slice(-days))
+})
+
+// 接收蓝图动作
+ctx.on('切换周期', data => {
+  days = data?.days === 7 ? 7 : 30
+  render(ctx.getData().slice(-days))
+  ctx.emit('周期已切换', { days })
+})
+
+ctx.on('重置图表', () => {
+  days = 30
+  render(ctx.getData())
+})
+
+// 点击数据点时通知蓝图
+chart.on('click', ({ name, value }) => {
+  ctx.emit('选中日期', { date: name, value })
+})
+
+ctx.onResize(() => chart.resize())
+ctx.onDestroy(() => chart.dispose())
+
+// 组件内快捷切换
+const buttons = document.querySelectorAll('button')
+buttons.forEach(btn => {
+  btn.onclick = () => {
+    days = Number(btn.dataset.days)
+    render(ctx.getData().slice(-days))
+    ctx.emit('周期已切换', { days })
+  }
+})
+
+function render(rows) {
+  const total = rows.reduce((sum, item) => sum + item.sales, 0)
+  const previous = rows.reduce((sum, item) => sum + item.previous, 0)
+  const growth = previous ? ((total / previous - 1) * 100).toFixed(1) + '%' : '–'
+  document.querySelector('#amount').textContent = total.toLocaleString('en-US')
+  document.querySelector('#growth').textContent = growth
+  document.querySelectorAll('button').forEach(btn => {
+    btn.classList.toggle('active', Number(btn.dataset.days) === days)
+  })
+  chart.setOption({
+    animation: false,
+    grid: { left: 44, right: 13, top: 13, bottom: 33 },
+    tooltip: {
+      trigger: 'axis', confine: true,
+      backgroundColor: '#202f48', borderColor: '#364b69',
+      textStyle: { color:'#f2f6ff', fontSize:12 },
+      axisPointer: { lineStyle: { color:'#6687b0', type:'dashed' } }
+    },
+    xAxis: {
+      type: 'category', data: rows.map(r => r.date),
+      axisLine: { show:false }, boundaryGap:false,
+      axisTick: { show:false },
+      axisLabel: {
+        fontSize:11, color:'#91a1bc', margin:16, hideOverlap:true,
+        interval: days === 7 ? 0 : (i => (i % 5 === 0 && i < 26) || i === 29)
+      }
+    },
+    yAxis: {
+      type:'value', splitNumber: 4, min:0, max:20000, interval:5000,
+      axisLabel: { fontSize:11, color:'#91a1bc', margin:12, formatter: n => n > 0 ? n/1000 + 'k' : '0' },
+      splitLine: { lineStyle:{ color:'#324057', type:'dashed', opacity:.75 } }
+    },
+    series:[{
+      type:'line', name:'销售额', data:rows.map(r => r.sales), smooth:.36,
+      showSymbol: false, symbol:'circle', symbolSize:9, triggerLineEvent:true,
+      color:'#649aff',
+      lineStyle:{ width:2.8, color:'#598fff', shadowColor:'#387cff60', shadowBlur:9, shadowOffsetY:3 },
+      areaStyle: {color: new echarts.graphic.LinearGradient(0,0,0,1, [
+        {offset:0, color:'rgba(69,135,255,.66)'},
+        {offset:1, color:'rgba(36,100,244,.025)'}
+      ])},
+      markPoint:{silent:true, symbol:'circle', symbolSize:10, label:{show:false},
+        data:[{coord:[rows.length-1, rows.at(-1).sales]}],
+        itemStyle:{color:'#5d9cff',borderColor:'#d3e6ff',borderWidth:2,shadowBlur:14,shadowColor:'#5596ff'}
+      }
+    }]
+  })
+  chart.getZr().off('click', pickDate)
+  chart.getZr().on('click', pickDate)
+}
+
+function pickDate(e) {
+    const rows = ctx.getData().slice(-days)
+    const point = [e.offsetX, e.offsetY]
+    if (!chart.containPixel('grid',point)) return
+    const [i] = chart.convertFromPixel('grid',point)
+    chart.dispatchAction({type:'showTip',seriesIndex:0,dataIndex:i})
+    const row = rows[i]
+    if (row && !e.target) ctx.emit('选中日期',{date:row.date,value:row.sales})
+}

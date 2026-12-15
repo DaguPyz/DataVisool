@@ -91,6 +91,7 @@ export type DesignerReactConfigPanel = {
 /** The object exposed by the mounted React view and stored by the canvas host. */
 export interface DesignerReactController extends DesignerController {
     startViewEffects(): void;
+    runBlueprintAction?(id: string, value: unknown): void;
     changeData(data: unknown, ...args: unknown[]): void;
     setBaseTextContentAction(action: ((value: string) => boolean) | undefined): void;
 }
@@ -120,9 +121,23 @@ export interface DesignerReactComponent<C extends ComponentBaseProps = Component
     getAiStylePromptTs?(): string;
 }
 
+export interface DesignerBlueprintPort {
+    /** Stable across label changes. Must be unique in its direction and contain no colon. */
+    readonly id: string;
+    readonly name: string;
+}
+
 export interface DesignerReactViewBehavior<C extends ComponentBaseProps, V> {
+    /** Additional ports declared by an instance. Reading them must not execute user code. */
+    readonly blueprint?: {
+        ports(config: Readonly<C>): {
+            readonly actions: readonly DesignerBlueprintPort[];
+            readonly events: readonly DesignerBlueprintPort[];
+        };
+        run(view: V, id: string, value: unknown): void;
+    };
     /** Ref views receive spread configuration or their declared props. Other views receive config and emit. */
-    readonly viewProps?: 'config' | ((instance: DesignerReactComponentInstance<C, V>) => object);
+    readonly viewProps?: 'config' | ((instance: DesignerReactComponentInstance<C, V>, emit: DesignerReactMountProps['emit']) => object);
     readonly visibility?: 'view';
     updateView?(view: V, config: C, patch: Partial<C>, instance: DesignerReactComponentInstance<C, V>): void;
     bindViewEvents?(view: V, handlers: Record<string, (...args: any[]) => void>): void;

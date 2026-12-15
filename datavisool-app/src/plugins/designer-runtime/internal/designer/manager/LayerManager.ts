@@ -5,7 +5,7 @@
  */
 
 import {action, makeObservable, observable, runInAction, toJS} from "mobx";
-import {cloneDeep, isEqual} from "lodash";
+import {cloneDeep, isEqual, isPlainObject} from "lodash";
 import type {DesignerController} from "@datavisool/sdk/core";
 import {ObjectUtil} from "@datavisool/sdk";
 import AbstractManager from "./core/AbstractManager.ts";
@@ -369,7 +369,17 @@ class LayerManager extends AbstractManager<ILayerManager> {
 
     public init(data: ILayerManager): void {
         this.layerEntityTokens.clear();
-        if (data.elemConfigs) this.replaceComponentConfigs(data.elemConfigs);
+        if (data.elemConfigs) {
+            // 旧版全局搜索会保存空的 base.id。沿用原图层 ID，保留已有蓝图引用。
+            const configs = {...data.elemConfigs};
+            for (const [id, config] of Object.entries(configs)) {
+                const layer = data.layerConfigs?.[id];
+                if (!layer || layer.type === 'group' || !isPlainObject(config) || String(config.base?.id ?? '').trim()) continue;
+                const base = config.base ?? {name: layer.name, type: layer.type};
+                configs[id] = {...config, base: {...base, id}};
+            }
+            this.replaceComponentConfigs(configs);
+        }
         this.replaceLayout({
             layers: data.layerConfigs || this.layerConfigs,
             header: data.layerHeader || this.layerHeader,

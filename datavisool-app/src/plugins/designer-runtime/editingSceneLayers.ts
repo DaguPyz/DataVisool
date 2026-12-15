@@ -9,6 +9,7 @@ import {buildLayerTree, withLayerRenderOrder} from '@/shared/designer/buildLayer
 import type DesignerManager from '@/plugins/designer-runtime/internal/designer/manager/DesignerManager.ts';
 import componentDataGvParser from '@/plugins/designer-runtime/internal/designer/left/global-variable/parse/ComponentDataGvParser.ts';
 import type {LayerControllerIdentity} from './internal/designer/manager/LayerManager.ts';
+import {syncLayerPorts} from './instanceBlueprintPorts.ts';
 import {applySceneChangeSteps, oppositeChangeTarget, type ApplySceneChangeStep} from './applySceneChangeSteps.ts';
 
 type RecordValue = Record<string, unknown>;
@@ -508,6 +509,8 @@ export function createSceneLayers(options: {
         try {
             const blueprintChange = removeBlueprintNodes.length ? blueprints.removeNodes(removeBlueprintNodes) : undefined;
             if (blueprintChange) steps.push(...blueprintChange.steps);
+            const portChange = syncLayerPorts(manager, blueprints, ids, before, after);
+            if (portChange) steps.push(...portChange.steps);
             if (!isActive() || !options.canWrite()) throw Object.assign(new Error('图层场景已失效。'), {name: 'AbortError'});
         } catch (error) {
             if (isActive()) {
