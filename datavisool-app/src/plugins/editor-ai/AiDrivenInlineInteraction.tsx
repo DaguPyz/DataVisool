@@ -19,6 +19,11 @@ interface AiDrivenInlineInteractionProps {
 }
 
 const AiDrivenInlineInteraction = ({interaction, onComplete}: AiDrivenInlineInteractionProps) => {
+    if (interaction.kind === "approval") return <section className="aw-approval">
+        <strong>{interaction.title}</strong><pre>{interaction.message}</pre>
+        <button onClick={() => onComplete({action:"cancel"})}>拒绝</button>
+        <button className="aw-primary" onClick={() => onComplete({action:"submit"})}>批准本次操作</button>
+    </section>;
     if (interaction.kind === "userInput")
         return <UserInputInteraction interaction={interaction} onComplete={onComplete}/>;
     if (interaction.kind === "preview")

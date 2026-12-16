@@ -85,7 +85,8 @@ public class AiAgentRuntimeSettingsService {
                         number(root, "context", "maxToolHistoryTokens", Math.max(defaults.context().maxToolHistoryTokens(),
                                 number(root, "context", "maxToolResultTokens", defaults.context().maxToolResultTokens()))),
                         number(root, "context", "maxStateDigestTokens", defaults.context().maxStateDigestTokens()),
-                        number(root, "context", "compactSummaryTokens", defaults.context().compactSummaryTokens())
+                        number(root, "context", "compactSummaryTokens", defaults.context().compactSummaryTokens()),
+                        number(root, "context", "targetPercent", 40)
                 ),
                 new Execution(
                         toggle(root, "tokenBudgetEnabled", defaults.execution().tokenBudgetEnabled()),
@@ -121,6 +122,7 @@ public class AiAgentRuntimeSettingsService {
     private void validate(RuntimeSettings settings) {
         range("模型请求超时", settings.modelRequest().timeoutSeconds(), 30, 3_600);
         range("活动上下文长度", settings.context().maxActiveContextTokens(), 4_096, 2_000_000);
+        range("压缩目标比例", settings.context().targetPercent(), 10, settings.context().compactAtPercent() - 1);
         range("上下文压缩比例", settings.context().compactAtPercent(), 50, 95);
         range("工具结果 Token 上限", settings.context().maxToolResultTokens(), 512, 100_000);
         range("工具历史 Token 上限", settings.context().maxToolHistoryTokens(), 2_048, 1_000_000);
@@ -175,7 +177,7 @@ public class AiAgentRuntimeSettingsService {
         public static RuntimeSettings defaults() {
             return new RuntimeSettings(
                     new ModelRequest(120),
-                    new Context(128_000, 90, 10_000, 16_000, 4_096, 4_096),
+                    new Context(128_000, 80, 10_000, 16_000, 4_096, 4_096),
                     new Execution(false, false, false, 120, 320, 120, 1_000_000, 4_500, 600, 120, 25, 40, 3, 20, 12)
             );
         }
@@ -185,7 +187,10 @@ public class AiAgentRuntimeSettingsService {
     }
 
     public record Context(long maxActiveContextTokens, long compactAtPercent, long maxToolResultTokens,
-                          long maxToolHistoryTokens, long maxStateDigestTokens, long compactSummaryTokens) {
+                          long maxToolHistoryTokens, long maxStateDigestTokens, long compactSummaryTokens, long targetPercent) {
+        public Context(long active, long threshold, long result, long history, long digest, long summary) {
+            this(active, threshold, result, history, digest, summary, 40);
+        }
         public Context(long maxActiveContextTokens, long compactAtPercent, long maxToolResultTokens,
                        long compactSummaryTokens) {
             this(maxActiveContextTokens, compactAtPercent, maxToolResultTokens,

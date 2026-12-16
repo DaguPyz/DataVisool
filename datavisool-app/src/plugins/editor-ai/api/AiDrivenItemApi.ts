@@ -32,7 +32,7 @@ const normalizeItemType = (value: string): string => {
         tool_result: "toolCall",
         input_required: "userInput",
         frontend_effect: "canvasOperation",
-        progress_log: "agentMessage",
+        progress_log: "progress",
         diagnostic: "error",
     };
     return mapping[value] ?? value;
@@ -61,12 +61,12 @@ export const listAiDrivenItems = async (
 ): Promise<IAiDrivenItemListResult | null> => {
     const values = await getEditorAiRequest().post<WebItemResponse[]>(
         "/api/aiDriven/item/list",
-        {projectId: payload.projectId, turnId: payload.turnId, limit: payload.limit},
+        {projectId: payload.projectId, turnId: payload.turnId, limit: payload.limit, cursor: payload.cursor},
         options,
     );
     if (!values)
         return null;
-    return {data: values.map(toItem), nextCursor: null};
+    return {data: values.map(toItem), nextCursor: values.length === payload.limit ? values.at(-1)?.sequence ?? null : null};
 };
 
 export const readAiDrivenItem = async (

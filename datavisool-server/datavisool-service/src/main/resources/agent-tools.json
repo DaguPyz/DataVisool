@@ -1,0 +1,1078 @@
+[
+  {
+    "name": "inspect_current_page",
+    "description": "读取已有组件的指定配置分支；两工具参数相同。返回 components 和 missingComponentIds，id/type/name 自动返回，不应放入 fields。修改前读取对应 style/data/layer/filter；删除前读取 layer。全页查询另返 totalComponents/hasMore/offset。示例：{\"componentIds\":[\"真实组件ID\"],\"fields\":[\"layer\"]}。",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "componentIds": {
+          "type": "array",
+          "description": "allPage=false（默认）时必填非空真实ID数组；自动去重",
+          "items": {
+            "type": "string"
+          }
+        },
+        "fields": {
+          "type": "array",
+          "description": "必填非空数组；layer为图层，config为完整配置，其余为配置同名分支；身份id/type/name自动返回",
+          "items": {
+            "type": "string",
+            "enum": [
+              "layer",
+              "config",
+              "base",
+              "style",
+              "data",
+              "filter"
+            ]
+          }
+        },
+        "allPage": {
+          "type": "boolean",
+          "description": "默认false；true按图层顺序分页读取全页并忽略componentIds"
+        },
+        "offset": {
+          "type": "integer",
+          "description": "仅allPage=true生效；默认0，非负整数"
+        },
+        "limit": {
+          "type": "integer",
+          "description": "仅allPage=true生效；默认50，1–100整数"
+        }
+      },
+      "required": [
+        "fields"
+      ],
+      "additionalProperties": false
+    },
+    "executor": "frontend",
+    "permission": "read"
+  },
+  {
+    "name": "get_component_catalog",
+    "description": "类型不明确时一次读取全部可用组件；返回 catalogVersion 和 components，每项仅含 componentType/componentName/description。单个任务最多一次；已知类型可跳过目录，已掌握规格时无需重复读取规格。",
+    "parameters": {
+      "type": "object",
+      "additionalProperties": false
+    },
+    "executor": "frontend",
+    "permission": "read"
+  },
+  {
+    "name": "get_component_snapshots",
+    "description": "读取已有组件的指定配置分支；两工具参数相同。返回 components 和 missingComponentIds，id/type/name 自动返回，不应放入 fields。修改前读取对应 style/data/layer/filter；删除前读取 layer。全页查询另返 totalComponents/hasMore/offset。示例：{\"componentIds\":[\"真实组件ID\"],\"fields\":[\"layer\"]}。",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "componentIds": {
+          "type": "array",
+          "description": "allPage=false（默认）时必填非空真实ID数组；自动去重",
+          "items": {
+            "type": "string"
+          }
+        },
+        "fields": {
+          "type": "array",
+          "description": "必填非空数组；layer为图层，config为完整配置，其余为配置同名分支；身份id/type/name自动返回",
+          "items": {
+            "type": "string",
+            "enum": [
+              "layer",
+              "config",
+              "base",
+              "style",
+              "data",
+              "filter"
+            ]
+          }
+        },
+        "allPage": {
+          "type": "boolean",
+          "description": "默认false；true按图层顺序分页读取全页并忽略componentIds"
+        },
+        "offset": {
+          "type": "integer",
+          "description": "仅allPage=true生效；默认0，非负整数"
+        },
+        "limit": {
+          "type": "integer",
+          "description": "仅allPage=true生效；默认50，1–100整数"
+        }
+      },
+      "required": [
+        "fields"
+      ],
+      "additionalProperties": false
+    },
+    "executor": "frontend",
+    "permission": "read"
+  },
+  {
+    "name": "get_component_data_contract",
+    "description": "修改已有组件数据或 xField/yField 等映射前读取；返回目标数据源结构、组件数据能力、当前样例和字段映射。sourceType 变化后重新读取，只写对应分支。",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "componentIds": {
+          "type": "array",
+          "description": "已有组件真实ID，去重后1–4个",
+          "items": {
+            "type": "string"
+          }
+        },
+        "sourceType": {
+          "type": "string",
+          "description": "目标数据源，默认static；与随后dataPatch.sourceType一致",
+          "enum": [
+            "static",
+            "api",
+            "database",
+            "commonApi",
+            "globalVariable",
+            "webSocket",
+            "mqtt"
+          ]
+        }
+      },
+      "required": [
+        "componentIds"
+      ],
+      "additionalProperties": false
+    },
+    "executor": "frontend",
+    "permission": "read"
+  },
+  {
+    "name": "get_current_canvas_selection",
+    "description": "读取当前真实选区；无参数。返回 mode（none/single/multiple）、targetIds、components（id/type/name/layer）、totalSelected/truncated；最多返回100个，过滤 group。",
+    "parameters": {
+      "type": "object",
+      "additionalProperties": false
+    },
+    "executor": "frontend",
+    "permission": "read"
+  },
+  {
+    "name": "get_project_snapshot",
+    "description": "读取画布尺寸和组件清单；无参数。返回 projectId/managerId/canvasSnapshot/revision/components/selection；components 只有身份、位置尺寸和层级，不含配置。",
+    "parameters": {
+      "type": "object",
+      "additionalProperties": false
+    },
+    "executor": "frontend",
+    "permission": "read"
+  },
+  {
+    "name": "get_current_canvas_revision",
+    "description": "只读取当前画布版本；无参数。返回字符串 revision、managerId、componentCount；此 revision 不是文件 workspaceRevision。",
+    "parameters": {
+      "type": "object",
+      "additionalProperties": false
+    },
+    "executor": "frontend",
+    "permission": "read"
+  },
+  {
+    "name": "get_canvas_operation_status",
+    "description": "查询已有前端操作，operationId 必须来自真实工具回执；返回 operationType/status/result/baseRevision/resultRevision。pending/prepared/applying 表示未完成，按最终结果判断效果。",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "operationId": {
+          "type": "string",
+          "description": "真实回执中的操作ID"
+        }
+      },
+      "required": [
+        "operationId"
+      ],
+      "additionalProperties": false
+    },
+    "executor": "backend",
+    "permission": "read"
+  },
+  {
+    "name": "get_component_document",
+    "description": "按需分页读取指定组件原始文档；已掌握所需规格可直接创建/修改。返回 content/startLine/endLine/totalLines/hasMore/nextStartLine/availableSections/documentIdentity；章节名使用 availableSections 中的值。",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "componentType": {
+          "type": "string",
+          "description": "明确的组件类型"
+        },
+        "section": {
+          "type": "string",
+          "description": "可选精确章节名，先从availableSections取得；省略读取整份文档"
+        },
+        "startLine": {
+          "type": "integer",
+          "description": "文档绝对行号，从1开始；默认所选章节首行"
+        },
+        "lineCount": {
+          "type": "integer",
+          "description": "默认40；截取1–80行"
+        }
+      },
+      "required": [
+        "componentType"
+      ],
+      "additionalProperties": false
+    },
+    "executor": "frontend",
+    "permission": "read"
+  },
+  {
+    "name": "resolve_component_specs",
+    "description": "按需读取所选类型完整配置、数据要求、限制及示例；历史中已掌握规格时可跳过。返回 specs、commonFragments、corpusVersion。创建参考 example.config，修改参考 example.stylePatch/dataPatch。按完整 <g2plot-…> 标签查 commonFragments，提交具体值，禁止标签、函数及未声明字段。修改数据/字段映射还需 get_component_data_contract。",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "componentTypes": {
+          "type": "array",
+          "description": "明确的类型字符串，去重后1–10个",
+          "items": {
+            "type": "string"
+          }
+        },
+        "intent": {
+          "type": "string",
+          "description": "本次创建或修改",
+          "enum": [
+            "create",
+            "patch"
+          ]
+        }
+      },
+      "required": [
+        "componentTypes",
+        "intent"
+      ],
+      "additionalProperties": false
+    },
+    "executor": "frontend",
+    "permission": "read"
+  },
+  {
+    "name": "search_component_documents",
+    "description": "在组件文档中按需搜索已知配置问题，大小写不敏感的普通文本匹配；类型不明确时使用组件目录。返回 matches（组件类型、行号、片段）、totalMatches/scannedDocuments/scanLimited，scanLimited=true 表示未搜完。",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "query": {
+          "type": "string",
+          "description": "非空普通文本"
+        },
+        "componentTypes": {
+          "type": "array",
+          "description": "限制搜索类型；省略/空数组搜索可用文档",
+          "items": {
+            "type": "string"
+          }
+        },
+        "maxResults": {
+          "type": "integer",
+          "description": "默认50，1–100；最多扫描20份文档"
+        }
+      },
+      "required": [
+        "query"
+      ],
+      "additionalProperties": false
+    },
+    "executor": "frontend",
+    "permission": "read"
+  },
+  {
+    "name": "create_canvas_components",
+    "description": "提交已校验的组件文件，传 path 和最近回执的 workspaceRevision 作为 expectedRevision。工作台仅合并至草稿，应用由用户决定。",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "项目内相对路径，禁止绝对路径、.. 和符号链接；由对应 toolName 的 begin_canvas_artifact 回执返回"
+        },
+        "expectedRevision": {
+          "type": "integer",
+          "description": "同一路径最近一次工具回执的 workspaceRevision"
+        }
+      },
+      "required": [
+        "path",
+        "expectedRevision"
+      ],
+      "additionalProperties": false
+    },
+    "executor": "frontend",
+    "permission": "write"
+  },
+  {
+    "name": "patch_canvas_components",
+    "description": "提交已校验的补丁文件，传 path 和最近回执的 workspaceRevision 作为 expectedRevision。先读取组件基线。工作台的样式、布局、滤镜和数据修改仅合并至草稿。",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "项目内相对路径，禁止绝对路径、.. 和符号链接；由对应 toolName 的 begin_canvas_artifact 回执返回"
+        },
+        "expectedRevision": {
+          "type": "integer",
+          "description": "同一路径最近一次工具回执的 workspaceRevision"
+        }
+      },
+      "required": [
+        "path",
+        "expectedRevision"
+      ],
+      "additionalProperties": false
+    },
+    "executor": "frontend",
+    "permission": "write"
+  },
+  {
+    "name": "delete_canvas_components",
+    "description": "先读取 layer 基线，再将所选组件标记为删除。工作台等待用户整批应用，检查 failed 和 deletedComponentIds。",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "targets": {
+          "type": "array",
+          "description": "非空目标数组，不能传字符串ID数组",
+          "items": {
+            "type": "object",
+            "properties": {
+              "componentId": {
+                "type": "string",
+                "description": "真实组件ID"
+              },
+              "componentType": {
+                "type": "string",
+                "description": "快照中的type"
+              }
+            },
+            "required": [
+              "componentId",
+              "componentType"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "targets"
+      ],
+      "additionalProperties": false
+    },
+    "executor": "frontend",
+    "permission": "write"
+  },
+  {
+    "name": "render_draft",
+    "description": "规划完整 layout，逐区域独立生成完整组件文件。每个区域仍须经 staged 文件写入、校验和提交，使用 action=render、path、expectedRevision。首个区域写入 layout 和 regionId，后续区域用相同 draftId 增量生成。回执的 draftId/revision 只表示当前草稿状态。全部区域完成后用 action=preview/draftId/expectedDraftRevision 合并到完整草稿。检查 componentBindings。模型不能直接 accept，工作台的最终应用由用户决定。action=clear 只清理尚未合并的临时草稿。",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "description": "render提交一个已校验的区域文件，需path和expectedRevision；preview提交完整草稿总预览，只需draftId和expectedDraftRevision且不得传文件；clear只传action",
+          "enum": [
+            "render",
+            "preview",
+            "clear"
+          ]
+        },
+        "path": {
+          "type": "string",
+          "description": "项目内相对路径，禁止绝对路径、.. 和符号链接；仅render时由 toolName=render_draft 的 begin_canvas_artifact 回执返回"
+        },
+        "expectedRevision": {
+          "type": "integer",
+          "description": "仅render时使用文件最近工具回执的 workspaceRevision"
+        },
+        "draftId": {
+          "type": "string",
+          "description": "仅preview时传最近一次 render 实际回执返回的草稿ID；分区后续文件也写入该ID"
+        },
+        "expectedDraftRevision": {
+          "type": "integer",
+          "description": "仅preview时传最后一个区域 render 实际回执返回的草稿 revision"
+        }
+      },
+      "required": [
+        "action"
+      ],
+      "additionalProperties": false
+    },
+    "executor": "frontend",
+    "permission": "write"
+  },
+  {
+    "name": "confirm_canvas_patch",
+    "description": "展示风险补丁的确认请求，仅返回 confirmed。工作台中的画布草稿由用户统一应用。",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "risk": {
+          "type": "string",
+          "description": "确认风险等级",
+          "enum": [
+            "r2",
+            "r3"
+          ]
+        },
+        "patches": {
+          "type": "array",
+          "description": "非空补丁数组",
+          "items": {
+            "type": "object",
+            "description": "stylePatch/dataPatch/layerPatch/filterPatch至少一个非空",
+            "properties": {
+              "componentId": {
+                "type": "string",
+                "description": "已有组件真实ID"
+              },
+              "componentType": {
+                "type": "string",
+                "description": "快照中的type"
+              },
+              "stylePatch": {
+                "type": "object",
+                "description": "外层必须含style，不能平铺样式字段",
+                "properties": {
+                  "style": {
+                    "type": "object",
+                    "description": "非空样式补丁，具体字段以patch规格为准；深合并",
+                    "additionalProperties": true
+                  }
+                },
+                "required": [
+                  "style"
+                ],
+                "additionalProperties": false
+              },
+              "dataPatch": {
+                "type": "object",
+                "description": "非空数据补丁；sourceType及对应源分支必须按get_component_data_contract返回结构填写",
+                "additionalProperties": true
+              },
+              "layerPatch": {
+                "type": "object",
+                "description": "工作台草稿中可调整，应用需用户确认；支持时为非空位置尺寸或名称补丁",
+                "properties": {
+                  "x": {
+                    "type": "number",
+                    "description": "有限数且>=0"
+                  },
+                  "y": {
+                    "type": "number",
+                    "description": "有限数且>=0"
+                  },
+                  "width": {
+                    "type": "number",
+                    "description": "有限数且>0"
+                  },
+                  "height": {
+                    "type": "number",
+                    "description": "有限数且>0"
+                  },
+                  "name": {
+                    "type": "string",
+                    "description": "1–200字符"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "filterPatch": {
+                "type": "object",
+                "description": "工作台草稿中可调整，应用需用户确认；支持时为非空滤镜补丁",
+                "properties": {
+                  "enable": {
+                    "type": "boolean",
+                    "description": "是否启用"
+                  },
+                  "blur": {
+                    "type": "number",
+                    "description": "0–100"
+                  },
+                  "brightness": {
+                    "type": "number",
+                    "description": "0–10"
+                  },
+                  "contrast": {
+                    "type": "number",
+                    "description": "0–10"
+                  },
+                  "opacity": {
+                    "type": "number",
+                    "description": "0–1"
+                  },
+                  "saturate": {
+                    "type": "number",
+                    "description": "0–10"
+                  },
+                  "hueRotate": {
+                    "type": "number",
+                    "description": "-360–360"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "reason": {
+                "type": "string",
+                "description": "可选修改说明"
+              }
+            },
+            "required": [
+              "componentId"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "risk",
+        "patches"
+      ],
+      "additionalProperties": false
+    },
+    "executor": "frontend",
+    "permission": "approval"
+  },
+  {
+    "name": "discard_canvas_draft",
+    "description": "清空当前临时草稿；无参数。返回 status=draft-cleared、layerCount=0，不删除正式组件。",
+    "parameters": {
+      "type": "object",
+      "additionalProperties": false
+    },
+    "executor": "frontend",
+    "permission": "write"
+  },
+  {
+    "name": "request_component_selection",
+    "description": "仅在需要用户决定组件类型时展示候选；类型必须来自完整目录。返回 confirmed/selectedComponentTypes，取消为 confirmed=false；选定后规格按需读取。",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "message": {
+          "type": "string",
+          "description": "非空选择说明"
+        },
+        "candidates": {
+          "type": "array",
+          "description": "1–30个不重复类型的候选",
+          "items": {
+            "type": "object",
+            "properties": {
+              "componentType": {
+                "type": "string",
+                "description": "目录中的明确类型"
+              },
+              "displayName": {
+                "type": "string",
+                "description": "非空显示名"
+              },
+              "description": {
+                "type": "string",
+                "description": "候选说明"
+              },
+              "defaultSelected": {
+                "type": "boolean",
+                "description": "默认false；系统会补齐minSelected个初始选项"
+              }
+            },
+            "required": [
+              "componentType",
+              "displayName"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "minSelected": {
+          "type": "integer",
+          "description": "默认1，0–候选数，不能大于maxSelected"
+        },
+        "maxSelected": {
+          "type": "integer",
+          "description": "默认候选数，1–候选数，默认选中数量不能超过此值"
+        }
+      },
+      "required": [
+        "message",
+        "candidates"
+      ],
+      "additionalProperties": false
+    },
+    "executor": "frontend",
+    "permission": "read"
+  },
+  {
+    "name": "list_workspace_files",
+    "description": "分页列出项目文件；返回 entries（path/entryType/byteSize/modifiedRevision）、workspaceRevision/totalEntries/hasMore/nextOffset。",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "项目内相对路径，禁止绝对路径、.. 和符号链接；默认空字符串为根目录"
+        },
+        "depth": {
+          "type": "integer",
+          "description": "默认3，1–32"
+        },
+        "offset": {
+          "type": "integer",
+          "description": "默认0，非负整数"
+        },
+        "limit": {
+          "type": "integer",
+          "description": "默认100，1–200"
+        }
+      },
+      "additionalProperties": false
+    },
+    "executor": "backend",
+    "permission": "read"
+  },
+  {
+    "name": "search_workspace_files",
+    "description": "搜索项目文件路径和 UTF-8 内容，返回 matches/workspaceRevision/hasMore/truncated/truncationReason；query 为空无效。",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "query": {
+          "type": "string",
+          "description": "非空文本或正则，最多1024字符"
+        },
+        "path": {
+          "type": "string",
+          "description": "项目内相对路径，禁止绝对路径、.. 和符号链接；默认根目录"
+        },
+        "mode": {
+          "type": "string",
+          "description": "默认literal普通文本；regex正则",
+          "enum": [
+            "literal",
+            "regex"
+          ]
+        },
+        "caseMode": {
+          "type": "string",
+          "description": "默认sensitive；smart在query无大写字母时忽略大小写",
+          "enum": [
+            "sensitive",
+            "insensitive",
+            "smart"
+          ]
+        },
+        "globs": {
+          "type": "array",
+          "description": "可选文件Glob列表，最多20个",
+          "items": {
+            "type": "string"
+          }
+        },
+        "includeHidden": {
+          "type": "boolean",
+          "description": "默认false"
+        },
+        "respectIgnoreFiles": {
+          "type": "boolean",
+          "description": "默认true，遵循忽略文件"
+        },
+        "maxResults": {
+          "type": "integer",
+          "description": "默认50，1–100；0也使用默认值"
+        }
+      },
+      "required": [
+        "query"
+      ],
+      "additionalProperties": false
+    },
+    "executor": "backend",
+    "permission": "read"
+  },
+  {
+    "name": "read_workspace_file",
+    "description": "按包含首尾的行号读取 UTF-8 文本，最多400行；返回 excerpt（content/startLine/endLine/totalLines/contentSha256/modifiedRevision/workspaceRevision）、hasMore/nextStartLine。",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "项目内相对路径，禁止绝对路径、.. 和符号链接；必须为文本文件"
+        },
+        "startLine": {
+          "type": "integer",
+          "description": "默认1，正整数"
+        },
+        "endLine": {
+          "type": "integer",
+          "description": "默认160，不小于startLine；包含首尾，最多400行"
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "additionalProperties": false
+    },
+    "executor": "backend",
+    "permission": "read"
+  },
+  {
+    "name": "apply_workspace_patch",
+    "description": "一次事务应用文件补丁，返回新 workspaceRevision 和变更清单。格式为 *** Begin Patch、*** Add File: 相对路径（内容每行以+开头）或 *** Update File: 路径（@@块）或 *** Delete File: 路径、*** End Patch；更新文件移动使用 *** Move to: 路径。",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "expectedRevision": {
+          "type": "integer",
+          "description": "最近一次 Workspace/产物工具回执中的 workspaceRevision，非负整数；冲突后读取最新文件再提交"
+        },
+        "patch": {
+          "type": "string",
+          "description": "完整补丁文本；最多64个文件操作、512KiB"
+        }
+      },
+      "required": [
+        "expectedRevision",
+        "patch"
+      ],
+      "additionalProperties": false
+    },
+    "executor": "backend",
+    "permission": "write"
+  },
+  {
+    "name": "move_workspace_path",
+    "description": "事务移动/重命名文件或目录树；返回新 workspaceRevision 和变更清单，目标不能覆盖已有路径。",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "from": {
+          "type": "string",
+          "description": "项目内相对路径，禁止绝对路径、.. 和符号链接；已有源路径"
+        },
+        "to": {
+          "type": "string",
+          "description": "项目内相对路径，禁止绝对路径、.. 和符号链接；新目标路径"
+        },
+        "expectedRevision": {
+          "type": "integer",
+          "description": "最近一次 Workspace/产物工具回执中的 workspaceRevision，非负整数；冲突后读取最新文件再提交"
+        }
+      },
+      "required": [
+        "from",
+        "to",
+        "expectedRevision"
+      ],
+      "additionalProperties": false
+    },
+    "executor": "backend",
+    "permission": "write"
+  },
+  {
+    "name": "delete_workspace_path",
+    "description": "事务删除文件或目录树；返回新 workspaceRevision 和变更清单。",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "项目内相对路径，禁止绝对路径、.. 和符号链接；已有文件或目录"
+        },
+        "expectedRevision": {
+          "type": "integer",
+          "description": "最近一次 Workspace/产物工具回执中的 workspaceRevision，非负整数；冲突后读取最新文件再提交"
+        }
+      },
+      "required": [
+        "path",
+        "expectedRevision"
+      ],
+      "additionalProperties": false
+    },
+    "executor": "backend",
+    "permission": "write"
+  },
+  {
+    "name": "begin_canvas_artifact",
+    "description": "开始分阶段生成一个画布工具产物；按 toolName 绑定最终提交工具并创建独立空文件。复杂 render_draft 页面按区域分别 begin，每区一个完整 components 文件，不把整页塞进单文件。返回 status=writing、path、workspaceRevision。之后分块调用 write_canvas_artifact；系统累计完整文本后整体格式化并写入产物文件。写完调用 validate_canvas_artifact；校验通过后才提交该区域。",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "toolName": {
+          "type": "string",
+          "description": "最终提交的画布工具；后续提交工具名必须匹配",
+          "enum": [
+            "create_canvas_components",
+            "patch_canvas_components",
+            "render_draft"
+          ]
+        }
+      },
+      "required": [
+        "toolName"
+      ],
+      "additionalProperties": false
+    },
+    "executor": "backend",
+    "permission": "write"
+  },
+  {
+    "name": "write_canvas_artifact",
+    "description": "向 begin_canvas_artifact 创建的产物追加一段非空 UTF-8 原始文本，每次传入最多8192字节。系统会累计所有文本，对完整内容整体格式化后写入文件；不要分别格式化文本块。传最近工具回执的 workspaceRevision；成功返回 status=writing 和最新 workspaceRevision。每次都使用最新回执版本，冲突后先 read_workspace_file 读取最新版本再继续。文件只写 JSON 参数体，不要包额外说明或 Markdown。",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "项目内相对路径，禁止绝对路径、.. 和符号链接；begin_canvas_artifact 回执返回的路径"
+        },
+        "expectedRevision": {
+          "type": "integer",
+          "description": "最近一次 Workspace/产物工具回执中的 workspaceRevision，非负整数；冲突后读取最新文件再提交"
+        },
+        "content": {
+          "type": "string",
+          "description": "非空 UTF-8 原始文本块，每次最多8192字节。系统累计文本并格式化完整内容后写入文件；不要分别格式化文本块或加入 Markdown 围栏"
+        }
+      },
+      "required": [
+        "path",
+        "expectedRevision",
+        "content"
+      ],
+      "additionalProperties": false
+    },
+    "executor": "backend",
+    "permission": "write"
+  },
+  {
+    "name": "validate_canvas_artifact",
+    "description": "先格式化并写回完整 staged JSON 文件，再从文件重读校验语法、结构及组件配置；错误位置和 errorContext 对应格式化后的文件。复杂页面先在首个 render 文件提交完整 layout 区域清单和当前 regionId，之后每个区域单独建立完整组件文件并独立校验/修复；分区组件仍须完整，不要求整个页面只用一个文件。传最近工具回执的 workspaceRevision。成功返回 status=validated/path/workspaceRevision/contentSha256；这仅表示该文件版本可以提交，不表示画布创建或修改成功。失败返回 repair_required 和错误位置/原因；repair_artifact 修补后系统会格式化完整结果、写回并自动重新读取校验，成功直接返回 validated。只有之后又用 write_canvas_artifact 或 Workspace 工具改过文件，才需要显式重新校验。版本冲突先读取最新文件和修订。",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "项目内相对路径，禁止绝对路径、.. 和符号链接；begin_canvas_artifact 回执返回的路径"
+        },
+        "expectedRevision": {
+          "type": "integer",
+          "description": "最近一次 Workspace/产物工具回执中的 workspaceRevision，非负整数；冲突后读取最新文件再提交"
+        }
+      },
+      "required": [
+        "path",
+        "expectedRevision"
+      ],
+      "additionalProperties": false
+    },
+    "executor": "backend",
+    "permission": "write"
+  },
+  {
+    "name": "request_user_input",
+    "description": "继续执行缺少用户选择/信息时提出结构化问题，等待回答后继续。每题2–3个建议选项，界面自动追加其他文本输入。回答为 answers[id].answers 字符串数组，取消不能视为确认。",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "questions": {
+          "type": "array",
+          "description": "1–3题；id唯一",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "非空稳定问题ID，对应回答键"
+              },
+              "header": {
+                "type": "string",
+                "description": "非空简短标题"
+              },
+              "question": {
+                "type": "string",
+                "description": "非空完整问题"
+              },
+              "options": {
+                "type": "array",
+                "description": "2–3个建议选项，label不重复；不自行添加其他选项",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "label": {
+                      "type": "string",
+                      "description": "非空选项名"
+                    },
+                    "description": {
+                      "type": "string",
+                      "description": "非空选项说明"
+                    }
+                  },
+                  "required": [
+                    "label",
+                    "description"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "id",
+              "header",
+              "question",
+              "options"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "questions"
+      ],
+      "additionalProperties": false
+    },
+    "executor": "backend",
+    "permission": "read"
+  },
+  {
+    "name": "update_plan",
+    "description": "可选进度展示，不是结束前提。提交完整步骤列表，最多一个 in_progress；返回保存的 plan。completionRequirements 可省略，已声明的效果仍按真实回执验证，省略时保留已有要求。",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "explanation": {
+          "type": "string",
+          "description": "进度变化说明"
+        },
+        "plan": {
+          "type": "array",
+          "description": "1–20个步骤，step为1–200字符；最多一个in_progress",
+          "items": {
+            "type": "object",
+            "properties": {
+              "step": {
+                "type": "string",
+                "description": "步骤说明"
+              },
+              "status": {
+                "type": "string",
+                "description": "步骤状态",
+                "enum": [
+                  "pending",
+                  "in_progress",
+                  "completed"
+                ]
+              }
+            },
+            "required": [
+              "step",
+              "status"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "completionRequirements": {
+          "type": "object",
+          "description": "可选；省略保留已声明要求",
+          "properties": {
+            "requiredCanvasEffects": {
+              "type": "array",
+              "description": "最多3项，可为空",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "createComponents",
+                  "patchComponents",
+                  "deleteComponents"
+                ]
+              }
+            }
+          },
+          "required": [
+            "requiredCanvasEffects"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "plan"
+      ],
+      "additionalProperties": false
+    },
+    "executor": "backend",
+    "permission": "read"
+  },
+  {
+    "name": "push_progress_log",
+    "description": "向用户报告进度，不修改画布；返回保存的 message。",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "message": {
+          "type": "string",
+          "description": "非空自然语言进度说明"
+        }
+      },
+      "required": [
+        "message"
+      ],
+      "additionalProperties": false
+    },
+    "executor": "backend",
+    "permission": "read"
+  },
+  {
+    "name": "repair_artifact",
+    "description": "局部修复校验失败回执中的临时产物。对 staged 产物，文件是格式化后的 JSON 参数体；传回执 path、最新 workspaceRevision 作为 expectedRevision，以及 1–64 个局部 edits。oldText 必须从当前文件或 errorContext 复制并在文件中精确匹配一次；不要依据最初未格式化的输出生成补丁。系统按顺序应用全部 edits，再格式化完整结果、写回并从文件重读校验：成功返回 status=validated，不会自动执行；仍失败返回 repair_required 和格式化后文件中的最新错误，继续局部修补。通过后仍须用对应画布工具传 path 和最新 expectedRevision 提交。旧历史中的 inline 产物仍可按其历史回执修复并遵循回执给出的恢复步骤。每项 oldText 必须在当前文件中精确匹配一次，newText 是替换内容，可为空；按顺序原子应用。根据最新回执中的错误和 errorContext 修补；片段不足、匹配失败或修订冲突时 read_workspace_file 读取必要范围，配置问题可按需读取组件规格；禁止重新输出整份产物。成功后使用 repair_artifact 回执中的 validated 状态及最新 workspaceRevision 提交；若随后经 write_canvas_artifact 或 Workspace 工具改动文件，先显式调用 validate_canvas_artifact。",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "校验失败回执返回的临时产物相对路径"
+        },
+        "expectedRevision": {
+          "type": "integer",
+          "description": "最近一次 Workspace/产物工具回执中的 workspaceRevision，非负整数；冲突后读取最新文件再提交"
+        },
+        "edits": {
+          "type": "array",
+          "description": "1–64 个局部文本替换，按顺序应用",
+          "items": {
+            "type": "object",
+            "properties": {
+              "oldText": {
+                "type": "string",
+                "description": "当前文件中唯一的非空待替换片段"
+              },
+              "newText": {
+                "type": "string",
+                "description": "替换内容；删除片段时为空字符串"
+              }
+            },
+            "required": [
+              "oldText",
+              "newText"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "path",
+        "expectedRevision",
+        "edits"
+      ],
+      "additionalProperties": false
+    },
+    "executor": "backend",
+    "permission": "write"
+  }
+]

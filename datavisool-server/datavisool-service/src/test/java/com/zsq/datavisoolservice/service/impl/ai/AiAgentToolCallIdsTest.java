@@ -1,8 +1,9 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 package com.zsq.datavisoolservice.service.impl.ai;
 
-import dev.langchain4j.agent.tool.ToolExecutionRequest;
-import dev.langchain4j.data.message.AiMessage;
+import com.zsq.model.*;
+import com.zsq.model.Messages.*;
+
 import org.junit.jupiter.api.Test;
 
 import java.util.HashSet;
@@ -15,8 +16,7 @@ class AiAgentToolCallIdsTest {
     @Test void assignsEveryCallANewIdWithoutChangingContentOrProviderAttributes() {
         var calls = java.util.Arrays.asList(null, "", "duplicate", "duplicate", "provider-id").stream()
                 .map(id -> ToolExecutionRequest.builder().id(id).name("lookup").arguments("{\"query\":\"x\"}").build()).toList();
-        var original = AiMessage.builder().text("查询中").thinking("reasoning").toolExecutionRequests(calls)
-                .attributes(Map.of("signature", "opaque-provider-data")).build();
+        var original = new AiMessage("查询中", "reasoning", calls, Map.of("signature", "opaque-provider-data"));
 
         var assigned = AiAgentRuntime.assignToolCallIds(original);
         var ids = assigned.toolExecutionRequests().stream().map(ToolExecutionRequest::id).toList();

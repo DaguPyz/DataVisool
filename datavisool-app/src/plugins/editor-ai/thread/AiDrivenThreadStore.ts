@@ -225,7 +225,7 @@ export class AiDrivenThreadStore {
     };
 
     /** 首次提交前幂等创建 Thread；失败时保留同一个 clientRequestId 供重试。 */
-    ensureThread = async (): Promise<IAiDrivenThreadSummary | null> => {
+    ensureThread = async (title?: string): Promise<IAiDrivenThreadSummary | null> => {
         if (this.selectedThread)
             return this.selectedThread.status === "active" ? this.selectedThread : null;
         if (!this.projectId || this.creating)
@@ -241,7 +241,7 @@ export class AiDrivenThreadStore {
         this.mutationController?.abort();
         this.mutationController = controller;
         try {
-            const thread = await this.api.create({projectId, clientRequestId}, {
+            const thread = await this.api.create({projectId, clientRequestId, title}, {
                 signal: controller.signal,
                 suppressErrorMessage: true,
             });

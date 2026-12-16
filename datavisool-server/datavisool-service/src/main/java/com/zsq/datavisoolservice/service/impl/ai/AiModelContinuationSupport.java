@@ -24,42 +24,6 @@ public final class AiModelContinuationSupport {
     private AiModelContinuationSupport() {
     }
 
-    public static String extractFinishReason(String provider, JSONObject raw) {
-        if (raw == null) {
-            return null;
-        }
-        String normalizedProvider = AiModelProviderSupport.normalizeProviderKeyForStorage(provider);
-        if ("anthropic".equals(normalizedProvider)) {
-            String stopReason = trimToNull(raw.getString("stop_reason"));
-            if ("max_tokens".equals(stopReason)) {
-                return "length";
-            }
-            if ("end_turn".equals(stopReason) || "stop_sequence".equals(stopReason)) {
-                return "stop";
-            }
-            if ("tool_use".equals(stopReason)) {
-                return "tool_calls";
-            }
-            if ("refusal".equals(stopReason)) {
-                return "content_filter";
-            }
-            return stopReason == null ? "missing" : stopReason;
-        }
-        if (raw.getJSONArray("choices") == null || raw.getJSONArray("choices").isEmpty()) {
-            return "missing";
-        }
-        JSONObject choice = raw.getJSONArray("choices").getJSONObject(0);
-        if (choice == null) {
-            return "missing";
-        }
-        String finishReason = trimToNull(choice.getString("finish_reason"));
-        return finishReason == null ? "missing" : finishReason;
-    }
-
-    public static boolean isLengthFinish(String provider, JSONObject raw) {
-        return "length".equals(extractFinishReason(provider, raw));
-    }
-
     public static String appendWithOverlap(String accumulated, String delta) {
         String prefix = accumulated == null ? "" : accumulated;
         String suffix = stripCodeFence(delta == null ? "" : delta.trim());

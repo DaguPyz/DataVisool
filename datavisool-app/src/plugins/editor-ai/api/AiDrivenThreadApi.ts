@@ -160,6 +160,7 @@ const normalizeEventPayload = (
             item: {
                 itemId: String(payload.itemId ?? (event.turnId + ":assistant:" + event.sequence)),
                 itemType: "agentMessage",
+                itemSequence: payload.itemSequence,
                 status: "completed",
                 payload: {text: typeof payload.text === "string" ? payload.text : ""},
             },
@@ -287,7 +288,7 @@ export const createAiDrivenThread = async (
         {
             threadId: payload.clientRequestId,
             projectId: payload.projectId,
-            title: "新建 AI 会话",
+            title: payload.title || "新建 AI 会话",
         },
         options,
     );
@@ -307,7 +308,6 @@ export const listAiDrivenThreads = async (
         return null;
     const threads = values
         .filter((value) => (value.status === "archived") === payload.archived)
-        .slice(0, payload.limit ?? 30)
         .map(toSummary);
     return {data: threads, nextCursor: null};
 };

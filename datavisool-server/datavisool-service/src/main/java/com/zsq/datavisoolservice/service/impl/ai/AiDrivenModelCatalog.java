@@ -38,7 +38,7 @@ public final class AiDrivenModelCatalog {
 
     private static RuntimeModel findModel(String provider, String modelName) {
         if (modelName == null) return null;
-        String normalizedProvider = AiModelProviderSupport.normalizeProviderKeyForStorage(provider);
+        String normalizedProvider = com.zsq.model.Providers.normalizeProviderKeyForStorage(provider);
         return listProviders().stream()
                 .filter(entry -> entry.provider().equalsIgnoreCase(normalizedProvider))
                 .flatMap(entry -> entry.models().stream())

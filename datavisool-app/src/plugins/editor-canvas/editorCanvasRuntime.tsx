@@ -396,6 +396,7 @@ function createEditorCanvasRuntimeImpl(
             const scopeSnapshot = deepFreeze({...scope, loopPath: [...(scope.loopPath ?? [])]});
             return deepFreeze({
                 sceneVersion: scene.version,
+                projectName: project.name,
                 scope: scopeSnapshot,
                 managerId: scopeSnapshot.loopPath?.[scopeSnapshot.loopPath.length - 1] ?? scopeSnapshot.activeId,
                 width: Number.isFinite(rawWidth) ? rawWidth : 0,
@@ -498,6 +499,7 @@ function createEditorCanvasRuntimeImpl(
                         readSelection: () => isActive()
                             ? readSelection()
                             : {ids: Object.freeze([]), source: 'system'},
+                        undo: () => history.undo(),
                         recordChange: change => canvas.recordChange(change),
                         draftRenderer: renderer,
                         insertTemplateAtomically: (template, requiredSourceIds) =>

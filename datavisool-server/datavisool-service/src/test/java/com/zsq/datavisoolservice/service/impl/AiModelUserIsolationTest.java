@@ -9,6 +9,12 @@ import com.baomidou.mybatisplus.extension.plugins.inner.PaginationInnerIntercept
 import com.zsq.datavisoolservice.controller.AiModelController;
 import com.zsq.datavisoolservice.global.AppException;
 import com.zsq.datavisoolservice.mapper.AiModelMapper;
+import com.zsq.datavisoolservice.model.dto.AiModelVariant;
+import com.zsq.datavisoolservice.service.impl.ai.AiModelApiKeyCodec;
+import com.zsq.datavisoolservice.service.impl.ai.ModelConnections;
+import com.zsq.model.Messages.*;
+import com.zsq.model.ModelClient;
+import com.zsq.model.ModelConfig;
 import com.zsq.datavisoolservice.model.auth.User;
 import com.zsq.datavisoolservice.model.dto.AiModelDTO;
 import com.zsq.datavisoolservice.model.dto.AiModelRunRequestDTO;
@@ -16,7 +22,6 @@ import com.zsq.datavisoolservice.model.dto.PageParamDTO;
 import com.zsq.datavisoolservice.service.impl.ai.AiAgentRuntime;
 import com.zsq.datavisoolservice.service.impl.ai.AiAgentService;
 import com.zsq.datavisoolservice.service.impl.ai.AiDrivenTaskService;
-import com.zsq.datavisoolservice.service.impl.ai.AiModelConfig;
 import org.apache.ibatis.mapping.Environment;
 import org.apache.ibatis.session.SqlSession;
 import org.apache.ibatis.transaction.jdbc.JdbcTransactionFactory;
@@ -32,6 +37,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -43,6 +49,8 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 
 import static org.junit.Assert.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 /** 使用真实 Mapper 和 SQL 验证多用户隔离，避免仅验证模拟的查询结果。 */
 public class AiModelUserIsolationTest {
@@ -67,6 +75,113 @@ public class AiModelUserIsolationTest {
         service = new AiModelServiceImpl();
         ReflectionTestUtils.setField(service, "aiModelMapper", mapper);
         login(2L, "ROLE_USER");
+    }
+
+    @Test
+    public void modelDiscoveryUsesOnlyTheOwnersSavedConnectionAndDoesNotModifyIt() throws Exception {
+        var server = com.sun.net.httpserver.HttpServer.create(new java.net.InetSocketAddress("127.0.0.1", 0), 0);
+        var requests = new java.util.concurrent.CopyOnWriteArrayList<String>();
+        server.createContext("/account/v1/models", exchange -> {
+            var key = exchange.getRequestHeaders().getFirst("Authorization");
+            requests.add(key);
+            boolean authorized = "Bearer test-account".equals(key);
+            byte[] body = (authorized ? "{\"data\":[{\"id\":\"account-only\"}]}" : "invalid key: " + key)
+                    .getBytes(StandardCharsets.UTF_8);
+            exchange.sendResponseHeaders(authorized ? 200 : 403, body.length);
+            try (var stream = exchange.getResponseBody()) { stream.write(body); }
+        });
+        server.start();
+        var secret = ReflectionTestUtils.getField(AiModelApiKeyCodec.class, "secretCache");
+        try {
+            ReflectionTestUtils.setField(AiModelApiKeyCodec.class, "secretCache", new byte[32]);
+            ReflectionTestUtils.setField(service, "modelClient", new ModelClient());
+            var connection = model("未添加型号", false);
+            connection.setBaseUrl("http://127.0.0.1:" + server.getAddress().getPort() + "/account/v1");
+            connection.setApiKey("test-account");
+            connection.setVariants(List.of());
+            var id = service.addAiModel(connection);
+            var before = mapper.selectById(id);
+            assertTrue(AiModelApiKeyCodec.isEncrypted(before.getApiKey()));
+            var controller = new AiModelController();
+            ReflectionTestUtils.setField(controller, "aiModelService", service);
+            var mvc = MockMvcBuilders.standaloneSetup(controller).build();
+            mvc.perform(get("/api/aiModel/availableModels").param("id", id.toString()))
+                    .andExpect(status().isOk())
+                    .andExpect(header().string("Cache-Control", "no-store"))
+                    .andExpect(jsonPath("$.code").value(200))
+                    .andExpect(jsonPath("$.data.length()").value(1))
+                    .andExpect(jsonPath("$.data[0]").value("account-only"));
+            session.clearCache();
+            assertEquals(before, mapper.selectById(id));
+            connection.setApiKey("another-account");
+            var otherId = service.addAiModel(connection);
+            var failure = assertThrows(AppException.class, () -> service.listAvailableModels(otherId));
+            assertEquals(502, failure.getCode());
+            assertEquals("厂商拒绝访问型号列表", failure.getMsg());
+            assertFalse(failure.getMsg().contains("another-account"));
+            for (var role : List.of("ROLE_USER", "ROLE_SYSTEM_ADMIN")) {
+                login(3L, role);
+                assertEquals(404, assertThrows(AppException.class, () -> service.listAvailableModels(id)).getCode());
+            }
+            assertEquals(List.of("Bearer test-account", "Bearer another-account"), requests);
+        } finally {
+            server.stop(0);
+            ReflectionTestUtils.setField(AiModelApiKeyCodec.class, "secretCache", secret);
+        }
+    }
+
+    @Test
+    public void modelDiscoveryTimeoutReturnsSafeReasonWithoutProviderErrorBody() throws Exception {
+        var id = service.addAiModel(model("慢连接", false));
+        ReflectionTestUtils.setField(service, "modelClient", new ModelClient() {
+            @Override public List<String> listModels(String provider, String url, String key) {
+                throw new RuntimeException(new java.net.http.HttpConnectTimeoutException("private-provider-text"));
+            }
+        });
+        var controller = new AiModelController();
+        ReflectionTestUtils.setField(controller, "aiModelService", service);
+        MockMvcBuilders.standaloneSetup(controller).build()
+                .perform(get("/api/aiModel/availableModels").param("id", id.toString()))
+                .andExpect(header().string("Cache-Control", "no-store"))
+                .andExpect(jsonPath("$.code").value(502))
+                .andExpect(jsonPath("$.msg").value("获取型号列表超时"))
+                .andExpect(jsonPath("$.data").doesNotExist());
+    }
+
+    @Test
+    public void modelTestsAndDefaultsBelongToOneEnabledVariant() {
+        var first = new AiModelVariant("a","甲",true,64000,4000L,0.2,true,true,true,true,false,null,null,null);
+        var second = new AiModelVariant("b","乙",true,16000,2048L,null,true,true,false,true,false,null,null,null);
+        var dto = model("工作",false);
+        dto.setVariants(List.of(first,first));
+        assertThrows(AppException.class,()->service.addAiModel(dto));
+        dto.setVariants(List.of(first,second));
+        dto.setDefaultVariant("a");
+        Long id = service.addAiModel(dto);
+        dto.setId(id);
+        assertEquals("a",ModelConnections.defaultId(mapper.selectById(id)));
+        assertEquals(Long.valueOf(16000),ModelConnections.resolve(mapper.selectById(id),"b").window());
+        assertThrows(AppException.class,()->ModelConnections.resolve(mapper.selectById(id),"foreign"));
+        ReflectionTestUtils.setField(service,"modelClient",new ModelClient() {
+            @Override public ChatResponse request(ModelConfig config, ChatRequest request, java.time.Duration remaining,
+                    java.util.function.BooleanSupplier cancelled, Events stream, int retries) {
+                assertEquals("b",config.modelName());
+                return new ChatResponse(AiMessage.from("OK"),new TokenUsage(1,1),"stop","b","id");
+            }
+        });
+        assertEquals(Boolean.TRUE, service.testModel(id,"b").passed());
+        var tested = ModelConnections.variants(mapper.selectById(id));
+        assertNull(tested.get(0).passed());
+        assertEquals(Boolean.TRUE,tested.get(1).passed());
+        dto.setConfigRevision(0L);
+        assertEquals(409,assertThrows(AppException.class,()->service.updateAiModel(dto)).getCode());
+        dto.setConfigRevision(mapper.selectById(id).getConfigRevision());
+        dto.setBaseUrl("https://example.test/v1");
+        dto.setEnabled(0);
+        service.updateAiModel(dto);
+        assertNull(ModelConnections.defaultId(mapper.selectById(id)));
+        assertNull(ModelConnections.variants(mapper.selectById(id)).get(1).passed());
+        assertThrows(AppException.class,()->service.testModel(id,"b"));
     }
 
     @After
@@ -189,7 +304,7 @@ public class AiModelUserIsolationTest {
         Long alice = service.addAiModel(model("Alice default", true));
         AiAgentRuntime runtime = new AiAgentRuntime();
         ReflectionTestUtils.setField(runtime, "aiModelMapper", mapper);
-        AiModelConfig config = ReflectionTestUtils.invokeMethod(runtime, "resolveModel", context(Map.of()));
+        ModelConfig config = ReflectionTestUtils.invokeMethod(runtime, "resolveModel", context(Map.of()));
         assertEquals("Alice default", config.modelName());
         for (String foreignOrMissing : List.of("1", "99999")) {
             assertThrows(IllegalStateException.class, () -> ReflectionTestUtils.invokeMethod(
@@ -221,6 +336,7 @@ public class AiModelUserIsolationTest {
             assertTrue(service.getAiModelList().isEmpty());
             login(2L, "ROLE_GUEST");
             assertThrows(AccessDeniedException.class, () -> controller.createAiModel(request));
+            assertThrows(AccessDeniedException.class, () -> controller.availableModels(request.getId(), null));
         }
     }
 
@@ -260,9 +376,19 @@ public class AiModelUserIsolationTest {
                 new ClassPathResource("migration/mysql/V2026.8.2.1__ai_model_drop_model_name.sql")
         ).execute(dataSource);
         database.update("insert into ai_model (id, name, provider, is_default) values (1, 'Legacy', 'openai', 1)");
-        new ResourceDatabasePopulator(new ClassPathResource("migration/mysql/V2026.10.6.1__ai_model_user.sql"))
+        new ResourceDatabasePopulator(new ClassPathResource("migration/mysql/V2026.10.6.1__ai_model_user.sql"),
+                new ClassPathResource("migration/mysql/V2026.12.16.1__agent_workbench.sql"))
                 .execute(dataSource);
         return dataSource;
+    }
+
+    @Test
+    public void databaseRejectsConcurrentSecondDefaultButAllowsAReplacementAfterDeletion() {
+        var sql = "insert into ai_model (id, user_id, name, provider, is_default) values (?, 888, 'test', 'openai', 1)";
+        jdbc.update(sql, 8881);
+        assertThrows(org.springframework.dao.DuplicateKeyException.class, () -> jdbc.update(sql, 8882));
+        jdbc.update("update ai_model set deleted = 1 where id = 8881");
+        jdbc.update(sql, 8882);
     }
 
     private void login(Long userId, String role) {

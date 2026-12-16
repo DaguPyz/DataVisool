@@ -87,7 +87,18 @@ export type EditorLayerUiEvent =
     | {readonly kind: 'reveal'; readonly sceneVersion: number; readonly targetId: string; readonly unfoldIds: readonly string[]};
 
 /** Detached AI-facing view of the active editing scene. No controller or manager instance crosses this boundary. */
+export interface EditorAiReview {
+    readonly revision: number;
+    readonly changes: readonly {id: string; name: string; kind: '新增' | '修改' | '删除'; group: string}[];
+    readonly conflicted: boolean;
+    readonly canUndo: boolean;
+    readonly original: EditorAiCanvasSnapshot;
+    readonly canvas: EditorAiCanvasSnapshot;
+    render(before: boolean): ReactNode;
+}
+
 export interface EditorAiCanvasSnapshot {
+    readonly projectName?: string;
     readonly sceneVersion: number;
     readonly scope: DesignerWorkspaceIdentity;
     readonly managerId?: string;
@@ -144,6 +155,13 @@ export interface EditorAiEditingSession {
     readonly scope: DesignerWorkspaceIdentity;
     isActive(): boolean;
     readCanvas(): EditorAiCanvasSnapshot;
+    beginReview(): void;
+    bindReview(revision: number, ids: readonly string[], readOnly: boolean): void;
+    readReview(): EditorAiReview | undefined;
+    applyReview(revision: number): boolean;
+    discardReview(): void;
+    undoReview(): boolean;
+    subscribeReview(listener: () => void): () => void;
     readComponents(componentIds: readonly string[], fields?: readonly ('layer' | 'config' | 'base' | 'style' | 'data' | 'filter')[]): {
         readonly components: readonly EditorAiComponentSnapshot[];
         readonly missingComponentIds: readonly string[];

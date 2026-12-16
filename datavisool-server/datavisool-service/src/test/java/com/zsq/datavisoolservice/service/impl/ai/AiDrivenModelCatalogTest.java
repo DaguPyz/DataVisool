@@ -63,7 +63,7 @@ class AiDrivenModelCatalogTest {
         for (var model : models) {
             assertTrue(model.supportsImageInput());
             assertTrue(AiModelCapabilitySupport.supportsImageInput("mimo", model.modelName()));
-            assertEquals(117_964L, AiModelProviderSupport.boundMaxTokens("mimo", model.modelName(), 200_000L));
+            assertEquals("mimo", com.zsq.model.Providers.normalizeProviderKeyForStorage("xiaomi"));
         }
     }
 

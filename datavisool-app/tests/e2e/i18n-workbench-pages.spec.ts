@@ -101,7 +101,7 @@ test('新建项目弹窗更新默认项目名并保留用户输入', async ({pag
 const workbenchDialogs = [
     ['/home/database', '新建数据源'], ['/home/api', '新建API'], ['/home/font', '上传字体'],
     ['/home/videoResource', '上传'], ['/home/modelResource', '上传模型'], ['/home/dynamicScript', '创建'],
-    ['/home/remoteComponent', '上传'], ['/home/aiModel', '新建模型'], ['/home/user', '新建用户'],
+    ['/home/remoteComponent', '上传'], ['/home/aiModel', '新建连接'], ['/home/user', '新建用户'],
 ] as const;
 
 for (const [path, action] of workbenchDialogs) {

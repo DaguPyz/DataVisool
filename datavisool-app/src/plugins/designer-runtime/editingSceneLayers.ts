@@ -161,6 +161,16 @@ function collectSubtreeIds(layers: Readonly<Record<string, Readonly<Record<strin
     return [...result];
 }
 
+export function removeFromReview(snapshot: DesignerSceneLayerSnapshot, ids: readonly string[]): DesignerSceneLayerSnapshot {
+    const layers = {...snapshot.layers};
+    const configs = {...snapshot.configs};
+    for (const id of collectSubtreeIds(layers as Record<string, RecordValue>, ids)) {
+        delete layers[id];
+        delete configs[id];
+    }
+    return rebuildLayerLinks({...snapshot, layers, configs});
+}
+
 function rebuildLayerLinks(snapshot: DesignerSceneLayerSnapshot): DesignerSceneLayerSnapshot {
     const layers = cloneDeep(snapshot.layers) as Record<string, RecordValue>;
     const originalLayers = snapshot.layers as Readonly<Record<string, RecordValue>>;

@@ -7,7 +7,12 @@
 import type {IPage, IPageParam} from "@datavisool/sdk/types";
 import type {BackendRequestOptions, BackendRequestService} from '@datavisool/sdk/plugin/contracts/backendRequest';
 
+import type {AgentModel} from '@datavisool/sdk/plugin/contracts/agent';
+
 export interface IAiModel {
+    variants?: AgentModel[];
+    defaultVariant?: string;
+    configRevision?: number;
     id?: string;
     key?: string;
     name?: string;
@@ -25,18 +30,6 @@ export interface IAiModel {
     isDefault?: number;
     createTime?: string | number[];
     updateTime?: string | number[];
-}
-
-export interface IAiModelCatalogModel {
-    modelName?: string;
-    label?: string;
-    isDefault?: boolean;
-}
-
-export interface IAiModelCatalogProvider {
-    provider?: string;
-    providerLabel?: string;
-    models?: IAiModelCatalogModel[];
 }
 
 export interface IAiModelConfiguredListItem {
@@ -57,6 +50,7 @@ export interface IAiDrivenProviderModel {
     isDefault?: boolean;
     /** 该型号是否支持图片理解输入。 */
     supportsImageInput?: boolean;
+    contextWindowTokens?: number;
     /** 留空配置时采用的输出预算；未指定则使用厂商 API 默认值。 */
     defaultMaxOutputTokens?: number | null;
     defaultMaxOutputTokensBasis?: "api-default" | "recommended-budget" | "model-output-limit" | null;
@@ -70,7 +64,7 @@ export interface IAiDrivenProviderModelsProvider {
     providerLabel?: string;
     /** 厂商协议族，用于前端按协议区分调用适配。 */
     providerFamily?: string;
-    /** 当前厂商下可选的具体模型型号。 */
+    /** 已知型号的参数建议，不代表当前连接的可用型号。 */
     models?: IAiDrivenProviderModel[];
 }
 
@@ -83,20 +77,18 @@ export const getAiModelPageList = async (
     request: Pick<BackendRequestService, 'post'>,
     pageParam: IAiModelPageParam,
     options?: BackendRequestOptions,
-): Promise<IPage<IAiModel>> => {
-    const data = await request.post<IPage<IAiModel>>("/api/aiModel/pageList", pageParam, options);
-    return data || {
-        records: [],
-        total: 0,
-        size: pageParam.size,
-        current: pageParam.current,
-    };
-};
+): Promise<IPage<IAiModel> | null> => request.post<IPage<IAiModel>>("/api/aiModel/pageList", pageParam, options);
 
-// 统一封装 AI 型号目录查询，供界面按配置项所属厂商加载对应的型号列表。
-export const getAiModelCatalog = async (request: Pick<BackendRequestService, 'get'>, options?: BackendRequestOptions): Promise<IAiModelCatalogProvider[]> => {
-    const data = await request.get<IAiModelCatalogProvider[]>("/api/aiModel/catalog", options);
-    return data || [];
+/** 只提交连接 ID。仅使用型号接口返回的脱敏提示，不透传网络异常。 */
+export const getAvailableModels = async (request: Pick<BackendRequestService, 'get'>, id: string, signal: AbortSignal) => {
+    let error = '获取型号列表失败';
+    const data = await request.get<string[]>('/api/aiModel/availableModels?id=' + encodeURIComponent(id), {
+        signal, suppressErrorMessage: ({code, msg}) => {
+            if (code === 502 && msg) error = msg.replace(/，可手动输入模型 ID$/, '');
+            return true;
+        },
+    });
+    return Array.isArray(data) && data.every(item => typeof item === 'string') ? {ids: data} : {ids: [], error};
 };
 
 /**
@@ -108,9 +100,9 @@ export const getAiModelConfiguredList = async (request: Pick<BackendRequestServi
 };
 
 /**
- * 轻量查询 AI驱动可用模型厂商与型号配置。
+ * 查询已知型号的默认参数和能力。
  */
 export const getAiDrivenProviderModelProviders = async (request: Pick<BackendRequestService, 'get'>, options?: BackendRequestOptions): Promise<IAiDrivenProviderModelsProvider[]> => {
     const data = await request.get<IAiDrivenProviderModelsProvider[]>("/api/aiDriven/model/providers", options);
-    return data || [];
+    return Array.isArray(data) ? data : [];
 };

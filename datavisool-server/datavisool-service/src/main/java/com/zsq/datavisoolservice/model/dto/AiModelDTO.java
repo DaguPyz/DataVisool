@@ -18,6 +18,9 @@ import java.time.LocalDateTime;
 public class AiModelDTO implements Serializable {
     @JsonFormat(shape = JsonFormat.Shape.STRING)
     private Long id;
+    private java.util.List<AiModelVariant> variants;
+    private String defaultVariant;
+    private Long configRevision;
     private String name;
     private String provider;
     private String providerLabel;

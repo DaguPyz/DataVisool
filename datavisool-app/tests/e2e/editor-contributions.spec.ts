@@ -507,7 +507,7 @@ test('项目设置、AI 控制台、图层搜索和蓝图删除直接执行快�
     await page.keyboard.press('ControlOrMeta+Digit1');
     await expect(projectSettings).toHaveCount(0);
 
-    const assistant = page.locator('.ai-driven-card');
+    const assistant = page.locator('.agent-workbench');
     await page.keyboard.press('ControlOrMeta+Alt+KeyA');
     await expect(assistant).toBeVisible();
     await stopPlugin(page, 'editor-ai');

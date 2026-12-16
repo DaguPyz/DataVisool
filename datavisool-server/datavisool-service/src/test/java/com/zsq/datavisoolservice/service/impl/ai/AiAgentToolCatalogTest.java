@@ -1,8 +1,10 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 package com.zsq.datavisoolservice.service.impl.ai;
 
+import com.zsq.model.*;
+import com.zsq.model.Messages.*;
+
 import com.alibaba.fastjson2.JSON;
-import dev.langchain4j.agent.tool.ToolExecutionRequest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -17,6 +19,45 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class AiAgentToolCatalogTest {
+    @Test
+    void scopedPluginToolsUseTheRegisteredPermissionAndCanBeRevoked() throws Exception {
+        var tool = new com.zsq.agent.AgentExtensions.Tool("inspect_canvas_changes","read","frontend","read",
+                Map.of("type","object","properties",Map.of(),"additionalProperties",false));
+        var context = new AiAgentService.AgentExecutionContext("th","10","turn","run","2","read",
+                Map.of("frontendDefinitions",List.of(tool),"permission","read","review",true,"reviewId","draft","draftRevision",3),
+                Map.of("targetIds",List.of("one","two")),Map.of("workspaceScope",Map.of("rootId","10")),null,null,0);
+        var catalog = new AiAgentToolCatalog(null, (actor,name,args,version) -> {
+            Map<?,?> scope = (Map<?,?>)args.get("agentScope");
+            assertEquals("draft",scope.get("reviewId"));
+            assertEquals("read",scope.get("permission"));
+            assertEquals(List.of("one","two"),scope.get("targetIds"));
+            return new AiAgentService.OperationView("op",name,"pending",Map.of(),null,null,1L);
+        });
+        var specs = catalog.available(context);
+        assertTrue(specs.stream().anyMatch(spec->spec.name().equals(tool.name())));
+        assertFalse(specs.stream().anyMatch(spec->spec.name().equals("delete_canvas_components")));
+        var call = new ToolExecutionRequest("c",tool.name(),"{}");
+        assertTrue(catalog.execute(call,context).requiresFrontendEffect());
+        assertThrows(com.zsq.datavisoolservice.global.AppException.class,
+                ()->catalog.execute(call.toBuilder().arguments("{\"permission\":\"write\"}").build(),context));
+        assertThrows(com.zsq.datavisoolservice.global.AppException.class,
+                ()->catalog.execute(call.toBuilder().name("delete_canvas_components").build(),context));
+        var server = new com.zsq.agent.AgentExtensions.Mcp() {
+            public List<com.zsq.agent.AgentExtensions.Tool> listTools() {
+                return List.of(new com.zsq.agent.AgentExtensions.Tool("read_record","read","backend","read",tool.parameters()));
+            }
+            public String callTool(com.zsq.agent.AgentExtensions.Scope scope,String name,Map<String,Object> args) {
+                return scope.user()+"/"+scope.project();
+            }
+        };
+        var read = new ToolExecutionRequest("m","read_record","{}");
+        try (var registration = catalog.extensions.connect(server)) {
+            assertEquals("2/10",catalog.execute(read,context).result().get("output"));
+        }
+        assertFalse(catalog.available(context).stream().anyMatch(spec->spec.name().equals(read.name())));
+        assertThrows(com.zsq.datavisoolservice.global.AppException.class,()->catalog.execute(read,context));
+    }
+
     @Test
     void browserReadsNeverUseWorkspaceRevisionForCacheLookup(@TempDir Path root) {
         var catalog = new AiAgentToolCatalog(null, null, new AiAgentWorkspaceService(root));
@@ -464,7 +505,7 @@ class AiAgentToolCatalogTest {
         assertTrue(!result.result().containsKey("completionRequirements"));
         var schema = catalog.specifications().stream().filter(tool -> "update_plan".equals(tool.name()))
                 .findFirst().orElseThrow().parameters();
-        assertEquals(List.of("plan"), schema.required());
+        assertEquals(List.of("plan"), schema.get("required"));
     }
 
     @Test

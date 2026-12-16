@@ -1,6 +1,9 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 package com.zsq.datavisoolservice.service.impl.ai;
 
+import com.zsq.model.*;
+import com.zsq.model.Messages.*;
+
 import com.alibaba.fastjson2.JSON;
 import com.zsq.datavisoolservice.mapper.RemoteComponentDocumentMapper;
 import com.zsq.datavisoolservice.mapper.RemoteComponentMapper;
@@ -141,7 +144,7 @@ class ComponentDocumentServiceTest {
             }, new AiAgentWorkspaceService(root.resolve("workspace-" + type)), service);
             var context = new AiAgentService.AgentExecutionContext("thread", "1", "turn", "run", "7", "", Map.of(), Map.of(), Map.of(), null, null, 0);
             var component = Map.of("id", "item", "type", type, "x", 0, "y", 0, "width", 180, "height", 60, "config", config);
-            var call = dev.langchain4j.agent.tool.ToolExecutionRequest.builder().id("create").name("create_canvas_components")
+            var call = com.zsq.model.Messages.ToolExecutionRequest.builder().id("create").name("create_canvas_components")
                     .arguments(JSON.toJSONString(Map.of("components", List.of(component)))).build();
             var ready = StagedToolTestSupport.validate(catalog, call.name(), call.arguments(), context);
             assertEquals("validated", ready.status(), type + " " + ready.result());
@@ -152,7 +155,7 @@ class ComponentDocumentServiceTest {
             if (type.equals("BaseButton")) invalidConfig.put("data", Map.of("sourceType", "static", "staticData", Map.of("value", "unexpected")));
             else {invalidConfig.remove("data"); invalidConfig.putIfAbsent("style", Map.of());}
             var invalidComponent = new LinkedHashMap<>(component); invalidComponent.put("config", invalidConfig);
-            var invalidCall = dev.langchain4j.agent.tool.ToolExecutionRequest.builder().id("invalid-create").name("create_canvas_components")
+            var invalidCall = com.zsq.model.Messages.ToolExecutionRequest.builder().id("invalid-create").name("create_canvas_components")
                     .arguments(JSON.toJSONString(Map.of("components", List.of(invalidComponent)))).build();
             var invalidResult = StagedToolTestSupport.validate(catalog, invalidCall.name(), invalidCall.arguments(), context);
             assertEquals("repair_required", invalidResult.status(), type);
@@ -280,21 +283,21 @@ class ComponentDocumentServiceTest {
         }, workspace, service);
         var context = new AiAgentService.AgentExecutionContext("thread", "1", "turn", "run", "7", "", Map.of(), Map.of(), Map.of(), null, null, 0);
         String original = "[{\"id\":\"card\",\"type\":\"BaseColorBlock\",\"x\":0,\"y\":0,\"width\":450,\"height\":350,\"useDefaultConfig\":true]";
-        var begin = catalog.execute(dev.langchain4j.agent.tool.ToolExecutionRequest.builder().id("begin").name("begin_canvas_artifact")
+        var begin = catalog.execute(com.zsq.model.Messages.ToolExecutionRequest.builder().id("begin").name("begin_canvas_artifact")
                 .arguments(JSON.toJSONString(Map.of("toolName", "create_canvas_components"))).build(), context);
-        var written = catalog.execute(dev.langchain4j.agent.tool.ToolExecutionRequest.builder().id("write").name("write_canvas_artifact")
+        var written = catalog.execute(com.zsq.model.Messages.ToolExecutionRequest.builder().id("write").name("write_canvas_artifact")
                 .arguments(JSON.toJSONString(Map.of("path", begin.result().get("path"), "expectedRevision", begin.result().get("workspaceRevision"),
                         "content", "{\"components\":" + original + "}"))).build(), context);
-        var failed = catalog.execute(dev.langchain4j.agent.tool.ToolExecutionRequest.builder().id("validate").name("validate_canvas_artifact")
+        var failed = catalog.execute(com.zsq.model.Messages.ToolExecutionRequest.builder().id("validate").name("validate_canvas_artifact")
                 .arguments(JSON.toJSONString(Map.of("path", written.result().get("path"), "expectedRevision", written.result().get("workspaceRevision")))).build(), context);
         assertEquals("repair_required", failed.status()); assertTrue(writes.isEmpty());
         assertTrue(failed.result().get("errorContext").toString().contains("true\n    ]"));
-        var patch = dev.langchain4j.agent.tool.ToolExecutionRequest.builder().id("fix").name("repair_artifact")
+        var patch = com.zsq.model.Messages.ToolExecutionRequest.builder().id("fix").name("repair_artifact")
                 .arguments(JSON.toJSONString(Map.of("path", failed.result().get("path"), "expectedRevision", failed.result().get("workspaceRevision"),
                         "edits", List.of(Map.of("oldText", "true\n    ]", "newText", "true}\n    ]"))))).build();
         var repaired = catalog.execute(patch, context);
         assertEquals("validated", repaired.status(), repaired.asJson()); assertTrue(writes.isEmpty());
-        var submitted = catalog.execute(dev.langchain4j.agent.tool.ToolExecutionRequest.builder().id("create").name("create_canvas_components")
+        var submitted = catalog.execute(com.zsq.model.Messages.ToolExecutionRequest.builder().id("create").name("create_canvas_components")
                 .arguments(JSON.toJSONString(Map.of("path", repaired.result().get("path"), "expectedRevision", repaired.result().get("workspaceRevision")))).build(), context);
         assertEquals("pending", submitted.status(), submitted.asJson()); assertEquals(1, writes.size());
         var identities = (List<?>) writes.get(0).get("componentDocumentIdentities");
@@ -397,7 +400,7 @@ class ComponentDocumentServiceTest {
         };
         var catalog = new AiAgentToolCatalog(agent, (context, operation, payload, revision) -> {throw new AssertionError("invalid write reached frontend");}, new AiAgentWorkspaceService(root.resolve("data-evidence-workspace")), service);
         var context = new AiAgentService.AgentExecutionContext("thread", "1", "turn", "run", "7", "", Map.of(), Map.of(), Map.of(), null, null, 0);
-        var request = dev.langchain4j.agent.tool.ToolExecutionRequest.builder().id("patch-call").name("patch_canvas_components")
+        var request = com.zsq.model.Messages.ToolExecutionRequest.builder().id("patch-call").name("patch_canvas_components")
                 .arguments(JSON.toJSONString(Map.of("patches", List.of(Map.of("componentId", "text", "componentType", "BaseText", "dataPatch", Map.of("sourceType", "static", "staticData", Map.of("value", "新标题"))))))).build();
         var result = StagedToolTestSupport.validate(catalog, request.name(), request.arguments(), context);
         assertEquals("repair_required", result.status()); assertEquals("agent.operation.component_data_contract_required", result.result().get("code"));

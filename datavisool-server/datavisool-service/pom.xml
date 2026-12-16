@@ -173,16 +173,14 @@
             <version>1.78.1</version>
         </dependency>
         <dependency>
-            <groupId>dev.langchain4j</groupId>
-            <artifactId>langchain4j-core</artifactId>
+            <groupId>com.zsq</groupId>
+            <artifactId>datavisool-agent-core</artifactId>
+            <version>${project.version}</version>
         </dependency>
         <dependency>
-            <groupId>dev.langchain4j</groupId>
-            <artifactId>langchain4j-open-ai</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>dev.langchain4j</groupId>
-            <artifactId>langchain4j-anthropic</artifactId>
+            <groupId>com.zsq</groupId>
+            <artifactId>datavisool-model-client</artifactId>
+            <version>${project.version}</version>
         </dependency>
     </dependencies>
 

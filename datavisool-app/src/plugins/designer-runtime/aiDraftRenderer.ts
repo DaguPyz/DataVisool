@@ -1,6 +1,9 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
-import {createElement, Fragment} from 'react';
+import {createElement, Fragment, useEffect, useState, type ReactNode} from 'react';
+import {DesignerMode, DesignerScene} from '@datavisool/sdk/types';
+import type {DesignerSceneLayerSnapshot} from '@datavisool/sdk/plugin/contracts/designerRuntime';
+import {removeFromReview} from './editingSceneLayers.ts';
 import {reaction} from 'mobx';
 import {cloneDeep} from 'lodash';
 import type {
@@ -11,7 +14,7 @@ import type {
     DesignerWorkspaceIdentity,
 } from '@datavisool/sdk/plugin/contracts/designerRuntime';
 import type {DesignerCatalog} from '@datavisool/sdk/plugin/contracts/designerCatalog';
-import type DesignerManager from '@/plugins/designer-runtime/internal/designer/manager/DesignerManager.ts';
+import DesignerManager from '@/plugins/designer-runtime/internal/designer/manager/DesignerManager.ts';
 import CanvasRender from '@/plugins/designer-runtime/internal/designer/left/layer-list/CanvasRender.ts';
 import {AiLayerDraftRuntime} from './AiDraftRendererRuntime.ts';
 
@@ -104,6 +107,11 @@ export function createDesignerAiDraftRenderer(
             ensureActive();
             return runtime.bindPreviewConfirmation(draftId, complete);
         },
+        removeFromReview,
+        renderReview(snapshot) {
+            ensureActive();
+            return createElement(ReviewCanvas, {manager, snapshot});
+        },
         renderBatch(batchId) {
             ensureActive();
             const batch = runtime.activeDraft?.batches.find(item => item.batchId === batchId);
@@ -130,4 +138,25 @@ export function createDesignerAiDraftRenderer(
             runtime.clear();
         },
     };
+}
+
+/** Never mount editor controllers twice. Review owns an isolated copy and tears it down on replacement. */
+function ReviewCanvas({manager, snapshot}: {manager: DesignerManager; snapshot: DesignerSceneLayerSnapshot}) {
+    const [content, show] = useState<ReactNode>(null);
+    useEffect(() => {
+        const copy = new DesignerManager(manager.scene ?? DesignerScene.DEFAULT, manager.runtimeContext);
+        copy.projectLoading = manager.projectLoading;
+        try {
+            copy.init({...manager.getData(), layerManager: {
+                layerConfigs: cloneDeep(snapshot.layers), elemConfigs: cloneDeep(snapshot.configs) as Record<string, Record<string, unknown>>,
+                layerHeader: snapshot.layerHeader, layerTail: snapshot.layerTail,
+            }}, DesignerMode.EDIT);
+            show(CanvasRender.buildCanvasComponents(copy, '-agent-review'));
+        } catch (error) {
+            copy.destroy();
+            throw error;
+        }
+        return () => { copy.destroy(); };
+    }, [manager, snapshot]);
+    return content;
 }

@@ -1,20 +1,12 @@
-/* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
-import {WorkbenchManagementHeader} from "@/shared/workbench/WorkbenchManagementHeader";
-import {useWorkbenchListView} from "@/shared/workbench/useWorkbenchListView";
-import workbench from "@/shared/workbench/WorkbenchManagement.module.less";
-import type {IAiModel} from "@/api/AiModelApi.ts";
-import {useWorkbenchLocale, type WorkbenchPageServices} from "@/shared/workbench/pageServices.ts";
-import {LocalizedText} from "@datavisool/ui/basic";
-import { observer } from "mobx-react";
-import { useEffect, useState } from "react";
-import type { MouseEvent } from "react";
-import { Button, Dropdown, Empty, Input, Pagination } from "@datavisool/ui";
-import type { DropdownMenuItem } from "@datavisool/ui";
-import { IconBrain, IconCopyDocument, IconTrash, IconPencil, IconEllipsis, IconPlus, IconSearch } from "@datavisool/icons";
-import {AiModelManagementStore} from "./AiModelManagementStore.ts";
-import AiModelEditPanel from "./AiModelEditPanel.tsx";
-import styles from "./AiModelManagement.module.less";
-import { getAiModelProviderLabel, normalizeAiModelProviderId } from "@/util/ai-model-provider/AiModelProviderRegistry.ts";
+/* Licensed under the DataVisool License. */
+import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
+import {useEffect, useState, useRef, type ReactNode} from 'react';
+import {IconBrain, IconCopyDocument, IconEllipsis, IconPlus, IconSearch, IconX} from '@datavisool/icons';
+import type {AgentModel} from '@datavisool/sdk/plugin/contracts/agent';
+import {getAiDrivenProviderModelProviders, getAiModelPageList, getAvailableModels, type IAiModel, type IAiDrivenProviderModelsProvider} from '@/api/AiModelApi.ts';
+import type {WorkbenchPageServices} from '@/shared/workbench/pageServices.ts';
+import {getAiModelProviderMeta, getAiModelProviderOptions, normalizeAiModelProviderId} from '@/util/ai-model-provider/AiModelProviderRegistry.ts';
+import styles from './AiModelManagement.module.less';
 import openAiIcon from "./assets/providers/openai.svg";
 import qwenIcon from "./assets/providers/qwen.svg";
 import kimiIcon from "./assets/providers/kimi.svg";
@@ -28,16 +20,6 @@ import deepSeekIcon from "./assets/providers/deepseek.svg";
 import mimoIcon from "./assets/providers/mimo.svg";
 import anthropicIcon from "./assets/providers/anthropic.svg";
 import ollamaIcon from "./assets/providers/ollama.svg";
-
-const formatTemperature = (value?: number) => {
-    if (typeof value !== "number" || Number.isNaN(value)) return "0.7";
-    return value.toFixed(1);
-};
-
-const COPY_SUFFIX = "（复制）";
-const COPY_NUMBERED_PREFIX = "（复制";
-const COPY_SUFFIX_EN = " (copy)";
-const COPY_NUMBERED_PREFIX_EN = " (copy ";
 
 const providerIconMap: Partial<Record<ReturnType<typeof normalizeAiModelProviderId>, string>> = {
     openai: openAiIcon,
@@ -55,287 +37,241 @@ const providerIconMap: Partial<Record<ReturnType<typeof normalizeAiModelProvider
     ollama: ollamaIcon,
 };
 
-const AiModelManagement = observer(({services}: {services: WorkbenchPageServices}) => {
-    const {globalMessage} = services;
-    const locale = useWorkbenchLocale(services);
-    const tx = services.i18n.translate;
-    const [aiModelManagementStore] = useState(() => new AiModelManagementStore(services));
+const icon = (provider?: string) => {
+    const src = providerIconMap[normalizeAiModelProviderId(provider)];
+    return <span className={styles.icon}>{src ? <img alt="" src={src}/> : <IconBrain size={20}/>}</span>;
+};
 
-    const formatTime = (value?: string | number[]) => {
-        if (!value) return tx("暂无时间");
-        const date = Array.isArray(value)
-            ? (value.length >= 3 ? new Date(value[0], value[1] - 1, value[2], value[3] ?? 0, value[4] ?? 0, value[5] ?? 0) : new Date(NaN))
-            : new Date(value.replace(" ", "T"));
-        if (Number.isNaN(date.getTime())) return typeof value === "string" ? value : tx("暂无时间");
-        const month = String(date.getMonth() + 1).padStart(2, "0");
-        const day = String(date.getDate()).padStart(2, "0");
-        const hour = String(date.getHours()).padStart(2, "0");
-        const minute = String(date.getMinutes()).padStart(2, "0");
-        return `${month}/${day} ${hour}:${minute}`;
-    };
+function Menu({children}: {children: ReactNode}) {
+    const t = useDataVisoolUITranslate();
+    return <details onBlur={e => {if (!e.currentTarget.contains(e.relatedTarget)) e.currentTarget.open = false;}}>
+        <summary aria-label={t('更多操作')}><IconEllipsis size={18}/></summary>
+        <div onClick={e => e.currentTarget.parentElement!.removeAttribute('open')}>{children}</div>
+    </details>;
+}
+const connection = (provider: string): IAiModel => {
+    const meta = getAiModelProviderMeta(provider);
+    return {provider, name: meta.label, baseUrl: meta.defaultBaseUrl, enabled: 1, variants: []};
+};
+const capabilities = {streaming: '流式输出', tools: '工具调用', vision: '图片输入', reasoning: '推理', structured: '结构化输出'};
+const capabilityKeys = Object.keys(capabilities) as (keyof typeof capabilities)[];
+const variantFields: (keyof AgentModel)[] = ['displayName', 'enabled', 'contextWindow', 'maxTokens', 'temperature', ...capabilityKeys];
 
-    const getUnnamedModelName = () => tx("未命名模型");
-
-    const buildCopyName = (sourceName: string | undefined, existingNames: Set<string>) => {
-        const isEnUS = locale === "en-US";
-        const copySuffix = isEnUS ? COPY_SUFFIX_EN : COPY_SUFFIX;
-        const copyNumberedPrefix = isEnUS ? COPY_NUMBERED_PREFIX_EN : COPY_NUMBERED_PREFIX;
-        const copyNumberedSuffix = isEnUS ? ")" : "）";
-        const baseName = sourceName?.trim() || getUnnamedModelName();
-        const normalizedBaseName = baseName.endsWith(copySuffix)
-            ? baseName.slice(0, -copySuffix.length).trim() || getUnnamedModelName()
-            : baseName;
-
-        let nextName = `${normalizedBaseName}${copySuffix}`;
-        let copyIndex = 2;
-        while (existingNames.has(nextName)) {
-            nextName = `${normalizedBaseName}${copyNumberedPrefix}${copyIndex}${copyNumberedSuffix}`;
-            copyIndex += 1;
-        }
-        return nextName;
-    };
-
-    const { pageData, setCurrentItem, setModalVisible } = aiModelManagementStore;
-    const { records, current, size, total } = pageData;
-    const [view, setView] = useWorkbenchListView("datavisool-ai-model-view");
-    const [selectedIds, setSelectedIds] = useState<string[]>([]);
-
+function ModelIdField({services, connectionId, value, onChange}: {
+    services: WorkbenchPageServices;
+    connectionId: string;
+    value: string;
+    onChange: (id: string) => void;
+}) {
+    const t = useDataVisoolUITranslate();
+    const [listing, setListing] = useState<{ids: string[], error?: string}>();
+    const choices = listing?.ids;
+    const [attempt, setAttempt] = useState(0);
     useEffect(() => {
-        aiModelManagementStore.init();
-        return () => aiModelManagementStore.destroy();
-    }, [aiModelManagementStore]);
-
-    useEffect(() => {
-        setSelectedIds((prev) => {
-            const availableIds = new Set(records.map((item) => item.id).filter((id): id is string => Boolean(id)));
-            const retainedIds = prev.filter((id) => availableIds.has(id));
-            if (retainedIds.length > 0) return retainedIds;
-            const firstId = records[0]?.id;
-            return firstId ? [firstId] : [];
+        const controller = new AbortController();
+        const {signal} = controller;
+        setListing(undefined);
+        // 后端最多等待 25 秒，给前后端之间的请求和响应留出时间。
+        const timer = window.setTimeout(() => {
+            controller.abort();
+            setListing({ids: [], error: '获取型号列表超时'});
+        }, 30_000);
+        void getAvailableModels(services, connectionId, signal).catch(() => ({ids: [], error: '获取型号列表失败'})).then(result => {
+            window.clearTimeout(timer);
+            if (!signal.aborted) setListing(result);
         });
-    }, [records]);
+        return () => { window.clearTimeout(timer); controller.abort(); };
+    }, [services, connectionId, attempt]);
 
-    const doSearch = (value?: string) => {
-        aiModelManagementStore.searchValue = value?.trim() ?? "";
-        aiModelManagementStore.pageData.current = 1;
-        aiModelManagementStore.getList();
-    };
-
-    const toggleSelection = (id: string) => {
-        setSelectedIds((prev) => (
-            prev.includes(id)
-                ? prev.filter((item) => item !== id)
-                : [...prev, id]
-        ));
-    };
-
-    const handleDelete = (id: string) => {
-        services.globalModal.confirm({
-            title: <LocalizedText source="删除确认"/>,
-            content: <LocalizedText source="确定删除这个 AI 模型吗？删除后无法恢复，请谨慎操作。"/>,
-            okText: <LocalizedText source="确定"/>,
-            cancelText: <LocalizedText source="取消"/>,
-            onOk: async () => (await aiModelManagementStore.deleteModels([id])) || false,
-        });
-    };
-
-    const handleBatchDelete = () => {
-        if (selectedIds.length === 0) {
-            globalMessage.warning(<LocalizedText source="请选择要删除的项目"/>);
-            return;
-        }
-
-        services.globalModal.confirm({
-            title: <LocalizedText source="删除确认"/>,
-            content: <LocalizedText source="确定删除选中的 AI 模型吗？删除后无法恢复，请谨慎操作。"/>,
-            okText: <LocalizedText source="确定"/>,
-            cancelText: <LocalizedText source="取消"/>,
-            onOk: async () => {
-                if (!await aiModelManagementStore.deleteModels(selectedIds)) return false;
-                setSelectedIds([]);
-            },
-        });
-    };
-
-    const copyText = (event: MouseEvent, value?: string) => {
-        event.stopPropagation();
-        const text = value?.trim();
-        if (!text) return;
-        if (!navigator.clipboard) return;
-        navigator.clipboard.writeText(text).then(() => {
-            globalMessage.success(<LocalizedText source="复制成功"/>);
-        });
-    };
-
-    const handleCopy = (item: IAiModel) => {
-        const existingNames = new Set(records
-            .map((record) => record.name?.trim())
-            .filter((name): name is string => Boolean(name)));
-        const copyDraft: Partial<IAiModel> = {
-            ...item,
-            id: undefined,
-            key: undefined,
-            name: buildCopyName(item.name, existingNames),
-            apiKey: "",
-            hasApiKey: false,
-            clearApiKey: 0,
-            isDefault: 0,
-        };
-
-        setCurrentItem(copyDraft);
-        setModalVisible(true);
-    };
-
-    return (
-        <div className={`${workbench.page} ${styles.aiModelPage}`}>
-            <WorkbenchManagementHeader
-                title={tx("AI模型管理")} total={total} view={view} onViewChange={setView} translate={tx}
-            >
-                <Input
-                    className={workbench.searchField}
-                    controlClassName={workbench.searchControl}
-                    placeholder={tx("搜索名称 / 提供商 / 接入地址")}
-                    prefix={<IconSearch size={16}/>}
-                    onPressEnter={(event) => doSearch(event.currentTarget.value)}
-                />
-                <Button
-                    className={workbench.primaryButton}
-                    type="primary"
-                    icon={<IconPlus size={18} />}
-                    onClick={() => setModalVisible(true)}
-                >
-                    {tx("新建模型")}
-                </Button>
-                <Button
-                    className={workbench.secondaryButton}
-                    type="default"
-                    icon={<IconTrash size={18} />}
-                    onClick={handleBatchDelete}
-                >
-                    {tx("删除")}
-                </Button>
-            </WorkbenchManagementHeader>
-
-            <main>
-                {records.length === 0 ? (
-                    <div className={workbench.empty}>
-                        <Empty title={null} description={tx("还没有 AI 模型配置")}>
-                            <Button className={workbench.primaryButton} type="primary" icon={<IconPlus size={16}/>}
-                                    onClick={() => setModalVisible(true)}>
-                                {tx("新建模型")}
-                            </Button>
-                        </Empty>
-                    </div>
-                ) : (
-                    <div className={`${workbench.collection} ${styles.models}`} data-view={view}>
-                        {records.map((item) => {
-                            const id = item.id!;
-                            const isSelected = selectedIds.includes(id);
-                            const providerId = normalizeAiModelProviderId(item.provider);
-                            const providerLabel = tx(item.providerLabel || getAiModelProviderLabel(item.provider));
-                            const providerIcon = providerIconMap[providerId];
-                            const hasApiKey = Boolean(item.hasApiKey || item.apiKey?.trim());
-                            const description = item.description?.trim();
-                            const name = item.name || getUnnamedModelName();
-                            const actionMenuItems: DropdownMenuItem[] = [
-                                {
-                                    key: "copy",
-                                    label: tx("复制模型"),
-                                    icon: <IconCopyDocument />,
-                                    onClick: ({ domEvent }) => {
-                                        domEvent.stopPropagation();
-                                        handleCopy(item);
-                                    },
-                                },
-                                {
-                                    key: "delete",
-                                    label: tx("删除"),
-                                    icon: <IconTrash />,
-                                    danger: true,
-                                    onClick: ({ domEvent }) => {
-                                        domEvent.stopPropagation();
-                                        handleDelete(id);
-                                    },
-                                },
-                            ];
-
-                            return (
-                                <article key={id} className={workbench.record} data-selected={isSelected}>
-                                    <div className={workbench.recordHeader}>
-                                        <button type="button"
-                                                className={`${workbench.recordChoice} ${workbench.selectionButton}`}
-                                                aria-label={isSelected ? tx("取消选择") : tx("选择模型")}
-                                                aria-pressed={isSelected} onClick={() => toggleSelection(id)}/>
-                                        <div className={workbench.recordTags}>
-                                            <span className={workbench.badge} data-tone="accent">{providerLabel}</span>
-                                            <span className={workbench.badge} data-tone={item.enabled !== 0 ? "positive" : undefined}>
-                                                {item.enabled !== 0 ? tx("已启用") : tx("已停用")}
-                                            </span>
-                                            {item.isDefault === 1 && (
-                                                <span className={workbench.badge} data-tone="warning">{tx("默认模型")}</span>
-                                            )}
-                                        </div>
-                                    </div>
-                                    <div className={workbench.recordMain}>
-                                        <span className={workbench.recordIcon} aria-hidden="true">
-                                            {providerIcon ? <img className={styles.providerIcon} src={providerIcon} alt=""/> : <IconBrain size={22}/>}
-                                        </span>
-                                        <div className={workbench.recordText}>
-                                            <h2 title={name}>{name}</h2>
-                                            <p title={item.baseUrl || ""}>{item.baseUrl || tx("未设置")}</p>
-                                        </div>
-                                        {item.baseUrl && (
-                                            <button type="button" className={workbench.actionButton} aria-label={tx("复制地址")}
-                                                    title={tx("复制地址")} onClick={(event) => copyText(event, item.baseUrl)}>
-                                                <IconCopyDocument size={16}/>
-                                            </button>
-                                        )}
-                                    </div>
-                                    <div className={styles.details}>
-                                        <dl className={styles.metrics}>
-                                            <div><dt>API Key</dt><dd data-ready={hasApiKey}>{hasApiKey ? tx("已配置") : tx("未设置")}</dd></div>
-                                            <div><dt>{tx("温度")}</dt><dd>{formatTemperature(item.temperature)}</dd></div>
-                                            <div><dt>Token</dt><dd>{item.maxTokens ?? tx("按型号默认")}</dd></div>
-                                        </dl>
-                                        {description && <p className={styles.description} title={description}>{description}</p>}
-                                        <span className={styles.footerTime}>{tx("更新于")} {formatTime(item.updateTime || item.createTime)}</span>
-                                    </div>
-                                    <div className={workbench.recordActions}>
-                                        <button type="button" className={workbench.actionPrimary} onClick={() => {
-                                            setCurrentItem(item);
-                                            setModalVisible(true);
-                                        }}>
-                                            <IconPencil size={16}/>
-                                            {tx("编辑")}
-                                        </button>
-                                        <Dropdown menu={{items: actionMenuItems}} trigger={["click"]} placement="bottomRight">
-                                            <button type="button" className={workbench.actionButton} aria-label={tx("更多操作")} title={tx("更多操作")}>
-                                                <IconEllipsis size={18}/>
-                                            </button>
-                                        </Dropdown>
-                                    </div>
-                                </article>
-                            );
-                        })}
-                    </div>
-                )}
-
-                <div className={workbench.paginationBar}>
-                    <Pagination
-                        current={current}
-                        pageSize={size}
-                        total={total}
-                        onChange={(page) => aiModelManagementStore.changeCurrentPage(page)}
-                        showSizeChanger={false}
-                        showTotal={(totalCount, range) => tx(`第 ${range[0]}-${range[1]} 条，共 ${totalCount} 条`)}
-                        controlClassName={workbench.pagination}
-                    />
-                </div>
-            </main>
-
-            <AiModelEditPanel store={aiModelManagementStore} locale={locale} translate={tx}/>
+    return <>
+        <label>{t('模型 ID')}<input required maxLength={255} autoComplete="off" value={value}
+            list={choices?.length ? 'available-models' : undefined} aria-describedby="model-list-status"
+            placeholder={t(choices?.length ? '选择或输入模型 ID' : '输入模型 ID')}
+            onChange={event => onChange(event.target.value)}/></label>
+        <datalist id="available-models">{choices?.map(id => <option key={id} value={id}/>)}</datalist>
+        <div className={styles.modelListStatus}>
+            <span id="model-list-status" role="status">{!listing ? t('正在获取型号列表…')
+                : listing.error ? t(listing.error) + t('，可手动输入模型 ID')
+                : !listing.ids.length ? t('厂商未返回型号，可手动输入模型 ID')
+                : t('当前连接可选型号') + ' · ' + listing.ids.length}</span>
+            {listing && <button type="button" onClick={() => setAttempt(n => n + 1)}>{t('重新获取')}</button>}
         </div>
-    );
-});
+    </>;
+}
 
-export default AiModelManagement;
+export default function AiModelManagement({services}: {services: WorkbenchPageServices}) {
+    const t = useDataVisoolUITranslate();
+    const [rows, setRows] = useState<IAiModel[]>([]);
+    const [catalog, setCatalog] = useState<IAiDrivenProviderModelsProvider[]>([]);
+    const [selected, select] = useState<string>();
+    const [search, setSearch] = useState('');
+    const [draft, edit] = useState<IAiModel>();
+    const [variant, configure] = useState<AgentModel>();
+    const [original, setOriginal] = useState('');
+    const [busy, setBusy] = useState('');
+    const requestId = useRef(0);
+    const legacy = rows.some(row => !Array.isArray(row.variants));
+    const matches = rows.filter(row => [row.name, row.provider, row.providerLabel, ...row.variants?.flatMap(v =>
+        [v.modelId, v.displayName]) ?? []].some(text => text?.toLowerCase().includes(search.trim().toLowerCase())));
+    const active = matches.find(row => row.id === selected) ?? matches[0];
+    const models = active?.variants ?? [];
+    const meta = getAiModelProviderMeta(active?.provider);
+    const presets = catalog.find(p => p.provider === active?.provider)?.models ?? [];
+    const preset = (modelId: string): AgentModel => {
+        const entry = presets.find(p => p.modelName === modelId);
+        return {modelId, displayName: entry?.label ?? modelId, enabled: true,
+            contextWindow: Number(entry?.contextWindowTokens ?? 32000), maxTokens: entry?.defaultMaxOutputTokens ?? undefined,
+            tools: true, streaming: true, vision: entry?.supportsImageInput ?? /^gpt-4(o|\.1)/.test(modelId),
+            reasoning: /^(gpt-5|deepseek|o[134])/.test(modelId), structured: active?.provider !== 'anthropic'};
+    };
+    const load = async () => {
+        const version = ++requestId.current;
+        const all: IAiModel[] = [];
+        for (let current = 1; ; current++) {
+            const page = await getAiModelPageList(services, {current, size: 100});
+            if (!page || version !== requestId.current) return;
+            all.push(...page.records.map(row => ({...row, id: String(row.id)})));
+            if (all.length >= Number(page.total) || !page.records.length) break;
+        }
+        return all;
+    };
+    useEffect(() => {
+        void load().then(all => { if (all) setRows(all); });
+        // 预置资料仅用于填写已知型号的参数，不作为可选型号来源。
+        void getAiDrivenProviderModelProviders(services, {suppressErrorMessage: true}).then(setCatalog);
+        return () => { requestId.current++; };
+    }, [services]);
+    const close = () => { edit(undefined); configure(undefined); };
+    const write = async (path: string, data: unknown, label = t('保存')) => {
+        if (busy || !services.canOperate()) return;
+        setBusy(label);
+        try {
+            const result = await services.post<boolean | string>('/api/aiModel/' + path, data);
+            if (result == null) return; // 请求服务已展示错误，保留表单供重试。
+            if (!result) return services.globalMessage.error(t(path === 'batchDel' ? '删除失败' : '保存失败'));
+            const refreshed = await load();
+            if (!refreshed) return;
+            if (variant) {
+                const saved = refreshed.find(row => row.id === active.id)?.variants?.find(v => v.modelId === variant.modelId);
+                if (!saved || variantFields.some(key => (saved[key] ?? null) !== (variant[key] ?? null))) {
+                    return services.globalMessage.error(t('未读到保存的型号配置，请检查后端版本并刷新后重试'));
+                }
+                services.globalMessage.success(t('保存成功'));
+            }
+            setRows(refreshed);
+            close();
+            if (path === 'create') { setSearch(''); select(String(result)); }
+            if (path === 'update') select(active.id);
+        } finally { setBusy(''); }
+    };
+    const save = (row: IAiModel) => void write(row.id ? 'update' : 'create', {
+        ...row, defaultVariant: row.enabled && row.variants?.some(v => v.enabled && v.modelId === row.defaultVariant)
+            ? row.defaultVariant : null, isDefault: 0,
+    });
+    const change = (fields: Partial<IAiModel>) => save({...active, ...fields});
+    const changeModels = (variants: AgentModel[]) => change({variants});
+    const editVariant = (v?: AgentModel) => { setOriginal(v?.modelId ?? ''); configure(v ?? preset('')); };
+    const saveVariant = (v: AgentModel) => {
+        if (models.some(m => m.modelId === v.modelId && m.modelId !== original))
+            return services.globalMessage.error('当前连接已存在此型号');
+        change({variants: original ? models.map(m => m.modelId === original ? v : m) : [...models, v],
+            defaultVariant: original && active.defaultVariant === original ? v.modelId : active.defaultVariant});
+    };
+    const confirm = (title: string, content: string, action: () => void) =>
+        services.globalModal.confirm({title, content, okText: '删除', okType: 'danger', onOk: () => { action(); return true; }});
+    return <main className={styles.page}>
+        <header><div><h2>{t('AI模型管理')}</h2><small>{t('管理当前账号的模型连接和可用型号')}</small></div>
+            <button disabled={legacy || !!busy} className={styles.primary} onClick={() => edit(connection('openai'))}><IconPlus size={16}/>{t('新建连接')}</button>
+        </header>
+        <section className={styles.panel}>
+            <aside>
+                <label className={styles.search}><IconSearch size={16}/><input placeholder={t('搜索连接或型号')} value={search}
+                    onChange={e => setSearch(e.target.value)}/></label>
+                <div className={styles.connections}>
+                    <small>{t('我的连接')}　{matches.length}</small>
+                    {matches.map(row => <button key={row.id} aria-pressed={row === active} onClick={() => select(row.id)}>
+                        {icon(row.provider)}<div>{row.name}<small>{row.providerLabel}{row.variants && ' · ' + row.variants.length + ' 个型号'}</small></div>
+                    </button>)}
+                </div>
+            </aside>
+            {legacy ? <p role="alert">{t('当前后端不支持型号配置，请启动新版后端后刷新页面')}</p> :
+                !active ? <p>{search ? t('未找到匹配的连接或型号') : t('新建连接后即可添加型号')}</p> :
+                <article>
+                    <header>{icon(active.provider)}<div><h2>{active.name}</h2><small>
+                        {(active.providerFamily === 'responses' || !active.providerFamily && ['openai','grok'].includes(active.provider || '')) ? 'Responses API' : active.provider === 'anthropic' ? 'Messages API' : 'Chat Completions'}
+                    </small></div>
+                        <label>{active.enabled ? t('已启用') : t('已停用')}<input type="checkbox" role="switch" checked={!!active.enabled}
+                            onChange={e => change({enabled: Number(e.target.checked)})}/></label>
+                        <Menu>
+                            <button onClick={() => edit({...active, name: active.name + '（复制）', id: undefined, hasApiKey: false,
+                                defaultVariant: undefined, configRevision: undefined})}>{t('复制连接')}</button>
+                            <button onClick={() => confirm(t('删除连接'), '将同时移除该连接下的 ' + models.length + ' 个型号。',
+                                () => void write('batchDel', [active.id]))}>{t('删除连接')}</button>
+                        </Menu>
+                    </header>
+                    <header><h3>{t('连接信息')}</h3><button onClick={() => edit(active)}>{t('编辑连接')}</button></header>
+                    <dl>
+                        <dt>{t('提供商')}</dt><dd>{active.providerLabel}</dd>
+                        <dt>{t('接入地址')}</dt><dd>{active.baseUrl || meta.defaultBaseUrl}
+                            <button title={t('复制地址')} onClick={() => void navigator.clipboard.writeText(active.baseUrl || meta.defaultBaseUrl)
+                                .then(() => services.globalMessage.success('已复制')).catch(() => services.globalMessage.error('复制失败'))}>
+                                <IconCopyDocument size={14}/></button></dd>
+                        <dt>API Key</dt><dd>{active.hasApiKey ? '••••••••••••••　已保存' : t('未设置')}</dd>
+                    </dl>
+                    <header><h3>{t('模型型号')}　{models.length}</h3><button disabled={!!busy} onClick={() => editVariant()}><IconPlus size={15}/>{t('添加型号')}</button></header>
+                    <table><thead><tr><th>{t('型号')}</th><th>{t('最近测试')}</th><th>{t('启用')}</th><th>{t('操作')}</th><th/></tr></thead>
+                        <tbody>{models.map(model => <tr key={model.modelId}>
+                            <td>{model.displayName}{model.modelId === active.defaultVariant && <em>☆ 默认</em>}<small>{model.modelId}</small></td>
+                            <td>{model.passed == null ? t('未测试') : <span className={model.passed ? styles.pass : styles.fail}>
+                                {model.passed ? t('通过') : t('失败')}　{model.elapsedMs} ms<small>{model.error}</small></span>}</td>
+                            <td><input type="checkbox" role="switch" aria-label={model.displayName} checked={model.enabled}
+                                onChange={() => changeModels(models.map(v => v === model ? {...v, enabled: !v.enabled} : v))}/></td>
+                            <td><button disabled={!model.enabled || !active.enabled || !!busy}
+                                onClick={() => void write('test?id=' + active.id + '&modelId=' + encodeURIComponent(model.modelId), {}, model.modelId)}>
+                                {busy === model.modelId ? t('测试中…') : t('测试连接')}</button></td>
+                            <td><Menu>
+                                <button onClick={() => editVariant(model)}>{t('编辑型号')}</button>
+                                <button disabled={!model.enabled || !active.enabled}
+                                    onClick={() => change({defaultVariant: active.defaultVariant === model.modelId ? undefined : model.modelId})}>
+                                    {active.defaultVariant === model.modelId ? t('取消默认') : t('设为默认')}</button>
+                                <button onClick={() => confirm(t('删除型号'), '移除 ' + model.displayName + '？',
+                                    () => changeModels(models.filter(v => v !== model)))}>{t('删除型号')}</button>
+                            </Menu></td>
+                        </tr>)}</tbody></table>
+                </article>}
+            {(draft || variant) && <div className={styles.dialog} data-variant={!!variant}>
+                <form role="dialog" aria-modal="true" onInvalid={e => { if (e.target instanceof HTMLInputElement) e.target.closest('details')?.setAttribute('open', ''); }}
+                      onSubmit={e => {e.preventDefault(); if (draft) save(draft); else if (variant) saveVariant(variant);}}>
+                    <header><h3>{draft ? draft.id ? t('编辑连接') : t('新建连接') : original ? t('编辑型号') : t('添加型号')}</h3>
+                        <button disabled={!!busy} type="button" onClick={close}><IconX size={16}/></button></header>
+                    {draft && <>
+                        <label>{t('提供商')}<select disabled={!!draft.id} value={draft.provider} onChange={e => edit(connection(e.target.value))}>
+                            {getAiModelProviderOptions().map(o => <option key={o.value} value={o.value}>{t(o.label)}</option>)}</select></label>
+                        <label>{t('连接名称')}<input required value={draft.name} onChange={e => edit({...draft, name: e.target.value})}/></label>
+                        <label>{t('接入地址')}<input required type="url" value={draft.baseUrl || ''} onChange={e => edit({...draft, baseUrl: e.target.value})}/></label>
+                        <label>API Key<input type="password" autoComplete="new-password" placeholder={draft.hasApiKey ? t('已保存，留空保留原密钥') : t('输入密钥')}
+                            required={!draft.hasApiKey && getAiModelProviderMeta(draft.provider).apiKeyRequired} value={draft.apiKey ?? ''}
+                            onChange={e => edit({...draft, apiKey: e.target.value})}/></label>
+                    </>}
+                    {variant && <>
+                        <ModelIdField key={active.id} services={services} connectionId={active.id!} value={variant.modelId}
+                            onChange={id => configure({...preset(id), enabled: variant.enabled})}/>
+                        <label>{t('显示名称')}<input required value={variant.displayName} onChange={e => configure({...variant, displayName: e.target.value})}/></label>
+                        <details><summary>{t('高级参数')}</summary>
+                            <label>{t('上下文窗口')}<input type="number" min={1} required value={variant.contextWindow}
+                                onChange={e => configure({...variant, contextWindow: Number(e.target.value)})}/></label>
+                            <label>{t('最大输出 Token')}<input type="number" min={1} max={variant.contextWindow - 1} value={variant.maxTokens ?? ''}
+                                onChange={e => configure({...variant, maxTokens: Number(e.target.value) || undefined})}/></label>
+                            {meta.temperatureVisible !== false && <label>Temperature<input type="number" min={0} max={meta.temperatureMax ?? 2} step=".1" value={variant.temperature ?? ''}
+                                onChange={e => configure({...variant, temperature: e.target.value === '' ? undefined : Number(e.target.value)})}/></label>}
+                            {capabilityKeys.map(key => <label key={key}>{t(capabilities[key])}
+                                <input type="checkbox" checked={variant[key]} onChange={() => configure({...variant, [key]: !variant[key]})}/></label>)}
+                        </details>
+                    </>}
+                    <footer><button disabled={!!busy} type="button" onClick={close}>{t('取消')}</button><button type="submit" disabled={!!busy} className={styles.primary}>{t('保存')}</button></footer>
+                </form>
+            </div>}
+        </section>
+        {(draft || variant) && <div className={styles.backdrop}/>}
+    </main>;
+}

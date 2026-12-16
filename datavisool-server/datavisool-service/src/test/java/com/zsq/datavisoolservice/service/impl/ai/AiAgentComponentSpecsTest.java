@@ -1,11 +1,11 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 package com.zsq.datavisoolservice.service.impl.ai;
 
+import com.zsq.model.*;
+import com.zsq.model.Messages.*;
+
 import com.zsq.datavisoolservice.global.AppException;
-import dev.langchain4j.agent.tool.ToolExecutionRequest;
 import org.junit.jupiter.api.Test;
-import dev.langchain4j.data.message.AiMessage;
-import dev.langchain4j.data.message.ToolExecutionResultMessage;
 
 import java.util.LinkedHashMap;
 import java.util.List;

@@ -7,23 +7,12 @@ import com.zsq.datavisoolservice.global.AppException;
 import com.zsq.datavisoolservice.mapper.AiModelMapper;
 import com.zsq.datavisoolservice.model.po.AiModelPO;
 import com.zsq.datavisoolservice.service.impl.ai.AiAgentToolCatalog.ToolResult;
-import dev.langchain4j.agent.tool.ToolExecutionRequest;
-import dev.langchain4j.data.message.AiMessage;
-import dev.langchain4j.data.message.ChatMessage;
-import dev.langchain4j.data.message.Content;
-import dev.langchain4j.data.message.ImageContent;
-import dev.langchain4j.data.message.JacksonChatMessageJsonCodec;
-import dev.langchain4j.data.message.SystemMessage;
-import dev.langchain4j.data.message.TextContent;
-import dev.langchain4j.data.message.ToolExecutionResultMessage;
-import dev.langchain4j.data.message.UserMessage;
-import dev.langchain4j.model.chat.ChatModel;
-import dev.langchain4j.model.chat.StreamingChatModel;
-import dev.langchain4j.model.chat.request.ChatRequest;
-import dev.langchain4j.model.chat.response.ChatResponse;
-import dev.langchain4j.model.chat.response.StreamingChatResponseHandler;
-import dev.langchain4j.model.output.TokenUsage;
+import com.zsq.model.*;
+import com.zsq.model.Messages.*;
+import com.zsq.agent.*;
+import java.time.Duration;
 import jakarta.annotation.Resource;
+import java.util.HashMap;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -32,6 +21,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -39,7 +29,7 @@ import java.util.UUID;
 
 import static com.zsq.datavisoolservice.service.impl.ai.AiAgentDebugTrace.map;
 
-/** 由 Web 控制的 LangChain4j 模型和工具循环。 */
+/** 将用户、项目、模型、工具和持久化回执接入独立的 Agent 回合。 */
 @Service
 public class AiAgentRuntime {
     private static final Logger log = LoggerFactory.getLogger(AiAgentRuntime.class);
@@ -71,7 +61,8 @@ public class AiAgentRuntime {
     @Resource
     private AiModelMapper aiModelMapper;
     @Resource
-    private AiModelProviderFactory modelProviderFactory;
+    private ModelClient modelClient;
+    public AgentExtensions extensions() { return toolCatalog.extensions; }
     @Resource
     private AiAgentToolCatalog toolCatalog;
     @Resource
@@ -124,19 +115,17 @@ public class AiAgentRuntime {
                 log.debug("AI Agent run cancelled before start: runId={}", runId);
                 return;
             }
-            AiModelConfig modelConfig = resolveModel(context);
+            ModelConfig modelConfig = resolveModel(context);
             List<Map<String, Object>> inputAttachments = agentService.inputAttachments(context);
-            if (!inputAttachments.isEmpty()
-                    && !modelProviderFactory.capabilities(modelConfig).supportsVision()) {
-                throw new IllegalStateException("当前模型不支持图片输入");
-            }
-            StreamingChatModel streamingModel = modelProviderFactory.createStreamingChatModel(modelConfig);
-            ChatModel fallbackModel = modelProviderFactory.createChatModel(modelConfig);
-            var toolSpecifications = toolCatalog.specifications();
-            AiAgentContextManager contextManager = new AiAgentContextManager(
-                    modelProviderFactory.contextWindowTokens(modelConfig), modelConfig.maxTokens(),
+            // 按本轮附件判断是否拒绝，不能把检查点里的历史图片当成本次输入。
+            if (!modelConfig.vision() && !inputAttachments.isEmpty())
+                throw new IllegalArgumentException("当前模型不支持图片输入，请选择支持图片输入的模型后重试");
+            var toolSpecifications = new ArrayList<>(toolCatalog.available(context));
+            if (Boolean.TRUE.equals(context.context().get("review")) && modelConfig.tools())
+                toolSpecifications.add(DELEGATE);
+            var contextManager = new AiAgentContextManager(modelConfig.window(), modelConfig.maxTokens(),
                     settings.context(), toolSpecifications);
-            JacksonChatMessageJsonCodec messageCodec = new JacksonChatMessageJsonCodec();
+            MessageCodec messageCodec = new MessageCodec();
             boolean resumed = context.checkpointStateJson() != null && !context.checkpointStateJson().isBlank();
             List<ChatMessage> initialMessages = resumed
                     ? normalizeRecoveryMessages(messageCodec.messagesFromJson(context.checkpointStateJson()))
@@ -174,297 +163,17 @@ public class AiAgentRuntime {
                         ? "用户已恢复任务。继续之前读取当前画布和工作区，核对已完成效果；依据恢复的真实操作回执继续，禁止直接重放写操作。"
                         : "前端操作状态已更新到对应工具结果与恢复状态摘要。依据真实结果继续；没有后续步骤时直接说明完成情况。")));
             }
-            memory = new AiAgentChatMemory(context.turnId(), initialMessages);
+            memory = new AiAgentChatMemory(context.turnId(), initialMessages, settings.context().maxToolResultTokens());
             var initializedMessages = List.copyOf(initialMessages);
             trace.record("context.initialized", () -> map("messages", AiAgentDebugTrace.messages(initializedMessages)));
-            agentService.saveCheckpoint(context, messageCodec.messagesToJson(memory.messages()), 0);
+            agentService.saveCheckpoint(context, messageCodec.messagesToJson(memory.checkpoint()), 0);
             long consumedSteerVersion = longValue(context.context().get("consumedSteerVersion"), 0L);
             log.debug("AI Agent run started: runId={}, turnId={}, resumed={}, shortcut={}",
                     runId, context.turnId(), resumed, shortcutCommand(context));
-            for (int round = 0; ; round++) {
-                if (agentService.isCancelRequested(runId)) {
-                    log.debug("AI Agent run cancelled during execution: runId={}, round={}", runId, round);
-                    return;
-                }
-                agentService.renewRunLease(context, WORKER_ID, leaseMillis);
-                budget.checkTime();
-                consumedSteerVersion = appendSteerMessages(
-                        memory,
-                        agentService.steerMessagesAfter(context, consumedSteerVersion),
-                        consumedSteerVersion, trace
-                );
-                guard.authorizationRevision(consumedSteerVersion);
-                log.debug("AI Agent model round started: runId={}, round={}", runId, round + 1);
-                AiAgentContextManager.Window window = contextManager.prepare(memory.messages());
-                List<ChatMessage> activeMessages = window.messages();
-                long tokensSinceCompaction = budget.tokensSinceCompaction();
-                boolean cumulativeCompaction = contextManager.cumulativeCompactionRequired(tokensSinceCompaction);
-                if (cumulativeCompaction || window.requiresCompaction()) {
-                    ChatRequest summaryRequest = contextManager.summaryRequest(memory.messages());
-                    budget.reserveModelCall();
-                    agentService.saveUsage(context, budget.persistedSnapshot());
-                    agentService.appendEvent(context.threadId(), context.turnId(), context.runId(),
-                            "agent.context_compaction.started", Map.of(
-                                    "beforeTokens", window.tokens(),
-                                    "historyMessages", memory.messages().size(),
-                                    "contextCapacityTokens", contextManager.capacity(),
-                                    "contextCapacitySource", contextManager.capacitySource(),
-                                    "trigger", cumulativeCompaction ? "cumulative_usage" : "context_capacity",
-                                    "tokensSinceCompaction", tokensSinceCompaction,
-                                    "compactionThresholdTokens", contextManager.compactionThresholdTokens()
-                            ));
-                    ContextSummary summary = summarizeContext(
-                            fallbackModel,
-                            summaryRequest,
-                            settings.modelRequest().timeoutSeconds(), trace, modelConfig, round + 1
-                    );
-                    budget.addUsage(summary.usage(), summary.inputTokens(), summary.outputTokens());
-                    agentService.saveUsage(context, budget.persistedSnapshot());
-                    if (agentService.isCancelRequested(runId)) return;
-                    int beforeMessages = memory.messages().size();
-                    List<ChatMessage> beforeCompaction = memory.messages();
-                    activeMessages = contextManager.compact(beforeCompaction, summary.text(), budget.snapshot());
-                    List<ChatMessage> afterCompaction = activeMessages;
-                    trace.record("context.compacted", () -> map("strategy", "summary", "summary", summary.text(),
-                            "fallback", summary.fallback(), "beforeMessages", AiAgentDebugTrace.messages(beforeCompaction),
-                            "afterMessages", AiAgentDebugTrace.messages(afterCompaction),
-                            "beforeTokens", window.tokens(), "afterTokens", contextManager.estimate(afterCompaction),
-                            "trigger", cumulativeCompaction ? "cumulative_usage" : "context_capacity",
-                            "tokensSinceCompaction", tokensSinceCompaction,
-                            "compactionThresholdTokens", contextManager.compactionThresholdTokens()));
-                    memory.replace(activeMessages);
-                    budget.compacted(window.tokens(), contextManager.estimate(activeMessages));
-                    budget.context(contextManager.estimate(activeMessages), contextManager.capacity(), contextManager.capacitySource());
-                    agentService.saveCheckpoint(context, messageCodec.messagesToJson(memory.messages()), 0);
-                    agentService.saveUsage(context, budget.persistedSnapshot());
-                    agentService.appendEvent(context.threadId(), context.turnId(), context.runId(),
-                            "agent.context_compaction.completed", Map.of(
-                                    "droppedMessages", Math.max(0, beforeMessages - activeMessages.size()),
-                                    "beforeTokens", window.tokens(),
-                                    "afterTokens", contextManager.estimate(activeMessages),
-                                    "activeMessages", activeMessages.size(),
-                                    "fallback", summary.fallback(),
-                                    "usage", budget.snapshot()
-                            ));
-                    budget.checkTokens();
-                }
-                budget.context(contextManager.prepare(activeMessages).tokens(), contextManager.capacity(), contextManager.capacitySource());
-                budget.reserveModelCall();
-                agentService.saveUsage(context, budget.persistedSnapshot());
-                ChatRequest request = ChatRequest.builder()
-                        .messages(activeMessages)
-                        .toolSpecifications(toolSpecifications)
-                        .maxOutputTokens(contextManager.outputLimit(contextManager.prepare(activeMessages).tokens()))
-                        .build();
-                String assistantMessageId = "assistant-" + UUID.randomUUID();
-                long dispatchedEstimate = contextManager.estimate(activeMessages);
-                long inputTokens = dispatchedEstimate;
-                agentService.appendEvent(context.threadId(), context.turnId(), context.runId(),
-                        "agent.model_call.started", Map.of(
-                                "stepIndex", budget.snapshot().get("modelCalls"),
-                                "contextTokens", contextManager.prepare(activeMessages).tokens(),
-                                "contextCapacityTokens", contextManager.capacity(),
-                                "contextCapacitySource", contextManager.capacitySource(),
-                                "usage", budget.snapshot()
-                        ));
-                String modelCallId = trace.modelStarted(request, modelConfig, round + 1, "main", "streaming");
-                ChatResponse response;
-                try {
-                    response = stream(streamingModel, request, context, assistantMessageId,
-                            settings.modelRequest().timeoutSeconds(), trace, modelCallId);
-                } catch (RuntimeException streamingFailure) {
-                    if (!AiProviderFallback.canFallback(streamingFailure)) throw streamingFailure;
-                    String failedCallId = modelCallId;
-                    modelCallId = trace.modelStarted(request, modelConfig, round + 1, "main", "fallback");
-                    String fallbackCallId = modelCallId;
-                    trace.record("model.fallback", () -> map("fromCallId", failedCallId, "callId", fallbackCallId));
-                    try {
-                        response = chatWithTimeout(fallbackModel, request, settings.modelRequest().timeoutSeconds(), trace, modelCallId);
-                    } catch (RuntimeException failure) {
-                        trace.modelFailed(modelCallId, failure, null);
-                        throw failure;
-                    }
-                    if (response.aiMessage() != null && response.aiMessage().text() != null) {
-                        agentService.appendEvent(context.threadId(), context.turnId(), context.runId(),
-                                "assistant.message.delta", Map.of(
-                                        "itemId", assistantMessageId,
-                                        "itemType", "agentMessage",
-                                        "text", response.aiMessage().text()
-                                ));
-                    }
-                }
-                trace.modelReceived(modelCallId, response);
-                response = response.toBuilder().aiMessage(assignToolCallIds(response.aiMessage())).build();
-                trace.modelCompleted(modelCallId, response);
-                if (agentService.isCancelRequested(runId)) return;
-                TokenUsage responseUsage = response.tokenUsage();
-                if (responseUsage != null && responseUsage.inputTokenCount() != null) {
-                    inputTokens = responseUsage.inputTokenCount();
-                }
-                long outputTokens = responseUsage != null && responseUsage.outputTokenCount() != null
-                        ? responseUsage.outputTokenCount()
-                        : estimateTokens(response);
-                long actualContext = budget.addUsage(responseUsage, inputTokens, outputTokens);
-                contextManager.recordResponse(actualContext, dispatchedEstimate);
-                budget.context(actualContext, contextManager.capacity(), contextManager.capacitySource());
-                agentService.saveUsage(context, budget.persistedSnapshot());
-                agentService.appendEvent(context.threadId(), context.turnId(), context.runId(),
-                        "agent.model_call.completed", Map.of(
-                                "stepIndex", budget.snapshot().get("modelCalls"),
-                                "usage", budget.snapshot()
-                        ));
-                budget.checkTokens();
-                AiMessage aiMessage = response.aiMessage();
-                if (aiMessage == null) {
-                    throw new IllegalStateException("模型未返回有效消息");
-                }
-                memory.add(aiMessage);
-                if (aiMessage.text() != null && !aiMessage.text().isBlank()) {
-                    agentService.appendAssistantMessage(context, aiMessage.text());
-                    agentService.appendEvent(context.threadId(), context.turnId(), context.runId(),
-                            "assistant.message.completed", Map.of(
-                                    "itemId", assistantMessageId,
-                                    "itemType", "agentMessage",
-                                    "text", aiMessage.text()
-                            ));
-                }
-                if (!aiMessage.hasToolExecutionRequests()) {
-                    agentService.saveCheckpoint(context, messageCodec.messagesToJson(memory.messages()), 0);
-                    agentService.markSteersConsumed(context, consumedSteerVersion);
-                    List<AiAgentService.SteerMessage> pendingSteers = agentService.steerMessagesAfter(
-                            context, consumedSteerVersion);
-                    if (!pendingSteers.isEmpty()) {
-                        consumedSteerVersion = appendSteerMessages(memory, pendingSteers, consumedSteerVersion, trace);
-                        continue;
-                    }
-                    agentService.markRunVerifying(context);
-                    AiAgentService.CompletionCheck check = agentService.checkCompletion(context);
-                    if (check.passed()) {
-                        break;
-                    }
-                    completionContinuations++;
-                    budget.metadata("completionContinuations", completionContinuations);
-                    if (completionContinuations > limits.maxCompletionContinuations()) {
-                        throw new IllegalStateException("AI Agent 未满足任务完成条件：" + check.message());
-                    }
-                    UserMessage continuation = UserMessage.from("任务完成门禁未通过：" + check.message()
-                            + "。请继续执行必要的画布工具，不要直接宣称完成。");
-                    memory.add(continuation);
-                    trace.record("context.appended", () -> map("reason", "completion_check", "messages", AiAgentDebugTrace.messages(List.of(continuation))));
-                    continue;
-                }
-                boolean waiting = false;
-                boolean restartForSteer = false;
-                List<Map<String, Object>> frontendEffects = new ArrayList<>();
-                List<ToolExecutionRequest> toolRequests = aiMessage.toolExecutionRequests();
-                int admittedEnd = AiAgentToolScheduling.admittedEnd(toolRequests);
-                for (int groupStart = 0; groupStart < admittedEnd;) {
-                    if (agentService.isCancelRequested(runId)) return;
-                    List<AiAgentService.SteerMessage> pendingSteers = agentService.steerMessagesAfter(context, consumedSteerVersion);
-                    if (!pendingSteers.isEmpty()) {
-                        appendDeferredToolResults(memory, toolRequests, groupStart, null, trace);
-                        consumedSteerVersion = appendSteerMessages(memory, pendingSteers, consumedSteerVersion, trace);
-                        restartForSteer = true;
-                        break;
-                    }
-                    int groupEnd = AiAgentToolScheduling.groupEnd(toolRequests, groupStart, admittedEnd);
-                    List<ToolResult> cached = new ArrayList<>();
-                    for (int index = groupStart; index < groupEnd; index++) {
-                        var call = toolRequests.get(index);
-                        cached.add(guard.before(call, toolCatalog.cacheVersion(call, context)));
-                    }
-                    long writes = 0, interactions = 0;
-                    for (int index = groupStart; index < groupEnd; index++) {
-                        var call = toolRequests.get(index);
-                        if (isWriteTool(call.name())) writes++;
-                        if (cached.get(index - groupStart) == null && AiAgentToolCatalog.requiresFrontendEffect(call.name())) interactions++;
-                    }
-                    budget.checkToolBatch(groupEnd - groupStart, writes, interactions);
-                    // 先登记整组，再并发派发明确允许的读取；独占工具始终单独执行。
-                    for (int index = groupStart; index < groupEnd; index++) {
-                        var call = toolRequests.get(index);
-                        agentService.appendItem(context, "tool_call", Map.of("requestId", call.id(), "name", call.name(), "arguments", call.arguments()));
-                        agentService.appendEvent(context.threadId(), context.turnId(), context.runId(), "tool.requested",
-                                Map.of("requestId", call.id(), "name", call.name(), "arguments", call.arguments()));
-                        int toolRound = round + 1;
-                        boolean cachedResult = cached.get(index - groupStart) != null;
-                        trace.record("tool.requested", () -> map("requestId", call.id(), "name", call.name(),
-                                "arguments", AiAgentDebugTrace.jsonOrText(call.arguments()), "round", toolRound, "cached", cachedResult));
-                        budget.recordTool(isWriteTool(call.name()), false);
-                    }
-                    budget.metadata("_toolGuardState", guard.snapshot());
-                    agentService.saveUsage(context, budget.persistedSnapshot());
-                    List<CompletableFuture<ToolResult>> results = new ArrayList<>();
-                    var toolContext = context;
-                    var toolTrace = trace;
-                    var toolGuard = guard;
-                    for (int index = groupStart; index < groupEnd; index++) {
-                        var call = toolRequests.get(index);
-                        var hit = cached.get(index - groupStart);
-                        CompletableFuture<ToolResult> execution;
-                        if (hit != null) execution = CompletableFuture.completedFuture(hit);
-                        else if (AiAgentToolScheduling.parallel(call.name())) execution = CompletableFuture.supplyAsync(
-                                () -> executeRegisteredTool(call, toolContext, limits.maxToolDurationSeconds(), toolGuard));
-                        else execution = CompletableFuture.completedFuture(executeRegisteredTool(call, toolContext, limits.maxToolDurationSeconds(), toolGuard));
-                        results.add(execution.whenComplete((returned, failure) -> toolTrace.record("tool.returned", () ->
-                                map("requestId", call.id(), "name", call.name(), "status", returned == null ? "failed" : returned.status(),
-                                        "result", returned == null ? null : returned.result(),
-                                        "requiresFrontendEffect", returned != null && returned.requiresFrontendEffect(),
-                                        "error", failure == null ? null : failure.getMessage()))));
-                    }
-                    // 收齐共享读取后才允许后续独占调用进入；结果按模型原始顺序记入历史。
-                    CompletableFuture.allOf(results.toArray(CompletableFuture[]::new)).join();
-                    for (int index = groupStart; index < groupEnd; index++) {
-                        var call = toolRequests.get(index);
-                        if (agentService.isCancelRequested(runId)) return;
-                        var outcome = guard.after(call, results.get(index - groupStart).join());
-                        ToolResult result = outcome.result();
-                        trace.record("tool.completed", () -> map("requestId", call.id(), "name", call.name(),
-                                "status", result.status(), "result", result.result(), "requiresFrontendEffect", result.requiresFrontendEffect()));
-                        if (result.requiresFrontendEffect()) {
-                            budget.recordFrontendInteraction();
-                            frontendEffects.add(result.result());
-                            // 同组独立查询全部派发，收齐整组前端回执再进入后续独占步骤。
-                            admittedEnd = Math.min(admittedEnd, groupEnd);
-                        }
-                        agentService.appendItem(context, "tool_result", Map.of("requestId", call.id(), "name", call.name(),
-                                "status", result.status(), "result", result.result()));
-                        agentService.appendEvent(context.threadId(), context.turnId(), context.runId(), "tool.completed",
-                                Map.of("requestId", call.id(), "name", call.name(), "status", result.status(), "result", result.result()));
-                        memory.add(ToolExecutionResultMessage.from(call, result.asJson()));
-                        long consecutiveFailures = budget.recordToolOutcome(result.status());
-                        budget.metadata("_toolGuardState", guard.snapshot());
-                        agentService.saveUsage(context, budget.persistedSnapshot());
-                        agentService.saveCheckpoint(context, messageCodec.messagesToJson(memory.messages()), 0);
-                        reportToolOutcome(context, outcome);
-                        if (outcome.stop() != null) throw outcome.stop();
-                        if (AiAgentBudget.failedStatus(result.status()) && consecutiveFailures >= limits.maxConsecutiveFailures()) throw new AiAgentToolFailurePolicy.Stop(
-                                "agent.tool.consecutive_failure_limit", "连续工具失败达到上限");
-                        if ("waiting_input".equals(result.status())) waiting = true;
-                    }
-                    groupStart = groupEnd;
-                }
-                if (!restartForSteer && admittedEnd < toolRequests.size()) {
-                    appendDeferredToolResults(memory, toolRequests, admittedEnd, frontendEffects.isEmpty() ? null : frontendEffects.get(0), trace);
-                    agentService.appendEvent(context.threadId(), context.turnId(), context.runId(), "agent.tool_call.deferred",
-                            Map.of("count", toolRequests.size() - admittedEnd, "reason", "execution_barrier"));
-                }
-                if (restartForSteer) {
-                    continue;
-                }
-                agentService.saveCheckpoint(context, messageCodec.messagesToJson(memory.messages()), round + 1L);
-                agentService.markSteersConsumed(context, consumedSteerVersion);
-                if (!frontendEffects.isEmpty()) {
-                    agentService.markWaitingForFrontendEffects(
-                            context, frontendEffects, limits.frontendBatchTimeoutSeconds());
-                    waiting = true;
-                }
-                if (waiting) {
-                    trace.record("segment.waiting", () -> map("frontendEffects", frontendEffects));
-                    log.debug("AI Agent waiting for frontend interaction: runId={}, round={}", runId, round + 1);
-                    return;
-                }
-            }
+            var segment = new Segment(context, modelConfig, settings, budget, guard, trace, memory, contextManager,
+                    toolSpecifications, leaseMillis, consumedSteerVersion, completionContinuations);
+            var state = new AgentLoop<>(segment, segment, segment).runTurn();
+            if (state != AgentLoop.State.COMPLETED) return;
             agentService.saveUsage(context, budget.persistedSnapshot());
             agentService.markRunCompleted(context);
             trace.record("segment.completed", () -> map());
@@ -477,11 +186,11 @@ public class AiAgentRuntime {
                     if (guard != null) budget.metadata("_toolGuardState", guard.snapshot());
                     agentService.saveUsage(context, budget.persistedSnapshot());
                 }
-                if (memory != null) agentService.saveCheckpoint(context, new JacksonChatMessageJsonCodec()
-                        .messagesToJson(normalizeRecoveryMessages(memory.messages())), 0);
+                if (memory != null) agentService.saveCheckpoint(context, new MessageCodec()
+                        .messagesToJson(normalizeRecoveryMessages(memory.checkpoint())), 0);
                 if (error instanceof AiAgentBudget.Exhausted && memory != null) {
-                    agentService.saveCheckpoint(context, new JacksonChatMessageJsonCodec()
-                            .messagesToJson(normalizeRecoveryMessages(memory.messages())), 0);
+                    agentService.saveCheckpoint(context, new MessageCodec()
+                            .messagesToJson(normalizeRecoveryMessages(memory.checkpoint())), 0);
                     agentService.markRunBudgetExhausted(context, message);
                     return;
                 }
@@ -494,12 +203,382 @@ public class AiAgentRuntime {
         }
     }
 
+
+    private static final ToolSpecification DELEGATE = new ToolSpecification("delegate_analysis",
+            "将独立分析任务交给只读子 Agent 并按顺序汇总。子任务仅接收各自的题目，不能操作画布或调用其他工具。",
+            Map.of("type","object","additionalProperties",false,"required",List.of("assignments"),
+                    "properties",Map.of("assignments",Map.of("type","array","minItems",1,"maxItems",8,
+                            "items",Map.of("type","string","minLength",1,"maxLength",4000)))));
+
+    private final class Segment implements AgentLoop.Model<ToolExecutionRequest>, AgentLoop.Store,
+            AgentLoop.Tools<ToolExecutionRequest,ToolResult> {
+        final AiAgentService.AgentExecutionContext context;
+        final String runId;
+        final ModelConfig modelConfig;
+        final AiAgentRuntimeSettingsService.RuntimeSettings settings;
+        final AiAgentRuntimeSettingsService.Execution limits;
+        final AiAgentBudget budget;
+        final AiAgentToolGuard guard;
+        final AiAgentDebugTrace trace;
+        final AiAgentChatMemory memory;
+        final AiAgentContextManager contextManager;
+        final List<ToolSpecification> toolSpecifications;
+        final long leaseMillis;
+        final MessageCodec messageCodec = new MessageCodec();
+        final List<Map<String,Object>> frontendEffects = new ArrayList<>();
+        final Map<String,ToolResult> cached = new HashMap<>();
+        long consumedSteerVersion, completionContinuations;
+        int round;
+
+        Segment(AiAgentService.AgentExecutionContext context, ModelConfig config,
+                AiAgentRuntimeSettingsService.RuntimeSettings settings, AiAgentBudget budget, AiAgentToolGuard guard,
+                AiAgentDebugTrace trace, AiAgentChatMemory memory, AiAgentContextManager manager,
+                List<ToolSpecification> tools, long lease, long consumed, long continuations) {
+            this.context = context;
+            this.runId = context.runId();
+            this.modelConfig = config;
+            this.settings = settings;
+            this.limits = settings.execution();
+            this.budget = budget;
+            this.guard = guard;
+            this.trace = trace;
+            this.memory = memory;
+            this.contextManager = manager;
+            this.toolSpecifications = tools;
+            this.leaseMillis = lease;
+            this.consumedSteerVersion = consumed;
+            this.completionContinuations = continuations;
+        }
+        public AgentLoop.State state() {
+            return agentService.isCancelRequested(runId) ? AgentLoop.State.CANCELLED : AgentLoop.State.RUNNING;
+        }
+        public void event(String name, int step) { extensions().emit(name, context.turnId()); }
+        public boolean drainInput() {
+            var pending = agentService.steerMessagesAfter(context, consumedSteerVersion);
+            if (pending.isEmpty()) return false;
+            consumedSteerVersion = appendSteerMessages(memory, pending, consumedSteerVersion, trace);
+            guard.authorizationRevision(consumedSteerVersion);
+            return true;
+        }
+        public void checkpoint() {
+            agentService.saveCheckpoint(context, messageCodec.messagesToJson(memory.checkpoint()), round);
+            agentService.markSteersConsumed(context, consumedSteerVersion);
+        }
+        public void waiting() {
+            if (!frontendEffects.isEmpty())
+                agentService.markWaitingForFrontendEffects(context, frontendEffects, limits.frontendBatchTimeoutSeconds());
+            trace.record("segment.waiting", () -> map("frontendEffects", frontendEffects));
+        }
+        public boolean complete() {
+            agentService.markRunVerifying(context);
+            var check = agentService.checkCompletion(context);
+            if (check.passed()) return true;
+            budget.metadata("completionContinuations", ++completionContinuations);
+            if (completionContinuations > limits.maxCompletionContinuations())
+                throw new IllegalStateException("AI Agent 未满足任务完成条件：" + check.message());
+            memory.add(UserMessage.from("任务尚未完成，" + check.message() + "。请依据真实结果继续。"));
+            return false;
+        }
+
+        private Duration timeout() {
+            var remaining = budget.snapshot().get("remainingDurationMs");
+            long ms = settings.modelRequest().timeoutSeconds() * 1000;
+            return Duration.ofMillis(remaining instanceof Number n ? Math.min(ms, n.longValue()) : ms);
+        }
+        private void compact(long before, String trigger) {
+            event("compacting", round);
+            agentService.appendEvent(context.threadId(), context.turnId(), runId, "agent.context_compaction.started",
+                    Map.of("beforeTokens", before, "trigger", trigger));
+            var previous = AiAgentContextHistory.liveHistory(forModel(memory.messages()), settings.context().maxToolResultTokens());
+            var source = previous.stream().filter(msg -> !(msg instanceof SystemMessage)).toList();
+            long consumed = budget.tokensSinceCompaction();
+            var requirements = source.stream().filter(AiAgentContextHistory::isRequirement).toList();
+            if (!requirements.isEmpty() && estimateTokens(List.of(requirements.get(requirements.size() - 1))) >= contextManager.capacity())
+                throw new AiAgentContextHistory.CapacityExceeded("当前要求超出模型窗口，请缩短输入");
+            long limit = contextManager.summaryInputLimit();
+            var chunks = AgentContext.chunks(AiAgentContextHistory.groups(source), limit, AiAgentRuntime.this::estimateTokens,
+                    group -> {
+                        var text = messageCodec.messagesToJson(group);
+                        return UserMessage.from("[过长的历史片段，仅供摘要参考]\n"
+                                + AgentContext.truncateMiddle(text, limit, "…已裁剪…"));
+                    });
+            StringBuilder summary = new StringBuilder();
+            for (var chunk : chunks) {
+                var groups = AiAgentContextHistory.groups(chunk).stream()
+                        .map(group -> new AgentContext.Group<>(group, false)).toList();
+                String part = AgentContext.retryOnOverflow(groups, this::summarize)
+                        .orElseThrow(() -> new AiAgentContextHistory.CapacityExceeded("最小摘要请求仍超出模型窗口，原始历史已保留"));
+                summary.append(part).append("\n");
+            }
+            // Derive canvas facts from checkpoint originals, never from a shortened preview.
+            var active = contextManager.compact(forModel(memory.checkpoint()), summary.toString().strip(),
+                    budget.snapshot(), !"context_capacity".equals(trigger));
+            memory.replace(active);
+            trace.record("context.compacted", () -> map("summary", summary.toString().strip(),
+                    "beforeTokens", before, "tokensSinceCompaction", consumed,
+                    "trigger", trigger,
+                    "compactionThresholdTokens", contextManager.compactionThresholdTokens(),
+                    "beforeMessages", AiAgentDebugTrace.messages(previous), "afterMessages", AiAgentDebugTrace.messages(memory.messages())));
+            long after = contextManager.estimate(active);
+            budget.compacted(before, after);
+            budget.context(after, contextManager.capacity(), contextManager.capacitySource());
+            checkpoint();
+            agentService.saveUsage(context, budget.persistedSnapshot());
+            agentService.appendEvent(context.threadId(), context.turnId(), runId, "agent.context_compaction.completed",
+                    Map.of("beforeTokens", before, "afterTokens", after, "usage", budget.snapshot()));
+        }
+
+        private Optional<String> summarize(List<ChatMessage> chunk) {
+            ChatRequest request;
+            try {
+                request = contextManager.summaryRequest(chunk);
+            } catch (AiAgentContextHistory.CapacityExceeded overflow) {
+                return Optional.empty();
+            }
+            budget.checkTime();
+            budget.reserveModelCall();
+            agentService.saveUsage(context, budget.persistedSnapshot());
+            String callId = trace.modelStarted(request, modelConfig, round, "summary", "synchronous");
+            try {
+                var response = modelClient.request(modelConfig, request, timeout(), () -> agentService.isCancelRequested(runId), null, 0);
+                trace.modelReceived(callId, response);
+                trace.modelCompleted(callId, response);
+                String text = response.aiMessage().text();
+                if (text == null || text.isBlank()) throw new IllegalStateException("上下文摘要为空");
+                budget.addUsage(response.tokenUsage(), estimateTokens(request.messages()), AgentContext.tokens(text));
+                budget.checkTokens();
+                return Optional.of(text);
+            } catch (ModelClient.WindowExceeded overflow) {
+                trace.modelFailed(callId, overflow, null);
+                return Optional.empty();
+            } catch (RuntimeException failure) {
+                trace.modelFailed(callId, failure, null);
+                throw failure;
+            }
+        }
+
+        public List<ToolExecutionRequest> sample(int step) {
+            round = step;
+            agentService.renewRunLease(context, WORKER_ID, leaseMillis);
+            budget.checkTime();
+            var window = prepare(memory.messages());
+            boolean manual = step == 1 && Boolean.TRUE.equals(context.context().get("compact"))
+                    && AiAgentBudget.number(budget.persistedSnapshot(), "compactionCount") == 0;
+            if (manual || window.requiresCompaction()) {
+                compact(window.tokens(), manual ? "manual" : "context_capacity");
+                if (manual) {
+                    String reply = "已压缩当前会话的上下文，原始记录已保留。";
+                    memory.add(AiMessage.from(reply));
+                    agentService.appendAssistantMessage(context, reply);
+                    return List.of();
+                }
+                window = prepare(memory.messages());
+            }
+            if (window.tokens() <= contextManager.inputLimit()) {
+                try { return request(window, null); }
+                catch (ModelClient.WindowExceeded overflow) {
+                    compact(window.tokens(), "model_overflow");
+                }
+            }
+            // Rebuild only model input. A retry must never enter the tool executor.
+            return AgentContext.retryOnOverflow(contextManager.retentionGroups(memory.messages()), candidate -> {
+                var retry = prepare(candidate);
+                if (retry.tokens() > contextManager.inputLimit()) return Optional.<List<ToolExecutionRequest>>empty();
+                try { return Optional.of(request(retry, candidate)); }
+                catch (ModelClient.WindowExceeded overflow) { return Optional.empty(); }
+            }).orElseThrow(() -> new AiAgentContextHistory.CapacityExceeded("当前要求、工具定义和必需回执仍超出模型窗口，原始历史已保留"));
+        }
+
+        private List<ChatMessage> forModel(List<ChatMessage> messages) {
+            return modelConfig.vision() ? messages : messages.stream().map(AiAgentContextHistory::withoutImages).toList();
+        }
+        private AiAgentContextManager.Window prepare(List<ChatMessage> messages) {
+            var active = new ArrayList<>(forModel(messages));
+            String extra = agentService.liveMemory(context) + extensions().instructions(
+                    context.context().get("skills") instanceof List<?> skills ? skills.stream().map(String::valueOf).toList() : List.of());
+            if (!extra.isBlank() && active.get(0) instanceof SystemMessage system)
+                active.set(0, SystemMessage.from(system.text() + extra));
+            return contextManager.prepare(active);
+        }
+        private List<ToolExecutionRequest> request(AiAgentContextManager.Window window, List<ChatMessage> replacement) {
+            budget.checkTime();
+            var active = window.messages();
+            long estimated = window.tokens();
+            budget.context(estimated, contextManager.capacity(), contextManager.capacitySource());
+            budget.reserveModelCall();
+            agentService.saveUsage(context, budget.persistedSnapshot());
+            var request = new ChatRequest(active, toolSpecifications, contextManager.outputLimit(estimated), false);
+            String assistantMessageId = "assistant-" + UUID.randomUUID();
+            long dispatchedEstimate = contextManager.estimate(active);
+            long inputTokens = dispatchedEstimate;
+            agentService.appendEvent(context.threadId(), context.turnId(), runId, "agent.model_call.started",
+                    Map.of("stepIndex", budget.snapshot().get("modelCalls"), "usage", budget.snapshot()));
+            String modelCallId = trace.modelStarted(request, modelConfig, round, "main", modelConfig.streaming() ? "streaming" : "synchronous");
+            ChatResponse response;
+            try {
+                response = modelClient.request(modelConfig, request, timeout(), () -> agentService.isCancelRequested(runId),
+                        modelConfig.streaming() ? delta -> agentService.appendEvent(context.threadId(), context.turnId(), runId,
+                                "assistant.message.delta", Map.of("itemId", assistantMessageId, "itemType", "agentMessage", "text", delta)) : null, 0);
+            } catch (RuntimeException error) {
+                trace.modelFailed(modelCallId, error, null);
+                throw error;
+            }
+            trace.modelReceived(modelCallId, response);
+            response = new ChatResponse(assignToolCallIds(response.aiMessage()), response.tokenUsage(),
+                    response.finishReason(), response.modelName(), response.id());
+            trace.modelCompleted(modelCallId, response);
+            TokenUsage responseUsage = response.tokenUsage();
+            if (responseUsage != null && responseUsage.inputTokenCount() != null) {
+                inputTokens = responseUsage.inputTokenCount();
+            }
+            long outputTokens = responseUsage != null && responseUsage.outputTokenCount() != null
+                    ? responseUsage.outputTokenCount()
+                    : estimateTokens(response);
+            long actualContext = budget.addUsage(responseUsage, inputTokens, outputTokens);
+            contextManager.recordResponse(actualContext, dispatchedEstimate);
+            budget.context(actualContext, contextManager.capacity(), contextManager.capacitySource());
+            agentService.saveUsage(context, budget.persistedSnapshot());
+            agentService.appendEvent(context.threadId(), context.turnId(), context.runId(),
+                    "agent.model_call.completed", Map.of(
+                            "stepIndex", budget.snapshot().get("modelCalls"),
+                            "usage", budget.snapshot()
+                    ));
+            budget.checkTokens();
+            AiMessage aiMessage = response.aiMessage();
+            if (aiMessage == null) {
+                throw new IllegalStateException("模型未返回有效消息");
+            }
+            if (replacement != null) memory.replace(replacement);
+            memory.add(aiMessage);
+            if (aiMessage.text() != null && !aiMessage.text().isBlank()) {
+                var reply = agentService.appendAssistantMessage(context, assistantMessageId, aiMessage.text());
+                agentService.appendEvent(context.threadId(), context.turnId(), context.runId(),
+                        "assistant.message.completed", Map.of(
+                                "itemId", reply.itemId(), "itemSequence", reply.sequence(),
+                                "itemType", "agentMessage",
+                                "text", aiMessage.text()
+                        ));
+            }
+            return aiMessage.toolExecutionRequests();
+        }
+        public AgentLoop.Access access(ToolExecutionRequest call) {
+            if (toolSpecifications.stream().noneMatch(spec -> spec.name().equals(call.name()))) return AgentLoop.Access.DENIED;
+            if (DELEGATE.name().equals(call.name())) return AgentLoop.Access.SERIAL;
+            var extra = toolCatalog.extension(context, call.name());
+            if (extra != null) return "read".equals(extra.permission()) ? AgentLoop.Access.PARALLEL_READ : AgentLoop.Access.BARRIER;
+            if (AiAgentToolScheduling.parallel(call.name())) return AgentLoop.Access.PARALLEL_READ;
+            return AiAgentToolScheduling.barrier(call.name()) ? AgentLoop.Access.BARRIER : AgentLoop.Access.SERIAL;
+        }
+        private boolean writes(ToolExecutionRequest call) {
+            var extra = toolCatalog.extension(context, call.name());
+            return extra == null ? isWriteTool(call.name()) : !"read".equals(extra.permission());
+        }
+        private boolean frontend(ToolExecutionRequest call) {
+            var extra = toolCatalog.extension(context,call.name());
+            return extra == null ? AiAgentToolCatalog.requiresFrontendEffect(call.name()) : "frontend".equals(extra.executor());
+        }
+        public void reserve(List<ToolExecutionRequest> group) {
+            cached.clear();
+            for (var call : group) cached.put(call.id(), guard.before(call, toolCatalog.cacheVersion(call, context)));
+            budget.checkToolBatch(group.size(), group.stream().filter(this::writes).count(),
+                    group.stream().filter(c -> cached.get(c.id()) == null && frontend(c)).count());
+            for (var call : group) {
+                var payload = Map.<String,Object>of("requestId", call.id(), "name", call.name(), "arguments", call.arguments());
+                agentService.appendItem(context, "tool_call", payload);
+                agentService.appendEvent(context.threadId(), context.turnId(), runId, "tool.requested", payload);
+                trace.record("tool.requested", () -> map("requestId", call.id(), "name", call.name(),
+                        "arguments", AiAgentDebugTrace.jsonOrText(call.arguments()), "round", round, "cached", cached.get(call.id()) != null));
+                budget.recordTool(writes(call), false);
+            }
+            budget.metadata("_toolGuardState", guard.snapshot());
+            agentService.saveUsage(context, budget.persistedSnapshot());
+        }
+        public ToolResult denied(ToolExecutionRequest call) {
+            return new ToolResult(call.id(), call.name(), "rejected", Map.of("code","permission_denied",
+                    "message","工具未注册、已撤回或当前权限不允许"), false);
+        }
+        private ToolResult delegate(ToolExecutionRequest call) {
+            List<String> tasks;
+            try {
+                var args = JSON.parseObject(call.arguments());
+                ToolArguments.validate(DELEGATE.parameters(), args);
+                tasks = args.getList("assignments", String.class);
+            } catch (RuntimeException invalid) {
+                return new ToolResult(call.id(),call.name(),"rejected",Map.of("code","invalid_arguments","message","需要 1 至 8 个分析任务"),false);
+            }
+            var remaining = timeout();
+            var answers = extensions().delegate(tasks, child -> {
+                synchronized (budget) {
+                    budget.reserveModelCall();
+                    agentService.saveUsage(context, budget.persistedSnapshot());
+                }
+                var input = new ChatRequest(List.of(SystemMessage.from("仅分析分配的问题，返回简明结论。"
+                        + agentService.liveMemory(context)), UserMessage.from(child.assignment())),List.of(),2048,false);
+                extensions().emit("child.started",child.id());
+                var reply = modelClient.request(modelConfig,input,remaining,()->agentService.isCancelRequested(runId),null,0);
+                String text = java.util.Objects.requireNonNullElse(reply.aiMessage().text(),"");
+                synchronized (budget) {
+                    budget.addUsage(reply.tokenUsage(),estimateTokens(input.messages()),AgentContext.tokens(text));
+                    agentService.saveUsage(context,budget.persistedSnapshot());
+                    budget.checkTokens();
+                }
+                child.context().add(text);
+                extensions().emit("child.completed",child.id());
+                return text;
+            });
+            return new ToolResult(call.id(),call.name(),"completed",Map.of("answers",answers),false);
+        }
+        public ToolResult execute(ToolExecutionRequest call) {
+            if (DELEGATE.name().equals(call.name())) {
+                try { return delegate(call); }
+                catch (java.util.concurrent.CompletionException e) {
+                    if (e.getCause() instanceof RuntimeException cause) throw cause;
+                    throw e;
+                }
+            }
+            var hit = cached.get(call.id());
+            var result = hit != null ? hit : executeToolWithTimeout(call, context, limits.maxToolDurationSeconds(), guard);
+            trace.record("tool.returned", () -> map("requestId", call.id(), "name", call.name(),
+                    "status", result.status(), "result", result.result(), "requiresFrontendEffect", result.requiresFrontendEffect()));
+            return result;
+        }
+        public boolean accept(ToolExecutionRequest call, ToolResult returned) {
+            var outcome = guard.after(call, returned);
+            ToolResult result = outcome.result();
+            trace.record("tool.completed", () -> map("requestId", call.id(), "name", call.name(), "status", result.status(),
+                    "result", result.result(), "requiresFrontendEffect", result.requiresFrontendEffect()));
+            if (result.requiresFrontendEffect()) {
+                budget.recordFrontendInteraction();
+                frontendEffects.add(result.result());
+            }
+            agentService.appendItem(context, "tool_result", Map.of("requestId", call.id(), "name", call.name(),
+                    "status", result.status(), "result", result.result()));
+            agentService.appendEvent(context.threadId(), context.turnId(), context.runId(), "tool.completed",
+                    Map.of("requestId", call.id(), "name", call.name(), "status", result.status(), "result", result.result()));
+            memory.add(ToolExecutionResultMessage.from(call, result.asJson()));
+            long consecutiveFailures = budget.recordToolOutcome(result.status());
+            budget.metadata("_toolGuardState", guard.snapshot());
+            agentService.saveUsage(context, budget.persistedSnapshot());
+            agentService.saveCheckpoint(context, messageCodec.messagesToJson(memory.checkpoint()), 0);
+            reportToolOutcome(context, outcome);
+            if (outcome.stop() != null) throw outcome.stop();
+            if (AiAgentBudget.failedStatus(result.status()) && consecutiveFailures >= limits.maxConsecutiveFailures()) throw new AiAgentToolFailurePolicy.Stop(
+                    "agent.tool.consecutive_failure_limit", "连续工具失败达到上限");
+            return result.requiresFrontendEffect() || "waiting_input".equals(result.status());
+        }
+        public void defer(List<ToolExecutionRequest> calls) {
+            appendDeferredToolResults(memory, calls, 0, frontendEffects.isEmpty() ? null : frontendEffects.get(0), trace);
+            agentService.appendEvent(context.threadId(), context.turnId(), runId, "agent.tool_call.deferred",
+                    Map.of("count", calls.size(), "reason", "execution_barrier"));
+        }
+    }
+
     /** 新响应的调用身份由程序分配；恢复已有历史时保留已分配的 ID。 */
     static AiMessage assignToolCallIds(AiMessage message) {
         if (message == null || !message.hasToolExecutionRequests()) return message;
         var calls = message.toolExecutionRequests().stream()
                 .map(call -> call.toBuilder().id("call-" + UUID.randomUUID()).build()).toList();
-        return message.toBuilder().toolExecutionRequests(calls).build();
+        return new AiMessage(message.text(), message.thinking(), calls, message.attributes());
     }
 
     /** 为中断时尚未返回的工具补充事实不明的结果，让模型重新读取状态后规划，而不是重放写操作。 */
@@ -524,72 +603,6 @@ public class AiAgentRuntime {
         return normalized;
     }
 
-    private ChatResponse stream(StreamingChatModel model, ChatRequest request, AiAgentService.AgentExecutionContext context,
-                               String assistantMessageId, long timeoutSeconds) {
-        return stream(model, request, context, assistantMessageId, timeoutSeconds, null, null);
-    }
-
-    private ChatResponse stream(StreamingChatModel model, ChatRequest request, AiAgentService.AgentExecutionContext context,
-                               String assistantMessageId, long timeoutSeconds, AiAgentDebugTrace trace, String callId) {
-        CompletableFuture<ChatResponse> responseFuture = new CompletableFuture<>();
-        AtomicBoolean outputStarted = new AtomicBoolean();
-        StringBuilder partialText = new StringBuilder();
-        try {
-            AiModelWireTrace.withContext(AiModelWireTrace.context(trace, callId), () -> model.chat(request, new StreamingChatResponseHandler() {
-                @Override
-                public void onPartialResponse(String token) {
-                    if (token == null || token.isEmpty()) {
-                        return;
-                    }
-                    synchronized (responseFuture) {
-                        if (responseFuture.isDone()) return;
-                        outputStarted.set(true);
-                        if (trace != null && trace.enabled()) partialText.append(token);
-                        agentService.appendEvent(context.threadId(), context.turnId(), context.runId(), "assistant.message.delta", Map.of(
-                            "itemId", assistantMessageId,
-                            "itemType", "agentMessage",
-                            "text", token
-                        ));
-                    }
-                }
-
-                @Override
-                public void onCompleteResponse(ChatResponse response) {
-                    responseFuture.complete(response);
-                }
-
-                @Override
-                public void onError(Throwable error) {
-                    responseFuture.completeExceptionally(error);
-                }
-            }));
-            return responseFuture.get(timeoutSeconds, TimeUnit.SECONDS);
-        } catch (Exception e) {
-            synchronized (responseFuture) {
-                responseFuture.completeExceptionally(e);
-                if (trace != null) trace.modelFailed(callId, e, partialText.toString());
-            }
-            if (e instanceof InterruptedException) Thread.currentThread().interrupt();
-            if (outputStarted.get()) throw new AiProviderFallback.ResponseStartedException(e);
-            throw new IllegalStateException("流式模型调用失败", e);
-        }
-    }
-
-    private ChatResponse chatWithTimeout(ChatModel model, ChatRequest request, long timeoutSeconds) {
-        return chatWithTimeout(model, request, timeoutSeconds, null, null);
-    }
-
-    private ChatResponse chatWithTimeout(ChatModel model, ChatRequest request, long timeoutSeconds,
-                                         AiAgentDebugTrace trace, String callId) {
-        try {
-            return CompletableFuture.supplyAsync(() -> AiModelWireTrace.withContext(
-                            AiModelWireTrace.context(trace, callId), () -> model.chat(request)))
-                    .get(timeoutSeconds, TimeUnit.SECONDS);
-        } catch (Exception e) {
-            throw new IllegalStateException("模型调用失败", e);
-        }
-    }
-
     private void reportToolOutcome(AiAgentService.AgentExecutionContext context, AiAgentToolFailurePolicy.Outcome outcome) {
         if (outcome.result().status().equals("rejected") || outcome.result().status().equals("failed"))
             agentService.appendEvent(context.threadId(), context.turnId(), context.runId(), "agent.tool_call.failed",
@@ -598,13 +611,6 @@ public class AiAgentRuntime {
         if (outcome.strategyRequired()) agentService.appendEvent(context.threadId(), context.turnId(), context.runId(),
                 "agent.tool_call.strategy_required", Map.of("toolName", outcome.result().toolName(),
                         "message", "同类工具失败已发生两次，正在调整执行策略"));
-    }
-
-    private ToolResult executeRegisteredTool(ToolExecutionRequest request, AiAgentService.AgentExecutionContext context, long timeout, AiAgentToolGuard guard) {
-        return isRegisteredTool(request.name()) ? executeToolWithTimeout(request, context, timeout, guard)
-                : new ToolResult(request.id(), request.name(), "failed", AiAgentErrorFeedback.error("invalid_tool",
-                "未注册的 AI Agent 工具：" + request.name(), "toolName", request.name(),
-                Map.of("allowedValues", toolCatalog.specifications().stream().map(specification -> specification.name()).toList())), false);
     }
 
     private ToolResult executeToolWithTimeout(ToolExecutionRequest request,
@@ -656,34 +662,6 @@ public class AiAgentRuntime {
             return new ToolResult(request.id(), request.name(), "failed", feedback, false);
         }
     }
-
-    private boolean isRegisteredTool(String name) {
-        return name != null && toolCatalog.specifications().stream()
-                .anyMatch(specification -> name.equals(specification.name()));
-    }
-
-    private ContextSummary summarizeContext(ChatModel model, ChatRequest request, long timeoutSeconds, AiAgentDebugTrace trace,
-                                            AiModelConfig modelConfig, int round) {
-        long inputTokens = estimateTokens(request.messages());
-        String callId = trace.modelStarted(request, modelConfig, round, "summary", "synchronous");
-        try {
-            ChatResponse response = chatWithTimeout(model, request, timeoutSeconds, trace, callId);
-            trace.modelReceived(callId, response);
-            trace.modelCompleted(callId, response);
-            String text = response.aiMessage() == null ? null : response.aiMessage().text();
-            if (text == null || text.isBlank()) throw new IllegalStateException("上下文摘要为空");
-            TokenUsage usage = response.tokenUsage();
-            long actualInput = usage != null && usage.inputTokenCount() != null ? usage.inputTokenCount() : inputTokens;
-            long actualOutput = usage != null && usage.outputTokenCount() != null
-                    ? usage.outputTokenCount() : Math.max(1, (AiAgentContextHistory.bytes(text) + 3) / 4);
-            return new ContextSummary(text, actualInput, actualOutput, false, usage);
-        } catch (RuntimeException error) {
-            trace.modelFailed(callId, error, null);
-            throw new IllegalStateException("整体上下文压缩失败，完整历史已保留：" + error.getMessage(), error);
-        }
-    }
-
-    private record ContextSummary(String text, long inputTokens, long outputTokens, boolean fallback, TokenUsage usage) {}
 
     /**
      * 模型可能在一条 assistant 消息中返回多个工具调用，但前端工具是异步的，
@@ -741,7 +719,7 @@ public class AiAgentRuntime {
     }
 
     private long estimateTokens(List<ChatMessage> messages) {
-        long bytes = AiAgentContextHistory.bytes(new JacksonChatMessageJsonCodec().messagesToJson(messages));
+        long bytes = AiAgentContextHistory.bytes(new MessageCodec().messagesToJson(messages));
         return Math.max(1, (bytes + 3L) / 4L);
     }
 
@@ -783,15 +761,10 @@ public class AiAgentRuntime {
     }
 
     static boolean isWriteTool(String name) {
-        return name != null && List.of(
-                "create_canvas_components", "patch_canvas_components", "delete_canvas_components", "render_draft",
-                "confirm_canvas_patch", "discard_canvas_draft", "apply_workspace_patch",
-                "move_workspace_path", "delete_workspace_path", "repair_artifact",
-                "begin_canvas_artifact", "write_canvas_artifact", "validate_canvas_artifact"
-        ).contains(name);
+        return name != null && AiAgentToolDefinitions.writes(name);
     }
 
-    private AiModelConfig resolveModel(AiAgentService.AgentExecutionContext context) {
+    private ModelConfig resolveModel(AiAgentService.AgentExecutionContext context) {
         Long userId = Long.valueOf(context.userId());
         String modelConfigId = text(context.context().get("modelConfigId"));
         AiModelPO model = null;
@@ -819,26 +792,18 @@ public class AiAgentRuntime {
         if (!Integer.valueOf(1).equals(model.getEnabled())) {
             throw new IllegalStateException("该 AI 模型已停用，请先启用后再试");
         }
-        String runtimeModelId = text(context.context().get("runtimeModelId"));
-        if (runtimeModelId == null) {
-            runtimeModelId = model.getName();
-        }
-        String apiKey = model.getApiKey();
-        if (AiModelApiKeyCodec.isEncrypted(apiKey)) {
-            apiKey = AiModelApiKeyCodec.decrypt(apiKey);
-        }
-        return new AiModelConfig(
-                model.getProvider(),
-                model.getBaseUrl(),
-                apiKey,
-                runtimeModelId,
-                model.getTemperature(),
-                AiDrivenModelCatalog.resolveMaxOutputTokens(model.getProvider(), runtimeModelId, model.getMaxTokens())
-        );
+        return ModelConnections.resolve(model, text(context.context().get("runtimeModelId")));
     }
 
     private String systemPrompt(AiAgentService.AgentExecutionContext context) {
         String prompt = SYSTEM_PROMPT + selectionScopePrompt(context);
+        if (Boolean.TRUE.equals(context.context().get("review"))) {
+            prompt = prompt.replace("该调用才展示一次完整页面预览并等待用户统一确认，确认后全部区域一起写入正式画布。", "该调用将所有区域合并到工作台草稿，等待用户在工作台应用。")
+                    .replace("只有最终 confirmed=true 且取得 componentBindings/resultRevision 才能宣称完成", "收到 draft-staged 和 componentBindings 后即可结束草稿生成")
+                    + "\n本回合使用工作台草稿。增删改仅影响草稿，reviewOnly=true 不能作为已应用或已保存的依据。"
+                    + "有选区时只允许修改选中实例，保留其他组件。工作台上次操作回执为 " + context.context().getOrDefault("reviewReceipt", "无");
+        }
+        if ("read".equals(context.context().get("permission"))) return prompt + "\n本轮只读，仅检查和分析，不执行写入。";
         String shortcut = shortcutCommand(context);
         if ("style".equals(shortcut)) {
             return prompt + "\n本轮入口意图为样式优化；任务完成前需要产生至少一次组件补丁效果。";

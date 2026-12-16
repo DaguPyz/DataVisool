@@ -1,17 +1,11 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 package com.zsq.datavisoolservice.service.impl.ai;
 
+import com.zsq.model.*;
+import com.zsq.model.Messages.*;
+
 import com.alibaba.fastjson2.JSON;
 import com.zsq.datavisoolservice.model.po.AiAgentEventPO;
-import dev.langchain4j.agent.tool.ToolExecutionRequest;
-import dev.langchain4j.agent.tool.ToolSpecification;
-import dev.langchain4j.data.message.*;
-import dev.langchain4j.http.client.sse.ServerSentEvent;
-import dev.langchain4j.model.chat.StreamingChatModel;
-import dev.langchain4j.model.chat.request.ChatRequest;
-import dev.langchain4j.model.chat.response.ChatResponse;
-import dev.langchain4j.model.chat.response.StreamingChatResponseHandler;
-import dev.langchain4j.model.openai.OpenAiChatResponseMetadata;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.transaction.support.TransactionSynchronization;
@@ -30,11 +24,11 @@ class AiAgentDebugTraceTest {
         var records = new ArrayList<Map<String,Object>>();
         var trace = new AiAgentDebugTrace(context, records::add);
         var call = ToolExecutionRequest.builder().id("call").name("read").arguments("{\"apiKey\":\"private-key\",\"path\":\"a.txt\"}").build();
-        var messages = List.<ChatMessage>of(SystemMessage.from("规则"), UserMessage.from(TextContent.from("hello"), ImageContent.from("private-image", "image/png")),
-                AiMessage.builder().text("reply").thinking("provider analysis").toolExecutionRequests(List.of(call)).build(),
+        var messages = List.<ChatMessage>of(SystemMessage.from("规则"), UserMessage.from(List.of(TextContent.from("hello"), ImageContent.from("private-image", "image/png"))),
+                new AiMessage("reply", "provider analysis", List.of(call), Map.of()),
                 ToolExecutionResultMessage.from(call, "{\"password\":\"private-password\",\"content\":\"value\"}"));
-        var request = ChatRequest.builder().messages(messages).toolSpecifications(ToolSpecification.builder().name("read").description("read file").build()).maxOutputTokens(50).build();
-        String id = trace.modelStarted(request, new AiModelConfig("custom", "url", "private-model-key", "test", .5, 100L), 1, "main", "streaming");
+        var request = new ChatRequest(messages, List.of(new ToolSpecification("read", "read file", Map.of("type", "object"))), 50, false);
+        String id = trace.modelStarted(request, new ModelConfig("custom", "url", "private-model-key", "test", .5, 100L, 16000L, true, true, true, false, true), 1, "main", "streaming");
         String output = JSON.toJSONString(records);
         assertFalse(output.contains("private-key")); assertFalse(output.contains("private-image"));
         assertFalse(output.contains("private-password")); assertFalse(output.contains("private-model-key"));
@@ -81,128 +75,6 @@ class AiAgentDebugTraceTest {
                 assertEquals("op", capture.records.get(0).getJSONObject("payload").getString("operationId"));
             } finally { TransactionSynchronizationManager.clearSynchronization(); }
         }
-    }
-
-    @Test void failedStreamingRetainsPartialOutputAndDoesNotRecordLateCallbacks() {
-        var records = new ArrayList<Map<String,Object>>(); var trace = new AiAgentDebugTrace(context, records::add);
-        var runtime = new AiAgentRuntime();
-        ReflectionTestUtils.setField(runtime, "agentService", new AiAgentService() {
-            @Override public void appendEvent(String thread, String turn, String run, String type, Map<String,Object> payload) { }
-        });
-        var pending = new java.util.concurrent.atomic.AtomicReference<StreamingChatResponseHandler>();
-        StreamingChatModel model = new StreamingChatModel() {
-            @Override public void doChat(ChatRequest request, StreamingChatResponseHandler handler) {
-                pending.set(handler); handler.onPartialResponse("partial"); handler.onError(new IllegalStateException("connection lost"));
-            }
-        };
-        assertThrows(RuntimeException.class, () -> ReflectionTestUtils.invokeMethod(runtime, "stream", model,
-                ChatRequest.builder().messages(UserMessage.from("hello")).build(), context, "item", 1L, trace, "call"));
-        pending.get().onPartialResponse("late");
-        assertEquals(1, records.size());
-        assertEquals("partial", ((Map<?,?>) records.get(0).get("payload")).get("partialText"));
-    }
-
-    @Test void receivedTraceDistinguishesMissingSdkThinkingFromRawReasoningAndOmitsSensitiveContent() throws Exception {
-        String sdkSecret = "sdk-api-key-secret";
-        String wireSecret = "wire-api-key-secret";
-        String reasoning = "思考🧠";
-        var call = ToolExecutionRequest.builder().id("sdk-call").name("write")
-                .arguments("{\"apiKey\":\"" + sdkSecret + "\"}").build();
-        ChatResponse response = response(AiMessage.builder().text("done").toolExecutionRequests(List.of(call)).build(), List.of(
-                sseEvent("{\"role\":\"assistant\"}"),
-                sseEvent("{\"reasoning_content\":null}"),
-                sseEvent("{\"reasoning_content\":\"\"}"),
-                sseEvent("{\"reasoning_content\":\"思\"}"),
-                sseEvent("{\"reasoning_content\":\"考🧠\",\"tool_calls\":[{\"index\":0,\"id\":\"wire-call\",\"function\":{\"name\":\"write\",\"arguments\":\"{\\\"apiKey\\\":\\\"" + wireSecret + "\\\"}\"}}]}")
-        ));
-
-        var records = received(response);
-        String serialized = JSON.toJSONString(records);
-        Map<?, ?> payload = (Map<?, ?>) records.get(0).get("payload");
-        Map<?, ?> sdk = (Map<?, ?>) payload.get("sdkResponse");
-        Map<?, ?> sdkThinking = (Map<?, ?>) sdk.get("thinking");
-        Map<?, ?> wire = (Map<?, ?>) payload.get("wireResponse");
-        Map<?, ?> choice = (Map<?, ?>) ((List<?>) wire.get("choices")).get(0);
-        Map<?, ?> counts = (Map<?, ?>) choice.get("reasoningFieldCounts");
-
-        assertEquals("missing", sdkThinking.get("state"));
-        assertEquals(0, sdkThinking.get("characters"));
-        assertFalse(sdkThinking.containsKey("sha256"));
-        assertEquals("streaming", wire.get("mode"));
-        assertEquals(1, counts.get("missing"));
-        assertEquals(1, counts.get("null"));
-        assertEquals(1, counts.get("empty"));
-        assertEquals(2, counts.get("present"));
-        assertEquals(reasoning.length(), choice.get("reasoningCharacters"));
-        assertEquals(sha256(reasoning), choice.get("reasoningSha256"));
-        assertFalse(serialized.contains(reasoning));
-        assertFalse(serialized.contains("思"));
-        assertFalse(serialized.contains("考🧠"));
-        assertFalse(serialized.contains(sdkSecret));
-        assertFalse(serialized.contains(wireSecret));
-    }
-
-    @Test void receivedTraceMatchesSdkThinkingWithConcatenatedRawChineseAndEmojiChunks() throws Exception {
-        String reasoning = "分析🧠";
-        ChatResponse response = response(AiMessage.builder().text("reply").thinking(reasoning).build(), List.of(
-                sseEvent("{\"reasoning_content\":\"分析\"}"),
-                sseEvent("{\"reasoning_content\":\"🧠\"}")
-        ));
-
-        var records = received(response);
-        Map<?, ?> payload = (Map<?, ?>) records.get(0).get("payload");
-        Map<?, ?> sdkThinking = (Map<?, ?>) ((Map<?, ?>) payload.get("sdkResponse")).get("thinking");
-        Map<?, ?> choice = (Map<?, ?>) ((List<?>) ((Map<?, ?>) payload.get("wireResponse")).get("choices")).get(0);
-
-        assertEquals("present", sdkThinking.get("state"));
-        assertEquals(reasoning.length(), sdkThinking.get("characters"));
-        assertEquals(sha256(reasoning), sdkThinking.get("sha256"));
-        assertEquals(sdkThinking.get("characters"), choice.get("reasoningCharacters"));
-        assertEquals(sdkThinking.get("sha256"), choice.get("reasoningSha256"));
-        String serialized = JSON.toJSONString(records);
-        assertFalse(serialized.contains(reasoning));
-        assertFalse(serialized.contains("分析"));
-        assertFalse(serialized.contains("🧠"));
-    }
-
-    @Test void receivedTraceKeepsEmptySdkThinkingDistinctFromMissingAndEmptyWireFields() throws Exception {
-        ChatResponse response = response(AiMessage.builder().text("reply").thinking("").build(), List.of(
-                sseEvent("{\"reasoning_content\":null}"),
-                sseEvent("{\"reasoning_content\":\"\"}")
-        ));
-
-        var records = received(response);
-        Map<?, ?> payload = (Map<?, ?>) records.get(0).get("payload");
-        Map<?, ?> sdkThinking = (Map<?, ?>) ((Map<?, ?>) payload.get("sdkResponse")).get("thinking");
-        Map<?, ?> choice = (Map<?, ?>) ((List<?>) ((Map<?, ?>) payload.get("wireResponse")).get("choices")).get(0);
-        Map<?, ?> counts = (Map<?, ?>) choice.get("reasoningFieldCounts");
-
-        assertEquals("empty", sdkThinking.get("state"));
-        assertEquals(0, sdkThinking.get("characters"));
-        assertEquals(sha256(""), sdkThinking.get("sha256"));
-        assertEquals(1, counts.get("null"));
-        assertEquals(1, counts.get("empty"));
-        assertEquals(0, choice.get("reasoningCharacters"));
-        assertEquals(sha256(""), choice.get("reasoningSha256"));
-    }
-
-    private List<Map<String, Object>> received(ChatResponse response) {
-        var records = new ArrayList<Map<String, Object>>();
-        new AiAgentDebugTrace(context, records::add).modelReceived("call", response);
-        return records;
-    }
-
-    private ChatResponse response(AiMessage message, List<ServerSentEvent> events) {
-        var metadata = OpenAiChatResponseMetadata.builder().rawServerSentEvents(events).build();
-        return ChatResponse.builder().aiMessage(message).metadata(metadata).build();
-    }
-
-    private static ServerSentEvent sseEvent(String deltaJson) {
-        return new ServerSentEvent("message", "{\"choices\":[{\"index\":0,\"delta\":" + deltaJson + "}]}");
-    }
-
-    private static String sha256(String value) throws Exception {
-        return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8)));
     }
 
     private AiAgentEventPO event(String id) {

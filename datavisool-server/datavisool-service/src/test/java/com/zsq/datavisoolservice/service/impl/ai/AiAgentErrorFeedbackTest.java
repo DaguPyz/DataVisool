@@ -1,8 +1,10 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 package com.zsq.datavisoolservice.service.impl.ai;
 
+import com.zsq.model.*;
+import com.zsq.model.Messages.*;
+
 import com.alibaba.fastjson2.JSON;
-import dev.langchain4j.agent.tool.ToolExecutionRequest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -115,7 +117,7 @@ class AiAgentErrorFeedbackTest {
             }
         };
         var runtime = runtime(catalog);
-        AiAgentToolCatalog.ToolResult result = ReflectionTestUtils.invokeMethod(runtime, "executeRegisteredTool", call("request_user_input", "{}"), context(), 5L, new AiAgentToolGuard(3, Map.of()));
+        AiAgentToolCatalog.ToolResult result = ReflectionTestUtils.invokeMethod(runtime, "executeToolWithTimeout", call("request_user_input", "{}"), context(), 5L, new AiAgentToolGuard(3, Map.of()));
         assertEquals("failed", result.status());
         diagnostic.forEach((key, value) -> assertEquals(value, result.result().get(key), key));
         assertTrue(result.result().containsKey("actualValue"));

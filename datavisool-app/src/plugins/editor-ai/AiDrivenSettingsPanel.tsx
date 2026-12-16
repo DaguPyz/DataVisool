@@ -183,9 +183,14 @@ const AiDrivenSettingsPanel = ({visible, running, onClose}: AiDrivenSettingsPane
                                            value={draft.modelRequest.timeoutSeconds}
                                            min={30} max={3600} step={30} suffix={uiTranslate("秒")}
                                            onChange={(value) => setDraft({...draft, modelRequest: {timeoutSeconds: value}})}/>
-                            <div className="ai-driven-settings-notice" role="status">
-                                {uiTranslate("自上次成功压缩以来累计模型 Token 消耗达到模型窗口的")}{draft.context.compactAtPercent}%{uiTranslate("时触发压缩；成功后该计数重新开始，任务累计 Token 用量不重置。")}
-                            </div>
+                            <SettingsField fieldKey="compact-at" label={uiTranslate("触发压缩")}
+                                           description={uiTranslate("当前上下文达到这个比例时自动压缩。")}
+                                           value={draft.context.compactAtPercent} min={50} max={95} step={5} suffix="%"
+                                           onChange={value => updateContext("compactAtPercent", value)}/>
+                            <SettingsField fieldKey="compact-target" label={uiTranslate("压缩目标")}
+                                           description={uiTranslate("保留任务目标、最近消息和执行回执。")}
+                                           value={draft.context.targetPercent} min={10} max={draft.context.compactAtPercent-1} step={5} suffix="%"
+                                           onChange={value => updateContext("targetPercent", value)}/>
                             <SettingsField fieldKey="state-digest-tokens" label={uiTranslate("状态摘要 Token 上限")}
                                            description={uiTranslate("保留真实回执、操作引用和未完成工作的状态摘要上限。")}
                                            value={draft.context.maxStateDigestTokens}
@@ -242,12 +247,12 @@ const AiDrivenSettingsPanel = ({visible, running, onClose}: AiDrivenSettingsPane
                             </summary>
                             <div className="ai-driven-settings-advanced-content">
                                 <SettingsField fieldKey="tool-history-tokens" label={uiTranslate("压缩后工具历史 Token 上限")}
-                                               description={uiTranslate("整体压缩后保留的工具结果总预算，不影响压缩前的完整历史。")}
+                                               description={uiTranslate("摘要生成后，优先保留关键回执和最近的工具结果。")}
                                                value={draft.context.maxToolHistoryTokens}
                                                min={2048} max={1_000_000} step={512} suffix="Token"
                                                onChange={(value) => updateContext("maxToolHistoryTokens", value)}/>
-                                <SettingsField fieldKey="tool-result-tokens" label={uiTranslate("压缩后单项工具结果 Token 上限")}
-                                               description={uiTranslate("整体压缩后保留的单项工具结果长度，不在普通请求中截短。")}
+                                <SettingsField fieldKey="tool-result-tokens" label={uiTranslate("单项工具结果 Token 上限")}
+                                               description={uiTranslate("过长的工具结果保留首尾供模型阅读，历史记录保留原文。")}
                                                value={draft.context.maxToolResultTokens}
                                                min={512} max={100_000} step={512} suffix="Token"
                                                onChange={(value) => updateContext("maxToolResultTokens", value)}/>

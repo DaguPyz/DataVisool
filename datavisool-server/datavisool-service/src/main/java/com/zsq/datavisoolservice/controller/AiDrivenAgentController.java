@@ -33,6 +33,27 @@ public class AiDrivenAgentController {
         return ApiResponse.success(runtimeSettingsService.save(request));
     }
 
+    @PostMapping("/memory/read")
+    public ApiResponse<?> memory(@RequestBody ProjectRequest request) {
+        return ApiResponse.success(agentService.memory(request.projectId()));
+    }
+    @PostMapping("/memory/save")
+    public ApiResponse<?> saveMemory(@RequestBody AiAgentService.Memory request) {
+        return ApiResponse.success(agentService.saveMemory(request));
+    }
+    @PostMapping("/thread/delete")
+    public ApiResponse<?> delete(@RequestBody ThreadRequest request) {
+        return ApiResponse.success(agentService.deleteThread(request.threadId(), request.projectId()));
+    }
+    @PostMapping("/thread/fork")
+    public ApiResponse<?> fork(@RequestBody ItemRequest request) {
+        return ApiResponse.success(agentService.fork(request.projectId(), request.itemId()));
+    }
+    @PostMapping("/task/pause")
+    public ApiResponse<?> pause(@RequestBody AiAgentService.AgentCancelRequest request) {
+        return ApiResponse.success(agentService.pause(request));
+    }
+
     @PostMapping("/thread/create")
     public ApiResponse<AiAgentService.ThreadView> createThread(@RequestBody AiAgentService.ThreadCreateRequest request) {
         return ApiResponse.success(agentService.createThread(request));

@@ -1,6 +1,5 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 import {canvasRevision} from "@/plugins/editor-ai/frontend-effect/CanvasOperationJournal.ts";
-import {runGetCurrentCanvasSelectionTool} from "@/plugins/editor-ai/frontend-effect/tools/GetCurrentCanvasSelectionTool.ts";
 import type {EditorAiEditingSession} from "@datavisool/sdk/plugin/contracts/editorCanvas";
 
 interface CanvasLayerSummary {
@@ -16,7 +15,7 @@ interface CanvasLayerSummary {
 }
 
 /** 读取当前浏览器画布的轻量项目上下文。 */
-export function runGetProjectSnapshotTool(session: EditorAiEditingSession) {
+export function runGetProjectSnapshotTool(session: EditorAiEditingSession, selection?: unknown) {
     const workspace = session.readCanvas();
     const components = readLayerSummaries(workspace.components.map(component => component.layer));
     const revision = canvasRevision(components);
@@ -31,7 +30,7 @@ export function runGetProjectSnapshotTool(session: EditorAiEditingSession) {
         },
         revision,
         components,
-        selection: runGetCurrentCanvasSelectionTool(session),
+        selection: selection ?? session.readSelection(),
     };
 }
 

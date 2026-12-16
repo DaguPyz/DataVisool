@@ -13,6 +13,7 @@ export interface IAiDrivenRuntimeSettings {
     context: {
         maxActiveContextTokens: number;
         compactAtPercent: number;
+        targetPercent: number;
         maxToolResultTokens: number;
         maxToolHistoryTokens: number;
         maxStateDigestTokens: number;
@@ -47,7 +48,8 @@ const DEFAULT_SETTINGS: IAiDrivenRuntimeSettings = {
     modelRequest: {timeoutSeconds: 120},
     context: {
         maxActiveContextTokens: 128_000,
-        compactAtPercent: 90,
+        compactAtPercent: 80,
+        targetPercent: 40,
         maxToolResultTokens: 10_000,
         maxToolHistoryTokens: 16_000,
         maxStateDigestTokens: 4_096,

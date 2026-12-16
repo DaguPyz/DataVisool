@@ -95,6 +95,10 @@
       "types": "./dist/plugin/contracts/blueprintRuntime.d.ts",
       "import": "./dist/plugin/contracts/blueprintRuntime.js"
     },
+    "./plugin/contracts/agent": {
+      "types": "./dist/plugin/contracts/agent.d.ts",
+      "import": "./dist/plugin/contracts/agent.js"
+    },
     "./plugin/contracts/editorCanvas": {
       "types": "./dist/plugin/contracts/editorCanvas.d.ts",
       "import": "./dist/plugin/contracts/editorCanvas.js"

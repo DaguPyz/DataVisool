@@ -28,6 +28,11 @@ test.beforeEach(async ({page}) => {
     });
     await page.route('**/static/logo/**', route => route.fulfill({status: 404}));
     await page.route(url => url.pathname.startsWith('/api/') && url.pathname !== '/api/setup/status', async route => {
+        const path = new URL(route.request().url()).pathname;
+        if (path === '/api/aiDriven/model/providers' || path === '/api/app-plugins/enabled') {
+            await route.fulfill({json:{code:200, data:[], msg:''}});
+            return;
+        }
         const body = route.request().postDataJSON();
         await route.fulfill({json: {code: 200, data: {records: [], total: 0, size: body?.size ?? 10, current: 1}, msg: ''}});
     });

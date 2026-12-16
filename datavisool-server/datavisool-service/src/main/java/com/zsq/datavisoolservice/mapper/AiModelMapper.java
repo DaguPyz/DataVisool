@@ -17,4 +17,6 @@ import org.apache.ibatis.annotations.Mapper;
  */
 @Mapper
 public interface AiModelMapper extends BaseMapper<AiModelPO> {
+    @org.apache.ibatis.annotations.Select("select id from ai_model where user_id = #{userId} and deleted = 0 order by id for update")
+    java.util.List<Long> lockConnections(Long userId);
 }

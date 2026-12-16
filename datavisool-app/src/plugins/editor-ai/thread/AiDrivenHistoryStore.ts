@@ -98,8 +98,8 @@ export class AiDrivenHistoryStore {
             return;
         }
         if (this.projectId === normalizedProjectId && this.threadId === normalizedThreadId && this.turns.length > 0) {
-            if (this.missingTurnEvents.size > 0)
-                await this.loadTurns(true);
+            // A completed run can arrive before the thread event stream reconnects.
+            await this.loadTurns(true);
             return;
         }
         this.resetScope(normalizedProjectId, normalizedThreadId);

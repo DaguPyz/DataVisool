@@ -107,7 +107,7 @@ export const listAiDrivenTurns = async (
     if (!values)
         return null;
     return {
-        data: values.map((value) => toTurn(value, payload.projectId)),
+        data: values.map((value,index) => ({...toTurn(value, payload.projectId),turnSequence:index+1})),
         nextCursor: null,
     };
 };

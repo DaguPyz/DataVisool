@@ -190,6 +190,7 @@ const normalizeEventPayload = (
             item: {
                 itemId: String(payload.itemId ?? (event.turnId + ":assistant:" + event.sequence)),
                 itemType: "agentMessage",
+                itemSequence: payload.itemSequence,
                 status: "completed",
                 payload: {text: typeof payload.text === "string" ? payload.text : ""},
             },

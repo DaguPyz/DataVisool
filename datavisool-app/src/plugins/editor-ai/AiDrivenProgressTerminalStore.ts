@@ -91,6 +91,7 @@ export interface IAiDrivenInlineInteractionCandidate {
 }
 
 export type AiDrivenInlineInteractionRequest =
+    | {kind: "approval"; title: string; message: string}
     | {
         kind: "userInput";
         title: string;

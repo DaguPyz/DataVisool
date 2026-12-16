@@ -1,7 +1,9 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 package com.zsq.datavisoolservice.service.impl.ai;
 
-import dev.langchain4j.agent.tool.ToolExecutionRequest;
+import com.zsq.model.*;
+import com.zsq.model.Messages.*;
+
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;

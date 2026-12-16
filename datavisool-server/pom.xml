@@ -15,6 +15,8 @@
     <packaging>pom</packaging>
 
     <modules>
+        <module>datavisool-agent-core</module>
+        <module>datavisool-model-client</module>
         <module>datavisool-service</module>
         <module>datavisool-common</module>
     </modules>

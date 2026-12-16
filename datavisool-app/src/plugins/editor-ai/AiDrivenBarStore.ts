@@ -4,30 +4,20 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
-import {getEditorAiRequest} from './api/backendRequest.ts';
+import type {AgentConnection} from '@datavisool/sdk/plugin/contracts/agent';
+import type {AgentToolRegistry, ReviewSessions} from './ReviewSessions.ts';
 import {action, computed, makeObservable, observable} from "mobx";
-import type {ISelectOption} from "@datavisool/ui";
 import type {GlobalMessageService} from "@datavisool/sdk/plugin/contracts/globalMessage";
 import type {I18nService} from '@datavisool/sdk/plugin/contracts/i18n';
 import {uploadAiDrivenImageAttachment} from "@/plugins/editor-ai/api/AiDrivenAttachmentApi.ts";
 import {cancelAiDrivenTask, steerAiDrivenTask, submitAiDrivenTask} from "@/plugins/editor-ai/api/AiDrivenTaskApi.ts";
 import {
-    getAiDrivenProviderModelProviders,
-    getAiModelConfiguredList,
-    type IAiDrivenProviderModelsProvider,
-    type IAiModelConfiguredListItem
-} from "@/api/AiModelApi.ts";
-import {
-    buildAiDrivenModelConfigOptions,
-    buildAiDrivenRuntimeModelOptions,
     buildAiDrivenTaskSubmitPayload,
     createAiDrivenSessionId,
     createAiDrivenSteerInputId,
     createAiDrivenSubmitRequestId,
     createAiDrivenUploadRequestId,
     fileToDataUrl,
-    getAiDrivenDefaultRuntimeModelId,
-    getAiDrivenProviderModelConfig,
     getAiDrivenSelectedModelProvider,
     getCurrentProjectId,
     getPastedImageFileName,
@@ -107,10 +97,6 @@ class AiDrivenBarStore {
             historyVisible: observable,
             modelConfigId: observable,
             modelConfigs: observable.shallow,
-            modelConfigOptions: observable.shallow,
-            modelConfigLoading: observable,
-            providerModelProviders: observable.shallow,
-            runtimeModelLoading: observable,
             runtimeModelId: observable,
             content: observable,
             imageAttachments: observable.shallow,
@@ -119,27 +105,20 @@ class AiDrivenBarStore {
             submitting: observable,
             running: observable,
             stopping: observable,
+            liveInputs: observable.shallow,
+            appendInput: action,
             currentRequestId: observable,
             currentThreadId: observable,
             currentTurnId: observable,
             currentRunId: observable,
             selectedModelProvider: computed,
-            selectedProviderModelConfig: computed,
-            runtimeModelOptions: computed,
+            selectedModel: computed,
             setMounted: action,
             setVisible: action,
             setHistoryVisible: action,
-            setModelConfigLoading: action,
             applyModelConfigs: action,
-            clearModelConfigs: action,
-            cancelModelConfigLoad: action,
-            setRuntimeModelLoading: action,
-            applyProviderModelProviders: action,
-            clearProviderModelProviders: action,
-            cancelProviderModelLoad: action,
             selectModelConfigId: action,
             setRuntimeModelId: action,
-            syncDefaultRuntimeModelId: action,
             setContent: action,
             setDragging: action,
             setSubmitting: action,
@@ -191,21 +170,9 @@ class AiDrivenBarStore {
     modelConfigId: string = "";
 
     /** 当前项目已配置的 AI 模型配置列表。 */
-    modelConfigs: IAiModelConfiguredListItem[] = [];
+    modelConfigs: AgentConnection[] = [];
+    private modelInitialized = false;
 
-    /** AI 模型配置下拉框选项。 */
-    modelConfigOptions: ISelectOption[] = [];
-
-    /** AI 模型配置列表加载状态。 */
-    modelConfigLoading: boolean = false;
-
-    /** AI驱动后端可用的厂商与运行模型列表。 */
-    providerModelProviders: IAiDrivenProviderModelsProvider[] = [];
-
-    /** 运行模型列表加载状态。 */
-    runtimeModelLoading: boolean = false;
-
-    /** 当前选中的具体运行模型 id。 */
     runtimeModelId: string = "";
 
     /** 当前提示词输入内容。 */
@@ -230,6 +197,8 @@ class AiDrivenBarStore {
     stopping: boolean = false;
 
     /** 当前正在执行的提交 requestId。 */
+    liveInputs: string[] = [];
+    appendInput = (text: string) => { this.liveInputs.push(text); };
     currentRequestId: string = "";
 
     /** 当前 Agent Thread 与活动 Turn 标识，为后续 steer 命令保留。 */
@@ -247,12 +216,6 @@ class AiDrivenBarStore {
     /** 当前 AI驱动面板会话 id，用于串联本次打开期间的上传和提交。 */
     aiDrivenSessionId: string = createAiDrivenSessionId();
 
-    /** 模型配置加载请求版本号，用于忽略过期异步响应。 */
-    private modelConfigRequestVersion: number = 0;
-
-    /** 运行模型加载请求版本号，用于忽略过期异步响应。 */
-    private providerModelRequestVersion: number = 0;
-
     /** 图片附件本地 id 自增值，保证缩略图 key 稳定。 */
     private imageAttachmentId: number = 0;
 
@@ -269,14 +232,9 @@ class AiDrivenBarStore {
         return getAiDrivenSelectedModelProvider(this.modelConfigs, this.modelConfigId);
     }
 
-    /** 当前厂商对应的运行模型配置。 */
-    get selectedProviderModelConfig() {
-        return getAiDrivenProviderModelConfig(this.providerModelProviders, this.selectedModelProvider);
-    }
-
-    /** 当前厂商下可选的运行模型下拉框选项。 */
-    get runtimeModelOptions() {
-        return buildAiDrivenRuntimeModelOptions(this.selectedProviderModelConfig, this.i18n);
+    get selectedModel() {
+        return this.modelConfigs.find(row => row.id === this.modelConfigId)
+            ?.variants.find(model => model.modelId === this.runtimeModelId);
     }
 
     /** 设置 AI驱动输入面板挂载状态。 */
@@ -318,113 +276,22 @@ class AiDrivenBarStore {
             void this.historyIntegration.open(this.threadStore.projectId, threadId);
     };
 
-    /** 设置模型配置列表加载状态。 */
-    setModelConfigLoading = (loading: boolean) => {
-        this.modelConfigLoading = loading;
-    };
-
-    /** 应用模型配置列表并同步默认选中项。 */
-    applyModelConfigs = (list: IAiModelConfiguredListItem[]) => {
-        const nextOptions = buildAiDrivenModelConfigOptions(list, this.i18n);
-        const hasCurrent = nextOptions.some((option) => String(option.value) === this.modelConfigId);
+    applyModelConfigs = (list: AgentConnection[], reset = false) => {
+        const model = list.find(row => row.id === this.modelConfigId);
+        const valid = model?.variants.some(item => item.modelId === this.runtimeModelId);
         this.modelConfigs = list;
-        this.modelConfigOptions = nextOptions;
-        this.modelConfigId = hasCurrent ? this.modelConfigId : String(nextOptions[0]?.value ?? "");
-        this.syncDefaultRuntimeModelId();
+        if (!reset && valid) return;
+        const initial = !this.modelInitialized || reset;
+        this.modelInitialized = true;
+        if (!initial && this.modelConfigId) this.globalMessage.warning('当前型号已不可用，请重新选择');
+        const preferred = initial ? list.find(row => row.variants.some(item => item.modelId === row.defaultVariant)) : undefined;
+        this.modelConfigId = preferred?.id ?? '';
+        this.runtimeModelId = preferred?.defaultVariant ?? '';
     };
 
-    /** 清空模型配置列表和当前选中项。 */
-    clearModelConfigs = () => {
-        this.modelConfigs = [];
-        this.modelConfigOptions = [];
-        this.modelConfigId = "";
-        this.syncDefaultRuntimeModelId();
-    };
+    selectModelConfigId = (id: string) => { this.modelConfigId = id; };
+    setRuntimeModelId = (id: string) => { this.runtimeModelId = id; };
 
-    /** 加载模型配置列表。 */
-    loadModelConfigs = async () => {
-        const requestVersion = ++this.modelConfigRequestVersion;
-        this.setModelConfigLoading(true);
-
-        try {
-            const list = await getAiModelConfiguredList(getEditorAiRequest());
-            if (!this.isLatestModelConfigRequest(requestVersion))
-                return;
-            this.applyModelConfigs(list);
-        } catch {
-            if (this.isLatestModelConfigRequest(requestVersion))
-                this.clearModelConfigs();
-        } finally {
-            if (this.isLatestModelConfigRequest(requestVersion))
-                this.setModelConfigLoading(false);
-        }
-    };
-
-    /** 取消当前模型配置加载结果回写。 */
-    cancelModelConfigLoad = () => {
-        this.modelConfigRequestVersion += 1;
-        this.modelConfigLoading = false;
-    };
-
-    /** 设置运行模型列表加载状态。 */
-    setRuntimeModelLoading = (loading: boolean) => {
-        this.runtimeModelLoading = loading;
-    };
-
-    /** 应用厂商运行模型列表并同步默认运行模型。 */
-    applyProviderModelProviders = (list: IAiDrivenProviderModelsProvider[]) => {
-        this.providerModelProviders = list;
-        this.syncDefaultRuntimeModelId();
-    };
-
-    /** 清空厂商运行模型列表和当前运行模型。 */
-    clearProviderModelProviders = () => {
-        this.providerModelProviders = [];
-        this.syncDefaultRuntimeModelId();
-    };
-
-    /** 加载 AI驱动可用厂商运行模型列表。 */
-    loadProviderModelProviders = async () => {
-        const requestVersion = ++this.providerModelRequestVersion;
-        this.setRuntimeModelLoading(true);
-
-        try {
-            const list = await getAiDrivenProviderModelProviders(getEditorAiRequest());
-            if (!this.isLatestProviderModelRequest(requestVersion))
-                return;
-            this.applyProviderModelProviders(list);
-        } catch {
-            if (this.isLatestProviderModelRequest(requestVersion))
-                this.clearProviderModelProviders();
-        } finally {
-            if (this.isLatestProviderModelRequest(requestVersion))
-                this.setRuntimeModelLoading(false);
-        }
-    };
-
-    /** 取消当前运行模型加载结果回写。 */
-    cancelProviderModelLoad = () => {
-        this.providerModelRequestVersion += 1;
-        this.runtimeModelLoading = false;
-    };
-
-    /** 选择模型配置并切换到该厂商默认运行模型。 */
-    selectModelConfigId = (modelConfigId: string) => {
-        this.modelConfigId = modelConfigId;
-        this.syncDefaultRuntimeModelId();
-    };
-
-    /** 设置具体运行模型 id。 */
-    setRuntimeModelId = (runtimeModelId: string) => {
-        this.runtimeModelId = runtimeModelId;
-    };
-
-    /** 根据当前厂商模型配置同步默认运行模型。 */
-    syncDefaultRuntimeModelId = () => {
-        this.runtimeModelId = getAiDrivenDefaultRuntimeModelId(this.selectedProviderModelConfig);
-    };
-
-    /** 设置提示词输入内容。 */
     setContent = (content: string) => {
         this.content = content;
     };
@@ -448,6 +315,7 @@ class AiDrivenBarStore {
         runId: string = "",
         runState: "running" | "waiting" = "running",
     ) => {
+        if (this.currentRequestId !== requestId) this.liveInputs = [];
         this.terminal.startRun(requestId, runState);
         this.running = true;
         this.stopping = false;
@@ -505,10 +373,21 @@ class AiDrivenBarStore {
         this.imageAttachments = this.imageAttachments.filter((attachment) => attachment.id !== attachmentId);
     };
 
+    private checkImageInput() {
+        if (this.selectedModel?.vision !== false) return true;
+        this.globalMessage.warning(this.i18n.translate("当前型号不支持图片，请切换型号或只发送文字"));
+        return false;
+    }
+
     /** 上传粘贴图片并将成功结果追加到附件列表。 */
     uploadPastedImageFiles = async (files: File[]) => {
         if (files.length === 0)
             return;
+        if (this.running) {
+            this.globalMessage.warning(this.i18n.translate("运行中追加暂不支持图片"));
+            return;
+        }
+        if (!this.checkImageInput()) return;
 
         const projectId = getCurrentProjectId(this.canvas);
         if (!projectId) {
@@ -595,12 +474,14 @@ class AiDrivenBarStore {
     };
 
     /** 提交当前 AI驱动提示词任务。 */
-    submitPrompt = async () => {
+    submitPrompt = async (input: {reviews: ReviewSessions; tools: AgentToolRegistry; builtinNames(): Promise<string[]>; ids: string[];
+        revision: number; permission: 'read' | 'default'; compact?: boolean; receipt?: string}) => {
+        if (this.submitting) return;
         if (this.running) {
             await this.steerCurrentTask();
             return;
         }
-        const submission = resolveAiDrivenShortcutSubmission(this.content);
+        const submission = resolveAiDrivenShortcutSubmission(input.compact ? '压缩当前会话上下文' : this.content);
         const requirement = submission.requirement;
         if (!requirement) {
             this.globalMessage.warning(submission.shortcut ? this.i18n.translate("请输入快捷指令需求") : this.i18n.translate("请输入需求"));
@@ -624,9 +505,11 @@ class AiDrivenBarStore {
             this.globalMessage.warning(this.i18n.translate("请选择模型型号"));
             return;
         }
+        // 上传后可能换了型号，保留输入和附件供用户移除图片或切换回来。
+        if (!input.compact && this.imageAttachments.length && !this.checkImageInput()) return;
 
         await this.ensureThreadStore(projectId);
-        const thread = await this.threadStore.ensureThread();
+        const thread = await this.threadStore.ensureThread(Array.from(requirement.trim().split(/\r?\n/)[0]).slice(0,40).join(""));
         if (!thread) {
             const message = this.threadStore.selectedThread?.status === "archived"
                 ? this.i18n.translate("请先恢复已归档对话")
@@ -646,13 +529,29 @@ class AiDrivenBarStore {
             provider: this.selectedModelProvider,
             requirement,
             shortcut: submission.shortcut,
-            attachments: this.buildSubmitAttachmentContexts(),
+            attachments: input.compact ? [] : this.buildSubmitAttachmentContexts(),
         }, this.canvas, this.i18n);
         if (!payload) {
             this.globalMessage.error(this.i18n.translate("AI驱动任务上下文构造失败"));
             return;
         }
 
+        const entry = input.reviews.get(thread.threadId);
+        const [session, builtinNames] = await Promise.all([entry.ready, input.builtinNames()]);
+        const review = session.readReview();
+        if (!review || review.revision !== input.revision || !this.componentAlive ||
+            this.threadStore.selectedThreadId !== thread.threadId || this.running || getCurrentProjectId(this.canvas) !== projectId)
+            throw new Error('草稿或当前会话已变化，请重新提交');
+        const ids = input.ids;
+        const components = review.canvas.components.filter(component => ids.includes(component.id))
+            .map(({id, type, name}) => ({id, type, name}));
+        if (components.length !== ids.length) throw new Error('选中组件已变化，请重新选择');
+        const frontendDefinitions = input.tools.list().filter(tool => !builtinNames.includes(tool.name));
+        payload.selection = {targetIds: ids, components, mode: ids.length > 1 ? 'multiple' : ids.length ? 'single' : 'none'};
+        payload.clientContext = {...payload.clientContext, review: true, reviewId: entry.id, draftRevision: review.revision,
+            permission: input.compact ? 'read' : input.permission, compact: !!input.compact,
+            frontendDefinitions, frontendTools: [...builtinNames,...frontendDefinitions.map(tool => tool.name)],
+            reviewReceipt: input.receipt};
         const workspaceScope = payload.canvasSnapshot.workspaceScope;
         if (!workspaceScope) {
             this.globalMessage.error(this.i18n.translate("AI任务缺少工作空间身份，不能提交"));
@@ -663,6 +562,7 @@ class AiDrivenBarStore {
         clearActiveTaskScope(projectId);
         persistPendingTaskScope(pendingScope);
         this.startRunningTask(requestId, projectId, thread.threadId);
+        this.appendInput(requirement);
         this.terminal.appendLog({
             level: "info",
             message: `提交需求： ${this.content}`,
@@ -700,7 +600,7 @@ class AiDrivenBarStore {
                 this.finishRunningTask(requestId);
             } else if (result.status === "completed") {
                 clearActiveTaskScope(projectId);
-                this.resetAfterSubmit();
+                if (!input.compact) this.resetAfterSubmit();
                 if (result.diagnostics?.persistenceError) {
                     this.terminal.appendLog({level: "warning", message: result.diagnostics.persistenceError.message});
                     this.globalMessage.warning(result.diagnostics.persistenceError.message);
@@ -720,7 +620,7 @@ class AiDrivenBarStore {
                 };
                 persistActiveTaskScope(acceptedScope);
                 this.acceptRunningTask(requestId, result.threadId, result.turnId, result.runId);
-                this.resetAfterSubmit();
+                if (!input.compact) this.resetAfterSubmit();
                 this.terminal.appendLog({level: "info", message: this.i18n.translate("任务仍在执行")});
                 if (this.mounted)
                     this.taskRunMonitor.watch(acceptedScope);
@@ -771,6 +671,7 @@ class AiDrivenBarStore {
             });
             if (!result || this.currentThreadId !== threadId || this.currentTurnId !== turnId)
                 return;
+            this.appendInput(input);
             this.setContent("");
             this.terminal.appendLog({level: "info", message: this.i18n.translate("追加要求已发送")});
         } catch (error) {
@@ -871,8 +772,6 @@ class AiDrivenBarStore {
         this.historyIntegration.close();
         this.threadStore.dispose();
         this.historyStore.dispose();
-        this.cancelModelConfigLoad();
-        this.cancelProviderModelLoad();
         this.imageAttachments = [];
         this.imageAttachmentUploadingCount = 0;
         this.running = false;
@@ -974,16 +873,6 @@ class AiDrivenBarStore {
             this.terminal.appendLog({level: "warning", message: result.diagnostics.persistenceError.message});
     }
     /** 判断模型配置请求是否仍为最新请求。 */
-    private isLatestModelConfigRequest(requestVersion: number) {
-        return this.modelConfigRequestVersion === requestVersion;
-    }
-
-    /** 判断运行模型请求是否仍为最新请求。 */
-    private isLatestProviderModelRequest(requestVersion: number) {
-        return this.providerModelRequestVersion === requestVersion;
-    }
-
-    /** 预占可上传图片数量并返回本次实际接受的图片文件。 */
     private reserveUploadableImageFiles(files: File[]) {
         const currentAttachmentCount = this.imageAttachments.length + this.imageAttachmentUploadingCount;
         if (currentAttachmentCount >= MAX_IMAGE_ATTACHMENTS)

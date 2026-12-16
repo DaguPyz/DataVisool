@@ -21,6 +21,8 @@ import {designerCatalogKey} from '@datavisool/sdk/plugin/contracts/designerCatal
 import {contextMenuKey} from '@datavisool/sdk/plugin/contracts/contextMenu';
 import {editorHistoryKey} from '@datavisool/sdk/plugin/contracts/editorHistory';
 import {editorTemplatesKey} from '@datavisool/sdk/plugin/contracts/editorTemplates';
+import {runGetCurrentCanvasSelectionTool} from './agentSelection.ts';
+import {agentToolsKey} from '@datavisool/sdk/plugin/contracts/agent';
 import {editorToolbarKey} from '@datavisool/sdk/plugin/contracts/editorToolbar';
 
 const emptySelection = Object.freeze({ids: Object.freeze([]), source: 'system' as const});
@@ -42,9 +44,25 @@ export function createEditorCanvasPlugin(): Plugin {
         category: 'editor',
         version: '0.1.0',
         requires: [globalMessageKey, i18nKey, designerSessionKey, designerCatalogKey, editorLayoutKey, contextMenuKey, editorHistoryKey, editorProjectActionsKey],
-        runtimeRequires: [editorTemplatesKey, editorToolbarKey],
+        runtimeRequires: [agentToolsKey, editorTemplatesKey, editorToolbarKey],
         provides: [editorCanvasKey],
         activate(context) {
+            context.onRuntimeService(agentToolsKey, tools => tools.register({
+                name:'get_current_canvas_selection', executor:'frontend', permission:'read',
+                description:'获取本回合已锁定的画布选区及组件实例信息',
+                parameters:{type:'object',properties:{},additionalProperties:false},
+                execute: (_,session) => runGetCurrentCanvasSelectionTool(session),
+            }));
+            context.onRuntimeService(agentToolsKey, tools => tools.register({
+                name: 'inspect_canvas_changes', executor: 'frontend', permission: 'read',
+                description: '列出本会话完整草稿的待应用变更、版本和画布冲突。不会应用或保存。',
+                parameters: {type: 'object', properties: {}, additionalProperties: false},
+                execute(_, session) {
+                    const review = session.readReview();
+                    if (!review) throw new Error('请先打开当前项目的画布审查');
+                    return {revision: review.revision, changes: review.changes, conflicted: review.conflicted};
+                },
+            }));
             let pluginActive = true;
             const selectionMenuItems = observable.map<string, EditorCanvasSelectionMenuItem>(undefined, {deep: false});
             const readSelectionMenuItems = () => [...selectionMenuItems.values()];

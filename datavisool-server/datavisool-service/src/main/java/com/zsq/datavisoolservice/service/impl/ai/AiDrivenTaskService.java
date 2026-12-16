@@ -6,6 +6,9 @@
 
 package com.zsq.datavisoolservice.service.impl.ai;
 
+import com.zsq.model.*;
+import com.zsq.model.Messages.*;
+
 import com.alibaba.fastjson2.JSON;
 import com.zsq.datavisoolservice.global.AppException;
 import com.zsq.datavisoolservice.mapper.AiModelMapper;
@@ -146,9 +149,9 @@ public class AiDrivenTaskService {
                 .filter(java.util.Objects::nonNull)
                 .toList();
         attachmentService.validateOwnedAttachments(attachmentIds, projectId, sessionId);
-        String provider = AiModelProviderSupport.normalizeProviderKeyForStorage(model.getProvider());
+        String provider = com.zsq.model.Providers.normalizeProviderKeyForStorage(model.getProvider());
         String runtimeModelId = requireText(request.model().runtimeModelId(), "model.runtimeModelId");
-        if (!attachmentIds.isEmpty() && !AiModelCapabilitySupport.supportsImageInput(provider, runtimeModelId)) {
+        if (!ModelConnections.resolve(model, runtimeModelId).vision() && !attachmentIds.isEmpty()) {
             throw new AppException(400, "当前模型不支持图片输入，请选择支持图片输入的模型后重试");
         }
         ShortcutContext shortcut = validateShortcut(request.shortcut());

@@ -1,5 +1,6 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
+import {agentModelsKey, type AgentConnection} from '@datavisool/sdk/plugin/contracts/agent';
 import {IconBrain} from '@datavisool/icons';
 import {lazy} from 'react';
 import type {Plugin} from '@datavisool/sdk/plugin';
@@ -23,9 +24,18 @@ export function createAiModelManagementPlugin(): Plugin {
         category: 'workbench',
         version: '0.1.0',
         requires: [backendRequestKey, globalMessageKey, globalModalKey, i18nKey, sessionKey, workbenchPagesKey],
-        provides: [],
+        provides: [agentModelsKey],
         activate(context) {
             const services = createWorkbenchPageServices(context);
+            context.provide(agentModelsKey, {
+                async list() {
+                    const rows = await services.get<AgentConnection[]>('/api/aiModel/configuredList');
+                    if (rows?.some(row => !Array.isArray(row.variants)))
+                        throw new Error(services.i18n.translate('当前后端不支持型号配置，请启动新版后端后刷新页面'));
+                    return (rows ?? []).map(row => ({...row, id: String(row.id),
+                        variants: row.variants.filter(model => model.enabled)})).filter(row => row.variants.length);
+                },
+            });
             registerWorkbenchPage(context, {
                 key: 'aiModel', render: () => <AiModelManagement services={services}/>,
                 menu: {label: 'AI模型管理', order: 70, icon: <IconBrain {...workbenchIconProps}/>},

@@ -1,9 +1,10 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 package com.zsq.datavisoolservice.service.impl.ai;
 
+import com.zsq.model.*;
+import com.zsq.model.Messages.*;
+
 import com.alibaba.fastjson2.JSON;
-import dev.langchain4j.agent.tool.ToolExecutionRequest;
-import dev.langchain4j.data.message.*;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -18,7 +19,7 @@ class AiAgentComponentCatalogTest {
     void completeSelectionListReachesModelDespiteSmallPerResultBudget() {
         List<ChatMessage> source = base();
         addCatalog(source, "catalog", "v1", 120);
-        String original = new JacksonChatMessageJsonCodec().messagesToJson(source);
+        String original = new MessageCodec().messagesToJson(source);
         var projected = AiAgentContextHistory.project(source, 8, 16_384, true);
 
         var result = results(projected).get(0);
@@ -31,7 +32,7 @@ class AiAgentComponentCatalogTest {
         assertFalse(result.text().contains("nativeCapabilities"));
         assertFalse(result.text().contains("sha256"));
         assertFalse(result.text().contains("componentInfo"));
-        assertEquals(original, new JacksonChatMessageJsonCodec().messagesToJson(source));
+        assertEquals(original, new MessageCodec().messagesToJson(source));
     }
 
     @Test
@@ -55,7 +56,7 @@ class AiAgentComponentCatalogTest {
         var manager = manager(16_384);
         var compacted = manager.compact(source, "已选择标题组件", Map.of());
         // 模拟检查点编码与恢复后的第二次压缩。
-        var codec = new JacksonChatMessageJsonCodec();
+        var codec = new MessageCodec();
         var resumed = codec.messagesFromJson(codec.messagesToJson(compacted));
         var twice = manager.compact(resumed, "继续创建标题", Map.of());
         assertEquals(1, results(twice).stream().filter(result -> result.text().contains("\"components\"")).count());
@@ -74,7 +75,7 @@ class AiAgentComponentCatalogTest {
         var compacted = manager.compact(restored, "读取过目录", Map.of());
         var again = AiAgentContextHistory.refreshReceipts(compacted, List.of(receipt), 512);
         assertEquals(1, again.stream().filter(AiAgentComponentCatalog::isSnapshot).count());
-        assertTrue(new JacksonChatMessageJsonCodec().messagesToJson(manager.prepare(again).messages()).contains("BaseText"));
+        assertTrue(new MessageCodec().messagesToJson(manager.prepare(again).messages()).contains("BaseText"));
 
         var updated = new AiAgentService.OperationView("new-catalog-op", "get_component_catalog", "applied",
                 Map.of("catalogVersion", "v2", "components", List.of(Map.of("componentType", "NewText", "componentName", "新文本"))),
@@ -98,7 +99,7 @@ class AiAgentComponentCatalogTest {
         var compacted = manager(16_384).compact(restored, "使用新目录", Map.of());
         assertEquals(1, compacted.stream().filter(AiAgentComponentCatalog::isSnapshot).count());
         assertFalse(results(compacted).stream().anyMatch(result -> result.text().contains("\"components\"")));
-        assertTrue(new JacksonChatMessageJsonCodec().messagesToJson(compacted).contains("NewText"));
+        assertTrue(new MessageCodec().messagesToJson(compacted).contains("NewText"));
     }
 
     @Test

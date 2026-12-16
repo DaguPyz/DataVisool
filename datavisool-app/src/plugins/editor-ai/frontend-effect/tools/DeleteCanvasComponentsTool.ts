@@ -1,6 +1,7 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 import {createElement} from "react";
-import {cloneDeep, isEqual} from "lodash";
+import {cloneDeep} from "lodash";
+import {diffSnapshots} from "@/util/SerializableSnapshot.ts";
 import type {GlobalModalService} from '@datavisool/sdk/plugin/contracts/globalModal';
 import {FrontendEffectClientError, sanitizeFrontendEffectDetails, serializeFrontendEffectError} from "@/plugins/editor-ai/frontend-effect/FrontendEffectClientError.ts";
 import {canvasRevision, type CanvasOperationJournal} from "@/plugins/editor-ai/frontend-effect/CanvasOperationJournal.ts";
@@ -89,7 +90,7 @@ export function runConfirmCanvasDeletionTool(payload: unknown, session: EditorAi
 
 /** 使用读取基线保护并幂等执行删除。 */
 export async function runDeleteCanvasComponentsTool(payload: unknown, session: EditorAiEditingSession, journal: CanvasOperationJournal): Promise<DeleteResult> {
-    requireApprovalTicket(payload);
+    if (!session.readReview?.()) requireApprovalTicket(payload);
     return journal.run(payload, () => deleteComponents(payload, session), result => result.failed.length === 0);
 }
 
@@ -118,10 +119,10 @@ function deleteComponents(payload: unknown, session: EditorAiEditingSession): De
             return [deleteFailure(target, "component_type_mismatch", `目标组件类型已变化：期望 ${target.componentType}，实际 ${component.type ?? "unknown"}`, {
                 actualValue: component.type ?? null, expectedValue: target.componentType, fieldPath: "componentType",
             })];
-        if (!isEqual(component.layer, expectedSnapshots[index].layer)) {
-            const changedPaths = diffSnapshot(expectedSnapshots[index].layer, component.layer, "layer");
+        const changedPaths = diffSnapshots(expectedSnapshots[index].layer, component.layer, "layer");
+        if (changedPaths.length) {
             return [deleteFailure(target, "component_revision_conflict", `目标组件读取后以下字段已变化：${changedPaths.map(item => item.fieldPath).join("、")}`, {
-                fieldPath: changedPaths[0]?.fieldPath, changedPaths,
+                fieldPath: changedPaths[0].fieldPath, changedPaths,
             })];
         }
         return [];
@@ -280,22 +281,4 @@ function deleteFailure(target: DeleteTarget, code: string, message: string, deta
         message,
         ...sanitizeFrontendEffectDetails(details),
     };
-}
-
-function diffSnapshot(expected: unknown, current: unknown, path: string): Array<{fieldPath: string; expectedValue: unknown; currentValue: unknown}> {
-    if (isEqual(expected, current))
-        return [];
-    if (isRecord(expected) && isRecord(current)) {
-        return [...new Set([...Object.keys(expected), ...Object.keys(current)])].sort()
-            .flatMap((key) => diffSnapshot(expected[key], current[key], `${path}.${key}`));
-    }
-    if (Array.isArray(expected) && Array.isArray(current)) {
-        const changes: Array<{fieldPath: string; expectedValue: unknown; currentValue: unknown}> = [];
-        if (expected.length !== current.length)
-            changes.push({fieldPath: `${path}.length`, expectedValue: expected.length, currentValue: current.length});
-        for (let index = 0; index < Math.max(expected.length, current.length); index += 1)
-            changes.push(...diffSnapshot(expected[index], current[index], `${path}[${index}]`));
-        return changes;
-    }
-    return [{fieldPath: path, expectedValue: expected, currentValue: current}];
 }

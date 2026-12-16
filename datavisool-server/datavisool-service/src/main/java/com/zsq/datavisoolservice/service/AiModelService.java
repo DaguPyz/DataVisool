@@ -16,9 +16,12 @@ import com.zsq.datavisoolservice.model.dto.PageParamDTO;
 import java.util.List;
 
 public interface AiModelService {
+    com.zsq.datavisoolservice.model.dto.AiModelVariant testModel(Long id, String modelId);
     Page<AiModelDTO> getAiModelPageList(PageParamDTO pageParamDTO);
 
     List<AiModelSelectDTO> getAiModelList();
+
+    List<String> listAvailableModels(Long id);
 
     Long addAiModel(AiModelDTO aiModelDTO);
 

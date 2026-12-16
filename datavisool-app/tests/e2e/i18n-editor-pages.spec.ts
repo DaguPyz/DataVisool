@@ -124,8 +124,8 @@ test('属性区保持同一配置页切换，仍显示原项目数据', async ({
 });
 
 test('AI 面板保持打开并更新文案', async ({page}) => {
-    await page.getByRole('button', {name: 'AI驱动', exact: true}).click();
-    const panel = page.locator('.ai-driven-card');
+    await page.getByRole('button', {name: 'Agent 工作台', exact: true}).click();
+    const panel = page.locator('.agent-workbench');
     await expect(panel).toBeVisible();
     await expect(panel).toContainText(hasChinese, {useInnerText: true});
     await switchLocale(page, 'en-US');

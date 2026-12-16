@@ -21,6 +21,9 @@ public class AiModelPO implements Serializable {
     @TableId(type = IdType.AUTO)
     private Long id;
     private Long userId;
+    private String variantsJson;
+    private String defaultVariant;
+    private Long configRevision;
     private String name;
     private String provider;
     private String baseUrl;

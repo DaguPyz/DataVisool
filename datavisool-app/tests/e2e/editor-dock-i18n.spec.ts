@@ -8,7 +8,7 @@ const entries = [
     ['模板库', 'Template Library', 'template-lib'],
     ['全局变量', 'Global variable', 'global-variable'],
     ['子项目', 'Sub-project', 'sub-project'],
-    ['AI驱动', 'AI-driven', 'ai-driven-card'],
+    ['Agent 工作台', 'Agent workbench', 'agent-workbench'],
 ] as const;
 for (const [name, button, selector] of entries) test(`${name}英文界面不应残留中文`, async ({page}) => {
     const auth = await login(page);

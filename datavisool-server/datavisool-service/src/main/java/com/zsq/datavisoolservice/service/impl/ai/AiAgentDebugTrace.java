@@ -1,11 +1,11 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 package com.zsq.datavisoolservice.service.impl.ai;
 
+import com.zsq.model.*;
+import com.zsq.model.Messages.*;
+
 import com.alibaba.fastjson2.JSON;
 import com.zsq.datavisoolservice.model.po.AiAgentEventPO;
-import dev.langchain4j.data.message.*;
-import dev.langchain4j.model.chat.request.ChatRequest;
-import dev.langchain4j.model.chat.response.ChatResponse;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.transaction.support.TransactionSynchronization;
@@ -69,7 +69,7 @@ final class AiAgentDebugTrace {
         }
     }
 
-    String modelStarted(ChatRequest request, AiModelConfig model, int round, String purpose, String mode) {
+    String modelStarted(ChatRequest request, ModelConfig model, int round, String purpose, String mode) {
         String callId = UUID.randomUUID().toString();
         record("model.request", () -> map("callId", callId, "round", round, "purpose", purpose, "mode", mode,
                 "model", map("provider", model.provider(), "modelName", model.modelName(),
@@ -77,18 +77,13 @@ final class AiAgentDebugTrace {
                 "messages", messages(request.messages()),
                 "tools", request.toolSpecifications() == null ? List.of() : request.toolSpecifications().stream()
                         .map(tool -> JSON.parse(tool.toJson())).toList(),
-                "parameters", map("modelName", request.modelName(), "temperature", request.temperature(),
-                        "topP", request.topP(), "topK", request.topK(), "maxOutputTokens", request.maxOutputTokens(),
-                        "frequencyPenalty", request.frequencyPenalty(), "presencePenalty", request.presencePenalty(),
-                        "stopSequences", request.stopSequences(), "toolChoice", request.toolChoice(),
-                        "responseFormat", request.responseFormat() == null ? null : request.responseFormat().toString())));
+                "parameters", map("maxOutputTokens", request.maxOutputTokens())));
         return callId;
     }
 
     void modelReceived(String callId, ChatResponse response) {
         record("model.response.received", () -> map("callId", callId, "responseId", response.id(),
-                "sdkResponse", AiModelWireTrace.sdkResponse(response),
-                "wireResponse", AiModelWireTrace.wireResponse(response)));
+                "messages", response.aiMessage() == null ? List.of() : messages(List.of(response.aiMessage()))));
     }
 
     void modelCompleted(String callId, ChatResponse response) {
@@ -149,7 +144,7 @@ final class AiAgentDebugTrace {
                 role = "user";
                 for (Content part : user.contents()) {
                     if (part instanceof TextContent text) content.add(map("type", "text", "text", text.text()));
-                    else content.add(map("type", "omitted", "contentType", part.type().name(), "text", "[媒体内容已省略]"));
+                    else content.add(map("type", "omitted", "contentType", "IMAGE", "text", "[媒体内容已省略]"));
                 }
             } else if (message instanceof AiMessage ai) {
                 role = "assistant";
@@ -157,12 +152,11 @@ final class AiAgentDebugTrace {
                 if (ai.text() != null) content.add(map("type", "text", "text", ai.text()));
                 if (ai.hasToolExecutionRequests()) ai.toolExecutionRequests().forEach(call -> content.add(
                         map("type", "toolCall", "id", call.id(), "name", call.name(), "arguments", jsonOrText(call.arguments()))));
-                if (ai.images() != null && !ai.images().isEmpty()) content.add(map("type", "omitted", "text", "[生成图片已省略]"));
             } else if (message instanceof ToolExecutionResultMessage result) {
                 role = "tool";
                 content.add(map("type", "toolResult", "id", result.id(), "name", result.toolName(), "result", jsonOrText(result.text())));
             } else {
-                role = message.type().name().toLowerCase(Locale.ROOT);
+                role = "unknown";
                 content.add(map("type", "omitted", "text", "[不支持的消息类型]"));
             }
             return map("role", role, "content", content);

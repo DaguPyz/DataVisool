@@ -1,7 +1,9 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 package com.zsq.datavisoolservice.service.impl.ai;
 
-import dev.langchain4j.data.message.UserMessage;
+import com.zsq.model.*;
+import com.zsq.model.Messages.*;
+
 import org.junit.jupiter.api.Test;
 
 import java.util.List;

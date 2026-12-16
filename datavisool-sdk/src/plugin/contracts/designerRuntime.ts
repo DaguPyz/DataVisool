@@ -202,6 +202,8 @@ export interface DesignerAiDraftRenderer {
     render(input: DesignerAiDraftRenderInput): DesignerAiDraftSnapshot;
     read(): DesignerAiDraftSnapshot | undefined;
     renderBatch(batchId: string): ReactNode | null;
+    renderReview(snapshot: DesignerSceneLayerSnapshot): ReactNode;
+    removeFromReview(snapshot: DesignerSceneLayerSnapshot, ids: readonly string[]): DesignerSceneLayerSnapshot;
     preparePreview(draftId: string, expectedRevision: number, ownerKey: string): DesignerAiDraftSnapshot;
     readAcceptance(batchId?: string): DesignerAiDraftAcceptance | undefined;
     bindPreviewConfirmation(draftId: string, complete: (confirmed: boolean) => void): () => void;

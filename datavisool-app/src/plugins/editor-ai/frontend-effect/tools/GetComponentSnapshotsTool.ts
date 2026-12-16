@@ -5,7 +5,7 @@
  */
 
 import {FrontendEffectClientError} from "@/plugins/editor-ai/frontend-effect/FrontendEffectClientError.ts";
-import {toSerializableSnapshot} from "@/plugins/editor-ai/frontend-effect/SerializableSnapshot.ts";
+import {toSerializableSnapshot} from "@/util/SerializableSnapshot.ts";
 import type {EditorAiEditingSession} from "@datavisool/sdk/plugin/contracts/editorCanvas";
 
 export const SNAPSHOT_FIELDS = ["layer", "config", "base", "style", "data", "filter"] as const;

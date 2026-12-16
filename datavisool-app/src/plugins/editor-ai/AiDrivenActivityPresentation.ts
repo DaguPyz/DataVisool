@@ -10,6 +10,9 @@ export interface IAiDrivenToolPresentation {
 }
 
 const TOOL_PRESENTATIONS: Record<string, IAiDrivenToolPresentation> = {
+    inspect_canvas_changes: {title: "检查草稿变更", detail: "核对待确认的变更和冲突"},
+    render_draft: {title: "渲染画布草稿", detail: "生成完整预览"},
+    delegate_analysis: {title: "并行分析", detail: "汇总子任务结果"},
     update_plan: {title: "更新任务计划", detail: "调整后续执行步骤"},
     inspect_current_page: {title: "读取当前页面", detail: "了解画布结构和现有内容"},
     get_project_snapshot: {title: "读取项目快照", detail: "了解画布中的组件与当前配置"},
@@ -19,10 +22,10 @@ const TOOL_PRESENTATIONS: Record<string, IAiDrivenToolPresentation> = {
     get_component_document: {title: "读取组件说明", detail: "确认组件能力和配置方式"},
     search_available_components: {title: "查找可用组件", detail: "匹配当前需求所需组件"},
     get_component_data_contract: {title: "读取数据说明书", detail: "确认数据源结构与组件数据格式"},
-    create_canvas_components: {title: "创建画布组件", detail: "预览确认后写入真实画布"},
-    patch_canvas_components: {title: "修改画布组件", detail: "校验快照后原子更新真实画布"},
-    delete_canvas_components: {title: "删除画布组件", detail: "确认并校验快照后删除真实画布组件"},
-    get_current_canvas_selection: {title: "读取当前选区", detail: "获取调用时刻的真实画布选区"},
+    create_canvas_components: {title: "创建画布组件", detail: "在草稿中添加组件"},
+    patch_canvas_components: {title: "修改画布组件", detail: "校验目标快照后更新草稿"},
+    delete_canvas_components: {title: "删除画布组件", detail: "校验目标快照后从草稿移除组件"},
+    get_current_canvas_selection: {title: "读取当前选区", detail: "读取本轮提交的组件选区"},
     get_canvas_operation_status: {title: "查询画布动作", detail: "校准尚未确认的动作结果"},
     request_component_selection: {title: "等待组件选择", detail: "需要选择本次使用的组件"},
     request_user_input: {title: "等待补充信息", detail: "需要更多信息后继续"},

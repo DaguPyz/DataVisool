@@ -1,10 +1,12 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 package com.zsq.datavisoolservice.service.impl.ai;
 
+import com.zsq.agent.AgentContext;
+import com.zsq.model.*;
+import com.zsq.model.Messages.*;
+
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONWriter;
-import dev.langchain4j.agent.tool.ToolExecutionRequest;
-import dev.langchain4j.data.message.*;
 
 import java.nio.charset.StandardCharsets;
 import java.util.*;
@@ -56,6 +58,14 @@ final class AiAgentContextHistory {
             "code", "message", "componentId", "componentType", "path", "fieldPath", "actualValue", "actualType", "expected", "recovery");
 
     private AiAgentContextHistory() {}
+
+    /** 只投影模型可见的历史，原消息仍可供支持图片的型号使用。 */
+    static ChatMessage withoutImages(ChatMessage message) {
+        if (!(message instanceof UserMessage user) || user.contents().stream().noneMatch(ImageContent.class::isInstance))
+            return message;
+        var text = user.contents().stream().filter(TextContent.class::isInstance).toList();
+        return text.isEmpty() ? UserMessage.from("[历史图片已省略]") : UserMessage.from(text);
+    }
 
     /** 每个多调用 assistant 连同全部结果作为不可拆分的一组。 */
     static List<ChatMessage> normalize(List<ChatMessage> source) {
@@ -155,49 +165,80 @@ final class AiAgentContextHistory {
         return refreshed;
     }
 
-    static boolean essential(List<ChatMessage> group) {
-        return group.stream().anyMatch(message -> message instanceof ToolExecutionResultMessage result
-                && (READ_TOOLS.contains(result.toolName()) || facts(result.text()).containsKey("operationId")
-                || facts(result.text()).containsKey("code")));
+    /** Like record_item_with_metadata, bound live output on insertion, including restored results. */
+    static ChatMessage recordForModel(ChatMessage message, long resultTokens) {
+        if (!(message instanceof ToolExecutionResultMessage result)
+                || AiAgentComponentSpecs.TOOL_NAME.equals(result.toolName())
+                || AiAgentComponentCatalog.TOOL_NAME.equals(result.toolName())) return message;
+        return limitOutput(result, bytesForTokens(resultTokens));
     }
 
+    static List<ChatMessage> liveHistory(List<ChatMessage> messages, long resultTokens) {
+        return project(messages, resultTokens, Long.MAX_VALUE, true);
+    }
+
+    /** Only rewrite a result body. Keep the call ID, status and the surrounding tool exchange intact. */
+    private static ToolExecutionResultMessage limitOutput(ToolExecutionResultMessage result, long limit) {
+        if (bytes(result.text()) <= limit) return result;
+        var diagnostics = resultDiagnostics(result);
+        String minimum = diagnostics.isEmpty() ? json(Map.of("truncated", true, "toolCallId", result.id()))
+                : json(Map.of("diagnostics", diagnostics));
+        String text;
+        if (bytes(minimum) <= limit) {
+            text = boundedResult(result, limit, minimum, diagnostics);
+        } else {
+            var fields = Map.of("truncated", true, "toolCallId", result.id(), "diagnosticsTruncated", true,
+                    "facts", receiptIdentity(facts(result.text())));
+            if (bytes(json(fields)) > limit) throw new CapacityExceeded("单条工具结果预算不足以保留操作状态和错误引用");
+            text = preview(result, fields, limit);
+        }
+        return new ToolExecutionResultMessage(result.id(), result.toolName(), text, result.isError());
+    }
+
+    /** Apply per-output limits first. Only the pinned remainder has a finite shared budget here. */
     static List<ChatMessage> project(List<ChatMessage> source, long resultTokens, long historyTokens,
                                      boolean protectLatestSpecs) {
-        List<ChatMessage> projected = new ArrayList<>(AiAgentComponentCatalog.retainLatestSnapshot(normalize(source)));
-        String latestCatalogId = AiAgentComponentCatalog.latestResultId(projected);
-        Set<String> protectedIds = new HashSet<>();
-        if (protectLatestSpecs) {
-            List<List<ChatMessage>> groups = groups(projected);
-            for (int i = groups.size() - 1; i >= 0; i--) {
-                if (groups.get(i).get(0) instanceof AiMessage ai && ai.hasToolExecutionRequests()) {
-                    ai.toolExecutionRequests().stream().filter(call -> AiAgentComponentSpecs.TOOL_NAME.equals(call.name()))
-                            .map(ToolExecutionRequest::id).forEach(protectedIds::add);
-                    break;
-                }
-            }
-        }
-        long remaining = bytesForTokens(historyTokens);
-        long resultLimit = bytesForTokens(resultTokens);
-        long count = projected.stream().filter(ToolExecutionResultMessage.class::isInstance).count();
+        var projected = AiAgentComponentCatalog.retainLatestSnapshot(normalize(source));
+        String catalog = AiAgentComponentCatalog.latestResultId(projected);
+        boolean latest = protectLatestSpecs;
+        long remaining = historyTokens == Long.MAX_VALUE ? Long.MAX_VALUE : bytesForTokens(historyTokens);
+        var reducible = new ArrayList<Integer>();
         for (int i = projected.size() - 1; i >= 0; i--) {
-            if (!(projected.get(i) instanceof ToolExecutionResultMessage result)) continue;
-            result = AiAgentComponentCatalog.project(result, latestCatalogId);
-            projected.set(i, result);
-            count--;
-            long available = Math.max(0, remaining - count * 64);
-            // 完整目录及首次送入主模型的完整规格不得被截断；容纳不下时由窗口拟合明确失败。
-            boolean completeRead = protectedIds.contains(result.id())
-                    || AiAgentComponentCatalog.TOOL_NAME.equals(result.toolName()) && result.id().equals(latestCatalogId);
-            long limit = completeRead ? Long.MAX_VALUE : Math.min(resultLimit, available);
-            String text = result.text();
-            if (bytes(text) > limit) {
-                text = boundedResult(result, limit);
-                projected.set(i, ToolExecutionResultMessage.builder().id(result.id()).toolName(result.toolName())
-                        .text(text).isError(result.isError()).attributes(result.attributes()).build());
+            ChatMessage message = projected.get(i);
+            if (message instanceof AiMessage ai && ai.hasToolExecutionRequests()) latest = false;
+            if (!(message instanceof ToolExecutionResultMessage result)) continue;
+            result = AiAgentComponentCatalog.project(result, catalog);
+            boolean completeRead = latest && AiAgentComponentSpecs.TOOL_NAME.equals(result.toolName())
+                    || AiAgentComponentCatalog.TOOL_NAME.equals(result.toolName()) && result.id().equals(catalog);
+            if (!completeRead) {
+                result = limitOutput(result, bytesForTokens(resultTokens));
+                if (historyTokens != Long.MAX_VALUE) reducible.add(i);
             }
-            remaining = Math.max(0, remaining - bytes(text));
+            projected.set(i, result);
+            remaining -= bytes(result.text());
+        }
+        // trim_function_call_history_to_fit_context_window: substitute short bodies only while over budget.
+        for (int index : reducible) {
+            if (remaining >= 0) break;
+            var result = (ToolExecutionResultMessage) projected.get(index);
+            long size = bytes(result.text());
+            var diagnostics = resultDiagnostics(result);
+            var identity = receiptIdentity(facts(result.text()));
+            String minimum = diagnostics.isEmpty()
+                    ? json(Map.of("truncated", true, "toolCallId", result.id(), "facts", identity))
+                    : json(Map.of("diagnostics", diagnostics));
+            if (bytes(minimum) >= size) continue;
+            String shortened = boundedResult(result, Math.max(bytes(minimum), size + remaining), minimum, diagnostics);
+            remaining += size - bytes(shortened);
+            projected.set(index, new ToolExecutionResultMessage(result.id(), result.toolName(), shortened, result.isError()));
         }
         return projected;
+    }
+
+    private static Map<String, Object> receiptIdentity(Map<String, Object> facts) {
+        var fields = new LinkedHashMap<>(facts);
+        fields.keySet().retainAll(Set.of("operationId", "status", "code", "revision", "resultRevision", "workspaceRevision"));
+        return fields;
     }
 
     static long toolBytes(List<ChatMessage> messages) {
@@ -205,9 +246,8 @@ final class AiAgentContextHistory {
                 .map(ToolExecutionResultMessage.class::cast).mapToLong(result -> bytes(result.text())).sum();
     }
 
-    private static String boundedResult(ToolExecutionResultMessage result, long limit) {
-        Map<String, Object> parsed = parse(result.text());
-        List<Object> diagnostics = extractDiagnostics(parsed);
+    private static List<Object> resultDiagnostics(ToolExecutionResultMessage result) {
+        List<Object> diagnostics = extractDiagnostics(parse(result.text()));
         if (Boolean.TRUE.equals(result.isError()) && diagnostics.isEmpty()) {
             Map<String, Object> fallback = new LinkedHashMap<>();
             fallback.put("code", "tool_error");
@@ -217,6 +257,10 @@ final class AiAgentContextHistory {
             fallback.put("expected", "成功的工具回执，或包含 code 和 message 的结构化错误");
             diagnostics = List.of(fallback);
         }
+        return diagnostics;
+    }
+
+    private static String boundedResult(ToolExecutionResultMessage result, long limit, String minimum, List<Object> diagnostics) {
         Map<String, Object> reference = Map.of("tool", result.toolName(), "toolCallId", result.id(),
                 "source", "original_tool_result");
         if (!diagnostics.isEmpty()) {
@@ -232,23 +276,35 @@ final class AiAgentContextHistory {
             complete.remove("originalBytes");
             text = json(complete);
             if (bytes(text) <= limit) return text;
-            Map<String, Object> minimum = Map.of("diagnostics", diagnostics);
-            text = json(minimum);
-            if (bytes(text) <= limit) return text;
-            throw new CapacityExceeded("工具错误诊断超过可用结果预算，已停止裁剪以避免丢失错误字段或逐项关联");
+            return minimum;
         }
-        Map<String, Object> essential = new LinkedHashMap<>(facts(result.text()));
-        essential.keySet().retainAll(Set.of("operationId", "status", "code", "message", "revision", "resultRevision", "workspaceRevision"));
-        for (Object candidate : List.of(
+        Map<String, Object> facts = facts(result.text());
+        var essential = receiptIdentity(facts);
+        for (var candidate : List.of(
                 Map.of("truncated", true, "originalBytes", bytes(result.text()), "reference", reference,
-                        "facts", facts(result.text())),
+                        "facts", facts),
                 Map.of("truncated", true, "reference", reference, "facts", essential),
-                Map.of("truncated", true, "reference", reference),
-                Map.of("truncated", true, "toolCallId", result.id()))) {
+                Map.of("truncated", true, "reference", reference))) {
             String text = json(candidate);
-            if (bytes(text) <= limit) return text;
+            if (bytes(text) <= limit) return preview(result, candidate, limit);
         }
-        throw new CapacityExceeded("工具结果超过可用预算，无法保留有效的裁剪标记和回执引用");
+        return minimum;
+    }
+
+    /** Keep both ends of the output inside valid JSON. The preview itself may require JSON escaping. */
+    private static String preview(ToolExecutionResultMessage result, Map<String, ?> fields, long limit) {
+        Map<String, Object> body = new LinkedHashMap<>(fields);
+        body.put("preview", "");
+        long room = limit - bytes(json(body));
+        while (room > 32) {
+            String marker = "…" + Math.max(1, (bytes(result.text()) - room + 3) / 4) + " tokens truncated…";
+            body.put("preview", AgentContext.truncateMiddle(result.text(), room, marker));
+            String text = json(body);
+            long used = bytes(text);
+            if (used <= limit) return text;
+            room = room * room / (room + used - limit);
+        }
+        return json(fields);
     }
 
     /** 从原始回执提取恢复事实，携带上一轮摘要，避免连续压缩丢失操作引用。 */
@@ -342,7 +398,14 @@ final class AiAgentContextHistory {
         minimum.put("truncated", true);
         minimum.put("operationIds", operationIds);
         minimum.put("pendingOperationIds", pendingIds);
-        if (latestError != null) minimum.put("latestStructuredError", latestError);
+        if (latestError != null) {
+            minimum.put("latestStructuredError", latestError);
+            if (bytes(json(minimum)) > limit) {
+                var identity = receiptIdentity(asMap(latestError));
+                identity.put("diagnosticsTruncated", true);
+                minimum.put("latestStructuredError", identity);
+            }
+        }
         text = json(minimum);
         if (bytes(text) > limit) throw new CapacityExceeded("操作引用超过状态摘要预算，无法安全压缩上下文");
         return text;

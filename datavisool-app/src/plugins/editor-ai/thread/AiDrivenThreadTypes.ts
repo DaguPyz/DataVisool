@@ -83,6 +83,7 @@ export interface IAiDrivenThreadCursor {
 }
 
 export interface IAiDrivenThreadCreatePayload {
+    title?: string;
     projectId: string;
     clientRequestId: string;
 }

@@ -1,6 +1,9 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 package com.zsq.datavisoolservice.service.impl.ai;
 
+import com.zsq.model.*;
+import com.zsq.model.Messages.*;
+
 import com.alibaba.fastjson2.JSON;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.MybatisSqlSessionFactoryBuilder;
@@ -8,14 +11,6 @@ import com.zsq.datavisoolservice.global.AppException;
 import com.zsq.datavisoolservice.mapper.*;
 import com.zsq.datavisoolservice.model.auth.User;
 import com.zsq.datavisoolservice.model.po.*;
-import dev.langchain4j.agent.tool.ToolExecutionRequest;
-import dev.langchain4j.data.message.*;
-import dev.langchain4j.model.chat.ChatModel;
-import dev.langchain4j.model.chat.StreamingChatModel;
-import dev.langchain4j.model.chat.request.ChatRequest;
-import dev.langchain4j.model.chat.response.ChatResponse;
-import dev.langchain4j.model.chat.response.StreamingChatResponseHandler;
-import dev.langchain4j.model.output.TokenUsage;
 import org.apache.ibatis.mapping.Environment;
 import org.h2.jdbcx.JdbcDataSource;
 import org.junit.After;
@@ -34,7 +29,6 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import java.util.*;
 import java.util.concurrent.*;
-import java.util.concurrent.atomic.AtomicInteger;
 import java.lang.reflect.Proxy;
 
 import static org.junit.Assert.*;
@@ -61,13 +55,14 @@ public class AiAgentResumeTest {
         jdbc.execute("alter table ai_agent_run add column worker_id varchar(64)");
         jdbc.execute("alter table ai_agent_run add column lease_expires_at bigint");
         new ResourceDatabasePopulator(new ClassPathResource("migration/mysql/V2026.10.6.2__ai_agent_resume_budget.sql")).execute(dataSource);
+        jdbc.execute("create table ai_agent_memory(scope_key varchar(128) primary key, content text not null)");
         jdbc.execute("create table project(id bigint primary key, user_id bigint, deleted int default 0, name varchar(128), des text, create_time timestamp, update_time timestamp, data_json text, cover text, pid bigint)");
         jdbc.update("insert into project(id, user_id, deleted) values(10, 2, 0)");
         MybatisConfiguration configuration = new MybatisConfiguration();
         configuration.setMapUnderscoreToCamelCase(true);
         configuration.setEnvironment(new Environment("test", new SpringManagedTransactionFactory(), dataSource));
         for (Class<?> mapper : List.of(AiAgentThreadMapper.class, AiAgentTurnMapper.class, AiAgentRunMapper.class,
-                AiAgentCheckpointMapper.class, AiAgentEventMapper.class, AiAgentItemMapper.class, AiAgentOperationMapper.class, ProjectMapper.class)) {
+                AiAgentCheckpointMapper.class, AiAgentEventMapper.class, AiAgentItemMapper.class, AiAgentOperationMapper.class, AgentMemoryMapper.class, ProjectMapper.class)) {
             configuration.addMapper(mapper);
         }
         session = new SqlSessionTemplate(new MybatisSqlSessionFactoryBuilder().build(configuration));
@@ -79,13 +74,57 @@ public class AiAgentResumeTest {
         seed("interrupted");
     }
 
+    @Test
+    public void memoryIsRereadOnEveryRequestAndCanBeDeletedSeparately() {
+        jdbc.update("insert into project(id,user_id,deleted) values(11,2,0)");
+        var context = service.executionContext("run-1","2");
+        service.saveMemory(new AiAgentService.Memory("10","中文","深蓝"));
+        assertTrue(service.liveMemory(context).contains("深蓝"));
+        assertEquals("中文",service.memory("11").user());
+        assertNull(service.memory("11").project());
+        service.saveMemory(new AiAgentService.Memory("10",null,""));
+        assertFalse(service.liveMemory(context).contains("深蓝"));
+        assertTrue(service.liveMemory(context).contains("中文"));
+        login(3,"ROLE_USER");
+        assertThrows(AppException.class,()->service.memory("10"));
+        assertThrows(AppException.class,()->service.saveMemory(new AiAgentService.Memory("10","a","b")));
+    }
+
+    @Test
+    public void forkIncludesOnlyItemsThroughSelectedReplyAndDeleteIsIsolated() {
+        var context = service.executionContext("run-1","2");
+        var first = service.appendAssistantMessage(context,"assistant-stream-1","第一条");
+        assertEquals("assistant-stream-1",first.itemId());
+        service.appendAssistantMessage(context,"第二条");
+        assertThrows(AppException.class,()->service.fork("11", first.itemId()));
+        var fork = transactions.execute(status -> service.fork("10",first.itemId()));
+        var turn = service.listTurns(fork.threadId(),"10").get(0);
+        var items = service.listItems(new AiAgentService.ItemListRequest("10",turn.turnId(),500));
+        assertEquals("第一条",items.get(items.size()-1).content().get("text"));
+        assertTrue(service.deleteThread(fork.threadId(),"10"));
+        assertThrows(AppException.class,()->service.readThread(fork.threadId(),"10"));
+        assertNotNull(service.readThread("thread-1","10"));
+    }
+
+    @Test
+    public void pauseCanResumeTheSameTurnWithItsOriginalCheckpoint() {
+        jdbc.update("update ai_agent_run set status='running'");
+        jdbc.update("update ai_agent_turn set status='running'");
+        var pause = service.pause(new AiAgentService.AgentCancelRequest("10","thread-1","turn-1","run-1"));
+        assertEquals("interrupted",pause.turnStatus());
+        var next = resume(request(null,stableWorkspaceScope()));
+        assertNotEquals("run-1",next.runId());
+        assertEquals("turn-1",next.turnId());
+        assertEquals(Long.valueOf(7L),next.checkpointVersion());
+    }
+
     @After
     public void tearDown() { SecurityContextHolder.clearContext(); }
 
     @Test
     public void oldCheckpointIsRejectedInsteadOfReconstructingHistory() {
         jdbc.update("update ai_agent_checkpoint set state_json=? where checkpoint_id='checkpoint-1'",
-                new JacksonChatMessageJsonCodec().messagesToJson(List.of(SystemMessage.from("old"), UserMessage.from("请求"))));
+                new MessageCodec().messagesToJson(List.of(SystemMessage.from("old"), UserMessage.from("请求"))));
         AppException error = assertThrows(AppException.class, () -> service.conversationContext(newTurnContext()));
         assertEquals(409, error.getCode());
         assertTrue(error.getMsg().contains("检查点格式不受支持"));
@@ -100,13 +139,38 @@ public class AiAgentResumeTest {
                 ToolExecutionResultMessage.from(call, "{\"status\":\"applied\",\"operationId\":\"icon-op\"}"),
                 AiMessage.from("图标已生成"));
         jdbc.update("update ai_agent_checkpoint set state_json = ? where checkpoint_id = 'checkpoint-1'",
-                new JacksonChatMessageJsonCodec().messagesToJson(previous));
+                new MessageCodec().messagesToJson(previous));
         assertEquals(previous.subList(1, previous.size()), service.conversationContext(newTurnContext()));
     }
 
     private AiAgentService.AgentExecutionContext newTurnContext() {
         return new AiAgentService.AgentExecutionContext("thread-1", "10", "turn-next", "run-next", "2", "生成图标",
                 Map.of(), Map.of(), Map.of(), null, null, 0);
+    }
+
+    @Test
+    public void textRetryAfterFailedImageTurnKeepsHistoryAndCanSwitchBackToVision() {
+        var image = UserMessage.from(TextContent.from("柱状图为什么是黑色？"), ImageContent.from("YWJj", "image/png"));
+        var codec = new MessageCodec();
+        String original = codec.messagesToJson(List.of(SystemMessage.from(AiAgentContextHistory.FULL_HISTORY_MARKER), image));
+        jdbc.update("update ai_agent_checkpoint set state_json=? where checkpoint_id='checkpoint-1'", original);
+        jdbc.update("update ai_agent_turn set status='failed' where turn_id='turn-1'");
+        jdbc.update("update ai_agent_run set status='failed' where run_id='run-1'");
+        var calls = new ArrayList<ChatRequest>();
+        var executor = executor(AiMessage.from("已检查颜色"), calls);
+        for (var model : List.of("text-only", "gpt-4o")) {
+            var task = transactions.execute(tx -> service.submit(new AiAgentService.AgentSubmitRequest(
+                    "ai-driven-task/v3", "req-" + model, "session", "10", "thread-1", null,
+                    "请检查颜色", null, null, List.of(), null, "1", model, Map.of(), "openai")));
+            executor.run(task.runId(), "2");
+            assertEquals("completed", service.readTurn(task.turnId(), "10").status());
+        }
+        assertEquals(2, calls.size());
+        assertEquals(List.of(UserMessage.from("柱状图为什么是黑色？"), UserMessage.from("请检查颜色")),
+                calls.get(0).messages().stream().filter(UserMessage.class::isInstance).toList());
+        assertTrue(calls.get(1).messages().contains(image));
+        assertEquals(original, jdbc.queryForObject(
+                "select state_json from ai_agent_checkpoint where checkpoint_id='checkpoint-1'", String.class));
     }
 
     @Test
@@ -626,6 +690,23 @@ public class AiAgentResumeTest {
     }
 
     @Test
+    public void stagingRequiresRealBindingsAndSurvivesAsAReviewOnlyReceipt() {
+        var context = service.executionContext("run-1", "2");
+        jdbc.update("insert into ai_agent_item(item_id, thread_id, turn_id, item_type, content_json, sequence_no, created_at) values('review-plan','thread-1','turn-1','plan',?,1,1)",
+                JSON.toJSONString(Map.of("completionRequirements", Map.of("requiredCanvasEffects", List.of("createComponents")))));
+        var request = Map.<String,Object>of("action", "render", "interactive", false, "agentScope", Map.of("review", true));
+        insertRenderOperation("incomplete", "applied", request, Map.of("status", "draft-staged", "reviewOnly", true));
+        assertFalse(service.checkCompletion(context).passed());
+        insertRenderOperation("staged", "applied", request, Map.of("status", "draft-staged", "reviewOnly", true,
+                "componentBindings", Map.of("block", "staged-block"), "draftRevision", 2));
+        assertTrue(service.checkCompletion(context).passed());
+        var receipt = service.taskByTurn("turn-1").operations().stream()
+                .filter(item -> "staged".equals(item.get("operationId"))).findFirst().orElseThrow();
+        assertEquals(true, receipt.get("reviewOnly"));
+        assertEquals(2, receipt.get("draftRevision"));
+    }
+
+    @Test
     public void renderReceiptWithoutActionDoesNotSatisfyCreateRequirement() {
         var context = service.executionContext("run-1", "2");
         jdbc.update("insert into ai_agent_item(item_id, thread_id, turn_id, item_type, content_json, sequence_no, created_at) values('legacy-render-plan','thread-1','turn-1','plan',?,1,1)",
@@ -917,18 +998,18 @@ public class AiAgentResumeTest {
     @Test
     public void runtimeStopsAtTheCumulativeBudgetAndContinuesWithExactlyTheNewAllowance() {
         appliedCanvasFact();
-        AtomicInteger modelCalls = new AtomicInteger();
+        var modelCalls = new ArrayList<ChatRequest>();
         AiAgentRuntime executor = executor(AiMessage.from("看板已完成"), modelCalls);
         AiAgentService.TaskView first = resume(request(null));
         executor.run(first.runId(), "2");
-        assertEquals(0, modelCalls.get());
+        assertEquals(0, modelCalls.size());
         AiAgentService.TurnView paused = service.readTurn("turn-1", "10");
         assertEquals("budget_exhausted", paused.status());
         AiAgentService.TaskView extended = resume(new AiAgentService.AgentResumeRequest("10", "thread-1", "turn-1", "session",
                 first.runId(), paused.checkpointVersion(), Map.of("maxModelCalls", 3), Map.of("managerId", "current-manager",
                 "workspaceScope", stableWorkspaceScope())));
         executor.run(extended.runId(), "2");
-        assertEquals(1, modelCalls.get());
+        assertEquals(1, modelCalls.size());
         AiAgentService.TurnView completed = service.readTurn("turn-1", "10");
         assertEquals("completed", completed.status());
         assertEquals(3L, ((Number) completed.usage().get("modelCalls")).longValue());
@@ -945,7 +1026,7 @@ public class AiAgentResumeTest {
         jdbc.update("update ai_agent_run set limits_json=?", JSON.toJSONString(limits));
         ToolExecutionRequest first = ToolExecutionRequest.builder().id("write-1").name("create_canvas_components").arguments("{}").build();
         ToolExecutionRequest second = ToolExecutionRequest.builder().id("write-2").name("patch_canvas_components").arguments("{}").build();
-        AiAgentRuntime executor = executor(AiMessage.from(List.of(first, second)), new AtomicInteger());
+        AiAgentRuntime executor = executor(AiMessage.from(List.of(first, second)), new ArrayList<>());
         AiAgentService.TaskView resumed = resume(request(Map.of("maxModelCalls", 3)));
         executor.run(resumed.runId(), "2");
         assertEquals("budget_exhausted", runs.selectById(resumed.runId()).getStatus());
@@ -983,7 +1064,7 @@ public class AiAgentResumeTest {
         assertTrue(missingUsage.getMsg().contains("用量格式不受支持"));
     }
 
-    private AiAgentRuntime executor(AiMessage reply, AtomicInteger calls) {
+    private AiAgentRuntime executor(AiMessage reply, List<ChatRequest> calls) {
         AiModelPO model = new AiModelPO();
         model.setId(1L);
         model.setUserId(2L);
@@ -1005,17 +1086,12 @@ public class AiAgentResumeTest {
         });
         ReflectionTestUtils.setField(executor, "aiModelMapper", models);
         ReflectionTestUtils.setField(executor, "toolCatalog", new AiAgentToolCatalog(service, null));
-        ReflectionTestUtils.setField(executor, "modelProviderFactory", new AiModelProviderFactory() {
-            @Override public ChatModel createChatModel(AiModelConfig config) { return new ChatModel() {}; }
-            @Override public AiModelCapabilities capabilities(AiModelConfig config) { return null; }
-            @Override public StreamingChatModel createStreamingChatModel(AiModelConfig config) {
-                return new StreamingChatModel() {
-                    @Override public void chat(ChatRequest request, StreamingChatResponseHandler handler) {
-                        calls.incrementAndGet();
-                        handler.onCompleteResponse(ChatResponse.builder().aiMessage(reply).tokenUsage(new TokenUsage(10, 5)).build());
-                    }
-                };
-            }
+        ReflectionTestUtils.setField(executor, "modelClient", new ModelClient() {
+                @Override public ChatResponse request(ModelConfig config, ChatRequest request, java.time.Duration timeout,
+                                                      java.util.function.BooleanSupplier cancelled, Events stream, int retries) {
+                    calls.add(request);
+                    return new ChatResponse(reply, new TokenUsage(10, 5), "stop", "test", null);
+                }
         });
         return executor;
     }
@@ -1044,6 +1120,7 @@ public class AiAgentResumeTest {
                 "runMapper", AiAgentRunMapper.class, "checkpointMapper", AiAgentCheckpointMapper.class, "eventMapper", AiAgentEventMapper.class,
                 "itemMapper", AiAgentItemMapper.class, "operationMapper", AiAgentOperationMapper.class, "projectMapper", ProjectMapper.class);
         mappers.forEach((field, mapper) -> ReflectionTestUtils.setField(value, field, session.getMapper(mapper)));
+        ReflectionTestUtils.setField(value, "memoryMapper", session.getMapper(AgentMemoryMapper.class));
         ReflectionTestUtils.setField(value, "runtime", runtime);
         ReflectionTestUtils.setField(value, "runtimeSettingsService", new AiAgentRuntimeSettingsService() {
             @Override public RuntimeSettings load(Long userId) {
@@ -1065,7 +1142,7 @@ public class AiAgentResumeTest {
         Map<String, Object> limits = AiAgentBudget.limits(AiAgentRuntimeSettingsService.RuntimeSettings.defaults().execution());
         limits.put("tokenBudgetEnabled", true); limits.put("callBudgetEnabled", true); limits.put("durationBudgetEnabled", true);
         limits.put("maxModelCalls", 2);
-        String state = new JacksonChatMessageJsonCodec().messagesToJson(List.of(SystemMessage.from("test\n" + AiAgentContextHistory.FULL_HISTORY_MARKER), UserMessage.from("创建看板")));
+        String state = new MessageCodec().messagesToJson(List.of(SystemMessage.from("test\n" + AiAgentContextHistory.FULL_HISTORY_MARKER), UserMessage.from("创建看板")));
         jdbc.update("insert into ai_agent_checkpoint(checkpoint_id, run_id, state_json, revision, status, created_at) values('checkpoint-1','run-1',?,7,'active',1)", state);
         jdbc.update("insert into ai_agent_run(run_id, turn_id, status, checkpoint_id, limits_json, usage_json, created_at, ended_at) values('run-1','turn-1',?,'checkpoint-1',?,?,1,2)",
                 status, JSON.toJSONString(limits), JSON.toJSONString(Map.of("totalTokens", 900, "inputTokens", 600, "outputTokens", 300, "modelCalls", 2, "elapsedMs", 1234)));

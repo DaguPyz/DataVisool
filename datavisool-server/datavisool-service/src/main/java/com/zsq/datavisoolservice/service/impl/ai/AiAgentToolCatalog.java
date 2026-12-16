@@ -1,6 +1,10 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 package com.zsq.datavisoolservice.service.impl.ai;
 
+import com.zsq.agent.AgentExtensions;
+import com.zsq.agent.ToolArguments;
+import com.zsq.model.Messages.*;
+
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 import com.fasterxml.jackson.core.JsonLocation;
@@ -8,8 +12,6 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zsq.datavisoolservice.global.AppException;
-import dev.langchain4j.agent.tool.ToolExecutionRequest;
-import dev.langchain4j.agent.tool.ToolSpecification;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -102,6 +104,47 @@ public class AiAgentToolCatalog {
         this.componentDocuments = componentDocuments;
     }
 
+    final AgentExtensions extensions = new AgentExtensions();
+
+    private Map<String,AgentExtensions.Tool> additional(AiAgentService.AgentExecutionContext context) {
+        Map<String,AgentExtensions.Tool> tools = new LinkedHashMap<>();
+        if (context.context().get("frontendDefinitions") instanceof List<?> definitions) {
+            if (definitions.size() > 128) throw new AppException(400, "前端工具数量过多");
+            for (var raw : definitions) {
+                var tool = JSON.parseObject(JSON.toJSONString(raw), AgentExtensions.Tool.class);
+                if (AiAgentToolDefinitions.frontend(tool.name()) && "frontend".equals(tool.executor())) continue;
+                if (!"frontend".equals(tool.executor()) || tools.putIfAbsent(tool.name(),tool) != null)
+                    throw new AppException(400, "前端工具注册信息无效");
+            }
+        }
+        for (var tool : extensions.tools()) {
+            if (tools.putIfAbsent(tool.name(),tool) != null) throw new AppException(400, "工具名称重复");
+        }
+        if (tools.containsKey("delegate_analysis")) throw new AppException(400,"保留工具名称");
+        for (var spec : specifications()) {
+            if (tools.containsKey(spec.name())) throw new AppException(400, "工具已注册 " + spec.name());
+        }
+        return tools;
+    }
+
+    AgentExtensions.Tool extension(AiAgentService.AgentExecutionContext context, String name) {
+        if (AiAgentToolDefinitions.known(name)) return null;
+        return additional(context).get(name);
+    }
+    public List<ToolSpecification> available(AiAgentService.AgentExecutionContext context) {
+        boolean readOnly = "read".equals(context.context().get("permission"));
+        var names = context.context().get("frontendTools");
+        var result = new ArrayList<>(specifications().stream()
+                .filter(spec -> !readOnly || !AiAgentRuntime.isWriteTool(spec.name()))
+                .filter(spec -> !requiresFrontendEffect(spec.name()) || !(names instanceof List<?> enabled)
+                        || enabled.contains(spec.name())).toList());
+        for (var tool : additional(context).values()) {
+            if (!readOnly || "read".equals(tool.permission()))
+                result.add(new ToolSpecification(tool.name(), tool.description(), tool.parameters()));
+        }
+        return result;
+    }
+
     public List<ToolSpecification> specifications() {
         List<ToolSpecification> tools = new ArrayList<>();
         READ_TOOLS.forEach(name -> tools.add(AiAgentToolDefinitions.specification(name)));
@@ -117,13 +160,37 @@ public class AiAgentToolCatalog {
     }
 
     static boolean requiresFrontendEffect(String name) {
-        return (READ_TOOLS.contains(name) && !"get_canvas_operation_status".equals(name)) || WRITE_TOOLS.contains(name);
+        return AiAgentToolDefinitions.frontend(name);
     }
 
     public ToolResult execute(ToolExecutionRequest request, AiAgentService.AgentExecutionContext context) {
         String name = request == null ? null : request.name();
         if (name == null || name.isBlank()) {
             throw AiAgentErrorFeedback.invalid("工具名称不能为空", "toolName", name, Map.of("type", "string", "minLength", 1));
+        }
+        if (requiresFrontendEffect(name) && context.context().get("frontendTools") instanceof List<?> names && !names.contains(name))
+            throw new AppException(403, "前端工具已撤回");
+        if (AiAgentRuntime.isWriteTool(name) && "read".equals(context.context().get("permission")))
+            throw new AppException(403, "只读模式不能写入");
+        var extra = extension(context, name);
+        if (extra != null) {
+            var args = new LinkedHashMap<>(parseArguments(request.arguments()));
+            validateScope(args, context);
+            var readOnly = "read".equals(context.context().get("permission"));
+            if (readOnly && !"read".equals(extra.permission())) throw new AppException(403,"只读模式不能写入");
+            try { ToolArguments.validate(extra.parameters(), args); }
+            catch (IllegalArgumentException bad) { throw new AppException(400, bad.getMessage()); }
+            if ("backend".equals(extra.executor())) {
+                var actor = new AgentExtensions.Scope(context.userId(), context.projectId(), context.threadId(), context.turnId(), request.id());
+                try {
+                    var output = extensions.call(actor,extra,args,readOnly);
+                    return new ToolResult(request.id(), name, "completed", Map.of("output",output), false);
+                } catch (SecurityException denied) { throw new AppException(403, "工具未授权或已撤回"); }
+            }
+            args.put("operationId", "tool-" + UUID.randomUUID());
+            args.put("toolCallId", request.id());
+            args.put("agentScope", scope(context));
+            return operationResult(request, frontendEffectGateway.request(context,name,args,revisionText(currentRevision(context))),true);
         }
         var trace = new AiAgentDebugTrace(context);
         if ("repair_artifact".equals(name)) return repairArtifact(request, context, ignored -> {}, trace);
@@ -956,6 +1023,9 @@ public class AiAgentToolCatalog {
 
     private Map<String, Object> validateExistingTargetScope(String name, Map<String, Object> payload,
                                                              AiAgentService.AgentExecutionContext context) {
+        if (Boolean.TRUE.equals(context.context().get("review")) && !selectedTargetIds(context.selection()).isEmpty()
+                && Set.of("create_canvas_components", "render_draft").contains(name))
+            return error("target_out_of_scope", "局部调整仅限已选组件", "targetIds", selectedTargetIds(context.selection()), Map.of());
         if (!"patch_canvas_components".equals(name) && !"delete_canvas_components".equals(name)) {
             return null;
         }
@@ -1403,6 +1473,13 @@ public class AiAgentToolCatalog {
     private Map<String, Object> scope(AiAgentService.AgentExecutionContext context) {
         Map<String, Object> scope = new LinkedHashMap<>();
         scope.put("projectId", context.projectId());
+        scope.put("permission", "read".equals(context.context().get("permission")) ? "read" : "default");
+        if (Boolean.TRUE.equals(context.context().get("review"))) {
+            scope.put("review", true);
+            scope.put("reviewId", context.context().get("reviewId"));
+            scope.put("draftRevision", context.context().get("draftRevision"));
+            scope.put("targetIds", selectedTargetIds(context.selection()));
+        }
         scope.put("threadId", context.threadId());
         scope.put("turnId", context.turnId());
         scope.put("runId", context.runId());

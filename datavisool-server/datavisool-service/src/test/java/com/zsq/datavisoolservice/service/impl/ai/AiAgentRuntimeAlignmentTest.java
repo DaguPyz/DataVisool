@@ -1,15 +1,14 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 package com.zsq.datavisoolservice.service.impl.ai;
 
+import com.zsq.model.*;
+import com.zsq.model.Messages.*;
+
 import com.alibaba.fastjson2.JSON;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zsq.datavisoolservice.global.AppException;
 import com.zsq.datavisoolservice.model.auth.User;
 import com.zsq.datavisoolservice.service.UserAgentConfigService;
-import dev.langchain4j.agent.tool.ToolExecutionRequest;
-import dev.langchain4j.model.anthropic.AnthropicTokenUsage;
-import dev.langchain4j.model.openai.OpenAiTokenUsage;
-import dev.langchain4j.model.output.TokenUsage;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.AfterEach;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -88,11 +87,9 @@ class AiAgentRuntimeAlignmentTest {
     }
     @Test void cacheTelemetryUsesProviderSemanticsAndDoesNotInventUnknownValues() {
         var budget = new AiAgentBudget(AiAgentBudget.limits(AiAgentRuntimeSettingsService.RuntimeSettings.defaults().execution()), Map.of());
-        var openai = OpenAiTokenUsage.builder().inputTokenCount(100).outputTokenCount(20).totalTokenCount(120)
-                .inputTokensDetails(OpenAiTokenUsage.InputTokensDetails.builder().cachedTokens(60).build()).build();
+        var openai = new TokenUsage(100, 20, 120, 60, null);
         assertEquals(100, budget.addUsage(openai, 1, 1));
-        var anthropic = AnthropicTokenUsage.builder().inputTokenCount(10).outputTokenCount(5)
-                .cacheReadInputTokens(80).cacheCreationInputTokens(30).build();
+        var anthropic = new TokenUsage(10, 5, 125, 80, 30);
         assertEquals(120, budget.addUsage(anthropic, 1, 1));
         assertEquals(110L, budget.snapshot().get("inputTokens"));
         assertEquals(140L, budget.snapshot().get("cachedInputTokens"));

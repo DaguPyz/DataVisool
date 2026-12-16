@@ -6,7 +6,6 @@ import {runApplyComponentPatchTool} from '@/plugins/editor-ai/frontend-effect/to
 import {runGetComponentCatalogTool} from '@/plugins/editor-ai/frontend-effect/tools/GetComponentCatalogTool.ts';
 import {runGetComponentDataContractTool} from '@/plugins/editor-ai/frontend-effect/tools/GetComponentDataContractTool.ts';
 import {runGetComponentSnapshotsTool} from '@/plugins/editor-ai/frontend-effect/tools/GetComponentSnapshotsTool.ts';
-import {runGetCurrentCanvasSelectionTool} from '@/plugins/editor-ai/frontend-effect/tools/GetCurrentCanvasSelectionTool.ts';
 import {
     runGetComponentDocumentTool,
     runResolveComponentSpecsTool,
@@ -30,9 +29,13 @@ import type {DesignerCatalog} from '@datavisool/sdk/plugin/contracts/designerCat
 import type {DesignerWorkspaceIdentity} from '@datavisool/sdk/plugin/contracts/designerRuntime';
 import type {AiDrivenProgressTerminalStore} from './AiDrivenProgressTerminalStore.ts';
 
+import type {AgentToolRegistry, ReviewSessions} from './ReviewSessions.ts';
+
 type EffectTool = (payload: unknown, session: EditorAiEditingSession, signal: AbortSignal) => Promise<unknown> | unknown;
 
 interface AiDrivenWebEffectBridgeDependencies {
+    readonly reviews?: ReviewSessions;
+    readonly tools?: AgentToolRegistry;
     readonly canvas: EditorCanvasService;
     readonly catalog: DesignerCatalog;
     readonly terminal: AiDrivenProgressTerminalStore;
@@ -51,6 +54,7 @@ interface TurnResources {
     readonly sceneVersion: number;
     readonly ownerKey: string;
     readonly controller: AbortController;
+    shared?: boolean;
     session?: EditorAiEditingSession;
     pending?: Promise<EditorAiEditingSession>;
 }
@@ -131,14 +135,14 @@ export function createAiDrivenWebEffectBridge(dependencies: AiDrivenWebEffectBri
             resources.controller.abort();
             abortMatchingEffects(event.projectId, event.threadId, event.turnId, resources.runId);
             resources.session?.clearDraft(resources.ownerKey);
-            resources.session?.dispose();
+            if (!resources.shared) resources.session?.dispose();
             turns.delete(key);
             resources = undefined;
         }
         if (resources && (!sameWorkspace(resources.scope, scope.workspace) || resources.sceneVersion !== scope.sceneVersion)) {
             resources.controller.abort();
             abortMatchingEffects(event.projectId, event.threadId, event.turnId, resources.runId);
-            resources.session?.dispose();
+            if (!resources.shared) resources.session?.dispose();
             turns.delete(key);
             throw new FrontendEffectClientError('agent_scope_changed_within_turn', '同一 AI 任务的工作空间作用域发生变化，已拒绝继续访问画布', {
                 fieldPath: 'agentScope.workspaceScope', actualValue: scope.workspace, expectedValue: resources.scope,
@@ -159,10 +163,16 @@ export function createAiDrivenWebEffectBridge(dependencies: AiDrivenWebEffectBri
             throw Object.assign(new Error('AI editing was stopped'), {name: 'AbortError'});
         if (resources.session?.isActive()) return {scope, resources, session: resources.session};
         if (!resources.pending) {
-            resources.pending = canvas.prepareAiEditing(scope.workspace, resources.controller.signal).then(session => {
+            const binding = asRecord(request.agentScope);
+            resources.shared = binding?.review === true;
+            if (resources.shared && !dependencies.reviews) throw new Error('当前环境未挂载画布审查');
+            const pending = resources.shared
+                ? dependencies.reviews!.bind(event.threadId, event.turnId, binding!)
+                : canvas.prepareAiEditing(scope.workspace, resources.controller.signal);
+            resources.pending = pending.then(session => {
                 if (signal.aborted || !accepting || resources.controller.signal.aborted || !currentScopeMatches(scope) || !session.isActive()) {
                     session.clearDraft(turnKey(event));
-                    session.dispose();
+                    if (!resources.shared) session.dispose();
                     throw Object.assign(new Error('AI editing workspace changed during setup'), {name: 'AbortError'});
                 }
                 resources.session = session;
@@ -175,13 +185,22 @@ export function createAiDrivenWebEffectBridge(dependencies: AiDrivenWebEffectBri
         return {scope, resources, session};
     };
 
+    const forTool = (session: EditorAiEditingSession) => Object.freeze({
+        readCanvas: session.readCanvas,
+        readSelection: session.readSelection,
+        readComponents: session.readComponents,
+        readReview() {
+            const review = session.readReview();
+            return review && {revision: review.revision, changes: review.changes, conflicted: review.conflicted};
+        },
+    });
     const readTools: Record<string, EffectTool> = {
         inspect_current_page: (payload, session) => runGetComponentSnapshotsTool({...asRecord(payload), allPage: true}, session),
         get_component_catalog: () => runGetComponentCatalogTool(catalog),
         get_component_snapshots: (payload, session) => runGetComponentSnapshotsTool(payload, session),
         get_component_data_contract: (payload, session) => runGetComponentDataContractTool(payload, session, catalog),
-        get_current_canvas_selection: (_payload, session) => runGetCurrentCanvasSelectionTool(session),
-        get_project_snapshot: (_payload, session) => runGetProjectSnapshotTool(session),
+        get_project_snapshot: async (_payload, session, signal) => runGetProjectSnapshotTool(session,
+            await dependencies.tools?.get('get_current_canvas_selection')?.execute({},forTool(session),signal)),
         get_current_canvas_revision: (_payload, session) => runGetCurrentCanvasRevisionTool(session),
         get_component_document: (payload) => runGetComponentDocumentTool(payload, catalog),
         resolve_component_specs: (payload) => runResolveComponentSpecsTool(payload, catalog),
@@ -204,6 +223,13 @@ export function createAiDrivenWebEffectBridge(dependencies: AiDrivenWebEffectBri
         const request = asRecord(raw) ?? {};
         const ownerKey = activeTurnKeyForSession(session) ?? '';
         const action = text(request.action);
+        const stage = (draftId: string, revision?: number) => {
+            if (signal.aborted || !session.isActive()) throw new Error('草稿任务已停止');
+            const result = session.acceptDraft(draftId, revision);
+            if (!result) throw new Error('无法合并草稿，请重新读取画布版本');
+            return {status: 'draft-staged', reviewOnly: true, draftId, revision, layerCount: result.appliedLayerIds.length,
+                componentBindings: result.componentBindings, resultRevision: String(session.readReview()!.revision)};
+        };
         if (action === 'preview') {
             const ready = asRecord(await runRenderDraftTool({...request, ownerKey}, session, journal));
             if (ready?.status !== 'draft-preview-ready') return ready;
@@ -213,6 +239,7 @@ export function createAiDrivenWebEffectBridge(dependencies: AiDrivenWebEffectBri
                 throw new FrontendEffectClientError('draft_revision_conflict', '分区草稿版本与请求不一致，请重新预览', {
                     fieldPath: 'expectedDraftRevision', actualValue: revision, expectedValue: request.expectedDraftRevision,
                 });
+            if (session.readReview?.()) return stage(draftId, revision);
             try {
                 const preview = await runShowPreviewTool({draftId, message: text(request.message) || '请检查完整页面预览。确认后将统一写入正式画布。'}, session, terminal, globalModal, signal);
                 if (!preview.confirmed) {
@@ -238,6 +265,8 @@ export function createAiDrivenWebEffectBridge(dependencies: AiDrivenWebEffectBri
             && (!action || action === 'render')
             && (request.layout != null || request.regionId != null || request.draftId != null);
         const rendered = asRecord(await runRenderDraftTool({...request, action: action || 'render', ownerKey}, session, journal));
+        if (!isPartitionRender && session.readReview?.() && rendered?.status === 'draft-rendered')
+            return stage(text(rendered.draftId), Number(rendered.revision));
         if (isPartitionRender || request.interactive === false || !['create_canvas_components', 'render_draft'].includes(operationType))
             return rendered;
         const draftId = text(rendered?.draftId);
@@ -278,7 +307,10 @@ export function createAiDrivenWebEffectBridge(dependencies: AiDrivenWebEffectBri
         const operationId = text(event.payload.operationId);
         if (!operationId || activeEffectIds.has(operationId)) return;
         const operationType = text(event.payload.operationType);
-        const tool = effectTools[operationType];
+        const registered = Object.hasOwn(effectTools,operationType) ? undefined : dependencies.tools?.get(operationType);
+        const tool: EffectTool | undefined = registered
+            ? (input, session, signal) => registered.execute(asRecord(input) ?? {}, forTool(session), signal)
+            : Object.hasOwn(effectTools, operationType) ? effectTools[operationType] : undefined;
         if (!tool) {
             await completeFailedOperation(event, operationId, new FrontendEffectClientError('tool_not_supported', 'Web 端未注册前端工具：' + operationType, {
                 fieldPath: 'operationType', actualValue: operationType, expectedValue: Object.keys(effectTools).sort(),
@@ -298,7 +330,28 @@ export function createAiDrivenWebEffectBridge(dependencies: AiDrivenWebEffectBri
                 operationFingerprint: request.operationFingerprint ?? event.payload.operationFingerprint,
             };
             assertComponentDocumentVersions(request, catalog);
-            const execute = () => tool(request, session, controller.signal);
+            const permission = registered?.permission ?? (Object.hasOwn(readTools, operationType) ? 'read' : 'write');
+            if (asRecord(request.agentScope)?.permission === 'read' && permission !== 'read')
+                throw new Error('只读任务禁止写入');
+            if (permission === 'approval') {
+                const inline = terminal.requestInlineInteraction({kind:'approval',title:'请求执行 '+operationType,
+                    message:JSON.stringify(request,null,2)},controller.signal);
+                const approved = inline ? (await inline).action === 'submit' :
+                    await globalModal.confirmUntilAborted(controller.signal, false, finish => ({
+                    title: '批准执行 ' + operationType + '？', content: JSON.stringify(request), okText: '批准', cancelText: '拒绝',
+                    onOk: () => finish(true), onCancel: () => finish(false),
+                }));
+                if (!approved) {
+                    await completeAiDrivenFrontendOperation({operationId,status:'rejected',projectId:event.projectId,
+                        threadId:event.threadId,turnId:event.turnId,runId:event.runId,result:{code:'user_rejected',confirmed:false}});
+                    return;
+                }
+            }
+            const execute = () => {
+                if (controller.signal.aborted || !session.isActive() || registered && registered !== dependencies.tools?.get(operationType))
+                    throw new Error('工具或工作空间已失效');
+                return tool(request, session, controller.signal);
+            };
             const isDraftOperation = ['render_draft', 'create_canvas_components', 'discard_canvas_draft'].includes(operationType);
             const hasOperationId = Boolean(text(identityPayload.operationId));
             const hasFingerprint = Boolean(text(identityPayload.operationFingerprint));
@@ -321,7 +374,9 @@ export function createAiDrivenWebEffectBridge(dependencies: AiDrivenWebEffectBri
                 throw new FrontendEffectClientError('agent_scope_changed_after_effect', '任务在执行期间切换工作空间，拒绝提交迟到结果', {
                     fieldPath: 'agentScope.workspaceScope', actualValue: canvas.readAiWorkspace()?.scope ?? null, expectedValue: scope.workspace,
                 });
-            const record = asRecord(result);
+            const record = resources.shared && permission !== 'read' && asRecord(result)
+                ? {...asRecord(result), reviewOnly: true, draftRevision: session.readReview()?.revision} as Record<string, unknown>
+                : asRecord(result);
             const completion = classifyEffectCompletion(operationType, record);
             const resultRevision = typeof record?.resultRevision === 'number' || typeof record?.resultRevision === 'string'
                 ? record.resultRevision : typeof record?.revision === 'string' ? record.revision : undefined;
@@ -392,7 +447,7 @@ export function createAiDrivenWebEffectBridge(dependencies: AiDrivenWebEffectBri
         if (!resources || resources.runId !== event.runId) return;
         resources?.controller.abort();
         if (resources?.session?.isActive()) resources.session.clearDraft(key);
-        resources?.session?.dispose();
+        if (!resources.shared) resources.session?.dispose();
         turns.delete(key);
         effectQueues.delete(key);
     };
@@ -448,7 +503,7 @@ export function createAiDrivenWebEffectBridge(dependencies: AiDrivenWebEffectBri
             catch (error) { errors.push(error); }
             try { resources.controller.abort(); }
             catch (error) { errors.push(error); }
-            try { resources.session?.dispose(); }
+            try { if (!resources.shared) resources.session?.dispose(); }
             catch (error) { errors.push(error); }
             finally { turns.delete(key); }
         }
@@ -487,7 +542,7 @@ export function createAiDrivenWebEffectBridge(dependencies: AiDrivenWebEffectBri
                 catch (error) { errors.push(error); }
                 try { resources.controller.abort(); }
                 catch (error) { errors.push(error); }
-                try { resources.session?.dispose(); }
+                try { if (!resources.shared) resources.session?.dispose(); }
                 catch (error) { errors.push(error); }
                 finally { turns.delete(key); }
             }
@@ -506,7 +561,7 @@ export function createAiDrivenWebEffectBridge(dependencies: AiDrivenWebEffectBri
         try { await prepareStop(); }
         catch (error) { errors.push(error); }
         for (const resources of turns.values()) {
-            try { resources.session?.dispose(); }
+            try { if (!resources.shared) resources.session?.dispose(); }
             catch (error) { errors.push(error); }
         }
         try { turns.clear(); }
@@ -523,11 +578,11 @@ export function createAiDrivenWebEffectBridge(dependencies: AiDrivenWebEffectBri
     };
     const readDraftSession = (scope?: DesignerWorkspaceIdentity, sceneVersion?: number) => {
         for (const resources of turns.values())
-            if (resources.session?.isActive() && (!scope || sameWorkspace(resources.scope, scope))
+            if (!resources.shared && resources.session?.isActive() && (!scope || sameWorkspace(resources.scope, scope))
                 && (sceneVersion === undefined || resources.session.sceneVersion === sceneVersion)) return resources.session;
         return undefined;
     };
-    return {handleEvent, pause, prepareStop, cancelStop, withdraw, readDraftSession, invalidateInactiveScopes};
+    return {builtinNames: Object.keys(effectTools), handleEvent, pause, prepareStop, cancelStop, withdraw, readDraftSession, invalidateInactiveScopes};
 }
 
 function classifyEffectCompletion(operationType: string, record: Record<string, unknown> | null): {status: 'applied' | 'rejected' | 'failed'; partial: boolean} {

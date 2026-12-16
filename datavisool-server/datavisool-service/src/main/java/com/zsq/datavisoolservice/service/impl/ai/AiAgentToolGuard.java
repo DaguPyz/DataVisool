@@ -1,7 +1,9 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 package com.zsq.datavisoolservice.service.impl.ai;
 
-import dev.langchain4j.agent.tool.ToolExecutionRequest;
+import com.zsq.model.*;
+import com.zsq.model.Messages.*;
+
 import java.util.*;
 import static com.zsq.datavisoolservice.service.impl.ai.AiAgentToolCatalog.ToolResult;
 import static com.zsq.datavisoolservice.service.impl.ai.AiAgentToolProgressGuard.map;

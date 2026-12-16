@@ -1,48 +1,23 @@
-/* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 package com.zsq.datavisoolservice.service.impl.ai;
 
-import dev.langchain4j.data.message.ChatMessage;
-import dev.langchain4j.memory.ChatMemory;
-
-import java.util.ArrayList;
+import com.zsq.agent.AgentContext;
+import com.zsq.model.Messages.ChatMessage;
 import java.util.List;
 
-/** LangChain4j 上下文窗口适配层，不承担产品历史记录职责。 */
-public class AiAgentChatMemory implements ChatMemory {
+public final class AiAgentChatMemory {
     private final String id;
-    private final List<ChatMessage> messages = new ArrayList<>();
-
-    public AiAgentChatMemory(String id, List<ChatMessage> initialMessages) {
+    private final AgentContext<ChatMessage> context;
+    public AiAgentChatMemory(String id, List<ChatMessage> initial) {
+        this(id, initial, AiAgentRuntimeSettingsService.RuntimeSettings.defaults().context().maxToolResultTokens());
+    }
+    AiAgentChatMemory(String id, List<ChatMessage> initial, long resultTokens) {
         this.id = id;
-        if (initialMessages != null) {
-            messages.addAll(initialMessages);
-        }
+        context = new AgentContext<>(initial, message -> AiAgentContextHistory.recordForModel(message, resultTokens));
     }
-
-    @Override
-    public Object id() {
-        return id;
-    }
-
-    @Override
-    public void add(ChatMessage message) {
-        messages.add(message);
-    }
-
-    @Override
-    public List<ChatMessage> messages() {
-        return List.copyOf(messages);
-    }
-
-    @Override
-    public void clear() {
-        messages.clear();
-    }
-
-    public void replace(List<ChatMessage> replacement) {
-        messages.clear();
-        if (replacement != null) {
-            messages.addAll(replacement);
-        }
-    }
+    public String id() { return id; }
+    public List<ChatMessage> messages() { return context.messages(); }
+    public List<ChatMessage> checkpoint() { return context.checkpoint(); }
+    public void add(ChatMessage message) { context.add(message); }
+    public void clear() { context.clear(); }
+    public void replace(List<ChatMessage> replacement) { context.replace(replacement); }
 }

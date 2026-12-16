@@ -1,14 +1,14 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 package com.zsq.datavisoolservice.service.impl.ai;
 
+import com.zsq.model.*;
+import com.zsq.model.Messages.*;
+
 import com.alibaba.fastjson2.JSON;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zsq.datavisoolservice.global.AppException;
 import com.zsq.datavisoolservice.model.auth.User;
 import com.zsq.datavisoolservice.service.UserAgentConfigService;
-import dev.langchain4j.agent.tool.ToolExecutionRequest;
-import dev.langchain4j.agent.tool.ToolSpecification;
-import dev.langchain4j.data.message.*;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.AfterEach;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -26,8 +26,8 @@ class AiAgentContextManagementTest {
     private final AiAgentRuntimeSettingsService.Context limits = new AiAgentRuntimeSettingsService.Context(
             4_096, 90, 512, 2_048, 512, 512);
 
-    @Test void usesNinetyPercentOfModelWindowWithoutEarlierLocalBudgets() {
-        assertEquals(5_529, manager(6_144L, 3_000L, List.of()).inputLimit());
+    @Test void reservesConfiguredOutputAndRespectsCompactionThreshold() {
+        assertEquals(3_144, manager(6_144L, 3_000L, List.of()).inputLimit());
         assertEquals(115_200, manager(128_000L, 4_096L, List.of()).inputLimit());
         var unknown = manager(null, null, List.of());
         assertEquals(32_000, unknown.capacity());
@@ -35,28 +35,29 @@ class AiAgentContextManagementTest {
         assertEquals(28_800, unknown.inputLimit());
         assertNull(unknown.outputLimit(1_000));
         var legacyLimits = new AiAgentRuntimeSettingsService.Context(4_096, 50, 512, 2_048, 512, 512);
-        assertEquals(115_200, new AiAgentContextManager(128_000L, 4_096L, legacyLimits, List.of()).inputLimit());
+        assertEquals(64_000, new AiAgentContextManager(128_000L, 4_096L, legacyLimits, List.of()).inputLimit());
     }
 
-    @Test void compactsOnlyAboveNinetyPercentAndBoundsOutputToRemainingSpace() {
+    @Test void compactsAtOutputReservationBoundary() {
         var manager = manager(10_000L, 3_000L, List.of());
         List<ChatMessage> source = base();
-        manager.recordResponse(9_000, manager.estimate(source));
-        assertEquals(9_000, manager.prepare(source).tokens());
+        manager.recordResponse(6_999, manager.estimate(source));
+        assertEquals(6_999, manager.prepare(source).tokens());
         assertFalse(manager.prepare(source).requiresCompaction());
         source.add(AiMessage.from("新增消息"));
         assertTrue(manager.prepare(source).requiresCompaction());
         assertEquals(1_000, manager.outputLimit(9_000));
     }
 
-    @Test void cumulativeCompactionUsesConfiguredPercentAtTheExactBoundary() {
+    @Test void activeWindowCompactionUsesConfiguredPercentAtTheExactBoundary() {
         var configured = new AiAgentRuntimeSettingsService.Context(4_096, 75, 512, 2_048, 512, 512);
         var manager = new AiAgentContextManager(1_000_000L, 4_096L, configured, List.of());
         assertEquals(750_000, manager.compactionThresholdTokens());
-        assertFalse(manager.cumulativeCompactionRequired(749_999));
-        assertTrue(manager.cumulativeCompactionRequired(750_000));
+        manager.recordResponse(749_999, manager.estimate(base()));
         assertFalse(manager.prepare(base()).requiresCompaction());
-        assertEquals(900_000, manager.inputLimit()); // 单次请求仍独立保留容量保护。
+        manager.recordResponse(750_000, manager.estimate(base()));
+        assertTrue(manager.prepare(base()).requiresCompaction());
+        assertEquals(750_000, manager.inputLimit());
         assertEquals(28_800, manager(null, null, List.of()).compactionThresholdTokens());
     }
 
@@ -68,7 +69,7 @@ class AiAgentContextManagementTest {
 
     @Test void includesUtf8AndToolSchemasInCapacityEstimate() {
         List<ChatMessage> messages = List.of(UserMessage.from("中文😀".repeat(200)));
-        var tool = ToolSpecification.builder().name("large_schema").description("说明".repeat(20_000)).build();
+        var tool = new ToolSpecification("large_schema", "说明".repeat(20_000), Map.of("type", "object"));
         var small = manager(null, null, List.of());
         var large = manager(null, null, List.of(tool));
         assertTrue(small.estimate(messages) > 500);
@@ -89,8 +90,7 @@ class AiAgentContextManagementTest {
     @Test void normalizesMissingDuplicateAndOrphanResultsWithoutSplittingBatch() {
         var first = call("one", "read_workspace_file");
         var second = call("two", "inspect_current_page");
-        var ai = AiMessage.builder().text("读取").thinking("签名上下文").toolExecutionRequests(List.of(first, second))
-                .attributes(Map.of("signature", "keep-me")).build();
+        var ai = new AiMessage("读取", "签名上下文", List.of(first, second), Map.of("signature", "keep-me"));
         List<ChatMessage> source = List.of(ToolExecutionResultMessage.from("orphan", "read", "{}"), ai,
                 ToolExecutionResultMessage.from(first, "{}"), ToolExecutionResultMessage.from(first, "duplicate"));
         List<ChatMessage> normalized = normalize(source);
@@ -104,12 +104,12 @@ class AiAgentContextManagementTest {
         List<ChatMessage> source = base();
         for (int i = 0; i < 20; i++) addTool(source, "read-" + i, "read_workspace_file",
                 Map.of("path", "file-" + i, "content", "内容".repeat(2_000)));
-        String audit = new JacksonChatMessageJsonCodec().messagesToJson(source);
+        String audit = new MessageCodec().messagesToJson(source);
         List<ChatMessage> projected = project(source, 512, 2_048, false);
         assertTrue(toolBytes(projected) <= 8_192);
         assertTrue(projected.stream().filter(ToolExecutionResultMessage.class::isInstance)
                 .map(ToolExecutionResultMessage.class::cast).allMatch(result -> bytes(result.text()) <= 2_048));
-        assertEquals(audit, new JacksonChatMessageJsonCodec().messagesToJson(source));
+        assertEquals(audit, new MessageCodec().messagesToJson(source));
         assertClosedPairs(projected);
     }
 
@@ -123,7 +123,7 @@ class AiAgentContextManagementTest {
                 "expected", "positive number", "recovery", "Set width above zero.");
         addTool(source, "failed-write", "patch_canvas_components", Map.of("status", "failed", "code", "validation_failed",
                 "message", "Two components failed validation", "errors", List.of(first, second), "guard", "x".repeat(12_000)));
-        String audit = new JacksonChatMessageJsonCodec().messagesToJson(source);
+        String audit = new MessageCodec().messagesToJson(source);
 
         List<ChatMessage> projected = project(source, 512, 512, false);
         ToolExecutionResultMessage projectedResult = projected.stream().filter(ToolExecutionResultMessage.class::isInstance)
@@ -148,7 +148,7 @@ class AiAgentContextManagementTest {
         assertEquals(-1, right.get("actualValue"));
         assertEquals("positive number", right.get("expected"));
         assertTrue(bytes(projectedResult.text()) <= bytesForTokens(512));
-        assertEquals(audit, new JacksonChatMessageJsonCodec().messagesToJson(source));
+        assertEquals(audit, new MessageCodec().messagesToJson(source));
     }
 
     @Test void constrainedProjectionRetainsArtifactVersionAndRecoveryLocation() {
@@ -223,10 +223,10 @@ class AiAgentContextManagementTest {
                 "message", "Width is invalid", "componentId", "card-1", "componentType", "BaseText",
                 "path", "left", "fieldPath", "width", "actualValue", -1, "actualType", "number",
                 "expected", "positive number", "recovery", "Set a positive width."));
-        String audit = new JacksonChatMessageJsonCodec().messagesToJson(source);
+        String audit = new MessageCodec().messagesToJson(source);
 
         assertThrows(CapacityExceeded.class, () -> project(source, 8, 8, false));
-        assertEquals(audit, new JacksonChatMessageJsonCodec().messagesToJson(source));
+        assertEquals(audit, new MessageCodec().messagesToJson(source));
     }
 
     @Test void projectedPartialFailureRetainsExpectedValuesAndChangedPathsPerComponent() {
@@ -259,6 +259,67 @@ class AiAgentContextManagementTest {
         assertEquals("card-a", ((Map<?, ?>) ((List<?>) diagnostic.get("partiallyApplied")).get(0)).get("componentId"));
     }
 
+    @Test void reservesTheCompleteCatalogAndDiagnosticsBeforeAllocatingSpaceToRecentResults() {
+        var source = base();
+        addTool(source, "catalog", "get_component_catalog", Map.of("catalogVersion", "v1",
+                "components", List.of(Map.of("componentType", "Bar", "description", "x".repeat(1_100)))));
+        addTool(source, "error", "validate_canvas_artifact", Map.of("code", "bad_color",
+                "fieldPath", "fill", "expected", "x".repeat(300), "extra", "x".repeat(3_000)));
+        addTool(source, "recent", "read_workspace_file", Map.of("content", "x".repeat(1_900)));
+        var projected = project(source, 512, 512, true);
+        assertTrue(toolBytes(projected) <= 2_048);
+        assertTrue(((ToolExecutionResultMessage) projected.get(3)).text().contains("x".repeat(1_100)));
+        var diagnostics = JSON.parseObject(((ToolExecutionResultMessage) projected.get(5)).text()).getJSONArray("diagnostics");
+        assertEquals("x".repeat(300), diagnostics.getJSONObject(0).getString("expected"));
+        assertTrue(JSON.parseObject(((ToolExecutionResultMessage) projected.get(7)).text()).getBooleanValue("truncated"));
+        assertClosedPairs(projected);
+    }
+
+    @Test void removesAnOptionalBatchOnlyAsAWholeAndRetainsItsOperationInTheDigest() {
+        var source = base();
+        var write = call("write", "patch_canvas_components");
+        var read = call("read", "read_workspace_file");
+        source.add(AiMessage.from(write, read));
+        source.add(ToolExecutionResultMessage.from(write, "{\"operationId\":\"op-1\",\"status\":\"applied\"}"));
+        source.add(ToolExecutionResultMessage.from(read, "{\"content\":\"previous\"}"));
+        addTool(source, "spec", AiAgentComponentSpecs.TOOL_NAME, Map.of("configurable", "x".repeat(8_140)));
+        var manager = manager(null, null, List.of());
+        for (boolean forced : List.of(false, true)) {
+            var active = manager.compact(source, "已应用修改", Map.of(), forced);
+            assertTrue(toolBytes(active) <= 8_192);
+            assertTrue(active.contains(source.get(1)));
+            assertTrue(active.contains(source.get(6)));
+            assertFalse(active.contains(source.get(2)));
+            assertClosedPairs(active);
+            assertEquals(List.of("op-1"), JSON.parseObject(stateDigest(active, 512)).get("operationIds"));
+        }
+    }
+
+    @Test void forcedCompactionPrefersACompleteLatestReceiptAndRespectsConfiguredLimits() {
+        var defaults = AiAgentRuntimeSettingsService.RuntimeSettings.defaults().context();
+        var manager = new AiAgentContextManager(1_000_000L, 65_536L, defaults, List.of());
+        var source = base();
+        addTool(source, "catalog", "get_component_catalog", Map.of("catalogVersion", "v1",
+                "components", List.of(Map.of("componentType", "Bar", "description", "x".repeat(15_300)))));
+        var remaining = bytesForTokens(4_096) - toolBytes(source);
+        addTool(source, "call-" + new UUID(0, 1), "read_workspace_file", Map.of("content", "x".repeat(500)));
+        addTool(source, "latest", "begin_canvas_artifact", Map.of("path", "a.json", "content", "y".repeat((int) remaining - 50)));
+        var active = manager.compact(source, "继续调整", Map.of(), true);
+        assertTrue(toolBytes(active) <= bytesForTokens(4_096));
+        assertTrue(active.contains(source.get(7)));
+        assertFalse(active.contains(source.get(4)));
+        assertClosedPairs(active);
+
+        // 目录本身超过较紧的目标时，只能在原配置范围内退让。
+        addTool(source, "new-catalog", "get_component_catalog", Map.of("catalogVersion", "v2",
+                "components", List.of(Map.of("componentType", "Bar", "description", "x".repeat(18_000)))));
+        var relaxed = manager.compact(source, "目录已更新", Map.of(), true);
+        assertTrue(toolBytes(relaxed) <= bytesForTokens(defaults.maxToolHistoryTokens()));
+        assertTrue(relaxed.stream().anyMatch(m -> m instanceof ToolExecutionResultMessage r
+                && r.id().equals("new-catalog") && r.text().contains("x".repeat(18_000))));
+        assertClosedPairs(relaxed);
+    }
+
     @Test void newestFullSpecsAreNeverTruncatedAndOversizedBatchFailsExplicitly() {
         List<ChatMessage> source = base();
         addTool(source, "spec", AiAgentComponentSpecs.TOOL_NAME, Map.of("configurable", "内容".repeat(20_000)));
@@ -279,7 +340,7 @@ class AiAgentContextManagementTest {
         List<ChatMessage> compacted = manager.compact(source, "任务继续，已读取样式", Map.of("totalTokens", 4_000));
         assertTrue(manager.estimate(compacted) <= manager.inputLimit());
         assertTrue(compacted.contains(source.get(0)));
-        assertFalse(compacted.contains(source.get(1))); // 历史要求随完成结果一起进入整体摘要，不能变回待办。
+        assertTrue(compacted.contains(source.get(1))); // 本轮目标与追加要求一起保留。
         assertTrue(compacted.contains(source.get(2)));
         assertTrue(compacted.contains(source.get(source.size() - 2)));
         assertClosedPairs(compacted);
@@ -326,19 +387,22 @@ class AiAgentContextManagementTest {
         assertThrows(CapacityExceeded.class, () -> stateDigest(source, 8));
     }
 
-    @Test void summaryReceivesCompleteHistoryAndToolResultsWithoutLocalProjection() {
+    @Test void summaryAndMainShareTheSameBoundedToolOutput() {
         List<ChatMessage> source = base();
         for (int i = 0; i < 8; i++) {
             source.add(AiMessage.from("已完成任务 " + i));
             addTool(source, "read-" + i, "get_component_document", Map.of("text", "x".repeat(3_400)));
         }
         var manager = manager(8_192L, null, List.of());
-        assertTrue(manager.prepare(source).requiresCompaction());
+        var active = manager.prepare(source);
+        assertFalse(active.requiresCompaction());
         var request = manager.summaryRequest(source);
         assertTrue(request.maxOutputTokens() > 0 && request.maxOutputTokens() <= 512);
         assertTrue(manager.estimate(request.messages()) + request.maxOutputTokens() <= manager.capacity());
         assertTrue(request.messages().contains(source.get(1)));
-        assertEquals(source.subList(1, source.size()), request.messages().subList(1, request.messages().size()));
+        assertEquals(active.messages().subList(1, source.size()), request.messages().subList(1, request.messages().size()));
+        assertTrue(toolBytes(source) > toolBytes(request.messages()));
+        assertTrue(toolBytes(request.messages()) <= 8 * bytesForTokens(512));
         assertTrue(((SystemMessage) request.messages().get(0)).text().contains("不得把历史请求重新列为待办"));
         assertClosedPairs(request.messages());
     }
@@ -348,7 +412,7 @@ class AiAgentContextManagementTest {
         List<ChatMessage> source = List.of(UserMessage.from("要求".repeat(20_000)));
         assertThrows(CapacityExceeded.class, () -> manager.summaryRequest(source));
         assertThrows(CapacityExceeded.class, () -> manager.compact(source, "摘要", Map.of()));
-        var tool = ToolSpecification.builder().name("tool").description("x".repeat(150_000)).build();
+        var tool = new ToolSpecification("tool", "x".repeat(150_000), Map.of("type", "object"));
         assertThrows(CapacityExceeded.class, () -> manager(null, null, List.of(tool)).compact(base(), "摘要", Map.of()));
     }
 
@@ -437,13 +501,51 @@ class AiAgentContextManagementTest {
         assertFalse(window.requiresCompaction());
     }
 
-    @Test void ordinaryRequestKeepsToolResultsBeyondLegacyIndividualAndTotalBudgets() {
+    @Test void pinnedToolBodyCanShrinkAgainWhenTheSerializedRequestDoesNotFit() {
+        var source = base();
+        addTool(source, "read", "get_component_document",
+                Map.of("operationId", "op-1", "status", "applied", "content", "x".repeat(22_000)));
+        var manager = new AiAgentContextManager(4_096L, 512L,
+                AiAgentRuntimeSettingsService.RuntimeSettings.defaults().context(), List.of());
+        var compacted = manager.compact(source, "已读取", Map.of());
+        assertTrue(manager.estimate(compacted) <= manager.inputLimit());
+        assertClosedPairs(compacted);
+        var result = (ToolExecutionResultMessage) compacted.get(compacted.size()-1);
+        assertEquals("op-1", facts(result.text()).get("operationId"));
+        assertEquals("applied", facts(result.text()).get("status"));
+    }
+
+    @Test void oversizedDiagnosticKeepsTheOperationStatusAndTheAuditOriginal() {
+        var source = base();
+        addTool(source, "failed", "patch_canvas_components", Map.of("status", "failed", "operationId", "op-1",
+                "code", "validation_error", "actualValue", "😀\\\"".repeat(20_000), "expected", "color"));
+        var manager = manager(null, null, List.of());
+        var window = manager.prepare(source);
+        assertTrue(toolBytes(window.messages()) <= 2_048);
+        var error = (ToolExecutionResultMessage) window.messages().get(3);
+        assertTrue(JSON.parseObject(error.text()).getBooleanValue("diagnosticsTruncated"));
+        assertEquals("failed", facts(error.text()).get("status"));
+        var active = manager.compact(source, "校验失败", Map.of());
+        assertTrue(stateDigest(active, 512).contains("op-1"));
+        assertTrue(toolBytes(source) > 100_000);
+    }
+
+    @Test void ordinaryRequestsBoundLongOutputsBeforeEstimatingTheWindow() {
         List<ChatMessage> source = base();
         for (int i = 0; i < 4; i++) addTool(source, "read-" + i, "read_workspace_file",
                 Map.of("content", "完整内容".repeat(700), "path", "file-" + i));
         var window = manager(null, null, List.of()).prepare(source);
         assertTrue(toolBytes(source) > bytesForTokens(limits.maxToolHistoryTokens()));
-        assertEquals(source, window.messages());
+        assertTrue(toolBytes(window.messages()) <= 4 * bytesForTokens(512));
+        for (ChatMessage message : window.messages()) if (message instanceof ToolExecutionResultMessage result) {
+            assertTrue(bytes(result.text()) <= bytesForTokens(512));
+            var body = JSON.parseObject(result.text());
+            assertTrue(body.getBooleanValue("truncated"));
+            assertTrue(body.getString("preview").contains("tokens truncated"));
+            assertFalse(body.getString("preview").contains("�"));
+            assertEquals(result.id(), body.getJSONObject("reference").getString("toolCallId"));
+        }
+        assertEquals(manager(null, null, List.of()).estimate(window.messages()), window.tokens());
         assertFalse(window.requiresCompaction());
     }
 

@@ -4,7 +4,7 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
-import {cloneDeep, isEqual, merge} from "lodash";
+import {cloneDeep, merge} from "lodash";
 import {FrontendEffectClientError, sanitizeFrontendEffectDetails} from "@/plugins/editor-ai/frontend-effect/FrontendEffectClientError.ts";
 import {
     findInvalidExpressionInPatch,
@@ -17,7 +17,7 @@ import {
     validateComponentFieldMappings,
 } from "@/util/DataSourceContractUtil.ts";
 import {canvasRevision, type CanvasOperationJournal} from "@/plugins/editor-ai/frontend-effect/CanvasOperationJournal.ts";
-import {toSerializableSnapshot} from "@/plugins/editor-ai/frontend-effect/SerializableSnapshot.ts";
+import {diffSnapshots} from "@/util/SerializableSnapshot.ts";
 import type {EditorAiEditingSession, EditorAiExpectedComponentSnapshot, EditorAiComponentPatch} from "@datavisool/sdk/plugin/contracts/editorCanvas";
 
 interface ComponentPatchItem {
@@ -82,7 +82,7 @@ interface ComponentPatchResult {
 
 /** 对已有组件执行一批同时包含 style/data 的原子配置调整。 */
 export async function runApplyComponentPatchTool(payload: unknown, session: EditorAiEditingSession, journal: CanvasOperationJournal): Promise<ComponentPatchResult> {
-    requireApprovalTicketForStructuralPatch(payload);
+    if (!session.readReview?.()) requireApprovalTicketForStructuralPatch(payload);
     return journal.run(payload, () => applyComponentPatch(payload, session), (result) => result.failed.length === 0);
 }
 
@@ -501,33 +501,7 @@ function changedSnapshotPaths(
     if (patch.dataPatch) fields.push(["data", expected.data, currentConfig?.data ?? null]);
     if (patch.layerPatch) fields.push(["layer", expected.layer, currentLayer ?? null]);
     if (patch.filterPatch) fields.push(["filter", expected.filter, currentConfig?.filter ?? null]);
-    return fields.flatMap(([field, expectedValue, currentValue]) => diffValues(
-        toSerializableSnapshot(expectedValue),
-        toSerializableSnapshot(currentValue),
-        field,
-    ));
-}
-
-function diffValues(
-    expectedValue: unknown,
-    currentValue: unknown,
-    fieldPath: string,
-): Array<{fieldPath: string; expectedValue: unknown; currentValue: unknown}> {
-    if (isEqual(expectedValue, currentValue))
-        return [];
-    if (isRecord(expectedValue) && isRecord(currentValue)) {
-        const keys = [...new Set([...Object.keys(expectedValue), ...Object.keys(currentValue)])].sort();
-        return keys.flatMap((key) => diffValues(expectedValue[key], currentValue[key], `${fieldPath}.${key}`));
-    }
-    if (Array.isArray(expectedValue) && Array.isArray(currentValue)) {
-        const changes: Array<{fieldPath: string; expectedValue: unknown; currentValue: unknown}> = [];
-        if (expectedValue.length !== currentValue.length)
-            changes.push({fieldPath: `${fieldPath}.length`, expectedValue: expectedValue.length, currentValue: currentValue.length});
-        for (let index = 0; index < Math.max(expectedValue.length, currentValue.length); index += 1)
-            changes.push(...diffValues(expectedValue[index], currentValue[index], `${fieldPath}[${index}]`));
-        return changes;
-    }
-    return [{fieldPath, expectedValue, currentValue}];
+    return fields.flatMap(([field, before, after]) => diffSnapshots(before, after, field));
 }
 
 function text(value: unknown): string {

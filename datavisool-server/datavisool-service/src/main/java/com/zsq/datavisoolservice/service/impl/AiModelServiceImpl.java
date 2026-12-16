@@ -27,9 +27,10 @@ import com.zsq.datavisoolservice.service.impl.ai.AiModelApiKeyCodec;
 import com.zsq.datavisoolservice.service.impl.ai.AiDrivenModelCatalog;
 import com.zsq.datavisoolservice.service.impl.ai.AiModelCapabilitySupport;
 import com.zsq.datavisoolservice.service.impl.ai.AiModelContinuationSupport;
-import com.zsq.datavisoolservice.service.impl.ai.AiModelProviderRequestContext;
-import com.zsq.datavisoolservice.service.impl.ai.AiModelProviderRequestSpec;
-import com.zsq.datavisoolservice.service.impl.ai.AiModelProviderSupport;
+import com.zsq.model.*;
+import com.zsq.model.Messages.*;
+import com.zsq.datavisoolservice.service.impl.ai.ModelConnections;
+import com.zsq.datavisoolservice.model.dto.AiModelVariant;
 import com.zsq.datavisoolservice.service.impl.ai.AiModelResultSupport;
 import com.zsq.datavisoolservice.service.impl.ai.AiModelRunScene;
 import com.zsq.datavisoolservice.service.impl.ai.AiDrivenAttachmentService;
@@ -43,22 +44,15 @@ import org.springframework.transaction.annotation.Transactional;
 
 import jakarta.annotation.Resource;
 import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.CancellationException;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ExecutionException;
 
 @Log4j2
 @Service
 public class AiModelServiceImpl implements AiModelService {
-    private static final int AI_MODEL_RUN_MAX_ATTEMPTS = 10;
     private static final int AI_MODEL_RESULT_REPAIR_MAX_ATTEMPTS = 4;
     private static final int AI_MODEL_CONTINUATION_MAX_ROUNDS = 3;
     private static final int AI_MODEL_WORKSPACE_TOOL_MAX_TURNS = 8;
@@ -66,12 +60,8 @@ public class AiModelServiceImpl implements AiModelService {
     private static final int AI_MODEL_MAX_LOGICAL_CALLS = 8;
     private static final long AI_MODEL_MAX_TOTAL_TOKENS = 120_000L;
     private static final Duration AI_MODEL_MAX_EXECUTION_DURATION = Duration.ofSeconds(180);
-    private static final long AI_MODEL_RUN_RETRY_DELAY_BASE_MS = 300L;
-    private static final long AI_MODEL_RUN_RETRY_DELAY_MAX_MS = 3000L;
-
-    private static final HttpClient HTTP_CLIENT = HttpClient.newBuilder()
-            .connectTimeout(Duration.ofSeconds(90))
-            .build();
+    @Resource
+    private ModelClient modelClient;
     private final Object[] invocationLocks = java.util.stream.IntStream
             .range(0, AI_MODEL_INVOCATION_LOCK_STRIPES)
             .mapToObj(ignored -> new Object())
@@ -108,8 +98,8 @@ public class AiModelServiceImpl implements AiModelService {
                     .like(AiModelPO::getName, keyword)
                     .or()
                     .like(AiModelPO::getProvider, keyword)
-                    .or()
-                    .like(AiModelPO::getBaseUrl, keyword));
+                    .or().like(AiModelPO::getVariantsJson, keyword)
+                    .or().like(AiModelPO::getBaseUrl, keyword));
         }
         wrapper.orderByDesc(AiModelPO::getIsDefault, AiModelPO::getEnabled, AiModelPO::getUpdateTime, AiModelPO::getId);
 
@@ -136,7 +126,9 @@ public class AiModelServiceImpl implements AiModelService {
         List<AiModelPO> aiModels = aiModelMapper.selectList(wrapper);
         List<AiModelSelectDTO> records = new ArrayList<>();
         for (AiModelPO aiModel : aiModels) {
-            records.add(toSelectDto(aiModel));
+            var item = toSelectDto(aiModel);
+            item.setVariants(item.getVariants().stream().filter(AiModelVariant::enabled).toList());
+            if (!item.getVariants().isEmpty()) records.add(item);
         }
         return records;
     }
@@ -147,14 +139,14 @@ public class AiModelServiceImpl implements AiModelService {
         User currentUser = requireCurrentUser();
         AiModelDTO request = requireRequest(aiModelDTO);
         String name = requireTrimmed(request.getName(), "name");
-        String provider = AiModelProviderSupport.normalizeProviderKeyForStorage(requireTrimmed(request.getProvider(), "provider"));
+        String provider = Providers.normalizeProviderKeyForStorage(requireTrimmed(request.getProvider(), "provider"));
         String baseUrl = normalizeBaseUrl(request.getBaseUrl());
         String description = trimToNull(request.getDescription());
         Double temperature = normalizeTemperature(request.getTemperature());
         Long maxTokens = normalizeMaxTokens(request.getMaxTokens());
         Integer enabled = normalizeSwitchFlag(request.getEnabled(), 1);
         Integer isDefault = normalizeSwitchFlag(request.getIsDefault(), 0);
-        if (isDefault == 1) {
+        if (isDefault == 1 && request.getVariants() == null) {
             enabled = 1;
         }
 
@@ -170,14 +162,16 @@ public class AiModelServiceImpl implements AiModelService {
         aiModelPO.setMaxTokens(maxTokens);
         aiModelPO.setEnabled(enabled);
         aiModelPO.setIsDefault(isDefault);
-
-        if (isDefault == 1) {
+        ModelConnections.configure(aiModelPO, request.getVariants(), request.getDefaultVariant(), null, true);
+        aiModelMapper.lockConnections(currentUser.getId());
+        if (aiModelPO.getIsDefault() == 1) {
             aiModelMapper.update(
                     null,
                     new LambdaUpdateWrapper<AiModelPO>()
                             .eq(AiModelPO::getUserId, currentUser.getId())
                             .eq(AiModelPO::getDeleted, 0)
-                            .set(AiModelPO::getIsDefault, 0)
+                            .eq(AiModelPO::getIsDefault, 1).set(AiModelPO::getDefaultVariant, null)
+                            .setSql("config_revision = config_revision + 1").set(AiModelPO::getIsDefault, 0)
             );
         }
 
@@ -195,7 +189,7 @@ public class AiModelServiceImpl implements AiModelService {
         AiModelDTO request = requireRequest(aiModelDTO);
         Long id = requireId(request.getId());
         String name = requireTrimmed(request.getName(), "name");
-        String provider = AiModelProviderSupport.normalizeProviderKeyForStorage(requireTrimmed(request.getProvider(), "provider"));
+        String provider = Providers.normalizeProviderKeyForStorage(requireTrimmed(request.getProvider(), "provider"));
         String baseUrl = normalizeBaseUrl(request.getBaseUrl());
         String description = trimToNull(request.getDescription());
         Integer clearApiKey = normalizeSwitchFlag(request.getClearApiKey(), 0);
@@ -204,26 +198,18 @@ public class AiModelServiceImpl implements AiModelService {
         Long maxTokens = normalizeMaxTokens(request.getMaxTokens());
         Integer enabled = normalizeSwitchFlag(request.getEnabled(), 1);
         Integer isDefault = normalizeSwitchFlag(request.getIsDefault(), 0);
-        if (isDefault == 1) {
+        if (isDefault == 1 && request.getVariants() == null) {
             enabled = 1;
         }
 
+        aiModelMapper.lockConnections(currentUser.getId());
         AiModelPO existing = aiModelMapper.selectById(id);
         if (existing == null || !currentUser.getId().equals(existing.getUserId())) {
             throw new AppException(404, "AI 模型不存在，无法更新");
         }
 
-        if (isDefault == 1) {
-            aiModelMapper.update(
-                    null,
-                    new LambdaUpdateWrapper<AiModelPO>()
-                            .eq(AiModelPO::getUserId, currentUser.getId())
-                            .eq(AiModelPO::getDeleted, 0)
-                            .ne(AiModelPO::getId, id)
-                            .set(AiModelPO::getIsDefault, 0)
-            );
-        }
-
+        if (request.getConfigRevision() != null && !request.getConfigRevision().equals(existing.getConfigRevision()))
+            throw new AppException(409, "连接已更新，请刷新后重试");
         String nextApiKey;
         if (clearApiKey == 1) {
             nextApiKey = null;
@@ -252,9 +238,20 @@ public class AiModelServiceImpl implements AiModelService {
         aiModelPO.setEnabled(enabled);
         aiModelPO.setIsDefault(isDefault);
 
+        ModelConnections.configure(aiModelPO, request.getVariants(), request.getDefaultVariant(), existing,
+                !java.util.Objects.equals(baseUrl, existing.getBaseUrl()) || !provider.equals(existing.getProvider())
+                || apiKey != null || clearApiKey == 1);
+        if (aiModelPO.getIsDefault() == 1)
+            aiModelMapper.update(null, new LambdaUpdateWrapper<AiModelPO>().eq(AiModelPO::getUserId, currentUser.getId())
+                    .ne(AiModelPO::getId, id).eq(AiModelPO::getIsDefault, 1)
+                    .set(AiModelPO::getIsDefault, 0).set(AiModelPO::getDefaultVariant, null)
+                    .setSql("config_revision = config_revision + 1"));
         return aiModelMapper.update(aiModelPO, new LambdaUpdateWrapper<AiModelPO>()
                 .eq(AiModelPO::getId, id)
                 .eq(AiModelPO::getUserId, currentUser.getId())
+                .set(aiModelPO.getDefaultVariant() == null, AiModelPO::getDefaultVariant, null)
+                .set(baseUrl == null, AiModelPO::getBaseUrl, null)
+                .setSql("config_revision = config_revision + 1")
                 .set(clearApiKey == 1, AiModelPO::getApiKey, null)) > 0;
     }
 
@@ -272,6 +269,7 @@ public class AiModelServiceImpl implements AiModelService {
                         .eq(AiModelPO::getDeleted, 0)
                         .in(AiModelPO::getId, ids)
                         .set(AiModelPO::getDeleted, 1)
+                        .set(AiModelPO::getDefaultVariant, null)
                         .set(AiModelPO::getIsDefault, 0)
         ) > 0;
     }
@@ -308,7 +306,7 @@ public class AiModelServiceImpl implements AiModelService {
             throw new AppException(400, "该 AI 模型已停用，请先启用后再试");
         }
 
-        String provider = AiModelProviderSupport.normalizeProviderKeyForStorage(model.getProvider());
+        String provider = Providers.normalizeProviderKeyForStorage(model.getProvider());
         List<String> attachmentIds = request.getAttachmentIds() == null
                 ? List.of()
                 : request.getAttachmentIds();
@@ -331,19 +329,18 @@ public class AiModelServiceImpl implements AiModelService {
                         taskContext == null ? null : taskContext.sessionId(),
                         taskContext == null ? null : taskContext.runId()
                 );
-        if (!attachments.isEmpty() && !AiModelCapabilitySupport.supportsImageInput(provider, modelName)) {
+        var config = ModelConnections.resolve(model, modelName);
+        if (!attachments.isEmpty() && !config.vision()) {
             throw new AppException(400, "当前模型不支持图片输入，请选择支持图片输入的模型后重试");
         }
-        String baseUrl = trimToNull(model.getBaseUrl());
-        String apiKey = trimToNull(model.getApiKey());
-        if (apiKey != null && AiModelApiKeyCodec.isEncrypted(apiKey)) {
-            apiKey = AiModelApiKeyCodec.decrypt(apiKey);
-        }
-
-        Double temperature = normalizeTemperature(model.getTemperature());
-        Long effectiveMaxTokens = AiDrivenModelCatalog.resolveMaxOutputTokens(provider, modelName,
-                requestMaxTokens != null ? requestMaxTokens : normalizeMaxTokens(model.getMaxTokens()));
-        List<JSONObject> messages = buildMessages(provider, systemPrompt, prompt, attachments);
+        String baseUrl = config.baseUrl();
+        Long effectiveMaxTokens = requestMaxTokens == null ? config.maxTokens() : requestMaxTokens;
+        List<ChatMessage> messages = new ArrayList<>();
+        if (systemPrompt != null) messages.add(SystemMessage.from(systemPrompt));
+        List<Content> parts = new ArrayList<>();
+        parts.add(TextContent.from(prompt));
+        for (var attachment : attachments) parts.add(ImageContent.from(attachment.base64Data(), attachment.mimeType()));
+        messages.add(UserMessage.from(parts));
         int repairAttempts = scene == null ? 1 : AI_MODEL_RESULT_REPAIR_MAX_ATTEMPTS;
         String lastValidationError = null;
         String artifactId = taskContext == null
@@ -367,7 +364,7 @@ public class AiModelServiceImpl implements AiModelService {
         )];
 
         synchronized (invocationLock) {
-            ModelCallBudget budget = new ModelCallBudget(taskRequestId, taskWorkerId);
+            ModelCallBudget budget = new ModelCallBudget(taskRequestId, taskWorkerId, config);
             if (taskContext != null) {
                 aiDrivenTaskService.validateModelInvocation(
                         taskRequestId,
@@ -412,11 +409,6 @@ public class AiModelServiceImpl implements AiModelService {
                         );
                     }
                     ArtifactRepairResult repair = repairArtifactWithWorkspaceTools(
-                            provider,
-                            modelName,
-                            baseUrl,
-                            apiKey,
-                            temperature,
                             effectiveMaxTokens,
                             taskRequestId,
                             taskContext.runId(),
@@ -453,11 +445,6 @@ public class AiModelServiceImpl implements AiModelService {
             for (int repairAttempt = 1; repairAttempt <= repairAttempts; repairAttempt++) {
                 budget.requireRemainingDuration();
                 ModelCompletion completion = requestCompletionWithContinuation(
-                        provider,
-                        modelName,
-                        baseUrl,
-                        apiKey,
-                        temperature,
                         effectiveMaxTokens,
                         messages,
                         taskRequestId,
@@ -466,7 +453,7 @@ public class AiModelServiceImpl implements AiModelService {
                         artifactId,
                         budget
                 );
-                JSONObject rawResponse = completion.rawResponse();
+                ChatResponse rawResponse = completion.rawResponse();
                 String rawReply = completion.reply();
                 AiDrivenWorkspaceService.ArtifactSnapshot artifact = completion.artifact();
                 String normalizedReply;
@@ -496,11 +483,6 @@ public class AiModelServiceImpl implements AiModelService {
                     }
                     if (artifact != null) {
                         ArtifactRepairResult repair = repairArtifactWithWorkspaceTools(
-                                provider,
-                                modelName,
-                                baseUrl,
-                                apiKey,
-                                temperature,
                                 effectiveMaxTokens,
                                 taskRequestId,
                                 taskContext.runId(),
@@ -555,8 +537,8 @@ public class AiModelServiceImpl implements AiModelService {
                                 )
                         );
                     }
-                    messages.add(buildAssistantMessage(rawReply));
-                    messages.add(buildUserMessage(
+                    messages.add(AiMessage.from(rawReply));
+                    messages.add(UserMessage.from(
                             AiModelResultSupport.buildAiModelRepairPrompt(scene, detail)
                     ));
                     continue;
@@ -686,7 +668,7 @@ public class AiModelServiceImpl implements AiModelService {
             String finishReason,
             Object continuation,
             AiDrivenWorkspaceService.ArtifactSnapshot artifact,
-            JSONObject rawResponse
+            ChatResponse rawResponse
     ) {
         AiModelRunResponseDTO response = new AiModelRunResponseDTO();
         response.setModelId(String.valueOf(model.getId()));
@@ -703,7 +685,7 @@ public class AiModelServiceImpl implements AiModelService {
         }
         if (rawResponse != null) {
             String reasoningContent =
-                    AiModelProviderSupport.extractReasoningContent(provider, rawResponse);
+                    rawResponse.aiMessage().thinking();
             if (reasoningContent != null && !reasoningContent.trim().isEmpty()) {
                 response.setReasoningContent(reasoningContent.trim());
             }
@@ -718,26 +700,16 @@ public class AiModelServiceImpl implements AiModelService {
     }
 
     private ModelCompletion requestCompletionWithContinuation(
-            String provider,
-            String modelName,
-            String baseUrl,
-            String apiKey,
-            Double temperature,
             Long maxTokens,
-            List<JSONObject> baseMessages,
+            List<ChatMessage> baseMessages,
             String taskRequestId,
             boolean structuredJson,
             String runId,
             String artifactId,
             ModelCallBudget budget
     ) {
-        List<JSONObject> invocationMessages = new ArrayList<>(baseMessages);
-        JSONObject rawResponse = requestProviderCompletion(
-                provider,
-                modelName,
-                baseUrl,
-                apiKey,
-                temperature,
+        List<ChatMessage> invocationMessages = new ArrayList<>(baseMessages);
+        ChatResponse rawResponse = requestProviderCompletion(
                 maxTokens,
                 invocationMessages,
                 taskRequestId,
@@ -745,7 +717,7 @@ public class AiModelServiceImpl implements AiModelService {
                 structuredJson,
                 budget
         );
-        String accumulated = normalizeReply(AiModelProviderSupport.extractReplyText(provider, rawResponse));
+        String accumulated = normalizeReply(rawResponse.aiMessage().text());
         AiDrivenWorkspaceService.ArtifactSnapshot artifact = artifactId == null
                 ? null
                 : aiDrivenWorkspaceService.saveArtifactRevision(
@@ -755,30 +727,27 @@ public class AiModelServiceImpl implements AiModelService {
                 accumulated,
                 "draft"
         );
-        JSONObject usage = AiModelContinuationSupport.mergeUsage(null, rawResponse.get("usage"));
-        String finishReason = AiModelContinuationSupport.extractFinishReason(provider, rawResponse);
+        JSONObject usage = AiModelContinuationSupport.mergeUsage(null, usage(rawResponse));
+        String finishReason = rawResponse.finishReason();
         int rounds = 0;
         boolean previousRoundWasEmpty = false;
 
         while ("length".equals(finishReason) && rounds < AI_MODEL_CONTINUATION_MAX_ROUNDS) {
             rounds += 1;
-            List<JSONObject> continuationMessages = new ArrayList<>(baseMessages);
-            continuationMessages.add(buildAssistantMessage(accumulated));
-            continuationMessages.add(buildUserMessage(buildContinuationPrompt(previousRoundWasEmpty)));
+            List<ChatMessage> continuationMessages = new ArrayList<>(baseMessages);
+            continuationMessages.add(AiMessage.from(accumulated));
+            continuationMessages.add(UserMessage.from(buildContinuationPrompt(previousRoundWasEmpty)));
             rawResponse = requestProviderCompletion(
-                    provider,
-                    modelName,
-                    baseUrl,
-                    apiKey,
-                    temperature,
                     growContinuationMaxTokens(maxTokens, rounds),
                     continuationMessages,
                     taskRequestId,
+                    null,
+                    false,
                     budget
             );
-            String delta = normalizeReply(AiModelProviderSupport.extractReplyText(provider, rawResponse));
-            usage = AiModelContinuationSupport.mergeUsage(usage, rawResponse.get("usage"));
-            finishReason = AiModelContinuationSupport.extractFinishReason(provider, rawResponse);
+            String delta = normalizeReply(rawResponse.aiMessage().text());
+            usage = AiModelContinuationSupport.mergeUsage(usage, usage(rawResponse));
+            finishReason = rawResponse.finishReason();
             if (delta.isBlank()) {
                 if (!"length".equals(finishReason)) {
                     throw new AppException(502, "模型续写返回空内容");
@@ -854,11 +823,6 @@ public class AiModelServiceImpl implements AiModelService {
     }
 
     private ArtifactRepairResult repairArtifactWithWorkspaceTools(
-            String provider,
-            String modelName,
-            String baseUrl,
-            String apiKey,
-            Double temperature,
             Long maxTokens,
             String taskRequestId,
             String runId,
@@ -875,9 +839,8 @@ public class AiModelServiceImpl implements AiModelService {
                         initialArtifact.revision(),
                         "invalid"
                 );
-        List<JSONObject> messages = new ArrayList<>();
-        messages.add(buildMessage(
-                "system",
+        List<ChatMessage> messages = new ArrayList<>();
+        messages.add(SystemMessage.from(
                 """
                         你是 AI 任务工作区的局部修复模块。
                         当前产物已保存在服务端工作区。只能使用提供的工具读取、校验和局部修复产物。
@@ -885,16 +848,16 @@ public class AiModelServiceImpl implements AiModelService {
                         每次写入必须使用最新 revision，禁止重新输出完整产物。
                         """
         ));
-        messages.add(buildUserMessage(buildWorkspaceRepairPrompt(
+        messages.add(UserMessage.from(buildWorkspaceRepairPrompt(
                 artifact,
                 initialIssue,
                 validationContext,
                 false
         )));
 
-        JSONArray tools = buildWorkspaceToolDefinitions(provider);
+        List<ToolSpecification> tools = buildWorkspaceToolDefinitions();
         JSONObject usage = null;
-        JSONObject rawResponse = new JSONObject();
+        ChatResponse rawResponse;
         String finishReason = null;
         int repairRounds = 0;
 
@@ -904,23 +867,20 @@ public class AiModelServiceImpl implements AiModelService {
              toolTurn++) {
             budget.requireRemainingDuration();
             rawResponse = requestProviderCompletion(
-                    provider,
-                    modelName,
-                    baseUrl,
-                    apiKey,
-                    temperature,
                     maxTokens,
                     messages,
                     taskRequestId,
                     tools,
+                    false,
                     budget
             );
-            usage = AiModelContinuationSupport.mergeUsage(usage, rawResponse.get("usage"));
-            finishReason = AiModelContinuationSupport.extractFinishReason(provider, rawResponse);
-            List<ModelToolCall> toolCalls = extractWorkspaceToolCalls(provider, rawResponse);
+            usage = AiModelContinuationSupport.mergeUsage(usage, usage(rawResponse));
+            finishReason = rawResponse.finishReason();
+            List<ModelToolCall> toolCalls = rawResponse.aiMessage().toolExecutionRequests().stream()
+                    .map(call -> new ModelToolCall(call.id(), call.name(), JSON.parseObject(call.arguments()))).toList();
+            messages.add(rawResponse.aiMessage());
             if (toolCalls.isEmpty()) {
-                appendAssistantProviderMessage(provider, rawResponse, messages);
-                messages.add(buildUserMessage("必须使用工作区工具完成局部修复，不能直接返回完整产物。"));
+                messages.add(UserMessage.from("必须使用工作区工具完成局部修复，不能直接返回完整产物。"));
                 continue;
             }
 
@@ -948,7 +908,9 @@ public class AiModelServiceImpl implements AiModelService {
                     results.add(new ToolCallResult(call.id(), false, error));
                 }
             }
-            appendWorkspaceToolConversation(provider, rawResponse, messages, results);
+            for (int i = 0; i < results.size(); i++)
+                messages.add(ToolExecutionResultMessage.from(results.get(i).callId(), toolCalls.get(i).name(),
+                        JSON.toJSONString(results.get(i).payload())));
             artifact = aiDrivenWorkspaceService.readArtifact(runId, artifact.artifactId());
             if (artifact.revision() == revisionBeforeTools) {
                 continue;
@@ -985,7 +947,7 @@ public class AiModelServiceImpl implements AiModelService {
                 String issue = e instanceof AppException appException
                         ? appException.getMsg()
                         : e.getMessage();
-                messages.add(buildUserMessage(buildWorkspaceRepairPrompt(
+                messages.add(UserMessage.from(buildWorkspaceRepairPrompt(
                         artifact,
                         sanitizeErrorMessage(issue),
                         validationContext,
@@ -1197,7 +1159,7 @@ public class AiModelServiceImpl implements AiModelService {
         return revision;
     }
 
-    private JSONArray buildWorkspaceToolDefinitions(String provider) {
+    private List<ToolSpecification> buildWorkspaceToolDefinitions() {
         List<JSONObject> definitions = List.of(
                 workspaceToolDefinition(
                         "readArtifact",
@@ -1267,29 +1229,8 @@ public class AiModelServiceImpl implements AiModelService {
                                 """
                 )
         );
-        boolean anthropic = "anthropic".equals(
-                AiModelProviderSupport.normalizeProviderKeyForStorage(provider)
-        );
-        JSONArray tools = new JSONArray();
-        for (JSONObject definition : definitions) {
-            if (anthropic) {
-                JSONObject tool = new JSONObject();
-                tool.put("name", definition.getString("name"));
-                tool.put("description", definition.getString("description"));
-                tool.put("input_schema", definition.getJSONObject("inputSchema"));
-                tools.add(tool);
-            } else {
-                JSONObject function = new JSONObject();
-                function.put("name", definition.getString("name"));
-                function.put("description", definition.getString("description"));
-                function.put("parameters", definition.getJSONObject("inputSchema"));
-                JSONObject tool = new JSONObject();
-                tool.put("type", "function");
-                tool.put("function", function);
-                tools.add(tool);
-            }
-        }
-        return tools;
+        return definitions.stream().map(d -> new ToolSpecification(d.getString("name"),
+                d.getString("description"), d.getJSONObject("inputSchema"))).toList();
     }
 
     private JSONObject workspaceToolDefinition(
@@ -1304,249 +1245,34 @@ public class AiModelServiceImpl implements AiModelService {
         return definition;
     }
 
-    private List<ModelToolCall> extractWorkspaceToolCalls(String provider, JSONObject rawResponse) {
-        List<ModelToolCall> result = new ArrayList<>();
-        boolean anthropic = "anthropic".equals(
-                AiModelProviderSupport.normalizeProviderKeyForStorage(provider)
-        );
-        if (anthropic) {
-            JSONArray content = rawResponse.getJSONArray("content");
-            if (content == null) {
-                return result;
-            }
-            for (Object value : content) {
-                if (!(value instanceof JSONObject item)
-                        || !"tool_use".equals(item.getString("type"))) {
-                    continue;
-                }
-                JSONObject arguments = item.getJSONObject("input");
-                result.add(new ModelToolCall(
-                        item.getString("id") == null ? "tool-call-" + result.size() : item.getString("id"),
-                        item.getString("name"),
-                        arguments == null ? new JSONObject() : arguments
-                ));
-            }
-            return result;
-        }
-
-        JSONArray choices = rawResponse.getJSONArray("choices");
-        JSONObject message = choices == null || choices.isEmpty()
-                ? null
-                : choices.getJSONObject(0).getJSONObject("message");
-        JSONArray toolCalls = message == null ? null : message.getJSONArray("tool_calls");
-        if (toolCalls == null) {
-            return result;
-        }
-        for (Object value : toolCalls) {
-            if (!(value instanceof JSONObject item)) {
-                continue;
-            }
-            JSONObject function = item.getJSONObject("function");
-            if (function == null) {
-                continue;
-            }
-            Object rawArguments = function.get("arguments");
-            JSONObject arguments;
-            try {
-                arguments = rawArguments instanceof JSONObject object
-                        ? object
-                        : JSON.parseObject(String.valueOf(rawArguments));
-            } catch (RuntimeException e) {
-                arguments = new JSONObject();
-            }
-            result.add(new ModelToolCall(
-                    item.getString("id") == null ? "tool-call-" + result.size() : item.getString("id"),
-                    function.getString("name"),
-                    arguments == null ? new JSONObject() : arguments
-            ));
-        }
-        return result;
-    }
-
-    private void appendAssistantProviderMessage(
-            String provider,
-            JSONObject rawResponse,
-            List<JSONObject> messages
-    ) {
-        boolean anthropic = "anthropic".equals(
-                AiModelProviderSupport.normalizeProviderKeyForStorage(provider)
-        );
-        if (anthropic) {
-            JSONObject assistant = new JSONObject();
-            assistant.put("role", "assistant");
-            assistant.put(
-                    "content",
-                    rawResponse.getJSONArray("content") == null
-                            ? new JSONArray()
-                            : rawResponse.getJSONArray("content")
-            );
-            messages.add(assistant);
-            return;
-        }
-        JSONArray choices = rawResponse.getJSONArray("choices");
-        JSONObject message = choices == null || choices.isEmpty()
-                ? null
-                : choices.getJSONObject(0).getJSONObject("message");
-        messages.add(
-                message == null
-                        ? buildAssistantMessage(normalizeReply(
-                        AiModelProviderSupport.extractReplyText(provider, rawResponse)
-                ))
-                        : JSON.parseObject(message.toJSONString())
-        );
-    }
-
-    private void appendWorkspaceToolConversation(
-            String provider,
-            JSONObject rawResponse,
-            List<JSONObject> messages,
-            List<ToolCallResult> results
-    ) {
-        appendAssistantProviderMessage(provider, rawResponse, messages);
-        boolean anthropic = "anthropic".equals(
-                AiModelProviderSupport.normalizeProviderKeyForStorage(provider)
-        );
-        if (anthropic) {
-            JSONArray content = new JSONArray();
-            for (ToolCallResult result : results) {
-                JSONObject payload = new JSONObject();
-                payload.put("ok", result.ok());
-                payload.put(result.ok() ? "result" : "error", result.payload());
-                JSONObject toolResult = new JSONObject();
-                toolResult.put("type", "tool_result");
-                toolResult.put("tool_use_id", result.callId());
-                toolResult.put("content", payload.toJSONString());
-                content.add(toolResult);
-            }
-            JSONObject message = new JSONObject();
-            message.put("role", "user");
-            message.put("content", content);
-            messages.add(message);
-            return;
-        }
-        for (ToolCallResult result : results) {
-            JSONObject payload = new JSONObject();
-            payload.put("ok", result.ok());
-            payload.put(result.ok() ? "result" : "error", result.payload());
-            JSONObject message = new JSONObject();
-            message.put("role", "tool");
-            message.put("tool_call_id", result.callId());
-            message.put("content", payload.toJSONString());
-            messages.add(message);
-        }
-    }
-
-    private JSONObject requestProviderCompletion(
-            String provider,
-            String modelName,
-            String baseUrl,
-            String apiKey,
-            Double temperature,
+    private ChatResponse requestProviderCompletion(
             Long maxTokens,
-            List<JSONObject> messages,
+            List<ChatMessage> messages,
             String taskRequestId,
-            ModelCallBudget budget
-    ) {
-        return requestProviderCompletion(
-                provider,
-                modelName,
-                baseUrl,
-                apiKey,
-                temperature,
-                maxTokens,
-                messages,
-                taskRequestId,
-                null,
-                false,
-                budget
-        );
-    }
-
-    private JSONObject requestProviderCompletion(
-            String provider,
-            String modelName,
-            String baseUrl,
-            String apiKey,
-            Double temperature,
-            Long maxTokens,
-            List<JSONObject> messages,
-            String taskRequestId,
-            JSONArray tools,
-            ModelCallBudget budget
-    ) {
-        return requestProviderCompletion(
-                provider,
-                modelName,
-                baseUrl,
-                apiKey,
-                temperature,
-                maxTokens,
-                messages,
-                taskRequestId,
-                tools,
-                false,
-                budget
-        );
-    }
-
-    private JSONObject requestProviderCompletion(
-            String provider,
-            String modelName,
-            String baseUrl,
-            String apiKey,
-            Double temperature,
-            Long maxTokens,
-            List<JSONObject> messages,
-            String taskRequestId,
-            JSONArray tools,
+            List<ToolSpecification> tools,
             boolean structuredJson,
             ModelCallBudget budget
     ) {
+        budget.beforeCall();
+        var request = new ChatRequest(messages, tools == null ? List.of() : tools,
+                maxTokens == null ? null : Math.toIntExact(maxTokens), structuredJson);
         try {
-            budget.beforeCall();
-            AiModelProviderRequestSpec requestSpec = AiModelProviderSupport.buildProviderRequest(
-                    new AiModelProviderRequestContext(
-                            provider,
-                            modelName,
-                            baseUrl,
-                            apiKey,
-                            temperature,
-                            maxTokens,
-                            messages
-                    )
-            );
-            if (tools != null && !tools.isEmpty()) {
-                requestSpec.getBody().put("tools", tools);
-                if ("anthropic".equals(AiModelProviderSupport.normalizeProviderKeyForStorage(provider))) {
-                    requestSpec.getBody().put("tool_choice", Map.of("type", "auto"));
-                } else {
-                    requestSpec.getBody().put("tool_choice", "auto");
-                }
-            }
-            if (structuredJson) {
-                if ("anthropic".equals(AiModelProviderSupport.normalizeProviderKeyForStorage(provider))) {
-                    String instruction = "必须只输出合法 JSON，不要包含 Markdown 代码块或额外解释。";
-                    String existingSystem = trimToNull(requestSpec.getBody().getString("system"));
-                    requestSpec.getBody().put(
-                            "system",
-                            existingSystem == null
-                                    ? instruction
-                                    : existingSystem + "\n\n" + instruction
-                    );
-                } else {
-                    requestSpec.getBody().put(
-                            "response_format",
-                            Map.of("type", "json_object")
-                    );
-                }
-            }
-            JSONObject response = requestAiModelCompletion(requestSpec, taskRequestId, budget);
-            budget.requireRemainingDuration();
-            budget.recordUsage(response.getJSONObject("usage"));
-            return response;
+            var reply = modelClient.request(budget.config, request, budget.requireRemainingDuration(),
+                    () -> { requireTaskRunning(taskRequestId, budget.taskWorkerId); return false; }, null, 0);
+            budget.recordUsage(usage(reply));
+            return reply;
         } catch (IllegalArgumentException e) {
-            throw new AppException(400, sanitizeErrorMessage(e.getMessage()));
+            throw new AppException(400, e.getMessage());
+        } catch (IllegalStateException e) {
+            throw new AppException(502, e.getMessage());
         }
+    }
+
+    private JSONObject usage(ChatResponse response) {
+        var tokens = response.tokenUsage();
+        if (tokens == null) return null;
+        return JSONObject.of("input_tokens", tokens.inputTokenCount(), "output_tokens", tokens.outputTokenCount(),
+                "total_tokens", tokens.totalTokenCount());
     }
 
     private String normalizeReply(String value) {
@@ -1583,6 +1309,56 @@ public class AiModelServiceImpl implements AiModelService {
                 - 禁止输出第二个顶层 JSON 对象或数组。
                 - 禁止生成下一批内容；当前批次未完成时，应完整闭合当前 JSON，并使用当前协议的未完成标记。
                 """;
+    }
+
+    private AiModelPO ownedConnection(User user, Long id) {
+        var row = aiModelMapper.selectById(requireId(id));
+        if (row == null || !user.getId().equals(row.getUserId())) throw new AppException(404, "连接不存在");
+        return row;
+    }
+
+    @Override
+    public List<String> listAvailableModels(Long id) {
+        var row = ownedConnection(requireCurrentUser(), id);
+        long start = System.nanoTime();
+        try {
+            return modelClient.listModels(row.getProvider(), row.getBaseUrl(), AiModelApiKeyCodec.decrypt(row.getApiKey()));
+        } catch (RuntimeException error) {
+            var failure = error instanceof AppException
+                    ? new ModelListFailure("无法读取已保存的 API Key", null)
+                    : ModelListFailure.from(error);
+            log.warn("查询型号失败 connectionId={} elapsedMs={} status={} exception={} reason={}",
+                    id, Duration.ofNanos(System.nanoTime() - start).toMillis(), failure.httpStatus(),
+                    error.getClass().getSimpleName(), failure.reason());
+            throw new AppException(502, failure.reason());
+        }
+    }
+
+    @Override
+    public AiModelVariant testModel(Long id, String modelId) {
+        var user = requireCurrentUser();
+        var row = ownedConnection(user, id);
+        var config = ModelConnections.resolve(row, modelId);
+        var variants = ModelConnections.variants(row);
+        var model = variants.stream().filter(v -> v.modelId().equals(modelId)).findFirst()
+                .orElseThrow(() -> new AppException(400, "型号不存在"));
+        long started = System.nanoTime();
+        String error = null;
+        try {
+            var response = modelClient.request(config, new ChatRequest(List.of(UserMessage.from("请回复 OK")), List.of(), 64, false),
+                    Duration.ofSeconds(30), () -> false, null, 0);
+            if (response.aiMessage().text() == null || response.aiMessage().text().isBlank()) error = "模型未返回文本";
+        } catch (RuntimeException failure) {
+            error = java.util.Objects.requireNonNullElse(failure.getMessage(), "请求失败");
+        }
+        var tested = model.tested(error == null, (System.nanoTime() - started) / 1_000_000, error);
+        var updated = variants.stream().map(v -> v.modelId().equals(modelId) ? tested : v).toList();
+        if (aiModelMapper.update(null, new LambdaUpdateWrapper<AiModelPO>().eq(AiModelPO::getId, id)
+                .eq(AiModelPO::getUserId, user.getId()).eq(AiModelPO::getConfigRevision, row.getConfigRevision())
+                .setSql("config_revision = config_revision + 1")
+                .set(AiModelPO::getVariantsJson, JSON.toJSONString(updated))) != 1)
+            throw new AppException(409, "配置已修改，请重新测试");
+        return tested;
     }
 
     private User requireCurrentUser() {
@@ -1676,10 +1452,12 @@ public class AiModelServiceImpl implements AiModelService {
     private AiModelDTO toDto(AiModelPO aiModelPO) {
         AiModelDTO dto = new AiModelDTO();
         BeanUtils.copyProperties(aiModelPO, dto);
-        String provider = AiModelProviderSupport.normalizeProviderKeyForStorage(aiModelPO.getProvider());
+        String provider = Providers.normalizeProviderKeyForStorage(aiModelPO.getProvider());
         dto.setProvider(provider);
-        dto.setProviderLabel(AiModelProviderSupport.providerDisplayName(provider));
-        dto.setProviderFamily(AiModelProviderSupport.providerFamily(provider));
+        dto.setVariants(ModelConnections.variants(aiModelPO));
+        dto.setDefaultVariant(ModelConnections.defaultId(aiModelPO));
+        dto.setProviderLabel(Providers.providerDisplayName(provider));
+        dto.setProviderFamily(Providers.providerFamily(provider));
         dto.setHasApiKey(trimToNull(aiModelPO.getApiKey()) != null);
         dto.setApiKey("");
         return dto;
@@ -1689,80 +1467,11 @@ public class AiModelServiceImpl implements AiModelService {
         AiModelSelectDTO dto = new AiModelSelectDTO();
         dto.setId(aiModelPO.getId());
         dto.setName(aiModelPO.getName());
-        String provider = AiModelProviderSupport.normalizeProviderKeyForStorage(aiModelPO.getProvider());
+        String provider = Providers.normalizeProviderKeyForStorage(aiModelPO.getProvider());
         dto.setProvider(provider);
+        dto.setVariants(ModelConnections.variants(aiModelPO));
+        dto.setDefaultVariant(ModelConnections.defaultId(aiModelPO));
         return dto;
-    }
-
-    private List<JSONObject> buildMessages(
-            String provider,
-            String systemPrompt,
-            String prompt,
-            List<AiDrivenAttachmentService.ModelAttachment> attachments
-    ) {
-        List<JSONObject> messages = new ArrayList<>();
-        if (trimToNull(systemPrompt) != null) {
-            messages.add(buildMessage("system", systemPrompt.trim()));
-        }
-        if (attachments == null || attachments.isEmpty()) {
-            messages.add(buildMessage("user", prompt));
-        } else {
-            messages.add(buildImageUserMessage(provider, prompt, attachments));
-        }
-        return messages;
-    }
-
-    private JSONObject buildImageUserMessage(
-            String provider,
-            String prompt,
-            List<AiDrivenAttachmentService.ModelAttachment> attachments
-    ) {
-        JSONObject message = new JSONObject();
-        message.put("role", "user");
-        JSONArray content = new JSONArray();
-        JSONObject text = new JSONObject();
-        text.put("type", "text");
-        text.put("text", prompt);
-        content.add(text);
-
-        boolean anthropic = "anthropic".equals(AiModelProviderSupport.normalizeProviderKeyForStorage(provider));
-        for (AiDrivenAttachmentService.ModelAttachment attachment : attachments) {
-            JSONObject image = new JSONObject();
-            if (anthropic) {
-                image.put("type", "image");
-                JSONObject source = new JSONObject();
-                source.put("type", "base64");
-                source.put("media_type", attachment.mimeType());
-                source.put("data", attachment.base64Data());
-                image.put("source", source);
-            } else {
-                image.put("type", "image_url");
-                JSONObject imageUrl = new JSONObject();
-                imageUrl.put(
-                        "url",
-                        "data:" + attachment.mimeType() + ";base64," + attachment.base64Data()
-                );
-                image.put("image_url", imageUrl);
-            }
-            content.add(image);
-        }
-        message.put("content", content);
-        return message;
-    }
-
-    private JSONObject buildMessage(String role, String content) {
-        JSONObject message = new JSONObject();
-        message.put("role", role);
-        message.put("content", content);
-        return message;
-    }
-
-    private JSONObject buildAssistantMessage(String content) {
-        return buildMessage("assistant", content);
-    }
-
-    private JSONObject buildUserMessage(String content) {
-        return buildMessage("user", content);
     }
 
     private final class ModelCallBudget {
@@ -1773,7 +1482,10 @@ public class AiModelServiceImpl implements AiModelService {
         private int modelCalls;
         private long totalTokens;
 
-        private ModelCallBudget(String taskRequestId, String taskWorkerId) {
+        private final ModelConfig config;
+
+        private ModelCallBudget(String taskRequestId, String taskWorkerId, ModelConfig config) {
+            this.config = config;
             this.taskRequestId = taskRequestId;
             this.taskWorkerId = taskWorkerId;
         }
@@ -1831,7 +1543,7 @@ public class AiModelServiceImpl implements AiModelService {
     }
 
     private record ModelCompletion(
-            JSONObject rawResponse,
+            ChatResponse rawResponse,
             String reply,
             JSONObject usage,
             String finishReason,
@@ -1848,148 +1560,12 @@ public class AiModelServiceImpl implements AiModelService {
 
     private record ArtifactRepairResult(
             AiDrivenWorkspaceService.ArtifactSnapshot artifact,
-            JSONObject rawResponse,
+            ChatResponse rawResponse,
             JSONObject usage,
             String finishReason,
             int toolTurns,
             int repairRounds
     ) {
-    }
-
-    private JSONObject requestAiModelCompletion(
-            AiModelProviderRequestSpec requestSpec,
-            String taskRequestId,
-            ModelCallBudget budget
-    ) {
-        String lastErrorDetail = "";
-
-        for (int attempt = 1; attempt <= AI_MODEL_RUN_MAX_ATTEMPTS; attempt++) {
-            Duration requestTimeout = budget.requireRemainingDuration();
-            String bodyText = JSON.toJSONString(requestSpec.getBody());
-            HttpRequest.Builder requestBuilder = HttpRequest.newBuilder()
-                    .uri(URI.create(requestSpec.getUrl()))
-                    .timeout(requestTimeout.compareTo(Duration.ofSeconds(90)) < 0
-                            ? requestTimeout
-                            : Duration.ofSeconds(90))
-                    .POST(HttpRequest.BodyPublishers.ofString(bodyText));
-
-            for (Map.Entry<String, String> header : requestSpec.getHeaders().entrySet()) {
-                requestBuilder.header(header.getKey(), header.getValue());
-            }
-
-            HttpResponse<String> response;
-            CompletableFuture<HttpResponse<String>> modelCall =
-                    HTTP_CLIENT.sendAsync(requestBuilder.build(), HttpResponse.BodyHandlers.ofString());
-            try {
-                if (taskRequestId != null) {
-                    try {
-                        aiDrivenTaskService.registerModelCall(
-                                taskRequestId,
-                                budget.taskWorkerId,
-                                modelCall
-                        );
-                    } catch (RuntimeException e) {
-                        modelCall.cancel(true);
-                        throw e;
-                    }
-                }
-                response = modelCall.get();
-            } catch (CancellationException e) {
-                throw new AppException(409, "AI 任务已取消");
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-                modelCall.cancel(true);
-                throw new AppException(409, "AI 任务已取消");
-            } catch (ExecutionException e) {
-                Throwable cause = e.getCause();
-                lastErrorDetail = sanitizeErrorMessage(
-                        "aiModel.run: request failed: "
-                                + (cause == null ? e.getMessage() : cause.getMessage())
-                );
-                log.warn(
-                        "AI request failed: attempt={}, url={}, error={}",
-                        attempt,
-                        requestSpec.getUrl(),
-                        lastErrorDetail
-                );
-                if (attempt < AI_MODEL_RUN_MAX_ATTEMPTS) {
-                    sleepRetry(attempt, budget);
-                }
-                continue;
-            } catch (AppException e) {
-                throw e;
-            } catch (Exception e) {
-                lastErrorDetail = sanitizeErrorMessage("aiModel.run: request failed: " + e.getMessage());
-                log.warn(
-                        "AI request failed: attempt={}, url={}, error={}",
-                        attempt,
-                        requestSpec.getUrl(),
-                        lastErrorDetail
-                );
-                if (attempt < AI_MODEL_RUN_MAX_ATTEMPTS) {
-                    sleepRetry(attempt, budget);
-                }
-                continue;
-            } finally {
-                if (taskRequestId != null) {
-                    aiDrivenTaskService.unregisterModelCall(taskRequestId, modelCall);
-                }
-            }
-
-            String responseBody = response.body() == null ? "" : response.body();
-            if (!isSuccessfulStatus(response.statusCode())) {
-                lastErrorDetail = sanitizeErrorMessage(responseBody);
-                log.warn(
-                        "AI request returned non-success status: attempt={}, status={}, url={}",
-                        attempt,
-                        response.statusCode(),
-                        requestSpec.getUrl()
-                );
-                if (attempt < AI_MODEL_RUN_MAX_ATTEMPTS) {
-                    sleepRetry(attempt, budget);
-                }
-                continue;
-            }
-
-            try {
-                return JSON.parseObject(responseBody);
-            } catch (Exception e) {
-                lastErrorDetail = sanitizeErrorMessage("aiModel.run: invalid json response: " + e.getMessage());
-                log.warn(
-                        "AI response parse failed: attempt={}, url={}, error={}",
-                        attempt,
-                        requestSpec.getUrl(),
-                        lastErrorDetail
-                );
-                if (attempt < AI_MODEL_RUN_MAX_ATTEMPTS) {
-                    sleepRetry(attempt, budget);
-                }
-            }
-        }
-
-        throw new AppException(502, buildMessageWithDetail("模型调用失败，已自动重试 10 次，请稍后重试", lastErrorDetail));
-    }
-
-    private boolean isSuccessfulStatus(int statusCode) {
-        return statusCode >= 200 && statusCode < 300;
-    }
-
-    private void sleepRetry(
-            int attempt,
-            ModelCallBudget budget
-    ) {
-        long delayMs = Math.min(attempt * AI_MODEL_RUN_RETRY_DELAY_BASE_MS, AI_MODEL_RUN_RETRY_DELAY_MAX_MS);
-        long deadline = System.currentTimeMillis() + delayMs;
-        while (System.currentTimeMillis() < deadline) {
-            budget.requireRemainingDuration();
-            long remainingMs = deadline - System.currentTimeMillis();
-            try {
-                Thread.sleep(Math.min(remainingMs, 100L));
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-                throw new AppException(409, "AI 任务已取消");
-            }
-        }
     }
 
     private void requireTaskRunning(String taskRequestId, String taskWorkerId) {
@@ -2004,12 +1580,12 @@ public class AiModelServiceImpl implements AiModelService {
             return trimmedBaseUrl;
         }
 
-        String defaultBaseUrl = AiModelProviderSupport.providerDefaultBaseUrl(provider);
+        String defaultBaseUrl = Providers.providerDefaultBaseUrl(provider);
         if (defaultBaseUrl != null && !defaultBaseUrl.isBlank()) {
             return defaultBaseUrl;
         }
 
-        throw new AppException(400, AiModelProviderSupport.providerDisplayName(provider) + " 需要填写接入地址");
+        throw new AppException(400, Providers.providerDisplayName(provider) + " 需要填写接入地址");
     }
 
     private String buildMessageWithDetail(String baseMessage, String detail) {

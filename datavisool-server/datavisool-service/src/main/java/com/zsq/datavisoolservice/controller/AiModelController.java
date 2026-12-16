@@ -8,6 +8,7 @@ package com.zsq.datavisoolservice.controller;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.zsq.datavisoolcommon.model.response.ApiResponse;
+import com.zsq.datavisoolservice.global.AppException;
 import com.zsq.datavisoolservice.model.dto.AiModelDTO;
 import com.zsq.datavisoolservice.model.dto.AiModelRunRequestDTO;
 import com.zsq.datavisoolservice.model.dto.AiModelRunResponseDTO;
@@ -15,6 +16,7 @@ import com.zsq.datavisoolservice.model.dto.AiModelSelectDTO;
 import com.zsq.datavisoolservice.model.dto.PageParamDTO;
 import com.zsq.datavisoolservice.service.AiModelService;
 import jakarta.annotation.Resource;
+import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
@@ -38,6 +40,19 @@ public class AiModelController {
         return ApiResponse.success(aiModelService.getAiModelList());
     }
 
+    @GetMapping("/availableModels")
+    @PreAuthorize("hasAnyRole('SYSTEM_ADMIN', 'ADMIN', 'USER')")
+    public ApiResponse<List<String>> availableModels(@RequestParam Long id, HttpServletResponse response) {
+        response.setHeader("Cache-Control", "no-store");
+        try {
+            return ApiResponse.success(aiModelService.listAvailableModels(id));
+        } catch (AppException failure) {
+            // 厂商查询失败允许手动输入，服务层已记录脱敏原因。
+            if (failure.getCode() != 502) throw failure;
+            return ApiResponse.error(failure.getCode(), failure.getMsg());
+        }
+    }
+
     @PostMapping("/create")
     @PreAuthorize("hasAnyRole('SYSTEM_ADMIN', 'ADMIN', 'USER')")
     public ApiResponse<Long> createAiModel(@RequestBody AiModelDTO aiModelDTO) {
@@ -54,6 +69,12 @@ public class AiModelController {
     @PreAuthorize("hasAnyRole('SYSTEM_ADMIN', 'ADMIN', 'USER')")
     public ApiResponse<Boolean> batchDelAiModel(@RequestBody List<Long> ids) {
         return ApiResponse.success(aiModelService.batchDelAiModel(ids));
+    }
+
+    @PostMapping("/test")
+    @PreAuthorize("hasAnyRole('SYSTEM_ADMIN', 'ADMIN', 'USER')")
+    public ApiResponse<?> testModel(@RequestParam Long id, @RequestParam String modelId) {
+        return ApiResponse.success(aiModelService.testModel(id, modelId));
     }
 
     @PostMapping("/run")

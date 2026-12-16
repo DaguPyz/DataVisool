@@ -1,6 +1,10 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 package com.zsq.datavisoolservice.service.impl.ai;
 
+import com.zsq.model.*;
+import com.zsq.agent.AgentSessions;
+import com.zsq.model.Messages.*;
+
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
@@ -25,7 +29,6 @@ import com.zsq.datavisoolservice.model.po.AiAgentThreadPO;
 import com.zsq.datavisoolservice.model.po.AiAgentTurnPO;
 import com.zsq.datavisoolservice.model.po.ProjectPO;
 import com.zsq.datavisoolservice.util.AppContextUtil;
-import dev.langchain4j.data.message.*;
 import jakarta.annotation.Resource;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -50,7 +53,35 @@ import java.util.concurrent.ConcurrentHashMap;
  * AI Agent 的产品级生命周期服务。LangChain4j 只负责模型协议，历史、事件和运行状态由本服务保存。
  */
 @Service
-public class AiAgentService {
+public class AiAgentService implements com.zsq.agent.AgentContext.Storage {
+    @Resource
+    private com.zsq.datavisoolservice.mapper.AgentMemoryMapper memoryMapper;
+    public String userMemory(String user) { return memoryMapper.read("user/" + user); }
+    public String projectMemory(String project) { return memoryMapper.read("project/" + project); }
+    public String liveMemory(AgentExecutionContext context) {
+        return memoryMapper == null ? "" : com.zsq.agent.AgentContext.memory(this, context.userId(), context.projectId());
+    }
+    public record Memory(String projectId, String user, String project) {}
+    public Memory memory(String projectId) {
+        var current = currentUser();
+        requireProject(projectId, current);
+        return new Memory(projectId, userMemory(userId(current)), projectMemory(projectId));
+    }
+    @Transactional(rollbackFor = Exception.class)
+    public Memory saveMemory(Memory value) {
+        var current = currentUser();
+        requireProject(value.projectId(), current);
+        saveMemory("user/" + userId(current), value.user());
+        saveMemory("project/" + value.projectId(), value.project());
+        return memory(value.projectId());
+    }
+    private void saveMemory(String scope, String text) {
+        if (text == null) return;
+        if (text.length() > 8000) throw new AppException(400, "记忆最多 8000 字");
+        memoryMapper.delete(scope);
+        if (!text.isBlank()) memoryMapper.insert(scope, text.strip());
+    }
+
     private static final Logger log = LoggerFactory.getLogger(AiAgentService.class);
     private static final int MAX_EVENT_LIMIT = 500;
     private static final int MAX_ITEM_LIMIT = 500;
@@ -132,6 +163,7 @@ public class AiAgentService {
         List<AiAgentThreadPO> records = threadMapper.selectList(new LambdaQueryWrapper<AiAgentThreadPO>()
                 .eq(AiAgentThreadPO::getProjectId, normalizedProjectId)
                 .eq(AiAgentThreadPO::getUserId, userId(user))
+                .ne(AiAgentThreadPO::getStatus, "deleted")
                 .orderByDesc(AiAgentThreadPO::getUpdatedAt));
         return records.stream().map(this::toThreadView).toList();
     }
@@ -169,6 +201,55 @@ public class AiAgentService {
     @Transactional(rollbackFor = Exception.class)
     public ThreadView archiveThread(String threadId, String projectId) {
         return updateThread(new ThreadUpdateRequest(projectId, threadId, null, "archived"));
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    public boolean deleteThread(String threadId, String projectId) {
+        var thread = readThread(threadId, required(projectId, "projectId"));
+        if (thread.currentTurnId() != null) throw new AppException(409, "请先停止任务");
+        return threadMapper.update(null, new LambdaUpdateWrapper<AiAgentThreadPO>()
+                .eq(AiAgentThreadPO::getThreadId, threadId).set(AiAgentThreadPO::getStatus, "deleted")) == 1;
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    public ThreadView fork(String projectId, String itemId) {
+        var target = readItem(itemId, required(projectId, "projectId"));
+        if (!"assistant_message".equals(target.type())) throw new AppException(400, "只能从回复分叉");
+        var original = requireThreadForCurrentUser(target.threadId());
+        var created = createThread(new ThreadCreateRequest(null, projectId, original.getTitle() + " · 分叉"));
+        var copy = requireThreadForCurrentUser(created.threadId());
+        var turns = turnMapper.selectList(new LambdaQueryWrapper<AiAgentTurnPO>()
+                .eq(AiAgentTurnPO::getThreadId, original.getThreadId()).orderByAsc(AiAgentTurnPO::getCreatedAt));
+        var prefix = AgentSessions.fork(turns, source -> itemMapper.selectList(new LambdaQueryWrapper<AiAgentItemPO>()
+                .eq(AiAgentItemPO::getTurnId, source.getTurnId()).orderByAsc(AiAgentItemPO::getSequenceNo)),
+                item -> itemId.equals(item.getItemId()));
+        for (var slice : prefix) {
+            var source = slice.turn();
+            var turn = new AiAgentTurnPO();
+            turn.setThreadId(copy.getThreadId());
+            turn.setTurnId(id("turn"));
+            turn.setRequestId(id("fork"));
+            turn.setInputText(source.getInputText().split("\n\n追加要求：", 2)[0]);
+            turn.setInputAttachments("[]");
+            turn.setContextJson("{}");
+            turn.setStatus("completed");
+            turn.setCreatedAt(source.getCreatedAt());
+            turn.setEndedAt(source.getEndedAt());
+            turn.setSteerVersion(0);
+            turnMapper.insert(turn);
+            var run = new AiAgentRunPO();
+            run.setRunId(id("run"));
+            run.setTurnId(turn.getTurnId());
+            run.setStatus("completed");
+            run.setCreatedAt(source.getCreatedAt());
+            run.setCancelRequested(0);
+            run.setUsageJson("{}");
+            run.setLimitsJson(JSON.toJSONString(AiAgentBudget.limits(runtimeSettingsService.load(currentUser().getId()).execution())));
+            run.setConsumedSteerVersion(0);
+            runMapper.insert(run);
+            for (var item : slice.items()) appendItem(copy, turn, item.getItemType(), parseMap(item.getContentJson()));
+        }
+        return created;
     }
 
     public List<EventView> events(EventQueryRequest request) {
@@ -220,6 +301,7 @@ public class AiAgentService {
         requireScopeValue(request.projectId(), thread.getProjectId(), "projectId");
         int limit = boundedLimit(request.limit(), MAX_ITEM_LIMIT);
         return itemMapper.selectList(new LambdaQueryWrapper<AiAgentItemPO>()
+                        .gt(request.cursor() != null, AiAgentItemPO::getSequenceNo, request.cursor())
                         .eq(AiAgentItemPO::getTurnId, turn.getTurnId())
                         .orderByAsc(AiAgentItemPO::getSequenceNo)
                         .last("limit " + limit))
@@ -400,7 +482,7 @@ public class AiAgentService {
             if (!recoverable(turn, previous)) throw new AppException(409, "任务缺少安全恢复的检查点");
             if (checkpoint != null) {
                 try {
-                    new dev.langchain4j.data.message.JacksonChatMessageJsonCodec().messagesFromJson(checkpoint.getStateJson());
+                    new MessageCodec().messagesFromJson(checkpoint.getStateJson());
                 } catch (RuntimeException error) {
                     throw new AppException(409, "任务检查点无法读取，不能恢复");
                 }
@@ -680,7 +762,15 @@ public class AiAgentService {
     }
 
     @Transactional(rollbackFor = Exception.class)
+    public TaskView pause(AgentCancelRequest request) {
+        return stop(request, true);
+    }
+    @Transactional(rollbackFor = Exception.class)
     public TaskView cancel(AgentCancelRequest request) {
+        return stop(request, false);
+    }
+    private TaskView stop(AgentCancelRequest request, boolean pause) {
+        String status = pause ? "interrupted" : "cancelled";
         if (request == null) {
             throw new AppException(400, "请求参数错误：请求体不能为空");
         }
@@ -705,23 +795,25 @@ public class AiAgentService {
         requireScopeValue(request.turnId(), turn.getTurnId(), "turnId");
         requireScopeValue(request.runId(), run.getRunId(), "runId");
         if (!List.of("completed", "failed", "cancelled").contains(run.getStatus())) {
+            if (pause && !List.of("running","queued","verifying").contains(run.getStatus()))
+                throw new AppException(409, "请先完成当前交互");
             run.setCancelRequested(1);
-            run.setStatus("cancelled");
+            run.setStatus(status);
             run.setEndedAt(System.currentTimeMillis());
             run.setWorkerId(null);
             run.setLeaseExpiresAt(null);
             runMapper.update(null, new LambdaUpdateWrapper<AiAgentRunPO>()
                     .eq(AiAgentRunPO::getRunId, run.getRunId())
-                    .set(AiAgentRunPO::getStatus, "cancelled")
+                    .set(AiAgentRunPO::getStatus, status)
                     .set(AiAgentRunPO::getCancelRequested, 1)
                     .set(AiAgentRunPO::getWorkerId, null)
                     .set(AiAgentRunPO::getLeaseExpiresAt, null)
                     .set(AiAgentRunPO::getEndedAt, run.getEndedAt()));
-            turn.setStatus("cancelled");
+            turn.setStatus(status);
             turn.setEndedAt(run.getEndedAt());
             turnMapper.updateById(turn);
-            closePendingOperations(thread, turn, run, "cancelled", "run_cancelled");
-            appendEvent(thread.getThreadId(), turn.getTurnId(), run.getRunId(), "run.cancelled", Map.of("runId", run.getRunId()));
+            closePendingOperations(thread, turn, run, status, "run_cancelled");
+            appendEvent(thread.getThreadId(), turn.getTurnId(), run.getRunId(), "run." + status, Map.of("runId", run.getRunId()));
         }
         return taskView(turn, run);
     }
@@ -928,15 +1020,14 @@ public class AiAgentService {
                     .orderByDesc(AiAgentRunPO::getCreatedAt).last("limit 1"));
             AiAgentCheckpointPO checkpoint = previous == null ? null : checkpointMapper.selectById(previous.getCheckpointId());
             if (checkpoint != null && checkpoint.getStateJson() != null && !checkpoint.getStateJson().isBlank()) {
-                List<ChatMessage> saved = new JacksonChatMessageJsonCodec().messagesFromJson(checkpoint.getStateJson());
+                List<ChatMessage> saved = new MessageCodec().messagesFromJson(checkpoint.getStateJson());
                 if (saved.stream().noneMatch(message -> message instanceof SystemMessage system
                         && system.text().contains(AiAgentContextHistory.FULL_HISTORY_MARKER)))
                     throw new AppException(409, "AI 任务检查点格式不受支持");
                 messages.addAll(saved.stream()
                         .filter(message -> !(message instanceof SystemMessage)).toList());
-                int covered = 0;
-                while (covered < turns.size() && !turns.get(covered).getTurnId().equals(previous.getTurnId())) covered++;
-                List<String> laterTurns = turns.subList(Math.min(covered + 1, turns.size()), turns.size()).stream()
+                List<String> laterTurns = AgentSessions.afterCheckpoint(turns,
+                                turn -> turn.getTurnId().equals(previous.getTurnId())).stream()
                         .map(AiAgentTurnPO::getTurnId).toList();
                 if (!laterTurns.isEmpty()) {
                     List<AiAgentItemPO> laterItems = itemMapper.selectList(new LambdaQueryWrapper<AiAgentItemPO>()
@@ -1419,6 +1510,16 @@ public class AiAgentService {
                 .toList();
     }
 
+    private boolean workbenchReview(Map<String,Object> request) {
+        return request.get("agentScope") instanceof Map<?,?> scope && Boolean.TRUE.equals(scope.get("review"));
+    }
+
+    private boolean confirmedOrStaged(Map<String,Object> request, Map<String,Object> result) {
+        if (workbenchReview(request))
+            return Boolean.TRUE.equals(result.get("reviewOnly")) && "draft-staged".equals(result.get("status"));
+        return Boolean.TRUE.equals(result.get("confirmed"));
+    }
+
     private String canvasEffect(AiAgentOperationPO operation) {
         String type = operation.getOperationType();
         if ("render_draft".equals(type)) {
@@ -1427,17 +1528,17 @@ public class AiAgentService {
             String action = stringValue(request.get("action"));
             if ("preview".equals(action) || "accept".equals(action)) {
                 Object bindings = result.get("componentBindings");
-                return Boolean.TRUE.equals(result.get("confirmed"))
+                return confirmedOrStaged(request, result)
                         && bindings instanceof Map<?, ?> map && !map.isEmpty()
                         ? "createComponents" : null;
             }
             // 分区草稿只改变临时预览，layerCount 不代表已创建正式组件。
             if ("draft-rendered".equals(result.get("status"))
                     || isDraftCleanupAction(action)
-                    || Boolean.FALSE.equals(request.get("interactive"))) return null;
+                    || (!workbenchReview(request) && Boolean.FALSE.equals(request.get("interactive")))) return null;
             Object bindings = result.get("componentBindings");
             return "render".equals(action)
-                    && Boolean.TRUE.equals(result.get("confirmed"))
+                    && confirmedOrStaged(request, result)
                     && bindings instanceof Map<?, ?> confirmedBindings && !confirmedBindings.isEmpty()
                     ? "createComponents" : null;
         }
@@ -1469,7 +1570,7 @@ public class AiAgentService {
                         .rendered(nullableLong(result.get("revision")));
             } else if ("applied".equals(operation.getStatus())
                     && ("preview".equals(action) || "accept".equals(action))
-                    && Boolean.TRUE.equals(result.get("confirmed"))
+                    && confirmedOrStaged(request, result)
                     && result.get("componentBindings") instanceof Map<?, ?> bindings && !bindings.isEmpty()) {
                 Long revision = nullableLong(request.get("expectedDraftRevision"));
                 if (revision == null) revision = nullableLong(result.get("revision"));
@@ -1657,6 +1758,9 @@ public class AiAgentService {
         }
         boolean confirmation = effects.stream().anyMatch(effect -> {
             String operationType = stringValue(effect.get("operationType"));
+            if (Boolean.TRUE.equals(context.context().get("review"))
+                    && ("create_canvas_components".equals(operationType) || "render_draft".equals(operationType)))
+                return false;
             if ("create_canvas_components".equals(operationType)
                     || "confirm_canvas_patch".equals(operationType)
                     || "request_component_selection".equals(operationType)) {
@@ -1729,9 +1833,15 @@ public class AiAgentService {
 
     @Transactional(rollbackFor = Exception.class)
     public ItemView appendAssistantMessage(AgentExecutionContext context, String text) {
+        return appendAssistantMessage(context, id("item"), text);
+    }
+
+    /** 流式片段、完整回复和历史记录共用一个 ID，工作台才能合并消息并从该条回复分叉。 */
+    @Transactional(rollbackFor = Exception.class)
+    public ItemView appendAssistantMessage(AgentExecutionContext context, String itemId, String text) {
         AiAgentThreadPO thread = threadMapper.selectById(context.threadId());
         AiAgentTurnPO turn = turnMapper.selectById(context.turnId());
-        return toItemView(appendItem(thread, turn, "assistant_message", Map.of("text", text == null ? "" : text)));
+        return toItemView(appendItem(thread, turn, itemId, "assistant_message", Map.of("text", text == null ? "" : text)));
     }
 
     @Transactional(rollbackFor = Exception.class)
@@ -1918,6 +2028,10 @@ public class AiAgentService {
     }
 
     private AiAgentItemPO appendItem(AiAgentThreadPO thread, AiAgentTurnPO turn, String type, Map<String, Object> payload) {
+        return appendItem(thread, turn, id("item"), type, payload);
+    }
+
+    private AiAgentItemPO appendItem(AiAgentThreadPO thread, AiAgentTurnPO turn, String itemId, String type, Map<String, Object> payload) {
         synchronized (turnLock(turn.getTurnId())) {
             turnMapper.selectOne(new LambdaQueryWrapper<AiAgentTurnPO>()
                     .eq(AiAgentTurnPO::getTurnId, turn.getTurnId())
@@ -1927,7 +2041,7 @@ public class AiAgentService {
                     .orderByDesc(AiAgentItemPO::getSequenceNo)
                     .last("limit 1"));
             AiAgentItemPO item = new AiAgentItemPO();
-            item.setItemId(id("item"));
+            item.setItemId(itemId);
             item.setThreadId(thread.getThreadId());
             item.setTurnId(turn.getTurnId());
             item.setItemType(type);
@@ -1980,7 +2094,7 @@ public class AiAgentService {
     }
 
     private void requireThread(AiAgentThreadPO thread, User user, String projectId) {
-        if (!Objects.equals(thread.getUserId(), userId(user)) || !Objects.equals(thread.getProjectId(), projectId)) {
+        if ("deleted".equals(thread.getStatus()) || !Objects.equals(thread.getUserId(), userId(user)) || !Objects.equals(thread.getProjectId(), projectId)) {
             throw new AppException(403, "无权访问该 AI Agent 会话");
         }
         requireProject(projectId, user);
@@ -2230,6 +2344,10 @@ public class AiAgentService {
                             : "applied".equals(operation.getStatus()) ? "applied" : "rejected".equals(operation.getStatus()) ? "rejected" : "failed");
                     receipt.put("projectId", operation.getProjectId());
                     Map<String, Object> result = parseMap(operation.getResultJson());
+                    if (Boolean.TRUE.equals(result.get("reviewOnly"))) {
+                        receipt.put("reviewOnly", true);
+                        receipt.put("draftRevision", result.get("draftRevision"));
+                    }
                     Map<String, Object> bindings = mapValue(result.get("componentBindings"));
                     receipt.put("componentIds", new ArrayList<>(bindings.keySet()));
                     receipt.put("componentBindings", bindings);
@@ -2246,7 +2364,7 @@ public class AiAgentService {
         Map<String, Object> result = parseMap(operation.getResultJson());
         String action = stringValue(request.get("action"));
         return "clear".equals(action)
-                || Boolean.FALSE.equals(request.get("interactive"))
+                || (!workbenchReview(request) && Boolean.FALSE.equals(request.get("interactive")))
                 || "draft-rendered".equals(result.get("status"))
                 || "draft-cleared".equals(result.get("status"));
     }
@@ -2266,7 +2384,8 @@ public class AiAgentService {
     public record EventQueryRequest(String projectId, String threadId, String turnId, String runId, Long cursor, Integer limit) {
     }
 
-    public record ItemListRequest(String projectId, String turnId, Integer limit) {
+    public record ItemListRequest(String projectId, String turnId, Integer limit, Long cursor) {
+        public ItemListRequest(String projectId, String turnId, Integer limit) { this(projectId, turnId, limit, null); }
     }
 
     public record AgentSubmitRequest(

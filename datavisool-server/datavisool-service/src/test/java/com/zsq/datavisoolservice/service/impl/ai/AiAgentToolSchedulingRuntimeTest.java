@@ -1,15 +1,12 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 package com.zsq.datavisoolservice.service.impl.ai;
 
+import com.zsq.model.*;
+import com.zsq.model.Messages.*;
+
 import com.zsq.datavisoolservice.mapper.AiModelMapper;
 import com.zsq.datavisoolservice.model.po.AiModelPO;
 import com.zsq.datavisoolservice.util.JsonFormatter;
-import dev.langchain4j.agent.tool.*;
-import dev.langchain4j.data.message.*;
-import dev.langchain4j.model.chat.*;
-import dev.langchain4j.model.chat.request.ChatRequest;
-import dev.langchain4j.model.chat.response.*;
-import dev.langchain4j.model.output.TokenUsage;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import java.nio.file.Path;
@@ -155,7 +152,7 @@ class AiAgentToolSchedulingRuntimeTest {
         assertEquals(1L, fixture.usage.get("toolCalls"));
         assertEquals(1L, fixture.usage.get("frontendInteractions"));
         assertEquals(1, fixture.waitingEffects.size());
-        var messages = new JacksonChatMessageJsonCodec().messagesFromJson(fixture.checkpoint);
+        var messages = new MessageCodec().messagesFromJson(fixture.checkpoint);
         var result = messages.stream().filter(ToolExecutionResultMessage.class::isInstance)
                 .map(ToolExecutionResultMessage.class::cast).filter(m -> m.id().equals(fixture.callId(patch.name()))).findFirst().orElseThrow();
         assertTrue(result.text().contains("tool_call_deferred"));
@@ -190,7 +187,7 @@ class AiAgentToolSchedulingRuntimeTest {
         assertEquals(2L, fixture.usage.get("toolCalls"));
         assertEquals(2L, fixture.usage.get("frontendInteractions"));
         assertEquals(1, fixture.requests.size());
-        var results = new JacksonChatMessageJsonCodec().messagesFromJson(fixture.checkpoint).stream()
+        var results = new MessageCodec().messagesFromJson(fixture.checkpoint).stream()
                 .filter(ToolExecutionResultMessage.class::isInstance).map(ToolExecutionResultMessage.class::cast).toList();
         assertEquals(List.of(fixture.callId(snapshot.name()), fixture.callId(catalog.name()), fixture.callId(create.name())),
                 results.stream().map(ToolExecutionResultMessage::id).toList());
@@ -347,7 +344,7 @@ class AiAgentToolSchedulingRuntimeTest {
             });
             ReflectionTestUtils.setField(runtime, "toolCatalog", new AiAgentToolCatalog(null, null) {
                 @Override public List<ToolSpecification> specifications() {
-                    return names.stream().map(n -> ToolSpecification.builder().name(n).description(n).build()).toList();
+                    return names.stream().map(n -> new ToolSpecification(n, n, Map.of("type", "object"))).toList();
                 }
                 @Override public ToolResult execute(ToolExecutionRequest request, AgentExecutionContext context) {
                     executed.add(request.id()); return execute.apply(request);
@@ -357,17 +354,12 @@ class AiAgentToolSchedulingRuntimeTest {
             var model = new AiModelPO(); model.setId(1L); model.setUserId(1L); model.setEnabled(1); model.setName("test");
             ReflectionTestUtils.setField(runtime, "aiModelMapper", Proxy.newProxyInstance(AiModelMapper.class.getClassLoader(),
                     new Class<?>[]{AiModelMapper.class}, (p,m,args) -> m.getName().equals("selectById") ? model : null));
-            ReflectionTestUtils.setField(runtime, "modelProviderFactory", new AiModelProviderFactory() {
-                @Override public AiModelCapabilities capabilities(AiModelConfig config) { return null; }
-                @Override public ChatModel createChatModel(AiModelConfig config) { return new ChatModel() {}; }
-                @Override public StreamingChatModel createStreamingChatModel(AiModelConfig config) {
-                    return new StreamingChatModel() {
-                        @Override public void doChat(ChatRequest request, StreamingChatResponseHandler handler) {
-                            int index = requests.size(); requests.add(request);
-                            handler.onCompleteResponse(ChatResponse.builder().aiMessage(responses.get(index))
-                                    .tokenUsage(new TokenUsage(100, 10)).build());
-                        }
-                    };
+            ReflectionTestUtils.setField(runtime, "modelClient", new ModelClient() {
+                @Override public ChatResponse request(ModelConfig config, ChatRequest request, java.time.Duration timeout,
+                                                      java.util.function.BooleanSupplier cancelled, Events stream, int retries) {
+                    int index = requests.size();
+                    requests.add(request);
+                    return new ChatResponse(responses.get(index), new TokenUsage(100, 10), "stop", "test", null);
                 }
             });
         }
@@ -377,7 +369,7 @@ class AiAgentToolSchedulingRuntimeTest {
                     resumed ? checkpoint : null, null, 0);
         }
         String callId(String name) {
-            return new JacksonChatMessageJsonCodec().messagesFromJson(checkpoint).stream()
+            return new MessageCodec().messagesFromJson(checkpoint).stream()
                     .filter(AiMessage.class::isInstance).map(AiMessage.class::cast).filter(AiMessage::hasToolExecutionRequests)
                     .flatMap(message -> message.toolExecutionRequests().stream()).filter(call -> name.equals(call.name()))
                     .map(ToolExecutionRequest::id).findFirst().orElseThrow();
@@ -393,7 +385,9 @@ class AiAgentToolSchedulingRuntimeTest {
         @Override public void saveCheckpoint(AgentExecutionContext c, String s, long r) { checkpoint = s; }
         @Override public void markSteersConsumed(AgentExecutionContext c, long v) {}
         @Override public ItemView appendItem(AgentExecutionContext c, String type, Map<String,Object> data) { return null; }
-        @Override public ItemView appendAssistantMessage(AgentExecutionContext c, String text) { return null; }
+        @Override public ItemView appendAssistantMessage(AgentExecutionContext c, String id, String text) {
+            return new ItemView(id, c.threadId(), c.turnId(), "assistant_message", Map.of("text",text), 2L, 1L);
+        }
         @Override public void appendEvent(String th, String tu, String ru, String type, Map<String,Object> p) { events.add(type); }
         @Override public void markWaitingForFrontendEffects(AgentExecutionContext c, List<Map<String,Object>> effects, long timeout) { waitingEffects = effects; }
         @Override public void markRunVerifying(AgentExecutionContext c) {}

@@ -163,6 +163,14 @@ export interface IAiDrivenSelectedComponentSnapshot {
  * 前端环境信息。
  */
 export interface IAiDrivenClientContext {
+    review?: boolean;
+    reviewId?: string;
+    reviewReceipt?: string;
+    draftRevision?: number;
+    compact?: boolean;
+    permission?: 'read' | 'default';
+    frontendTools?: string[];
+    frontendDefinitions?: import('@datavisool/sdk/plugin/contracts/agent').AgentToolDefinition[];
     /** 前端当前语言。 */
     locale?: string;
     /** 客户端时区。 */

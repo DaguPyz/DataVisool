@@ -20,73 +20,6 @@ public class AiDrivenResultSupportTest {
     }
 
     @Test
-    public void buildsMimoRequestWithCompletionTokenField() {
-        JSONObject message = new JSONObject();
-        message.put("role", "user");
-        message.put("content", "hello");
-        AiModelProviderRequestSpec spec = AiModelProviderSupport.buildProviderRequest(
-                new AiModelProviderRequestContext(
-                        "xiaomi-mimo",
-                        "mimo-v2.5",
-                        null,
-                        "secret",
-                        1.0D,
-                        4096L,
-                        List.of(message)
-                )
-        );
-
-        Assert.assertEquals(
-                "https://api.xiaomimimo.com/v1/chat/completions",
-                spec.getUrl()
-        );
-        Assert.assertEquals(4096L, spec.getBody().getLongValue("max_completion_tokens"));
-        Assert.assertFalse(spec.getBody().containsKey("max_tokens"));
-        Assert.assertEquals("mimo", AiModelProviderSupport.normalizeProviderKeyForStorage("xiaomi"));
-        Assert.assertEquals(
-                Long.valueOf(117_964L),
-                AiModelProviderSupport.boundMaxTokens("mimo", "mimo-v2.5-pro", 200_000L)
-        );
-        Assert.assertEquals(
-                Long.valueOf(57_600L),
-                AiModelProviderSupport.boundMaxTokens(
-                        "anthropic",
-                        "claude-haiku-4-5-20251001",
-                        80_000L
-                )
-        );
-        AiModelProviderRequestSpec anthropicSpec = AiModelProviderSupport.buildProviderRequest(
-                new AiModelProviderRequestContext(
-                        "anthropic",
-                        "claude-fable-5",
-                        null,
-                        "secret",
-                        1.0D,
-                        null,
-                        List.of(message)
-                )
-        );
-        Assert.assertEquals(128_000L, anthropicSpec.getBody().getLongValue("max_tokens"));
-
-        JSONObject anthropicReply = JSON.parseObject("""
-                {
-                  "content": [
-                    {"type": "thinking", "thinking": "internal reasoning"},
-                    {"type": "text", "text": "{\\"ok\\":true}"}
-                  ]
-                }
-                """);
-        Assert.assertEquals(
-                "{\"ok\":true}",
-                AiModelProviderSupport.extractReplyText("anthropic", anthropicReply)
-        );
-        Assert.assertEquals(
-                "internal reasoning",
-                AiModelProviderSupport.extractReasoningContent("anthropic", anthropicReply)
-        );
-    }
-
-    @Test
     public void recognizesAndMergesTruncatedModelOutput() {
         JSONObject openAi = JSON.parseObject("""
                 {
@@ -101,22 +34,6 @@ public class AiDrivenResultSupportTest {
                 }
                 """);
 
-        Assert.assertTrue(AiModelContinuationSupport.isLengthFinish("openai", openAi));
-        Assert.assertTrue(AiModelContinuationSupport.isLengthFinish("anthropic", anthropic));
-        Assert.assertEquals(
-                "missing",
-                AiModelContinuationSupport.extractFinishReason(
-                        "openai",
-                        JSON.parseObject("{\"choices\":[{\"message\":{\"content\":\"ok\"}}]}")
-                )
-        );
-        Assert.assertEquals(
-                "content_filter",
-                AiModelContinuationSupport.extractFinishReason(
-                        "anthropic",
-                        JSON.parseObject("{\"stop_reason\":\"refusal\"}")
-                )
-        );
         Assert.assertEquals(
                 "{\"items\":[1,2]}",
                 AiModelContinuationSupport.appendWithOverlap("{\"items\":[1,", "1,2]}")

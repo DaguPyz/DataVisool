@@ -1129,18 +1129,19 @@ test('编辑器按注册顺序呈现各面板，并装配蓝图和快捷键入�
         ['全局变量', '全局变量'],
         ['子项目', '子项目'],
     ];
-    await expect(dock.getByRole('button')).toHaveText([...panels.map(([label]) => label), 'AI驱动']);
+    await expect(dock.getByRole('button')).toHaveText([...panels.map(([label]) => label), 'Agent 工作台']);
     const content = page.locator('.designer-left-panel');
     for (const [label, heading] of panels) {
         await dock.getByRole('button', {name: label, exact: true}).click();
         await expect(content.getByRole('heading', {name: heading, exact: true})).toBeVisible();
     }
-    const assistant = dock.getByRole('button', {name: 'AI驱动', exact: true});
-    const prompt = page.locator('.ai-driven-card').getByPlaceholder('请输入需求');
+    const assistant = dock.getByRole('button', {name: 'Agent 工作台', exact: true});
+    const prompt = page.locator('.agent-workbench').getByPlaceholder(/描述需求/);
     await assistant.click();
     await expect(assistant).toHaveAttribute('aria-expanded', 'true');
     await expect(content).toHaveCount(0);
     await prompt.fill('切换面板后保留输入');
+    await page.getByRole('button', {name:'退出工作台'}).click();
     await page.getByRole('button', {name: '打开组件库', exact: true}).click();
     await expect(content.getByRole('heading', {name: '组件库', exact: true})).toBeVisible();
     await expect(prompt).toBeHidden();
@@ -1174,16 +1175,16 @@ test('左侧栏按插件声明的分组和顺序排列，撤回最后一个入�
         const removeBefore = editorLayout.registerDockPanel({...panel, id: 'before', label: '前置工具', order: 5});
         return () => { removeBefore(); removeAfter(); };
     });
-    await expect(groups.first().getByRole('button')).toHaveText(['前置工具', 'AI驱动', '后置工具']);
-    const assistant = groups.first().getByRole('button', {name: 'AI驱动', exact: true});
+    await expect(groups.first().getByRole('button')).toHaveText(['前置工具', 'Agent 工作台', '后置工具']);
+    const assistant = groups.first().getByRole('button', {name: 'Agent 工作台', exact: true});
     await assistant.click();
-    await expect(page.locator('.ai-driven-card')).toBeVisible();
+    await expect(page.locator('.agent-workbench')).toBeVisible();
     await page.evaluate(async () => {
         const entry = '/src/bootstrap/startApplication.ts';
         const {startApplication} = await import(/* @vite-ignore */ entry);
         await (await startApplication()).stopPlugin('editor-ai');
     });
-    await expect(page.locator('.ai-driven-card')).toHaveCount(0);
+    await expect(page.locator('.agent-workbench')).toHaveCount(0);
     await expect(groups.first().getByRole('button')).toHaveText(['前置工具', '后置工具']);
     await groups.first().getByRole('button', {name: '后置工具'}).click();
     await expect(page.locator('.designer-left-panel')).toHaveText('工具面板');
@@ -1566,4 +1567,540 @@ test('数据源插件可登记配置、试跑和取数，API 保留旧项目字�
         await expect(page.locator(selector).locator(text)).toHaveText('来自 API', {timeout: projectViewTimeout});
     }
     expect(requests).toEqual(Array(3).fill('/source-fixture/hangzhou?city=hangzhou'));
+});
+
+test('Agent 工作台拦截纯文字型号粘贴图片，切换型号后移除图片即可发送文字', async ({page}) => {
+    const connection = {id:'8',name:'工作账号',provider:'compatible',defaultVariant:'text',variants:[
+        {modelId:'text',displayName:'文字型号',enabled:true,vision:false},
+        {modelId:'vision',displayName:'图片型号',enabled:true,vision:true},
+    ]};
+    let uploads = 0;
+    const submissions: unknown[] = [];
+    await page.route('**/api/ai*/**', route => {
+        const path = new URL(route.request().url()).pathname;
+        const body = route.request().postDataJSON() ?? {};
+        let data: unknown = [];
+        if (path.endsWith('configuredList')) data = [connection];
+        if (path.endsWith('/thread/create')) data = {...body,status:'active'};
+        if (path.endsWith('/attachment/upload')) {
+            uploads++;
+            data = {attachmentId:'image-1',url:body.dataUrl,originalName:'chart.png',mimeType:'image/png'};
+        }
+        if (path.endsWith('/task/submit')) {
+            submissions.push(body);
+            data = {...body,turnId:'turn-1',runId:'run-1',turnStatus:'completed'};
+        }
+        return route.fulfill({json:{code:200,msg:'',data}});
+    });
+    await page.goto('/designer?id=10');
+    await expect(page.locator('#designer-ds-content')).toBeVisible({timeout:projectViewTimeout});
+    await page.getByRole('button',{name:'Agent 工作台',exact:true}).click();
+    const workbench = page.locator('.agent-workbench');
+    const prompt = workbench.locator('textarea');
+    const image = workbench.getByAltText('chart.png');
+    const paste = () => prompt.evaluate(el => {
+        const clipboardData = new DataTransfer();
+        clipboardData.items.add(new File(['image'], 'chart.png', {type:'image/png'}));
+        el.dispatchEvent(new ClipboardEvent('paste', {clipboardData,bubbles:true,cancelable:true}));
+    });
+    const select = async (name: string) => {
+        await workbench.locator('.aw-model').click();
+        await workbench.locator('.aw-popup').getByRole('button',{name:new RegExp(name)}).click();
+    };
+    await expect(workbench.getByTitle('附加图片')).toBeDisabled();
+    await prompt.fill('检查柱状图颜色');
+    await paste();
+    const warning = page.getByText('当前型号不支持图片，请切换型号或只发送文字', {exact:true});
+    await expect(warning).toBeVisible();
+    await expect(image).toHaveCount(0);
+    expect(uploads).toBe(0);
+    await select('图片型号');
+    await paste();
+    await expect(image).toBeVisible();
+    expect(uploads).toBe(1);
+    await select('文字型号');
+    await expect(warning).toHaveCount(0);
+    await prompt.press('Enter');
+    await expect(warning).toBeVisible();
+    await expect(prompt).toHaveValue('检查柱状图颜色');
+    expect(submissions).toHaveLength(0);
+    await image.click();
+    await expect(image).toHaveCount(0);
+    await workbench.getByRole('button',{name:'发送',exact:true}).click();
+    await expect.poll(() => submissions.length).toBe(1);
+    expect(submissions[0]).toMatchObject({runtimeModelId:'text',inputText:'检查柱状图颜色',attachments:[],context:{attachments:[]}});
+});
+
+test('Agent 工作台在草稿内创建和选中组件，整批应用后一次撤销', async ({page}) => {
+    test.setTimeout(75000);
+    await page.setViewportSize({width: 1440,height:900});
+    const row = {id:'8',name:'工作账号',provider:'compatible',defaultVariant:'demo',variants:[
+        {modelId:'demo',displayName:'演示模型',enabled:true,contextWindow:64000,tools:true,vision:true},
+        {modelId:'off',displayName:'已停用',enabled:false},
+    ]};
+    let thread: Record<string,unknown>;
+    let request: any;
+    let task: any;
+    let receipt: any;
+    await page.route('**/api/ai*/**', route => {
+        const path = new URL(route.request().url()).pathname;
+        const body = route.request().postDataJSON() ?? {};
+        let data: unknown = [];
+        if (path.endsWith('configuredList')) data = [row];
+        if (path.endsWith('/thread/create')) data = thread = {...body,status:'active'};
+        if (path.endsWith('/thread/list')) data = thread ? [thread] : [];
+        if (path.endsWith('/task/submit')) {
+            request = body;
+            data = task = {projectId:body.projectId,threadId:body.threadId,requestId:body.requestId,turnId:'turn-1',runId:'run-1',turnStatus:'running'};
+        }
+        if (path.endsWith('/task/status')) data = task;
+        if (path.endsWith('/turn/list') && task && receipt) data = [
+            {...task,inputText:'创建两个色块',status:'completed',usage:{activeContextTokens:4800,contextCapacityTokens:64000}}];
+        if (path.endsWith('/item/list') && receipt) data = [
+            {itemId:'input',turnId:task.turnId,type:'user_message',content:{text:'创建两个色块'},sequence:1},
+            {itemId:'reply',turnId:task.turnId,type:'assistant_message',content:{text:'已在草稿中创建「趋势」和「品类」两个色块。请在右侧审查，确认后再应用到画布。'},sequence:2}];
+        if (path.endsWith('/task/events')) {
+            const scope = {projectId:request.projectId,workspaceScope:request.context.canvasSnapshot.workspaceScope,
+                review:true,reviewId:request.context.reviewId,draftRevision:0,permission:'default',targetIds:[]};
+            const operationId = 'create-preview';
+            const components = ['趋势','品类'].map((name,i) => ({id:'block-'+i,name,type:'BaseColorBlock',x:30+i*380,y:70,width:320,height:210,useDefaultConfig:true}));
+            data = [{...task,eventId:'event-1',sequence:1,type:'frontend.effect.requested',payload:{operationType:'create_canvas_components',
+                operationId,operationFingerprint:'create-1',request:{agentScope:scope,components}}},
+                ...(receipt ? [{...task,eventId:'event-2',sequence:2,type:'run.completed',payload:{}}] : [])].filter(e => e.sequence > body.cursor);
+        }
+        if (path.endsWith('/operation/complete')) {
+            receipt = body;
+            task.turnStatus = 'completed';
+            data = true;
+        }
+        return route.fulfill({json:{code:200,msg:'',data}});
+    });
+    await page.goto('/designer?id=10');
+    await expect(page.locator('#designer-ds-content')).toBeVisible({timeout: projectViewTimeout});
+    await page.getByRole('button',{name:'Agent 工作台',exact:true}).click();
+    const workbench = page.locator('.agent-workbench');
+    await expect(workbench).toBeVisible();
+    await expect(workbench).toContainText('项目 10');
+    await workbench.getByText('演示模型 · 工作账号').click();
+    await expect(workbench.getByText('已停用')).toHaveCount(0);
+    await workbench.locator('textarea').fill('创建两个色块');
+    await workbench.getByRole('button',{name:'发送',exact:true}).click();
+    await expect.poll(() => receipt,{timeout:12000}).toMatchObject({status:'applied',result:{reviewOnly:true,status:'draft-staged',layerCount:2}});
+    expect(request.context.frontendTools).toEqual(expect.arrayContaining(['inspect_canvas_changes','patch_canvas_components','get_current_canvas_selection']));
+    expect(request.context.frontendDefinitions.map((item: any) => item.name)).toContain('inspect_canvas_changes');
+    await expect(page.locator('#designer-ds-content [data-layer-transform]')).toHaveCount(0);
+    const hits = workbench.locator('.aw-hotspot');
+    await expect(hits).toHaveCount(2);
+    await hits.first().click();
+    await hits.last().click({modifiers:['Shift']});
+    await expect(workbench.locator('.aw-options')).toContainText('已选 2 个组件');
+    await expect(workbench.locator('.aw-surface [data-layer-transform]')).toHaveCount(2);
+    await workbench.getByRole('button',{name:'修改前',exact:true}).click();
+    await expect(workbench.locator('.aw-surface [data-layer-transform]')).toHaveCount(0);
+    await workbench.getByRole('button',{name:'草稿',exact:true}).click();
+    await expect(workbench.locator('.aw-surface [data-layer-transform]')).toHaveCount(2);
+    await expect(workbench.locator('main > header')).toContainText('创建两个色块');
+    await expect(workbench.locator('.aw-messages')).toContainText('已在草稿中创建');
+    await expect(workbench.locator('.aw-options')).toContainText('8%');
+    await page.screenshot({path:test.info().outputPath('agent-review.png')});
+    await workbench.getByRole('button',{name:'应用整屏草稿'}).click();
+    await expect(workbench).toContainText('已应用到画布，尚未保存');
+    await expect(page.locator('#designer-ds-content [data-layer-transform]')).toHaveCount(2);
+    let saves = 0;
+    await page.route('**/api/project/update', route => route.fulfill({json:{code:200,msg:'',data:++saves > 1}}));
+    const save = workbench.getByRole('button',{name:'保存项目',exact:true});
+    await save.click();
+    await expect(workbench.locator('.aw-review footer')).toContainText('保存失败，尚未保存');
+    await save.click();
+    await expect(workbench.locator('.aw-review footer span').first()).toHaveText('已保存');
+    expect(saves).toBe(2);
+    await workbench.getByRole('button',{name:'撤销本次应用'}).click();
+    await expect(workbench).toContainText('已撤销本次应用，尚未保存');
+    await expect(page.locator('#designer-ds-content [data-layer-transform]')).toHaveCount(0);
+});
+
+test('Agent 工作台的模型管理按连接分组并只测试所选型号',async({page})=>{
+    await page.setViewportSize({width:1440,height:900});
+    const variants = ['demo','small'].map(modelId => ({modelId,displayName:modelId,enabled:true,contextWindow:32000,tools:true,streaming:true}));
+    let row:any = {id:'5',name:'工作账号',provider:'openai',providerLabel:'OpenAI',baseUrl:'https://example.test/v1',
+        enabled:1,hasApiKey:true,defaultVariant:'demo',variants};
+    await page.route('**/api/aiModel/**',route=>{
+        const url = new URL(route.request().url());
+        if (url.pathname.endsWith('/test')) {
+            expect(url.searchParams.get('modelId')).toBe('small');
+            row.variants[1] = {...row.variants[1],passed:true,elapsedMs:26};
+        }
+        if (url.pathname.endsWith('/update')) row = route.request().postDataJSON();
+        return route.fulfill({json:{code:200,msg:'',data:url.pathname.endsWith('pageList') ? {records:[row],total:1} : true}});
+    });
+    await page.goto('/home/aiModel');
+    await expect(page.getByRole('heading',{name:'AI模型管理',exact:true})).toBeVisible({timeout:20000});
+    const table = page.getByRole('table');
+    await expect(table.getByText('未测试')).toHaveCount(2);
+    await table.getByText('测试连接').last().click();
+    await expect(table).toContainText('26 ms');
+    await expect(table.getByText('未测试')).toHaveCount(1);
+    await table.locator('summary').last().click();
+    await table.getByText('设为默认').click();
+    await expect.poll(()=>row.defaultVariant).toBe('small');
+    await table.getByRole('switch',{name:'small'}).click();
+    await expect.poll(()=>row.defaultVariant).toBeNull();
+    await page.screenshot({path:test.info().outputPath('agent-models.png')});
+    await page.getByText('添加型号',{exact:true}).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByLabel('模型 ID').fill('custom');
+    await dialog.getByText('保存',{exact:true}).click();
+    await expect(table).toContainText('custom');
+});
+
+test('添加型号按当前连接实时获取，重试和切换账号不混入旧列表或覆盖输入', async ({page}) => {
+    const rows = ['工作账号', '个人账号'].map((name, index) => ({
+        id: String(index + 1), name, provider: 'openai', providerLabel: 'OpenAI', enabled: 1, hasApiKey: true, variants: [],
+    }));
+    const requests: string[] = [];
+    let finishFirst!: () => void;
+    const first = new Promise<void>(resolve => { finishFirst = resolve; });
+    await page.route('**/api/aiDriven/model/providers', route => route.fulfill({json: {code: 200, msg: '', data: [
+        {provider: 'openai', models: [{modelName: 'preset-only'}, {modelName: 'work', label: '工作模型', contextWindowTokens: 64000}]},
+    ]}}));
+    await page.route('**/api/aiModel/pageList', route => route.fulfill({json: {code: 200, msg: '', data: {records: rows, total: 2}}}));
+    await page.route('**/api/aiModel/availableModels?*', async route => {
+        const url = new URL(route.request().url());
+        requests.push(url.search);
+        const attempt = requests.length;
+        if (attempt === 1) await first;
+        const data = attempt === 1 ? ['late'] : attempt === 2 ? ['personal'] : attempt === 3 ? [] : ['work', 'another'];
+        await route.fulfill({json: {code: 200, msg: '', data}});
+    });
+    await page.goto('/home/aiModel');
+    const add = page.getByRole('button', {name: '添加型号'});
+    const dialog = page.getByRole('dialog');
+    const options = () => dialog.locator('datalist option').evaluateAll(list => list.map(option => option.getAttribute('value')));
+    await expect(add).toBeVisible({timeout: projectViewTimeout});
+    expect(requests).toEqual([]);
+    await add.click();
+    await expect.poll(() => requests.length).toBe(1);
+    await expect(dialog.getByRole('status')).toContainText('正在获取');
+    await dialog.getByText('取消', {exact: true}).click();
+    await page.getByRole('button', {name: /个人账号/}).click();
+    await add.click();
+    await expect.poll(options).toEqual(['personal']);
+    finishFirst();
+    await dialog.getByLabel('模型 ID').fill('custom');
+    await dialog.getByLabel('显示名称').fill('自定义名称');
+    await dialog.getByText('重新获取').click();
+    await expect(dialog.getByRole('status')).toContainText('厂商未返回型号');
+    expect(await options()).toEqual([]);
+    await expect(dialog.getByLabel('模型 ID')).toHaveValue('custom');
+    await expect(dialog.getByLabel('显示名称')).toHaveValue('自定义名称');
+    await dialog.getByText('取消', {exact: true}).click();
+    await page.getByRole('button', {name: /工作账号/}).click();
+    await add.click();
+    await expect.poll(options).toEqual(['work', 'another']);
+    await expect(dialog.getByLabel('模型 ID')).toHaveAttribute('list', 'available-models');
+    await dialog.screenshot({path: test.info().outputPath('available-models.png'), animations: 'disabled'});
+    await dialog.getByLabel('模型 ID').fill('work');
+    await expect(dialog.getByLabel('显示名称')).toHaveValue('工作模型');
+    await dialog.getByText('高级参数').click();
+    await expect(dialog.getByLabel('上下文窗口')).toHaveValue('64000');
+    expect(requests).toEqual(['?id=1', '?id=2', '?id=2', '?id=1']);
+});
+
+test('型号列表等待慢响应，超时允许手动输入，重试后显示厂商认证错误', async ({page}) => {
+    await page.clock.install();
+    const row = {id: '8', name: '慢连接', provider: 'openai', enabled: 1, hasApiKey: true, variants: []};
+    await page.route('**/api/aiModel/pageList', route => route.fulfill({json: {code: 200, msg: '', data: {records: [row], total: 1}}}));
+    let requests = 0;
+    let release!: () => void;
+    const pending = new Promise<void>(resolve => { release = resolve; });
+    let finishLate!: () => void;
+    const late = new Promise<void>(resolve => { finishLate = resolve; });
+    await page.route('**/api/aiModel/availableModels?id=8', async route => {
+        const attempt = ++requests;
+        if (attempt === 1) await pending;
+        if (attempt === 2) await late;
+        await route.fulfill({json: attempt === 1 ? {code: 200, msg: '', data: ['slow-model']}
+            : {code: 502, msg: '厂商认证失败，请检查 API Key'}});
+    });
+    await page.goto('/home/aiModel');
+    await page.getByRole('button', {name: '添加型号'}).click();
+    const dialog = page.getByRole('dialog');
+    const status = dialog.getByRole('status');
+    await expect.poll(() => requests).toBe(1);
+    await dialog.getByLabel('模型 ID').fill('manual');
+    await page.clock.fastForward(15_000);
+    await expect(status).toContainText('正在获取');
+    release();
+    await expect(dialog.locator('datalist option')).toHaveAttribute('value', 'slow-model');
+    await expect(dialog.getByLabel('模型 ID')).toHaveValue('manual');
+    await dialog.getByText('重新获取').click();
+    await expect.poll(() => requests).toBe(2);
+    await page.clock.fastForward(31_000);
+    await expect(status).toContainText('获取型号列表超时，可手动输入模型 ID');
+    finishLate();
+    await dialog.getByText('重新获取').click();
+    await expect(status).toContainText('厂商认证失败，请检查 API Key');
+    await expect(dialog.getByLabel('模型 ID')).toHaveValue('manual');
+});
+
+test('厂商查询失败时可以手动添加，恢复后重新获取不改写已配置的型号', async ({page}) => {
+    let row = {id: '9', name: '测试连接', provider: 'openai', enabled: 1, hasApiKey: true, variants: []};
+    let offline = true;
+    await page.route('**/api/aiModel/pageList', route => route.fulfill({json: {code: 200, msg: '', data: {records: [row], total: 1}}}));
+    await page.route('**/api/aiModel/availableModels?id=9', route => route.fulfill({json: offline
+        ? {code: 502, msg: '获取型号列表超时'} : {code: 200, msg: '', data: ['new-model']}}));
+    await page.route('**/api/aiModel/update', route => {
+        row = route.request().postDataJSON();
+        return route.fulfill({json: {code: 200, msg: '', data: true}});
+    });
+    await page.goto('/home/aiModel');
+    await page.getByRole('button', {name: '添加型号'}).click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog.getByRole('status')).toContainText('获取型号列表超时，可手动输入模型 ID');
+    await expect(dialog.locator('datalist option')).toHaveCount(0);
+    await dialog.screenshot({path: test.info().outputPath('manual-model.png'), animations: 'disabled'});
+    await dialog.getByLabel('模型 ID').fill('manual');
+    await dialog.getByLabel('显示名称').fill('手动配置');
+    await dialog.getByRole('button', {name: '保存'}).click();
+    await expect(page.getByRole('table')).toContainText('手动配置');
+    await page.getByRole('table').locator('summary').click();
+    await page.getByText('编辑型号', {exact: true}).click();
+    await expect(dialog.getByRole('status')).toContainText('获取型号列表超时');
+    offline = false;
+    await dialog.getByText('重新获取').click();
+    await expect(dialog.locator('datalist option')).toHaveAttribute('value', 'new-model');
+    await expect(dialog.getByLabel('模型 ID')).toHaveValue('manual');
+    await expect(dialog.getByLabel('显示名称')).toHaveValue('手动配置');
+});
+
+test('型号接口缺少型号字段时提示切换后端，保存失败或回读不符时保留表单', async ({page}) => {
+    const row = {id:'5',name:'工作账号',provider:'deepseek',providerLabel:'DeepSeek',enabled:1,hasApiKey:true};
+    let legacy = true;
+    let attempts = 0;
+    await page.route('**/api/aiModel/pageList', route => route.fulfill({json:{
+        code:200, msg:'', data:{records:[legacy ? row : {...row,variants:[]}],total:1},
+    }}));
+    await page.route('**/api/aiModel/update', route => route.fulfill({json:{code:200,msg:'',data:++attempts > 1}}));
+    await page.goto('/home/aiModel');
+    await expect(page.getByRole('alert')).toContainText('当前后端不支持型号配置');
+    await expect(page.getByRole('button',{name:'添加型号'})).toHaveCount(0);
+    legacy = false;
+    await page.reload();
+    await page.getByRole('button',{name:'添加型号'}).click();
+    const dialog = page.getByRole('dialog');
+    const id = dialog.getByLabel('模型 ID');
+    await id.fill('custom-id');
+    await dialog.getByText('高级参数').click();
+    await dialog.getByLabel('最大输出 Token').fill('32000');
+    await dialog.getByText('高级参数').click();
+    const save = dialog.getByRole('button',{name:'保存'});
+    await save.click();
+    await expect(dialog.getByLabel('最大输出 Token')).toBeVisible();
+    expect(attempts).toBe(0);
+    await dialog.getByLabel('最大输出 Token').fill('2048');
+    await save.click();
+    await expect(page.getByText('保存失败',{exact:true})).toBeVisible();
+    await expect(id).toHaveValue('custom-id');
+    await save.click();
+    await expect(page.getByText('未读到保存的型号配置',{exact:false})).toBeVisible();
+    await expect(id).toHaveValue('custom-id');
+    await expect(dialog.getByLabel('最大输出 Token')).toHaveValue('2048');
+});
+
+test('Agent 工作台锁定单轮选区，隔离多会话并在版本冲突时保留草稿', async ({page}) => {
+    const {layerConfigs, elemConfigs} = blueprintRuntimeProject.layerManager;
+    const layer = layerConfigs['graph-target'];
+    const config = elemConfigs['graph-target'];
+    const dataJson = JSON.stringify({...editingProject, layerManager:{
+        layerHeader:'a', layerTail:'b',
+        layerConfigs:{a:{...layer,id:'a',next:'b'}, b:{...layer,id:'b',prev:'a',x:400,order:2}},
+        elemConfigs:{a:{...config,base:{...config.base,id:'a'}}, b:{...config,base:{...config.base,id:'b'}}},
+    }});
+    await page.route('**/api/project/getProjectData/10', route => route.fulfill({json:{
+        code:200, msg:'', data:{id:'10',name:'多轮审查',dataJson},
+    }}));
+    await page.goto('/designer?id=10');
+    await expect(page.locator('#designer-ds-content [data-layer-transform]')).toHaveCount(2,{timeout:projectViewTimeout});
+    const result = await page.evaluate(async () => {
+        const entry = '/src/bootstrap/startApplication.ts';
+        const application = await (await import(/* @vite-ignore */ entry)).startApplication();
+        const canvas = application.get('editorCanvas');
+        const tools = application.get('agentTools');
+        const release = tools.register({name:'test_tool',description:'读取测试',permission:'read',executor:'frontend',
+            parameters:{type:'object'},execute:()=>1});
+        const found = !!tools.get('test_tool');
+        release();
+        const newSession = async () => {
+            const session = await canvas.prepareAiEditing(canvas.readAiWorkspace().scope,new AbortController().signal);
+            session.beginReview();
+            return session;
+        };
+        const first = await newSession();
+        const second = await newSession();
+        const clean = await newSession();
+        const edit = (session: any,id: string,color: string) => session.applyComponentStylePatch([
+            {componentId:id,componentType:'BaseColorBlock',stylePatch:{style:{background:color}}},
+        ]);
+        const color = (session: any) => session.readCanvas().components.find((c:any)=>c.id==='a').config.style.background;
+        const rejection = (operation:()=>unknown) => {
+            try { operation(); return ''; } catch (error) { return (error as {code:string}).code; }
+        };
+        try {
+            first.bindReview(0,['a'],true);
+            const locked = rejection(()=>edit(first,'a','#111111'));
+            first.bindReview(0,['a'],false);
+            const outside = rejection(()=>edit(first,'b','#111111'));
+            edit(first,'a','#FF0000');
+            const oldVersion = rejection(()=>first.bindReview(0,['b'],false));
+            first.bindReview(1,['b'],false);
+            const b = first.readCanvas().components.find((c:any)=>c.id==='b');
+            first.deleteComponents([{componentId:'b',componentType:b.type,layer:b.layer}]);
+            const changes = first.readReview().changes.map((c:any)=>[c.id,c.kind]).sort();
+            const original = color(second);
+            second.bindReview(0,['a'],false);
+            edit(second,'a','#00FF00');
+            const applied = second.applyReview(1);
+            first.beginReview();
+            clean.beginReview();
+            const stale = first.applyReview(2);
+            const preserved = [first.readReview().conflicted,color(first),first.readCanvas().components.length];
+            first.discardReview();
+            return {found,withdrawn:!tools.get('test_tool'),locked,outside,oldVersion,changes,original,applied,
+                stale,preserved,discarded:color(first),clean:color(clean),count:first.readCanvas().components.length};
+        } finally { first.dispose(); second.dispose(); clean.dispose(); }
+    });
+    expect(result).toEqual({found:true,withdrawn:true,locked:'permission_denied',outside:'permission_denied',
+        oldVersion:'draft_revision_conflict',changes:[['a','修改'],['b','删除']],original:'#009DFF33',applied:true,
+        stale:false,preserved:[true,'#FF0000',1],discarded:'#00FF00',clean:'#00FF00',count:2});
+});
+
+test('Agent 工作台能逐个或批量清空画布，仍拒绝过期的图层快照', async ({page}) => {
+    await page.goto('/designer?id=10');
+    await expect(page.locator('#designer-ds-content')).toBeVisible({timeout: projectViewTimeout});
+    const result = await page.evaluate(async () => {
+        const {startApplication} = await import(/* @vite-ignore */ '/src/bootstrap/startApplication.ts');
+        const effects = '/src/plugins/editor-ai/frontend-effect/';
+        const {CanvasOperationJournal} = await import(/* @vite-ignore */ effects + 'CanvasOperationJournal.ts');
+        const {runGetComponentSnapshotsTool} = await import(/* @vite-ignore */ effects + 'tools/GetComponentSnapshotsTool.ts');
+        const {runApplyComponentPatchTool} = await import(/* @vite-ignore */ effects + 'tools/ApplyComponentPatchTool.ts');
+        const {runDeleteCanvasComponentsTool} = await import(/* @vite-ignore */ effects + 'tools/DeleteCanvasComponentsTool.ts');
+        const canvas = (await startApplication()).get('editorCanvas');
+        const session = await canvas.prepareAiEditing(canvas.readAiWorkspace().scope, new AbortController().signal);
+        const journal = new CanvasOperationJournal();
+        const read = (...componentIds: string[]) => {
+            const {components}: {components: {id: string; type: string; layer: unknown}[]} =
+                runGetComponentSnapshotsTool({componentIds, fields: ['layer']}, session);
+            return components.map(({id, type, layer}) => ({componentId: id, componentType: type, layer}));
+        };
+        const remove = (expectedSnapshots: ReturnType<typeof read>) => runDeleteCanvasComponentsTool({
+            targets: expectedSnapshots.map(({componentId, componentType}) => ({componentId, componentType})),
+            expectedSnapshots,
+        }, session, journal);
+        try {
+            session.beginReview();
+            const components = [
+                {id: 'background', type: 'BaseColorBlock'}, {id: 'title', type: 'BaseText'},
+                {id: 'description', type: 'BaseText'}, {id: 'chart', type: 'AntdBaseColumn'},
+            ].map((item, i) => ({...item, name: item.id, x: i * 200, y: 30, width: 180, height: 150}));
+            const draft = session.renderDraft({components});
+            const {background, title, description, chart} = session.acceptDraft(draft.draftId).componentBindings;
+            if (!session.applyReview(session.readReview().revision)) throw new Error('测试画布初始化失败');
+
+            const oldBackground = read(background);
+            const titleResult = await remove(read(title));
+            const descriptionResult = await remove(read(description));
+            const stale = [...oldBackground, ...read(chart)];
+            const rejected = await remove(stale);
+            const guarded = session.deleteComponents(stale);
+            const chartBefore = read(chart);
+            const moved = await runApplyComponentPatchTool({
+                patches: [{componentId: chart, componentType: 'AntdBaseColumn', layerPatch: {x: 560}}],
+                expectedSnapshots: chartBefore,
+            }, session, journal);
+            const movedConflict = await remove(chartBefore);
+            const backgroundResult = await remove(read(background));
+            const chartResult = await remove(read(chart));
+            const review = session.readReview();
+            const applied = session.applyReview(review.revision);
+            const remaining = session.readCanvas().components.length;
+            const undone = session.undoReview();
+            const restored = session.readCanvas().components.length;
+            const batch = await remove(read(background, title, description, chart));
+            return {
+                deletions: [titleResult, descriptionResult, backgroundResult, chartResult].map(r => r.deletedComponentIds.length),
+                rejected: rejected.failed, guarded: guarded.failed, moved: moved.failed, movedConflict: movedConflict.failed,
+                original: review.original.components.length, draft: review.canvas.components.length,
+                applied, remaining, undone, restored,
+                batchDeleted: batch.deletedComponentIds.length, batchRemaining: session.readCanvas().components.length,
+            };
+        } finally { session.dispose(); }
+    });
+    expect(result.deletions).toEqual([1, 1, 1, 1]);
+    expect(result.rejected).toMatchObject([{code: 'component_revision_conflict', fieldPath: 'layer.prev'}]);
+    expect(result.guarded).toMatchObject([{code: 'component_revision_conflict', fieldPath: 'layer.prev'}]);
+    expect(result.moved).toEqual([]);
+    expect(result.movedConflict).toMatchObject([{code: 'component_revision_conflict', fieldPath: 'layer.x'}]);
+    expect(result).toMatchObject({original: 4, draft: 0, applied: true, remaining: 0, undone: true, restored: 4});
+    expect(result).toMatchObject({batchDeleted: 4, batchRemaining: 0});
+});
+
+test('Agent 工作台搜索早期对话、合并工具回执，并在切换会话后显示对应的上下文和记忆', async ({page}) => {
+    const threads = Array.from({length:35}, (_,i) => ({projectId:'10',threadId:'t'+i,
+        title:i===34?'早期销售分析':'会话 '+i,status:'active',updatedAt:Date.now()-i*86400000}));
+    let saved:any;
+    let branch:any;
+    await page.route('**/api/ai*/**', route => {
+        const path = new URL(route.request().url()).pathname;
+        const body = route.request().postDataJSON() ?? {};
+        let data:unknown = [];
+        if (path.endsWith('/thread/list')) data = threads;
+        if (path.endsWith('/thread/fork')) {
+            branch = body;
+            const copy = {...threads[34],title:'销售分析分支',threadId:'branch'};
+            threads.unshift(copy);
+            data = copy;
+        }
+        if (path.endsWith('/turn/list') && body.threadId==='t34') data = [{...body,turnId:'turn34',inputText:'分析画布',
+            status:'completed',createdAt:123,usage:{activeContextTokens:321,contextCapacityTokens:1000,totalTokens:500}}];
+        if (path.endsWith('/item/list') && body.turnId==='turn34') {
+            const item = (type:string,content:unknown,sequence:number) => ({type,content,turnId:'turn34',threadId:'t34',
+                itemId:'i'+sequence,createdAt:sequence*1000,sequence});
+            data = [item('user_message',{text:'分析画布'},1),item('tool_call',{name:'inspect_current_page',requestId:'c',arguments:'{}'},2),
+                item('tool_result',{name:'inspect_current_page',requestId:'c',result:{width:840}},3),
+                item('user_message',{text:'补充分析趋势',steer:true},4),item('assistant_message',{text:'已检查趋势图。'},5)];
+        }
+        if (path.endsWith('/memory/read')) data = {projectId:'10',user:'简洁回答',project:'分析趋势'};
+        if (path.endsWith('/memory/save')) { saved = body; data = body; }
+        return route.fulfill({json:{code:200,msg:'',data}});
+    });
+    await page.goto('/designer?id=10');
+    await expect(page.locator('#designer-ds-content')).toBeVisible({timeout:projectViewTimeout});
+    await page.getByRole('button',{name:'Agent 工作台',exact:true}).click();
+    const workbench = page.locator('.agent-workbench');
+    await workbench.getByPlaceholder('搜索会话').fill('早期销售分析');
+    await workbench.getByRole('button',{name:'早期销售分析',exact:true}).click();
+    const conversation = workbench.locator('.aw-messages');
+    await expect(conversation).toContainText('补充分析趋势');
+    await expect(conversation.locator('summary')).toHaveText('读取当前页面 · 1.0 秒');
+    await expect(conversation.locator('details')).not.toHaveAttribute('open');
+    await conversation.locator('summary').click();
+    await expect(conversation.locator('pre')).toContainText('840');
+    await expect(workbench.locator('.aw-options')).toContainText('32%');
+    await conversation.getByRole('button',{name:'从此处分叉'}).click();
+    await expect(workbench.locator('main > header')).toContainText('销售分析分支');
+    expect(branch).toEqual({projectId:'10',itemId:'i5'});
+    await expect(workbench.locator('.aw-options')).not.toContainText('32%');
+    await workbench.getByRole('button',{name:'记忆管理'}).click();
+    const memory = workbench.getByRole('dialog');
+    await expect(memory.locator('textarea').first()).toHaveValue('简洁回答');
+    await memory.locator('textarea').last().fill('');
+    await memory.getByRole('button',{name:'保存记忆'}).click();
+    await expect.poll(()=>saved).toEqual({projectId:'10',user:'简洁回答',project:''});
+    await workbench.getByTitle('收起会话').click();
+    await page.setViewportSize({width:390,height:850});
+    await expect(workbench.locator('main')).toBeInViewport({ratio:0.98});
+    await workbench.getByRole('button',{name:'画布审查',exact:true}).click();
+    await expect(workbench.getByRole('button',{name:'保存项目',exact:true})).toBeInViewport({ratio:0.98});
+    await workbench.getByRole('button',{name:'收起画布审查'}).click();
+    await expect(workbench.getByRole('button',{name:'发送',exact:true})).toBeInViewport({ratio:0.98});
 });

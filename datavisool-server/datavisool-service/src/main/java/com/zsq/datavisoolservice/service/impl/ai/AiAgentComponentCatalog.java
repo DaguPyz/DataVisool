@@ -1,10 +1,10 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 package com.zsq.datavisoolservice.service.impl.ai;
 
+import com.zsq.model.*;
+import com.zsq.model.Messages.*;
+
 import com.alibaba.fastjson2.JSON;
-import dev.langchain4j.data.message.ChatMessage;
-import dev.langchain4j.data.message.ToolExecutionResultMessage;
-import dev.langchain4j.data.message.UserMessage;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -90,8 +90,7 @@ final class AiAgentComponentCatalog {
         Map<String, Object> parsed = AiAgentContextHistory.parse(result.text());
         if (catalog(parsed) == null) return result;
         String text = JSON.toJSONString(projectBody(parsed, result.id().equals(latestId)));
-        return ToolExecutionResultMessage.builder().id(result.id()).toolName(result.toolName()).text(text)
-                .isError(result.isError()).attributes(result.attributes()).build();
+        return new ToolExecutionResultMessage(result.id(), result.toolName(), text, result.isError());
     }
 
     private static Map<String, Object> catalog(Map<String, Object> body) {

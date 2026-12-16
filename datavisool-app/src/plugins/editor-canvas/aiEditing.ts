@@ -17,6 +17,7 @@ import type {
 } from '@datavisool/sdk/plugin/contracts/designerRuntime';
 import type {ILayerItem} from '@datavisool/sdk/types';
 import {normalizeDataConfigAsync} from '@/util/DataSourceConfigUtil.ts';
+import {diffSnapshots} from '@/util/SerializableSnapshot.ts';
 
 type LayerSnapshot = NonNullable<ReturnType<DesignerEditingScene['layers']['read']>>;
 
@@ -53,6 +54,7 @@ export function createAiEditingSession(options: {
     isActive(): boolean;
     isSceneActive(): boolean;
     readSelection(): EditorSelection;
+    undo(): boolean;
     recordChange(change: SceneModelChange): boolean;
     draftRenderer: DesignerAiDraftRenderer;
     insertTemplateAtomically(template: TemplateInput, requiredSourceIds: readonly string[]): TemplateInsertResult | undefined;
@@ -72,12 +74,29 @@ export function createAiEditingSession(options: {
     const requireActive = () => {
         if (!isActive()) throw staleSceneError();
     };
-    const readSnapshot = (): LayerSnapshot => {
+    let base: LayerSnapshot | undefined;
+    let working: LayerSnapshot | undefined;
+    let applied: LayerSnapshot | undefined;
+    let revision = 0;
+    const regions = new Map<string,string>();
+    let targets: readonly string[] = [];
+    let readOnly = false;
+    const listeners = new Set<() => void>();
+    const changed = () => { revision++; listeners.forEach(listener => listener()); };
+    const live = (): LayerSnapshot => {
         requireActive();
         const snapshot = scene.layers.read();
         if (!snapshot || snapshot.sceneIdentity !== sceneIdentity || snapshot.sceneVersion !== sceneVersion)
             throw staleSceneError();
         return snapshot;
+    };
+    const readSnapshot = () => { requireActive(); return working ?? live(); };
+    const stage = (snapshot: LayerSnapshot, ids: readonly string[]) => {
+        requireActive();
+        if (readOnly || targets.length && ids.some(id => !targets.includes(id)))
+            throw new EditorAiCanvasOperationError('permission_denied', '修改超出本次选区或当前为只读模式');
+        working = {...snapshot, sceneIdentity};
+        changed();
     };
     const readConfig = (snapshot: LayerSnapshot, id: string): Record<string, any> | undefined => {
         const config = snapshot.configs[id];
@@ -104,13 +123,19 @@ export function createAiEditingSession(options: {
     const replaceSnapshot = (before: LayerSnapshot, next: MutableLayerSnapshot): 'changed' | 'unchanged' | 'rejected' => {
         const input = snapshotReplaceInput(next);
         if (isEqual(snapshotReplaceInput(before), input)) return 'unchanged';
+        if (working) {
+            if (working !== before) return 'rejected';
+            const affected = Object.keys(next.layers).filter(id => !isEqual(before.layers[id], next.layers[id])
+                || !isEqual(before.configs[id], next.configs[id]));
+            stage({...input, sceneIdentity, sceneVersion}, affected);
+            return 'changed';
+        }
         const change = scene.layers.replace(before, input);
         if (!change) return 'rejected';
         recordChange(change);
         return 'changed';
     };
-    const readCanvas: EditorAiEditingSession['readCanvas'] = () => {
-        const snapshot = readSnapshot();
+    const canvasFrom = (snapshot: LayerSnapshot) => {
         const components = Object.values(snapshot.layers)
             .filter((layer): layer is Readonly<ILayerItem> & {id: string} => Boolean(layer?.id))
             .map(layer => Object.freeze({
@@ -264,11 +289,20 @@ export function createAiEditingSession(options: {
             const layer = snapshot.layers[target.componentId];
             if (!layer) return [{componentId: target.componentId, code: 'component_not_found', message: '目标组件已不存在'}];
             if (layer.type !== target.componentType) return [{componentId: target.componentId, code: 'component_type_mismatch', message: '目标组件类型已变化'}];
-            if (!isEqual(layer, target.layer)) return [{componentId: target.componentId, code: 'component_revision_conflict', message: '目标组件读取后状态已变化'}];
+            const changedPaths = diffSnapshots(target.layer, layer, 'layer');
+            if (changedPaths.length) return [{
+                componentId: target.componentId, code: 'component_revision_conflict', message: '目标组件读取后状态已变化',
+                fieldPath: changedPaths[0].fieldPath, changedPaths,
+            }];
             return [];
         });
         if (failed.length) return {applied: [], failed};
         const ids = [...new Set(targets.map(target => target.componentId))];
+        if (working) {
+            if (ids.some(id => snapshot.layers[id]?.type === 'group')) return {applied: [], failed: conflictFailures(targets)};
+            stage(draftRenderer.removeFromReview(snapshot, ids), ids);
+            return {applied: targets.map(({componentId, componentType}) => ({componentId, componentType})), failed: []};
+        }
         const change = scene.layers.remove(snapshot, ids);
         if (!change) return {applied: [], failed: conflictFailures(targets.map(target => ({componentId: target.componentId, componentType: target.componentType})))};
         recordChange(change);
@@ -298,9 +332,75 @@ export function createAiEditingSession(options: {
         sceneVersion,
         scope,
         isActive,
-        readCanvas,
+        readCanvas: () => canvasFrom(readSnapshot()),
         readComponents,
-        readSelection() { requireActive(); return options.readSelection(); },
+        readSelection() { requireActive(); return working ? {ids: [...targets], source: 'system'} : options.readSelection(); },
+        beginReview() {
+            const current = live();
+            if (!working) base = working = current;
+            else if (isEqual(working, base) && !isEqual(current, base)) {
+                base = working = current;
+                applied = undefined;
+                targets = [];
+                regions.clear();
+                changed();
+            }
+        },
+        bindReview(version, ids, locked) {
+            requireActive();
+            if (!working || version !== revision || ids.some(id => !working?.layers[id]))
+                throw new EditorAiCanvasOperationError('draft_revision_conflict', '选区或草稿版本已变化，请重新选择');
+            targets = [...ids];
+            readOnly = locked;
+        },
+        subscribeReview(listener) {
+            listeners.add(listener);
+            return () => { listeners.delete(listener); };
+        },
+        readReview() {
+            if (!base || !working || !isActive()) return;
+            const current = live();
+            const before = base;
+            const after = working;
+            const keys = new Set([...Object.keys(before.layers), ...Object.keys(after.layers)]);
+            const changes = [...keys].flatMap(id => {
+                const layer = after.layers[id] ?? before.layers[id];
+                const visible = (item?: Readonly<ILayerItem>) => item && {...item, next: undefined, prev: undefined, order: undefined};
+                if (isEqual(visible(before.layers[id]), visible(after.layers[id])) && isEqual(before.configs[id], after.configs[id])) return [];
+                const kind = !before.layers[id] ? '新增' as const : !after.layers[id] ? '删除' as const : '修改' as const;
+                return [{id, name: layer.name || layer.type || id, kind,
+                    group: layer.pid && (after.layers[layer.pid] ?? before.layers[layer.pid])?.name || regions.get(id) || '画布'}];
+            });
+            return {revision, changes, conflicted: !isEqual(current, before), canUndo: !!applied && isEqual(current, applied),
+                original: canvasFrom(current), canvas: canvasFrom(after), render: original => draftRenderer.renderReview(original ? current : after)};
+        },
+        applyReview(version) {
+            requireActive();
+            if (!base || !working || version !== revision || !isEqual(live(), base)) {
+                listeners.forEach(listener => listener());
+                return false;
+            }
+            const change = scene.layers.replace(base, snapshotReplaceInput(working));
+            if (!recordChange(change)) return false;
+            applied = working = base = live();
+            targets = [];
+            changed();
+            return true;
+        },
+        undoReview() {
+            if (!applied || !isEqual(live(), applied) || !options.undo()) return false;
+            applied = undefined;
+            working = base = live();
+            changed();
+            return true;
+        },
+        discardReview() {
+            base = working = live();
+            targets = [];
+            regions.clear();
+            draftRenderer.clear();
+            changed();
+        },
         applyComponentPatch,
         applyComponentStylePatch,
         deleteComponents,
@@ -322,11 +422,37 @@ export function createAiEditingSession(options: {
         },
         discardDraftBatch(batchId) { requireActive(); return draftRenderer.discardUiBatch(batchId); },
         clearDraft(ownerKey) { return draftRenderer.clear(ownerKey); },
-        dispose() { if (disposed) return; disposed = true; draftRenderer.dispose(); },
+        dispose() { if (disposed) return; disposed = true; listeners.clear(); draftRenderer.dispose(); },
     };
 
     function insertAcceptance(acceptance: DesignerAiDraftAcceptance, expectedLayerCount: number): TemplateInsertResult | undefined {
         const requiredSourceIds = Object.values(acceptance.componentLayerIds);
+        if (working) {
+            if (requiredSourceIds.length !== expectedLayerCount || requiredSourceIds.some(id => working?.layers[id])) return;
+            const next = cloneDeep(working) as unknown as MutableLayerSnapshot;
+            const ids = Object.keys(acceptance.layers).sort((a, b) =>
+                Number(acceptance.layers[a].order ?? 0) - Number(acceptance.layers[b].order ?? 0));
+            if (ids.length !== expectedLayerCount) return;
+            for (const id of ids) {
+                const head = next.layerHeader;
+                next.layers[id] = {...cloneDeep(acceptance.layers[id]), next: head, prev: undefined,
+                    order: Object.keys(next.layers).length + 1};
+                if (head) next.layers[head].prev = id;
+                else next.layerTail = id;
+                next.layerHeader = id;
+                next.configs[id] = cloneDeep(acceptance.configs[id]) as Record<string, unknown>;
+            }
+            const layout = draftRenderer.read()?.layout;
+            if (layout) for (const id of ids) {
+                const layer = next.layers[id];
+                const region = layout.find(area => Number(layer.x) >= area.x && Number(layer.y) >= area.y
+                    && Number(layer.x)+Number(layer.width) <= area.x+area.width
+                    && Number(layer.y)+Number(layer.height) <= area.y+area.height);
+                if (region) regions.set(id,region.id);
+            }
+            stage(next as unknown as LayerSnapshot, ids);
+            return {appliedLayerIds: ids, layerIdMap: Object.fromEntries(ids.map(id => [id, id]))};
+        }
         const inserted = options.insertTemplateAtomically({
             layers: cloneDeep(acceptance.layers) as Record<string, ILayerItem>,
             configs: cloneDeep(acceptance.configs) as Record<string, unknown>,
@@ -370,7 +496,7 @@ function snapshotConflicts(
     const changed: Array<{fieldPath: string; expectedValue: unknown; currentValue: unknown}> = [];
     if (patch.stylePatch && !isEqual(config.style ?? null, expected.style)) changed.push({fieldPath: 'style', expectedValue: expected.style, currentValue: cloneDeep(config.style ?? null)});
     if (patch.dataPatch && !isEqual(config.data ?? null, expected.data)) changed.push({fieldPath: 'data', expectedValue: expected.data, currentValue: cloneDeep(config.data ?? null)});
-    if (patch.layerPatch && !isEqual(layer, expected.layer)) changed.push({fieldPath: 'layer', expectedValue: expected.layer, currentValue: cloneDeep(layer)});
+    if (patch.layerPatch) changed.push(...diffSnapshots(expected.layer, layer, 'layer'));
     if (patch.filterPatch && !isEqual(config.filter ?? null, expected.filter)) changed.push({fieldPath: 'filter', expectedValue: expected.filter, currentValue: cloneDeep(config.filter ?? null)});
     return changed;
 }

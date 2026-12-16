@@ -17,8 +17,6 @@ export type AiModelProviderId =
 
 export type AiModelProviderFamily = "openai-compatible" | "anthropic" | "gemini" | "xai-responses";
 
-export type AiModelModelInputMode = "input" | "select";
-
 export interface AiModelProviderOption {
     label: string;
     value: AiModelProviderId;
@@ -30,13 +28,7 @@ export interface AiModelProviderMeta {
     family: AiModelProviderFamily;
     tone: "openai" | "qwen" | "deepseek" | "mimo" | "anthropic" | "ollama" | "compatible";
     description: string;
-    modelInputMode: AiModelModelInputMode;
-    modelOptions: Array<{
-        label: string;
-        value: string;
-    }>;
     defaultModelName: string;
-    modelPlaceholder: string;
     defaultBaseUrl: string;
     baseUrlLabel: string;
     baseUrlPlaceholder: string;
@@ -60,14 +52,7 @@ const PROVIDER_META_MAP: Record<AiModelProviderId, AiModelProviderMeta> = {
         family: "openai-compatible",
         tone: "openai",
         description: "适用于 OpenAI 官方接口，也适合大多数 OpenAI 兼容网关。gpt-4o-mini / gpt-4.1-mini 支持图片输入。",
-        modelInputMode: "select",
-        modelOptions: [
-            {label: "gpt-4o-mini（推荐）", value: "gpt-4o-mini"},
-            {label: "gpt-4.1-mini（推荐）", value: "gpt-4.1-mini"},
-            {label: "gpt-4o", value: "gpt-4o"},
-        ],
         defaultModelName: "gpt-4o-mini",
-        modelPlaceholder: "请选择或输入 OpenAI 模型标识",
         defaultBaseUrl: "https://api.openai.com/v1",
         baseUrlLabel: "接入地址",
         baseUrlPlaceholder: "例如：https://api.openai.com/v1",
@@ -87,14 +72,7 @@ const PROVIDER_META_MAP: Record<AiModelProviderId, AiModelProviderMeta> = {
         family: "openai-compatible",
         tone: "qwen",
         description: "适用于 Qwen、Moonshot、SiliconFlow、自建代理等 OpenAI 兼容接口。",
-        modelInputMode: "select",
-        modelOptions: [
-            {label: "qwen3.7-plus（推荐）", value: "qwen3.7-plus"},
-            {label: "qwen3.8-max（旗舰）", value: "qwen3.8-max"},
-            {label: "qwen3.7-flash（低成本）", value: "qwen3.7-flash"},
-        ],
         defaultModelName: "qwen3.7-plus",
-        modelPlaceholder: "请选择千问模型标识",
         defaultBaseUrl: "https://dashscope.aliyuncs.com/compatible-mode/v1",
         baseUrlLabel: "接入地址",
         baseUrlPlaceholder: "例如：https://dashscope.aliyuncs.com/compatible-mode/v1",
@@ -114,15 +92,7 @@ const PROVIDER_META_MAP: Record<AiModelProviderId, AiModelProviderMeta> = {
         family: "openai-compatible",
         tone: "qwen",
         description: "适用于 Kimi 官方 OpenAI 兼容接口。Kimi K3 支持 100 万 Token 上下文、图片输入和工具调用。",
-        modelInputMode: "select",
-        modelOptions: [
-            {label: "kimi-k3（推荐）", value: "kimi-k3"},
-            {label: "kimi-k2.7-code（编程）", value: "kimi-k2.7-code"},
-            {label: "kimi-k2.7-code-highspeed（高速编程）", value: "kimi-k2.7-code-highspeed"},
-            {label: "kimi-k2.6（通用）", value: "kimi-k2.6"},
-        ],
         defaultModelName: "kimi-k3",
-        modelPlaceholder: "请选择 Kimi 模型标识",
         defaultBaseUrl: "https://api.moonshot.cn/v1",
         baseUrlLabel: "接入地址",
         baseUrlPlaceholder: "例如：https://api.moonshot.cn/v1",
@@ -142,15 +112,7 @@ const PROVIDER_META_MAP: Record<AiModelProviderId, AiModelProviderMeta> = {
         family: "openai-compatible",
         tone: "qwen",
         description: "适用于智谱 GLM 官方 OpenAI 兼容接口。GLM-5.2 支持 100 万 Token 上下文和工具调用。",
-        modelInputMode: "select",
-        modelOptions: [
-            {label: "glm-5.2（推荐）", value: "glm-5.2"},
-            {label: "glm-5v-turbo（视觉编程）", value: "glm-5v-turbo"},
-            {label: "glm-5（Agent）", value: "glm-5"},
-            {label: "glm-4.7（通用）", value: "glm-4.7"},
-        ],
         defaultModelName: "glm-5.2",
-        modelPlaceholder: "请选择智谱 GLM 模型标识",
         defaultBaseUrl: "https://open.bigmodel.cn/api/paas/v4",
         baseUrlLabel: "接入地址",
         baseUrlPlaceholder: "例如：https://open.bigmodel.cn/api/paas/v4",
@@ -171,14 +133,7 @@ const PROVIDER_META_MAP: Record<AiModelProviderId, AiModelProviderMeta> = {
         family: "openai-compatible",
         tone: "compatible",
         description: "适用于 MiniMax OpenAI 兼容接口。MiniMax-M3 支持 100 万 Token 上下文、图片输入和工具调用。",
-        modelInputMode: "select",
-        modelOptions: [
-            {label: "MiniMax-M3（推荐）", value: "MiniMax-M3"},
-            {label: "MiniMax-M2.7", value: "MiniMax-M2.7"},
-            {label: "MiniMax-M2.5", value: "MiniMax-M2.5"},
-        ],
         defaultModelName: "MiniMax-M3",
-        modelPlaceholder: "请选择 MiniMax 模型标识",
         defaultBaseUrl: "https://api.minimaxi.com/v1",
         baseUrlLabel: "接入地址",
         baseUrlPlaceholder: "例如：https://api.minimaxi.com/v1",
@@ -199,14 +154,7 @@ const PROVIDER_META_MAP: Record<AiModelProviderId, AiModelProviderMeta> = {
         family: "openai-compatible",
         tone: "compatible",
         description: "适用于火山方舟在线推理接口。Doubao Seed 2.0 Lite 支持多模态理解和工具调用。",
-        modelInputMode: "select",
-        modelOptions: [
-            {label: "Doubao Seed 2.0 Lite（推荐）", value: "doubao-seed-2-0-lite-260215"},
-            {label: "Doubao Seed 2.0 Pro", value: "doubao-seed-2-0-pro-260215"},
-            {label: "Doubao Seed 2.0 Code", value: "doubao-seed-2-0-code-preview-260215"},
-        ],
         defaultModelName: "doubao-seed-2-0-lite-260215",
-        modelPlaceholder: "请选择豆包模型标识",
         defaultBaseUrl: "https://ark.cn-beijing.volces.com/api/v3",
         baseUrlLabel: "接入地址",
         baseUrlPlaceholder: "例如：https://ark.cn-beijing.volces.com/api/v3",
@@ -226,13 +174,7 @@ const PROVIDER_META_MAP: Record<AiModelProviderId, AiModelProviderMeta> = {
         family: "openai-compatible",
         tone: "compatible",
         description: "适用于腾讯混元 OpenAI 兼容接口。hunyuan-turbos-latest 支持工具调用，hunyuan-vision 支持图片理解。",
-        modelInputMode: "select",
-        modelOptions: [
-            {label: "hunyuan-turbos-latest（推荐）", value: "hunyuan-turbos-latest"},
-            {label: "hunyuan-vision（图片理解）", value: "hunyuan-vision"},
-        ],
         defaultModelName: "hunyuan-turbos-latest",
-        modelPlaceholder: "请选择腾讯混元模型标识",
         defaultBaseUrl: "https://api.hunyuan.cloud.tencent.com/v1",
         baseUrlLabel: "接入地址",
         baseUrlPlaceholder: "例如：https://api.hunyuan.cloud.tencent.com/v1",
@@ -252,13 +194,7 @@ const PROVIDER_META_MAP: Record<AiModelProviderId, AiModelProviderMeta> = {
         family: "gemini",
         tone: "compatible",
         description: "适用于 Gemini Interactions API。Gemini 3.6 Flash 支持图片理解和工具调用。",
-        modelInputMode: "select",
-        modelOptions: [
-            {label: "Gemini 3.6 Flash（推荐）", value: "gemini-3.6-flash"},
-            {label: "Gemini 3.5 Flash-Lite（高速）", value: "gemini-3.5-flash-lite"},
-        ],
         defaultModelName: "gemini-3.6-flash",
-        modelPlaceholder: "请选择 Gemini 模型标识",
         defaultBaseUrl: "https://generativelanguage.googleapis.com",
         baseUrlLabel: "接入地址",
         baseUrlPlaceholder: "例如：https://generativelanguage.googleapis.com",
@@ -279,12 +215,7 @@ const PROVIDER_META_MAP: Record<AiModelProviderId, AiModelProviderMeta> = {
         family: "xai-responses",
         tone: "compatible",
         description: "适用于 xAI Responses API。Grok 4.6 支持图片理解、工具调用和推理。",
-        modelInputMode: "select",
-        modelOptions: [
-            {label: "Grok 4.6（推荐）", value: "grok-4.6"},
-        ],
         defaultModelName: "grok-4.6",
-        modelPlaceholder: "请选择 Grok 模型标识",
         defaultBaseUrl: "https://api.x.ai/v1",
         baseUrlLabel: "接入地址",
         baseUrlPlaceholder: "例如：https://api.x.ai/v1",
@@ -304,13 +235,7 @@ const PROVIDER_META_MAP: Record<AiModelProviderId, AiModelProviderMeta> = {
         family: "openai-compatible",
         tone: "deepseek",
         description: "适用于 DeepSeek 官方接口。deepseek-chat / deepseek-reasoner 为纯文本模型，不支持图片输入。",
-        modelInputMode: "select",
-        modelOptions: [
-            {label: "deepseek-chat", value: "deepseek-chat"},
-            {label: "deepseek-reasoner", value: "deepseek-reasoner"},
-        ],
         defaultModelName: "deepseek-chat",
-        modelPlaceholder: "请选择 DeepSeek 模型标识",
         defaultBaseUrl: "https://api.deepseek.com",
         baseUrlLabel: "接入地址",
         baseUrlPlaceholder: "例如：https://api.deepseek.com",
@@ -330,13 +255,7 @@ const PROVIDER_META_MAP: Record<AiModelProviderId, AiModelProviderMeta> = {
         family: "openai-compatible",
         tone: "mimo",
         description: "适用于小米 MiMo API Provider 的 OpenAI 兼容接口。mimo-v2.6-flash 和 mimo-v2.6-pro 支持多模态理解。",
-        modelInputMode: "select",
-        modelOptions: [
-            {label: "mimo-v2.6-flash（推荐）", value: "mimo-v2.6-flash"},
-            {label: "mimo-v2.6-pro（Agent/长任务）", value: "mimo-v2.6-pro"},
-        ],
         defaultModelName: "mimo-v2.6-flash",
-        modelPlaceholder: "请选择小米 MiMo 模型标识",
         defaultBaseUrl: "https://api.xiaomimimo.com/v1",
         baseUrlLabel: "接入地址",
         baseUrlPlaceholder: "例如：https://api.xiaomimimo.com/v1",
@@ -356,10 +275,7 @@ const PROVIDER_META_MAP: Record<AiModelProviderId, AiModelProviderMeta> = {
         family: "anthropic",
         tone: "anthropic",
         description: "适用于 Anthropic Claude Messages API。所有 Claude 模型均支持图片输入。",
-        modelInputMode: "input",
-        modelOptions: [],
         defaultModelName: "claude-sonnet-4-20250514",
-        modelPlaceholder: "例如：claude-sonnet-4-20250514",
         defaultBaseUrl: "https://api.anthropic.com",
         baseUrlLabel: "接入地址",
         baseUrlPlaceholder: "例如：https://api.anthropic.com",
@@ -379,10 +295,7 @@ const PROVIDER_META_MAP: Record<AiModelProviderId, AiModelProviderMeta> = {
         family: "openai-compatible",
         tone: "ollama",
         description: "适用于本地 Ollama 或提供 OpenAI 兼容层的本地模型服务。llama3.1 为纯文本模型，llama3.2-vision / llava 支持图片输入。",
-        modelInputMode: "input",
-        modelOptions: [],
         defaultModelName: "llama3.1",
-        modelPlaceholder: "例如：llama3.1、qwen2.5、deepseek-r1",
         defaultBaseUrl: "http://localhost:11434/v1",
         baseUrlLabel: "本地地址",
         baseUrlPlaceholder: "例如：http://localhost:11434/v1",
@@ -402,10 +315,7 @@ const PROVIDER_META_MAP: Record<AiModelProviderId, AiModelProviderMeta> = {
         family: "openai-compatible",
         tone: "compatible",
         description: "适用于 Qwen、Moonshot、SiliconFlow、自建代理等 OpenAI 兼容接口。图片支持取决于模型，需通过模型名中的 vision/vl 等关键词判定。",
-        modelInputMode: "input",
-        modelOptions: [],
         defaultModelName: "",
-        modelPlaceholder: "例如：qwen-plus、moonshot-v1-128k、gpt-4o-mini",
         defaultBaseUrl: "",
         baseUrlLabel: "兼容地址",
         baseUrlPlaceholder: "例如：https://your-endpoint/v1",
@@ -457,7 +367,7 @@ const PROVIDER_ALIAS_MAP: Record<string, AiModelProviderId> = {
 };
 
 // 首页 AI 模型管理只允许新建和编辑当前产品支持的提供商，历史 provider 元数据仍保留用于旧数据展示。
-const SELECTABLE_PROVIDER_IDS: AiModelProviderId[] = ["openai", "qwen", "kimi", "glm", "minimax", "doubao", "hunyuan", "gemini", "grok", "deepseek", "mimo", "anthropic"];
+const SELECTABLE_PROVIDER_IDS: AiModelProviderId[] = ["openai", "qwen", "kimi", "glm", "minimax", "doubao", "hunyuan", "gemini", "grok", "deepseek", "mimo", "anthropic", "ollama", "compatible"];
 
 const resolveDisplayProviderId = (value?: string | null): AiModelProviderId | null => {
     const normalized = value?.trim().toLowerCase();
