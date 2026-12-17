@@ -6,8 +6,11 @@ import dev.langchain4j.model.catalog.ModelDescription;
 import dev.langchain4j.model.chat.ChatModel;
 import dev.langchain4j.model.chat.StreamingChatModel;
 import dev.langchain4j.model.chat.request.ResponseFormat;
+import dev.langchain4j.model.chat.response.CompleteToolCall;
 import dev.langchain4j.model.chat.response.PartialResponse;
 import dev.langchain4j.model.chat.response.PartialResponseContext;
+import dev.langchain4j.model.chat.response.PartialThinking;
+import dev.langchain4j.model.chat.response.PartialToolCall;
 import dev.langchain4j.model.chat.response.StreamingChatResponseHandler;
 import dev.langchain4j.model.chat.response.StreamingHandle;
 import dev.langchain4j.model.openai.*;
@@ -61,9 +64,7 @@ public class ModelClient {
                         throw new WindowExceeded(cause);
                     if (reason.contains("reasoning_content") && reason.contains("must be passed back"))
                         throw new IllegalStateException("模型拒绝了请求，工具调用后的历史消息缺少推理字段（reasoning_content）", cause);
-                    boolean transientError = cause instanceof dev.langchain4j.exception.RetriableException
-                            || cause instanceof java.io.IOException;
-                    if (emitted.get() || attempt >= retries || !transientError)
+                    if (emitted.get() || attempt >= retries || !isTransientFailure(cause))
                         throw new IllegalStateException("模型请求失败，" + cause.getClass().getSimpleName(), cause);
                     long retryAt = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(250L << Math.min(attempt, 4));
                     while (System.nanoTime() < retryAt) {
@@ -77,6 +78,28 @@ public class ModelClient {
             throw error;
         }
     }
+    static boolean isTransientFailure(Throwable failure) {
+        boolean retryable = false;
+        for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
+            if (cause instanceof dev.langchain4j.exception.NonRetriableException
+                    || cause instanceof java.security.cert.CertificateException
+                    || cause instanceof java.security.cert.CertPathValidatorException
+                    || cause instanceof javax.net.ssl.SSLPeerUnverifiedException
+                    || cause instanceof javax.net.ssl.SSLProtocolException
+                    || cause instanceof CancellationException || cause instanceof InterruptedException) return false;
+            // JDK HttpClient 在握手期间断线时可能只保留 SSLHandshakeException。
+            if (cause instanceof javax.net.ssl.SSLHandshakeException) {
+                String reason = Objects.toString(cause.getMessage(), "").toLowerCase(Locale.ROOT);
+                retryable = reason.contains("remote host terminated the handshake") || reason.contains("connection reset");
+            }
+            if (cause instanceof dev.langchain4j.exception.RetriableException
+                    || cause instanceof java.net.SocketException || cause instanceof java.net.SocketTimeoutException
+                    || cause instanceof java.net.http.HttpTimeoutException || cause instanceof java.io.EOFException)
+                retryable = true;
+        }
+        return retryable;
+    }
+
     private static void check(BooleanSupplier cancelled, long deadline) {
         if (Thread.currentThread().isInterrupted() || cancelled.getAsBoolean()) throw new CancellationException("请求已取消");
         if (System.nanoTime() >= deadline) throw new IllegalStateException("模型请求超时");
@@ -100,6 +123,9 @@ public class ModelClient {
                         emitted.set(true);
                         try { stream.text(delta); } catch (Throwable e) { result.completeExceptionally(e); }
                     }
+                    public void onPartialThinking(PartialThinking part) { emitted.set(true); }
+                    public void onPartialToolCall(PartialToolCall part) { emitted.set(true); }
+                    public void onCompleteToolCall(CompleteToolCall call) { emitted.set(true); }
                     public void onCompleteResponse(dev.langchain4j.model.chat.response.ChatResponse reply) {
                         result.complete(reply);
                     }

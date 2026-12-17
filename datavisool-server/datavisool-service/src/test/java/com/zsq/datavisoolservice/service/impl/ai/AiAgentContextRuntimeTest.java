@@ -485,6 +485,7 @@ class AiAgentContextRuntimeTest {
             ReflectionTestUtils.setField(runtime, "modelClient", new ModelClient() {
                 @Override public ChatResponse request(ModelConfig config, ChatRequest request, java.time.Duration timeout,
                                                       java.util.function.BooleanSupplier cancelled, Events stream, int retries) {
+                    assertEquals(2, retries);
                     if (stream == null) {
                         summaryRequests.add(request);
                         if (summaryOverflows-- > 0) throw new ModelClient.WindowExceeded(null);

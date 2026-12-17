@@ -143,6 +143,71 @@ class ModelClientTest {
         assertEquals(reasons.size(), received.get());
     }
 
+    @Test void disconnectedTlsHandshakeIsTransientButCertificatesAndProtocolErrorsAreNot() {
+        var reset = new javax.net.ssl.SSLHandshakeException("Remote host terminated the handshake");
+        assertTrue(ModelClient.isTransientFailure(reset));
+        reset.initCause(new java.net.SocketException("Connection reset"));
+        assertTrue(ModelClient.isTransientFailure(new java.util.concurrent.CompletionException(reset)));
+        var invalid = new javax.net.ssl.SSLHandshakeException("PKIX path building failed");
+        invalid.initCause(new java.security.cert.CertificateException("untrusted"));
+        assertFalse(ModelClient.isTransientFailure(invalid));
+        assertFalse(ModelClient.isTransientFailure(new javax.net.ssl.SSLProtocolException("unsupported")));
+        assertFalse(ModelClient.isTransientFailure(new javax.net.ssl.SSLHandshakeException("No matching host name")));
+    }
+
+    @Test void droppedOpenAiTlsHandshakeStopsAtTheRetryLimit() throws Exception {
+        // 连接建立后读到 TLS 握手就断开，不接收 HTTP 正文或凭证。
+        var handshakes = new AtomicInteger();
+        try (var listener = new java.net.ServerSocket(0, 8, java.net.InetAddress.getByName("127.0.0.1"))) {
+            var dropper = java.util.concurrent.CompletableFuture.runAsync(() -> {
+                while (!listener.isClosed()) {
+                    try (var socket = listener.accept()) {
+                        socket.setSoTimeout(2000);
+                        if (socket.getInputStream().read() == 22) handshakes.incrementAndGet();
+                    } catch (java.io.IOException error) {
+                        if (!listener.isClosed()) throw new java.io.UncheckedIOException(error);
+                    }
+                }
+            });
+            url = "https://127.0.0.1:" + listener.getLocalPort() + "/v1";
+            try {
+                var failure = assertThrows(IllegalStateException.class, () ->
+                        client.request(config("openai"), prompt, Duration.ofSeconds(8), () -> false, text -> fail(), 2));
+                assertTrue(ModelClient.isTransientFailure(failure), failure.toString());
+                assertEquals(3, handshakes.get());
+            } finally {
+                listener.close();
+                dropper.get(3, java.util.concurrent.TimeUnit.SECONDS);
+            }
+        }
+    }
+
+    @Test void streamingRetriesAtMostTwiceBeforeTheFirstDelta() {
+        failFirst = 2;
+        output = """
+                data: {"id":"s","model":"demo","choices":[{"index":0,"delta":{"role":"assistant","content":"OK"}}]}
+
+                data: {"id":"s","model":"demo","choices":[{"index":0,"delta":{},"finish_reason":"stop"}]}
+
+                data: [DONE]
+
+                """;
+        var deltas = new ArrayList<String>();
+        client.request(config("compatible"), prompt, Duration.ofSeconds(6), () -> false, deltas::add, 2);
+        assertEquals(3, received.get());
+        assertEquals(List.of("OK"), deltas);
+    }
+
+    @Test void permanentErrorOrCancellationDoesNotReplayTheRequest() {
+        statusCode = 401;
+        assertThrows(IllegalStateException.class, () -> request("compatible", prompt, delta -> {}));
+        assertEquals(1, received.get());
+        failFirst = 10;
+        assertThrows(CancellationException.class, () -> client.request(config("compatible"), prompt, Duration.ofSeconds(6),
+                () -> received.get() >= 2, delta -> {}, 2));
+        assertEquals(2, received.get());
+    }
+
     @Test void normalChatRecoversFromTransientFailure() {
         failFirst=1;
         var reply = request("compatible",prompt,null);
@@ -152,7 +217,9 @@ class ModelClientTest {
         assertEquals("/v1/chat/completions",path);
         assertTrue(input.contains("hello"));
     }
-    @Test void anOverflowAfterStreamingHasStartedCannotReplayTheRequest() {
+    @ParameterizedTest
+    @ValueSource(strings = {"overflow", "transient"})
+    void failureAfterStreamingHasStartedCannotReplayTheRequest(String failure) {
         output = """
                 data: {"id":"s","model":"demo","choices":[{"index":0,"delta":{"role":"assistant","content":"first"}}]}
 
@@ -162,6 +229,7 @@ class ModelClientTest {
         var deltas = new ArrayList<String>();
         assertThrows(IllegalStateException.class, () -> request("compatible", prompt, delta -> {
             deltas.add(delta);
+            if ("transient".equals(failure)) throw new dev.langchain4j.exception.RetriableException("stream closed");
             throw new IllegalStateException("context_length_exceeded");
         }));
         assertEquals(List.of("first"), deltas);

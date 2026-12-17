@@ -34,6 +34,8 @@ import static com.zsq.datavisoolservice.service.impl.ai.AiAgentDebugTrace.map;
 public class AiAgentRuntime {
     private static final Logger log = LoggerFactory.getLogger(AiAgentRuntime.class);
     private static final String WORKER_ID = "web-agent-" + UUID.randomUUID();
+    // 重试只覆盖尚未输出的单个模型请求，共用本次请求的截止时间。
+    private static final int MODEL_REQUEST_RETRIES = 2;
     private static final String SYSTEM_PROMPT = """
             你是画布编辑 Agent。只能使用已提供的工具访问当前项目。
             历史对话用于理解背景、已完成结果和已知组件规格；本轮只执行当前用户请求及本轮追加要求，不因画布为空而补做历史任务。
@@ -340,7 +342,7 @@ public class AiAgentRuntime {
             agentService.saveUsage(context, budget.persistedSnapshot());
             String callId = trace.modelStarted(request, modelConfig, round, "summary", "synchronous");
             try {
-                var response = modelClient.request(modelConfig, request, timeout(), () -> agentService.isCancelRequested(runId), null, 0);
+                var response = modelClient.request(modelConfig, request, timeout(), () -> agentService.isCancelRequested(runId), null, MODEL_REQUEST_RETRIES);
                 trace.modelReceived(callId, response);
                 trace.modelCompleted(callId, response);
                 String text = response.aiMessage().text();
@@ -418,7 +420,7 @@ public class AiAgentRuntime {
             try {
                 response = modelClient.request(modelConfig, request, timeout(), () -> agentService.isCancelRequested(runId),
                         modelConfig.streaming() ? delta -> agentService.appendEvent(context.threadId(), context.turnId(), runId,
-                                "assistant.message.delta", Map.of("itemId", assistantMessageId, "itemType", "agentMessage", "text", delta)) : null, 0);
+                                "assistant.message.delta", Map.of("itemId", assistantMessageId, "itemType", "agentMessage", "text", delta)) : null, MODEL_REQUEST_RETRIES);
             } catch (RuntimeException error) {
                 trace.modelFailed(modelCallId, error, null);
                 throw error;
@@ -515,7 +517,7 @@ public class AiAgentRuntime {
                 var input = new ChatRequest(List.of(SystemMessage.from("仅分析分配的问题，返回简明结论。"
                         + agentService.liveMemory(context)), UserMessage.from(child.assignment())),List.of(),2048,false);
                 extensions().emit("child.started",child.id());
-                var reply = modelClient.request(modelConfig,input,remaining,()->agentService.isCancelRequested(runId),null,0);
+                var reply = modelClient.request(modelConfig, input, remaining, () -> agentService.isCancelRequested(runId), null, MODEL_REQUEST_RETRIES);
                 String text = java.util.Objects.requireNonNullElse(reply.aiMessage().text(),"");
                 synchronized (budget) {
                     budget.addUsage(reply.tokenUsage(),estimateTokens(input.messages()),AgentContext.tokens(text));
