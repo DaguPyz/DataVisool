@@ -225,7 +225,29 @@ class AiAgentContextRuntimeTest {
         assertTrue(fixture.summaryRequests.isEmpty());
         assertEquals(1, fixture.mainRequests.size());
         assertEquals(950_110L, fixture.usage.get("totalTokens"));
+        assertEquals(110L, fixture.usage.get("activeContextTokens"));
         assertFalse(fixture.events.contains("agent.context_compaction.started"));
+    }
+
+    @Test void completedContextIncludesLatestOutputInEventAndSavedUsage() {
+        var fixture = new Fixture(List.of(UserMessage.from("更新颜色")), "deepseek", "deepseek-v4-flash", 8_192L);
+        fixture.executionUsage.put("totalTokens", 22_000L);
+        fixture.mainUsage = new TokenUsage(50_000, 1_000, 51_000, 20_000, null);
+        fixture.runtime.run("run", "1");
+        assertTrue(fixture.completed, fixture.failureMessage);
+        assertEquals(51_000L, fixture.completedUsage.get("activeContextTokens"));
+        assertEquals(51_000L, fixture.usage.get("activeContextTokens"));
+        assertEquals(50_000L, fixture.usage.get("contextInputTokens"));
+        assertEquals(73_000L, fixture.usage.get("totalTokens"));
+    }
+
+    @Test void completedContextIncludesEstimatedOutputWhenUsageIsMissing() {
+        var fixture = new Fixture(List.of(UserMessage.from("更新颜色")));
+        fixture.mainUsage = null;
+        fixture.runtime.run("run", "1");
+        assertTrue(fixture.completed, fixture.failureMessage);
+        assertTrue(AiAgentBudget.number(fixture.usage, "outputTokens") > 0);
+        assertEquals(fixture.usage.get("totalTokens"), fixture.usage.get("activeContextTokens"));
     }
 
     @Test void automaticCompactionKeepsNewestCompleteBatchesInsteadOfOneMarkerPerOldCall() {
@@ -426,6 +448,8 @@ class AiAgentContextRuntimeTest {
         List<OperationView> receipts = List.of();
         List<Map<String, Object>> attachments = List.of();
         Map<String, Object> usage = Map.of();
+        Map<?, ?> completedUsage = Map.of();
+        TokenUsage mainUsage = new TokenUsage(100, 10);
         int summaryOverflows, mainOverflows;
         boolean summaryFailure;
         boolean completed;
@@ -494,7 +518,7 @@ class AiAgentContextRuntimeTest {
                     }
                     mainRequests.add(request);
                     if (mainOverflows-- > 0) throw new ModelClient.WindowExceeded(null);
-                    return new ChatResponse(AiMessage.from("已完成"), new TokenUsage(100, 10), "stop", "test", null);
+                    return new ChatResponse(AiMessage.from("已完成"), mainUsage, "stop", "test", null);
                 }
             });
         }
@@ -507,7 +531,10 @@ class AiAgentContextRuntimeTest {
         @Override public List<SteerMessage> steerMessagesAfter(AgentExecutionContext context, long version) { return List.of(); }
         @Override public void saveCheckpoint(AgentExecutionContext context, String stateJson, long revision) { checkpoints.add(stateJson); }
         @Override public void saveUsage(AgentExecutionContext context, Map<String, Object> usage) { this.usage = usage; }
-        @Override public void appendEvent(String threadId, String turnId, String runId, String type, Map<String, Object> payload) { events.add(type); }
+        @Override public void appendEvent(String threadId, String turnId, String runId, String type, Map<String, Object> payload) {
+            events.add(type);
+            if ("agent.model_call.completed".equals(type)) completedUsage = (Map<?, ?>) payload.get("usage");
+        }
         @Override public ItemView appendAssistantMessage(AgentExecutionContext c, String id, String text) {
             return new ItemView(id, c.threadId(), c.turnId(), "assistant_message", Map.of("text",text), 2L, 1L);
         }

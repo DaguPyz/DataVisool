@@ -436,9 +436,10 @@ public class AiAgentRuntime {
             long outputTokens = responseUsage != null && responseUsage.outputTokenCount() != null
                     ? responseUsage.outputTokenCount()
                     : estimateTokens(response);
-            long actualContext = budget.addUsage(responseUsage, inputTokens, outputTokens);
-            contextManager.recordResponse(actualContext, dispatchedEstimate);
-            budget.context(actualContext, contextManager.capacity(), contextManager.capacitySource());
+            long contextInput = budget.addUsage(responseUsage, inputTokens, outputTokens);
+            // 下次估算时消息历史已包含本次回复，校正只用输入量。工作台当前占用则立即计入回复。
+            contextManager.recordResponse(contextInput, dispatchedEstimate);
+            budget.context(contextInput + outputTokens, contextManager.capacity(), contextManager.capacitySource());
             agentService.saveUsage(context, budget.persistedSnapshot());
             agentService.appendEvent(context.threadId(), context.turnId(), context.runId(),
                     "agent.model_call.completed", Map.of(
