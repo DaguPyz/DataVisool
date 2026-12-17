@@ -51,13 +51,25 @@ export function createDesignerAiDraftRenderer(
             }))),
         });
     };
+    // 草稿可以在视图挂载前被接受，快照也必须遵循组件渲染时的配置规则。
+    const normalizeComponentConfig: DesignerAiDraftRenderer['normalizeComponentConfig'] = (type, config) => {
+        ensureActive();
+        const behavior = manager.runtimeContext.registry.readReactDefinition(type)?.behavior;
+        return behavior?.normalizeConfig?.(config) ?? config;
+    };
     const readAcceptance = (batchId?: string): DesignerAiDraftAcceptance | undefined => {
         ensureActive();
         const result = batchId ? runtime.acceptBatch(batchId) : runtime.acceptDraft(runtime.activeDraft?.draftId ?? '');
         if (!result) return;
+        const configs: Record<string, unknown> = cloneDeep(result.configs);
+        for (const [id, config] of Object.entries(configs)) {
+            const type = result.layers[id]?.type;
+            if (type && config && typeof config === 'object' && !Array.isArray(config))
+                configs[id] = normalizeComponentConfig(type, config as Record<string, unknown>);
+        }
         return Object.freeze({
             layers: cloneDeep(result.layers),
-            configs: cloneDeep(result.configs),
+            configs,
             componentLayerIds: Object.freeze({...result.componentLayerIds}),
             componentBindings: Object.freeze({...result.componentBindings}),
         });
@@ -77,6 +89,7 @@ export function createDesignerAiDraftRenderer(
     );
     return {
         isActive: () => !disposed && isActive(),
+        normalizeComponentConfig,
         render(input) {
             ensureActive();
             const components = cloneDeep(input.components) as any[];

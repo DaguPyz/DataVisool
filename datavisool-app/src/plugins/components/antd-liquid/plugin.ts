@@ -12,7 +12,7 @@ import type {WritableLiquidOptions} from '@/shared/components/g2plot/types';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import {designerLayerRenderersKey, type DesignerReactComponent} from '@datavisool/sdk/plugin/contracts/designerLayerRenderers';
 import type {G2PlotViewHandle} from '@/shared/components/g2plot/createG2PlotView.tsx';
-import {g2PlotBehavior, basicG2PlotEvents, changeG2PlotPercent} from '@/shared/components/g2plot/g2PlotBehavior.ts';
+import {g2PlotPercentBehavior, basicG2PlotEvents} from '@/shared/components/g2plot/g2PlotBehavior.ts';
 import thumbnail from './liquid.webp';
 
 interface AntdLiquidProps extends ComponentBaseProps {
@@ -46,7 +46,7 @@ const baseInfo = {
 };
 
 const component: DesignerReactComponent<AntdLiquidProps, G2PlotViewHandle> = {
-    ...g2PlotBehavior,
+    ...g2PlotPercentBehavior,
     baseInfo,
     thumbnail,
     events: basicG2PlotEvents,
@@ -55,7 +55,6 @@ const component: DesignerReactComponent<AntdLiquidProps, G2PlotViewHandle> = {
         stylePanel(() => import('./AntdLiquidConfig.tsx')),
         dataPanel,
     ],
-    changesData: changeG2PlotPercent,
     getThemePatch: getLiquidThemePatch,
 
     getAiFeatureInfo() {

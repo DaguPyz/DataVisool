@@ -199,6 +199,8 @@ export interface DesignerRuntimeService {
 /** Runtime-owned, edit-mode renderer for detached AI draft data. It never exposes a manager or definition instance. */
 export interface DesignerAiDraftRenderer {
     isActive(): boolean;
+    /** Apply the registered component's config rules to a detached draft without mounting a view or fetching data. */
+    normalizeComponentConfig(type: string, config: Record<string, unknown>): Record<string, unknown>;
     render(input: DesignerAiDraftRenderInput): DesignerAiDraftSnapshot;
     read(): DesignerAiDraftSnapshot | undefined;
     renderBatch(batchId: string): ReactNode | null;

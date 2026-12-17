@@ -261,7 +261,8 @@ export function createAiEditingSession(options: {
             if (item.nextStyle !== undefined) nextConfig.style = cloneDeep(item.nextStyle);
             if (item.nextData !== undefined) nextConfig.data = cloneDeep(item.nextData);
             if (item.nextFilter !== undefined) nextConfig.filter = cloneDeep(item.nextFilter);
-            next.configs[item.patch.componentId] = nextConfig;
+            next.configs[item.patch.componentId] = item.nextData === undefined ? nextConfig
+                : draftRenderer.normalizeComponentConfig(item.patch.componentType, nextConfig);
         }
         const result = replaceSnapshot(current, next);
         if (result === 'rejected') return {applied: [], failed: conflictFailures(patches)};

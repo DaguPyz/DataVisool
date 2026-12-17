@@ -37,10 +37,18 @@ export const g2PlotBehavior = {
     },
 } satisfies G2PlotBehavior;
 
-export const changeG2PlotPercent: NonNullable<G2PlotBehavior['changesData']> = ({config, view, update}, value) => {
-    update({
-        ...(config?.data && {data: {...config.data, value}}),
-        style: {percent: value},
-    }, {reRender: false});
-    view?.changeData(value);
-};
+export const g2PlotPercentBehavior = {
+    ...g2PlotBehavior,
+    normalizeConfig(config) {
+        const value = config.data?.value;
+        if (typeof value !== 'number' || !Number.isFinite(value) || config.style?.percent === value) return config;
+        return {...config, style: {...config.style, percent: value}};
+    },
+    changesData({config, view, update}, value) {
+        update({
+            ...(config?.data && {data: {...config.data, value}}),
+            style: {percent: value},
+        }, {reRender: false});
+        view?.changeData(value);
+    },
+} satisfies G2PlotBehavior;

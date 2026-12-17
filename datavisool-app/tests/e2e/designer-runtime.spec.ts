@@ -1974,6 +1974,126 @@ test('Agent 工作台锁定单轮选区，隔离多会话并在版本冲突时�
         stale:false,preserved:[true,'#FF0000',1],discarded:'#00FF00',clean:'#00FF00',count:2});
 });
 
+test('Agent 工作台在视图挂载前也会同步所有内置数组图表的草稿数据', async ({page}) => {
+    await page.goto('/designer?id=10');
+    await expect(page.locator('#designer-ds-content')).toBeVisible({timeout: projectViewTimeout});
+    const result = await page.evaluate(async () => {
+        const {startApplication} = await import(/* @vite-ignore */ '/src/bootstrap/startApplication.ts');
+        const app = await startApplication();
+        const catalog = await app.get('designerCatalog').prepare();
+        const canvas = app.get('editorCanvas');
+        const session = await canvas.prepareAiEditing(canvas.readAiWorkspace().scope, new AbortController().signal);
+        const percents = ['AntdGauge', 'AntdLiquid', 'AntdRingProgress'];
+        const types = catalog.listComponents().map(({key}: {key: string}) => key)
+            .filter((key: string) => (key.startsWith('Antd') && !percents.includes(key)) || key === 'LcBaseTable');
+        const data = (value: unknown[]) => ({sourceType: 'static', staticData: {value}});
+        try {
+            session.beginReview();
+            const draft = session.renderDraft({components: types.map((type: string, i: number) => ({
+                id: type, type, x: i%6 * 138, y: Math.floor(i/6) * 94, width: 134, height: 90,
+                config: {data: data([{label:type, value:i}])},
+            }))});
+            const ids = session.acceptDraft(draft.draftId).componentBindings;
+            const read = () => session.readComponents(Object.values(ids), ['config']).components;
+            const mismatch = (empty: boolean) => read().filter(({type, config}: any) =>
+                !Array.isArray(config.style.data) || JSON.stringify(config.style.data) !== JSON.stringify(config.data.value)
+                || (empty ? config.style.data.length !== 0 : config.style.data[0]?.label !== type)
+            ).map(({type}: any) => type);
+            const created = mismatch(false);
+            const patch = await session.applyComponentPatch(types.map((type: string) => ({
+                componentId: ids[type], componentType: type, dataPatch: data([]),
+            })));
+            return {count: read().length, created, failed: patch.failed, emptied: mismatch(true)};
+        } finally { session.dispose(); }
+    });
+    expect(result).toEqual({count: 26, created: [], failed: [], emptied: []});
+});
+
+test('Agent 工作台的换乘站表格和百分比图表同步草稿、数据补丁、应用和撤销', async ({page}) => {
+    await page.goto('/designer?id=10');
+    await expect(page.locator('#designer-ds-content')).toBeVisible({timeout: projectViewTimeout});
+    const rows = [
+        {rank:'01', name:'中央广场', line:'1/2/4 号线', vol:'12.8', change:'+8.2%', hour:'08:00–09:00'},
+        {rank:'02', name:'滨江新城', line:'2/6 号线', vol:'10.6', change:'+6.4%', hour:'18:00–19:00'},
+        {rank:'03', name:'城北站', line:'1/3 号线', vol:'9.7', change:'+3.1%', hour:'08:00–09:00'},
+        {rank:'04', name:'科技园', line:'4/5 号线', vol:'8.2', change:'+9.5%', hour:'18:00–19:00'},
+        {rank:'05', name:'东湖路', line:'3/8 号线', vol:'6.7', change:'−1.4%', hour:'07:00–08:00'},
+    ];
+    const review = await page.evaluateHandle(async rows => {
+        const {startApplication} = await import(/* @vite-ignore */ '/src/bootstrap/startApplication.ts');
+        const {createRoot} = await import('react-dom/client');
+        const effects = '/src/plugins/editor-ai/frontend-effect/';
+        const {CanvasOperationJournal} = await import(/* @vite-ignore */ effects + 'CanvasOperationJournal.ts');
+        const {runApplyComponentPatchTool} = await import(/* @vite-ignore */ effects + 'tools/ApplyComponentPatchTool.ts');
+        const canvas = (await startApplication()).get('editorCanvas');
+        const session = await canvas.prepareAiEditing(canvas.readAiWorkspace().scope, new AbortController().signal);
+        const host = document.body.appendChild(document.createElement('div'));
+        host.id = 'review-fixture';
+        const root = createRoot(host);
+        const journal = new CanvasOperationJournal();
+        const types = ['LcBaseTable', 'AntdGauge', 'AntdLiquid', 'AntdRingProgress'];
+        const labels = ['排名', '换乘站', '换乘线路', '换乘量（万人次）', '较昨日', '最忙时段'];
+        const columns = Object.keys(rows[0]).map((key, i) => ({key, label: labels[i]}));
+        const staticData = (value: unknown) => ({sourceType: 'static', staticData: {value}});
+        const initial = [rows, 0, 0.31, 0.86];
+        session.beginReview();
+        const draft = session.renderDraft({components: types.map((type, i) => ({
+            id: type, type, x: i ? (i-1)*270 : 0, y: i ? 240 : 0, width: i ? 260 : 820, height: 230,
+            config: {data: staticData(initial[i]), ...(i ? {} : {style: {columns, body: {pageSize: 5, enableCarousel: false}}})},
+        }))});
+        const bindings = session.acceptDraft(draft.draftId).componentBindings;
+        const ids = types.map(t => bindings[t]);
+        const configs = () => session.readComponents(ids, ['config']).components.map((c: any) => c.config);
+        const render = () => root.render(session.readReview().render(false));
+        render();
+        return {
+            read: () => configs().map((c: any, i: number) => [c.data.value, i ? c.style.percent : c.style.data]),
+            displayedPercents: () => ids.slice(1).map(id =>
+                window.DATAVISOOL_ENV.currentManager.layerManager.controllers[id]?.getConfig()?.style?.percent),
+            apply: () => session.applyReview(session.readReview().revision),
+            undo: () => session.undoReview(),
+            async patch(values: unknown[]) {
+                const current = configs();
+                const result = await runApplyComponentPatchTool({
+                    patches: types.map((componentType,i) => ({componentType, componentId: ids[i], dataPatch: staticData(values[i])})),
+                    expectedSnapshots: types.map((componentType,i) => ({componentType, componentId: ids[i], data: current[i].data})),
+                }, session, journal);
+                render();
+                return result.failed;
+            },
+            dispose() { root.unmount(); host.remove(); session.dispose(); },
+        };
+    }, rows);
+    const draftCells = page.locator('#review-fixture .base-table-tr td');
+    const canvasCells = page.locator('#designer-ds-content .base-table-tr td');
+    const initial = [rows, 0, 0.31, 0.86].map(v => [v, v]);
+    const updated = [[{...rows[0], name:'中心站'}], 0.18, 0, 0];
+    const originalCells = rows.flatMap(row => Object.values(row));
+    const updatedCells = Object.values({...rows[0], name:'中心站'});
+    try {
+        expect(await review.evaluate(r => r.read())).toEqual(initial);
+        await expect(draftCells).toHaveText(originalCells);
+        await expect(canvasCells).toHaveCount(0);
+        expect(await review.evaluate(r => r.apply())).toBe(true);
+        await expect(canvasCells).toHaveText(originalCells);
+        await expect.poll(() => review.evaluate(r => r.displayedPercents())).toEqual([0, 0.31, 0.86]);
+        expect(await review.evaluate((r, values) => r.patch(values), updated)).toEqual([]);
+        expect(await review.evaluate(r => r.read())).toEqual(updated.map(v => [v, v]));
+        await expect(draftCells).toHaveText(updatedCells);
+        await expect(canvasCells).toHaveText(originalCells);
+        expect(await review.evaluate(r => r.apply())).toBe(true);
+        await expect(canvasCells).toHaveText(updatedCells);
+        await expect.poll(() => review.evaluate(r => r.displayedPercents())).toEqual([0.18, 0, 0]);
+        expect(await review.evaluate(r => r.undo())).toBe(true);
+        expect(await review.evaluate(r => r.read())).toEqual(initial);
+        await expect(canvasCells).toHaveText(originalCells);
+        await expect.poll(() => review.evaluate(r => r.displayedPercents())).toEqual([0, 0.31, 0.86]);
+    } finally {
+        await review.evaluate(r => r.dispose());
+        await review.dispose();
+    }
+});
+
 test('Agent 工作台能逐个或批量清空画布，仍拒绝过期的图层快照', async ({page}) => {
     await page.goto('/designer?id=10');
     await expect(page.locator('#designer-ds-content')).toBeVisible({timeout: projectViewTimeout});

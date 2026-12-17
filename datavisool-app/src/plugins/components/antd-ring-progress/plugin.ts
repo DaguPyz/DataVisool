@@ -13,7 +13,7 @@ import type {WritableRingProgressOptions} from '@/shared/components/g2plot/types
 import type {Plugin} from '@datavisool/sdk/plugin';
 import {designerLayerRenderersKey, type DesignerReactComponent} from '@datavisool/sdk/plugin/contracts/designerLayerRenderers';
 import type {G2PlotViewHandle} from '@/shared/components/g2plot/createG2PlotView.tsx';
-import {g2PlotBehavior, basicG2PlotEvents} from '@/shared/components/g2plot/g2PlotBehavior.ts';
+import {g2PlotPercentBehavior, basicG2PlotEvents} from '@/shared/components/g2plot/g2PlotBehavior.ts';
 import thumbnail from './ring-progress.webp';
 
 interface AntdRingProgressProps extends ComponentBaseProps {
@@ -45,7 +45,7 @@ const baseInfo = {
 };
 
 const component: DesignerReactComponent<AntdRingProgressProps, G2PlotViewHandle> = {
-    ...g2PlotBehavior,
+    ...g2PlotPercentBehavior,
     baseInfo,
     thumbnail,
     events: basicG2PlotEvents,
@@ -55,12 +55,6 @@ const component: DesignerReactComponent<AntdRingProgressProps, G2PlotViewHandle>
         dataPanel,
         animationPanel,
     ],
-    changesData({config, view, update}, value) {
-        const data = config?.data;
-        if (data?.value) update({data: {...data, value}}, {reRender: false});
-        view?.changeData(value);
-        if (config?.style) update({style: {percent: value}}, {reRender: false});
-    },
     getThemePatch: getRingProgressThemePatch,
 
     getAiFeatureInfo() {

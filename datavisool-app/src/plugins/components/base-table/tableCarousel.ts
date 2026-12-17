@@ -38,10 +38,13 @@ const normalizeBaseTableStyle = (style?: BaseTableComponentStyle | null): BaseTa
     };
 };
 
-export const normalizeTableConfig = (config: BaseTableComponentProps): BaseTableComponentProps => ({
-    ...config,
-    style: normalizeBaseTableStyle(config?.style),
-});
+export function normalizeTableConfig(config: BaseTableComponentProps): BaseTableComponentProps {
+    const style = normalizeBaseTableStyle(config.style);
+    // 表体和轮播都读取 style.data。空数组也是有效数据，只有缺少行数据的旧配置才沿用样式中的行。
+    const rows = config.data?.value;
+    if (Array.isArray(rows)) style.data = rows;
+    return {...config, style};
+}
 
 export function createTableCarousel(
     instance: DesignerReactComponentInstance<BaseTableComponentProps, BaseTableComponentRef>,
