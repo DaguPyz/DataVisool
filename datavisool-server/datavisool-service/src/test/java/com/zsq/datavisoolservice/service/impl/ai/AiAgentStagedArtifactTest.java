@@ -33,6 +33,23 @@ class AiAgentStagedArtifactTest {
         assertEquals(0, workspace.workspaceRevision(1));
     }
 
+    @Test void mixedPreviewFromOlderHistoryPointsToTheDedicatedToolWithoutTouchingFiles(@TempDir Path root) {
+        var workspace = new AiAgentWorkspaceService(root);
+        var requests = new ArrayList<Map<String, Object>>();
+        var catalog = catalog(workspace, requests);
+        for (int revision : List.of(112, 0)) {
+            var result = catalog.execute(call("render_draft", Map.of("action", "preview", "path", "",
+                    "expectedRevision", revision, "draftId", "draft-1", "expectedDraftRevision", 3)), context("run"));
+            assertEquals("rejected", result.status());
+            assertTrue(result.result().get("message").toString().contains("preview_draft(draftId, expectedDraftRevision)"));
+        }
+        var clear = catalog.execute(call("render_draft", Map.of("action", "clear")), context("run"));
+        assertEquals("rejected", clear.status());
+        assertTrue(clear.result().get("message").toString().contains("discard_canvas_draft({})"));
+        assertTrue(requests.isEmpty());
+        assertEquals(0, workspace.workspaceRevision(1));
+    }
+
     @Test void oldRepairMetadataIsRejectedWithoutChangingTheFile(@TempDir Path root) throws Exception {
         var workspace = new AiAgentWorkspaceService(root);
         var requests = new ArrayList<Map<String, Object>>();
@@ -196,14 +213,16 @@ class AiAgentStagedArtifactTest {
                 "{\"message\":\"预览说明\",\"interactive\":false,\"incremental\":true,\"components\":[" + COMPONENT + "]}");
         result = validate(catalog, result);
         assertEquals("validated", result.status());
-        assertEquals("rejected", catalog.execute(call("render_draft", reference(result)), context("run")).status());
         var args = new java.util.LinkedHashMap<>(reference(result));
         args.put("action", "clear");
         assertEquals("rejected", catalog.execute(call("render_draft", args), context("run")).status());
         assertTrue(requests.isEmpty());
-        args.put("action", "render");
-        assertEquals("pending", catalog.execute(call("render_draft", args), context("run")).status());
-        assertEquals("render", requests.get(0).get("action"));
+        args.remove("action");
+        args.put("draftId", "");
+        args.put("expectedDraftRevision", 0);
+        assertEquals("rejected", catalog.execute(call("render_draft", args), context("run")).status());
+        assertEquals("pending", catalog.execute(call("render_draft", reference(result)), context("run")).status());
+        assertFalse(requests.get(0).containsKey("action"));
         assertEquals("预览说明", requests.get(0).get("message"));
         assertEquals(false, requests.get(0).get("interactive"));
         assertEquals(true, requests.get(0).get("incremental"));
@@ -234,8 +253,7 @@ class AiAgentStagedArtifactTest {
                 "layout", layout, "incremental", false, "interactive", false));
         var firstFile = validate(catalog, write(catalog, begin(catalog, "render_draft"), firstContent));
         assertEquals("validated", firstFile.status(), firstFile.asJson());
-        var firstArgs = new java.util.LinkedHashMap<>(reference(firstFile));firstArgs.put("action", "render");
-        var firstRender = catalog.execute(call("render_draft", firstArgs), context("run"));
+        var firstRender = catalog.execute(call("render_draft", reference(firstFile)), context("run"));
         assertEquals("pending", firstRender.status());
         Map<?, ?> firstDraft = (Map<?, ?>) firstRender.result().get("result");
         assertEquals("ai-draft-42", firstDraft.get("draftId"));
@@ -245,14 +263,13 @@ class AiAgentStagedArtifactTest {
                 "draftId", firstDraft.get("draftId"), "incremental", true, "interactive", false));
         var secondFile = validate(catalog, write(catalog, begin(catalog, "render_draft"), secondContent));
         assertEquals("validated", secondFile.status(), secondFile.asJson());
-        var secondArgs = new java.util.LinkedHashMap<>(reference(secondFile));secondArgs.put("action", "render");
-        var secondRender = catalog.execute(call("render_draft", secondArgs), context("run"));
+        var secondRender = catalog.execute(call("render_draft", reference(secondFile)), context("run"));
         assertEquals("pending", secondRender.status());
         Map<?, ?> finalDraft = (Map<?, ?>) secondRender.result().get("result");
         assertEquals(2, finalDraft.get("revision"));
 
         var beforePreview = workspace.listWorkspaceFiles(1, "").totalEntries();
-        var preview = catalog.execute(call("render_draft", Map.of("action", "preview", "draftId", finalDraft.get("draftId"),
+        var preview = catalog.execute(call("preview_draft", Map.of("draftId", finalDraft.get("draftId"),
                 "expectedDraftRevision", finalDraft.get("revision"))), context("run"));
         assertEquals("pending", preview.status());assertTrue(preview.requiresFrontendEffect());
         assertEquals(beforePreview, workspace.listWorkspaceFiles(1, "").totalEntries());
@@ -261,7 +278,10 @@ class AiAgentStagedArtifactTest {
         assertEquals(false, requests.get(0).get("incremental"));assertEquals(false, requests.get(0).get("interactive"));
         assertEquals("body", requests.get(1).get("regionId"));assertEquals("ai-draft-42", requests.get(1).get("draftId"));
         assertEquals(true, requests.get(1).get("incremental"));assertEquals(false, requests.get(1).get("interactive"));
-        assertEquals("preview", requests.get(2).get("action"));assertEquals("ai-draft-42", requests.get(2).get("draftId"));
+        assertEquals("preview_draft", preview.result().get("operationType"));
+        assertFalse(requests.get(2).containsKey("action"));
+        assertFalse(requests.get(2).containsKey("expectedRevision"));
+        assertEquals("ai-draft-42", requests.get(2).get("draftId"));
         assertEquals(2, requests.get(2).get("expectedDraftRevision"));
         assertFalse(requests.get(2).containsKey("components"));assertFalse(requests.get(2).containsKey("path"));
         assertEquals(2, workspace.listWorkspaceFiles(1, "").entries().stream().filter(entry -> "file".equals(entry.entryType())).count());

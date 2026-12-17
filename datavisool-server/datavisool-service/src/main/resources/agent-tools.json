@@ -370,39 +370,41 @@
   },
   {
     "name": "render_draft",
-    "description": "规划完整 layout，逐区域独立生成完整组件文件。每个区域仍须经 staged 文件写入、校验和提交，使用 action=render、path、expectedRevision。首个区域写入 layout 和 regionId，后续区域用相同 draftId 增量生成。回执的 draftId/revision 只表示当前草稿状态。全部区域完成后用 action=preview/draftId/expectedDraftRevision 合并到完整草稿。检查 componentBindings。模型不能直接 accept，工作台的最终应用由用户决定。action=clear 只清理尚未合并的临时草稿。",
+    "description": "提交一个已校验的画布草稿文件。规划完整 layout，逐区域独立生成完整组件文件。每个区域仍须经 staged 文件写入、校验和提交。首个区域文件写入 layout 和 regionId，后续区域文件用相同 draftId 增量生成。回执的 draftId/revision 只表示当前草稿状态。全部区域完成后调用 preview_draft。",
     "parameters": {
       "type": "object",
       "properties": {
-        "action": {
-          "type": "string",
-          "description": "render提交一个已校验的区域文件，需path和expectedRevision；preview提交完整草稿总预览，只需draftId和expectedDraftRevision且不得传文件；clear只传action",
-          "enum": [
-            "render",
-            "preview",
-            "clear"
-          ]
-        },
         "path": {
           "type": "string",
-          "description": "项目内相对路径，禁止绝对路径、.. 和符号链接；仅render时由 toolName=render_draft 的 begin_canvas_artifact 回执返回"
+          "description": "绑定 render_draft 的草稿文件在校验回执中的路径"
         },
         "expectedRevision": {
           "type": "integer",
-          "description": "仅render时使用文件最近工具回执的 workspaceRevision"
-        },
+          "description": "该文件最新校验回执中的 workspaceRevision"
+        }
+      },
+      "required": ["path", "expectedRevision"],
+      "additionalProperties": false
+    },
+    "executor": "frontend",
+    "permission": "write"
+  },
+  {
+    "name": "preview_draft",
+    "description": "全部分区渲染完成后，将同一临时草稿合并为一次总预览。只传最后一次 render_draft 成功回执中的草稿标识和版本。检查 componentBindings。工作台只合并到审查草稿，最终应用由用户决定。",
+    "parameters": {
+      "type": "object",
+      "properties": {
         "draftId": {
           "type": "string",
-          "description": "仅preview时传最近一次 render 实际回执返回的草稿ID；分区后续文件也写入该ID"
+          "description": "最近一次渲染回执中的 draftId"
         },
         "expectedDraftRevision": {
           "type": "integer",
-          "description": "仅preview时传最后一个区域 render 实际回执返回的草稿 revision"
+          "description": "最近一次渲染回执中的正整数 revision"
         }
       },
-      "required": [
-        "action"
-      ],
+      "required": ["draftId", "expectedDraftRevision"],
       "additionalProperties": false
     },
     "executor": "frontend",
@@ -542,9 +544,10 @@
   },
   {
     "name": "discard_canvas_draft",
-    "description": "清空当前临时草稿；无参数。返回 status=draft-cleared、layerCount=0，不删除正式组件。",
+    "description": "仅丢弃本轮尚未合并的临时草稿。传空对象 {}。不删除工作台审查草稿或正式画布上的组件。",
     "parameters": {
       "type": "object",
+      "properties": {},
       "additionalProperties": false
     },
     "executor": "frontend",

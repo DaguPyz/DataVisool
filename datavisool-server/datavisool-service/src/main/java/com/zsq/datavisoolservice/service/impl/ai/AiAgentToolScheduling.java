@@ -32,7 +32,7 @@ final class AiAgentToolScheduling {
     }
     private static final Set<String> BARRIERS = Set.of("request_user_input", "request_component_selection",
             "declare_execution_scope", "create_canvas_components", "patch_canvas_components", "delete_canvas_components",
-            "render_draft", "confirm_canvas_patch", "discard_canvas_draft", "repair_artifact",
+            "render_draft", "preview_draft", "confirm_canvas_patch", "discard_canvas_draft", "repair_artifact",
             "begin_canvas_artifact", "write_canvas_artifact", "validate_canvas_artifact");
     static boolean parallel(String name) { return name != null && AiAgentToolCatalog.readOnly(name); }
     static boolean barrier(String name) { return name != null && BARRIERS.contains(name); }

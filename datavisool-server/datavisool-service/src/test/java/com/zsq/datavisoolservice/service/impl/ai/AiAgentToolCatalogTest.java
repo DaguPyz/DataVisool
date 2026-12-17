@@ -251,10 +251,25 @@ class AiAgentToolCatalogTest {
     }
 
     @Test
+    void draftToolsRespectBrowserRegistrationAndReadOnlyScope() {
+        var catalog = new AiAgentToolCatalog(null, stubGateway());
+        var draftTools = List.of("render_draft", "preview_draft", "discard_canvas_draft");
+        for (String permission : List.of("default", "read")) {
+            var context = new AiAgentService.AgentExecutionContext("th", "1", "turn", "run", "2", "预览",
+                    Map.of("permission", permission, "frontendTools", draftTools), Map.of(), Map.of(), null, null, 0);
+            var available = catalog.available(context).stream().map(ToolSpecification::name).filter(draftTools::contains).toList();
+            assertEquals("read".equals(permission) ? List.of() : draftTools, available);
+        }
+        var olderBrowser = new AiAgentService.AgentExecutionContext("th", "1", "turn", "run", "2", "预览",
+                Map.of("frontendTools", List.of("render_draft", "discard_canvas_draft")), Map.of(), Map.of(), null, null, 0);
+        assertFalse(catalog.available(olderBrowser).stream().anyMatch(tool -> "preview_draft".equals(tool.name())));
+    }
+
+    @Test
     void draftClearRejectsUnusedComponents() {
         var result = new AiAgentToolCatalog(null, stubGateway()).execute(ToolExecutionRequest.builder()
-                .id("draft-clear").name("render_draft")
-                .arguments(JSON.toJSONString(Map.of("action", "clear", "components", "invalid json")))
+                .id("draft-clear").name("discard_canvas_draft")
+                .arguments(JSON.toJSONString(Map.of("components", "invalid json")))
                 .build(), context());
 
         assertEquals("rejected", result.status());
@@ -290,33 +305,40 @@ class AiAgentToolCatalogTest {
             return new AiAgentService.OperationView("preview-operation", operationType, "pending", Map.of(), revision, null, 0L);
         }, workspace, documents);
         var args = new LinkedHashMap<String, Object>();
-        args.put("action", "preview");args.put("draftId", "ai-draft-123-abcd");args.put("expectedDraftRevision", 4);
-        var result = validatePayloadOrExecute(catalog, ToolExecutionRequest.builder().id("preview").name("render_draft")
+        args.put("draftId", "ai-draft-123-abcd");args.put("expectedDraftRevision", 4);
+        var result = validatePayloadOrExecute(catalog, ToolExecutionRequest.builder().id("preview").name("preview_draft")
                 .arguments(JSON.toJSONString(args)).build(), context("1"));
 
         assertEquals("pending", result.status());assertTrue(result.requiresFrontendEffect());
-        assertEquals("preview", forwarded.get(0).get("action"));
+        assertEquals("preview_draft", result.result().get("operationType"));
+        assertFalse(forwarded.get(0).containsKey("action"));
         assertEquals("ai-draft-123-abcd", forwarded.get(0).get("draftId"));
         assertEquals(4, forwarded.get(0).get("expectedDraftRevision"));
         assertFalse(forwarded.get(0).containsKey("components"));assertFalse(forwarded.get(0).containsKey("path"));
         assertEquals(before, workspace.listWorkspaceFiles(1, "").totalEntries());
 
-        for (String forbidden : List.of("components", "path")) {
-            var invalid = new LinkedHashMap<>(args);invalid.put(forbidden, forbidden.equals("components") ? List.of(Map.of()) : "agent-artifacts/draft.json");
-            var rejected = validatePayloadOrExecute(catalog, ToolExecutionRequest.builder().id("preview-invalid-" + forbidden).name("render_draft")
+        for (String forbidden : List.of("components", "path", "expectedRevision", "payload", "action")) {
+            var invalid = new LinkedHashMap<>(args);invalid.put(forbidden, forbidden.equals("expectedRevision") ? 0 : "");
+            var rejected = validatePayloadOrExecute(catalog, ToolExecutionRequest.builder().id("preview-invalid-" + forbidden).name("preview_draft")
                     .arguments(JSON.toJSONString(invalid)).build(), context("1"));
             assertEquals("rejected", rejected.status(), forbidden);
             assertEquals("invalid_payload", rejected.result().get("code"), forbidden);
         }
         var invalidRevision = new LinkedHashMap<>(args);invalidRevision.put("expectedDraftRevision", "4");
-        assertEquals("rejected", validatePayloadOrExecute(catalog, ToolExecutionRequest.builder().id("preview-invalid-revision").name("render_draft")
+        assertEquals("rejected", validatePayloadOrExecute(catalog, ToolExecutionRequest.builder().id("preview-invalid-revision").name("preview_draft")
                 .arguments(JSON.toJSONString(invalidRevision)).build(), context("1")).status());
         var directAccept = new LinkedHashMap<>(args);directAccept.put("action", "accept");
-        var rejectedAccept = validatePayloadOrExecute(catalog, ToolExecutionRequest.builder().id("preview-accept").name("render_draft")
+        var rejectedAccept = validatePayloadOrExecute(catalog, ToolExecutionRequest.builder().id("preview-accept").name("preview_draft")
                 .arguments(JSON.toJSONString(directAccept)).build(), context("1"));
         assertEquals("rejected", rejectedAccept.status());
-        assertEquals("artifact_reference_required", rejectedAccept.result().get("code"));
-        assertEquals(1, forwarded.size());
+        assertEquals("invalid_payload", rejectedAccept.result().get("code"));
+        var discard = catalog.execute(ToolExecutionRequest.builder().id("discard").name("discard_canvas_draft")
+                .arguments("{}").build(), context("1"));
+        assertEquals("pending", discard.status());
+        assertEquals("discard_canvas_draft", discard.result().get("operationType"));
+        assertEquals(2, forwarded.size());
+        assertFalse(forwarded.get(1).containsKey("action"));
+        assertEquals(before, workspace.listWorkspaceFiles(1, "").totalEntries());
     }
 
     @Test
@@ -683,8 +705,7 @@ class AiAgentToolCatalogTest {
                                                                     AiAgentService.AgentExecutionContext context) {
         if (List.of("create_canvas_components", "patch_canvas_components", "render_draft").contains(request.name())) {
             Map<String, Object> args = org.springframework.test.util.ReflectionTestUtils.invokeMethod(catalog, "parseArguments", request.arguments());
-            Object action = args.get("action");
-            if (!args.containsKey("path") && !List.of("preview", "clear", "accept").contains(action == null ? "" : action)) {
+            if (!args.containsKey("path") && !args.containsKey("action")) {
                 java.util.function.Consumer<Map<String, Object>> callback = ignored -> {};
                 return org.springframework.test.util.ReflectionTestUtils.invokeMethod(catalog, "executeParsed", request, context,
                         new LinkedHashMap<>(args), callback);

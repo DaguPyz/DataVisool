@@ -1400,7 +1400,7 @@ public class AiAgentService implements com.zsq.agent.AgentContext.Storage {
                 .eq(AiAgentOperationPO::getTurnId, context.turnId())
                 .eq(AiAgentOperationPO::getStatus, "applied")
                 .in(AiAgentOperationPO::getOperationType, List.of(
-                        "create_canvas_components", "render_draft", "patch_canvas_components",
+                        "create_canvas_components", "render_draft", "preview_draft", "patch_canvas_components",
                         "delete_canvas_components"
                 )));
         boolean forcePatch = "style".equals(shortcutCommand(context)) || "data".equals(shortcutCommand(context));
@@ -1458,7 +1458,7 @@ public class AiAgentService implements com.zsq.agent.AgentContext.Storage {
                 .toList();
         List<AiAgentOperationPO> turnOperations = operationMapper.selectList(new LambdaQueryWrapper<AiAgentOperationPO>()
                 .eq(AiAgentOperationPO::getTurnId, context.turnId())
-                .in(AiAgentOperationPO::getOperationType, List.of("render_draft", "discard_canvas_draft")));
+                .in(AiAgentOperationPO::getOperationType, List.of("render_draft", "preview_draft", "discard_canvas_draft")));
         List<AiAgentOperationPO> orderedDraftOperations = orderedDraftOperations(context, turnOperations);
         boolean draftPreviewCancelled = hasTerminalCancelledDraftPreview(orderedDraftOperations);
         List<String> cancelledEffects = draftPreviewCancelled && !appliedEffects.contains("createComponents")
@@ -1480,7 +1480,7 @@ public class AiAgentService implements com.zsq.agent.AgentContext.Storage {
                     "agent.completion.fact_check", Map.of("check", check));
             return new CompletionCheck(false, "存在尚未统一预览确认的画布草稿："
                     + String.join(", ", unacceptedDraftIds)
-                    + "。请调用 render_draft action=preview 确认全部区域后再结束。");
+                    + "。请用最近一次渲染回执的 draftId 和 revision 调用 preview_draft(draftId, expectedDraftRevision) 合并全部区域后再结束。");
         }
         boolean passed = missingEffects.isEmpty();
         Map<String, Object> check = new LinkedHashMap<>();
@@ -1520,12 +1520,21 @@ public class AiAgentService implements com.zsq.agent.AgentContext.Storage {
         return Boolean.TRUE.equals(result.get("confirmed"));
     }
 
+    // 旧会话在 render_draft 的请求中保存动作，新会话按独立工具名识别。
+    private String draftAction(String type, Map<String, Object> request) {
+        if ("preview_draft".equals(type)) return "preview";
+        if ("discard_canvas_draft".equals(type)) return "clear";
+        if (!request.containsKey("action") && request.get("components") instanceof List<?> components && !components.isEmpty())
+            return "render";
+        return stringValue(request.get("action"));
+    }
+
     private String canvasEffect(AiAgentOperationPO operation) {
         String type = operation.getOperationType();
-        if ("render_draft".equals(type)) {
+        if ("render_draft".equals(type) || "preview_draft".equals(type)) {
             Map<String, Object> result = parseMap(operation.getResultJson());
             Map<String, Object> request = parseMap(operation.getRequestJson());
-            String action = stringValue(request.get("action"));
+            String action = draftAction(operation.getOperationType(), request);
             if ("preview".equals(action) || "accept".equals(action)) {
                 Object bindings = result.get("componentBindings");
                 return confirmedOrStaged(request, result)
@@ -1560,7 +1569,7 @@ public class AiAgentService implements com.zsq.agent.AgentContext.Storage {
         for (AiAgentOperationPO operation : operations) {
             Map<String, Object> request = parseMap(operation.getRequestJson());
             Map<String, Object> result = parseMap(operation.getResultJson());
-            String action = stringValue(request.get("action"));
+            String action = draftAction(operation.getOperationType(), request);
             String requestDraftId = stringValue(request.get("draftId"));
             String resultDraftId = stringValue(result.get("draftId"));
             String draftId = resultDraftId == null ? requestDraftId : resultDraftId;
@@ -1581,7 +1590,7 @@ public class AiAgentService implements com.zsq.agent.AgentContext.Storage {
                 if (draftId == null) throw new AppException(409, "草稿取消回执缺少草稿标识");
                 drafts.remove(draftId);
             } else if ("applied".equals(operation.getStatus())
-                    && (isDraftCleanupAction(action) || "discard_canvas_draft".equals(operation.getOperationType()))) {
+                    && isDraftCleanupAction(action)) {
                 String clearedDraftId = stringValue(result.get("draftId"));
                 if (clearedDraftId == null) clearedDraftId = draftId;
                 Long clearedRevision = nullableLong(result.get("revision"));
@@ -1604,8 +1613,7 @@ public class AiAgentService implements com.zsq.agent.AgentContext.Storage {
         boolean cancelled = false;
         for (AiAgentOperationPO operation : operations) {
             Map<String, Object> request = parseMap(operation.getRequestJson());
-            Object action = request.get("action");
-            if ("render_draft".equals(operation.getOperationType()) && "render".equals(action)) cancelled = false;
+            if ("render".equals(draftAction(operation.getOperationType(), request))) cancelled = false;
             if (isCancelledDraftPreview(operation)) cancelled = true;
         }
         return cancelled;
@@ -1667,7 +1675,7 @@ public class AiAgentService implements com.zsq.agent.AgentContext.Storage {
     private boolean isCancelledDraftPreview(AiAgentOperationPO operation) {
         Map<String, Object> request = parseMap(operation.getRequestJson());
         Map<String, Object> result = parseMap(operation.getResultJson());
-        return "preview".equals(request.get("action"))
+        return "preview".equals(draftAction(operation.getOperationType(), request))
                 && "draft-rejected".equals(result.get("status"))
                 && Boolean.FALSE.equals(result.get("confirmed"))
                 && ("applied".equals(operation.getStatus()) || "rejected".equals(operation.getStatus())
@@ -1759,9 +1767,10 @@ public class AiAgentService implements com.zsq.agent.AgentContext.Storage {
         boolean confirmation = effects.stream().anyMatch(effect -> {
             String operationType = stringValue(effect.get("operationType"));
             if (Boolean.TRUE.equals(context.context().get("review"))
-                    && ("create_canvas_components".equals(operationType) || "render_draft".equals(operationType)))
+                    && ("create_canvas_components".equals(operationType) || "render_draft".equals(operationType)
+                    || "preview_draft".equals(operationType)))
                 return false;
-            if ("create_canvas_components".equals(operationType)
+            if ("create_canvas_components".equals(operationType) || "preview_draft".equals(operationType)
                     || "confirm_canvas_patch".equals(operationType)
                     || "request_component_selection".equals(operationType)) {
                 return true;
@@ -1769,10 +1778,10 @@ public class AiAgentService implements com.zsq.agent.AgentContext.Storage {
             if (!"render_draft".equals(operationType)) return false;
             AiAgentOperationPO operation = operationMapper.selectById(stringValue(effect.get("operationId")));
             Map<String, Object> request = operation == null ? effect : parseMap(operation.getRequestJson());
-            String action = stringValue(request.get("action"));
+            String action = draftAction(operationType, request);
             if (isDraftCleanupAction(action)) return false;
             if ("preview".equals(action) || "accept".equals(action)) return true;
-            if (!"render".equals(action)) throw new IllegalArgumentException("render_draft.action 必须为当前支持的动作");
+            if (!"render".equals(action)) throw new IllegalArgumentException("无法识别历史草稿动作");
             // 普通单次 render 可以省略 interactive，默认需要用户确认。
             return !Boolean.FALSE.equals(request.get("interactive"));
         });
@@ -2332,7 +2341,7 @@ public class AiAgentService implements com.zsq.agent.AgentContext.Storage {
     private List<Map<String, Object>> canvasOperations(String turnId) {
         return operationMapper.selectList(new LambdaQueryWrapper<AiAgentOperationPO>()
                 .eq(AiAgentOperationPO::getTurnId, turnId)
-                .in(AiAgentOperationPO::getOperationType, List.of("create_canvas_components", "render_draft", "patch_canvas_components"))
+                .in(AiAgentOperationPO::getOperationType, List.of("create_canvas_components", "render_draft", "preview_draft", "patch_canvas_components"))
                 .orderByAsc(AiAgentOperationPO::getCreatedAt)).stream()
                 .filter(operation -> !isTemporaryRenderOperation(operation))
                 .map(operation -> {
@@ -2362,7 +2371,7 @@ public class AiAgentService implements com.zsq.agent.AgentContext.Storage {
         if (!"render_draft".equals(operation.getOperationType())) return false;
         Map<String, Object> request = parseMap(operation.getRequestJson());
         Map<String, Object> result = parseMap(operation.getResultJson());
-        String action = stringValue(request.get("action"));
+        String action = draftAction(operation.getOperationType(), request);
         return "clear".equals(action)
                 || (!workbenchReview(request) && Boolean.FALSE.equals(request.get("interactive")))
                 || "draft-rendered".equals(result.get("status"))

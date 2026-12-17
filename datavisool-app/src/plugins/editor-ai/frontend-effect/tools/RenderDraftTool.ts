@@ -83,7 +83,8 @@ export async function runRenderDraftTool(payload: unknown, session: EditorAiEdit
             const draft = session.prepareDraftPreview(input.draftId, input.expectedDraftRevision!, input.ownerKey);
             return {status: "draft-preview-ready", draftId: draft.draftId, revision: draft.revision, layerCount: draft.layerCount};
         } catch (error) {
-            if (error instanceof FrontendEffectClientError) throw error;
+            // 保留画布返回的缺失分区和当前版本，让模型能按回执继续处理。
+            if (error instanceof Error && "code" in error && typeof error.code === "string") throw error;
             throw new FrontendEffectClientError("draft_preview_failed", error instanceof Error ? error.message : String(error ?? "未知错误"), {
                 causeName: error instanceof Error ? error.name : typeof error,
             });

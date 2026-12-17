@@ -317,7 +317,6 @@ class AiAgentArtifactRepairTest {
             Map<String, Object> args = new java.util.LinkedHashMap<>();
             args.put("path", result.result().get("path"));
             args.put("expectedRevision", result.result().get("workspaceRevision"));
-            if ("render_draft".equals(toolName)) args.put("action", "render");
             result = tool.execute(call(toolName, JSON.toJSONString(args)), ctx);
         }
         return result;

@@ -249,9 +249,6 @@ class AiAgentToolSchedulingRuntimeTest {
             created.incrementAndGet();
             return new AiAgentService.OperationView(payload.get("operationId").toString(), type, "pending", Map.of(), revision, null, 0L);
         }, workspace) {
-            @Override public ToolResult execute(ToolExecutionRequest request, AiAgentService.AgentExecutionContext context) {
-                return captureArtifactResult(request, context, super.execute(request, context));
-            }
             @Override ToolResult executeWithRepairGuard(ToolExecutionRequest request, AiAgentService.AgentExecutionContext context,
                                                          java.util.function.Consumer<ToolExecutionRequest> guard) {
                 return captureArtifactResult(request, context, super.executeWithRepairGuard(request, context, guard));
@@ -346,7 +343,8 @@ class AiAgentToolSchedulingRuntimeTest {
                 @Override public List<ToolSpecification> specifications() {
                     return names.stream().map(n -> new ToolSpecification(n, n, Map.of("type", "object"))).toList();
                 }
-                @Override public ToolResult execute(ToolExecutionRequest request, AgentExecutionContext context) {
+                @Override ToolResult executeWithRepairGuard(ToolExecutionRequest request, AgentExecutionContext context,
+                                                             java.util.function.Consumer<ToolExecutionRequest> guard) {
                     executed.add(request.id()); return execute.apply(request);
                 }
                 @Override String cacheVersion(ToolExecutionRequest request, AgentExecutionContext context) { return null; }

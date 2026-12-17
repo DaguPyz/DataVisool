@@ -66,6 +66,7 @@ public class AiAgentToolCatalog {
             "patch_canvas_components",
             "delete_canvas_components",
             "render_draft",
+            "preview_draft",
             "confirm_canvas_patch",
             "discard_canvas_draft",
             "request_component_selection"
@@ -164,6 +165,11 @@ public class AiAgentToolCatalog {
     }
 
     public ToolResult execute(ToolExecutionRequest request, AiAgentService.AgentExecutionContext context) {
+        return executeWithRepairGuard(request, context, ignored -> {});
+    }
+
+    ToolResult executeWithRepairGuard(ToolExecutionRequest request, AiAgentService.AgentExecutionContext context,
+                                      Consumer<ToolExecutionRequest> guard) {
         String name = request == null ? null : request.name();
         if (name == null || name.isBlank()) {
             throw AiAgentErrorFeedback.invalid("工具名称不能为空", "toolName", name, Map.of("type", "string", "minLength", 1));
@@ -193,37 +199,33 @@ public class AiAgentToolCatalog {
             return operationResult(request, frontendEffectGateway.request(context,name,args,revisionText(currentRevision(context))),true);
         }
         var trace = new AiAgentDebugTrace(context);
-        if ("repair_artifact".equals(name)) return repairArtifact(request, context, ignored -> {}, trace);
-        if (ARTIFACT_FILE_TOOLS.contains(name)) return executeArtifactFileTool(request, context, ignored -> {}, trace);
-        if (isDirectDraftAction(request)) {
-            return executeParsed(request, context, new LinkedHashMap<>(parseArguments(request.arguments())), ignored -> {});
-        }
+        if ("repair_artifact".equals(name)) return repairArtifact(request, context, guard, trace);
+        if (ARTIFACT_FILE_TOOLS.contains(name)) return executeArtifactFileTool(request, context, guard, trace);
         if (ARTIFACT_TOOLS.contains(name)) {
-            Map<String, Object> reference = artifactReference(request.arguments());
-            if (reference == null) return new ToolResult(request.id(), name, "rejected",
+            var reference = artifactArguments(request.arguments());
+            if ("render_draft".equals(name) && reference != null) {
+                // 旧对话中可能仍有混合参数的调用示例。提示正确工具，不读取文件或代为执行。
+                String action = text(reference.get("action"));
+                if ("clear".equals(action) || "preview".equals(action) || reference.containsKey("expectedDraftRevision")) {
+                    String hint = "clear".equals(action) ? "discard_canvas_draft({})" : "preview_draft(draftId, expectedDraftRevision)";
+                    return new ToolResult(request.id(), name, "rejected",
+                            error("invalid_payload", "render_draft 只负责渲染文件，请改用 " + hint,
+                                    action == null ? "expectedDraftRevision" : "action", reference.keySet(), Map.of("retryHint", hint)), false);
+                }
+            }
+            if (reference == null || !reference.containsKey("path")) return new ToolResult(request.id(), name, "rejected",
                     error("artifact_reference_required", "请先创建、写入并校验产物，再提交路径和版本", "path", null,
                             Map.of("sourceTool", "begin_canvas_artifact")), false);
-            return submitArtifact(request, context, reference, ignored -> {}, trace);
+            return submitArtifact(request, context, reference, guard, trace);
         }
         return executeParsed(request, context, new LinkedHashMap<>(parseArguments(request.arguments())), ignored -> {});
     }
 
-    private Map<String, Object> artifactReference(String arguments) {
+    private Map<String, Object> artifactArguments(String arguments) {
         try {
-            Map<String, Object> args = parseArguments(arguments);
-            return args.containsKey("path") ? new LinkedHashMap<>(args) : null;
+            return new LinkedHashMap<>(parseArguments(arguments));
         } catch (AppException error) {
             return null;
-        }
-    }
-
-    private boolean isDirectDraftAction(ToolExecutionRequest request) {
-        if (request == null || !"render_draft".equals(request.name())) return false;
-        try {
-            Map<String, Object> args = parseArguments(request.arguments());
-            return Set.of("preview", "clear").contains(String.valueOf(payload(args).get("action")));
-        } catch (AppException error) {
-            return false;
         }
     }
 
@@ -319,8 +321,10 @@ public class AiAgentToolCatalog {
                 "path", args.get("path"), "expectedRevision", args.get("expectedRevision")));
         try {
             validateScope(args, context);
-            if ("render_draft".equals(request.name()) && !"render".equals(args.get("action")))
-                throw AiAgentErrorFeedback.invalid("按文件提交草稿必须明确 action=render", "action", args.get("action"), Map.of("value", "render"));
+            if ("render_draft".equals(request.name())) {
+                var invalid = validateDraftArguments(request, args);
+                if (invalid != null) return invalid;
+            }
             if (args.containsKey("components") || args.containsKey("patches") || args.containsKey("payload") || args.containsKey("payloadJson"))
                 throw AiAgentErrorFeedback.invalid("提交时只传产物路径与版本，不能同时传组件内容", "$", args.keySet(), Map.of("forbiddenFields", List.of("components", "patches", "payload", "payloadJson")));
             long projectId = projectId(context);
@@ -378,6 +382,10 @@ public class AiAgentToolCatalog {
                                     Map<String, Object> args, Consumer<Map<String, Object>> onValidated, boolean validateOnly) {
         String name = request.name();
         validateScope(args, context);
+        if ("preview_draft".equals(name) || "discard_canvas_draft".equals(name)) {
+            var invalid = validateDraftArguments(request, args);
+            if (invalid != null) return invalid;
+        }
         Map<String, Object> payload = payload(args);
         String operationId = text(args.get("operationId"));
         if (operationId == null) {
@@ -455,7 +463,7 @@ public class AiAgentToolCatalog {
             return new ToolResult(request.id(), name, "waiting_input", prompt, false);
         }
         if (WRITE_TOOLS.contains(name)) {
-            Map<String, Object> validationError = validateWritePayload(name, payload, args);
+            Map<String, Object> validationError = validateWritePayload(name, payload);
             if (validationError != null) {
                 return new ToolResult(request.id(), name, "rejected", validationError, false);
             }
@@ -471,8 +479,7 @@ public class AiAgentToolCatalog {
             if (baselineError != null) {
                 return new ToolResult(request.id(), name, "rejected", baselineError, false);
             }
-            if (componentDocuments != null && Set.of("create_canvas_components", "render_draft", "patch_canvas_components").contains(name)
-                    && !Set.of("clear", "preview").contains(String.valueOf(payload.get("action")))) {
+            if (componentDocuments != null && ARTIFACT_TOOLS.contains(name)) {
                 try {
                     payload.put("componentDocumentIdentities", componentDocuments.validateWrite(name, payload,
                             agentService.componentSpecEvidence(context), agentService.componentDataContractEvidence(context), Long.valueOf(context.userId())));
@@ -616,7 +623,8 @@ public class AiAgentToolCatalog {
             if ("render_draft".equals(artifact.toolName()) && resumed.containsKey("action") && !"render".equals(resumed.get("action")))
                 return artifactFailure(request, artifact, error("invalid_payload", "render 产物只允许 action=render", "action", resumed.get("action"), Map.of("value", "render")), "structure", updated, trace);
         }
-        if ("render_draft".equals(artifact.toolName())) resumed.put("action", "render");
+        // 旧版分区文件可能含有固定的 render 标记，动作只由工具名决定。
+        if ("render_draft".equals(artifact.toolName())) resumed.remove("action");
         resumed.put("operationId", artifact.operationId());
         var original = ToolExecutionRequest.builder().id(request.id()).name(artifact.toolName())
                 .arguments(JSON.toJSONString(resumed)).build();
@@ -665,19 +673,6 @@ public class AiAgentToolCatalog {
         body.put("workspaceRevision", workspaceService.workspaceRevision(projectId(context)));
         body.put("repairTool", "repair_artifact");
         return new ToolResult(request.id(), request.name(), result.status(), body, result.requiresFrontendEffect());
-    }
-
-    ToolResult executeWithRepairGuard(ToolExecutionRequest request, AiAgentService.AgentExecutionContext context,
-                                      Consumer<ToolExecutionRequest> guard) {
-        var trace = new AiAgentDebugTrace(context);
-        if ("repair_artifact".equals(request.name())) return repairArtifact(request, context, guard, trace);
-        if (ARTIFACT_FILE_TOOLS.contains(request.name())) return executeArtifactFileTool(request, context, guard, trace);
-        if (isDirectDraftAction(request)) return execute(request, context);
-        if (ARTIFACT_TOOLS.contains(request.name())) {
-            var reference = artifactReference(request.arguments());
-            if (reference != null) return submitArtifact(request, context, reference, guard, trace);
-        }
-        return execute(request, context);
     }
 
     private ToolResult repairArtifact(ToolExecutionRequest request, AiAgentService.AgentExecutionContext context,
@@ -786,8 +781,30 @@ public class AiAgentToolCatalog {
         return new ToolResult(request.id(), request.name(), operation.status(), operationResult, requiresFrontendEffect);
     }
 
-    private Map<String, Object> validateWritePayload(String name, Map<String, Object> payload, Map<String, Object> args) {
-        if ("render_draft".equals(name)) return validateRenderDraftPayload(payload, args);
+    // 校验模型提交的原始参数，不允许用 payload 封装或复用其他草稿工具的字段。
+    private ToolResult validateDraftArguments(ToolExecutionRequest request, Map<String, Object> args) {
+        var spec = AiAgentToolDefinitions.specification(request.name());
+        try {
+            ToolArguments.validate(spec.parameters(), args);
+        } catch (IllegalArgumentException invalid) {
+            var fields = spec.parameters().get("properties") instanceof Map<?, ?> properties ? properties : Map.of();
+            String field = args.keySet().stream().filter(key -> !fields.containsKey(key)).findFirst().orElse("$");
+            return new ToolResult(request.id(), request.name(), "rejected",
+                    error("invalid_payload", request.name() + " 参数错误，" + invalid.getMessage(), field,
+                            args.keySet(), Map.of("allowedFields", fields.keySet())), false);
+        }
+        return null;
+    }
+
+    private Map<String, Object> validateWritePayload(String name, Map<String, Object> payload) {
+        if ("render_draft".equals(name)) return validateRenderDraftPayload(payload);
+        if ("preview_draft".equals(name)) {
+            if (validIdentifier(payload.get("draftId"), 200) == null)
+                return error("invalid_payload", "preview_draft 必须传有效 draftId", "draftId", payload.get("draftId"), identifierExpected(200));
+            if (decimal(payload.get("expectedDraftRevision")) < 1)
+                return error("invalid_payload", "expectedDraftRevision 必须是正整数", "expectedDraftRevision", payload.get("expectedDraftRevision"), Map.of("type", "integer", "minimum", 1));
+            return null;
+        }
         if ("create_canvas_components".equals(name)) {
             Map<String, Object> conversionError = normalizeComponents(payload);
             return conversionError != null ? conversionError : validateCreateComponents(payload);
@@ -832,26 +849,7 @@ public class AiAgentToolCatalog {
         return null;
     }
 
-    private Map<String, Object> validateRenderDraftPayload(Map<String, Object> payload, Map<String, Object> args) {
-        Object rawAction = payload.get("action");
-        String action = rawAction == null ? "render" : String.valueOf(rawAction);
-        if (!Set.of("render", "preview", "clear").contains(action))
-            return error("invalid_payload", "render_draft.action 只允许 render、preview 或 clear", "action", rawAction, Map.of("type", "string", "allowedValues", List.of("render", "preview", "clear")));
-        if ("clear".equals(action)) {
-            if (payload.containsKey("path") || payload.containsKey("components") || payload.containsKey("patches"))
-                return error("invalid_payload", "clear 不接受产物路径或组件内容", "action", payload.keySet(), Map.of("value", "clear"));
-            return null;
-        }
-        if ("preview".equals(action)) {
-            Set<String> forbidden = Set.of("path", "expectedRevision", "components", "patches", "payload", "payloadJson", "layout", "regionId", "incremental", "interactive");
-            for (String key : forbidden) if (args.containsKey(key) || payload.containsKey(key))
-                return error("invalid_payload", "总预览不得传入 " + key, key, payload.containsKey(key) ? payload.get(key) : args.get(key), Map.of("allowedFields", List.of("action", "draftId", "expectedDraftRevision"), "present", false));
-            if (validIdentifier(payload.get("draftId"), 200) == null)
-                return error("invalid_payload", "preview 必须传有效 draftId", "draftId", payload.get("draftId"), identifierExpected(200));
-            if (!isInteger(payload.get("expectedDraftRevision")) || decimal(payload.get("expectedDraftRevision")) < 1)
-                return error("invalid_payload", "preview.expectedDraftRevision 必须是正整数", "expectedDraftRevision", payload.get("expectedDraftRevision"), Map.of("type", "integer", "minimum", 1));
-            return null;
-        }
+    private Map<String, Object> validateRenderDraftPayload(Map<String, Object> payload) {
         Map<String, Object> conversionError = normalizeComponents(payload);
         if (conversionError != null) return conversionError;
         Map<String, Object> componentsError = validateCreateComponents(payload);
@@ -1024,7 +1022,7 @@ public class AiAgentToolCatalog {
     private Map<String, Object> validateExistingTargetScope(String name, Map<String, Object> payload,
                                                              AiAgentService.AgentExecutionContext context) {
         if (Boolean.TRUE.equals(context.context().get("review")) && !selectedTargetIds(context.selection()).isEmpty()
-                && Set.of("create_canvas_components", "render_draft").contains(name))
+                && Set.of("create_canvas_components", "render_draft", "preview_draft").contains(name))
             return error("target_out_of_scope", "局部调整仅限已选组件", "targetIds", selectedTargetIds(context.selection()), Map.of());
         if (!"patch_canvas_components".equals(name) && !"delete_canvas_components".equals(name)) {
             return null;

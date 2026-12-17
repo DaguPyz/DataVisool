@@ -37,7 +37,7 @@ class AiAgentToolContractTest {
     @Test
     void everyRegisteredToolHasAnExplicitClosedContract() {
         var specifications = new AiAgentToolCatalog(null, null).specifications();
-        assertEquals(31, specifications.size());
+        assertEquals(32, specifications.size());
         for (var tool : specifications) {
             assertFalse(tool.description().isBlank(), tool.name());
             JSONObject parameters = JSON.parseObject(tool.toJson()).getJSONObject("parameters");
@@ -65,8 +65,6 @@ class AiAgentToolContractTest {
 
     @Test
     void fixedActionsAndPlanStatesAreSerializedAsEnums() {
-        assertEquals(List.of("render", "preview", "clear"), values(properties("render_draft").getJSONObject("action")));
-        assertFalse(values(properties("render_draft").getJSONObject("action")).contains("accept"));
         assertEquals(List.of("literal", "regex"), values(properties("search_workspace_files").getJSONObject("mode")));
         assertEquals(List.of("sensitive", "insensitive", "smart"), values(properties("search_workspace_files").getJSONObject("caseMode")));
         var step = properties("update_plan").getJSONObject("plan").getJSONObject("items");
@@ -78,14 +76,22 @@ class AiAgentToolContractTest {
 
     @Test
     void canvasWritesUseFileReferencesAndSeparateWritingFromValidation() {
-        for (String name : List.of("create_canvas_components", "patch_canvas_components")) {
+        for (String name : List.of("create_canvas_components", "patch_canvas_components", "render_draft")) {
             assertEquals(List.of("path", "expectedRevision"), schema(name).getJSONArray("required").toJavaList(String.class));
             assertEquals(java.util.Set.of("path", "expectedRevision"), properties(name).keySet());
         }
-        assertFalse(properties("render_draft").containsKey("components"));
-        assertTrue(properties("render_draft").containsKey("draftId"));
-        assertTrue(properties("render_draft").containsKey("expectedDraftRevision"));
-        assertEquals(List.of("action"), schema("render_draft").getJSONArray("required").toJavaList(String.class));
+        assertEquals(java.util.Set.of("draftId", "expectedDraftRevision"), properties("preview_draft").keySet());
+        assertEquals(List.of("draftId", "expectedDraftRevision"), schema("preview_draft").getJSONArray("required").toJavaList(String.class));
+        var discard = schema("discard_canvas_draft");
+        assertTrue(!discard.containsKey("properties") || discard.getJSONObject("properties").isEmpty());
+        assertTrue(!discard.containsKey("required") || discard.getJSONArray("required").isEmpty());
+        for (String name : List.of("render_draft", "preview_draft", "discard_canvas_draft")) {
+            assertTrue(AiAgentToolScheduling.barrier(name));
+            assertTrue(AiAgentRuntime.isWriteTool(name));
+            assertTrue(AiAgentToolCatalog.requiresFrontendEffect(name));
+        }
+        assertEquals(List.of("create_canvas_components", "patch_canvas_components", "render_draft"),
+                values(properties("begin_canvas_artifact").getJSONObject("toolName")));
         assertEquals(List.of("toolName"), schema("begin_canvas_artifact").getJSONArray("required").toJavaList(String.class));
         assertEquals(List.of("path", "expectedRevision", "content"), schema("write_canvas_artifact").getJSONArray("required").toJavaList(String.class));
         assertEquals(List.of("path", "expectedRevision"), schema("validate_canvas_artifact").getJSONArray("required").toJavaList(String.class));
@@ -114,9 +120,9 @@ class AiAgentToolContractTest {
         assertTrue(render.contains("完整 layout"));
         assertTrue(render.contains("逐区域独立生成完整组件文件"));
         assertTrue(render.contains("仍须经 staged 文件写入、校验和提交"));
-        assertTrue(render.contains("action=preview/draftId/expectedDraftRevision"));
+        assertTrue(render.contains("preview_draft"));
         assertTrue(render.contains("draftId/revision 只表示当前草稿状态"));
-        assertTrue(render.contains("模型不能直接 accept"));
+        assertTrue(AiAgentToolDefinitions.specification("preview_draft").description().contains("最终应用由用户决定"));
     }
 
     private List<String> values(JSONObject element) {

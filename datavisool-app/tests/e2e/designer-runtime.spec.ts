@@ -1719,6 +1719,89 @@ test('Agent 工作台在草稿内创建和选中组件，整批应用后一次�
     await expect(page.locator('#designer-ds-content [data-layer-transform]')).toHaveCount(0);
 });
 
+test('Agent 工作台独立渲染、预览和丢弃分区草稿，41 个图层只合并一次', async ({page}) => {
+    test.setTimeout(75000);
+    await page.setViewportSize({width: 1440, height: 900});
+    let thread: any, task: any, scope: any;
+    let tools: string[] = [];
+    const receipts: any[] = [];
+    const events: any[] = [];
+    const layout = ['top', 'flow', 'detail'].map((id, index) => ({id, x: 0, y: index * 160, width: 840, height: 160}));
+    const render = (region: number, count: number, draftId?: string) => ({
+        regionId: layout[region].id, interactive: false, incremental: !!draftId,
+        ...(draftId ? {draftId} : {layout}),
+        components: Array.from({length: count}, (_, i) => ({
+            id: 'item-' + region + '-' + i, type: 'BaseColorBlock', useDefaultConfig: true,
+            x: 8 + i % 9 * 92, y: layout[region].y + 8 + Math.floor(i / 9) * 76, width: 84, height: 66,
+        })),
+    });
+    const send = (operationType: string, request: object) => {
+        const sequence = events.length + 1;
+        events.push({...task, sequence, eventId: 'draft-' + sequence, type: 'frontend.effect.requested',
+            payload: {operationType, operationId: 'op-' + sequence, operationFingerprint: 'fp-' + sequence,
+                request: {...request, agentScope: scope}}});
+    };
+    await page.route('**/api/ai*/**', route => {
+        const path = new URL(route.request().url()).pathname;
+        const body = route.request().postDataJSON() ?? {};
+        let data: unknown = [];
+        if (path.endsWith('configuredList')) data = [{id: '8', name: '工作账号', provider: 'openai', defaultVariant: 'demo',
+            variants: [{modelId: 'demo', displayName: '演示模型', enabled: true, contextWindow: 64000, tools: true}]}];
+        if (path.endsWith('/thread/create')) data = thread = {...body, status: 'active'};
+        if (path.endsWith('/thread/list')) data = thread ? [thread] : [];
+        if (path.endsWith('/task/submit')) {
+            data = task = {projectId: body.projectId, threadId: body.threadId, requestId: body.requestId,
+                turnId: 'partitions', runId: 'partitions', turnStatus: 'running'};
+            tools = body.context.frontendTools;
+            scope = {projectId: body.projectId, workspaceScope: body.context.canvasSnapshot.workspaceScope,
+                review: true, reviewId: body.context.reviewId, draftRevision: 0, permission: 'default', targetIds: []};
+            send('render_draft', render(0, 1));
+        }
+        if (path.endsWith('/task/status')) data = task;
+        if (path.endsWith('/task/events')) data = events.filter(event => event.sequence > body.cursor);
+        if (path.endsWith('/operation/complete')) {
+            receipts.push(body);
+            const draftId = receipts[3]?.result.draftId;
+            switch (receipts.length) {
+                case 1: send('preview_draft', {draftId: body.result.draftId, expectedDraftRevision: 1}); break;
+                case 2: send('discard_canvas_draft', {}); break;
+                case 3: send('render_draft', render(0, 18)); break;
+                case 4: send('render_draft', render(1, 9, draftId)); break;
+                case 5: send('render_draft', render(2, 14, draftId)); break;
+                case 6: send('preview_draft', {draftId, expectedDraftRevision: 2}); break;
+                case 7: send('preview_draft', {draftId, expectedDraftRevision: 3}); break;
+                case 8:
+                    task.turnStatus = 'completed';
+                    events.push({...task, eventId: 'done', sequence: 9, type: 'run.completed', payload: {}});
+            }
+            data = true;
+        }
+        return route.fulfill({json: {code: 200, msg: '', data}});
+    });
+    await page.goto('/designer?id=10');
+    await expect(page.locator('#designer-ds-content')).toBeVisible({timeout: projectViewTimeout});
+    await page.getByRole('button', {name: 'Agent 工作台', exact: true}).click();
+    const workbench = page.locator('.agent-workbench');
+    await workbench.locator('textarea').fill('分区生成总览，合并为一份待审查草稿');
+    await workbench.getByRole('button', {name: '发送', exact: true}).click();
+    await expect.poll(() => receipts.length, {timeout: 25000}).toBe(8);
+    expect(tools).toEqual(expect.arrayContaining(['render_draft', 'preview_draft', 'discard_canvas_draft']));
+    expect(receipts[0].result).toMatchObject({status: 'draft-rendered', revision: 1, layerCount: 1});
+    expect(receipts[1].result).toMatchObject({code: 'draft_incomplete', missingRegionIds: ['flow', 'detail']});
+    expect(receipts[2].result).toMatchObject({status: 'draft-cleared', cleared: true, draftId: receipts[0].result.draftId});
+    expect(receipts.slice(3, 6).map(({result}) => [result.revision, result.layerCount])).toEqual([[1, 18], [2, 27], [3, 41]]);
+    expect(receipts[6].result).toMatchObject({code: 'draft_revision_conflict', currentRevision: 3});
+    expect(receipts[7].result).toMatchObject({status: 'draft-staged', reviewOnly: true, revision: 3, layerCount: 41});
+    expect(Object.keys(receipts[7].result.componentBindings)).toHaveLength(41);
+    const canvas = page.locator('#designer-ds-content [data-layer-transform]');
+    await expect(canvas).toHaveCount(0);
+    await expect(workbench.locator('.aw-hotspot')).toHaveCount(41);
+    await workbench.getByRole('button', {name: '应用整屏草稿'}).click();
+    await expect(canvas).toHaveCount(41);
+    await workbench.getByRole('button', {name: '撤销本次应用'}).click();
+    await expect(canvas).toHaveCount(0);
+});
+
 test('Agent 工作台的模型管理按连接分组并只测试所选型号',async({page})=>{
     await page.setViewportSize({width:1440,height:900});
     const variants = ['demo','small'].map(modelId => ({modelId,displayName:modelId,enabled:true,contextWindow:32000,tools:true,streaming:true}));

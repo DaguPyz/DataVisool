@@ -31,7 +31,7 @@ import type {AiDrivenProgressTerminalStore} from './AiDrivenProgressTerminalStor
 
 import type {AgentToolRegistry, ReviewSessions} from './ReviewSessions.ts';
 
-type EffectTool = (payload: unknown, session: EditorAiEditingSession, signal: AbortSignal) => Promise<unknown> | unknown;
+type EffectTool = (payload: unknown, session: EditorAiEditingSession, signal: AbortSignal, ownerKey: string) => Promise<unknown> | unknown;
 
 interface AiDrivenWebEffectBridgeDependencies {
     readonly reviews?: ReviewSessions;
@@ -208,66 +208,56 @@ export function createAiDrivenWebEffectBridge(dependencies: AiDrivenWebEffectBri
         search_available_components: (payload) => runSearchAvailableComponentsTool(payload, catalog),
         push_ai_driven_progress_log: (payload) => runPushAiDrivenProgressLogTool(payload, terminal),
     };
-    const effectTools: Record<string, EffectTool> = {
-        ...readTools,
-        create_canvas_components: (payload, session, signal) => executeCreateOrRender(payload, session, signal, 'create_canvas_components'),
-        patch_canvas_components: (payload, session) => runApplyComponentPatchTool(payload, session, journal),
-        delete_canvas_components: (payload, session) => runDeleteCanvasComponentsTool(payload, session, journal),
-        render_draft: (payload, session, signal) => executeCreateOrRender(payload, session, signal, 'render_draft'),
-        discard_canvas_draft: (payload, session) => runRenderDraftTool({...asRecord(payload), action: 'clear'}, session, journal),
-        confirm_canvas_patch: (payload, _session, signal) => runConfirmCanvasPatchTool(payload, globalModal, signal),
-        request_component_selection: (payload, _session, signal) => runRequestComponentSelectionTool(payload, terminal, globalModal, signal),
+    const stage = (session: EditorAiEditingSession, signal: AbortSignal, draftId: string, revision?: number) => {
+        if (signal.aborted || !session.isActive()) throw new Error('草稿任务已停止');
+        const result = session.acceptDraft(draftId, revision);
+        if (!result) throw new Error('无法合并草稿，请重新读取画布版本');
+        return {status: 'draft-staged', reviewOnly: true, draftId, revision, layerCount: result.appliedLayerIds.length,
+            componentBindings: result.componentBindings, resultRevision: String(session.readReview()!.revision)};
     };
 
-    const executeCreateOrRender = async (raw: unknown, session: EditorAiEditingSession, signal: AbortSignal, operationType: string) => {
+    const discardDraft: EffectTool = (_payload, session, _signal, ownerKey) =>
+        runRenderDraftTool({action: 'clear', ownerKey}, session, journal);
+
+    const previewDraft: EffectTool = async (raw, session, signal, ownerKey) => {
         const request = asRecord(raw) ?? {};
-        const ownerKey = activeTurnKeyForSession(session) ?? '';
-        const action = text(request.action);
-        const stage = (draftId: string, revision?: number) => {
-            if (signal.aborted || !session.isActive()) throw new Error('草稿任务已停止');
-            const result = session.acceptDraft(draftId, revision);
-            if (!result) throw new Error('无法合并草稿，请重新读取画布版本');
-            return {status: 'draft-staged', reviewOnly: true, draftId, revision, layerCount: result.appliedLayerIds.length,
-                componentBindings: result.componentBindings, resultRevision: String(session.readReview()!.revision)};
-        };
-        if (action === 'preview') {
-            const ready = asRecord(await runRenderDraftTool({...request, ownerKey}, session, journal));
-            if (ready?.status !== 'draft-preview-ready') return ready;
-            const draftId = text(ready.draftId);
-            const revision = typeof ready.revision === 'number' ? ready.revision : Number.NaN;
-            if (!draftId || revision !== request.expectedDraftRevision)
-                throw new FrontendEffectClientError('draft_revision_conflict', '分区草稿版本与请求不一致，请重新预览', {
-                    fieldPath: 'expectedDraftRevision', actualValue: revision, expectedValue: request.expectedDraftRevision,
-                });
-            if (session.readReview?.()) return stage(draftId, revision);
-            try {
-                const preview = await runShowPreviewTool({draftId, message: text(request.message) || '请检查完整页面预览。确认后将统一写入正式画布。'}, session, terminal, globalModal, signal);
-                if (!preview.confirmed) {
-                    if (!signal.aborted) session.clearDraft(ownerKey);
-                    return {status: 'draft-rejected', confirmed: false, draftId, layerCount: 0};
-                }
-                if (signal.aborted || !session.isActive())
-                    throw new FrontendEffectClientError('effect_cancelled', '等待预览确认期间任务已停止');
-                const currentDraft = session.readDraft();
-                if (!currentDraft || currentDraft.draftId !== draftId || currentDraft.revision !== revision)
-                    throw new FrontendEffectClientError('draft_revision_conflict', '确认前分区草稿已变化，请重新预览', {
-                        fieldPath: 'draft.revision', actualValue: currentDraft?.revision ?? null, expectedValue: revision,
-                    });
-                return {...acceptRenderedDraftAfterUserConfirmation(draftId, revision, session), confirmed: true};
-            } catch (error) {
-                if (!signal.aborted && session.isActive()) session.clearDraft(ownerKey);
-                throw error;
+        const ready = asRecord(await runRenderDraftTool({...request, action: 'preview', ownerKey}, session, journal));
+        if (ready?.status !== 'draft-preview-ready') return ready;
+        const draftId = text(ready.draftId);
+        const revision = typeof ready.revision === 'number' ? ready.revision : Number.NaN;
+        if (!draftId || revision !== request.expectedDraftRevision)
+            throw new FrontendEffectClientError('draft_revision_conflict', '分区草稿版本与请求不一致，请重新预览', {
+                fieldPath: 'expectedDraftRevision', actualValue: revision, expectedValue: request.expectedDraftRevision,
+            });
+        if (session.readReview?.()) return stage(session, signal, draftId, revision);
+        try {
+            const preview = await runShowPreviewTool({draftId, message: text(request.message) || '请检查完整页面预览。确认后将统一写入正式画布。'}, session, terminal, globalModal, signal);
+            if (!preview.confirmed) {
+                if (!signal.aborted) session.clearDraft(ownerKey);
+                return {status: 'draft-rejected', confirmed: false, draftId, layerCount: 0};
             }
+            if (signal.aborted || !session.isActive())
+                throw new FrontendEffectClientError('effect_cancelled', '等待预览确认期间任务已停止');
+            const currentDraft = session.readDraft();
+            if (!currentDraft || currentDraft.draftId !== draftId || currentDraft.revision !== revision)
+                throw new FrontendEffectClientError('draft_revision_conflict', '确认前分区草稿已变化，请重新预览', {
+                    fieldPath: 'draft.revision', actualValue: currentDraft?.revision ?? null, expectedValue: revision,
+                });
+            return {...acceptRenderedDraftAfterUserConfirmation(draftId, revision, session), confirmed: true};
+        } catch (error) {
+            if (!signal.aborted && session.isActive()) session.clearDraft(ownerKey);
+            throw error;
         }
-        if (action === 'clear' || operationType === 'discard_canvas_draft')
-            return runRenderDraftTool({...request, action: 'clear', ownerKey}, session, journal);
-        const isPartitionRender = operationType === 'render_draft'
-            && (!action || action === 'render')
+    };
+
+    const executeCreateOrRender = async (raw: unknown, session: EditorAiEditingSession, signal: AbortSignal, ownerKey: string, draft: boolean) => {
+        const request = asRecord(raw) ?? {};
+        const isPartitionRender = draft
             && (request.layout != null || request.regionId != null || request.draftId != null);
-        const rendered = asRecord(await runRenderDraftTool({...request, action: action || 'render', ownerKey}, session, journal));
+        const rendered = asRecord(await runRenderDraftTool({...request, action: draft ? text(request.action) || 'render' : 'render', ownerKey}, session, journal));
         if (!isPartitionRender && session.readReview?.() && rendered?.status === 'draft-rendered')
-            return stage(text(rendered.draftId), Number(rendered.revision));
-        if (isPartitionRender || request.interactive === false || !['create_canvas_components', 'render_draft'].includes(operationType))
+            return stage(session, signal, text(rendered.draftId), Number(rendered.revision));
+        if (isPartitionRender || request.interactive === false)
             return rendered;
         const draftId = text(rendered?.draftId);
         const revision = typeof rendered?.revision === 'number' ? rendered.revision : undefined;
@@ -290,10 +280,22 @@ export function createAiDrivenWebEffectBridge(dependencies: AiDrivenWebEffectBri
         }
     };
 
-    const activeTurnKeyForSession = (session: EditorAiEditingSession) => {
-        for (const [key, resources] of turns)
-            if (resources.session === session) return key;
-        return undefined;
+    const effectTools: Record<string, EffectTool> = {
+        ...readTools,
+        create_canvas_components: (payload, session, signal, ownerKey) => executeCreateOrRender(payload, session, signal, ownerKey, false),
+        patch_canvas_components: (payload, session) => runApplyComponentPatchTool(payload, session, journal),
+        delete_canvas_components: (payload, session) => runDeleteCanvasComponentsTool(payload, session, journal),
+        render_draft: (payload, session, signal, ownerKey) => {
+            // 已经入库的旧版待执行事件仍使用 action。
+            const action = text(asRecord(payload)?.action);
+            if (action === 'preview') return previewDraft(payload, session, signal, ownerKey);
+            if (action === 'clear') return discardDraft(payload, session, signal, ownerKey);
+            return executeCreateOrRender(payload, session, signal, ownerKey, true);
+        },
+        preview_draft: previewDraft,
+        discard_canvas_draft: discardDraft,
+        confirm_canvas_patch: (payload, _session, signal) => runConfirmCanvasPatchTool(payload, globalModal, signal),
+        request_component_selection: (payload, _session, signal) => runRequestComponentSelectionTool(payload, terminal, globalModal, signal),
     };
 
     const completeFailedOperation = async (event: IAiDrivenTaskEvent, operationId: string, error: unknown) => {
@@ -350,9 +352,9 @@ export function createAiDrivenWebEffectBridge(dependencies: AiDrivenWebEffectBri
             const execute = () => {
                 if (controller.signal.aborted || !session.isActive() || registered && registered !== dependencies.tools?.get(operationType))
                     throw new Error('工具或工作空间已失效');
-                return tool(request, session, controller.signal);
+                return tool(request, session, controller.signal, resources.ownerKey);
             };
-            const isDraftOperation = ['render_draft', 'create_canvas_components', 'discard_canvas_draft'].includes(operationType);
+            const isDraftOperation = ['render_draft', 'preview_draft', 'create_canvas_components', 'discard_canvas_draft'].includes(operationType);
             const hasOperationId = Boolean(text(identityPayload.operationId));
             const hasFingerprint = Boolean(text(identityPayload.operationFingerprint));
             if (isDraftOperation && hasOperationId !== hasFingerprint)
@@ -587,7 +589,7 @@ export function createAiDrivenWebEffectBridge(dependencies: AiDrivenWebEffectBri
 
 function classifyEffectCompletion(operationType: string, record: Record<string, unknown> | null): {status: 'applied' | 'rejected' | 'failed'; partial: boolean} {
     if (record?.confirmed === false) return {status: 'rejected', partial: false};
-    const writes = new Set(['create_canvas_components', 'patch_canvas_components', 'delete_canvas_components', 'render_draft', 'discard_canvas_draft']);
+    const writes = new Set(['create_canvas_components', 'patch_canvas_components', 'delete_canvas_components', 'render_draft', 'preview_draft', 'discard_canvas_draft']);
     if (!writes.has(operationType) || !record || !Array.isArray(record.failed) || record.failed.length === 0)
         return {status: 'applied', partial: false};
     const hasApplied = (Array.isArray(record.applied) && record.applied.length > 0)

@@ -29,7 +29,6 @@ final class StagedToolTestSupport {
         Map<String, Object> reference = new LinkedHashMap<>();
         reference.put("path", ready.result().get("path"));
         reference.put("expectedRevision", ready.result().get("workspaceRevision"));
-        if ("render_draft".equals(tool)) reference.put("action", "render");
         return catalog.execute(call(tool, reference), context);
     }
 

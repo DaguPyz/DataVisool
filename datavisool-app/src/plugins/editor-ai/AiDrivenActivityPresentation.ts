@@ -11,7 +11,9 @@ export interface IAiDrivenToolPresentation {
 
 const TOOL_PRESENTATIONS: Record<string, IAiDrivenToolPresentation> = {
     inspect_canvas_changes: {title: "检查草稿变更", detail: "核对待确认的变更和冲突"},
-    render_draft: {title: "渲染画布草稿", detail: "生成完整预览"},
+    render_draft: {title: "渲染画布草稿", detail: "渲染已校验的草稿文件"},
+    preview_draft: {title: "预览完整草稿", detail: "合并所有分区供审查"},
+    discard_canvas_draft: {title: "丢弃临时草稿", detail: "仅清理本轮未合并的草稿"},
     delegate_analysis: {title: "并行分析", detail: "汇总子任务结果"},
     update_plan: {title: "更新任务计划", detail: "调整后续执行步骤"},
     inspect_current_page: {title: "读取当前页面", detail: "了解画布结构和现有内容"},

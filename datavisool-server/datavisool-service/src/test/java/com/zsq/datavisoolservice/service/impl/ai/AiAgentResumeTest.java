@@ -331,17 +331,21 @@ public class AiAgentResumeTest {
     }
 
     @Test
-    public void renderWithoutActionIsRejected() {
-        var context = pendingFrontendOperation("missing-action", "render_draft", Map.of("operationId", "missing-action"));
-        assertThrows(IllegalArgumentException.class, () -> transactions.executeWithoutResult(status ->
-                service.markWaitingForFrontendEffects(context, frontendEffect("missing-action", "render_draft"), 30)));
+    public void renderWithComponentsDoesNotNeedAnAction() {
+        assertConfirmationWaitHasNoDeadline("render-no-action", "render_draft", Map.of("operationId", "render-no-action", "components", List.of(Map.of("id", "header"))));
+    }
+
+    @Test
+    public void independentPreviewWaitsForUserConfirmationOutsideTheWorkbench() {
+        assertConfirmationWaitHasNoDeadline("preview-only", "preview_draft",
+                Map.of("operationId", "preview-only", "draftId", "draft-1", "expectedDraftRevision", 3));
     }
 
     @Test
     public void nonInteractiveRegionDraftWaitsForFrontendWithDeadline() {
         String operationId = "render-region-draft";
         var context = pendingFrontendOperation(operationId, "render_draft", Map.of(
-                "operationId", operationId, "action", "render", "regionId", "hero",
+                "operationId", operationId, "components", List.of(Map.of("id", "header")), "regionId", "hero",
                 "draftId", "draft-1", "interactive", false));
         transactions.executeWithoutResult(status -> service.markWaitingForFrontendEffects(context,
                 frontendEffect(operationId, "render_draft"), 30));
@@ -445,8 +449,13 @@ public class AiAgentResumeTest {
 
     private void insertRenderOperationAt(String operationId, String status, Map<String, Object> request,
                                          Map<String, Object> result, long createdAt) {
-        jdbc.update("insert into ai_agent_operation(operation_id, project_id, thread_id, turn_id, run_id, operation_type, status, request_json, result_json, created_at, updated_at) values(?,'10','thread-1','turn-1','run-1','render_draft',?,?,?,?,?)",
-                operationId, status, JSON.toJSONString(request), JSON.toJSONString(result), createdAt, createdAt);
+        insertDraftOperationAt("render_draft", operationId, status, request, result, createdAt);
+    }
+
+    private void insertDraftOperationAt(String type, String operationId, String status, Map<String, Object> request,
+                                        Map<String, Object> result, long createdAt) {
+        jdbc.update("insert into ai_agent_operation(operation_id, project_id, thread_id, turn_id, run_id, operation_type, status, request_json, result_json, created_at, updated_at) values(?,'10','thread-1','turn-1','run-1',?,?,?,?,?,?)",
+                operationId, type, status, JSON.toJSONString(request), JSON.toJSONString(result), createdAt, createdAt);
     }
 
     private List<Map<String, Object>> frontendEffect(String operationId, String operationType) {
@@ -536,6 +545,27 @@ public class AiAgentResumeTest {
     }
 
     @Test
+    public void standalonePreviewCompletesPartitionedReviewAndProducesOnlyOneCreationReceipt() {
+        var context = service.executionContext("run-1", "2");
+        jdbc.update("insert into ai_agent_item(item_id, thread_id, turn_id, item_type, content_json, sequence_no, created_at) values('draft-plan','thread-1','turn-1','plan',?,1,1)",
+                JSON.toJSONString(Map.of("completionRequirements", Map.of("requiredCanvasEffects", List.of("createComponents")))));
+        var scope = Map.of("review", true);
+        insertRenderOperationAt("region", "applied",
+                Map.of("components", List.of(Map.of("id", "card")), "interactive", false, "regionId", "top", "agentScope", scope),
+                Map.of("status", "draft-rendered", "draftId", "draft-1", "revision", 3, "layerCount", 41), 1);
+        assertFalse(service.checkCompletion(context).passed());
+        insertDraftOperationAt("preview_draft", "preview", "applied",
+                Map.of("draftId", "draft-1", "expectedDraftRevision", 3, "agentScope", scope),
+                Map.of("status", "draft-staged", "reviewOnly", true, "draftRevision", 1, "componentBindings", Map.of("card", "new-card")), 2);
+        assertTrue(service.checkCompletion(context).passed());
+        var receipts = service.taskByTurn("turn-1").operations();
+        assertEquals(1, receipts.size());
+        assertEquals("createComponents", receipts.get(0).get("kind"));
+        assertEquals(true, receipts.get(0).get("reviewOnly"));
+        assertEquals(1, receipts.get(0).get("draftRevision"));
+    }
+
+    @Test
     public void unacceptedRegionDraftBlocksCompletionWithoutAPlanUntilUnifiedPreviewIsAccepted() {
         var context = service.executionContext("run-1", "2");
         insertRenderOperation("region-draft-layout", "applied",
@@ -547,7 +577,7 @@ public class AiAgentResumeTest {
 
         var blocked = service.checkCompletion(context);
         assertFalse(blocked.passed());
-        assertTrue(blocked.message().contains("action=preview"));
+        assertTrue(blocked.message().contains("preview_draft"));
 
         insertRenderOperation("0-region-preview", "applied",
                 Map.of("action", "preview", "draftId", "draft-1", "expectedDraftRevision", 4),
@@ -584,8 +614,9 @@ public class AiAgentResumeTest {
         insertRenderOperationAt("earlier-draft", "applied",
                 Map.of("action", "render", "regionId", "hero", "draftId", "draft-1", "interactive", false),
                 Map.of("status", "draft-rendered", "draftId", "draft-1", "revision", 3, "layerCount", 2), 1);
-        insertRenderOperationAt("clear", "applied",
-                Map.of("action", "clear"), Map.of("status", "draft-cleared", "layerCount", 0, "cleared", true, "draftId", "draft-1", "revision", 3), 2);
+        insertDraftOperationAt("discard_canvas_draft", "clear", "applied",
+                Map.of(), Map.of("status", "draft-cleared", "layerCount", 0, "cleared", true, "draftId", "draft-1", "revision", 3), 2);
+        assertFalse(service.checkCompletion(context).message().contains("draft-1"));
         insertRenderOperationAt("later-draft", "applied",
                 Map.of("action", "render", "regionId", "hero", "draftId", "draft-2", "interactive", false),
                 Map.of("status", "draft-rendered", "draftId", "draft-2", "revision", 1, "layerCount", 2), 3);

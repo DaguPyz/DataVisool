@@ -288,7 +288,7 @@ const isLiveReadOperation = (operationType: unknown): boolean => [
 ].includes(String(operationType ?? ""));
 
 const isCreateOperation = (operationType: unknown): boolean =>
-    operationType === "create_canvas_components" || operationType === "render_draft";
+    operationType === "create_canvas_components" || operationType === "render_draft" || operationType === "preview_draft";
 
 const isNonPersistentCanvasOperation = (
     operationType: string,
