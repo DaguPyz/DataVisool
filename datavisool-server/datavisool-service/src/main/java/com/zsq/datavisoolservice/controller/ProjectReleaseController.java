@@ -32,6 +32,12 @@ public class ProjectReleaseController {
         return ApiResponse.success(projectReleaseService.getProjectReleasePageList(pageParamDTO));
     }
 
+    @PreAuthorize("hasAnyRole('SYSTEM_ADMIN', 'ADMIN', 'USER')")
+    @GetMapping("/target/{projectId}")
+    public ApiResponse<ProjectReleaseDTO> target(@PathVariable Long projectId) {
+        return ApiResponse.success(projectReleaseService.getLatestReleaseByProjectId(projectId));
+    }
+
     @GetMapping("/getReleaseInfo/{id}")
     public ApiResponse<ProjectReleaseDTO> getReleaseInfo(@PathVariable Long id) {
         return ApiResponse.success(projectReleaseService.getProjectReleaseInfo(id));

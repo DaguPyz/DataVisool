@@ -33,4 +33,4 @@ declare module '../../plugin.js' {
         session: ServiceType<typeof sessionKey>;
     }
 }
-export const sessionChangedKey = createEventKey<void>('app/session/changed');
+export const sessionChangedKey = createEventKey<void | 'storage'>('app/session/changed');

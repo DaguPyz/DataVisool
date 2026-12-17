@@ -74,7 +74,8 @@ for (const mode of ['edit', 'preview', 'release'] as const) {
             const url = new URL(route.request().url());
             requests.push(url.pathname + url.search);
             let data: unknown = [];
-            if (url.pathname.startsWith('/api/project/getProjectData/')) {
+            if (url.pathname === '/api/assets/session') data = true;
+            else if (url.pathname.startsWith('/api/project/getProjectData/')) {
                 data = {id: 'resource-fixture', name: '旧资源项目', dataJson: JSON.stringify(legacyProject)};
             } else if (url.pathname === '/api/project/update') {
                 data = true;
@@ -104,6 +105,11 @@ for (const mode of ['edit', 'preview', 'release'] as const) {
             : mode === 'preview' ? '/preview?id=resource-fixture' : `/release/${Buffer.from('resource-fixture').toString('base64')}`;
         await page.goto(path);
         await expect(page.locator('.base-text-component')).toHaveText('旧项目资源兼容', {timeout: 20_000});
+        if (mode === 'release') expect(requests).not.toContain('/api/assets/session');
+        else {
+            expect(requests).toContain('/api/assets/session');
+            expect(requests.indexOf('/api/assets/session')).toBeLessThan(requests.indexOf('/api/font/list'));
+        }
         if (mode !== 'edit') await expect(page.locator('.base-text-component')).toHaveAttribute('data-live-data', 'true');
         await expect.poll(() => page.evaluate(name => Array.from(document.fonts).some(font => font.family.includes(name) && font.status === 'loaded'), fontName)).toBe(true);
         await expect(page.locator('.base-text-component')).toHaveCSS('font-family', fontName);
@@ -132,10 +138,14 @@ for (const mode of ['edit', 'preview', 'release'] as const) {
 }
 
 test('并行会话共用远程脚本，最后一个会话关闭时释放脚本和资源地址', async ({page}) => {
+    await page.addInitScript(() => localStorage.setItem('DATAVISOOL_USER_INFO', JSON.stringify({
+        id: 'resource-fixture', token: 'fixture-token', roles: ['ROLE_USER'],
+    })));
     await page.route(url => url.pathname.startsWith('/api/') && url.pathname !== '/api/setup/status', route => {
         const {pathname} = new URL(route.request().url());
         let data: unknown = [];
-        if (pathname.startsWith('/api/project/getProjectData/'))
+        if (pathname === '/api/assets/session') data = true;
+        else if (pathname.startsWith('/api/project/getProjectData/'))
             data = {id: pathname.split('/').at(-1), name: '共享资源项目', dataJson: JSON.stringify({canvasManager: {width: 840, height: 480}})};
         else if (pathname === '/api/remote/component/list')
             data = [{id: 'remote-resource-fixture', url: remoteUrl}];

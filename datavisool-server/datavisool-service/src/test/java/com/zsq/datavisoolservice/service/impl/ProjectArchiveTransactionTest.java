@@ -83,7 +83,7 @@ class ProjectArchiveTransactionTest {
         JdbcDataSource datasource = new JdbcDataSource();
         datasource.setURL("jdbc:h2:mem:" + UUID.randomUUID() + ";MODE=MySQL;NON_KEYWORDS=USER;IGNORECASE=TRUE;DB_CLOSE_DELAY=-1");
         jdbc = new JdbcTemplate(datasource);
-        jdbc.execute("create table project (id bigint primary key, user_id bigint, deleted int default 0, data_json clob, pid bigint, update_time timestamp)");
+        jdbc.execute("create table project (id bigint primary key, user_id bigint, deleted int default 0, data_json clob, cover varchar(255), pid bigint, update_time timestamp)");
         jdbc.execute("create table image (id bigint auto_increment primary key, url varchar(255), name varchar(255), user_id bigint, create_time timestamp, deleted int default 0, hash varchar(255))");
         jdbc.execute("create table font (id bigint auto_increment primary key, url varchar(255), name varchar(255), user_id bigint, create_time timestamp, update_time timestamp, deleted int default 0)");
         jdbc.execute("create table dynamic_script (id bigint auto_increment primary key, name varchar(255), url varchar(255), type varchar(32), project_id bigint null, user_id bigint, create_time timestamp, update_time timestamp, deleted int default 0)");
@@ -123,8 +123,10 @@ class ProjectArchiveTransactionTest {
         ProjectArchiveCompatHelper helper = new ProjectArchiveCompatHelper(projects, users, fonts, images, components,
                 scripts, mock(CommonApiMapper.class), mock(DatasourceMapper.class),
                 mock(VideoMapper.class), mock(ThreeDModelMapper.class));
-        ProjectServiceImpl target = new ProjectServiceImpl(projects, fonts, images, components, mock(DynamicScriptService.class), helper);
+        ProjectServiceImpl target = new ProjectServiceImpl(projects, null, helper);
+        var assets = new com.zsq.datavisoolservice.asset.AssetFixture(jdbc, images, fonts, helper);
         context = new AnnotationConfigApplicationContext();
+        context.registerBean(com.zsq.datavisoolservice.asset.AssetCatalog.class, () -> assets.catalog);
         context.register(TransactionConfig.class);
         transactionManager = new DataSourceTransactionManager(datasource);
         context.registerBean(PlatformTransactionManager.class, () -> transactionManager);

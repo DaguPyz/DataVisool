@@ -92,11 +92,21 @@ class ProjectArchiveComponentConversionTest {
         models = mock(ThreeDModelMapper.class);
         videos = mock(VideoMapper.class);
         scripts = mock(DynamicScriptMapper.class);
-        when(models.insert(any(ThreeDModelPO.class))).thenReturn(1);
-        when(videos.insert(any(VideoPO.class))).thenReturn(1);
-        when(scripts.insert(any(DynamicScriptPO.class))).thenReturn(1);
+        when(models.insert(any(ThreeDModelPO.class))).thenAnswer(invocation -> {
+            invocation.getArgument(0, ThreeDModelPO.class).setId(10L);
+            return 1;
+        });
+        when(videos.insert(any(VideoPO.class))).thenAnswer(invocation -> {
+            invocation.getArgument(0, VideoPO.class).setId(10L);
+            return 1;
+        });
+        when(scripts.insert(any(DynamicScriptPO.class))).thenAnswer(invocation -> {
+            invocation.getArgument(0, DynamicScriptPO.class).setId(10L);
+            return 1;
+        });
         helper = new ProjectArchiveCompatHelper(projects, mock(UserMapper.class), fontService, imageService, componentService,
                 scripts, commonApis, databases, videos, models);
+        org.springframework.test.util.ReflectionTestUtils.setField(helper, "assets", mock(com.zsq.datavisoolservice.asset.AssetCatalog.class));
         User user = new User(); user.setId(7L);
         SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(user, "", List.of()));
     }

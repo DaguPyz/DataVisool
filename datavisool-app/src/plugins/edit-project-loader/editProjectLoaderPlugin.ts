@@ -1,4 +1,5 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
+import {privateAssetAccessKey} from '@datavisool/sdk/plugin/contracts/privateAssetAccess';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import {editProjectLoaderKey, projectLoadingKey} from '@datavisool/sdk/plugin/contracts/projectLoading';
 import {designerSessionKey} from '@datavisool/sdk/plugin/contracts/designerSession';
@@ -13,7 +14,7 @@ export function createEditProjectLoaderPlugin(): Plugin {
         logo: {type: 'icon', name: 'IconEditDocument'},
         category: 'service',
         version: '0.1.0',
-        requires: [projectLoadingKey, backendRequestKey, designerSessionKey],
+        requires: [privateAssetAccessKey, projectLoadingKey, backendRequestKey, designerSessionKey],
         provides: [editProjectLoaderKey],
         activate(context) {
             const backendRequest = context.get(backendRequestKey);
@@ -23,6 +24,8 @@ export function createEditProjectLoaderPlugin(): Plugin {
                 mode: DesignerMode.EDIT,
                 componentData: 'saved',
                 async open(id, {signal}) {
+                    await context.get(privateAssetAccessKey).prepare();
+                    signal.throwIfAborted();
                     const {openSavedProject} = await import('@/api/engineering/openSavedProject.ts');
                     return openSavedProject(backendRequest, id, signal);
                 },

@@ -46,10 +46,13 @@ async function responseData<T>(pending: Promise<APIResponse>, operation: string)
     }
 }
 
-function publish(
+async function publish(
     client: APIRequestContext, headers: Record<string, string>, id: string, label: string, dataJson: string, initial = false,
 ) {
+    const target = initial ? {} : await responseData<{mainReleaseId: string; contentRevision: number}>(
+        client.get('/api/release/target/' + id, {headers}), '读取覆盖目标');
     return responseData<string>(client.post('/api/release/release', {headers, data: {
+        ...target,
         projectId: id, releaseType: initial ? 'INCREMENT' : 'OVERWRITE', dependencies: [{id, name: label, projectJson: dataJson}],
     }}), '发布项目');
 }

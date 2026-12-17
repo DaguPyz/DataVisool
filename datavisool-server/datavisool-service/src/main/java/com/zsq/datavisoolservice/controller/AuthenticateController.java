@@ -26,11 +26,16 @@ public class AuthenticateController {
     @Resource
     private AuthService authService;
 
+    @Resource
+    private com.zsq.datavisoolservice.asset.AssetTickets assetTickets;
+
     @PostMapping("/login")
     public ApiResponse<LoginInfoDTO> login(@RequestBody LoginDTO loginDTO) {
         EncryptResultDTO password = loginDTO.getPassword();
         String decryptPwd = HybridCryptoUtil.decrypt(password);
-        return ApiResponse.success(authService.authenticate(loginDTO.getUsername(), decryptPwd));
+        LoginInfoDTO login = authService.authenticate(loginDTO.getUsername(), decryptPwd);
+        assetTickets.login(login.getId(), login.getToken());
+        return ApiResponse.success(login);
     }
 
 }

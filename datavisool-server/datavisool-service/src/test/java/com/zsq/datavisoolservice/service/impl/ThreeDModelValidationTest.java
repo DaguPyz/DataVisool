@@ -76,6 +76,7 @@ public class ThreeDModelValidationTest {
         configuration.addMapper(ThreeDModelMapper.class);
         session = new MybatisSqlSessionFactoryBuilder().build(configuration).openSession(true);
         service = new ThreeDModelServiceImpl(session.getMapper(ThreeDModelMapper.class));
+        new com.zsq.datavisoolservice.asset.AssetFixture(jdbc, service);
     }
 
     @After

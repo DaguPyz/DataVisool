@@ -52,6 +52,7 @@ class RemoteComponentDocumentLifecycleTest {
         session = new MybatisSqlSessionFactoryBuilder().build(config).openSession(true);
         documents = new ComponentDocumentService(root.resolve("docs").toString(), session.getMapper(RemoteComponentDocumentMapper.class), session.getMapper(RemoteComponentMapper.class));
         components = new RemoteComponentServiceImpl();
+        new com.zsq.datavisoolservice.asset.AssetFixture(new JdbcTemplate(data), components);
         ReflectionTestUtils.setField(components, "remoteComponentMapper", session.getMapper(RemoteComponentMapper.class));
         ReflectionTestUtils.setField(components, "componentDocuments", documents);
         source = Files.readString(Path.of("../../datavisool-app/src/plugins/components/base-text/BaseText.md")).replace("BaseText", "RemoteText");

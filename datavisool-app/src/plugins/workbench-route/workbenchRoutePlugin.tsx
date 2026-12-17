@@ -1,6 +1,7 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
-import {useEffect, useSyncExternalStore} from 'react';
+import {privateAssetAccessKey} from '@datavisool/sdk/plugin/contracts/privateAssetAccess';
+import {useEffect, useState, useSyncExternalStore} from 'react';
 import {SceneLayout} from '@/shared/components/SceneLayout.tsx';
 import {notFoundPageKey} from '@datavisool/sdk/plugin/contracts/notFoundPage';
 import {routerKey, homeRouteId, type RouteRenderContext, type RouterService} from '@datavisool/sdk/plugin/contracts/router';
@@ -41,7 +42,7 @@ export function createWorkbenchRoutePlugin({homePage, loginPath}: WorkbenchRoute
         logo: {type: 'icon', name: 'IconHome'},
         category: 'workbench',
         version: '0.1.0',
-        requires: [layoutKey, notFoundPageKey, routerKey],
+        requires: [privateAssetAccessKey, layoutKey, notFoundPageKey, routerKey],
         provides: [workbenchPagesKey],
         activate(context) {
             const layout = context.get(layoutKey);
@@ -124,6 +125,21 @@ export function createWorkbenchRoutePlugin({homePage, loginPath}: WorkbenchRoute
             };
             context.provide(workbenchPagesKey, workbenchPages, {registerPage: 'registration'});
 
+            function PrivatePage(props: RouteRenderContext) {
+                const [ready, setReady] = useState(false);
+                const [failed, setFailed] = useState(false);
+                useEffect(() => {
+                    let active = true;
+                    context.get(privateAssetAccessKey).prepare().then(
+                        () => { if (active) setReady(true); },
+                        () => { if (active) setFailed(true); },
+                    );
+                    return () => { active = false; };
+                }, []);
+                if (failed) return <button onClick={() => window.location.reload()}>重新加载</button>;
+                return ready ? <WorkbenchPage {...props}/> : null;
+            }
+
             function WorkbenchPage({params: {page: key, id}, location}: RouteRenderContext) {
                 useSyncExternalStore(workbenchPages.subscribe, workbenchPages.getMenuEntries);
                 // The default page is registered by another plugin during activation.
@@ -145,7 +161,7 @@ export function createWorkbenchRoutePlugin({homePage, loginPath}: WorkbenchRoute
                 {
                     id: pageRouteId,
                     path: '/home/:page/:id?',
-                    render: props => <WorkbenchPage {...props}/>,
+                    render: props => <PrivatePage {...props}/>,
                 },
             ], [loginPath]);
 

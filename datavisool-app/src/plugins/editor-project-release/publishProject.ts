@@ -14,6 +14,10 @@ export async function publishProject(
 ) {
     const {releaseType, encrypt, password, expirationDays} = options;
     if (encrypt && !password) throw new Error('开启加密时必须填写密码');
+    const target = releaseType === 'OVERWRITE'
+        ? await backendRequest.getOrThrow<{mainReleaseId?: string; contentRevision: number}>(
+            '/api/release/target/' + snapshot.id, {signal})
+        : undefined;
     const api = new BaseApi(backendRequest);
     const dependencies: ProjectDependencyPayload[] = [];
     await ProjectUtil.cyclicBuildReleaseDependencies(snapshot, dependencies, {
@@ -27,7 +31,7 @@ export async function publishProject(
     const releaseId = await enqueue(async () => {
         if (signal.aborted) return;
         return (await backendRequest.post<string>('/api/release/release', {
-            projectId: snapshot.id, releaseType, encrypt, password: encryptedPassword,
+            ...target, projectId: snapshot.id, releaseType, encrypt, password: encryptedPassword,
             expirationDate: expirationDays ?? null, dependencies,
         }, {signal})) ?? undefined;
     });

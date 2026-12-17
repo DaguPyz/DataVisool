@@ -118,6 +118,7 @@ import {createReleaseAccessPlugin} from '@/plugins/release-access/releaseAccessP
 import {createReleaseManagementPlugin} from '@/plugins/release-management/releaseManagementPlugin.tsx';
 import {createRemoteComponentPlugin} from '@/plugins/remote-component/remoteComponentPlugin.tsx';
 import {createRouterPlugin} from '@/plugins/router/routerPlugin.tsx';
+import {createPrivateAssetAccessPlugin} from '@/plugins/private-asset-access/privateAssetAccessPlugin.ts';
 import {createSessionPlugin} from '@/plugins/session/sessionPlugin.ts';
 import {createSettingsPlugin} from '@/plugins/settings/settingsPlugin.tsx';
 import {createSettingsAccountPlugin} from '@/plugins/settings-account/settingsAccountPlugin.tsx';
@@ -185,6 +186,7 @@ export function createAppPlugins(
         createDocsPlugin({workbenchPath: homePath}),
         createSessionPlugin(),
         createBackendRequestPlugin({loginPath}),
+        createPrivateAssetAccessPlugin(),
         createAppPluginLoaderPlugin(host),
         createPluginManagementPlugin(),
         createLoginPlugin({successPath: homePath}),

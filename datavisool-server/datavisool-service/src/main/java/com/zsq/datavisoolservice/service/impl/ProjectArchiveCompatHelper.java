@@ -1,6 +1,10 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 package com.zsq.datavisoolservice.service.impl;
 
+import com.zsq.datavisoolservice.asset.AssetCatalog;
+import com.zsq.datavisoolservice.asset.AssetKind;
+import com.zsq.datavisoolservice.asset.AssetSource;
+
 import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
@@ -100,6 +104,9 @@ import java.util.zip.ZipOutputStream;
 @Component
 @RequiredArgsConstructor
 class ProjectArchiveCompatHelper {
+    @jakarta.annotation.Resource
+    private AssetCatalog assets;
+
 
     private static final String EXPORT_FORMAT = "datavisool-project";
     /** @deprecated Old project-package format identifier; retained for imports. */
@@ -179,16 +186,16 @@ class ProjectArchiveCompatHelper {
             List<String> mergedCommonApiIds = mergeProjectValues(projectNodes, dependency.getCommonApiIds(), node -> node.commonApiIds);
             List<String> mergedDatabaseIds = mergeProjectValues(projectNodes, dependency.getDatabaseIds(), node -> node.databaseIds);
 
-            List<Map<String, Object>> imageRefs = exportImages(mergedImages, warnings, archiveEntries, exportSizeGuard);
-            List<Map<String, Object>> fontRefs = exportFonts(mergedFonts, warnings, archiveEntries, exportSizeGuard);
-            List<Map<String, Object>> videoRefs = exportVideos(mergedVideos, warnings, archiveEntries, exportSizeGuard);
-            List<Map<String, Object>> componentRefs = exportComponents(mergedComponents, warnings, archiveEntries, exportSizeGuard);
-            List<Map<String, Object>> modelRefs = exportModels(mergedModels, warnings, archiveEntries, exportSizeGuard);
-
-            List<String> dynamicScriptProjectIds = useProjectGraphExport
+            List<String> sourceProjects = useProjectGraphExport
                     ? projectNodes.stream().map(node -> node.sourceProjectId).toList()
                     : Collections.singletonList(projectId);
-            List<Map<String, Object>> dynamicScriptRefs = exportDynamicScripts(dynamicScriptProjectIds, warnings, archiveEntries, exportSizeGuard);
+            List<Map<String, Object>> imageRefs = exportImages(sourceProjects, mergedImages, warnings, archiveEntries, exportSizeGuard);
+            List<Map<String, Object>> fontRefs = exportFonts(mergedFonts, warnings, archiveEntries, exportSizeGuard);
+            List<Map<String, Object>> videoRefs = exportVideos(sourceProjects, mergedVideos, warnings, archiveEntries, exportSizeGuard);
+            List<Map<String, Object>> componentRefs = exportComponents(mergedComponents, warnings, archiveEntries, exportSizeGuard);
+            List<Map<String, Object>> modelRefs = exportModels(sourceProjects, mergedModels, warnings, archiveEntries, exportSizeGuard);
+
+            List<Map<String, Object>> dynamicScriptRefs = exportDynamicScripts(sourceProjects, warnings, archiveEntries, exportSizeGuard);
 
             List<Map<String, Object>> commonApiRefs = exportCommonApis(mergedCommonApiIds, warnings);
             List<Map<String, Object>> databaseRefs = exportCommonDatabases(mergedDatabaseIds, warnings);
@@ -1197,6 +1204,7 @@ class ProjectArchiveCompatHelper {
                 po.setUserId(user.getId());
                 if (videoMapper.insert(po) <= 0)
                     throw new IllegalStateException("导入视频记录失败: " + po.getName());
+                assets.sync(AssetSource.VIDEO, po.getId());
             }
             assetContext.registerVideo(item.getString("original"), fileName, storedFileName);
         }
@@ -1260,6 +1268,7 @@ class ProjectArchiveCompatHelper {
                 po.setSize(totalSize);
                 if (threeDModelMapper.insert(po) <= 0)
                     throw new IllegalStateException("导入模型记录失败: " + po.getName());
+                assets.sync(AssetSource.MODEL, po.getId());
             }
             assetContext.registerModel(model.getString("original"), storedPackageId, entry);
         }
@@ -1633,6 +1642,7 @@ class ProjectArchiveCompatHelper {
             if (current == null || !Objects.equals(current.getDataJson(), projectJson))
                 throw new IllegalStateException("保存导入项目数据失败");
         }
+        assets.sync(AssetSource.PROJECT, projectId);
     }
 
     private void updateProjectPid(Long projectId, Long pid) {
@@ -1803,6 +1813,18 @@ class ProjectArchiveCompatHelper {
                 || isGisDataConfigPath(path, parent)) {
             rewriteCommonApiId(object, datasourceContext.commonApiIdMap, datasourceContext.commonApiRefKeyMap, datasourceContext.writeContext);
             rewriteDatabaseTargetDb(object, datasourceContext.databaseIdMap, datasourceContext.databaseRefKeyMap, datasourceContext.writeContext);
+        }
+
+        if (path.equals(List.of("canvasManager", "assetDependencies"))) {
+            for (var entry : object.entrySet()) {
+                if (!(entry.getValue() instanceof String url)) continue;
+                String location = "canvasManager.assetDependencies." + entry.getKey();
+                String normalized = url.startsWith("static/") ? "/" + url : url;
+                if (normalized.contains("/static/images/")) entry.setValue(assetContext.resolveImageUrl(url, location));
+                else if (normalized.contains("/static/videos/")) entry.setValue(assetContext.resolveVideoUrl(url, location));
+                else if (normalized.contains("/static/models/")) entry.setValue(assetContext.resolveModelUrl(url, location));
+            }
+            return;
         }
 
         rewriteScreenReferenceProjectId(object, projectIdMap, datasourceContext.writeContext);
@@ -2066,6 +2088,7 @@ class ProjectArchiveCompatHelper {
         scriptPO.setUserId(user.getId());
         if (dynamicScriptMapper.insert(scriptPO) <= 0)
             throw new IllegalStateException("导入动态脚本记录失败: " + scriptPO.getName());
+        assets.sync(AssetSource.SCRIPT, scriptPO.getId());
     }
 
     private void createImportedImage(ImagePO image) {
@@ -2217,6 +2240,7 @@ class ProjectArchiveCompatHelper {
     }
 
     private List<Map<String, Object>> exportImages(
+            List<String> sourceProjects,
             List<String> imageFiles,
             List<String> warnings,
             Map<String, ExportArchiveEntry> archiveEntries,
@@ -2233,6 +2257,11 @@ class ProjectArchiveCompatHelper {
         List<Map<String, Object>> refs = new ArrayList<>();
         for (String file : imageFiles) {
             ImagePO row = byUrl.get(file);
+            if (row == null && assets.retained(requireCurrentUser().getId(), sourceProjects, AssetKind.IMAGE, file)) {
+                row = new ImagePO();
+                row.setUrl(file);
+                row.setName(file);
+            }
             if (row == null) {
                 warnings.add("【图片缺失】" + file);
                 continue;
@@ -2283,6 +2312,7 @@ class ProjectArchiveCompatHelper {
     }
 
     private List<Map<String, Object>> exportVideos(
+            List<String> sourceProjects,
             List<String> videoFiles,
             List<String> warnings,
             Map<String, ExportArchiveEntry> archiveEntries,
@@ -2302,6 +2332,11 @@ class ProjectArchiveCompatHelper {
         List<Map<String, Object>> refs = new ArrayList<>();
         for (String file : videoFiles) {
             VideoPO row = byUrl.get(file);
+            if (row == null && assets.retained(requireCurrentUser().getId(), sourceProjects, AssetKind.VIDEO, file)) {
+                row = new VideoPO();
+                row.setUrl(file);
+                row.setName(file);
+            }
             if (row == null) {
                 warnings.add("【视频缺失】" + file);
                 continue;
@@ -2422,6 +2457,7 @@ class ProjectArchiveCompatHelper {
     }
 
     private List<Map<String, Object>> exportModels(
+            List<String> sourceProjects,
             List<String> modelFiles,
             List<String> warnings,
             Map<String, ExportArchiveEntry> archiveEntries,
@@ -2438,6 +2474,11 @@ class ProjectArchiveCompatHelper {
                     .eq(ThreeDModelPO::getUserId, user.getId())
                     .eq(ThreeDModelPO::getUrl, modelKey)
                     .last("limit 1"));
+            if (row == null && assets.retained(requireCurrentUser().getId(), sourceProjects, AssetKind.MODEL, modelKey)) {
+                row = new ThreeDModelPO();
+                row.setUrl(modelKey);
+                row.setName(modelKey);
+            }
             if (row == null) {
                 warnings.add("【模型缺失】" + modelKey);
                 continue;

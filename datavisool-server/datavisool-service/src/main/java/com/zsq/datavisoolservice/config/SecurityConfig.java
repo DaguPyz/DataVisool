@@ -6,6 +6,8 @@
 
 package com.zsq.datavisoolservice.config;
 
+import com.zsq.datavisoolservice.asset.AssetKind;
+import com.zsq.datavisoolservice.asset.AssetTickets;
 import com.zsq.datavisoolservice.config.security.CustomAccessDeniedHandler;
 import com.zsq.datavisoolservice.config.security.CustomAuthenticationEntryPoint;
 import com.zsq.datavisoolservice.filter.JwtAuthFilter;
@@ -57,11 +59,20 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.GET, "/api/app-plugins/enabled").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/setup/status").permitAll()
+                        // These read-only controller routes validate asset cookies, never API login credentials.
+                        .requestMatchers(request -> {
+                            if (!"GET".equals(request.getMethod()) && !"HEAD".equals(request.getMethod())) return false;
+                            String path = request.getRequestURI().substring(request.getContextPath().length());
+                            if (path.startsWith("/static/managed/")) return true;
+                            for (AssetKind kind : AssetKind.values()) if (path.startsWith(kind.prefix())) return true;
+                            return false;
+                        }).permitAll()
                         .requestMatchers(SecurityPathConfig.getPermitAllPaths()).permitAll()
                         .requestMatchers(request -> RequestPathClassifier.isFrontendRoutePath(request.getRequestURI())).permitAll()
                         .anyRequest().authenticated())
                 .logout(logout -> logout.logoutUrl("/api/authenticate/logout")
                         .logoutSuccessHandler((request, response, authentication) -> {
+                            AssetTickets.clear(request, response);
                             response.setCharacterEncoding(StandardCharsets.UTF_8.name());
                             response.setContentType(MediaType.APPLICATION_JSON_VALUE);
                             String header = request.getHeader("Authorization");

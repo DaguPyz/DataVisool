@@ -83,6 +83,11 @@ public class SameOriginRegressionValidationTest {
 
     @MockBean
     private AuthService authService;
+    @MockBean private com.zsq.datavisoolservice.asset.AssetTickets assetTickets;
+    @MockBean private com.zsq.datavisoolservice.asset.AssetVersions assetVersions;
+    @MockBean private com.zsq.datavisoolservice.asset.ReleaseAssets releaseAssets;
+    @MockBean private com.zsq.datavisoolservice.mapper.AuthRoleMapper assetRoles;
+    @MockBean private org.springframework.jdbc.core.JdbcTemplate assetDb;
 
     @MockBean
     private ProjectService projectService;
@@ -259,7 +264,16 @@ public class SameOriginRegressionValidationTest {
     }
 
     @Test
-    public void uploadedStaticResourceShouldBeAccessibleAndMissingResourceShouldStay404() throws Exception {
+    public void privateFilesRequireOwnerAndMissingResourceStays404() throws Exception {
+        Mockito.when(assetTickets.user()).thenReturn(null);
+        mockMvc.perform(get("/static/images/smoke.txt")).andExpect(status().isUnauthorized());
+        Mockito.when(assetTickets.user()).thenReturn(1L);
+        mockMvc.perform(get("/static/images/smoke.txt")).andExpect(status().isNotFound());
+        var file = new com.zsq.datavisoolservice.asset.AssetVersions.File(15, 1,
+                com.zsq.datavisoolservice.asset.AssetKind.IMAGE, "smoke.txt", "smoke.txt", "smoke.txt", "text/plain", 11);
+        Mockito.when(assetVersions.find(file.hash())).thenReturn(file);
+        Mockito.when(assetDb.queryForList(Mockito.anyString(), Mockito.eq(Long.class), Mockito.eq(15L)))
+                .thenReturn(java.util.List.of(11L));
         mockMvc.perform(get("/static/images/smoke.txt"))
                 .andExpect(status().isOk())
                 .andExpect(content().string("smoke-image"));
@@ -289,6 +303,8 @@ public class SameOriginRegressionValidationTest {
             SecurityConfig.class,
             GlobalExceptionHandler.class,
             AuthenticateController.class,
+            com.zsq.datavisoolservice.asset.PublicAssetController.class,
+            com.zsq.datavisoolservice.asset.AssetController.class,
             ProjectController.class,
             ProjectReleaseController.class,
             ImageController.class,

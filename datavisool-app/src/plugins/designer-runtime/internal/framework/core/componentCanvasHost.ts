@@ -126,7 +126,7 @@ export function createComponentCanvasHost(owner: DesignerManager, controller: De
             signal.addEventListener('abort', disposeOnAbort, {once: true});
             try {
                 load = strategy.createLoad(view);
-                await load.load(projectId, {referenced: true});
+                await load.load(projectId, {referenced: true, releaseScope: owner.projectLoading?.dataAccess.releaseScope});
                 signal.throwIfAborted();
                 return {
                     readSize: () => readCanvasSize(manager),

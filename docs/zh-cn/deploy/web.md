@@ -9,6 +9,14 @@
 | 常规部署 | `server.jar` | 外部 MySQL 或 PostgreSQL | Java 17 |
 | Docker app | 应用容器 | 外部 MySQL 8.0 或 PostgreSQL | Docker Engine、Docker Compose v2.20+ |
 
+## 从旧版本升级静态资源
+
+首次升级前，先停止旧实例和写入任务，一起备份数据库与资源目录。保留原来的工作目录或显式指定同一个 `datavisool.resource-path.root`。如果历史项目用绝对地址引用本机素材，在配置文件的 `datavisool.assets.legacy-origins` 填入这些来源，多个来源用英文逗号分隔。先启动一个新实例，待日志显示“静态资源引用迁移完成”再核对原发布链接。出现错误时按日志中的来源类型和编号检查文件及归属，修复后重新启动。
+
+发布链接保持不变。请让后端处理 `/static/` 和 `/api/release/` 请求，移除旧的静态目录直读映射，清除旧缓存。站外匿名访问请使用发布链接。允许用户发布自定义脚本时，将展示端与管理端部署在不同源。旧标签页请刷新后再覆盖发布。
+
+默认仅检查回收候选。确认引用和备份后，可将 `datavisool.assets.cleanup-enabled` 设为 `true`，解除最后一条引用满 168 小时后才允许回收。可用 `datavisool.assets.retention-hours` 调整保留时间。
+
 ## 常规部署包
 
 常规 ZIP 中包含 `server.jar`、同级 `component-docs/`、`config/application.yml`、部署说明和平台启动入口。请解压完整发布包，并保留 `server.jar` 与 `component-docs/` 的同级关系。包内入口包括 Linux、Windows 和 macOS 启动脚本，其中 Windows 还提供命令行辅助脚本。手动启动命令见操作系统部署页。

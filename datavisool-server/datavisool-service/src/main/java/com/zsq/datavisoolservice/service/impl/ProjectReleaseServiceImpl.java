@@ -6,6 +6,8 @@
 
 package com.zsq.datavisoolservice.service.impl;
 
+import com.zsq.datavisoolservice.asset.AssetTickets;
+import com.zsq.datavisoolservice.asset.ReleaseAssets;
 import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
@@ -67,6 +69,10 @@ public class ProjectReleaseServiceImpl extends ServiceImpl<ProjectReleaseMapper,
 
     @Resource
     private ProjectReleaseMapper projectReleaseMapper;
+    @Resource
+    private ReleaseAssets releaseAssets;
+    @Resource
+    private AssetTickets assetTickets;
 
     @Resource
     private ProjectMapper projectMapper;
@@ -92,13 +98,14 @@ public class ProjectReleaseServiceImpl extends ServiceImpl<ProjectReleaseMapper,
     private static final Set<String> SQL_IDENTIFIER_CONTEXT_KEYWORDS = Set.of("from", "join");
 
     @Override
+    @Transactional
     public Boolean updateProjectRelease(ProjectReleaseDTO projectReleaseDTO) {
         if (projectReleaseDTO == null || projectReleaseDTO.getId() == null)
             return null;
         User user = requireCurrentUser();
         ProjectReleasePO existing = projectReleaseMapper.selectOne(accessibleReleaseWrapper(user)
                 .select(ProjectReleasePO::getId, ProjectReleasePO::getEncrypt, ProjectReleasePO::getPassword)
-                .eq(ProjectReleasePO::getId, projectReleaseDTO.getId()));
+                .eq(ProjectReleasePO::getId, projectReleaseDTO.getId()).last("for update"));
         if (existing == null)
             return false;
         String nextPassword = resolveNextReleasePassword(projectReleaseDTO.getPassword(), existing.getPassword());
@@ -114,26 +121,35 @@ public class ProjectReleaseServiceImpl extends ServiceImpl<ProjectReleaseMapper,
             projectReleasePO.setPassword(nextPassword);
         LambdaQueryWrapper<ProjectReleasePO> wrapper = accessibleReleaseWrapper(user)
                 .eq(ProjectReleasePO::getId, projectReleaseDTO.getId());
-        return projectReleaseMapper.update(projectReleasePO, wrapper) > 0;
+        if (projectReleaseMapper.update(projectReleasePO, wrapper) <= 0) return false;
+        releaseAssets.invalidate(projectReleaseDTO.getId());
+        return true;
     }
 
     @Override
+    @Transactional(readOnly = true, isolation = org.springframework.transaction.annotation.Isolation.REPEATABLE_READ)
     public ProjectReleaseDTO getProjectReleaseData(ProjectReleaseDTO projectReleaseDTO) {
         if (projectReleaseDTO == null || projectReleaseDTO.getId() == null)
             throw new AppException(AppStatusCode.INVALID_PARAM);
-        ProjectReleasePO projectReleasePO = getRuntimeRelease(projectReleaseDTO.getId(), projectReleaseDTO.getPassword());
+        ProjectReleasePO projectReleasePO = getRuntimeRelease(projectReleaseDTO.getId(), projectReleaseDTO.getPassword(),
+                projectReleaseDTO.getMainReleaseId(), projectReleaseDTO.getContentRevision());
         ProjectReleaseDTO releaseDTO = new ProjectReleaseDTO();
         releaseDTO.setId(projectReleaseDTO.getId());
-        releaseDTO.setDataJson(projectReleasePO.getDataJson());
+        ReleaseAssets.Scope scope = releaseAssets.scope(projectReleasePO.getId());
+        releaseDTO.setMainReleaseId(scope.main());
+        releaseDTO.setContentRevision(scope.revision());
+        releaseDTO.setDataJson(releaseAssets.render(projectReleasePO.getDataJson(), projectReleasePO.getId(), scope));
         releaseDTO.setName(projectReleasePO.getName());
         return releaseDTO;
     }
 
     @Override
+    @Transactional(readOnly = true, isolation = org.springframework.transaction.annotation.Isolation.REPEATABLE_READ)
     public CommonApiDTO getReleaseCommonApi(ReleaseCommonApiDTO releaseCommonApiDTO) {
         if (releaseCommonApiDTO == null || releaseCommonApiDTO.getReleaseId() == null || releaseCommonApiDTO.getCommonApiId() == null)
             throw new AppException(AppStatusCode.INVALID_PARAM);
-        ProjectReleasePO release = getRuntimeRelease(releaseCommonApiDTO.getReleaseId(), releaseCommonApiDTO.getPassword());
+        ProjectReleasePO release = getRuntimeRelease(releaseCommonApiDTO.getReleaseId(), releaseCommonApiDTO.getPassword(),
+                releaseCommonApiDTO.getMainReleaseId(), releaseCommonApiDTO.getContentRevision());
         Long commonApiId = releaseCommonApiDTO.getCommonApiId();
         ProjectReleaseRuntimeCommonApiPO runtimeCommonApi = getReleaseRuntimeCommonApi(release, commonApiId);
         if (runtimeCommonApi == null)
@@ -150,11 +166,13 @@ public class ProjectReleaseServiceImpl extends ServiceImpl<ProjectReleaseMapper,
     }
 
     @Override
+    @Transactional(readOnly = true, isolation = org.springframework.transaction.annotation.Isolation.REPEATABLE_READ)
     public Object executeReleaseDatabase(ReleaseDbExecutorDTO releaseDbExecutorDTO) {
         if (releaseDbExecutorDTO == null || releaseDbExecutorDTO.getReleaseId() == null
                 || releaseDbExecutorDTO.getRuntimeDataSourceId() == null || releaseDbExecutorDTO.getRuntimeDataSourceId().isBlank())
             throw new AppException(AppStatusCode.INVALID_PARAM);
-        ProjectReleasePO release = getRuntimeRelease(releaseDbExecutorDTO.getReleaseId(), releaseDbExecutorDTO.getPassword());
+        ProjectReleasePO release = getRuntimeRelease(releaseDbExecutorDTO.getReleaseId(), releaseDbExecutorDTO.getPassword(),
+                releaseDbExecutorDTO.getMainReleaseId(), releaseDbExecutorDTO.getContentRevision());
         ProjectReleaseRuntimeDatasourcePO runtimeDatasource = getReleaseRuntimeDatasource(release, releaseDbExecutorDTO.getRuntimeDataSourceId());
         if (runtimeDatasource == null)
             throw new AppException(AppStatusCode.UNAUTHORIZED, "数据库数据源不属于当前发布项目");
@@ -189,6 +207,7 @@ public class ProjectReleaseServiceImpl extends ServiceImpl<ProjectReleaseMapper,
     }
 
     @Override
+    @Transactional
     public Long createProjectRelease(ProjectReleaseDTO projectReleaseDTO) {
         if (projectReleaseDTO == null)
             return null;
@@ -198,12 +217,14 @@ public class ProjectReleaseServiceImpl extends ServiceImpl<ProjectReleaseMapper,
         BeanUtils.copyProperties(projectReleaseDTO, projectReleasePO);
         projectReleasePO.setDeleted(0);
         projectReleasePO.setState(1);
-        projectReleasePO.setUserId(user.getId());
+        projectReleasePO.setUserId(releaseAssets.owner(projectReleaseDTO.getProjectId()));
         if (Boolean.TRUE.equals(projectReleaseDTO.getEncrypt()))
             projectReleasePO.setPassword(requireSubmittedReleasePassword(projectReleaseDTO.getPassword()));
         int res = projectReleaseMapper.insert(projectReleasePO);
         if (res < 1)
             throw new AppException(AppStatusCode.SYSTEM_ERR, "发布项目失败");
+        releaseAssets.record(projectReleasePO.getId(), projectReleasePO.getId(), 1, projectReleasePO.getProjectId(),
+                projectReleasePO.getUserId(), projectReleasePO.getDataJson(), false);
         return projectReleasePO.getId();
     }
 
@@ -211,28 +232,31 @@ public class ProjectReleaseServiceImpl extends ServiceImpl<ProjectReleaseMapper,
     public ProjectReleaseDTO getProjectReleaseInfo(Long id) {
         if (id == null)
             return null;
-        LambdaQueryWrapper<ProjectReleasePO> queryWrapper = new LambdaQueryWrapper<>();
-        queryWrapper.select(ProjectReleasePO::getState, ProjectReleasePO::getEncrypt).eq(ProjectReleasePO::getId, id);
-        ProjectReleasePO projectReleasePO = projectReleaseMapper.selectOne(queryWrapper);
-        if (projectReleasePO == null)
-            return null;
+        ReleaseAssets.Scope scope = releaseAssets.scope(id);
         ProjectReleaseDTO projectReleaseDTO = new ProjectReleaseDTO();
-        BeanUtils.copyProperties(projectReleasePO, projectReleaseDTO);
+        projectReleaseDTO.setState(scope.state());
+        projectReleaseDTO.setEncrypt(scope.encrypted());
+        projectReleaseDTO.setMainReleaseId(scope.main());
+        projectReleaseDTO.setContentRevision(scope.revision());
         return projectReleaseDTO;
     }
 
     @Override
     public ProjectReleaseDTO getLatestReleaseByProjectId(Long projectId) {
-        if (projectId == null)
-            return null;
-        LambdaQueryWrapper<ProjectReleasePO> queryWrapper = new LambdaQueryWrapper<>();
-        queryWrapper.select(ProjectReleasePO::getId).eq(ProjectReleasePO::getProjectId, projectId).orderByDesc(ProjectReleasePO::getUpdateTime).last("limit 1");
-        ProjectReleasePO projectReleasePO = projectReleaseMapper.selectOne(queryWrapper);
-        if (projectReleasePO == null)
-            return null;
-        ProjectReleaseDTO projectReleaseDTO = new ProjectReleaseDTO();
-        BeanUtils.copyProperties(projectReleasePO, projectReleaseDTO);
-        return projectReleaseDTO;
+        User user = requireCurrentUser();
+        requireAccessibleProject(projectId, user);
+        ProjectReleasePO latest = projectReleaseMapper.selectOne(accessibleReleaseWrapper(user)
+                .select(ProjectReleasePO::getId)
+                .eq(ProjectReleasePO::getProjectId, projectId)
+                .and(w -> w.eq(ProjectReleasePO::getGroupMain, 1).or().isNull(ProjectReleasePO::getGroupId))
+                .orderByDesc(ProjectReleasePO::getUpdateTime).orderByDesc(ProjectReleasePO::getId).last("limit 1"));
+        var result = new ProjectReleaseDTO();
+        result.setContentRevision(0L);
+        if (latest != null) {
+            result.setMainReleaseId(latest.getId());
+            result.setContentRevision(releaseAssets.scope(latest.getId()).revision());
+        }
+        return result;
     }
 
     @Override
@@ -289,7 +313,7 @@ public class ProjectReleaseServiceImpl extends ServiceImpl<ProjectReleaseMapper,
      * @return 发布连接
      */
     @Override
-    @Transactional
+    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
     public String releaseProject(ProjectReleaseDTO projectReleaseDTO) {
         if (projectReleaseDTO == null || projectReleaseDTO.getProjectId() == null)
             throw new AppException(AppStatusCode.INVALID_PARAM);
@@ -312,13 +336,16 @@ public class ProjectReleaseServiceImpl extends ServiceImpl<ProjectReleaseMapper,
     }
 
     @Override
+    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
     public Boolean batchDelProjectRelease(List<Long> ids) {
         if (ids == null || ids.isEmpty())
             return false;
         User user = requireCurrentUser();
         LambdaQueryWrapper<ProjectReleasePO> wrapper = new LambdaQueryWrapper<>();
         applyReleaseAccess(wrapper, user);
-        wrapper.in(ProjectReleasePO::getId, ids);
+        wrapper.in(ProjectReleasePO::getId, ids)
+                .and(w -> w.eq(ProjectReleasePO::getGroupMain, 1).or().isNull(ProjectReleasePO::getGroupId))
+                .orderByAsc(ProjectReleasePO::getId).last("for update");
         List<ProjectReleasePO> poList = projectReleaseMapper.selectList(wrapper);
         if (poList.isEmpty())
             return false;
@@ -327,11 +354,12 @@ public class ProjectReleaseServiceImpl extends ServiceImpl<ProjectReleaseMapper,
                 .filter(Objects::nonNull)
                 .distinct()
                 .toList();
+        List<Long> selected = poList.stream().map(ProjectReleasePO::getId).toList();
         LambdaQueryWrapper<ProjectReleasePO> delWrapper = accessibleReleaseWrapper(user);
         delWrapper.and(wr -> {
             if (!groupIdList.isEmpty())
                 wr.in(ProjectReleasePO::getGroupId, groupIdList).or();
-            wr.in(ProjectReleasePO::getId, ids);
+            wr.in(ProjectReleasePO::getId, selected);
         });
         Set<Long> runtimeReleaseIds = poList.stream()
                 .map(ProjectReleasePO::getId)
@@ -346,8 +374,10 @@ public class ProjectReleaseServiceImpl extends ServiceImpl<ProjectReleaseMapper,
                     .toList());
         }
         boolean deleted = projectReleaseMapper.delete(delWrapper) > 0;
-        if (deleted)
+        if (deleted) {
             removeReleaseRuntimeResources(runtimeReleaseIds);
+            releaseAssets.remove(runtimeReleaseIds);
+        }
         return deleted;
     }
 
@@ -366,14 +396,22 @@ public class ProjectReleaseServiceImpl extends ServiceImpl<ProjectReleaseMapper,
         LambdaQueryWrapper<ProjectReleasePO> queryWrapper = accessibleReleaseWrapper(user);
         queryWrapper.select(ProjectReleasePO::getId, ProjectReleasePO::getGroupId, ProjectReleasePO::getProjectMap, ProjectReleasePO::getUserId)
                 .eq(ProjectReleasePO::getProjectId, mainId)
-                .and(wrapper -> wrapper.eq(ProjectReleasePO::getGroupMain, 1))
-                .orderByDesc(ProjectReleasePO::getUpdateTime).last("limit 1");
+                .and(w -> w.eq(ProjectReleasePO::getGroupMain, 1).or().isNull(ProjectReleasePO::getGroupId))
+                .orderByDesc(ProjectReleasePO::getUpdateTime).orderByDesc(ProjectReleasePO::getId).last("limit 1 for update");
         ProjectReleasePO projectReleasePO = projectReleaseMapper.selectOne(queryWrapper);
         String releaseId = "";
         if (projectReleasePO == null) {
+            if (projectReleaseDTO.getContentRevision() != null && projectReleaseDTO.getContentRevision() != 0)
+                throw new AppException(409, "发布记录已变化，请重新加载");
             //首次覆盖发布，走增量发布逻辑，创建全新的发布内容
             releaseId = incrementPublish(projectReleaseDTO, dependencies);
         } else {
+            if (projectReleaseDTO.getContentRevision() == null
+                    || !projectReleasePO.getId().equals(projectReleaseDTO.getMainReleaseId()))
+                throw new AppException(409, "目标发布已变更，请重新加载");
+            long revision = releaseAssets.next(projectReleasePO.getId(), projectReleaseDTO.getContentRevision());
+            if (!Objects.equals(projectReleaseDTO.getUserId(), projectReleasePO.getUserId()))
+                throw new AppException(AppStatusCode.UNAUTHORIZED, "发布资源归属不一致");
             String projectMapStr = projectReleasePO.getProjectMap();
             Map<Long, Long> projectReleaseMap = new LinkedHashMap<>();
             if (projectMapStr != null && !projectMapStr.isBlank()) {
@@ -388,6 +426,18 @@ public class ProjectReleaseServiceImpl extends ServiceImpl<ProjectReleaseMapper,
                 throw new AppException(AppStatusCode.DATA_EXCEPTION, "发布项目的主页面映射不一致");
             for (ProjectDependencyParamDTO dependency : dependencies)
                 projectReleaseMap.computeIfAbsent(dependency.getId(), ignored -> IdWorker.getId());
+            Set<Long> requested = dependencies.stream().map(ProjectDependencyParamDTO::getId).collect(Collectors.toSet());
+            projectReleaseMap.keySet().retainAll(requested);
+            Set<Long> currentMembers = new HashSet<>(releaseAssets.pages(projectReleasePO.getId()));
+            if (projectReleaseMap.values().stream().anyMatch(id -> !currentMembers.contains(id)
+                    && projectReleaseMapper.selectById(id) != null))
+                throw new AppException(AppStatusCode.DATA_EXCEPTION, "发布页面映射冲突");
+            currentMembers.removeAll(projectReleaseMap.values());
+            if (!currentMembers.isEmpty()) {
+                projectReleaseMapper.delete(accessibleReleaseWrapper(user).in(ProjectReleasePO::getId, currentMembers));
+                removeReleaseRuntimeResources(currentMembers);
+                releaseAssets.remove(currentMembers);
+            }
             Long groupId = projectReleasePO.getGroupId();
             if (groupId == null && projectReleaseMap.size() > 1) groupId = IdWorker.getId();
             String projectMap = projectReleaseMap.entrySet().stream()
@@ -403,7 +453,7 @@ public class ProjectReleaseServiceImpl extends ServiceImpl<ProjectReleaseMapper,
                 po.setDataJson(JSON.toJSONString(projectDependency));
                 po.setName(dependency.getName());
                 po.setId(currentReleaseId);
-                po.setExpirationDate(projectReleaseDTO.getExpirationDate());
+                po.setExpirationDate(Objects.requireNonNullElse(projectReleaseDTO.getExpirationDate(), 0));
                 po.setState(1);
                 po.setProjectId(projectReleaseDTO.getProjectId());
                 po.setUserId(ownerUserId);
@@ -416,6 +466,7 @@ public class ProjectReleaseServiceImpl extends ServiceImpl<ProjectReleaseMapper,
                         po.setPassword(requireSubmittedReleasePassword(projectReleaseDTO.getPassword()));
                 }
                 if (!this.saveOrUpdate(po)) throw new AppException(AppStatusCode.DATA_EXCEPTION, "保存发布项目失败");
+                releaseAssets.record(projectReleasePO.getId(), currentReleaseId, revision, dependency.getId(), ownerUserId, po.getDataJson(), false);
             }
             releaseId = projectReleaseMap.get(mainId).toString();
         }
@@ -429,7 +480,7 @@ public class ProjectReleaseServiceImpl extends ServiceImpl<ProjectReleaseMapper,
      * @param dependencies      项目依赖
      */
     public String incrementPublish(ProjectReleaseDTO projectReleaseDTO, List<ProjectDependencyParamDTO> dependencies) {
-        User user = requireCurrentUser();
+        Long owner = Objects.requireNonNull(projectReleaseDTO.getUserId());
 
         Long mainId = projectReleaseDTO.getProjectId();
         boolean groupRelease = dependencies.size() > 1;
@@ -445,7 +496,7 @@ public class ProjectReleaseServiceImpl extends ServiceImpl<ProjectReleaseMapper,
 
         for (ProjectDependencyParamDTO dependency : dependencies) {
             Long currentReleaseId = releaseIdMap.get(dependency.getId());
-            dependency.setProjectJson(prepareReleaseRuntimeResources(currentReleaseId, user.getId(), dependency.getProjectJson()));
+            dependency.setProjectJson(prepareReleaseRuntimeResources(currentReleaseId, owner, dependency.getProjectJson()));
             ProjectDependenciesDTO projectDependency = projectService.calculateProjectDependency(dependency);
             projectDependency.setProjectJson(dependency.getProjectJson());
             ProjectReleasePO po = new ProjectReleasePO();
@@ -453,9 +504,9 @@ public class ProjectReleaseServiceImpl extends ServiceImpl<ProjectReleaseMapper,
             po.setDataJson(JSON.toJSONString(projectDependency));
             po.setName(dependency.getName());
             po.setId(currentReleaseId);
-            po.setExpirationDate(projectReleaseDTO.getExpirationDate());
+            po.setExpirationDate(Objects.requireNonNullElse(projectReleaseDTO.getExpirationDate(), 0));
             po.setState(1);
-            po.setUserId(user.getId());
+            po.setUserId(owner);
             po.setProjectId(projectReleaseDTO.getProjectId());
             if (groupRelease)
                 po.setGroupId(groupId);
@@ -469,6 +520,7 @@ public class ProjectReleaseServiceImpl extends ServiceImpl<ProjectReleaseMapper,
                     po.setPassword(requireSubmittedReleasePassword(projectReleaseDTO.getPassword()));
             }
             if (!this.saveOrUpdate(po)) throw new AppException(AppStatusCode.DATA_EXCEPTION, "保存发布项目失败");
+            releaseAssets.record(releaseIdMap.get(mainId), currentReleaseId, 1, dependency.getId(), owner, po.getDataJson(), false);
         }
         return releaseIdMap.get(mainId).toString();
     }
@@ -711,14 +763,7 @@ public class ProjectReleaseServiceImpl extends ServiceImpl<ProjectReleaseMapper,
     }
 
     private List<Long> getRelatedReleaseIds(ProjectReleasePO release) {
-        if (release.getGroupId() == null)
-            return List.of(release.getId());
-        return projectReleaseMapper.selectList(new LambdaQueryWrapper<ProjectReleasePO>()
-                        .select(ProjectReleasePO::getId)
-                        .eq(ProjectReleasePO::getGroupId, release.getGroupId()))
-                .stream()
-                .map(ProjectReleasePO::getId)
-                .toList();
+        return releaseAssets.pages(release.getId());
     }
 
     private PreparedSql buildPreparedSql(String sqlTemplate, Map<String, Object> variables) {
@@ -853,19 +898,22 @@ public class ProjectReleaseServiceImpl extends ServiceImpl<ProjectReleaseMapper,
         return value;
     }
 
-    private ProjectReleasePO getRuntimeRelease(Long releaseId, EncryptResultDTO password) {
+    private ProjectReleasePO getRuntimeRelease(Long releaseId, EncryptResultDTO password, Long expectedMain, Long expectedRevision) {
         ProjectReleasePO projectReleasePO = projectReleaseMapper.selectRuntimeRelease(releaseId);
         if (projectReleasePO == null)
             throw new AppException(AppStatusCode.DATA_EXCEPTION, "发布的项目不存在");
-        if (projectReleasePO.getState() == 0)
-            throw new AppException(AppStatusCode.DATA_EXCEPTION, "发布已停用");
-        if (projectReleasePO.getExpirationDate() != null) {
-            LocalDateTime updateTime = projectReleasePO.getUpdateTime();
-            updateTime = updateTime.plusDays(projectReleasePO.getExpirationDate());
-            if (updateTime.isBefore(LocalDateTime.now()))
-                throw new AppException(AppStatusCode.DATA_EXCEPTION, "发布已超过有效期");
+        ReleaseAssets.Scope scope = releaseAssets.scope(releaseId);
+        scope.check();
+        if ((expectedMain != null && scope.main() != expectedMain)
+                || (expectedRevision != null && scope.revision() != expectedRevision))
+            throw new AppException(409, "发布内容已更新，请重新加载");
+        if (scope.encrypted() && password != null) {
+            validateReleasePassword(scope.main() == releaseId ? projectReleasePO
+                    : projectReleaseMapper.selectRuntimeRelease(scope.main()), password);
+            assetTickets.grant(scope);
+        } else if (scope.encrypted() && !assetTickets.permitted(scope)) {
+            throw new AppException(AppStatusCode.PWD_ERR);
         }
-        validateReleasePassword(projectReleasePO, password);
         return projectReleasePO;
     }
 
@@ -953,7 +1001,16 @@ public class ProjectReleaseServiceImpl extends ServiceImpl<ProjectReleaseMapper,
             references.put(dependency.getId(), targets);
         }
         Set<Long> complete = new HashSet<>(), visiting = new HashSet<>();
-        for (Long id : references.keySet()) validateReleaseReferenceCycle(id, references, visiting, complete);
+        validateReleaseReferenceCycle(mainProjectId, references, visiting, complete);
+        if (!complete.equals(dependencyIds)) throw new AppException(AppStatusCode.INVALID_PARAM, "发布包含无关页面");
+        Long owner = null;
+        for (long project : new TreeSet<>(dependencyIds)) {
+            long actual = releaseAssets.owner(project);
+            if (owner == null) owner = actual;
+            if (owner != actual || (!user.isAdmin() && !user.getId().equals(actual)))
+                throw new AppException(AppStatusCode.UNAUTHORIZED, "项目和发布人归属不一致");
+        }
+        projectReleaseDTO.setUserId(owner);
     }
 
     private void validateReleaseReferenceCycle(Long id, Map<Long, Set<Long>> references,

@@ -80,32 +80,42 @@ const UserManagement = observer(({services}: {services: WorkbenchPageServices}) 
         userManagementStore.setModalVisible(true);
     };
 
-    const handleBatchDelete = () => {
-        if (selectedIds.length === 0) {
-            globalMessage.warning(<LocalizedText source="请选择要删除的用户"/>);
-            return;
-        }
+    const confirmDelete = async (ids: string[], batch: boolean) => {
+        const releases = await services.post<{id: string; name: string; enabled: boolean}[]>('/api/user/releaseImpact', ids);
+        if (!releases) return;
+        let disable = false;
         services.globalModal.confirm({
             title: <LocalizedText source="删除确认"/>,
-            content: <LocalizedText source="确定删除选中的用户吗？删除后无法恢复，请谨慎操作。"/>,
+            content: <>
+                <LocalizedText source={batch ? '确定删除选中的用户吗？删除后无法恢复，请谨慎操作。' : '确定删除该用户吗？删除后无法恢复，请谨慎操作。'}/>
+                {releases.length > 0 && <>
+                    <ul style={{maxHeight: 160, overflowY: 'auto'}}>
+                        {releases.map(item => <li key={item.id}>{item.name}（{item.enabled ? '已启用' : '已停用'}）</li>)}
+                    </ul>
+                    <label>删除账号后，
+                        <select defaultValue="keep" onChange={event => { disable = event.target.value === 'stop'; }}>
+                            <option value="keep">保留原发布状态</option>
+                            <option value="stop">停用全部发布</option>
+                        </select>
+                    </label>
+                </>}
+            </>,
             okText: <LocalizedText source="确定"/>,
             cancelText: <LocalizedText source="取消"/>,
             onOk: async () => {
-                if (!await userManagementStore.deleteUsers(selectedIds)) return false;
-                setSelectedIds([]);
+                if (!await userManagementStore.deleteUsers(ids, disable)) return false;
+                if (batch) setSelectedIds([]);
             },
         });
     };
 
+    const handleBatchDelete = () => {
+        if (!selectedIds.length) return globalMessage.warning(<LocalizedText source="请选择要删除的用户"/>);
+        void confirmDelete(selectedIds, true);
+    };
+
     const handleDelete = (id?: string) => {
-        if (!id) return;
-        services.globalModal.confirm({
-            title: <LocalizedText source="删除确认"/>,
-            content: <LocalizedText source="确定删除该用户吗？删除后无法恢复，请谨慎操作。"/>,
-            okText: <LocalizedText source="确定"/>,
-            cancelText: <LocalizedText source="取消"/>,
-            onOk: async () => (await userManagementStore.deleteUsers([id])) || false,
-        });
+        if (id) void confirmDelete([id], false);
     };
 
     const doSubmit = (data: IUser) => {

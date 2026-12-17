@@ -43,6 +43,7 @@ export interface ProjectDependencyPayload {
     videos: string[];
     models: string[];
     components: string[];
+    componentBindings?: Record<string, string>;
     commonApiIds: string[];
     databaseIds: string[];
     projectJson: string;
@@ -640,6 +641,7 @@ export default class ProjectUtil {
         const fonts = new Set<string>();
         const images = new Set<string>();
         const components = new Set<string>();
+        const componentBindings: Record<string, string> = Object.create(null);
         const videos = new Set<string>();
         const models = new Set<string>();
 
@@ -648,6 +650,15 @@ export default class ProjectUtil {
                 return;
 
             collectFontFamilies(fonts, data);
+            for (const value of Object.values(data.canvasManager?.assetDependencies ?? {})) {
+                if (typeof value !== 'string') continue;
+                const image = ProjectUtil.extractResourceKey(value, '/static/images/');
+                const video = ProjectUtil.extractResourceKey(value, '/static/videos/');
+                const model = ProjectUtil.extractResourceKey(value, '/static/models/');
+                if (image) images.add(image);
+                if (video) videos.add(video);
+                if (model) models.add(model);
+            }
 
             Object.values(data?.layerManager?.elemConfigs ?? {}).forEach((item) => {
                 if (!item || !item.base) return;
@@ -682,7 +693,10 @@ export default class ProjectUtil {
                 const script = remoteComponentPaths?.[type];
                 if (script) {
                     const key = ProjectUtil.extractResourceKey(script, '/static/components/');
-                    if (key) components.add(key);
+                    if (key) {
+                        components.add(key);
+                        componentBindings[type] = key;
+                    }
                 }
 
                 if (item.base.type === "LoopContainer") {
@@ -702,6 +716,7 @@ export default class ProjectUtil {
             videos: Array.from(videos),
             models: Array.from(models),
             components: Array.from(components),
+            ...(components.size ? {componentBindings} : {}),
         };
     }
 

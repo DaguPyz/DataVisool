@@ -13,7 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class ProjectNameValidationTest {
-    private final ProjectServiceImpl service = new ProjectServiceImpl(null, null, null, null, null, null);
+    private final ProjectServiceImpl service = new ProjectServiceImpl(null, null, null);
 
     @ParameterizedTest
     @NullSource

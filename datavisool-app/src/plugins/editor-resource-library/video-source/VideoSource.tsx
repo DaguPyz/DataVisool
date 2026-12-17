@@ -11,13 +11,15 @@ import {Input} from "@datavisool/ui";
 import { IconX, IconPlay, IconSearch } from "@datavisool/icons";
 import {getBaseApi} from "@/api/engineering/BaseApi.ts";
 import { ILayerItem } from "@datavisool/sdk/types";
+import {ResourceDeletionImpact} from '@/shared/components/ResourceDeletionImpact.tsx';
+import type {PrivateAssetAccess} from '@datavisool/sdk/plugin/contracts/privateAssetAccess';
 import type {GlobalModalService} from '@datavisool/sdk/plugin/contracts/globalModal';
 import {LocalizedText} from '@datavisool/ui/basic';
 import AssetUrlUtil from "@/util/AssetUrlUtil.ts";
 import type {ResourceLibraryLifecycle} from '../ResourceLibraryLifecycle.ts';
 import {useEditorScene} from '@/shared/designer/EditorWorkspaceContext.ts';
 
-export default function VideoSource({canvas, catalog, lifecycle, globalModal}: {canvas: EditorCanvasService; catalog: DesignerCatalog; lifecycle: ResourceLibraryLifecycle; globalModal: GlobalModalService}) {
+export default function VideoSource({assets, canvas, catalog, lifecycle, globalModal}: {canvas: EditorCanvasService; catalog: DesignerCatalog; lifecycle: ResourceLibraryLifecycle; globalModal: GlobalModalService; assets: PrivateAssetAccess}) {
     const globalMessage = getContext().get(globalMessageKey);
     const uiTranslate = useDataVisoolUITranslate();
     const scene = useEditorScene();
@@ -103,7 +105,7 @@ export default function VideoSource({canvas, catalog, lifecycle, globalModal}: {
 
         const drop = canvas.resolveDrop(event);
         if (lifecycle.isAccepting() && drop?.within && canvas.isSceneActive(current.sceneVersion)) {
-            const src = resolveVideoUrl(current.url) || current.url;
+            const src = current.url;
             addItem("BaseVideo", [drop.position.x, drop.position.y], src);
         }
 
@@ -165,7 +167,7 @@ export default function VideoSource({canvas, catalog, lifecycle, globalModal}: {
         if (!lifecycle.isAccepting()) return;
         deleteModalRef.current = globalModal.confirm({
             title: <LocalizedText source="确定删除该视频吗？"/>,
-            content: <LocalizedText source="可能会导致已经使用的视频组件失效!"/>,
+            content: <ResourceDeletionImpact assets={assets} type="VIDEO" ids={[id]}/>,
             okText: <LocalizedText source="是"/>,
             cancelText: <LocalizedText source="否"/>,
             onOk: async () => {
@@ -186,7 +188,7 @@ export default function VideoSource({canvas, catalog, lifecycle, globalModal}: {
             },
             afterClose: () => { deleteModalRef.current = undefined; },
         });
-    }, [getVideoList, lifecycle]);
+    }, [assets, getVideoList, globalMessage, globalModal, lifecycle]);
 
     useEffect(() => {
         mountedRef.current = true;
@@ -224,7 +226,7 @@ export default function VideoSource({canvas, catalog, lifecycle, globalModal}: {
                 videoList.map((item, index) => {
                     const videoSrc = resolveVideoUrl(item.url);
                     return <div className={'video-source-item droppable-element'} key={index} role="button" tabIndex={0}
-                        onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); addItem('BaseVideo', [0, 0], resolveVideoUrl(item.url) || item.url); } }}
+                        onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); addItem('BaseVideo', [0, 0], item.url); } }}
                         onMouseDown={(e) => {
                             if (e.button !== 0) return;
                             e.preventDefault();
@@ -232,7 +234,7 @@ export default function VideoSource({canvas, catalog, lifecycle, globalModal}: {
                             startDragging(item.url, item.name);
                             handleMouseMove(e.nativeEvent);
                         }}
-                        onDoubleClick={() => addItem("BaseVideo", [0, 0], resolveVideoUrl(item.url) || item.url)}
+                        onDoubleClick={() => addItem("BaseVideo", [0, 0], item.url)}
                         data-url={item.url}>
                         <div className={'video-source-item-header'}>
                             <div className={'vsi-title'} title={item.name}>{item.name || uiTranslate("未命名视频")}</div>

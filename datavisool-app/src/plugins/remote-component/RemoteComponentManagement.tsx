@@ -4,10 +4,11 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
+import {ResourceDeletionImpact} from '@/shared/components/ResourceDeletionImpact.tsx';
 import {WorkbenchManagementHeader} from "@/shared/workbench/WorkbenchManagementHeader";
 import {useWorkbenchListView} from "@/shared/workbench/useWorkbenchListView";
 import workbench from "@/shared/workbench/WorkbenchManagement.module.less";
-import {useWorkbenchLocale, type WorkbenchPageServices} from "@/shared/workbench/pageServices.ts";
+import {useWorkbenchLocale, type ResourcePageServices} from "@/shared/workbench/pageServices.ts";
 import {LocalizedText} from "@datavisool/ui/basic";
 import {useDataVisoolUITranslate} from "@datavisool/ui/basic";
 import {useEffect, useRef, useState} from "react";
@@ -29,7 +30,7 @@ function LocalizedInput({source, ...props}: {source: string; defaultValue?: stri
 
 const getComponentName = (record: IRemoteComponent, translate: (source: string) => string) => record.componentName?.trim() || translate("未命名组件");
 
-const RemoteComponentManagement = observer(({services}: {services: WorkbenchPageServices}) => {
+const RemoteComponentManagement = observer(({services}: {services: ResourcePageServices}) => {
     const {globalMessage} = services;
     useWorkbenchLocale(services);
     const tx = services.i18n.translate;
@@ -155,7 +156,7 @@ const RemoteComponentManagement = observer(({services}: {services: WorkbenchPage
 
         services.globalModal.confirm({
             title: <LocalizedText source="删除确认"/>,
-            content: <LocalizedText source="确定删除选中的服务器组件吗？删除前请确保该组件没有被其他项目使用。否则将导致使用的项目无法渲染对应的组件，删除后无法恢复，请谨慎操作！"/>,
+            content: <ResourceDeletionImpact assets={services.assets} type="COMPONENT" ids={[id]}/>,
             onOk: () => deleteItems([id]),
             okText: <LocalizedText source="确定"/>,
             cancelText: <LocalizedText source="取消"/>,
@@ -171,7 +172,7 @@ const RemoteComponentManagement = observer(({services}: {services: WorkbenchPage
 
         services.globalModal.confirm({
             title: <LocalizedText source="删除确认"/>,
-            content: <LocalizedText source="确定删除选中的服务器组件吗？删除前请确保该组件没有被其他项目使用。否则将导致使用的项目无法渲染对应的组件，删除后无法恢复，请谨慎操作！"/>,
+            content: <ResourceDeletionImpact assets={services.assets} type="COMPONENT" ids={selectedIds}/>,
             onOk: () => deleteItems(selectedIds),
             okText: <LocalizedText source="确定"/>,
             cancelText: <LocalizedText source="取消"/>,

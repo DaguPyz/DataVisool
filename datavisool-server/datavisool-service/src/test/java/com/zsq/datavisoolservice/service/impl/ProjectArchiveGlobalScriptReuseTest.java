@@ -71,6 +71,7 @@ class ProjectArchiveGlobalScriptReuseTest {
         helper = new ProjectArchiveCompatHelper(projects, mock(UserMapper.class), mock(FontService.class), mock(ImageService.class),
                 mock(RemoteComponentService.class), scripts, mock(CommonApiMapper.class), mock(DatasourceMapper.class),
                 mock(VideoMapper.class), mock(ThreeDModelMapper.class));
+        org.springframework.test.util.ReflectionTestUtils.setField(helper, "assets", mock(com.zsq.datavisoolservice.asset.AssetCatalog.class));
         User user = new User(); user.setId(7L);
         SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(user, "", List.of()));
     }

@@ -61,12 +61,12 @@ export function createProjectLoadingPlugin(): Plugin {
                     getSnapshot: scope => session.getSnapshot(scope),
                     readRemoteComponentPaths: () => session.readRemoteComponentPaths(),
                     renderCanvas: actions => session.renderCanvas(actions),
-                    load(id, password) {
+                    load(id, password, onAccessExpired) {
                         if (!sessions.has(session)) throw new Error('Designer project session is closed.');
                         if (!accepting) throw unavailable();
                         operation ??= binding.createLoad(session.loadTarget);
                         session.beforeProjectLoad();
-                        const pending = operation.load(id, {password, referenced: false}).then(() => {
+                        const pending = operation.load(id, {password, referenced: false, onAccessExpired}).then(() => {
                             if (latestLoad === pending && sessions.has(session) && session.loaded)
                                 session.afterProjectLoad();
                         }).finally(() => {

@@ -6,6 +6,9 @@
 
 package com.zsq.datavisoolservice.service.impl;
 
+import com.zsq.datavisoolservice.asset.AssetCatalog;
+import com.zsq.datavisoolservice.asset.AssetSource;
+
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.zsq.datavisoolservice.config.AppBaseConfig;
 import com.zsq.datavisoolservice.global.AppException;
@@ -30,6 +33,9 @@ import java.util.List;
 @Log4j2
 @Service
 public class TemplateServiceImpl implements TemplateService {
+    @jakarta.annotation.Resource
+    private AssetCatalog assets;
+
 
     @Resource
     private TemplateMapper templateMapper;
@@ -37,6 +43,7 @@ public class TemplateServiceImpl implements TemplateService {
     private AppBaseConfig appBaseConfig;
 
     @Override
+    @org.springframework.transaction.annotation.Transactional(rollbackFor = Exception.class)
     public Long createTemplate(TemplateDTO templateDTO) {
         if (templateDTO == null)
             return null;
@@ -52,6 +59,7 @@ public class TemplateServiceImpl implements TemplateService {
         po.setTemplateJson(templateDTO.getTemplateJson());
         po.setCoverUrl(coverUrl);
         templateMapper.insert(po);
+        assets.sync(AssetSource.TEMPLATE, po.getId());
         return po.getId();
     }
 
@@ -60,20 +68,27 @@ public class TemplateServiceImpl implements TemplateService {
         if (id == null)
             return null;
         User user = requireCurrentUser();
-        return templateMapper.selectOne(accessibleTemplateWrapper(user)
-                .eq(TemplatePO::getId, id));
+        TemplatePO result = templateMapper.selectOne(accessibleTemplateWrapper(user).eq(TemplatePO::getId, id));
+        if (result != null) {
+            result.setTemplateJson(assets.displayContent(AssetSource.TEMPLATE, id, result.getTemplateJson()));
+            if (result.getCoverUrl() != null) result.setCoverUrl(assets.displayFile(AssetSource.TEMPLATE, id));
+        }
+        return result;
     }
 
     @Override
     public List<TemplatePO> getAllTemplate(TemplatePO condition) {
         User user = requireCurrentUser();
         LambdaQueryWrapper<TemplatePO> wrapper = accessibleTemplateWrapper(user);
-        wrapper.select(TemplatePO::getId, TemplatePO::getName, TemplatePO::getDescription, TemplatePO::getCoverUrl, TemplatePO::getTemplateJson);
+        wrapper.select(TemplatePO::getId, TemplatePO::getUserId, TemplatePO::getName, TemplatePO::getDescription, TemplatePO::getCoverUrl, TemplatePO::getTemplateJson);
         if (condition != null && condition.getName() != null)
             wrapper.like(TemplatePO::getName, condition.getName());
         List<TemplatePO> templatePOS = templateMapper.selectList(wrapper);
         templatePOS.forEach(po -> {
-            if (po.getCoverUrl() != null) {
+            if (!user.getId().equals(po.getUserId())) {
+                if (po.getCoverUrl() != null) po.setCoverUrl(assets.displayFile(AssetSource.TEMPLATE, po.getId()));
+                po.setTemplateJson(assets.displayContent(AssetSource.TEMPLATE, po.getId(), po.getTemplateJson()));
+            } else if (po.getCoverUrl() != null) {
                 String coverUrl = FileUtil.normalizePath(Path.of(AppBaseConfig.TEMPLATE_COVER_PATH, po.getCoverUrl()).toString());
                 po.setCoverUrl(FileUtil.removeBeginSeparator(coverUrl));
             }
@@ -82,12 +97,15 @@ public class TemplateServiceImpl implements TemplateService {
     }
 
     @Override
+    @org.springframework.transaction.annotation.Transactional(rollbackFor = Exception.class)
     public boolean batchDelTemplate(List<Long> ids) {
         if (ids == null || ids.isEmpty())
             return false;
         User user = requireCurrentUser();
-        return templateMapper.delete(accessibleTemplateWrapper(user)
+        boolean changed = templateMapper.delete(accessibleTemplateWrapper(user)
                 .in(TemplatePO::getId, ids)) > 0;
+        if (changed) assets.detachDeleted(AssetSource.TEMPLATE, ids);
+        return changed;
     }
 
 

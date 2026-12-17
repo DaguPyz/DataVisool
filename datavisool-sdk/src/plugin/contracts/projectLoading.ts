@@ -16,7 +16,13 @@ export interface DesignerProjectLoaderService {
     prepare(): Promise<DesignerSessionFactory>;
 }
 
+export interface ReleaseScope {
+    readonly mainReleaseId: string;
+    readonly contentRevision: number;
+}
+
 export interface DesignerComponentDataAccess {
+    readonly releaseScope?: ReleaseScope;
     getCommonApi(id?: string): Promise<APIConfig | null>;
     executeDatabase(query: {
         targetDb?: string;
@@ -43,6 +49,8 @@ export interface DesignerProjectLoadOptions {
     readonly signal: AbortSignal;
     readonly password?: string;
     readonly referenced: boolean;
+    readonly releaseScope?: ReleaseScope;
+    readonly onAccessExpired?: () => void;
 }
 
 export interface DesignerProjectLoadingStrategy {

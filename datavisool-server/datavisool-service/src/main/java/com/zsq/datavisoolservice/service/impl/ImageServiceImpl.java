@@ -6,6 +6,9 @@
 
 package com.zsq.datavisoolservice.service.impl;
 
+import com.zsq.datavisoolservice.asset.AssetCatalog;
+import com.zsq.datavisoolservice.asset.AssetSource;
+
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.zsq.datavisoolservice.config.AppBaseConfig;
 import com.zsq.datavisoolservice.global.AppException;
@@ -29,6 +32,9 @@ import java.util.List;
 
 @Service
 public class ImageServiceImpl implements ImageService {
+    @jakarta.annotation.Resource
+    private AssetCatalog assets;
+
 
     @Resource
     private ImageMapper imageMapper;
@@ -103,6 +109,7 @@ public class ImageServiceImpl implements ImageService {
                 .eq(ImagePO::getId, imageId)
                 .eq(ImagePO::getUserId, user.getId());
         int row = imageMapper.delete(queryWrapper);
+        if (row > 0) assets.sync(AssetSource.IMAGE, imageId);
         return row > 0;
     }
 
@@ -112,6 +119,7 @@ public class ImageServiceImpl implements ImageService {
     }
 
     @Override
+    @org.springframework.transaction.annotation.Transactional(rollbackFor = Exception.class)
     public ImagePO createImage(ImageDTO imageDTO) {
         User user = AppContextUtil.getCurrentUser();
         //校验基础参数
@@ -130,6 +138,7 @@ public class ImageServiceImpl implements ImageService {
         imagePO.setName(multipartFile.getOriginalFilename());
         imagePO.setUserId(user.getId());
         imageMapper.insert(imagePO);
+        assets.sync(AssetSource.IMAGE, imagePO.getId());
         return imagePO;
     }
 
@@ -162,7 +171,9 @@ public class ImageServiceImpl implements ImageService {
         if (imagePO == null || user == null)
             return null;
         imagePO.setUserId(user.getId());
-        return imageMapper.insert(imagePO) > 0 ? imagePO : null;
+        if (imageMapper.insert(imagePO) <= 0) return null;
+        assets.sync(AssetSource.IMAGE, imagePO.getId());
+        return imagePO;
     }
 
 }

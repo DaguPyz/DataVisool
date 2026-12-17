@@ -6,6 +6,9 @@
 
 package com.zsq.datavisoolservice.service.impl;
 
+import com.zsq.datavisoolservice.asset.AssetCatalog;
+import com.zsq.datavisoolservice.asset.AssetSource;
+
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
@@ -54,6 +57,9 @@ import java.util.zip.ZipInputStream;
 @Service
 @RequiredArgsConstructor
 public class ThreeDModelServiceImpl extends ServiceImpl<ThreeDModelMapper, ThreeDModelPO> implements ThreeDModelService {
+    @jakarta.annotation.Resource
+    private AssetCatalog assets;
+
     private static final int MODEL_ZIP_COPY_BUFFER_SIZE = 64 * 1024;
     private static final int MAX_MODEL_ZIP_ENTRY_COUNT = 1000;
     private static final long DEFAULT_MODEL_ZIP_UNCOMPRESSED_LIMIT = 500L * 1024 * 1024;
@@ -85,6 +91,7 @@ public class ThreeDModelServiceImpl extends ServiceImpl<ThreeDModelMapper, Three
                 staged.add(po);
                 if (threeDModelMapper.insert(po) <= 0)
                     throw new AppException(AppStatusCode.DATA_EXCEPTION, "模型上传失败");
+                assets.sync(AssetSource.MODEL, po.getId());
                 resultList.add(toDto(po));
             }
             cleanupOnRollback(staged);
@@ -110,6 +117,7 @@ public class ThreeDModelServiceImpl extends ServiceImpl<ThreeDModelMapper, Three
             if (threeDModelMapper.update(replacement, ownedModelWrapper(user).eq(ThreeDModelPO::getId, id)) <= 0)
                 throw new AppException(AppStatusCode.DATA_EXCEPTION, "模型替换失败");
             replacement.setId(id);
+            assets.sync(AssetSource.MODEL, id);
             cleanupOnRollback(List.of(replacement));
             // Existing projects can still reference the previous URL, so keep its files.
             return toDto(replacement);
@@ -610,7 +618,9 @@ public class ThreeDModelServiceImpl extends ServiceImpl<ThreeDModelMapper, Three
             }
         }
         
-        return threeDModelMapper.delete(ownedModelWrapper(user).in(ThreeDModelPO::getId, ids)) > 0;
+        boolean changed = threeDModelMapper.delete(ownedModelWrapper(user).in(ThreeDModelPO::getId, ids)) > 0;
+        if (changed) assets.detachDeleted(AssetSource.MODEL, ids);
+        return changed;
     }
 
     private User requireCurrentUser() {

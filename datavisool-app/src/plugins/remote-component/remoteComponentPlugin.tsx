@@ -1,9 +1,10 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
+import {privateAssetAccessKey} from '@datavisool/sdk/plugin/contracts/privateAssetAccess';
 import {IconServer} from '@datavisool/icons';
 import {lazy} from 'react';
 import type {Plugin} from '@datavisool/sdk/plugin';
-import {createWorkbenchPageServices} from '@/shared/workbench/pageServices.ts';
+import {createResourcePageServices} from '@/shared/workbench/pageServices.ts';
 import {registerWorkbenchPage, workbenchIconProps} from '@/shared/workbench/registerWorkbenchPage.ts';
 import {backendRequestKey} from '@datavisool/sdk/plugin/contracts/backendRequest';
 import {globalMessageKey} from '@datavisool/sdk/plugin/contracts/globalMessage';
@@ -22,10 +23,10 @@ export function createRemoteComponentPlugin(): Plugin {
         logo: {type: 'icon', name: 'IconServer'},
         category: 'workbench',
         version: '0.1.0',
-        requires: [backendRequestKey, globalMessageKey, globalModalKey, i18nKey, sessionKey, workbenchPagesKey],
+        requires: [privateAssetAccessKey, backendRequestKey, globalMessageKey, globalModalKey, i18nKey, sessionKey, workbenchPagesKey],
         provides: [],
         activate(context) {
-            const services = createWorkbenchPageServices(context);
+            const services = createResourcePageServices(context);
             registerWorkbenchPage(context, {
                 key: 'remoteComponent', render: () => <RemoteComponentManagement services={services}/>,
                 menu: {label: '服务器组件', order: 50, icon: <IconServer {...workbenchIconProps}/>},

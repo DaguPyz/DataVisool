@@ -19,7 +19,9 @@ test.beforeEach(async ({page}) => {
     await page.route(url => url.pathname.startsWith('/api/') && url.pathname !== '/api/setup/status', route => {
         const {pathname} = new URL(route.request().url());
         let data: unknown = [];
-        if (pathname.startsWith('/api/project/getProjectData/')) {
+        if (pathname === '/api/assets/session') data = true;
+        else if (pathname.startsWith('/api/release/target/')) data = {contentRevision: 0};
+        else if (pathname.startsWith('/api/project/getProjectData/')) {
             const id = pathname.split('/').at(-1);
             data = {id, name: `项目 ${id}`, dataJson: JSON.stringify(projectData)};
         }
@@ -1129,7 +1131,7 @@ test('发布插件直接打开弹窗，停用时取消发布且项目仍能保�
         const released = page.waitForRequest('**/api/release/release');
         await submit.click();
         expect((await released).postDataJSON()).toMatchObject({
-            projectId: '9201', releaseType: 'OVERWRITE', encrypt: false, dependencies: [{id: '9201'}],
+            projectId: '9201', releaseType: 'OVERWRITE', contentRevision: 0, encrypt: false, dependencies: [{id: '9201'}],
         });
         await expect(dialog.getByRole('button', {name: '查看发布'})).toBeVisible();
         await dialog.getByRole('button', {name: '关闭', exact: true}).last().click();

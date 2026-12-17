@@ -47,6 +47,10 @@
       "types": "./dist/plugin/contracts/appPluginLoader.d.ts",
       "import": "./dist/plugin/contracts/appPluginLoader.js"
     },
+    "./plugin/contracts/privateAssetAccess": {
+      "types": "./dist/plugin/contracts/privateAssetAccess.d.ts",
+      "import": "./dist/plugin/contracts/privateAssetAccess.js"
+    },
     "./plugin/contracts/backendRequest": {
       "types": "./dist/plugin/contracts/backendRequest.d.ts",
       "import": "./dist/plugin/contracts/backendRequest.js"

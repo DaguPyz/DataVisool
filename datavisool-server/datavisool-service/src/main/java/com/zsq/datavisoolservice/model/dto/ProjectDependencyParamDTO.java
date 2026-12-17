@@ -24,6 +24,7 @@ public class ProjectDependencyParamDTO implements Serializable {
     private List<String> fonts; // 项目所使用的字体列表
     private List<String> videos; // 项目所使用的视频列表
     private List<String> models; // 项目所使用的模型列表
+    private java.util.Map<String,String> componentBindings;
     private List<String> components; // 项目所使用的远程组件列表
     private List<String> commonApiIds; // 项目所使用的公共API id列表
     private List<String> databaseIds; // 项目所使用的数据库 id列表

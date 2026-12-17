@@ -88,11 +88,11 @@ export class UserManagementStore extends BaseResourceStore<IUser> {
         }
     }
 
-    async deleteUsers(ids: string[]): Promise<boolean> {
+    async deleteUsers(ids: string[], disableReleases = false): Promise<boolean> {
         if (!ids.length) return false;
         const context = this.captureRequestContext();
         try {
-            const result = await this.services.post<boolean>(this.deleteApiUrl, ids);
+            const result = await this.services.post<boolean>(this.deleteApiUrl + (disableReleases ? '?disableReleases=true' : ''), ids);
             if (!this.isRequestContextCurrent(context)) return false;
             if (result !== true) {
                 if (result !== null) this.services.globalMessage.error(liveText('删除失败'));

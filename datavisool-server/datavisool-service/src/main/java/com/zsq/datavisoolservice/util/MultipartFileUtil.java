@@ -10,6 +10,9 @@ import com.zsq.datavisoolservice.config.AppBaseConfig;
 import com.zsq.datavisoolservice.global.AppException;
 import com.zsq.datavisoolservice.global.AppStatusCode;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import java.nio.file.StandardOpenOption;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -50,7 +53,8 @@ public class MultipartFileUtil {
         if (!Arrays.asList(allowFormat).contains(suffix))
             throw new AppException(AppStatusCode.INVALID_PARAM, "不支持该格式的文件");
 
-        if (fileName == null)
+        boolean generated = fileName == null;
+        if (generated)
             fileName = UUID.randomUUID().toString().replaceAll("-", "") + suffix;
 
         //构建父路径
@@ -64,7 +68,33 @@ public class MultipartFileUtil {
         }
         Path finalFilePath = uploadPath.resolve(fileName);
         try {
-            file.transferTo(finalFilePath.toFile());
+            if (generated) {
+                try (var input = file.getInputStream();
+                     var out = Files.newOutputStream(finalFilePath, StandardOpenOption.CREATE_NEW)) {
+                    try {
+                        input.transferTo(out);
+                    } catch (IOException failure) {
+                        Files.deleteIfExists(finalFilePath);
+                        throw failure;
+                    }
+                }
+                if (TransactionSynchronizationManager.isSynchronizationActive()) {
+                    TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                        @Override
+                        public void afterCompletion(int status) {
+                            if (status != STATUS_ROLLED_BACK) return;
+                            try {
+                                Files.deleteIfExists(finalFilePath);
+                            } catch (IOException error) {
+                                org.slf4j.LoggerFactory.getLogger(MultipartFileUtil.class)
+                                        .warn("回滚后清理新文件失败 {}", finalFilePath, error);
+                            }
+                        }
+                    });
+                }
+            } else {
+                file.transferTo(finalFilePath.toFile());
+            }
             return fileName;
         } catch (IOException e) {
             throw new AppException(AppStatusCode.SYSTEM_ERR, "无法保存文件：" + e.getMessage());

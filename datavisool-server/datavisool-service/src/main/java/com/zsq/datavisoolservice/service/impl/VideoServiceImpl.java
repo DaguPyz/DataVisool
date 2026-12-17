@@ -6,6 +6,9 @@
 
 package com.zsq.datavisoolservice.service.impl;
 
+import com.zsq.datavisoolservice.asset.AssetCatalog;
+import com.zsq.datavisoolservice.asset.AssetSource;
+
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
@@ -35,6 +38,9 @@ import java.util.List;
 @Service
 @RequiredArgsConstructor
 public class VideoServiceImpl extends ServiceImpl<VideoMapper, VideoPO> implements VideoService {
+    @jakarta.annotation.Resource
+    private AssetCatalog assets;
+
 
     private final VideoMapper videoMapper;
 
@@ -71,6 +77,7 @@ public class VideoServiceImpl extends ServiceImpl<VideoMapper, VideoPO> implemen
             videoPO.setUserId(user.getId());
             
             videoMapper.insert(videoPO);
+            assets.sync(AssetSource.VIDEO, videoPO.getId());
 
             VideoDTO dto = new VideoDTO();
             BeanUtils.copyProperties(videoPO, dto);
@@ -176,6 +183,7 @@ public class VideoServiceImpl extends ServiceImpl<VideoMapper, VideoPO> implemen
         
         // 逻辑删除数据库记录
         int rows = videoMapper.delete(ownedVideoWrapper(user).eq(VideoPO::getId, id));
+        if (rows > 0) assets.sync(AssetSource.VIDEO, id);
         
         return rows > 0;
     }
@@ -200,6 +208,7 @@ public class VideoServiceImpl extends ServiceImpl<VideoMapper, VideoPO> implemen
 
         // 批量逻辑删除
         int rows = videoMapper.delete(ownedVideoWrapper(user).in(VideoPO::getId, ids));
+        if (rows > 0) assets.detachDeleted(AssetSource.VIDEO, ids);
         return rows > 0;
     }
 

@@ -1,11 +1,12 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
+import {privateAssetAccessKey} from '@datavisool/sdk/plugin/contracts/privateAssetAccess';
 import {IconCodeFile} from '@datavisool/icons';
 import {lazy} from 'react';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import {dynamicScriptsKey, type DynamicScriptListProps, type DynamicScriptResource} from '@datavisool/sdk/plugin/contracts/dynamicScripts';
 import {resources} from '@/shared/workbench/menuGroups.tsx';
-import {createWorkbenchPageServices} from '@/shared/workbench/pageServices.ts';
+import {createResourcePageServices} from '@/shared/workbench/pageServices.ts';
 import {registerWorkbenchPage, workbenchIconProps} from '@/shared/workbench/registerWorkbenchPage.ts';
 import {backendRequestKey} from '@datavisool/sdk/plugin/contracts/backendRequest';
 import {globalMessageKey} from '@datavisool/sdk/plugin/contracts/globalMessage';
@@ -24,10 +25,10 @@ export function createDynamicScriptPlugin(): Plugin {
         logo: {type: 'icon', name: 'IconCodeFile'},
         category: 'workbench',
         version: '0.1.0',
-        requires: [backendRequestKey, globalMessageKey, globalModalKey, i18nKey, sessionKey, workbenchPagesKey],
+        requires: [privateAssetAccessKey, backendRequestKey, globalMessageKey, globalModalKey, i18nKey, sessionKey, workbenchPagesKey],
         provides: [dynamicScriptsKey],
         activate(context) {
-            const services = createWorkbenchPageServices(context);
+            const services = createResourcePageServices(context);
             function ScriptList(props: DynamicScriptListProps) {
                 return <DynamicScriptList {...props} services={services}/>;
             }

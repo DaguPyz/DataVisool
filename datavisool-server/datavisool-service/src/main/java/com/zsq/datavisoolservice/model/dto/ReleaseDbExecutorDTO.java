@@ -18,6 +18,9 @@ import java.util.Map;
 public class ReleaseDbExecutorDTO implements Serializable {
     @JsonFormat(shape = JsonFormat.Shape.STRING)
     private Long releaseId;
+    @JsonFormat(shape = JsonFormat.Shape.STRING)
+    private Long mainReleaseId;
+    private Long contentRevision;
     private String runtimeDataSourceId;
     private Map<String, Object> variables;
     private EncryptResultDTO password;

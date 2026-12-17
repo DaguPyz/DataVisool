@@ -4,6 +4,7 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
+import {ResourceDeletionImpact} from '@/shared/components/ResourceDeletionImpact.tsx';
 import {getContext} from '@/visloom/index.ts';
 import {globalMessageKey} from '@datavisool/sdk/plugin/contracts/globalMessage';
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
@@ -17,6 +18,7 @@ import type {IImageData} from '@datavisool/ui';
 import {Input} from "@datavisool/ui";
 import { IconX, IconSearch } from "@datavisool/icons";
 import {getBaseApi} from "@/api/engineering/BaseApi.ts";
+import type {PrivateAssetAccess} from '@datavisool/sdk/plugin/contracts/privateAssetAccess';
 import type {GlobalModalService} from '@datavisool/sdk/plugin/contracts/globalModal';
 import {LocalizedText} from '@datavisool/ui/basic';
 import AssetUrlUtil from "@/util/AssetUrlUtil.ts";
@@ -24,7 +26,7 @@ import type {ResourceLibraryLifecycle} from '../ResourceLibraryLifecycle.ts';
 import {useEditorScene} from '@/shared/designer/EditorWorkspaceContext.ts';
 
 
-export default function ImageSource({canvas, catalog, lifecycle, globalModal}: {canvas: EditorCanvasService; catalog: DesignerCatalog; lifecycle: ResourceLibraryLifecycle; globalModal: GlobalModalService}) {
+export default function ImageSource({assets, canvas, catalog, lifecycle, globalModal}: {canvas: EditorCanvasService; catalog: DesignerCatalog; lifecycle: ResourceLibraryLifecycle; globalModal: GlobalModalService; assets: PrivateAssetAccess}) {
     const globalMessage = getContext().get(globalMessageKey);
     const uiTranslate = useDataVisoolUITranslate();
 
@@ -183,7 +185,7 @@ export default function ImageSource({canvas, catalog, lifecycle, globalModal}: {
         if (!lifecycle.isAccepting()) return;
         deleteModalRef.current = globalModal.confirm({
             title: <LocalizedText source="确认删除吗?"/>,
-            content: <LocalizedText source="可能会导致已经使用的图片组件失效!"/>,
+            content: <ResourceDeletionImpact assets={assets} type="IMAGE" ids={[imageId]}/>,
             okText: <LocalizedText source="是"/>,
             cancelText: <LocalizedText source="否"/>,
             onOk: async () => {
@@ -226,15 +228,15 @@ export default function ImageSource({canvas, catalog, lifecycle, globalModal}: {
             {
                 visibleImageList.map((item: IImageData, index: number) => {
                     return <div className={'image-source-item droppable-element'} key={index} role="button" tabIndex={0}
-                        onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); addItem('BaseImage', [0, 0], AssetUrlUtil.toLoadableUrl(item.url) || item.url, item.hash); } }}
+                        onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); addItem('BaseImage', [0, 0], item.url, item.hash); } }}
                         onMouseDown={(e) => {
                             if (e.button !== 0) return;
                             e.preventDefault();
                             e.stopPropagation();
-                            startDragging(AssetUrlUtil.toLoadableUrl(item.url) || item.url, item.name || '', item.hash);
+                            startDragging(item.url, item.name || '', item.hash);
                             handleMouseMove(e.nativeEvent);
                         }}
-                        onDoubleClick={() => addItem("BaseImage", [0, 0], AssetUrlUtil.toLoadableUrl(item.url) || item.url, item.hash)}
+                        onDoubleClick={() => addItem("BaseImage", [0, 0], item.url, item.hash)}
                         data-url={item.url}
                         data-hash={item.hash}>
                         <div className={'image-source-item-header'}>
@@ -246,7 +248,7 @@ export default function ImageSource({canvas, catalog, lifecycle, globalModal}: {
                             </div>
                         </div>
                         <div className={'image-source-item-body'}>
-                            <div className={'item-bg-image'} style={{ backgroundImage: `url(${AssetUrlUtil.toLoadableUrl(item.url) || item.url})` }} />
+                            <div className={'item-bg-image'} style={{ backgroundImage: `url(${AssetUrlUtil.toLoadableUrl(item.url)})` }} />
                         </div>
                     </div>
                 })

@@ -120,6 +120,8 @@ class AppPluginInstallationTest {
         db.update("update app_plugin_installation set create_time='2025-03-01 12:34:56' where plugin_id=?", ID);
         String created = ok(get(API + "/" + ID + "/detail").header("Authorization", token("system"))).get("createTime").asText();
         assertEquals("2025-03-01T12:34:56", created);
+        mvc.perform(get(oldUrl.replace("esm/entry.js", "manifest.json"))).andExpect(status().isNotFound());
+        mvc.perform(get(oldUrl.replace("entry.js", "entry.js.map"))).andExpect(status().isNotFound());
         for (String asset : List.of("entry.js", "view.js", "chart.css", "bars.svg")) {
             mvc.perform(get(oldUrl.replace("entry.js", asset))).andExpect(status().isOk())
                     .andExpect(content().bytes(Files.readAllBytes(SAMPLE.resolve("esm/" + asset))));
@@ -301,7 +303,7 @@ class AppPluginInstallationTest {
 
     @Configuration
     @EnableMethodSecurity
-    @Import({AppBaseConfig.class, StaticSourceInterceptor.class, GlobalExceptionHandler.class, AppPluginController.class,
+    @Import({com.zsq.datavisoolservice.asset.PublicAssetController.class, AppBaseConfig.class, StaticSourceInterceptor.class, GlobalExceptionHandler.class, AppPluginController.class,
             AppPluginInstallationService.class, SecurityConfig.class, JwtRevocationService.class})
     static class Config {
         @Bean DataSource dataSource() {

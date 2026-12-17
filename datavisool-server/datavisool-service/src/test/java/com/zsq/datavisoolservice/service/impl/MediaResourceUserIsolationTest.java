@@ -88,6 +88,7 @@ public class MediaResourceUserIsolationTest {
         session = new MybatisSqlSessionFactoryBuilder().build(configuration).openSession(true);
         models = new ThreeDModelServiceImpl(session.getMapper(ThreeDModelMapper.class));
         videos = new VideoServiceImpl(session.getMapper(VideoMapper.class));
+        new com.zsq.datavisoolservice.asset.AssetFixture(jdbc, models, videos);
         login(2L);
     }
 

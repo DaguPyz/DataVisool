@@ -81,6 +81,10 @@ class ProjectReleaseTransactionTest {
         ReflectionTestUtils.setField(target, "runtimeCommonApiMapper", mock(ProjectReleaseRuntimeCommonApiMapper.class));
         context = new AnnotationConfigApplicationContext();
         context.register(TransactionConfig.class);
+        var assets = new com.zsq.datavisoolservice.asset.AssetFixture(jdbc);
+        jdbc.update("insert into asset_release values(11,11,1,1)");
+        context.registerBean(com.zsq.datavisoolservice.asset.ReleaseAssets.class, () -> assets.releases);
+        context.registerBean(com.zsq.datavisoolservice.asset.AssetTickets.class, () -> assets.tickets);
         context.registerBean(PlatformTransactionManager.class, () -> new DataSourceTransactionManager(datasource));
         context.registerBean(ProjectReleaseMapper.class, () -> releases);
         context.registerBean(ProjectMapper.class, () -> session.getMapper(ProjectMapper.class));
@@ -173,7 +177,8 @@ class ProjectReleaseTransactionTest {
         ProjectDependencyParamDTO main = dependency(42L, "{\"child\":" + reference(60L) + "}");
         ProjectDependencyParamDTO child = dependency(60L, "{}");
         ProjectReleaseDTO request = new ProjectReleaseDTO();
-        request.setProjectId(42L); request.setDependencies(List.of(main, child));
+        request.setProjectId(42L);
+        request.setMainReleaseId(11L); request.setContentRevision(1L); request.setUserId(7L); request.setDependencies(List.of(main, child));
         return request;
     }
 

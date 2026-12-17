@@ -4,6 +4,7 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
+import {ResourceDeletionImpact} from '@/shared/components/ResourceDeletionImpact.tsx';
 import {WorkbenchManagementHeader} from "@/shared/workbench/WorkbenchManagementHeader";
 import {useWorkbenchListView} from "@/shared/workbench/useWorkbenchListView";
 import workbench from "@/shared/workbench/WorkbenchManagement.module.less";
@@ -14,7 +15,7 @@ import {IconCheck, IconX, IconCode, IconTrash, IconChevronDown, IconEarth, IconP
 import {DynamicScriptManagementStore, type IDynamicScript} from "./DynamicScriptManagementStore.ts";
 import styles from "./DynamicScriptList.module.less";
 import waveBg from "./assets/dynamic-script-wave.webp";
-import {useWorkbenchLocale, type WorkbenchPageServices} from "@/shared/workbench/pageServices.ts";
+import {useWorkbenchLocale, type ResourcePageServices} from "@/shared/workbench/pageServices.ts";
 import {LocalizedText} from "@datavisool/ui/basic";
 import type {DynamicScriptListProps} from "@datavisool/sdk/plugin/contracts/dynamicScripts";
 import {useDataVisoolUITranslate} from "@datavisool/ui/basic";
@@ -25,7 +26,7 @@ function LocalizedInput({source, ...props}: {source: string; defaultValue?: stri
 }
 
 const DynamicScriptList = observer(({projectId, title, variant, services, workbenchPage}: DynamicScriptListProps & {
-    services: WorkbenchPageServices;
+    services: ResourcePageServices;
     workbenchPage?: boolean;
 }) => {
     const {globalMessage} = services;
@@ -87,7 +88,7 @@ const DynamicScriptList = observer(({projectId, title, variant, services, workbe
 
         services.globalModal.confirm({
             title: <LocalizedText source="删除脚本"/>,
-            content: <LocalizedText source="确定删除所选脚本吗？此操作无法撤销。"/>,
+            content: <ResourceDeletionImpact assets={services.assets} type="SCRIPT" ids={visibleSelection}/>,
             tone: 'danger',
             okText: <LocalizedText source="删除"/>,
             cancelText: <LocalizedText source="取消"/>,
@@ -102,7 +103,7 @@ const DynamicScriptList = observer(({projectId, title, variant, services, workbe
     const handleDelete = (id: string) => {
         services.globalModal.confirm({
             title: <LocalizedText source="删除脚本"/>,
-            content: <LocalizedText source="确定删除这个脚本吗？此操作无法撤销。"/>,
+            content: <ResourceDeletionImpact assets={services.assets} type="SCRIPT" ids={[id]}/>,
             tone: 'danger',
             okText: <LocalizedText source="删除"/>,
             cancelText: <LocalizedText source="取消"/>,

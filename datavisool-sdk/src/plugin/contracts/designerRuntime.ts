@@ -31,7 +31,7 @@ export interface DesignerProjectSession {
     readonly loaded: boolean;
     readonly name?: string;
     readonly editing?: DesignerEditingWorkspace;
-    load(id: string, password?: string): Promise<void>;
+    load(id: string, password?: string, onAccessExpired?: () => void): Promise<void>;
     getProjectId(): string | undefined;
     getSnapshot(scope?: 'active' | 'root'): DesignerProjectSnapshot | undefined;
     readRemoteComponentPaths(): Readonly<Record<string, string>>;

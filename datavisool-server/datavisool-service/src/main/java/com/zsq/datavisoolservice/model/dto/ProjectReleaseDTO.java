@@ -20,6 +20,9 @@ public class ProjectReleaseDTO implements Serializable {
     @JsonFormat(shape = JsonFormat.Shape.STRING)
     private Long id;
     private String name;
+    @JsonFormat(shape = JsonFormat.Shape.STRING)
+    private Long mainReleaseId;
+    private Long contentRevision;
     private Integer state;
     private Boolean encrypt;
     private EncryptResultDTO password;

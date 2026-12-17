@@ -6,6 +6,9 @@
 
 package com.zsq.datavisoolservice.service.impl;
 
+import com.zsq.datavisoolservice.asset.AssetCatalog;
+import com.zsq.datavisoolservice.asset.AssetSource;
+
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.zsq.datavisoolservice.config.AppBaseConfig;
@@ -43,6 +46,9 @@ import java.util.zip.ZipInputStream;
 @Log4j2
 @Service
 public class RemoteComponentServiceImpl implements RemoteComponentService {
+    @jakarta.annotation.Resource
+    private AssetCatalog assets;
+
 
     private static final String[] COMPONENT_FILE_TYPES = {".js", ".mjs", ".zip"};
     private static final int COPY_BUFFER_SIZE = 8192;
@@ -88,6 +94,7 @@ public class RemoteComponentServiceImpl implements RemoteComponentService {
                 throw new AppException(AppStatusCode.DATA_EXCEPTION, "服务器组件上传失败");
             }
             registerComponentDocuments(fileName, remoteComponentPO);
+            assets.syncComponent(remoteComponentPO.getId());
             return true;
         }
         //替换已有的服务器组件
@@ -98,7 +105,6 @@ public class RemoteComponentServiceImpl implements RemoteComponentService {
             throw new AppException(AppStatusCode.DATA_EXCEPTION, "服务器组件不存在，无法替换");
         String fileName = saveComponentFile(componentFile);
         cleanOnRollback(fileName);
-        boolean shouldDeleteOldFile = shouldDeleteOldComponentFile(user, oldRemoteComponent.getId(), oldRemoteComponent.getUrl(), fileName);
         RemoteComponentPO remoteComponentPO = new RemoteComponentPO();
         remoteComponentPO.setUrl(fileName);
         remoteComponentPO.setId(oldRemoteComponent.getId());
@@ -113,13 +119,7 @@ public class RemoteComponentServiceImpl implements RemoteComponentService {
             throw new AppException(AppStatusCode.DATA_EXCEPTION, "服务器组件替换失败");
         }
         registerComponentDocuments(fileName, remoteComponentPO);
-        if (shouldDeleteOldFile && !componentDocuments.hasIndexedPackage(oldRemoteComponent.getId(), oldRemoteComponent.getUrl())) {
-            if (org.springframework.transaction.support.TransactionSynchronizationManager.isSynchronizationActive())
-                org.springframework.transaction.support.TransactionSynchronizationManager.registerSynchronization(new org.springframework.transaction.support.TransactionSynchronization() {
-                    @Override public void afterCommit() {deleteComponentFile(oldRemoteComponent.getUrl());}
-                });
-            else deleteComponentFile(oldRemoteComponent.getUrl());
-        }
+        assets.syncComponent(remoteComponentPO.getId());
         return true;
     }
 
@@ -330,57 +330,6 @@ public class RemoteComponentServiceImpl implements RemoteComponentService {
         return String.join(AppBaseConfig.SEPARATOR, AppBaseConfig.REMOTE_COMPONENT_PATH, normalized);
     }
 
-    private boolean shouldDeleteOldComponentFile(User user, Long currentId, String oldUrl, String newUrl) {
-        String oldNormalized = normalizeStoredComponentUrl(oldUrl);
-        String newNormalized = normalizeStoredComponentUrl(newUrl);
-        if (oldNormalized.isBlank() || oldNormalized.equals(newNormalized)) {
-            return false;
-        }
-        if (componentPackageUrlPrefix(oldNormalized) != null) {
-            return !storedComponentPackageHasOtherReference(user, currentId, oldNormalized);
-        }
-        return !storedComponentFileHasOtherReference(user, currentId, oldNormalized);
-    }
-
-    private boolean storedComponentFileHasOtherReference(User user, Long currentId, String oldUrl) {
-        String marker = AppBaseConfig.REMOTE_COMPONENT_PATH.replace('\\', '/').replaceFirst("^/+", "");
-        String staticUrl = marker + "/" + oldUrl;
-        return remoteComponentMapper.selectCount(new LambdaQueryWrapper<RemoteComponentPO>()
-                .eq(RemoteComponentPO::getUserId, user.getId())
-                .ne(RemoteComponentPO::getId, currentId)
-                .and(wrapper -> wrapper
-                        .eq(RemoteComponentPO::getUrl, oldUrl)
-                        .or()
-                        .eq(RemoteComponentPO::getUrl, staticUrl)
-                        .or()
-                        .eq(RemoteComponentPO::getUrl, "/" + staticUrl))) > 0;
-    }
-
-    private boolean storedComponentPackageHasOtherReference(User user, Long currentId, String oldUrl) {
-        String prefix = componentPackageUrlPrefix(oldUrl);
-        if (prefix == null) {
-            return false;
-        }
-        String staticPrefix = AppBaseConfig.REMOTE_COMPONENT_PATH.replace('\\', '/').replaceFirst("^/+", "") + "/" + prefix;
-        return remoteComponentMapper.selectCount(new LambdaQueryWrapper<RemoteComponentPO>()
-                .eq(RemoteComponentPO::getUserId, user.getId())
-                .ne(RemoteComponentPO::getId, currentId)
-                .and(wrapper -> wrapper
-                        .likeRight(RemoteComponentPO::getUrl, prefix)
-                        .or()
-                        .likeRight(RemoteComponentPO::getUrl, staticPrefix)
-                        .or()
-                        .likeRight(RemoteComponentPO::getUrl, "/" + staticPrefix))) > 0;
-    }
-
-    private String componentPackageUrlPrefix(String raw) {
-        String normalized = normalizeStoredComponentUrl(raw);
-        if (normalized.isBlank() || !normalized.contains("/")) {
-            return null;
-        }
-        return normalized.substring(0, normalized.indexOf('/') + 1);
-    }
-
     private String normalizeStoredComponentUrl(String raw) {
         String normalized = raw == null ? "" : raw.trim().replace('\\', '/').replaceFirst("^/+", "");
         String marker = AppBaseConfig.REMOTE_COMPONENT_PATH.replace('\\', '/').replaceFirst("^/+", "") + "/";
@@ -478,9 +427,11 @@ public class RemoteComponentServiceImpl implements RemoteComponentService {
         if (user == null)
             return false;
         componentDocuments.deactivate(ids, user.getId());
-        return remoteComponentMapper.delete(new LambdaQueryWrapper<RemoteComponentPO>()
+        boolean changed = remoteComponentMapper.delete(new LambdaQueryWrapper<RemoteComponentPO>()
                 .in(RemoteComponentPO::getId, ids)
                 .eq(RemoteComponentPO::getUserId, user.getId())) > 0;
+        if (changed) assets.detachDeleted(AssetSource.COMPONENT, ids);
+        return changed;
     }
 
     @Override
@@ -525,6 +476,7 @@ public class RemoteComponentServiceImpl implements RemoteComponentService {
         remoteComponentPO.setUserId(user.getId());
         if (remoteComponentMapper.insert(remoteComponentPO) <= 0) return null;
         registerComponentDocuments(remoteComponentPO.getUrl(), remoteComponentPO);
+        assets.syncComponent(remoteComponentPO.getId());
         return remoteComponentPO;
     }
 

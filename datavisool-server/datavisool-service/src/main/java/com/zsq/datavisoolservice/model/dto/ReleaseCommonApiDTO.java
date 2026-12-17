@@ -16,6 +16,9 @@ public class ReleaseCommonApiDTO implements Serializable {
     @JsonFormat(shape = JsonFormat.Shape.STRING)
     private Long releaseId;
     @JsonFormat(shape = JsonFormat.Shape.STRING)
+    private Long mainReleaseId;
+    private Long contentRevision;
+    @JsonFormat(shape = JsonFormat.Shape.STRING)
     private Long commonApiId;
     private EncryptResultDTO password;
 }

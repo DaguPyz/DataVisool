@@ -75,9 +75,10 @@ export default class ProjectBrowserResources {
         }
     }
 
-    async appendDynamicScript(url: string): Promise<void> {
+    async appendDynamicScript(url: string, assets?: Record<string, string>): Promise<void> {
         const tag = document.createElement('script');
         tag.src = AssetUrlUtil.toLoadableUrl(url);
+        if (assets) tag.dataset.datavisoolAssets = JSON.stringify(assets);
         tag.async = true;
         try {
             await loadScript(tag, this.signal);

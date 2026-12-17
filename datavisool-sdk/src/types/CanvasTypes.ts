@@ -14,6 +14,8 @@ export type CanvasBoxSelectionMode = 'intersect' | 'contain';
  * 画布配置
  */
 export interface ICanvasManager {
+    /** Local files used by dynamic scripts, keyed by their declared name. */
+    assetDependencies?: Record<string, string>;
     //开启栅格化
     rasterize?: boolean;
     //栅格化拖拽步长

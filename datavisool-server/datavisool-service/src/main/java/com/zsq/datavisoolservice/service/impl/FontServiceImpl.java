@@ -6,6 +6,9 @@
 
 package com.zsq.datavisoolservice.service.impl;
 
+import com.zsq.datavisoolservice.asset.AssetCatalog;
+import com.zsq.datavisoolservice.asset.AssetSource;
+
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.zsq.datavisoolservice.config.AppBaseConfig;
@@ -34,6 +37,9 @@ import java.util.List;
 @Log4j2
 @Service
 public class FontServiceImpl implements FontService {
+    @jakarta.annotation.Resource
+    private AssetCatalog assets;
+
 
     @Resource
     private FontMapper fontMapper;
@@ -97,15 +103,18 @@ public class FontServiceImpl implements FontService {
     }
 
     @Override
+    @org.springframework.transaction.annotation.Transactional(rollbackFor = Exception.class)
     public boolean batchDelFont(List<Long> ids) {
         if (ids == null || ids.isEmpty())
             return false;
         User user = AppContextUtil.getCurrentUser();
         if (user == null)
             return false;
-        return fontMapper.delete(new LambdaQueryWrapper<FontPO>()
+        boolean changed = fontMapper.delete(new LambdaQueryWrapper<FontPO>()
                 .in(FontPO::getId, ids)
                 .eq(FontPO::getUserId, user.getId())) > 0;
+        if (changed) assets.detachDeleted(AssetSource.FONT, ids);
+        return changed;
     }
 
     @Override
@@ -134,6 +143,7 @@ public class FontServiceImpl implements FontService {
     }
 
     @Override
+    @org.springframework.transaction.annotation.Transactional(rollbackFor = Exception.class)
     public Boolean uploadFont(Long id, List<MultipartFile> fontFiles) {
         User user = AppContextUtil.getCurrentUser();
         if (user == null || fontFiles == null || fontFiles.isEmpty())
@@ -167,6 +177,7 @@ public class FontServiceImpl implements FontService {
             deleteFontFile(fileName);
             throw new AppException(AppStatusCode.DATA_EXCEPTION, "字体上传失败");
         }
+        assets.sync(AssetSource.FONT, fontPO.getId());
     }
 
     private boolean replaceFont(Long id, MultipartFile fontFile) {
@@ -189,7 +200,7 @@ public class FontServiceImpl implements FontService {
             throw new AppException(AppStatusCode.DATA_EXCEPTION, "字体替换失败");
         }
 
-        deleteFontFile(oldFont.getUrl());
+        assets.sync(AssetSource.FONT, id);
         return true;
     }
 
@@ -273,11 +284,14 @@ public class FontServiceImpl implements FontService {
     }
 
     @Override
+    @org.springframework.transaction.annotation.Transactional(rollbackFor = Exception.class)
     public FontPO createFont(FontPO fontPO) {
         User user = AppContextUtil.getCurrentUser();
         if (fontPO == null || user == null)
             return null;
         fontPO.setUserId(user.getId());
-        return fontMapper.insert(fontPO) > 0 ? fontPO : null;
+        if (fontMapper.insert(fontPO) <= 0) return null;
+        assets.sync(AssetSource.FONT, fontPO.getId());
+        return fontPO;
     }
 }

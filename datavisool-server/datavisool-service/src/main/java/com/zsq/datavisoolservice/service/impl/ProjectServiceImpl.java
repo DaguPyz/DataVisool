@@ -6,11 +6,13 @@
 
 package com.zsq.datavisoolservice.service.impl;
 
+import com.zsq.datavisoolservice.asset.AssetCatalog;
+import com.zsq.datavisoolservice.asset.AssetSource;
+
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.zsq.datavisoolcommon.model.dto.ProjectDependenciesDTO;
-import com.zsq.datavisoolcommon.model.dto.ProjectDependencyItemDTO;
 import com.zsq.datavisoolservice.config.AppBaseConfig;
 import com.zsq.datavisoolservice.global.AppException;
 import com.zsq.datavisoolservice.global.AppStatusCode;
@@ -20,10 +22,8 @@ import com.zsq.datavisoolservice.model.dto.*;
 import com.zsq.datavisoolservice.model.po.*;
 import com.zsq.datavisoolservice.service.*;
 import com.zsq.datavisoolservice.util.AppContextUtil;
-import com.zsq.datavisoolservice.util.FileUtil;
 import com.zsq.datavisoolservice.util.ImageFileValidator;
 import com.zsq.datavisoolservice.util.MultipartFileUtil;
-import com.zsq.datavisoolservice.util.ProjectDataCodecUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.log4j.Log4j2;
 import org.apache.commons.lang3.StringUtils;
@@ -52,15 +52,15 @@ import java.util.stream.Collectors;
 @Service
 @RequiredArgsConstructor
 public class ProjectServiceImpl implements ProjectService {
+    @jakarta.annotation.Resource
+    private AssetCatalog assets;
+
 
     private static final int MAX_PROJECT_NAME_LENGTH = 50;
     private static final String[] COVER_IMAGE_TYPES = {".png", ".jpg", ".jpeg", ".gif", ".bmp", ".webp"};
 
     private final ProjectMapper projectMapper;
-    private final FontService fontService;
-    private final ImageService imageService;
-    private final RemoteComponentService remoteComponentService;
-    private final DynamicScriptService dynamicScriptService;
+    private final ReleaseDependencyResolver releaseDependencies;
     private final ProjectArchiveCompatHelper projectArchiveCompatHelper;
 
     @Override
@@ -78,7 +78,9 @@ public class ProjectServiceImpl implements ProjectService {
         update.setDataJson(projectPo.getDataJson());
         update.setPid(projectPo.getPid());
         update.setUpdateTime(LocalDateTime.now());
-        return projectMapper.update(update, accessibleProjectUpdateWrapper(projectPo.getId(), user)) > 0;
+        boolean changed = projectMapper.update(update, accessibleProjectUpdateWrapper(projectPo.getId(), user)) > 0;
+        if (changed) assets.sync(AssetSource.PROJECT, projectPo.getId());
+        return changed;
     }
 
     @Override
@@ -87,12 +89,14 @@ public class ProjectServiceImpl implements ProjectService {
         if (id == null || user == null)
             return null;
         LambdaQueryWrapper<ProjectPO> queryWrapper = accessibleProjectQueryWrapper(id, user)
-                .select(ProjectPO::getDataJson, ProjectPO::getId, ProjectPO::getName);
+                .select(ProjectPO::getDataJson, ProjectPO::getId, ProjectPO::getName, ProjectPO::getUserId);
         ProjectPO projectPO = projectMapper.selectOne(queryWrapper);
         if (projectPO == null)
             return null;
         ProjectDTO projectDTO = new ProjectDTO();
         BeanUtils.copyProperties(projectPO, projectDTO);
+        if (user.isAdmin() && !user.getId().equals(projectPO.getUserId()))
+            projectDTO.setDataJson(assets.displayContent(AssetSource.PROJECT, id, projectPO.getDataJson()));
         return projectDTO;
     }
 
@@ -115,6 +119,7 @@ public class ProjectServiceImpl implements ProjectService {
         create.setPid(projectPo.getPid());
         create.setUserId(user.getId());
         projectMapper.insert(create);
+        assets.sync(AssetSource.PROJECT, create.getId());
         return create.getId();
     }
 
@@ -124,7 +129,9 @@ public class ProjectServiceImpl implements ProjectService {
         if (id == null)
             return false;
         User user = requireCurrentUser();
-        return projectMapper.delete(accessibleProjectQueryWrapper(id, user)) > 0;
+        boolean changed = projectMapper.delete(accessibleProjectQueryWrapper(id, user)) > 0;
+        if (changed) assets.sync(AssetSource.PROJECT, id);
+        return changed;
     }
 
     @Override
@@ -143,6 +150,7 @@ public class ProjectServiceImpl implements ProjectService {
         projectPo.setCreateTime(null);
         projectPo.setUpdateTime(null);
         projectMapper.insert(projectPo);
+        assets.copyProject(id, projectPo.getId());
         return projectPo.getId();
     }
 
@@ -156,6 +164,10 @@ public class ProjectServiceImpl implements ProjectService {
             return null;
         ProjectDTO dto = new ProjectDTO();
         BeanUtils.copyProperties(po, dto);
+        if (user.isAdmin() && !user.getId().equals(po.getUserId())) {
+            dto.setDataJson(assets.displayContent(AssetSource.PROJECT, id, po.getDataJson()));
+            if (po.getCover() != null) dto.setCover(assets.displayFile(AssetSource.PROJECT, id));
+        }
         return dto;
     }
 
@@ -182,8 +194,7 @@ public class ProjectServiceImpl implements ProjectService {
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override
             public void afterCompletion(int status) {
-                if (status == STATUS_COMMITTED) cleanReplacedCover(record);
-                else if (status == STATUS_ROLLED_BACK) deleteStoredCoverFile(fileName, record.getId());
+                if (status == STATUS_ROLLED_BACK) deleteStoredCoverFile(fileName, record.getId());
             }
         });
         ImageFileValidator.validate(Path.of(AppBaseConfig.getCoverPath(), fileName), Set.of(format), "图片文件无效");
@@ -193,6 +204,7 @@ public class ProjectServiceImpl implements ProjectService {
         update.setUpdateTime(LocalDateTime.now());
         if (projectMapper.update(update, accessibleProjectUpdateWrapper(projectPo.getId(), user)) <= 0)
             throw new AppException(AppStatusCode.DATA_EXCEPTION, "封面生成失败！");
+        assets.sync(AssetSource.PROJECT, record.getId());
         return String.join(AppBaseConfig.SEPARATOR, AppBaseConfig.COVER_PATH, fileName);
     }
 
@@ -229,13 +241,6 @@ public class ProjectServiceImpl implements ProjectService {
         BeanUtils.copyProperties(pageData, dtoPage);
         dtoPage.setRecords(dtoList);
         return dtoPage;
-    }
-
-    @Override
-    public void cleanExpiredCovers() {
-        for (ProjectPO project : projectMapper.getUnusedDeletedCovers()) {
-            deleteStoredCoverFile(project.getCover(), project.getId());
-        }
     }
 
     @Override
@@ -282,66 +287,7 @@ public class ProjectServiceImpl implements ProjectService {
         if (dependency == null || dependency.getId() == null)
             return null;
 
-        //字体依赖
-        List<ProjectDependencyItemDTO> fontDep = new ArrayList<>();
-        //服务器组件依赖
-        List<ProjectDependencyItemDTO> serverComponentsDep = new ArrayList<>();
-        //动态脚本依赖
-        List<ProjectDependencyItemDTO> dynamicScriptsDep = new ArrayList<>();
-        //图片依赖
-        List<ProjectDependencyItemDTO> imageDep = new ArrayList<>();
-        //项目json数据
-        String dataJson = dependency.getProjectJson();
-
-        //2. 导出图片
-        List<String> images = dependency.getImages();
-        if (images != null && !images.isEmpty()) {
-            List<ImagePO> imagePoList = imageService.getImages(dependency.getImages());
-            for (ImagePO imagePO : imagePoList) {
-                Path imageZipPath = Path.of(AppBaseConfig.IMAGE_PATH, imagePO.getUrl());
-                imageDep.add(new ProjectDependencyItemDTO(imagePO.getName(), FileUtil.removeBeginSeparator(FileUtil.normalizePath(imageZipPath.toString()))));
-            }
-        }
-        //3. 导出字体
-        List<String> fonts = dependency.getFonts();
-        if (fonts != null && !fonts.isEmpty()) {
-            List<FontPO> fontPoList = fontService.getFontsByNames(fonts);
-            for (FontPO po : fontPoList) {
-                Path fontZipPath = Path.of(AppBaseConfig.FONT_PATH, po.getUrl());
-                fontDep.add(new ProjectDependencyItemDTO(po.getName(), FileUtil.removeBeginSeparator(FileUtil.normalizePath(fontZipPath.toString()))));
-            }
-        }
-        //4. 导出三方脚本了（三方脚本根据本项目设置直接从数据库中获取记录）
-        for (DynamicScriptPO script : dynamicScriptService.getDynamicScriptsForRelease(dependency.getId()))
-            dynamicScriptsDep.add(new ProjectDependencyItemDTO(script.getName(), script.getUrl()));
-        //5. 导出服务器组件
-        List<String> components = dependency.getComponents();
-        if (components != null && !components.isEmpty()) {
-            List<RemoteComponentPO> componentPoList = remoteComponentService.getRemoteComponents(components);
-            for (RemoteComponentPO componentPO : componentPoList) {
-                String component = componentPO.getUrl();
-                Path componentZipPath = Path.of(AppBaseConfig.REMOTE_COMPONENT_PATH, component);
-                serverComponentsDep.add(new ProjectDependencyItemDTO(componentPO.getComponentName(), AppBaseConfig.SEPARATOR + FileUtil.removeBeginSeparator(FileUtil.normalizePath(componentZipPath.toString()))));
-            }
-        }
-
-        //6. 导出项目json数据
-        if (dataJson == null) {
-            ProjectDTO projectData = getProjectData(dependency.getId());
-            if (projectData != null)
-                dataJson = ProjectDataCodecUtil.decode(projectData.getDataJson());
-        }
-
-        ProjectDependenciesDTO dependencies = new ProjectDependenciesDTO();
-        dependencies.setId(dependency.getId());
-        dependencies.setName(dependency.getName());
-        dependencies.setComponents(serverComponentsDep);
-        dependencies.setFonts(fontDep);
-        dependencies.setDynamicScripts(dynamicScriptsDep);
-        dependencies.setImages(imageDep);
-        dependencies.setProjectJson(dataJson);
-        dependencies.setVersion(AppBaseConfig.VERSION);
-        return dependencies;
+        return releaseDependencies.resolve(dependency);
     }
 
     @Override
@@ -365,6 +311,7 @@ public class ProjectServiceImpl implements ProjectService {
     }
 
     @Override
+    @org.springframework.transaction.annotation.Transactional(rollbackFor = Exception.class)
     public Long createSubProject(ProjectDTO dto) {
         User user = AppContextUtil.getCurrentUser();
         if (dto == null || user == null)
@@ -378,10 +325,12 @@ public class ProjectServiceImpl implements ProjectService {
         po.setCover(null);
         po.setUserId(user.getId());
         projectMapper.insert(po);
+        assets.sync(AssetSource.PROJECT, po.getId());
         return po.getId();
     }
 
     @Override
+    @org.springframework.transaction.annotation.Transactional(rollbackFor = Exception.class)
     public Boolean deleteSubProject(Long pid, Long subId) {
         if (pid == null || subId == null)
             return false;
@@ -393,7 +342,7 @@ public class ProjectServiceImpl implements ProjectService {
         if (!user.isAdmin()) {
             updateWrapper.eq(ProjectPO::getUserId, user.getId());
         }
-        projectMapper.delete(updateWrapper);
+        if (projectMapper.delete(updateWrapper) > 0) assets.sync(AssetSource.PROJECT, subId);
         return true;
     }
 
@@ -459,16 +408,6 @@ public class ProjectServiceImpl implements ProjectService {
             throw new AppException(AppStatusCode.UNAUTHORIZED);
         }
         return user;
-    }
-
-    private void cleanReplacedCover(ProjectPO previous) {
-        if (StringUtils.isBlank(previous.getCover())) return;
-        try {
-            boolean inUse = projectMapper.exists(new LambdaQueryWrapper<ProjectPO>().eq(ProjectPO::getCover, previous.getCover()));
-            if (!inUse) deleteStoredCoverFile(previous.getCover(), previous.getId());
-        } catch (RuntimeException e) {
-            log.warn("Failed to check old cover references, projectId:{}", previous.getId(), e);
-        }
     }
 
     private void deleteStoredCoverFile(String fileName, Long projectId) {

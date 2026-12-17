@@ -25,7 +25,11 @@ public class SecurityPathConfig {
             "/index.html",
             "/favicon.ico",
             "/assets/**",
-            "/static/**",
+            "/static/logo/logo.png",
+            "/static/logo/main-logo.png",
+            "/static/app-plugins/**",
+            "/api/release/assets/**",
+            "/api/release/access/renew",
             "/api/security/getEncryptKey",  // 获取服务器公钥
             "/api/authenticate/login",  // 登录接口放行
             "/api/release/getReleaseData",  // 获取发布后的项目数据接口放行

@@ -29,6 +29,7 @@ const DesignerRelease = observer(({id, createSession, globalModal, ScreenFit}: {
     ScreenFit: ScreenFitService['ScreenFit'];
 }) => {
     const globalMessage = getContext().get(globalMessageKey);
+    const [expired, setExpired] = useState(false);
     const [project, setProject] = useState<DesignerProjectSession>();
 
     useEffect(() => {
@@ -36,6 +37,7 @@ const DesignerRelease = observer(({id, createSession, globalModal, ScreenFit}: {
         const session = createSession();
         let password = '';
         let modalId: string | undefined;
+        setExpired(false);
         setProject(session);
 
         const closeModal = () => {
@@ -44,8 +46,11 @@ const DesignerRelease = observer(({id, createSession, globalModal, ScreenFit}: {
         };
         const load = async (confirmedPassword?: string) => {
             try {
-                await session.load(id, confirmedPassword);
+                await session.load(id, confirmedPassword, () => {
+                    if (!controller.signal.aborted) setExpired(true);
+                });
                 if (controller.signal.aborted || !session.loaded) return;
+                password = '';
                 if (confirmedPassword && session.name) document.title = session.name;
                 closeModal();
             } catch (error) {
@@ -67,6 +72,7 @@ const DesignerRelease = observer(({id, createSession, globalModal, ScreenFit}: {
                 keyboard: false,
                 content: <div style={{padding: '10px 0px'}}>
                     <ReleasePasswordInput onChange={value => { password = value; }}/>
+                    {window.top !== window.self && <a href={location.href} target="_blank" rel="noopener noreferrer">在新窗口打开</a>}
                 </div>,
                 footer: [
                     <div style={{textAlign: 'right'}} key="confirm">
@@ -88,6 +94,7 @@ const DesignerRelease = observer(({id, createSession, globalModal, ScreenFit}: {
         };
     }, [createSession, globalModal, id]);
 
+    if (expired) return <Button onClick={() => location.reload()}>发布已更新或授权已失效，点击重新加载</Button>;
     if (!project?.loaded) return <Loading/>;
 
     const {width, height, adaptationType, filterStyle, content} = project.renderCanvas();

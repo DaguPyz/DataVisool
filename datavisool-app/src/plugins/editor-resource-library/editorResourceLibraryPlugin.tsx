@@ -1,5 +1,6 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
+import {privateAssetAccessKey} from '@datavisool/sdk/plugin/contracts/privateAssetAccess';
 import {lazy} from 'react';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import {editorLayoutKey, type EditorDockPanelProps} from '@datavisool/sdk/plugin/contracts/editorLayout';
@@ -21,12 +22,13 @@ export function createEditorResourceLibraryPlugin(): Plugin {
         logo: {type: 'icon', name: 'IconBox'},
         category: 'editor',
         version: '0.1.0',
-        requires: [backendRequestKey, globalMessageKey, globalModalKey, designerCatalogKey, editorCanvasKey, editorLayoutKey, i18nKey],
+        requires: [privateAssetAccessKey, backendRequestKey, globalMessageKey, globalModalKey, designerCatalogKey, editorCanvasKey, editorLayoutKey, i18nKey],
         provides: [],
         activate(context) {
             const designerCatalog = context.get(designerCatalogKey);
             const editorCanvas = context.get(editorCanvasKey);
             const editorLayout = context.get(editorLayoutKey);
+            const assets = context.get(privateAssetAccessKey);
             const globalModal = context.get(globalModalKey);
             const lifecycle = createResourceLibraryLifecycle();
             context.onStop({
@@ -42,7 +44,7 @@ export function createEditorResourceLibraryPlugin(): Plugin {
                         import('./SourceList.tsx'),
                         designerCatalog.prepare(),
                     ]);
-                    return {default: ({onClose}: EditorDockPanelProps) => <SourceList canvas={editorCanvas} catalog={catalog} lifecycle={lifecycle} globalModal={globalModal} onClose={onClose}/>};
+                    return {default: ({onClose}: EditorDockPanelProps) => <SourceList assets={assets} canvas={editorCanvas} catalog={catalog} lifecycle={lifecycle} globalModal={globalModal} onClose={onClose}/>};
                 }),
             }));
         },

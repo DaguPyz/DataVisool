@@ -18,8 +18,8 @@ export function createSessionPlugin(): Plugin {
         requires: [],
         provides: [sessionKey],
         activate(context) {
-            const notifyChanged = () => {
-                void context.emit(sessionChangedKey, undefined).catch(error => console.error('Session update notification failed.', error));
+            const notifyChanged = (source?: 'storage') => {
+                void context.emit(sessionChangedKey, source).catch(error => console.error('Session update notification failed.', error));
             };
             const getUserInfo = () => {
                 const storedUser = localStorage.getItem(USER_INFO_KEY);
@@ -39,6 +39,11 @@ export function createSessionPlugin(): Plugin {
                 },
                 removeUser,
             });
+            const onStorage = (event: StorageEvent) => {
+                if (event.key === USER_INFO_KEY || event.key === null) notifyChanged('storage');
+            };
+            window.addEventListener('storage', onStorage);
+            context.onDispose(() => window.removeEventListener('storage', onStorage));
             context.onDispose(bindLegacySession(() => context.get(sessionKey)));
         },
     };

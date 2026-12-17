@@ -6,6 +6,7 @@ import {globalModalKey} from '@datavisool/sdk/plugin/contracts/globalModal';
 import {globalMessageKey} from '@datavisool/sdk/plugin/contracts/globalMessage';
 import {backendRequestKey, type BackendRequestOptions, type BackendUploadOptions} from '@datavisool/sdk/plugin/contracts/backendRequest';
 import {createI18nBinding} from '@datavisool/sdk/plugin/contracts/i18n';
+import {privateAssetAccessKey} from '@datavisool/sdk/plugin/contracts/privateAssetAccess';
 import {sessionKey} from '@datavisool/sdk/plugin/contracts/session';
 
 export function createWorkbenchRequests(context: Pick<PluginContext, 'get' | 'onStop' | 'onDispose'>) {
@@ -59,6 +60,12 @@ export function createWorkbenchPageServices(context: Pick<PluginContext, 'get' |
 }
 
 export type WorkbenchPageServices = ReturnType<typeof createWorkbenchPageServices>;
+
+export function createResourcePageServices(context: Parameters<typeof createWorkbenchPageServices>[0]) {
+    return {...createWorkbenchPageServices(context), assets: context.get(privateAssetAccessKey)};
+}
+
+export type ResourcePageServices = ReturnType<typeof createResourcePageServices>;
 
 export function useWorkbenchLocale({i18n, subscribeLocale}: WorkbenchPageServices) {
     return useSyncExternalStore(subscribeLocale, i18n.getLocale);

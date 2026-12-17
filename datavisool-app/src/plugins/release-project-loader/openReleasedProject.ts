@@ -1,6 +1,6 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 import type {BackendRequestService} from '@datavisool/sdk/plugin/contracts/backendRequest';
-import type {DesignerProjectInput, DesignerProjectLoadOptions} from '@datavisool/sdk/plugin/contracts/projectLoading';
+import type {DesignerProjectInput, DesignerProjectLoadOptions, ReleaseScope} from '@datavisool/sdk/plugin/contracts/projectLoading';
 import {HybridCryptoUtil} from '@/util/HybridCryptoUtil.ts';
 import ProjectDataCodecUtil from '@/util/ProjectDataCodecUtil.ts';
 
@@ -24,13 +24,30 @@ export async function openReleasedProject(
     const {signal, referenced} = options;
     const password = options.password ? await HybridCryptoUtil.encryptRequest(options.password, request, signal) : null;
     if (signal.aborted) return null;
-    const response = await request.post<{name: string; dataJson: string}>(
-        '/api/release/getReleaseData', referenced ? {id} : {id, password}, {auth: 'anonymous', signal},
+    const response = await request.post<{name: string; dataJson: string} & ReleaseScope>(
+        '/api/release/getReleaseData', referenced ? {id, ...options.releaseScope} : {id, password}, {auth: 'anonymous', signal},
     );
     if (signal.aborted) return null;
     if (!response) {
         if (referenced) throw new Error('未获取到引用的发布项目数据');
         return null;
+    }
+    const scope = {mainReleaseId: response.mainReleaseId, contentRevision: response.contentRevision};
+    if (options.releaseScope && (options.releaseScope.mainReleaseId !== scope.mainReleaseId
+        || options.releaseScope.contentRevision !== scope.contentRevision)) throw new Error('发布已更新，请刷新页面');
+    if (!referenced && scope.mainReleaseId && options.onAccessExpired) {
+        // One timer per root, shared by all nested screens. Cancelling this load stops renewal.
+        let timer: number;
+        const renew = async () => {
+            const active = await request.post<boolean>('/api/release/access/renew', scope, {
+                auth: 'anonymous', suppressErrorMessage: true, signal,
+            }).catch(() => null);
+            if (signal.aborted) return;
+            if (!active) options.onAccessExpired?.();
+            else timer = window.setTimeout(renew, 10 * 60 * 1000);
+        };
+        timer = window.setTimeout(renew, 10 * 60 * 1000);
+        signal.addEventListener('abort', () => window.clearTimeout(timer), {once: true});
     }
     const bundle: ReleaseBundle = JSON.parse(response.dataJson);
     const scripts = bundle.dynamicScripts ?? [];
@@ -44,13 +61,13 @@ export async function openReleasedProject(
             scripts: scripts.map(({value}) => publishedResourcePath(value)),
             components: (bundle.components ?? []).map(({value}) => publishedResourcePath(value)),
         },
-        releasePassword: password,
         dataAccess: {
+            releaseScope: scope,
             getCommonApi: commonApiId => request.post('/api/release/getCommonApi', {
-                releaseId: id, commonApiId, password,
+                releaseId: id, commonApiId, ...scope,
             }, {auth: 'anonymous'}),
             executeDatabase: ({runtimeDataSourceId, readVariables}) => request.post('/api/release/executeDatabase', {
-                releaseId: id, runtimeDataSourceId, variables: readVariables(), password,
+                releaseId: id, runtimeDataSourceId, variables: readVariables(), ...scope,
             }, {auth: 'anonymous'}),
         },
     };

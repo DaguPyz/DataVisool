@@ -6,6 +6,9 @@
 
 package com.zsq.datavisoolservice.service.impl;
 
+import com.zsq.datavisoolservice.asset.AssetCatalog;
+import com.zsq.datavisoolservice.asset.AssetSource;
+
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -43,6 +46,9 @@ import java.util.List;
 @Service
 @RequiredArgsConstructor
 public class UserServiceImpl implements UserService {
+    @jakarta.annotation.Resource
+    private AssetCatalog assets;
+
     private static final String LEGACY_SYSTEM_ADMIN_ROLE = "SYSTEM_ADMIN";
     private static final String SYSTEM_ADMIN_USER_ID_SQL = """
             select aur.user_id
@@ -68,7 +74,7 @@ public class UserServiceImpl implements UserService {
         }
         //查询用户信息
         LambdaQueryWrapper<UserPO> userWrapper = new LambdaQueryWrapper<>();
-        userWrapper.select(UserPO::getId, UserPO::getName, UserPO::getUsername, UserPO::getPhone, UserPO::getEmail)
+        userWrapper.select(UserPO::getId, UserPO::getName, UserPO::getUsername, UserPO::getPhone, UserPO::getEmail, UserPO::getAvatar)
                 .eq(UserPO::getId, id);
         UserPO userPo = userMapper.selectOne(userWrapper);
         if (userPo == null)
@@ -83,7 +89,7 @@ public class UserServiceImpl implements UserService {
 
         //头像路径拼接
         if (user.getAvatar() != null)
-            user.setAvatar(AppBaseConfig.AVATAR_PATH + user.getAvatar());
+            user.setAvatar(assets.displayFile(AssetSource.AVATAR, id));
         return user;
     }
 
@@ -105,7 +111,7 @@ public class UserServiceImpl implements UserService {
         long size = pageParamDTO.getSize() == null ? 10 : pageParamDTO.getSize();
         Page<UserPO> page = new Page<>(current, size);
         LambdaQueryWrapper<UserPO> wrapper = new LambdaQueryWrapper<>();
-        wrapper.select(UserPO::getId, UserPO::getName, UserPO::getUsername, UserPO::getPhone, UserPO::getEmail);
+        wrapper.select(UserPO::getId, UserPO::getName, UserPO::getUsername, UserPO::getPhone, UserPO::getEmail, UserPO::getAvatar);
         wrapper.notLike(UserPO::getRoles, LEGACY_SYSTEM_ADMIN_ROLE);
         wrapper.notInSql(UserPO::getId, SYSTEM_ADMIN_USER_ID_SQL);
         if (pageParamDTO.getSearchValue() != null && !pageParamDTO.getSearchValue().isBlank()) {
@@ -113,7 +119,11 @@ public class UserServiceImpl implements UserService {
             wrapper.and(q -> q.like(UserPO::getName, search).or().like(UserPO::getUsername, search)
                     .or().like(UserPO::getEmail, search));
         }
-        return userMapper.selectPage(page, wrapper);
+        var result = userMapper.selectPage(page, wrapper);
+        for (var record : result.getRecords()) {
+            if (record.getAvatar() != null) record.setAvatar(assets.displayFile(AssetSource.AVATAR, record.getId()));
+        }
+        return result;
     }
 
     @Override
@@ -129,7 +139,7 @@ public class UserServiceImpl implements UserService {
             throw new AppException(AppStatusCode.USER_EXISTS);
         //插入用户信息
         UserPO userPO = new UserPO();
-        BeanUtils.copyProperties(user, userPO);
+        BeanUtils.copyProperties(user, userPO, "avatar");
         boolean useDefaultRole = user.getRoles() == null || user.getRoles().isEmpty();
         List<String> roleIds = useDefaultRole ? List.of(String.valueOf(getDefaultUserRoleId())) : user.getRoles();
         if (useDefaultRole)
@@ -193,7 +203,7 @@ public class UserServiceImpl implements UserService {
         }
         //更新用户信息
         UserPO userPO = new UserPO();
-        BeanUtils.copyProperties(user, userPO);
+        BeanUtils.copyProperties(user, userPO, "avatar");
         // 如果角色列表不为空，更新角色信息
         if (user.getRoles() != null) {
             if (!user.getRoles().isEmpty()) {
@@ -291,11 +301,18 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
+    public List<AssetCatalog.UserRelease> userReleases(List<Long> ids) {
+        return assets.userReleases(ids);
+    }
+
+    @Override
     @Transactional
-    public boolean batchDelUser(List<Long> ids) {
+    public boolean batchDelUser(List<Long> ids, boolean disableReleases) {
         if (ids == null || ids.isEmpty())
             return false;
         if (userMapper.deleteBatchIds(ids) > 0) {
+            if (disableReleases) assets.disableReleases(ids);
+            assets.detachDeleted(AssetSource.AVATAR, ids);
             QueryWrapper<LocalAuthPO> wrapper = new QueryWrapper<>();
             wrapper.in("user_id", ids);
             return localAuthMapper.delete(wrapper) > 0;

@@ -60,10 +60,16 @@ public class UserController {
         return ApiResponse.success(userService.addUser(user));
     }
 
+    @PostMapping("/releaseImpact")
+    @PreAuthorize("hasAnyRole('SYSTEM_ADMIN')")
+    public ApiResponse<List<com.zsq.datavisoolservice.asset.AssetCatalog.UserRelease>> releaseImpact(@RequestBody List<Long> ids) {
+        return ApiResponse.success(userService.userReleases(ids));
+    }
+
     @PostMapping("/batchDel")
     @PreAuthorize("hasAnyRole('SYSTEM_ADMIN')")
-    public ApiResponse<Boolean> batchDelUser(@RequestBody List<Long> ids) {
-        return ApiResponse.success(userService.batchDelUser(ids));
+    public ApiResponse<Boolean> batchDelUser(@RequestBody List<Long> ids, @RequestParam(defaultValue = "false") boolean disableReleases) {
+        return ApiResponse.success(userService.batchDelUser(ids, disableReleases));
     }
 
 }

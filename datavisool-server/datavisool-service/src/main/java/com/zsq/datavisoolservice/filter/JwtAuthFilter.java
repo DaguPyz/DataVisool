@@ -34,6 +34,13 @@ public class JwtAuthFilter extends OncePerRequestFilter {
     @Resource
     private JwtRevocationService revocationService;
 
+    // Spring MVC completes StreamingResponseBody exports on an async dispatch. Restore
+    // the same bearer identity for that dispatch before Spring Security checks it.
+    @Override
+    protected boolean shouldNotFilterAsyncDispatch() {
+        return false;
+    }
+
     @Override
     protected void doFilterInternal(@Nonnull HttpServletRequest request, @Nonnull HttpServletResponse response, @Nonnull FilterChain chain) throws ServletException, IOException {
         User user = null;

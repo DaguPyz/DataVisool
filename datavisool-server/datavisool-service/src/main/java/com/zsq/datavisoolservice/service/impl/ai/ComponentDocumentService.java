@@ -661,14 +661,6 @@ public class ComponentDocumentService {
     public void cleanDeletedDocuments() {
         for (var row : documentMapper.deletedDocuments()) {
             deleteDirectory(remoteDirectory(row.getUserId(), row.getRemoteComponentId(), row.getComponentVersion()));
-            if (hasActivePackageReference(row.getPackageUrl())) continue;
-            String url = row.getPackageUrl().replace('\\', '/').replaceFirst("^/+", "");
-            String marker = AppBaseConfig.REMOTE_COMPONENT_PATH.replace('\\', '/').replaceFirst("^/+", "") + "/";
-            if (url.startsWith(marker)) url = url.substring(marker.length());
-            if (!url.contains("/")) continue;
-            Path packages = Path.of(AppBaseConfig.getRemoteComponentPath()).toAbsolutePath().normalize();
-            Path directory = packages.resolve(url.substring(0, url.indexOf('/'))).normalize();
-            if (directory.startsWith(packages) && !directory.equals(packages)) deleteDirectory(directory);
         }
     }
     public boolean hasActivePackageReference(String raw) {

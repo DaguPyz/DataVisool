@@ -31,9 +31,9 @@ function loadFonts(
     });
 }
 
-async function loadScripts(request: BackendRequestService, browser: ProjectBrowserResources, resources: Resources, id: string, signal: AbortSignal) {
+async function loadScripts(request: BackendRequestService, browser: ProjectBrowserResources, resources: Resources, id: string, signal: AbortSignal, assets?: Record<string, string>) {
     if (resources) {
-        await Promise.all(resources.scripts.map(url => browser.appendDynamicScript(url)));
+        await Promise.all(resources.scripts.map(url => browser.appendDynamicScript(url, assets)));
         return;
     }
     try {
@@ -43,7 +43,7 @@ async function loadScripts(request: BackendRequestService, browser: ProjectBrows
             console.warn('获取动态脚本列表失败');
             return;
         }
-        await Promise.all(scripts.map(script => script?.url && browser.appendDynamicScript(script.url)));
+        await Promise.all(scripts.map(script => script?.url && browser.appendDynamicScript(script.url, assets)));
     } catch (error) {
         if (!signal.aborted) console.error('动态脚本加载请求失败', error);
     }
@@ -113,15 +113,15 @@ export function bindProjectLoader(
                         const isEditor = strategy.mode === DesignerMode.EDIT && !options.referenced;
                         loadFonts(request, browser, resources, signal,
                             isEditor ? names => target.setEditorFontNames(names) : undefined);
-                        await loadScripts(request, browser, resources, id, signal);
+                        const project = await input.readProject();
+                        if (signal.aborted) return;
+                        if (!project || (!project.data && isEditor)) throw new Error('未加载到项目数据');
+                        await loadScripts(request, browser, resources, id, signal, project.data?.canvasManager?.assetDependencies);
                         if (signal.aborted) return;
                         await loadRemoteComponents(request, browser, target, resources, signal);
                         if (signal.aborted) return;
                         if (!isEditor) await blueprintRuntime.prepareNodes();
                         if (signal.aborted) return;
-                        const project = await input.readProject();
-                        if (signal.aborted) return;
-                        if (!project || (!project.data && isEditor)) throw new Error('未加载到项目数据');
                         await target.installProject(project, input.dataAccess);
                         if (signal.aborted) return;
                         if (!options.referenced) target.activateProject(id, input.releasePassword);

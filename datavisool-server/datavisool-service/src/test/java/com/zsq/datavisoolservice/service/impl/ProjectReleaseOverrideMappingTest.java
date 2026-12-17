@@ -38,6 +38,9 @@ class ProjectReleaseOverrideMappingTest {
         TableInfoHelper.initTableInfo(new MapperBuilderAssistant(new MybatisConfiguration(), "test"), ProjectReleasePO.class);
         service = spy(new ProjectReleaseServiceImpl());
         releases = mock(ProjectReleaseMapper.class);
+        var assets = mock(com.zsq.datavisoolservice.asset.ReleaseAssets.class);
+        when(assets.pages(11L)).thenReturn(List.of(11L, 12L));
+        ReflectionTestUtils.setField(service, "releaseAssets", assets);
         ProjectService projects = mock(ProjectService.class);
         when(projects.calculateProjectDependency(any())).thenAnswer(invocation -> new ProjectDependenciesDTO());
         ReflectionTestUtils.setField(service, "projectReleaseMapper", releases);
@@ -56,6 +59,7 @@ class ProjectReleaseOverrideMappingTest {
         existing.setId(11L); existing.setUserId(7L); existing.setGroupId(100L); existing.setProjectMap("42:11,50:12");
         when(releases.selectOne(any())).thenReturn(existing);
         ProjectReleaseDTO request = new ProjectReleaseDTO(); request.setProjectId(42L);
+        request.setMainReleaseId(11L); request.setContentRevision(1L); request.setUserId(7L);
         List<ProjectDependencyParamDTO> dependencies = List.of(
                 dependency(42L, "{\"old\":{\"base\":{\"type\":\"ScreenReference\"},\"style\":{\"screenId\":\"__SCREEN_50__\"}},\"new\":{\"base\":{\"type\":\"ScreenReference\"},\"style\":{\"screenId\":\"__SCREEN_60__\"}},\"text\":\"__SCREEN_60__\"}"),
                 dependency(50L, "{}"), dependency(60L, "{}"));
@@ -87,6 +91,7 @@ class ProjectReleaseOverrideMappingTest {
         ProjectReleasePO existing = new ProjectReleasePO(); existing.setId(11L); existing.setUserId(7L);
         when(releases.selectOne(any())).thenReturn(existing);
         ProjectReleaseDTO request = new ProjectReleaseDTO(); request.setProjectId(42L);
+        request.setMainReleaseId(11L); request.setContentRevision(1L); request.setUserId(7L);
         assertEquals("11", service.overridePublish(request, List.of(
                 dependency(42L, "{\"child\":\"__SCREEN_60__\"}"), dependency(60L, "{}"))));
         assertNotNull(saved.get(0).getGroupId());
@@ -99,6 +104,7 @@ class ProjectReleaseOverrideMappingTest {
         when(releases.selectOne(any())).thenReturn(existing);
         doReturn(false).when(service).saveOrUpdate(any(ProjectReleasePO.class));
         ProjectReleaseDTO request = new ProjectReleaseDTO(); request.setProjectId(42L);
+        request.setMainReleaseId(11L); request.setContentRevision(1L); request.setUserId(7L);
         AppException error = assertThrows(AppException.class, () -> service.overridePublish(request,
                 List.of(dependency(42L, "{}"), dependency(60L, "{}"))));
         assertTrue(error.getMsg().contains("保存发布项目失败"));

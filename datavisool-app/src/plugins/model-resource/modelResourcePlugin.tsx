@@ -1,10 +1,11 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
+import {privateAssetAccessKey} from '@datavisool/sdk/plugin/contracts/privateAssetAccess';
 import {IconCube} from '@datavisool/icons';
 import {lazy} from 'react';
 import type {Plugin} from '@datavisool/sdk/plugin';
 import {resources} from '@/shared/workbench/menuGroups.tsx';
-import {createWorkbenchPageServices} from '@/shared/workbench/pageServices.ts';
+import {createResourcePageServices} from '@/shared/workbench/pageServices.ts';
 import {registerWorkbenchPage, workbenchIconProps} from '@/shared/workbench/registerWorkbenchPage.ts';
 import {backendRequestKey} from '@datavisool/sdk/plugin/contracts/backendRequest';
 import {globalMessageKey} from '@datavisool/sdk/plugin/contracts/globalMessage';
@@ -23,10 +24,10 @@ export function createModelResourcePlugin(): Plugin {
         logo: {type: 'icon', name: 'IconCube'},
         category: 'workbench',
         version: '0.1.0',
-        requires: [backendRequestKey, globalMessageKey, globalModalKey, i18nKey, sessionKey, workbenchPagesKey],
+        requires: [privateAssetAccessKey, backendRequestKey, globalMessageKey, globalModalKey, i18nKey, sessionKey, workbenchPagesKey],
         provides: [],
         activate(context) {
-            const services = createWorkbenchPageServices(context);
+            const services = createResourcePageServices(context);
             registerWorkbenchPage(context, {
                 key: 'modelResource', render: () => <ThreeDModelResourceManagement services={services}/>,
                 menu: {label: '3D模型', order: 40, icon: <IconCube {...workbenchIconProps}/>, group: resources},

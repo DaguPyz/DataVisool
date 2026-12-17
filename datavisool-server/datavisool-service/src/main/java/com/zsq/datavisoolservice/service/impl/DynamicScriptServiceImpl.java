@@ -6,6 +6,9 @@
 
 package com.zsq.datavisoolservice.service.impl;
 
+import com.zsq.datavisoolservice.asset.AssetCatalog;
+import com.zsq.datavisoolservice.asset.AssetSource;
+
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -15,7 +18,6 @@ import com.zsq.datavisoolservice.global.AppException;
 import com.zsq.datavisoolservice.global.AppStatusCode;
 import com.zsq.datavisoolservice.mapper.DynamicScriptMapper;
 import com.zsq.datavisoolservice.mapper.ProjectMapper;
-import com.zsq.datavisoolservice.mapper.ProjectReleaseMapper;
 import com.zsq.datavisoolservice.model.auth.User;
 import com.zsq.datavisoolservice.model.dto.DynamicScriptDTO;
 import com.zsq.datavisoolservice.model.dto.DynamicScriptPageParamDTO;
@@ -48,14 +50,15 @@ import java.util.List;
 @Log4j2
 @Service
 public class DynamicScriptServiceImpl implements DynamicScriptService {
+    @jakarta.annotation.Resource
+    private AssetCatalog assets;
+
 
     @Resource
     private DynamicScriptMapper dynamicScriptMapper;
     @Resource
     private ProjectMapper projectMapper;
 
-    @Resource
-    private ProjectReleaseMapper projectReleaseMapper;
 
     @Override
     public DynamicScriptDTO getDynamicScript(Long id) {
@@ -155,7 +158,7 @@ public class DynamicScriptServiceImpl implements DynamicScriptService {
                         .eq(DynamicScriptPO::getUserId, user.getId()));
                 if (updated <= 0) return false;
             }
-            cleanReplacedLocalScript(oldDynamicScript);
+            assets.sync(AssetSource.SCRIPT, scriptId);
         } else {
             //新增
             if (ScriptEnum.LOCAL.equals(script.getType())) {
@@ -176,6 +179,7 @@ public class DynamicScriptServiceImpl implements DynamicScriptService {
                 po.setUserId(user.getId());
                 if (dynamicScriptMapper.insert(po) <= 0)
                     throw new AppException(AppStatusCode.DATA_EXCEPTION, "操作失败");
+                assets.sync(AssetSource.SCRIPT, po.getId());
             } else {
                 //远程脚本
                 DynamicScriptPO po = script.toPO();
@@ -222,15 +226,18 @@ public class DynamicScriptServiceImpl implements DynamicScriptService {
     }
 
     @Override
+    @org.springframework.transaction.annotation.Transactional(rollbackFor = Exception.class)
     public boolean batchDelDynamicScript(List<Long> ids) {
         if (ids == null || ids.isEmpty())
             return false;
         User user = AppContextUtil.getCurrentUser();
         if (user == null)
             return false;
-        return dynamicScriptMapper.delete(new LambdaQueryWrapper<DynamicScriptPO>()
+        boolean changed = dynamicScriptMapper.delete(new LambdaQueryWrapper<DynamicScriptPO>()
                 .in(DynamicScriptPO::getId, ids)
                 .eq(DynamicScriptPO::getUserId, user.getId())) > 0;
+        if (changed) assets.detachDeleted(AssetSource.SCRIPT, ids);
+        return changed;
     }
 
     @Override
@@ -317,13 +324,16 @@ public class DynamicScriptServiceImpl implements DynamicScriptService {
     }
 
     @Override
+    @org.springframework.transaction.annotation.Transactional(rollbackFor = Exception.class)
     public DynamicScriptPO createDynamicScript(DynamicScriptPO dynamicScriptPO) {
         User user = AppContextUtil.getCurrentUser();
         if (dynamicScriptPO == null || user == null)
             return null;
         requireAccessibleProjectIfPresent(dynamicScriptPO.getProjectId(), user);
         dynamicScriptPO.setUserId(user.getId());
-        return dynamicScriptMapper.insert(dynamicScriptPO) > 0 ? dynamicScriptPO : null;
+        if (dynamicScriptMapper.insert(dynamicScriptPO) <= 0) return null;
+        assets.sync(AssetSource.SCRIPT, dynamicScriptPO.getId());
+        return dynamicScriptPO;
     }
 
     private void requireAccessibleProjectIfPresent(Long projectId, User user) {
@@ -365,14 +375,6 @@ public class DynamicScriptServiceImpl implements DynamicScriptService {
         String fileName = MultipartFileUtil.saveFile(scriptFile, AppBaseConfig.getDynamicScriptPath(), null, null, new String[]{".js"});
         deleteAfterTransaction(fileName, TransactionSynchronization.STATUS_ROLLED_BACK);
         return fileName;
-    }
-
-    private void cleanReplacedLocalScript(DynamicScriptPO previous) {
-        if (!ScriptEnum.LOCAL.equals(previous.getType()) || previous.getUrl() == null) return;
-        String path = FileUtil.removeBeginSeparator(localScriptUrl(previous.getUrl()));
-        // Replacement has the row lock. READ_COMMITTED sees releases that committed while waiting for it.
-        if (!projectReleaseMapper.hasDynamicScriptReference(path))
-            deleteAfterTransaction(previous.getUrl(), TransactionSynchronization.STATUS_COMMITTED);
     }
 
     private void deleteAfterTransaction(String fileName, int requiredStatus) {

@@ -1,9 +1,10 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
+import {ResourceDeletionImpact} from '@/shared/components/ResourceDeletionImpact.tsx';
 import {WorkbenchManagementHeader} from "@/shared/workbench/WorkbenchManagementHeader";
 import {useWorkbenchListView} from "@/shared/workbench/useWorkbenchListView";
 import workbench from "@/shared/workbench/WorkbenchManagement.module.less";
 import type {IThreeDModelResource} from "@/api/ModelResourceApi.ts";
-import {useWorkbenchLocale, type WorkbenchPageServices} from "@/shared/workbench/pageServices.ts";
+import {useWorkbenchLocale, type ResourcePageServices} from "@/shared/workbench/pageServices.ts";
 import {LocalizedText} from "@datavisool/ui/basic";
 import {useDataVisoolUITranslate} from "@datavisool/ui/basic";
 import {useEffect, useRef, useState} from "react";
@@ -44,7 +45,7 @@ const getModelType = (item: IThreeDModelResource) => {
 
 const isZipModel = (item: IThreeDModelResource) => getModelType(item) === "ZIP";
 
-const ThreeDModelResourceManagement = observer(({services}: {services: WorkbenchPageServices}) => {
+const ThreeDModelResourceManagement = observer(({services}: {services: ResourcePageServices}) => {
     const {globalMessage} = services;
     useWorkbenchLocale(services);
     const tx = services.i18n.translate;
@@ -136,7 +137,7 @@ const ThreeDModelResourceManagement = observer(({services}: {services: Workbench
         if (!id) return;
         services.globalModal.confirm({
             title: <LocalizedText source="删除确认"/>,
-            content: <LocalizedText source="确定要删除这个模型吗？删除后无法恢复，请谨慎操作。"/>,
+            content: <ResourceDeletionImpact assets={services.assets} type="MODEL" ids={[id]}/>,
             okText: <LocalizedText source="确定"/>,
             cancelText: <LocalizedText source="取消"/>,
             onOk: () => threeDModelResourceStore.doBatchDelete([id])
@@ -151,7 +152,7 @@ const ThreeDModelResourceManagement = observer(({services}: {services: Workbench
 
         services.globalModal.confirm({
             title: <LocalizedText source="删除确认"/>,
-            content: <LocalizedText source="确定要删除选中的模型吗？删除后无法恢复，请谨慎操作。"/>,
+            content: <ResourceDeletionImpact assets={services.assets} type="MODEL" ids={selectedIds}/>,
             okText: <LocalizedText source="确定"/>,
             cancelText: <LocalizedText source="取消"/>,
             onOk: () => {

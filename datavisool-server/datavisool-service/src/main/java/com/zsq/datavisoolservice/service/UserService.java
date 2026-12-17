@@ -59,7 +59,9 @@ public interface UserService {
      * @param ids 用户ID列表
      * @return 删除结果
      */
-    boolean batchDelUser(List<Long> ids);
+    boolean batchDelUser(List<Long> ids, boolean disableReleases);
+
+    List<com.zsq.datavisoolservice.asset.AssetCatalog.UserRelease> userReleases(List<Long> ids);
 
     /**
      * 获取过期数据

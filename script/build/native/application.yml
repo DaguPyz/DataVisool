@@ -44,6 +44,13 @@ datavisool:
   # AI 两类 workspace 可共用此存储根，但各自使用不同的默认子目录，详见部署说明。
   # ai:
   #   storage-path: /usr/app/resource/ai-driven
+  # 升级前填写历史项目中指向本部署的绝对地址来源，多个来源用英文逗号分隔。
+  # 默认只核对文件和记录候选数量。确认迁移和备份无误后再开启物理回收。
+  # assets:
+  #   legacy-origins: "https://old.example.com"
+  #   cleanup-enabled: false
+  #   retention-hours: 168
+  #   cleanup-cron: "0 15 3 * * *"
   # resource-path.root 未配置时默认为 user.dir；其余子项是 root 下的目录映射。
   # resource-path:
   #   root: /usr/app/resource
