@@ -1847,6 +1847,66 @@ test('Agent 工作台按帧顺序显示多段回复，批量完成和切换历�
     await expect(cursors).toHaveCount(0);
 });
 
+test('Agent 工作台拖动分隔线调整对话和画布宽度，支持还原并保留窄屏布局', async ({page}) => {
+    await page.setViewportSize({width: 1440, height: 900});
+    await page.goto('/designer?id=10');
+    const workbench = page.locator('.agent-workbench');
+    const chat = workbench.locator('main');
+    const review = workbench.locator('.aw-review');
+    const divider = workbench.getByRole('separator', {name:'调整对话区宽度'});
+    const open = async () => {
+        await expect(page.locator('#designer-ds-content')).toBeVisible({timeout: projectViewTimeout});
+        await page.getByRole('button', {name:'Agent 工作台',exact:true}).click();
+        await workbench.getByRole('button', {name:'画布审查',exact:true}).click();
+        await expect(divider).toBeVisible();
+    };
+    const chatWidth = () => chat.evaluate(el => el.clientWidth);
+    const drag = async (distance: number) => {
+        const {x,y,width,height} = (await divider.boundingBox())!;
+        await page.mouse.move(x + width / 2, y + height / 2);
+        await page.mouse.down();
+        await page.mouse.move(x + width / 2 + distance, y + height / 2, {steps: 6});
+        await page.mouse.up();
+    };
+    await open();
+    const original = await chatWidth();
+    const sidebar = workbench.locator('.aw-left');
+    const sidebarWidth = await sidebar.evaluate(el => el.clientWidth);
+    await drag(160);
+    await expect.poll(chatWidth).toBe(original + 160);
+    await expect.poll(() => review.locator('.aw-surface').evaluate(el =>
+        Math.abs(el.getBoundingClientRect().width - el.closest('.aw-viewport')!.clientWidth))).toBeLessThan(1);
+    expect(await sidebar.evaluate(el => el.clientWidth)).toBe(sidebarWidth);
+    await page.reload();
+    await open();
+    await expect.poll(chatWidth).toBe(original + 160);
+    await divider.press('ArrowLeft');
+    await expect.poll(chatWidth).toBe(original + 144);
+    await review.locator('header').getByRole('button',{name:'放大'}).click();
+    await expect(divider).toBeHidden();
+    await review.getByRole('button',{name:'还原'}).click();
+    await expect.poll(chatWidth).toBe(original + 144);
+    await divider.press('End');
+    await expect.poll(() => review.evaluate(el => el.offsetWidth)).toBe(460);
+    await drag(-800);
+    await expect.poll(chatWidth).toBe(360);
+    await divider.dblclick();
+    await expect.poll(chatWidth).toBe(original);
+    await workbench.getByTitle('收起会话').click();
+    const collapsed = await chatWidth();
+    await drag(-100);
+    await expect.poll(chatWidth).toBe(collapsed - 100);
+    await workbench.screenshot({path:test.info().outputPath('review-split.png')});
+    await page.setViewportSize({width:390,height:850});
+    await expect(divider).toBeHidden();
+    await expect(review).toBeInViewport({ratio:0.99});
+    await page.setViewportSize({width:1440,height:900});
+    await expect.poll(chatWidth).toBe(collapsed - 100);
+    await workbench.getByRole('button',{name:'收起画布审查'}).click();
+    await expect(divider).toHaveCount(0);
+    await expect.poll(chatWidth).toBe(1440);
+});
+
 test('Agent 工作台在草稿内创建和选中组件，整批应用后一次撤销', async ({page}) => {
     test.setTimeout(75000);
     await page.setViewportSize({width: 1440,height:900});

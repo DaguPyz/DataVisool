@@ -366,6 +366,8 @@ export const sourceTextEnUS: Record<string, string> = {
     "记忆管理": "Memory",
     "退出工作台": "Exit workbench",
     "画布审查": "Canvas review",
+    "调整对话区宽度": "Resize conversation pane",
+    "拖动调整宽度，双击恢复默认布局": "Drag to resize. Double-click to reset the layout.",
     "想在画布上做什么？": "What would you like to design?",
     "描述整屏设计，或用 @ 选中要调整的组件。": "Describe the whole canvas or use @ to select components.",
     "描述需求，@ 引用组件，/ 使用快捷指令": "Describe your task, @ mention components, / shortcuts",

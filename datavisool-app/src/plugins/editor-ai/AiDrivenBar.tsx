@@ -18,6 +18,7 @@ import {AgentSidebar} from './AgentSidebar.tsx';
 import {AgentConversation} from './AgentConversation.tsx';
 import {ComposerActions, ContextUsage} from './AgentComposerControls.tsx';
 import ReviewPane from './ReviewPane.tsx';
+import ReviewSplit from './ReviewSplit.tsx';
 import type {AgentToolRegistry, ReviewSessions} from './ReviewSessions.ts';
 import './AiDrivenBar.less';
 
@@ -154,7 +155,10 @@ const Workbench = observer((props: Props) => {
                 const data = await api.post<Memory>('/api/aiDriven/memory/read',{projectId});
                 if (data) setMemory({projectId,user:data.user || '',project:data.project || ''});
             }}/>}
-        <main>
+        <ReviewSplit review={pane && active && <ReviewPane key={thread} {...active} project={project} ids={selection} select={select} receipt={receipt}
+            report={value => setReceipts(old => ({...old,[thread]:value}))} close={() => showPane(false)}
+            locked={store.running || sending || mode === 'read' || threads.selectedThread?.status === 'archived'}
+            comment={label => {store.setContent('请调整「'+label+'」，'); prompt.current?.focus();}}/>}>
             <header>{!sidebar && <button onClick={() => showSidebar(true)} title={t('展开会话')}><IconPanels size={16}/></button>}
                 <strong title={name}>{threads.selectedThread?.title || t('新会话')}</strong><div className="aw-fill"/>
                 {!pane && <button onClick={() => showPane(true)}>{t('画布审查')}{review?.changes.length ? ' · '+review.changes.length : ''}</button>}
@@ -241,11 +245,7 @@ const Workbench = observer((props: Props) => {
                     </div>
                 </div>
             </div>
-        </main>
-        {pane && active && <ReviewPane key={thread} {...active} project={project} ids={selection} select={select} receipt={receipt}
-            report={value => setReceipts(old => ({...old,[thread]:value}))} close={() => showPane(false)}
-            locked={store.running || sending || mode === 'read' || threads.selectedThread?.status === 'archived'}
-            comment={label => {store.setContent('请调整「'+label+'」，'); prompt.current?.focus();}}/>}
+        </ReviewSplit>
         {settings && <div className="aw-mask"><AiDrivenSettingsPanel visible running={store.running} onClose={() => showSettings(false)}/></div>}
         {memory && <div className="aw-mask"><section role="dialog" className="aw-dialog">
             <header><strong>{t('记忆管理')}</strong><div className="aw-fill"/><button onClick={() => setMemory(undefined)}><IconX size={15}/></button></header>
