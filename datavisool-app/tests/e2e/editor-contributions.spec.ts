@@ -881,14 +881,26 @@ test('画布修复自行注册菜单，停用后已执行的修复仍可撤销�
 
     await more.click();
     await repair.click();
-    await expect(dialog.locator('.canvas-repair-state-tag')).toContainText('1 个孤儿 · 1 个问题');
+    await expect(dialog.getByRole('status')).toHaveText('发现 1 处链路异常，1 个孤儿节点');
+    await expect(dialog.getByRole('region', {name: '链路异常'}).getByRole('button', {name: '修复尾指针'})).toBeVisible();
+    const row = dialog.getByRole('region', {name: '孤儿节点'}).getByRole('listitem');
+    await row.locator('summary').click();
+    await expect(row.getByText('BaseText', {exact: true})).toBeVisible();
+    await row.getByRole('button', {name: '定位'}).click();
+    await expect.poll(() => page.evaluate(async () => {
+        const {startApplication} = await import(/* @vite-ignore */ '/src/bootstrap/startApplication.ts');
+        return (await startApplication()).get('editorCanvas').readSelection().ids;
+    })).toEqual([orphan]);
     await dialog.getByRole('button', {name: '追加到画布前端', exact: true}).click();
     await expect(dialog).toHaveCount(0);
     await expect(textLayers).toHaveCount(2);
 
     await more.click();
     await repair.click();
-    await expect(dialog.locator('.canvas-repair-state-tag')).toHaveText('链路状态正常');
+    await expect(dialog.getByRole('heading', {name: '链路正常'})).toBeVisible();
+    await expect(dialog.locator('dd')).toHaveText(['2', '2', '0', '0']);
+    await expect.poll(() => dialog.locator('img').evaluate(image => image.complete && image.naturalWidth > 0)).toBe(true);
+    await expect(dialog.getByRole('button', {name: /修复尾指针|追加到画布前端|删除全部孤儿节点/})).toHaveCount(0);
     await stopPlugin(page, 'editor-canvas-repair');
     await expect(dialog).toHaveCount(0);
     await more.click();
@@ -902,6 +914,50 @@ test('画布修复自行注册菜单，停用后已执行的修复仍可撤销�
     await toolbar.getByRole('button', {name: '重做', exact: true}).click();
     await expect(textLayers).toHaveCount(2);
 });
+
+for (const missingTail of [true, false]) {
+    test(`画布修复在窄屏处理${missingTail ? '缺失' : '错误'}尾指针，再单独处理孤儿节点`, async ({page}) => {
+        const orphan = 'orphan-' + 'x'.repeat(80);
+        const dataJson = JSON.stringify({...projectData, layerManager: {
+            layerHeader: 'first', layerTail: missingTail ? undefined : orphan,
+            layerConfigs: {
+                first: {id: 'first', type: 'BaseText', name: '标题', width: 100, height: 30, x: 0, y: 0, order: 1},
+                [orphan]: {id: orphan, type: 'BaseText', name: '很长的图层名称'.repeat(10), order: 2},
+            },
+            elemConfigs: {
+                first: {base: {id: 'first', type: 'BaseText'}, data: {sourceType: 'static', value: '标题'}},
+                [orphan]: {base: {id: orphan, type: 'BaseText'}, data: {sourceType: 'static', value: '内容'}},
+            },
+        }});
+        await page.route('**/api/project/getProjectData/repair-narrow', route => route.fulfill({
+            json: {code: 200, msg: '', data: {id: 'repair-narrow', name: '修复测试', dataJson}},
+        }));
+        await page.goto('/designer?id=repair-narrow');
+        await expect(page.locator('#designer-ds-content')).toBeVisible({timeout: projectViewTimeout});
+        const dialog = page.locator('.canvas-repair-modal-dialog');
+        const open = async () => {
+            await page.getByRole('button', {name: '更多项目操作'}).click();
+            await page.getByRole('menuitem', {name: '画布修复', exact: true}).click();
+            await expect(dialog).toBeVisible();
+        };
+        await open();
+        await page.setViewportSize({width: 320, height: 568});
+        await expect(dialog.getByText(missingTail ? '尾指针缺失' : '尾指针不一致', {exact: true})).toBeVisible();
+        await expect(dialog.getByRole('button', {name: '追加到画布前端'})).toBeInViewport({ratio: 1});
+        const scrollRegion = dialog.locator('.canvas-repair-scroll-region');
+        expect(await scrollRegion.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+        await dialog.getByRole('button', {name: '修复尾指针'}).click();
+        await expect(dialog).toHaveCount(0);
+        await open();
+        await expect(dialog.getByRole('region', {name: '链路异常'})).toHaveCount(0);
+        await dialog.getByRole('button', {name: '删除全部孤儿节点'}).click();
+        await expect(dialog).toHaveCount(0);
+        await open();
+        await expect(dialog.locator('dd')).toHaveText(['1', '1', '0', '0']);
+        await dialog.locator('.canvas-repair-footer-actions').getByRole('button', {name: '关闭'}).click();
+        await expect(dialog).toHaveCount(0);
+    });
+}
 
 test('保存、导入和导出可以分别停用', async ({page}) => {
     const projectId = 'independent-project-operations';

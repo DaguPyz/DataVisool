@@ -1164,7 +1164,7 @@ test('左侧栏按插件声明的分组和顺序排列，撤回最后一个入�
     await page.goto('/designer?id=dock-groups');
     const dock = page.locator('.designer-left-menus');
     const groups = dock.locator('.designer-left-menu-group');
-    await expect(groups).toHaveCount(2);
+    await expect(groups).toHaveCount(1, {timeout: projectViewTimeout});
 
     const unregister = await page.evaluateHandle(async () => {
         const entry = '/src/bootstrap/startApplication.ts';
@@ -1175,8 +1175,9 @@ test('左侧栏按插件声明的分组和顺序排列，撤回最后一个入�
         const removeBefore = editorLayout.registerDockPanel({...panel, id: 'before', label: '前置工具', order: 5});
         return () => { removeBefore(); removeAfter(); };
     });
-    await expect(groups.first().getByRole('button')).toHaveText(['前置工具', 'Agent 工作台', '后置工具']);
-    const assistant = groups.first().getByRole('button', {name: 'Agent 工作台', exact: true});
+    await expect(groups).toHaveCount(2);
+    await expect(groups.first().getByRole('button')).toHaveText(['前置工具', '后置工具']);
+    const assistant = groups.last().getByRole('button', {name: 'Agent 工作台', exact: true});
     await assistant.click();
     await expect(page.locator('.agent-workbench')).toBeVisible();
     await page.evaluate(async () => {
@@ -1185,6 +1186,7 @@ test('左侧栏按插件声明的分组和顺序排列，撤回最后一个入�
         await (await startApplication()).stopPlugin('editor-ai');
     });
     await expect(page.locator('.agent-workbench')).toHaveCount(0);
+    await expect(assistant).toHaveCount(0);
     await expect(groups.first().getByRole('button')).toHaveText(['前置工具', '后置工具']);
     await groups.first().getByRole('button', {name: '后置工具'}).click();
     await expect(page.locator('.designer-left-panel')).toHaveText('工具面板');

@@ -161,7 +161,7 @@ export function createEditorAiPlugin(): Plugin {
             };
             context.onRuntimeService(editorShortcutsKey, shortcuts => shortcuts.registerHandler(SHORTCUT_ACTION_IDS.OPEN_AI_CONSOLE, openAssistant));
             context.onDispose(context.get(editorLayoutKey).registerDockPanel({
-                id: panelId, group: 'tools', order: 70, presentation: 'floating',
+                id: panelId, order: 70, presentation: 'floating',
                 label: 'Agent 工作台', title: 'Agent 工作台（Ctrl + Alt + A / Command + Option + A）',
                 icon: <IconBrain size={20}/>,
                 Panel: lazy(async () => {

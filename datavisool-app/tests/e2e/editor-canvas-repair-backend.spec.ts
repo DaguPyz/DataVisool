@@ -103,7 +103,7 @@ test('定位并追加孤儿节点，撤销重做后保存且重开正常', async
     const fixture = await createRepairFixture(page, 'orphan');
     const orphanId = fixture.orphanId!;
     const dialog = await openRepair(page);
-    await expect(dialog.locator('.canvas-repair-state-tag')).toContainText('1 个孤儿 · 1 个问题');
+    await expect(dialog.getByRole('status')).toHaveText('发现 1 处链路异常，1 个孤儿节点');
     const orphan = dialog.locator('.canvas-repair-orphan-item').filter({hasText: orphanId});
     await expect(orphan).toBeVisible();
     await orphan.getByRole('button', {name: '定位'}).click();
@@ -137,19 +137,19 @@ test('定位并追加孤儿节点，撤销重做后保存且重开正常', async
     await page.reload();
     await expect(page.locator('#designer-ds-content')).toBeVisible({timeout: 60000});
     const reopened = await openRepair(page);
-    await expect(reopened.locator('.canvas-repair-state-tag')).toHaveText('链路状态正常');
-    await expect(reopened.locator('.canvas-repair-summary-card').filter({hasText: '可达图层'}))
+    await expect(reopened.getByRole('heading', {name: '链路正常'})).toBeVisible();
+    await expect(reopened.locator('dl > div').filter({hasText: '可达图层'}))
         .toContainText('2');
-    await expect(reopened.locator('.canvas-repair-summary-card').filter({hasText: '孤儿节点'}))
+    await expect(reopened.locator('dl > div').filter({hasText: '孤儿节点'}))
         .toContainText('0');
 });
 
 test('修复错误尾指针后支持撤销重做并保存重开', async ({page}) => {
     const fixture = await createRepairFixture(page, 'tail-mismatch');
     const dialog = await openRepair(page);
-    await expect(dialog.locator('.canvas-repair-state-tag')).toContainText('0 个孤儿 · 1 个问题');
-    await expect(dialog.locator('.canvas-repair-issue-tag-tail-mismatch')).toBeVisible();
-    await dialog.locator('.canvas-repair-footer-actions')
+    await expect(dialog.getByRole('status')).toHaveText('发现 1 处链路异常，0 个孤儿节点');
+    await expect(dialog.getByText('尾指针不一致', {exact: true})).toBeVisible();
+    await dialog.getByRole('region', {name: '链路异常'})
         .getByRole('button', {name: '修复尾指针', exact: true}).click();
     await expect(dialog).toHaveCount(0);
 
@@ -164,7 +164,7 @@ test('修复错误尾指针后支持撤销重做并保存重开', async ({page})
     await page.reload();
     await expect(page.locator('#designer-ds-content')).toBeVisible({timeout: 60000});
     const reopened = await openRepair(page);
-    await expect(reopened.locator('.canvas-repair-state-tag')).toHaveText('链路状态正常');
+    await expect(reopened.getByRole('heading', {name: '链路正常'})).toBeVisible();
 });
 
 test('删除孤儿节点支持撤销重做，保存后仅保留可达图层', async ({page}) => {
@@ -190,7 +190,7 @@ test('删除孤儿节点支持撤销重做，保存后仅保留可达图层', as
     await expect(page.locator('#designer-ds-content')).toBeVisible({timeout: 60000});
     await expect.poll(async () => (await layers(page)).length).toBe(1);
     const reopened = await openRepair(page);
-    await expect(reopened.locator('.canvas-repair-state-tag')).toHaveText('链路状态正常');
-    await expect(reopened.locator('.canvas-repair-summary-card').filter({hasText: '总图层'}))
+    await expect(reopened.getByRole('heading', {name: '链路正常'})).toBeVisible();
+    await expect(reopened.locator('dl > div').filter({hasText: '总图层'}))
         .toContainText('1');
 });

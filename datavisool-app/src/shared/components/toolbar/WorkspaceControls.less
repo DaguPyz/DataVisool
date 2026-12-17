@@ -1,4 +1,20 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
+.workspace-toolbar-panel(@gap: 4px) {
+  display: flex;
+  align-items: center;
+  gap: @gap;
+  height: 48px;
+  padding: 4px;
+  box-sizing: border-box;
+  border: 1px solid var(--border-default, rgba(255, 255, 255, 0.08));
+  border-radius: var(--datavisool-radius-panel);
+  background: var(--datavisool-color-bg-card);
+  box-shadow: none;
+  color: var(--text-secondary, #aab7d1);
+  pointer-events: auto;
+  white-space: nowrap;
+}
+
 .workspace-icon-button {
   appearance: none;
   display: inline-flex;
