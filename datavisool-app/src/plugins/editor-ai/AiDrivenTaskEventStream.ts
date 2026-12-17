@@ -10,6 +10,8 @@ import {getAiDrivenToolPresentation} from "./AiDrivenActivityPresentation.ts";
 
 export const AI_DRIVEN_TASK_EVENT_CHANNEL = "datavisool:ai-driven-task-event";
 const EVENT_REPLAY_PAGE_SIZE = 100;
+const STREAM_POLL_MS = 200;
+const IDLE_POLL_MS = 800;
 const TERMINAL_EVENT_KINDS = new Set([
     "turn.completed",
     "turn.cancelled",
@@ -56,6 +58,7 @@ export class AiDrivenTaskEventStream {
         const controller = new AbortController();
         this.replayController = controller;
         let replayCursor = scope.eventCursor;
+        let delay = IDLE_POLL_MS;
         try {
             while (version === this.version) {
                 const result = await getAiDrivenTaskEvents({
@@ -72,8 +75,13 @@ export class AiDrivenTaskEventStream {
                 if (version !== this.version || !result)
                     return;
                 result.events.forEach(consume);
-                replayCursor = Math.max(replayCursor, result.nextCursor, this.cursor);
-                await waitForNextPoll(controller);
+                const next = Math.max(replayCursor, result.nextCursor, this.cursor);
+                const more = result.events.length === EVENT_REPLAY_PAGE_SIZE && next > replayCursor;
+                replayCursor = next;
+                // 仅在模型吐字期间加快拉取。工具等待和空闲时退回原间隔，积压整页时立即续读。
+                delay = result.events.at(-1)?.kind === 'item.delta' ? STREAM_POLL_MS
+                    : Math.min(IDLE_POLL_MS, delay * 2);
+                if (!more) await waitForNextPoll(controller.signal, delay);
             }
         } catch (error) {
             if (!controller.signal.aborted)
@@ -112,12 +120,15 @@ export class AiDrivenTaskEventStream {
     }
 }
 
-const waitForNextPoll = (controller: AbortController) => new Promise<void>((resolve) => {
-    const timer = window.setTimeout(resolve, 800);
-    controller.signal.addEventListener("abort", () => {
+const waitForNextPoll = (signal: AbortSignal, delay: number) => new Promise<void>((resolve) => {
+    if (signal.aborted) return resolve();
+    const finish = () => {
         window.clearTimeout(timer);
+        signal.removeEventListener("abort", finish);
         resolve();
-    }, {once: true});
+    };
+    const timer = window.setTimeout(finish, delay);
+    signal.addEventListener("abort", finish, {once: true});
 });
 
 const isEventInScope = (scope: AiDrivenTaskEventScope, event: IAiDrivenTaskEvent) => {

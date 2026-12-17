@@ -154,7 +154,7 @@ const Workbench = observer((props: Props) => {
                 <strong title={name}>{threads.selectedThread?.title || t('新会话')}</strong><div className="aw-fill"/>
                 {!pane && <button onClick={() => showPane(true)}>{t('画布审查')}{review?.changes.length ? ' · '+review.changes.length : ''}</button>}
                 <button aria-label={t('退出工作台')} onClick={onClose}><IconX size={17}/></button></header>
-            <AgentConversation store={store} terminal={terminal} fork={async itemId => {
+            <AgentConversation key={thread} store={store} terminal={terminal} fork={async itemId => {
                 const created = await api.post<{threadId:string}>('/api/aiDriven/thread/fork',{projectId,itemId});
                 if (!created) return;
                 threads.setArchivedFilter(false);

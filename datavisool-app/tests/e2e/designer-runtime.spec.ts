@@ -1631,6 +1631,106 @@ test('Agent 工作台拦截纯文字型号粘贴图片，切换型号后移除�
     expect(submissions[0]).toMatchObject({runtimeModelId:'text',inputText:'检查柱状图颜色',attachments:[],context:{attachments:[]}});
 });
 
+test('Agent 工作台按帧顺序显示多段回复，批量完成和切换历史时始终只有一个输出光标', async ({page}) => {
+    const first = '我先确认当前选中的是哪个组件，然后读取它的实时配置。';
+    const second = '当前选中的是区域营收排行条形图。接下来检查网格线样式。';
+    const prefix = '检查完成，已确认横坐标上的网格线配置。';
+    const final = prefix + '我已经隐藏了网格线，保留了横坐标的文字和纵坐标的原始设置，你可以在右侧预览修改后的效果。';
+    const connection = {id:'8',name:'演示',provider:'compatible',defaultVariant:'model',variants:[
+        {modelId:'model',displayName:'测试模型',enabled:true,tools:true},
+    ]};
+    let thread: Record<string,unknown> | undefined;
+    let task: Record<string,unknown> | undefined;
+    let stage = 0;
+    const events = [
+        ['assistant.message.delta','a',first],
+        ['assistant.message.completed','a',first],
+        ['assistant.message.delta','b',second.slice(0,12)],
+        ['assistant.message.delta','b',second.slice(12)],
+        ['assistant.message.completed','b',second],
+        ['tool.requested','tool',''],
+        ['tool.completed','tool',''],
+        ['assistant.message.delta','c',prefix],
+        ['assistant.message.delta','c',final.slice(prefix.length)],
+        ['assistant.message.completed','c',final],
+        ['run.completed','',''],
+    ];
+    await page.route('**/api/ai*/**', route => {
+        const path = new URL(route.request().url()).pathname;
+        const body = route.request().postDataJSON() ?? {};
+        let data: unknown = [];
+        if (path.endsWith('configuredList')) data = [connection];
+        if (path.endsWith('/thread/create')) data = thread = {...body,status:'active'};
+        if (path.endsWith('/thread/list') && thread) data = [thread];
+        if (path.endsWith('/task/submit')) {
+            data = task = {projectId:body.projectId,threadId:body.threadId,requestId:body.requestId,
+                turnId:'turn-smooth',runId:'run-smooth',turnStatus:'running',inputText:body.inputText};
+        }
+        if (path.endsWith('/task/events') && task) {
+            data = events.map(([type,itemId,text],i) => ({...task,sequence:i+1,eventId:'e'+i,type,
+                payload:itemId==='tool' ? {name:'get_current_canvas_selection',requestId:itemId} : {itemId,text}}))
+                .slice(body.cursor,[3,7,8,11][stage]);
+            if (stage===3) task.turnStatus = 'completed';
+        }
+        if (path.endsWith('/task/status')) data = task;
+        if (path.endsWith('/turn/list') && task) data = [{...task,status:task.turnStatus}];
+        if (path.endsWith('/item/list') && task?.turnStatus==='completed') {
+            data = [first,second,final].map((text,i) => ({itemId:'abc'[i],turnId:body.turnId,
+                type:'assistant_message',sequence:i+1,content:{text}}));
+        }
+        return route.fulfill({json:{code:200,msg:'',data}});
+    });
+    await page.goto('/designer?id=10');
+    await expect(page.locator('#designer-ds-content')).toBeVisible({timeout:projectViewTimeout});
+    await page.getByRole('button',{name:'Agent 工作台',exact:true}).click();
+    const workbench = page.locator('.agent-workbench');
+    const area = workbench.locator('.aw-messages');
+    const replies = area.locator('article > div');
+    const cursors = area.locator('[class*="streamingCursor"]');
+    await workbench.evaluate(el => {
+        const samples: {texts:string[]; cursors:number; tailTop?:number}[] = [];
+        const sample = () => {
+            const rows = el.querySelectorAll('.aw-messages article > div');
+            samples.push({texts:Array.from(rows,node => node.textContent ?? ''),
+                tailTop:el.querySelector('.aw-status') ? rows[2]?.getBoundingClientRect().top : undefined,
+                cursors:el.querySelectorAll('[class*="streamingCursor"]').length});
+            if (el.isConnected) requestAnimationFrame(sample);
+        };
+        sample();
+        Object.assign(el,{samples});
+    });
+    await workbench.locator('textarea').fill('检查横坐标的网格线');
+    await workbench.getByRole('button',{name:'发送',exact:true}).click();
+    await expect(replies).toHaveText([first,second.slice(0,12)]);
+    await expect(cursors).toHaveCount(1);
+    await expect(area.locator('article').last().locator('[class*="streamingCursor"]')).toHaveCount(1);
+    await area.screenshot({path:test.info().outputPath('one-cursor.png')});
+    stage = 1;
+    await expect(replies).toHaveText([first,second]);
+    await expect(area.locator('summary')).toContainText('读取当前选区');
+    await expect(cursors).toHaveCount(0);
+    stage = 2;
+    await expect(replies.last()).toHaveText(prefix);
+    stage = 3;
+    await expect(area.getByRole('button',{name:'从此处分叉'})).toHaveCount(3);
+    await expect(replies).toHaveText([first,second,final]);
+    await expect(cursors).toHaveCount(0);
+    const samples = await workbench.evaluate(el => (el as HTMLElement & {samples:{texts:string[]; cursors:number; tailTop?:number}[]}).samples);
+    expect(Math.max(...samples.map(s => s.cursors))).toBe(1);
+    const positions = samples.filter(s => s.texts[2] && s.tailTop != null).map(s => s.tailTop);
+    expect(new Set(positions).size).toBe(1);
+    for (const [i,text] of [first,second,final].entries()) {
+        const values = samples.map(s => s.texts[i] ?? '');
+        expect(values.every((v,j) => text.startsWith(v) && (!j || v.startsWith(values[j-1])))).toBe(true);
+        expect(new Set(values).size).toBeGreaterThan(5);
+        if (i===2) expect(new Set(values.filter(v => v.length>prefix.length)).size).toBeGreaterThan(4);
+    }
+    await workbench.getByRole('button',{name:'退出工作台'}).click();
+    await page.getByRole('button',{name:'Agent 工作台',exact:true}).click();
+    await expect(replies).toHaveText([first,second,final]);
+    await expect(cursors).toHaveCount(0);
+});
+
 test('Agent 工作台在草稿内创建和选中组件，整批应用后一次撤销', async ({page}) => {
     test.setTimeout(75000);
     await page.setViewportSize({width: 1440,height:900});

@@ -57,6 +57,17 @@
     details { margin: 7px 0; summary { cursor: pointer; } }
     pre { overflow: auto; max-height: 300px; font-size: 12px; background: #141b25; padding: 12px; border-radius: 8px; }
     .aw-status { color: #84b7ff; font-weight: 500; }
+    @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+      .aw-shimmer {
+        display: inline-block;
+        background: var(--aw-muted) linear-gradient(90deg, transparent, #f4f8ff 40%, #f4f8ff 60%, transparent) no-repeat;
+        background-size: 50% 200%;
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
+        animation: aw-shimmer 2s steps(48, end) infinite;
+      }
+      .aw-status .aw-shimmer { background-color: currentColor; }
+    }
     .aw-step { margin: 6px 0; }
   }
   .aw-compose {
@@ -107,4 +118,9 @@
     .aw-review button { padding-inline: 6px; }
     .aw-compose .aw-model { max-width: ~"calc(100% - 88px)"; }
   }
+}
+
+@keyframes aw-shimmer {
+  from { background-position: -100% 0; }
+  to { background-position: 250% 0; }
 }
