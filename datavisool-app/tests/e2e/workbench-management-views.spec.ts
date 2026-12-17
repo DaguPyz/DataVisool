@@ -127,25 +127,60 @@ test('视频列表保留预览、焦点恢复和勾选状态', async ({page}) =>
     await expect(page.getByRole('menuitem', {name: '重命名', exact: true})).toBeVisible();
 });
 
-test('插件管理切换视图保留组合筛选、详情和卸载确认', async ({page}) => {
+test('插件管理没有安装记录时只显示空状态和上传入口', async ({page}) => {
+    await page.goto('/home/plugins');
+    await expect(page.getByText('暂无已安装的插件')).toBeVisible();
+    await expect(page.getByText('共 0 条', {exact: true})).toBeVisible();
+    await expect(page.getByRole('button', {name: '上传插件'})).toBeEnabled();
+    await expect(page.getByRole('table')).toHaveCount(0);
+    await expect(page.getByRole('navigation', {name: '分页'})).toHaveCount(0);
+    await page.getByRole('button', {name: '卡片视图'}).click();
+    await expect(page.getByRole('article')).toHaveCount(0);
+    await expect(page.getByText('暂无已安装的插件')).toBeVisible();
+});
+
+test('插件管理按名称或描述搜索，切换列表和卡片保留搜索、详情和卸载确认', async ({page}) => {
     const pluginId = 'fixture.report-helper';
+    const description = '导出 Excel 月度汇总';
     await page.route(url => url.pathname === '/api/app-plugins', route => route.fulfill({
-        json: {code: 200, msg: '', data: [{
-            pluginId, pluginVersion: '1.2.0', enabled: false, createTime: '2026-11-23T12:00:00',
-            manifest: {id: pluginId, name: '报表助手', category: 'service', version: '1.2.0', sdk: '^0.2.0', provides: []},
-        }]},
+        json: {code: 200, msg: '', data: Array.from({length: 21}, (_, index) => {
+            const id = index === 20 ? pluginId : 'fixture.demo-' + index;
+            return {
+                pluginId: id, pluginVersion: '1.2.0', enabled: false, createTime: '2026-11-23T12:00:00',
+                manifest: {id, name: index === 20 ? '报表助手' : '示例插件 ' + index,
+                    description: index === 20 ? description : undefined, category: 'service', version: '1.2.0', sdk: '^0.2.0', provides: []},
+            };
+        })},
     }));
     await page.goto('/home/plugins');
     const search = page.getByLabel('搜索插件', {exact: true});
-    const source = page.getByLabel('来源', {exact: true});
-    await search.fill('fixture.report');
-    await source.click();
-    await page.getByRole('option', {name: '脚手架安装', exact: true}).click();
-    const row = page.getByRole('row').filter({hasText: pluginId});
+    await expect(search).toHaveAttribute('placeholder', '搜索插件名称或描述');
+    await expect(page.getByRole('textbox')).toHaveCount(1);
+    await expect(page.getByRole('combobox')).toHaveCount(0);
+    await expect(page.getByLabel('分类', {exact: true})).toHaveCount(0);
+    await expect(page.getByLabel('当前运行状态', {exact: true})).toHaveCount(0);
+    await expect(page.getByText('共 21 条', {exact: true})).toBeVisible();
+    await expect(page.getByRole('table')).toHaveCount(0);
+    const items = page.getByRole('list', {name: '插件'}).getByRole('listitem');
+    await expect(items).toHaveCount(20);
+    await page.getByRole('button', {name: '下一页'}).click();
+    await expect(items).toHaveCount(1);
+    const row = items.filter({hasText: pluginId});
+    await expect(row).toBeVisible();
+    await search.fill(pluginId);
+    await expect(page.getByText('没有匹配的插件')).toBeVisible();
+    await search.fill('助手');
+    await expect(row).toBeVisible();
+    await expect(page.getByText('共 1 条', {exact: true})).toBeVisible();
+    await search.fill('  eXcel  ');
+    await expect(row).toContainText(description);
+    await expect(row).toContainText('应用服务');
+    await expect(row).toContainText('v1.2.0');
     await expect(row).toContainText('已停用');
+    await expect(row).toContainText('未激活');
     await page.getByRole('button', {name: '卡片视图'}).click();
-    await expect(search).toHaveValue('fixture.report');
-    await expect(source).toContainText('脚手架安装');
+    await expect(search).toHaveValue('  eXcel  ');
+    await expect(page.getByRole('article')).toHaveCount(1);
     const cardTitle = page.getByRole('button', {name: '报表助手', exact: true});
     const card = page.getByRole('article').filter({has: cardTitle});
     await expect(card.getByText('未激活', {exact: true})).toBeVisible();
@@ -160,4 +195,7 @@ test('插件管理切换视图保留组合筛选、详情和卸载确认', async
     await dialog.getByRole('button', {name: '关闭', exact: true}).click();
     await page.getByRole('button', {name: '列表视图'}).click();
     await expect(row).toContainText('已停用');
+    await page.getByRole('button', {name: '清空输入'}).click();
+    await expect(items).toHaveCount(20);
+    await expect(page.getByText('1 / 2', {exact: true})).toBeVisible();
 });

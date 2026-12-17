@@ -23,7 +23,8 @@ async function sample(root: string, id: string, template: string, name: string, 
     await exec(process.execPath, [cli, 'plugin', 'build'], {cwd: dir});
     return join(dir, 'dist', id + '-1.0.0.zip');
 }
-const row = (page: Page, id: string) => page.getByRole('row').filter({has: page.getByText(id, {exact: true})});
+const items = (page: Page) => page.getByRole('list', {name: '插件'}).getByRole('listitem');
+const row = (page: Page, id: string) => items(page).filter({has: page.getByText(id, {exact: true})});
 const detail = (page: Page) => page.getByRole('dialog');
 const open = (page: Page, id: string) => row(page, id).getByRole('button').click();
 const close = (page: Page) => detail(page).getByRole('button', {name: '关闭', exact: true}).click();
@@ -75,19 +76,27 @@ test('插件卡片显示自定义图标和停用插件的包内图片，图片�
     await expect(card(samples[3].name).locator('img, svg')).toHaveCount(0);
     expect(entryRequests).toBe(0);
 
-    await page.getByLabel('搜索插件').fill('plugin-management');
-    const builtinCard = card('插件管理');
-    await expect(builtinCard.locator('svg')).toBeVisible();
-    await builtinCard.getByRole('button', {name: '插件管理', exact: true}).click();
+    await expect(page.getByRole('article')).toHaveCount(samples.length);
+    await expect(page.getByText('共 4 条', {exact: true})).toBeVisible();
+    await expect(page.getByLabel('来源', {exact: true})).toHaveCount(0);
+    await card(samples[1].name).getByRole('button').click();
     await expect(detail(page)).toBeVisible();
     await expect(detail(page).locator('header > div').locator('img, svg')).toHaveCount(0);
+    await expect(detail(page).getByText('来源', {exact: true})).toHaveCount(0);
     await close(page);
+    const search = page.getByLabel('搜索插件');
+    await search.fill('plugin-management');
+    await expect(page.getByText('没有匹配的插件')).toBeVisible();
+    await expect(page.getByRole('article')).toHaveCount(0);
     await page.getByRole('button', {name: '列表视图'}).click();
-    await expect(row(page, 'plugin-management')).toBeVisible();
-    await expect(row(page, 'plugin-management').locator('img, svg')).toHaveCount(0);
+    await expect(page.getByText('共 0 条', {exact: true})).toBeVisible();
+    await expect(row(page, 'plugin-management')).toHaveCount(0);
+    await search.clear();
+    await expect(items(page)).toHaveCount(samples.length);
+    await expect(row(page, samples[1].id).locator('img, svg')).toHaveCount(0);
 });
 
-test('管理页组合筛选、详情、等待唤醒、失败重试和持久安装操作', async ({page}) => {
+test('管理页搜索、详情、等待唤醒、失败重试和持久安装操作', async ({page}) => {
     test.skip(!isolated, '需要隔离后端和系统管理员账号');
     test.setTimeout(150_000);
     const temp = await mkdtemp(join(tmpdir(), 'datavisool-managed-'));
@@ -95,7 +104,7 @@ test('管理页组合筛选、详情、等待唤醒、失败重试和持久安�
     const base = '/api/app-plugins/';
     let headers: Record<string, string> | undefined;
     try {
-        const queryZIP = await sample(temp, service, 'service', '天气查询');
+        const queryZIP = await sample(temp, service, 'service', '天气查询', {description: '提供城市气象数据'});
         const panelZIP = await sample(temp, panel, 'workbench', '天气面板');
         const clientZIP = await sample(temp, consumer, 'blank', '天气订阅', {requires: ['acme.weatherQuery']});
         const failZIP = await sample(temp, faulty, 'blank', '重试示例', {},
@@ -109,17 +118,8 @@ test('管理页组合筛选、详情、等待唤醒、失败重试和持久安�
         headers = {Authorization: 'Bearer ' + await page.evaluate(() => JSON.parse(localStorage.getItem('DATAVISOOL_USER_INFO')!).token)};
         const record = async (id: string) => (await (await page.request.get(base + id + '/detail', {headers})).json()).data;
         const upload = (zip: string) => page.locator('input[type=file][aria-label="上传插件"]').setInputFiles(zip);
-        const filter = async (label: string, choice: string) => {
-            await page.getByLabel(label, {exact: true}).click();
-            await page.getByRole('option', {name: choice, exact: true}).click();
-        };
-
-        await page.getByLabel('搜索插件').fill('plugin-management');
-        await open(page, 'plugin-management');
-        await expect(detail(page)).toContainText('随应用启动');
-        await expect(detail(page).getByRole('button', {name: '卸载', exact: true})).toHaveCount(0);
-        await close(page);
-        await page.getByLabel('搜索插件').fill('e2e.');
+        const search = page.getByLabel('搜索插件');
+        await search.fill('天气');
         await upload(clientZIP);
         await expect(row(page, consumer)).toContainText('等待依赖');
         await expect(row(page, consumer)).toContainText('acme.weatherQuery');
@@ -128,10 +128,9 @@ test('管理页组合筛选、详情、等待唤醒、失败重试和持久安�
         await expect(row(page, panel)).toContainText('已激活');
         await upload(queryZIP);
         await expect(row(page, consumer)).toContainText('已激活');
-        await filter('分类', '应用服务');
-        await filter('来源', '脚手架安装');
-        await filter('当前运行状态', '已激活');
-        await expect(page.locator('tbody tr')).toHaveCount(1);
+        await search.fill('气象数据');
+        await expect(items(page)).toHaveCount(1);
+        await expect(row(page, service)).toContainText('已激活');
         await open(page, service);
         await expect(detail(page)).toContainText(consumer);
         await expect(detail(page)).toContainText(panel);
@@ -145,8 +144,7 @@ test('管理页组合筛选、详情、等待唤醒、失败重试和持久安�
         await expect(detail(page).getByRole('alert')).toContainText(consumer);
         expect((await record(service)).enabled).toBe(true);
         await close(page);
-        await filter('分类', '全部');
-        await filter('当前运行状态', '全部');
+        await search.clear();
         await open(page, consumer);
         await detail(page).getByRole('button', {name: '卸载', exact: true}).click();
         await detail(page).getByRole('button', {name: '确认卸载'}).click();
@@ -229,7 +227,6 @@ test('同 ID 安装记录独立于内置实例，入口可重试，停用写入�
     await page.setViewportSize({width: 390, height: 844});
     const builtinId = 'app-plugin-loader';
     const externalId = 'sample.transient';
-    const builtinDescription = '加载已启用的外部插件，并管理安装、更新和停用。';
     const externalDescription = '提供示例服务，验证安装后可查看插件用途。';
     const base = '/api/app-plugins';
     const records = [builtinId, externalId].map(id => ({
@@ -259,20 +256,19 @@ test('同 ID 安装记录独立于内置实例，入口可重试，停用写入�
     });
     await page.goto('/home/plugins');
     await page.getByLabel('搜索插件').fill(builtinId);
-    const external = row(page, builtinId).filter({hasText: '脚手架安装'});
+    const external = row(page, builtinId);
+    await expect(external).toHaveCount(1);
     await expect(external).toContainText('激活失败');
-    const firstCell = await external.getByRole('cell').first().boundingBox();
-    const bounds = await external.boundingBox();
-    expect(firstCell!.width).toBeGreaterThan(bounds!.width * .8);
+    await expect(page.getByRole('table')).toHaveCount(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
     await external.getByRole('button').click();
     await expect(detail(page)).toContainText('暂无描述');
     await expect(detail(page).locator('pre')).toContainText('插件 ID 已被占用');
     await detail(page).getByRole('button', {name: '卸载', exact: true}).click();
     await detail(page).getByRole('button', {name: '确认卸载'}).click();
     await expect(external).toHaveCount(0);
-    await expect(row(page, builtinId)).toContainText('已激活');
-    await expect(row(page, builtinId).getByText(builtinDescription)).toBeVisible();
-    await page.getByLabel('搜索插件').fill(externalId);
+    await expect(page.getByText('没有匹配的插件')).toBeVisible();
+    await page.getByLabel('搜索插件').fill('验证安装后');
     await expect(row(page, externalId)).toContainText('入口加载失败');
     await expect(row(page, externalId).getByText(externalDescription)).toBeVisible();
     await page.getByRole('button', {name: '卡片视图'}).click();
@@ -280,9 +276,10 @@ test('同 ID 安装记录独立于内置实例，入口可重试，停用写入�
     await expect(card.getByRole('heading', {name: externalId})).toBeVisible();
     await expect(card.getByText(externalDescription)).toBeVisible();
     await expect(card.getByText('入口加载失败')).toBeVisible();
-    for (const metadata of ['应用服务', '脚手架安装', 'v1.0.0']) {
+    for (const metadata of ['应用服务', 'v1.0.0']) {
         await expect(card.locator('footer').getByText(metadata, {exact: true})).toBeVisible();
     }
+    await expect(card.locator('footer span')).toHaveCount(2);
     await expect(card.locator('code')).toHaveCount(0);
     await expect(card.getByText('启用设置', {exact: true})).toHaveCount(0);
     await card.getByRole('button', {name: externalId}).click();

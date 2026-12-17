@@ -13,7 +13,7 @@ const Management = lazy(() => import('./PluginManagement.tsx'));
 export function createPluginManagementPlugin(): Plugin {
     return {
         id: 'plugin-management', name: '插件管理', category: 'workbench', version: '0.1.0',
-        description: '在工作台查看内置与外部插件，并管理外部插件的安装和运行。',
+        description: '在工作台安装、更新和管理外部插件，查看插件的运行状态。',
         logo: {type: 'icon', name: 'IconPuzzle'},
         requires: [appPluginLoaderKey, sessionKey, workbenchPagesKey], provides: [],
         activate(context) {

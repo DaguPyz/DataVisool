@@ -27,10 +27,10 @@ function memberUrl(id: string, version: string, member: string) {
     return `/static/app-plugins/${id}/${version}/${member.split('/').map(segment => encodeURIComponent(segment)).join('/')}`;
 }
 
-async function management(page: Page, id: string, view: '卡片视图' | '列表视图') {
+async function management(page: Page, name: string, view: '卡片视图' | '列表视图') {
     await page.goto('/home/plugins');
     await page.getByRole('button', {name: view}).click();
-    await page.getByLabel('搜索插件').fill(id);
+    await page.getByLabel('搜索插件').fill(name);
 }
 
 function upload(page: Page, zip: string, id?: string) {
@@ -109,7 +109,8 @@ export function activate(context) {
 `});
 }
 
-const pluginRow = (page: Page, id: string) => page.getByRole('row').filter({has: page.getByText(id, {exact: true})});
+const pluginRow = (page: Page, id: string) => page.getByRole('list', {name: '插件'}).getByRole('listitem')
+    .filter({has: page.getByText(id, {exact: true})});
 const closeDetail = (page: Page) => dialog(page).getByRole('button', {name: '关闭', exact: true}).click();
 
 test('发布页加载实包里的图片、样式和分块，升级后旧页面还能读取旧版资源', async ({page, browser, baseURL}) => {
@@ -135,7 +136,7 @@ test('发布页加载实包里的图片、样式和分块，升级后旧页面�
         ]));
         const detailsMember = (members: string[]) => members.find(name => name.startsWith('chunks/ProbeDetails-'))!;
 
-        await management(page, id, '卡片视图');
+        await management(page, probeComponentName, '卡片视图');
         const installed = await upload(page, v1.file);
         expect(installed).toMatchObject({code: 200, data: {entryUrl: memberUrl(id, firstVersion, 'esm/入口 文件.mjs')}});
         await expect(card.getByText('已激活', {exact: true})).toBeVisible();
@@ -162,7 +163,7 @@ test('发布页加载实包里的图片、样式和分块，升级后旧页面�
         const oldChunk = memberUrl(id, firstVersion, detailsMember(v1.members));
         expect(requests).not.toContain(oldChunk);
 
-        await management(page, id, '卡片视图');
+        await management(page, probeComponentName, '卡片视图');
         await card.getByRole('button', {name: probeComponentName}).click();
         expect(await upload(page, v2.file, id)).toMatchObject({code: 200});
         await expect(dialog(page).getByText(nextVersion, {exact: true})).toBeVisible();
@@ -239,13 +240,13 @@ test('实包升级区分入口失败和激活失败，界面登记可回滚并�
             pkg('1.1.0', labels[1], {module: `throw new Error(${JSON.stringify(entryError)});`}),
             pkg('1.2.0', labels[2], {module: 'let attempts = 0;', activation: `if (++attempts === 1) throw new Error(${JSON.stringify(activationError)});`}),
         ]);
-        await management(page, id, '列表视图');
+        await management(page, name, '列表视图');
         expect(await upload(page, current.file)).toMatchObject({code: 200});
         await menu(page, labels[0]).click();
         await expect(page.getByRole('heading', {name: labels[0], exact: true})).toBeVisible();
 
         await menu(page, '插件管理').click();
-        await page.getByLabel('搜索插件').fill(id);
+        await page.getByLabel('搜索插件').fill(name);
         await openDetail(page);
         expect(await upload(page, withBadEntry.file, id)).toMatchObject({code: 200});
         await expect(dialog(page).getByText('入口加载失败', {exact: false}).first()).toBeVisible();
@@ -263,13 +264,13 @@ test('实包升级区分入口失败和激活失败，界面登记可回滚并�
             await expect(menu(another, '控制台')).toBeVisible();
             await expect(menu(another, labels[0])).toHaveCount(0);
             await expect(menu(another, labels[1])).toHaveCount(0);
-            await management(another, id, '列表视图');
+            await management(another, name, '列表视图');
             await openDetail(another);
             await expect(dialog(another)).toContainText(entryError);
         } finally { await reopened.close(); }
 
         await menu(page, '插件管理').click();
-        await page.getByLabel('搜索插件').fill(id);
+        await page.getByLabel('搜索插件').fill(name);
         await openDetail(page);
         expect(await upload(page, failsActivation.file, id)).toMatchObject({code: 200});
         await expect(dialog(page)).toContainText(activationError);
@@ -286,7 +287,7 @@ test('实包升级区分入口失败和激活失败，界面登记可回滚并�
         await menu(page, labels[2]).click();
         await expect(page.getByRole('heading', {name: labels[2], exact: true})).toBeVisible();
         await menu(page, '插件管理').click();
-        await page.getByLabel('搜索插件').fill(id);
+        await page.getByLabel('搜索插件').fill(name);
         await openDetail(page);
         await uninstall(page);
         await expect(menu(page, labels[2])).toHaveCount(0);
@@ -308,7 +309,7 @@ test('插件激活失败时，管理详情显示多个底层错误原因', async
             '1.0.0', `诊断示例入口 ${suffix}`, {
                 activation: `throw new AggregateError([${reasons.map(reason => `new Error(${JSON.stringify(reason)})`).join(', ')}], '插件初始化有多项失败');`,
             });
-        await management(page, id, '列表视图');
+        await management(page, name, '列表视图');
         expect(await upload(page, plugin.file)).toMatchObject({code: 200});
         await expect(pluginRow(page, id).getByText('激活失败', {exact: true})).toBeVisible();
         await pluginRow(page, id).getByRole('button', {name, exact: true}).click();
@@ -336,7 +337,7 @@ test('插件停用请求中断后，运行状态依据服务器实际提交结�
     const disable = () => dialog(page).getByRole('button', {name: '停用', exact: true}).click();
     try {
         const plugin = await buildWorkbenchPackage(workspace, id, name, `withdraw-fixture-${suffix}`, '1.0.0', label);
-        await management(page, id, '列表视图');
+        await management(page, name, '列表视图');
         expect(await upload(page, plugin.file)).toMatchObject({code: 200});
         await expect(menu).toBeVisible();
 
@@ -356,7 +357,7 @@ test('插件停用请求中断后，运行状态依据服务器实际提交结�
             finally { await route.abort('failed'); }
         }, {times: 1});
         await page.getByRole('menuitem', {name: '插件管理'}).click();
-        await page.getByLabel('搜索插件').fill(id);
+        await page.getByLabel('搜索插件').fill(name);
         await openDetail();
         await disable();
         await expect(dialog(page).getByRole('alert')).toBeVisible();
@@ -367,7 +368,7 @@ test('插件停用请求中断后，运行状态依据服务器实际提交结�
         await closeDetail(page);
         await expect(menu).toHaveCount(0);
 
-        await management(page, id, '列表视图');
+        await management(page, name, '列表视图');
         await expect(pluginRow(page, id).getByText('已停用', {exact: true})).toBeVisible();
         await expect(menu).toHaveCount(0);
         await openDetail();
@@ -399,7 +400,7 @@ test('普通账号可使用已启用插件，访问管理页和读取安装资�
         accountId = String(reply.data);
         expect(accountId).toMatch(/^\d+$/);
         const archive = await buildWorkbenchPackage(workspace, id, name, key, '1.0.0', label);
-        await management(page, id, '列表视图');
+        await management(page, name, '列表视图');
         expect(await upload(page, archive.file)).toMatchObject({code: 200});
 
         const regular = await regularContext.newPage();
@@ -436,13 +437,13 @@ test('卸载组件插件后保存项目仍保留图层和配置，同版本重�
     const component = renderedLayer(page, '#designer-ds-content', probeLayerId);
     try {
         const archive = await buildComponentPackage(workspace, id, version, 56, 3);
-        await management(page, id, '列表视图');
+        await management(page, probeComponentName, '列表视图');
         expect(await upload(page, archive.file)).toMatchObject({code: 200});
         const project = await openProbeEditor(page, admin, id, customStyle);
         await expect(component.getByText(probeLabel(version), {exact: true})).toBeVisible();
         const release = await publishProject(page, {increment: true});
 
-        await management(page, id, '列表视图');
+        await management(page, probeComponentName, '列表视图');
         await pluginRow(page, id).getByRole('button', {name: probeComponentName, exact: true}).click();
         await uninstall(page);
         await page.goto(`/designer?id=${project}`);
@@ -463,7 +464,7 @@ test('卸载组件插件后保存项目仍保留图层和配置，同版本重�
         });
         expect.soft(saved.layerManager.elemConfigs[probeLayerId]).toMatchObject({...probeComponentConfig(id), style: customStyle});
 
-        await management(page, id, '列表视图');
+        await management(page, probeComponentName, '列表视图');
         expect(await upload(page, archive.file)).toMatchObject({code: 200});
         await expect(pluginRow(page, id).getByText('已激活', {exact: true})).toBeVisible();
         await page.goto(`/designer?id=${project}`);

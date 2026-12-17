@@ -4,10 +4,9 @@ System administrators can open **Plugin management** in the workbench sidebar (`
 
 ## Find a plugin
 
-Search by name or ID and filter by category, source, or runtime status. Select a plugin name in either card or list view to inspect its description, version, capabilities, and dependencies.
+The page lists only installed external plugins, including disabled plugins and those that failed to load. Use the search box at the top to find plugins by name or description. Switching between card and list views keeps your search. Select a plugin name to inspect its description, version, capabilities, and dependencies.
 
-- **Built-in** plugins come from the application startup list and start with the application. You can inspect them here, but there is no individual uninstall action.
-- **Installed** plugins come from installation records on the server. **Startup setting** determines whether the application tries to load the plugin at startup. **Runtime status** shows what happened in this browser tab. An enabled plugin can still be waiting for dependencies.
+**Startup setting** determines whether the application tries to load the plugin at startup. **Runtime status** shows what happened in this browser tab. An enabled plugin can still be waiting for dependencies.
 
 ## Install and maintain plugins
 

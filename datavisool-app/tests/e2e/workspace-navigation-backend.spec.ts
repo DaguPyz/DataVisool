@@ -5,34 +5,33 @@ import {editor, login, open, setup} from './editor-dock/support';
 
 setup();
 
-test('工作台窄屏可通过键盘选择分类、退出下拉菜单并切换插件视图', async ({page}) => {
+test('工作台窄屏可通过键盘搜索、清空并切换插件视图', async ({page}) => {
     await page.setViewportSize({width: 390, height: 844});
-    await login(page);
+    const headers = await login(page);
+    const response = await page.request.get('/api/app-plugins', {headers});
+    const {code, data: installed} = await response.json();
+    expect(code).toBe(200);
     await page.goto('/home/plugins');
     await expect(page.getByRole('heading', {name: '插件管理', exact: true})).toBeVisible();
-    const category = page.getByLabel('分类', {exact: true});
-    await category.press('ArrowDown');
-    await expect(page.getByRole('listbox')).toBeVisible();
-    await category.press('Escape');
-    await expect(page.getByRole('listbox')).toHaveCount(0);
-    await expect(category).toBeFocused();
-
-    await category.press('ArrowDown');
-    await category.press('Home');
-    await category.press('ArrowDown');
-    await expect(page.getByRole('option', {name: '系统基础', exact: true})).toBeVisible();
-    await category.press('Enter');
-    await expect(category).toHaveText('系统基础');
-    await expect(category).toBeFocused();
-    await expect(page.getByRole('listbox')).toHaveCount(0);
+    const search = page.getByLabel('搜索插件');
+    await search.pressSequentially('no-match-' + Date.now());
+    await expect(page.getByText(installed.length ? '没有匹配的插件' : '暂无已安装的插件')).toBeVisible();
+    await search.press('Tab');
+    const clear = page.getByRole('button', {name: '清空输入'});
+    await expect(clear).toBeFocused();
+    await clear.press('Enter');
+    await expect(search).toHaveValue('');
 
     const card = page.getByRole('button', {name: '卡片视图', exact: true});
     await card.press('Space');
     await expect(card).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.getByRole('article').first()).toBeVisible();
+    await expect(page.getByText(`共 ${installed.length} 条`, {exact: true})).toBeVisible();
+    if (installed.length) await expect(page.getByRole('article').first()).toBeVisible();
+    else await expect(page.getByText('暂无已安装的插件')).toBeVisible();
     const list = page.getByRole('button', {name: '列表视图', exact: true});
     await list.press('Enter');
     await expect(list).toHaveAttribute('aria-pressed', 'true');
+    if (installed.length) await expect(page.getByRole('list', {name: '插件'}).getByRole('listitem').first()).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(391);
 });
 

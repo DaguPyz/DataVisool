@@ -335,13 +335,13 @@ test('普通用户同样加载 AI 模型并可进入管理页面', async ({page}
     await expect(page).toHaveURL(/\/home\/aiModel$/);
 });
 
-test('插件环图只统计安装记录，与管理页的脚手架安装筛选一致', async ({page}, testInfo) => {
+test('插件环图只统计安装记录，与插件管理页默认总数一致', async ({page}, testInfo) => {
     await page.setViewportSize({width: 1680, height: 928});
     await page.emulateMedia({reducedMotion: 'reduce'});
     const sent = page.waitForRequest(request => new URL(request.url()).pathname === pluginListPath);
     await prepareDashboard(page, {installedPlugins: sampleInstalledPlugins});
-    await loaded(page);
     const request = await sent;
+    await loaded(page);
     expect(request.method()).toBe('GET');
     expect(request.headers().authorization).toBe('Bearer test-token');
 
@@ -366,9 +366,8 @@ test('插件环图只统计安装记录，与管理页的脚手架安装筛选�
 
     await legend.click();
     await expect(page).toHaveURL(/\/home\/plugins$/);
-    await page.getByLabel('来源', {exact: true}).click();
-    await page.getByRole('option', {name: '脚手架安装', exact: true}).click();
-    const installedRows = page.getByRole('table').locator('tbody').getByRole('row');
+    await expect(page.getByText(`共 ${pluginCount} 条`, {exact: true})).toBeVisible();
+    const installedRows = page.getByRole('list', {name: '插件'}).getByRole('listitem');
     await expect(installedRows).toHaveCount(pluginCount);
     const disabledPlugin = installedRows.filter({has: page.getByRole('button', {name: '示例图表', exact: true})});
     await expect(disabledPlugin).toContainText('已停用');
