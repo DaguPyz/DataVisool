@@ -131,6 +131,33 @@ test('创建数据库连接切换语言保留折叠项和输入，短窗口内�
     await expect(dialog).toHaveCount(0);
 });
 
+test('新建 API 切换语言保留输入和当前标签，窄窗口可操作全屏和底栏', async ({page}) => {
+    await installWorkbenchMocks(page, {});
+    await page.goto('/home/api');
+    await page.locator('main').getByRole('button', {name: '新建API'}).click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog.getByLabel('API 名称')).toBeFocused();
+    await dialog.getByLabel('API 名称').fill('园区能耗统计');
+    await dialog.getByLabel('请求地址').fill('/park/energy');
+    await dialog.getByRole('tab', {name: '请求头'}).click();
+
+    await switchLocale(page, 'en-US');
+    await expect(dialog.getByLabel('API name')).toHaveValue('园区能耗统计');
+    await expect(dialog.getByLabel('Request URL')).toHaveValue('/park/energy');
+    await expect(dialog.getByRole('combobox', {name: 'Request method'})).toHaveText('GET');
+    await expect(dialog.getByRole('tab', {name: 'Request headers'})).toHaveAttribute('aria-selected', 'true');
+    await page.setViewportSize({width: 320, height: 480});
+    await expect(dialog.getByRole('button', {name: 'Test', exact: true})).toBeInViewport({ratio: 1});
+    await expect(dialog.getByRole('button', {name: 'Create', exact: true})).toBeInViewport({ratio: 1});
+    await dialog.getByRole('tab', {name: 'Test result'}).click();
+    await dialog.getByRole('button', {name: 'Edit code in full screen'}).click();
+    const full = page.getByRole('dialog', {name: 'Full-screen code editor'});
+    await expect(full.getByRole('button', {name: 'Save'})).toBeDisabled();
+    await full.getByRole('button', {name: 'Cancel'}).click();
+    await dialog.getByRole('button', {name: 'Close', exact: true}).click();
+    await expect(dialog).toHaveCount(0);
+});
+
 test('非空公共 API 的名称和 URL 保持原值，行内操作及确认框随语言更新', async ({page}) => {
     const apiName = '客户自定义查询 API';
     const apiUrl = '/api/tenant/report/客户列表';

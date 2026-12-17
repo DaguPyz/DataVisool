@@ -69,6 +69,11 @@ const ApiManagement = observer(({services}: {services: WorkbenchPageServices}) =
         });
     };
 
+    const createApi = () => {
+        apiManagementStore.setCurrentItem({method: 'GET'});
+        setModalVisible(true);
+    };
+
     const editApi = (event: MouseEvent, id?: string) => {
         event.stopPropagation();
         if (!id) return;
@@ -135,7 +140,7 @@ const ApiManagement = observer(({services}: {services: WorkbenchPageServices}) =
                     className={workbench.primaryButton}
                     type="primary"
                     icon={<IconPlus size={19} />}
-                    onClick={() => setModalVisible(true)}
+                    onClick={createApi}
                 >
                     {tx("新建API")}
                 </Button>
@@ -154,7 +159,7 @@ const ApiManagement = observer(({services}: {services: WorkbenchPageServices}) =
                         <div className={workbench.empty}>
                             <Empty title={null} description={tx("暂无公共API")}>
                                 <Button className={workbench.primaryButton} type="primary" icon={<IconPlus size={16}/>}
-                                        onClick={() => setModalVisible(true)}>
+                                        onClick={createApi}>
                                     {tx("新建API")}
                                 </Button>
                             </Empty>
@@ -227,7 +232,9 @@ const ApiManagement = observer(({services}: {services: WorkbenchPageServices}) =
                 </section>
             </main>
 
-            <ApiEditPanel store={apiManagementStore} translate={tx} locale={locale}/>
+            {apiManagementStore.modalVisible && (
+                <ApiEditPanel store={apiManagementStore} services={services} locale={locale}/>
+            )}
         </div>
     );
 });

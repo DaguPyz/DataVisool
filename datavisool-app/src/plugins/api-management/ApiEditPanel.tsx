@@ -4,202 +4,159 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
-import {getContext} from '@/visloom/index.ts';
-import {globalMessageKey} from '@datavisool/sdk/plugin/contracts/globalMessage';
-import {LocalizedText} from "@datavisool/ui/basic";
-import {type ReactNode, useRef, useState} from "react";
-import {observer} from "mobx-react";
-import {IconApi, IconCube, IconChevronDown, IconHelp, IconLightbulb, IconLink, IconPlayCircle, IconPlus, IconText} from "@datavisool/icons";
-import {Button, CodeEditor, Dialog, Input, Select} from "@datavisool/ui";
-import type {ApiManagementStore} from "./ApiManagementStore.ts";
-import type {LocaleCode} from "@datavisool/sdk/plugin/contracts/i18n";
+import {useId, useState} from 'react';
+import {observer} from 'mobx-react';
+import {IconPlay} from '@datavisool/icons';
+import {Button, CodeEditor, Dialog, Input, Select, Tabs} from '@datavisool/ui';
+import {LocalizedText} from '@datavisool/ui/basic';
+import type {LocaleCode} from '@datavisool/sdk/plugin/contracts/i18n';
+import type {WorkbenchPageServices} from '@/shared/workbench/pageServices.ts';
 import {requestExternalData} from '@/util/requestExternalData.ts';
-import DataUtil from "@/util/DataUtil.ts";
-import styles from "./ApiManagement.module.less";
+import DataUtil from '@/util/DataUtil.ts';
+import type {ApiManagementStore, ICommonApi} from './ApiManagementStore.ts';
+import styles from './ApiManagement.module.less';
 
 const methodOptions = [
-    {label: "GET", value: "GET"},
-    {label: "POST", value: "POST"},
+    {label: 'GET', value: 'GET'},
+    {label: 'POST', value: 'POST'},
 ];
 
-const FieldRow = ({
-    label,
-    help,
-    children,
-}: {
-    label: string;
-    help?: boolean;
-    children: ReactNode;
-}) => (
-    <div className={styles.apiModalRow}>
-        <div className={styles.apiModalLabel}>
-            <span>{label}</span>
-            {help ? <IconHelp size={18} className={styles.apiModalHelpIcon} /> : null}
-        </div>
-        <div className={styles.apiModalControlSlot}>{children}</div>
-    </div>
-);
+const editorProps = {
+    language: 'json',
+    fullScreen: true,
+    showStatusBar: false,
+    height: 'var(--api-editor-height)',
+};
 
-const ApiEditPanel = observer(({store: apiManagementStore, translate: tx}: {
+type TestResult = {status: 'loading' | 'failed'} | {status: 'success'; value: string};
+
+async function testRequest({url, method, params, headers}: ICommonApi & {url: string}): Promise<TestResult> {
+    try {
+        const paramsObj = await DataUtil.resolveParams(params);
+        const headersObj = await DataUtil.resolveHeaders(headers);
+        const response = await requestExternalData(url, method || 'GET', headersObj, paramsObj);
+        if (response !== null) return {status: 'success', value: JSON.stringify(response, null, 2)};
+    } catch (error) {
+        console.error('请求测试失败', error);
+    }
+    return {status: 'failed'};
+}
+
+const ApiEditPanel = observer(({store, services}: {
     store: ApiManagementStore;
-    translate: (source: string) => string;
+    services: WorkbenchPageServices;
     locale: LocaleCode;
 }) => {
-    const globalMessage = getContext().get(globalMessageKey);
-    const testResultRef = useRef("");
-    const [count, setCount] = useState(0);
+    const tx = services.i18n.translate;
+    const {currentItem, setCurrentItem, setModalVisible, saveItem} = store;
+    const name = currentItem.name ?? '';
+    const url = currentItem.url ?? '';
+    const id = useId();
+    const [tab, setTab] = useState('params');
+    const [result, setResult] = useState<TestResult>();
+    const close = () => setModalVisible(false);
 
-    const {currentItem, modalVisible, setCurrentItem, saveItem, setModalVisible} = apiManagementStore;
-    const nameValue = currentItem?.name ?? "";
-    const isEdit = Boolean(currentItem?.id);
-
-    const close = () => {
-        testResultRef.current = "";
-        setModalVisible(false);
-    };
-
-    const updateItem = (data: Partial<typeof currentItem>) => {
-        setCurrentItem({...currentItem, ...data});
+    const updateRequest = (change: Pick<ICommonApi, 'url' | 'method' | 'params' | 'headers'>) => {
+        setCurrentItem({...currentItem, ...change});
+        setResult(undefined);
     };
 
     const test = async () => {
-        const {url, params, headers, method = "GET"} = currentItem;
-        if (!url) {
-            globalMessage.warning(<LocalizedText source="请输入URL"/>);
+        if (!url.trim()) {
+            services.globalMessage.warning(<LocalizedText source="请输入URL"/>);
             return;
         }
-        const paramsObj = await DataUtil.resolveParams(params);
-        const headersObj = await DataUtil.resolveHeaders(headers);
-        const response = await requestExternalData(url, method, headersObj, paramsObj);
-        if (response !== null) {
-            testResultRef.current = JSON.stringify(response, null, 2);
-            setCount(count + 1);
-        }
+
+        const pending: TestResult = {status: 'loading'};
+        setTab('result');
+        setResult(pending);
+        const next = await testRequest({...currentItem, url});
+        // 切换标签后可能已经修改请求或发起了新测试，旧响应不能覆盖当前结果。
+        setResult(current => current === pending ? next : current);
     };
 
-    const submit = () => {
-        saveItem();
-    };
+    const requestEditor = (field: 'params' | 'headers') => (
+        <CodeEditor
+            key={field}
+            {...editorProps}
+            value={currentItem[field] ?? '{}'}
+            onChange={value => updateRequest({[field]: value})}
+        />
+    );
 
     return (
         <Dialog
-            open={modalVisible}
+            title={<h2>{currentItem.id ? tx('编辑 API') : tx('新建 API')}</h2>}
             onClose={close}
+            showClose
             mask
             maskClosable={false}
             centered
-            hideHeader
-            width="60vw"
-            height="80vh"
+            width={768}
             className={styles.apiEditDialog}
-            bodyClassName={styles.apiEditDialogBody}
+            bodyClassName={styles.body}
         >
-            <header className={styles.apiModalHeader}>
-                <span className={styles.apiModalHeaderIcon} aria-hidden="true">
-                    <IconApi size={28} />
-                </span>
-                <div className={styles.apiModalTitleBlock}>
-                    <h2>{isEdit ? tx("编辑 API") : tx("新建 API")}</h2>
-                    <p>{tx("创建一个新的 API 接口，快速连接服务与应用")}</p>
-                </div>
-            </header>
-
-            <div className={styles.apiModalContent}>
-                <div className={styles.apiModalForm}>
-                    <FieldRow label={tx("名称")}>
-                        <Input
-                            value={nameValue}
-                            onChange={(value) => updateItem({name: value})}
-                            prefix={<IconText size={22} />}
-                            suffix={<span className={styles.apiInputCount}>{`${nameValue.length}/100`}</span>}
-                            maxLength={100}
-                            placeholder={tx("请输入 API 名称")}
-                            controlClassName={styles.apiModalInput}
-                        />
-                    </FieldRow>
-
-                    <FieldRow label="URL">
-                        <Input
-                            value={currentItem?.url ?? ""}
-                            onChange={(value) => updateItem({url: value})}
-                            prefix={<IconLink size={24} />}
-                            suffix={<span className={styles.apiUrlExample}>{tx("例如：https://api.example.com/v1/chat")}</span>}
-                            placeholder={tx("请输入完整的请求 URL")}
-                            controlClassName={styles.apiModalInput}
-                        />
-                    </FieldRow>
-
-                    <FieldRow label={tx("类型")}>
+            <div className={styles.content}>
+                <div className={styles.fields}>
+                    <label htmlFor={`${id}-name`}>{tx('API 名称')}</label>
+                    <Input
+                        id={`${id}-name`}
+                        autoFocus
+                        value={name}
+                        onChange={value => setCurrentItem({...currentItem, name: value})}
+                        suffix={<span className={styles.count}>{name.length}/100</span>}
+                        maxLength={100}
+                        placeholder={tx('请输入 API 名称')}
+                    />
+                    <label htmlFor={`${id}-url`}>{tx('请求地址')}</label>
+                    <div className={styles.address}>
+                        <label className={styles.methodLabel} htmlFor={`${id}-method`}>{tx('请求方式')}</label>
                         <Select
-                            value={currentItem?.method ?? ""}
-                            onChange={(value) => updateItem({method: String(value)})}
+                            id={`${id}-method`}
+                            value={currentItem.method || 'GET'}
+                            onChange={value => updateRequest({method: String(value)})}
                             options={methodOptions}
-                            placeholder={tx("选择 API 类型")}
-                            prefix={<IconCube size={24} />}
-                            suffixIcon={<IconChevronDown size={18} />}
                             block
-                            controlClassName={styles.apiModalSelect}
-                            panelClassName={styles.apiModalSelectPanel}
                         />
-                    </FieldRow>
-
-                    <FieldRow label={tx("请求头")} help>
-                        <CodeEditor
-                            key={`headers-${modalVisible}`}
-                            value={currentItem?.headers ?? "{}"}
-                            onChange={(value) => updateItem({headers: value})}
-                            language="json"
-                            fullScreen
-                            height={102}
-                            controlClassName={styles.apiModalCodeEditor}
+                        <Input
+                            id={`${id}-url`}
+                            value={url}
+                            onChange={value => updateRequest({url: value})}
+                            placeholder={tx('请输入完整的请求 URL')}
                         />
-                    </FieldRow>
-
-                    <FieldRow label={tx("请求参数")} help>
-                        <CodeEditor
-                            key={`params-${modalVisible}`}
-                            value={currentItem?.params ?? "{}"}
-                            onChange={(value) => updateItem({params: value})}
-                            language="json"
-                            fullScreen
-                            height={102}
-                            controlClassName={styles.apiModalCodeEditor}
-                        />
-                    </FieldRow>
-
-                    <FieldRow label={tx("测试结果")} help>
-                        <CodeEditor
-                            key={`result-${count}-${modalVisible}`}
-                            value={testResultRef.current}
-                            language="json"
-                            readonly
-                            fullScreen
-                            height={160}
-                            controlClassName={`${styles.apiModalCodeEditor} ${styles.apiModalResultEditor}`}
-                        />
-                    </FieldRow>
+                    </div>
                 </div>
+                <Tabs
+                    className={styles.tabs}
+                    activeKey={tab}
+                    onChange={setTab}
+                    items={[
+                        {key: 'params', label: tx('请求参数'), children: requestEditor('params')},
+                        {key: 'headers', label: tx('请求头'), children: requestEditor('headers')},
+                        {
+                            key: 'result',
+                            label: tx('测试结果'),
+                            children: (
+                                <CodeEditor
+                                    key="result"
+                                    {...editorProps}
+                                    value={result?.status === 'success' ? result.value : ''}
+                                    placeholder={result?.status === 'loading' ? tx('测试中…') :
+                                        result?.status === 'failed' ? tx('请求测试失败') : tx('未测试')}
+                                    readOnly
+                                />
+                            ),
+                        },
+                    ]}
+                />
             </div>
-
-            <footer className={styles.apiModalFooter}>
-                <div className={styles.apiModalTipIcon} aria-hidden="true">
-                    <IconLightbulb size={24} />
-                </div>
-                <div className={styles.apiModalTipCopy}>
-                    <strong>{tx("温馨提示")}</strong>
-                    <span>{tx("您可以先点击「测试」按钮，验证接口是否正确，再保存创建。")}</span>
-                </div>
-                <div className={styles.apiModalActions}>
-                    <Button className={styles.apiCancelButton} type="default" onClick={close}>
-                    {tx("取消")}
-                    </Button>
-                    <Button className={styles.apiTestButton} type="default" icon={<IconPlayCircle size={23} />} onClick={test}>
-                    {tx("测试")}
-                    </Button>
-                    <Button className={styles.apiCreateButton} type="primary" icon={<IconPlus size={24} />} onClick={submit}>
-                {isEdit ? tx("保存") : tx("创建")}
-                    </Button>
-                </div>
+            <footer className={styles.actions}>
+                <Button type="default" className={styles.test} loading={result?.status === 'loading'}
+                        icon={<IconPlay size={18}/>} onClick={test}>
+                    {tx('测试')}
+                </Button>
+                <Button type="default" onClick={close}>{tx('取消')}</Button>
+                <Button type="primary" onClick={saveItem}>{currentItem.id ? tx('保存') : tx('创建')}</Button>
             </footer>
         </Dialog>
     );
