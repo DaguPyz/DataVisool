@@ -255,7 +255,7 @@ async function addTransferDatabase(page: Page, name: string, fixture: TransferDa
     await form.getByPlaceholder('请输入数据库名称').fill(fixture.database);
     const [saved] = await Promise.all([
         page.waitForResponse(response => new URL(response.url()).pathname === '/api/commonDatabase/add', {timeout: 15_000}),
-        form.getByRole('button', {name: '提交', exact: true}).click(),
+        form.getByRole('button', {name: '创建连接', exact: true}).click(),
     ]);
     const id = String(await responseData<string | number>(saved));
     expect(id).toMatch(/^\d+$/);

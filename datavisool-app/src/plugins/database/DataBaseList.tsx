@@ -187,18 +187,6 @@ const DataBaseList = observer(({services}: {services: WorkbenchPageServices}) =>
         });
     };
 
-    const renderEditPanel = () => (
-        <DataBasePanel
-            visible={modalVisible}
-            submitting={dataSourceStore.submitting}
-            title={currentItem.id ? tx("编辑数据库链接") : tx("创建数据库连接")}
-            translate={tx}
-            data={currentItem}
-            onClose={() => setModalVisible(false)}
-            onSubmitted={doCreateOrUpdateDataSource}
-        />
-    );
-
     return (
         <div className={styles.databasePage}>
             <header className={styles.pageHeader}>
@@ -338,7 +326,16 @@ const DataBaseList = observer(({services}: {services: WorkbenchPageServices}) =>
                 />
             </main>
 
-            {renderEditPanel()}
+            {modalVisible && (
+                <DataBasePanel
+                    key={currentItem.id}
+                    submitting={dataSourceStore.submitting}
+                    translate={tx}
+                    data={currentItem}
+                    onClose={() => setModalVisible(false)}
+                    onSubmitted={doCreateOrUpdateDataSource}
+                />
+            )}
         </div>
     );
 });

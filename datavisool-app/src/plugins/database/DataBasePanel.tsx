@@ -4,48 +4,11 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
+import {useId, useRef, useState, type FormEvent, type ReactNode} from "react";
+import {Button, Dialog, Input, Select, Switch, TextArea} from "@datavisool/ui";
+import {IconChevronRight, IconDatabase, IconEye, IconEyeOff, IconShield, IconWarning} from "@datavisool/icons";
 import type {IDataSource} from "@/api/DatabaseTypes.ts";
-import {useEffect, useRef, useState} from "react";
-import type {ComponentProps, ReactNode} from "react";
-import {Button, Dialog, Input, NumberInput, Select, Switch, TextArea} from "@datavisool/ui";
-import {
-    IconWarning,
-    IconCheckCircle,
-    IconNode,
-    IconDatabaseSettings,
-    IconGlobe,
-    IconLink,
-    IconLock,
-    IconEyeOff,
-    IconEye,
-    IconPuzzle,
-    IconShield,
-    IconTag,
-    IconUser,
-} from "@datavisool/icons";
 import "./DataBasePanel.less";
-import panelTipArt from "./assets/database-panel-tip-art.webp";
-
-type DatavisoolInputProps = ComponentProps<typeof Input>;
-type DataBaseFormValues = Omit<IDataSource, "port"> & {
-    port?: string | number;
-    allowSqlScript?: boolean;
-};
-type DataBaseFormErrors = Partial<Record<keyof DataBaseFormValues, string>>;
-
-const DEFAULT_FORM_VALUES: DataBaseFormValues = {
-    id: undefined,
-    type: undefined,
-    name: "",
-    ip: "",
-    port: undefined,
-    username: "",
-    password: "",
-    databaseName: "",
-    url: "",
-    des: "",
-    allowSqlScript: false,
-};
 
 const databaseTypeOptions = [
     {label: 'MySQL', value: 'MySQL'},
@@ -54,378 +17,185 @@ const databaseTypeOptions = [
     {label: 'SQLServer', value: 'SQLServer'},
 ];
 
-const isEmptyValue = (value: unknown) => value === undefined || value === null || value === "";
+type FormErrors = Partial<Record<keyof IDataSource, string>>;
 
-const normalizePortValue = (value?: string | number) => {
-    if (value === undefined || value === "")
-        return undefined;
-    const port = Number(value);
-    return Number.isFinite(port) ? port : undefined;
-};
+function validate(values: IDataSource): FormErrors {
+    const errors: FormErrors = {};
+    if (!values.name?.trim()) errors.name = "请输入数据库显示名称";
+    if (!values.type) errors.type = "请选择数据库类型";
+    if (!values.ip) errors.ip = "请输入IP/域名";
+    const port = Number(values.port);
+    if (!values.port) errors.port = "请输入端口";
+    else if (!Number.isInteger(port) || port < 1 || port > 65535) errors.port = "端口必须为 1 到 65535 的整数";
+    if (!values.databaseName) errors.databaseName = "请输入数据库名称";
+    if (!values.username) errors.username = "请输入用户名";
+    if (!values.password) errors.password = "请输入密码";
+    return errors;
+}
 
-const buildInitialValues = (data?: IDataSource): DataBaseFormValues => ({
-    ...DEFAULT_FORM_VALUES,
-    ...data,
-    port: data?.port ?? DEFAULT_FORM_VALUES.port,
-    allowSqlScript: data?.allowSqlScript ?? false,
-});
-
-const PasswordInput = ({translate: tx, ...props}: DatavisoolInputProps & {translate: (source: string) => string}) => {
-    const [passwordVisible, setPasswordVisible] = useState(false);
-
-    return (
-        <Input
-            {...props}
-            type={passwordVisible ? "text" : "password"}
-            suffix={(
-                <button
-                    className="datasource-password-toggle"
-                    type="button"
-                    tabIndex={-1}
-                    aria-label={passwordVisible ? tx("隐藏密码") : tx("显示密码")}
-                    onMouseDown={(event) => event.preventDefault()}
-                    onClick={() => setPasswordVisible((visible) => !visible)}
-                >
-                    {passwordVisible
-                        ? <IconEye size={23} color="#8791AD"/>
-                        : <IconEyeOff size={23} color="#8791AD"/>
-                    }
-                </button>
-            )}
-        />
-    );
-};
-
-const Field = ({
-                   label,
-                   error,
-                   className,
-                   children,
-               }: {
-    label: ReactNode;
+interface FieldProps {
+    htmlFor: string;
+    label: string;
     error?: string;
-    className?: string;
     children: ReactNode;
-}) => (
-    <div className={`datasource-form-field ${error ? "datasource-form-field-invalid" : ""} ${className ?? ""}`}>
-        <div className="datasource-form-label">{label}</div>
-        <div className="datasource-form-control">{children}</div>
-        {error ? <div className="datasource-form-error">{error}</div> : null}
-    </div>
-);
+}
 
-export interface UserPanelProps {
-    title?: string;
+function Field({htmlFor, label, error, children}: FieldProps) {
+    return (
+        <div className={error ? "datasource-form-field datasource-form-field-invalid" : "datasource-form-field"}>
+            <label htmlFor={htmlFor}>{label}</label>
+            <div className="datasource-form-control">
+                {children}
+                {error && <div role="alert" className="datasource-form-error">{error}</div>}
+            </div>
+        </div>
+    );
+}
+
+interface DataBasePanelProps {
     translate: (source: string) => string;
-    visible: boolean;
     submitting: boolean;
     onClose: () => void;
     onSubmitted: (data: IDataSource) => void;
-    data?: IDataSource;
+    data: IDataSource;
 }
 
-export default function DataBasePanel(props: UserPanelProps) {
-    const {visible, submitting, onClose, data, onSubmitted, title, translate: tx} = props;
-    const [formValues, setFormValues] = useState<DataBaseFormValues>(DEFAULT_FORM_VALUES);
-    const [formErrors, setFormErrors] = useState<DataBaseFormErrors>({});
-    const initializedRecordRef = useRef<string | null>(null);
-    const descriptionValue = formValues.des ?? "";
-    const allowSqlScript = formValues.allowSqlScript ?? false;
+export default function DataBasePanel({data, submitting, onClose, onSubmitted, translate: tx}: DataBasePanelProps) {
+    const id = useId();
+    const riskNotice = useRef<HTMLDivElement>(null);
+    const [values, setValues] = useState<IDataSource>(() => ({url: "", des: "", allowSqlScript: false, ...data}));
+    const [errors, setErrors] = useState<FormErrors>({});
+    const [passwordVisible, setPasswordVisible] = useState(false);
 
-    const fieldIcon = (icon: ReactNode) => (
-        <span className="datasource-field-icon">
-            {icon}
-        </span>
-    );
-
-    const optionalLabel = (label: string) => (
-        <span className="datasource-label-with-tip">
-            {label}
-            <span>{tx("（可选）")}</span>
-        </span>
-    );
-
-    const updateField = <K extends keyof DataBaseFormValues>(field: K, value: DataBaseFormValues[K]) => {
-        setFormValues((prev) => ({...prev, [field]: value}));
-        setFormErrors((prev) => {
-            if (!prev[field])
-                return prev;
-            const nextErrors = {...prev};
-            delete nextErrors[field];
-            return nextErrors;
-        });
-    };
-
-    const updateType = (value: string | number | Array<string | number>) => {
-        const nextValue = Array.isArray(value) ? value[0] : value;
-        const option = databaseTypeOptions.find((item) => String(item.value) === String(nextValue));
-        updateField("type", option?.value ?? "");
-    };
-
-    const validateValues = (values: DataBaseFormValues) => {
-        const nextErrors: DataBaseFormErrors = {};
-
-        if (isEmptyValue(values.type))
-            nextErrors.type = "请选择数据库类型";
-        if (!values.name?.trim())
-            nextErrors.name = "请输入数据库显示名称";
-        if (isEmptyValue(values.ip))
-            nextErrors.ip = "请输入IP/域名";
-        const port = normalizePortValue(values.port);
-        if (port === undefined)
-            nextErrors.port = "请输入端口";
-        else if (!Number.isInteger(port) || port < 1 || port > 65535)
-            nextErrors.port = "端口必须为 1 到 65535 的整数";
-        if (isEmptyValue(values.username))
-            nextErrors.username = "请输入用户名";
-        if (isEmptyValue(values.password))
-            nextErrors.password = "请输入密码";
-        if (isEmptyValue(values.databaseName))
-            nextErrors.databaseName = "请输入数据库名称";
-
-        return nextErrors;
-    };
-
-    const submit = () => {
-        const nextErrors = validateValues(formValues);
-        setFormErrors(nextErrors);
-        if (Object.keys(nextErrors).length > 0)
-            return;
-
-        onSubmitted({
-            ...formValues,
-            port: formValues.port === undefined ? undefined : String(formValues.port),
-            allowSqlScript: Boolean(formValues.allowSqlScript),
-        } as IDataSource);
-    };
-
-    const _onClose = () => {
-        if (submitting) return;
-        initializedRecordRef.current = null;
-        setFormValues(DEFAULT_FORM_VALUES);
-        setFormErrors({});
-        onClose();
+    function update<K extends keyof IDataSource>(key: K, value: IDataSource[K]) {
+        setValues(previous => ({...previous, [key]: value}));
+        if (errors[key]) setErrors(previous => ({...previous, [key]: undefined}));
     }
 
-    useEffect(() => {
-        if (!visible) {
-            initializedRecordRef.current = null;
+    const field = (key: keyof IDataSource, label: string) => ({
+        htmlFor: id + key,
+        label: tx(label),
+        error: errors[key] && tx(errors[key]),
+    });
+
+    const input = (key: 'name' | 'ip' | 'port' | 'databaseName' | 'username' | 'password' | 'url', placeholder: string) => ({
+        id: id + key,
+        value: values[key] ?? "",
+        onChange: (value: string) => update(key, value),
+        placeholder: tx(placeholder),
+        required: key !== 'url',
+    });
+
+    const close = () => {
+        if (!submitting) onClose();
+    };
+
+    const submit = (event: FormEvent<HTMLFormElement>) => {
+        event.preventDefault();
+        if (submitting) return;
+        const nextErrors = validate(values);
+        setErrors(nextErrors);
+        const firstError = Object.keys(nextErrors)[0];
+        if (firstError) {
+            document.getElementById(id + firstError)?.focus();
             return;
         }
-
-        const recordKey = data?.id ?? "__create__";
-        if (initializedRecordRef.current === recordKey)
-            return;
-
-        initializedRecordRef.current = recordKey;
-        setFormValues(buildInitialValues(data));
-        setFormErrors({});
-    }, [data, data?.id, visible]);
+        onSubmitted({...values, port: String(Number(values.port)), allowSqlScript: Boolean(values.allowSqlScript)});
+    };
 
     return (
-        <Dialog className="datasource-panel"
-                bodyClassName="datasource-panel-body"
-                width="60vw"
-                height="80vh"
-                onClose={_onClose}
-                open={visible}
-                mask
-                centered
-                hideHeader
-        >
-            <div className="datasource-panel-header">
-                <div className="datasource-panel-title">
-                    <span className="datasource-panel-title-icon" aria-hidden="true">
-                        <IconDatabaseSettings size={26}/>
-                    </span>
-                    <div>
-                        <h2>{title || tx("创建数据库连接")}</h2>
-                        <p>{tx("配置数据库连接信息以便系统访问和管理")}</p>
+        <Dialog className="datasource-panel" title={tx(data.id ? "编辑数据库连接" : "创建数据库连接")}
+                width={668} mask centered showClose onClose={close}>
+            <form className="datasource-form" onSubmit={submit} noValidate>
+                <div className="datasource-panel-content">
+                    <div className="datasource-fields">
+                        <Field {...field("name", "连接名称")}>
+                            <Input {...input("name", "请输入数据库显示名称")} autoFocus/>
+                        </Field>
+                        <Field {...field("type", "数据库类型")}>
+                            <Select id={id + "type"} value={values.type ?? ""} options={databaseTypeOptions}
+                                    onChange={value => update("type", String(value ?? ""))}
+                                    placeholder={tx("请选择数据库类型")} required allowClear block
+                                    controlClassName="datasource-select" prefix={<IconDatabase size={18}/>}/>
+                        </Field>
                     </div>
+
+                    <div className="datasource-fields">
+                        <div className="datasource-address">
+                            <Field {...field("ip", "IP / 域名")}>
+                                <Input {...input("ip", "请输入 IP / 域名")}/>
+                            </Field>
+                            <Field {...field("port", "端口")}>
+                                <Input {...input("port", "请输入端口")} type="number" inputMode="numeric"/>
+                            </Field>
+                        </div>
+                        <Field {...field("databaseName", "数据库名")}>
+                            <Input {...input("databaseName", "请输入数据库名称")}/>
+                        </Field>
+                        <Field {...field("username", "用户名")}>
+                            <Input {...input("username", "请输入用户名")} autoComplete="off"/>
+                        </Field>
+                        <Field {...field("password", "密码")}>
+                            <Input {...input("password", "请输入密码")} type={passwordVisible ? "text" : "password"}
+                                   autoComplete="new-password" suffix={
+                                <button type="button" className="datasource-password-toggle"
+                                        aria-label={tx(passwordVisible ? "隐藏密码" : "显示密码")}
+                                        onMouseDown={event => event.preventDefault()}
+                                        onClick={() => setPasswordVisible(visible => !visible)}>
+                                    {passwordVisible ? <IconEye size={17}/> : <IconEyeOff size={17}/>}
+                                </button>
+                            }/>
+                        </Field>
+                    </div>
+
+                    <details className="datasource-options" onToggle={event => {
+                        if (event.currentTarget.open) event.currentTarget.scrollIntoView({block: "nearest"});
+                    }}>
+                        <summary>
+                            <IconChevronRight size={17}/>
+                            {tx("更多设置")}
+                            <span>{tx("连接 URL、描述")}</span>
+                        </summary>
+                        <div className="datasource-fields">
+                            <Field {...field("url", "连接 URL")}>
+                                <Input {...input("url", "请输入 URL（可选）")}/>
+                            </Field>
+                            <Field {...field("des", "描述")}>
+                                <TextArea id={id + "des"} value={values.des ?? ""} rows={3} maxLength={500}
+                                          placeholder={tx("请输入描述信息...")} onChange={value => update("des", value)}/>
+                                <div className="datasource-description-count">{values.des?.length ?? 0} / 500</div>
+                            </Field>
+                        </div>
+                    </details>
+
+                    <div className="datasource-permission">
+                        <label htmlFor={id + "allowSqlScript"}>
+                            <IconShield size={19}/>
+                            {tx("允许执行存储过程、函数和 SQL 脚本")}
+                        </label>
+                        <Switch id={id + "allowSqlScript"} switchSize="sm" value={!!values.allowSqlScript}
+                                onChange={enabled => {
+                                    update("allowSqlScript", enabled);
+                                    if (enabled) requestAnimationFrame(() => riskNotice.current?.scrollIntoView({block: "nearest"}));
+                                }}/>
+                    </div>
+                    {values.allowSqlScript && (
+                        <div ref={riskNotice} className="datasource-script-risk" role="alert">
+                            <IconWarning size={18}/>
+                            <div>
+                                <strong>{tx("高风险操作")}</strong>
+                                <p>{tx("开启后，该数据源允许执行存储过程、函数以及非查询 SQL。脚本可能修改、删除或锁定数据库数据，请只对可信数据库开启。")}</p>
+                            </div>
+                        </div>
+                    )}
                 </div>
                 <div className="datasource-panel-actions">
-                    <Button type="default" onClick={_onClose} disabled={submitting} className="cancel-btn">
-                        {tx("取消")}
-                    </Button>
-                    <Button type="primary" onClick={submit} loading={submitting} className="submit-btn"
-                            icon={<IconCheckCircle size={20} color="#FFFFFF"/>}>
-                        {tx("提交")}
+                    <Button type="default" onClick={close} disabled={submitting}>{tx("取消")}</Button>
+                    <Button type="primary" htmlType="submit" loading={submitting}>
+                        {tx(data.id ? "保存修改" : "创建连接")}
                     </Button>
                 </div>
-            </div>
-
-            <div className="datasource-panel-content">
-                <div className="datasource-form">
-                    <div className="datasource-form-grid">
-                        <Field
-                            label={tx("类型")}
-                            error={formErrors.type ? tx(formErrors.type) : undefined}
-                        >
-                            <Select
-                                value={formValues.type ?? ""}
-                                onChange={updateType}
-                                allowClear
-                                placeholder={tx("请选择数据库类型")}
-                                block
-                                controlClassName="datasource-select"
-                                panelClassName="datasource-select-panel"
-                                prefix={fieldIcon(<IconPuzzle size={25}/>)}
-                                options={databaseTypeOptions}
-                            />
-                        </Field>
-
-                        <Field
-                            label={tx("名称")}
-                            error={formErrors.name ? tx(formErrors.name) : undefined}
-                        >
-                            <Input
-                                value={formValues.name ?? ""}
-                                onChange={(value) => updateField("name", value)}
-                                placeholder={tx("请输入数据库显示名称")}
-                                controlClassName="datasource-input"
-                                prefix={fieldIcon(<IconTag size={25}/>)}
-                            />
-                        </Field>
-
-                        <Field
-                            label={tx("IP/域名")}
-                            error={formErrors.ip ? tx(formErrors.ip) : undefined}
-                        >
-                            <Input
-                                value={formValues.ip ?? ""}
-                                onChange={(value) => updateField("ip", value)}
-                                placeholder={tx("请输入 IP / 域名")}
-                                controlClassName="datasource-input"
-                                prefix={fieldIcon(<IconGlobe size={25}/>)}
-                            />
-                        </Field>
-
-                        <Field
-                            label={tx("端口")}
-                            error={formErrors.port ? tx(formErrors.port) : undefined}
-                        >
-                            <NumberInput
-                                value={normalizePortValue(formValues.port) ?? null}
-                                onChange={(value) => updateField("port", value)}
-                                placeholder={tx("请输入端口")}
-                                controlClassName="datasource-input datasource-number-input"
-                                prefix={fieldIcon(<IconNode size={25}/>)}
-                                controls={false}
-                                min={0}
-                                precision={0}
-                            />
-                        </Field>
-
-                        <Field
-                            label={tx("用户名")}
-                            error={formErrors.username ? tx(formErrors.username) : undefined}
-                        >
-                            <Input
-                                value={formValues.username ?? ""}
-                                onChange={(value) => updateField("username", value)}
-                                placeholder={tx("请输入用户名")}
-                                controlClassName="datasource-input"
-                                prefix={fieldIcon(<IconUser size={25}/>)}
-                            />
-                        </Field>
-
-                        <Field
-                            label={tx("密码")}
-                            error={formErrors.password ? tx(formErrors.password) : undefined}
-                        >
-                            <PasswordInput
-                                translate={tx}
-                                value={formValues.password ?? ""}
-                                onChange={(value) => updateField("password", value)}
-                                placeholder={tx("请输入密码")}
-                                controlClassName="datasource-input"
-                                prefix={fieldIcon(<IconLock size={25}/>)}
-                            />
-                        </Field>
-
-                        <Field
-                            label={tx("数据库名")}
-                            error={formErrors.databaseName ? tx(formErrors.databaseName) : undefined}
-                        >
-                            <Input
-                                value={formValues.databaseName ?? ""}
-                                onChange={(value) => updateField("databaseName", value)}
-                                placeholder={tx("请输入数据库名称")}
-                                controlClassName="datasource-input"
-                                prefix={fieldIcon(<IconDatabaseSettings size={25}/>)}
-                            />
-                        </Field>
-
-                        <Field label={optionalLabel("URL")}>
-                            <Input
-                                value={formValues.url ?? ""}
-                                onChange={(value) => updateField("url", value)}
-                                placeholder={tx("请输入 URL（填写 IP、端口、数据库名称后可不填）")}
-                                controlClassName="datasource-input"
-                                prefix={fieldIcon(<IconLink size={25}/>)}
-                            />
-                        </Field>
-                    </div>
-
-                    <div className="datasource-script-block">
-                        <div className="datasource-script-card">
-                            {fieldIcon(<IconShield size={26}/>)}
-                            <div className="datasource-script-copy">
-                                <div>
-                                    {tx("允许执行存储过程、函数和 SQL 脚本")}
-                                    <span>{tx("（可选）")}</span>
-                                </div>
-                                <p>{tx("开启后，连接将允许执行存储过程、函数和 SQL 脚本操作")}</p>
-                            </div>
-                            <Switch
-                                value={allowSqlScript}
-                                onChange={(value) => updateField("allowSqlScript", value)}
-                                className="datasource-script-switch-field"
-                                controlClassName="datasource-script-switch"
-                            />
-                        </div>
-                        {allowSqlScript ? (
-                            <div className="datasource-script-risk">
-                                <span className="datasource-script-risk-icon">
-                                    <IconWarning variant="solid" size={18} color="#FFB84D"/>
-                                </span>
-                                <div>
-                                    <strong>{tx("高风险操作")}</strong>
-                                    <p>{tx("开启后，该数据源允许执行存储过程、函数以及非查询 SQL。脚本可能修改、删除或锁定数据库数据，请只对可信数据库开启。")}</p>
-                                </div>
-                            </div>
-                        ) : null}
-                    </div>
-
-                    <Field label={optionalLabel(tx("描述信息"))} className="datasource-description-item">
-                        <div className="datasource-description-hint">
-                            {tx("请输入描述信息，便于后续识别和管理（选填）")}
-                        </div>
-                        <TextArea
-                            value={formValues.des ?? ""}
-                            onChange={(value) => updateField("des", value)}
-                            placeholder={tx("请输入描述信息...")}
-                            rows={5}
-                            maxLength={500}
-                            controlClassName="datasource-textarea"
-                        />
-                    </Field>
-                    <div className="datasource-description-count">
-                        {descriptionValue.length} / 500
-                    </div>
-
-                    <div className="datasource-tip-card">
-                        <div className="datasource-tip-copy">
-                            <div className="datasource-tip-title">
-                                <span className="datasource-tip-spark">✦</span>
-                                <span>{tx("温馨提示")}</span>
-                            </div>
-                            <p>{tx("请确保提供的信息准确无误，以保证数据库连接的正常使用和数据安全。")}</p>
-                        </div>
-                        <img src={panelTipArt} alt=""/>
-                    </div>
-                </div>
-            </div>
+            </form>
         </Dialog>
-    )
+    );
 }

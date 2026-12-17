@@ -102,6 +102,35 @@ test('数据库列表的名称和描述保持原值，视图切换和删除确�
     await expect(confirmation.getByRole('button', {name: '取消', exact: true})).toBeVisible();
 });
 
+test('创建数据库连接切换语言保留折叠项和输入，短窗口内可见脚本风险与操作按钮', async ({page}) => {
+    await installWorkbenchMocks(page, {});
+    await page.setViewportSize({width: 842, height: 473});
+    await page.goto('/home/database');
+    await page.getByRole('button', {name: '新建数据源'}).first().click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog.getByLabel('连接名称')).toBeFocused();
+    await dialog.getByLabel('连接名称').fill('园区运营库');
+    const url = 'jdbc:mysql://db.example.com:3306/park_ops';
+    await dialog.getByText('更多设置').click();
+    await dialog.getByLabel('连接 URL').fill(url);
+    await dialog.getByText('更多设置').click();
+    await dialog.getByRole('switch').click();
+    await expect(dialog.getByRole('alert')).toBeInViewport({ratio: 1});
+
+    await switchLocale(page, 'en-US');
+    await expect(dialog.getByRole('switch')).toBeChecked();
+    await expect(dialog.getByLabel('Connection name')).toHaveValue('园区运营库');
+    await expect(dialog.getByLabel('Connection URL')).toBeHidden();
+    await dialog.getByText('More settings').click();
+    await expect(dialog.getByLabel('Connection URL')).toHaveValue(url);
+    await expect(dialog.getByRole('combobox', {name: 'Database type'})).toBeVisible();
+    await page.setViewportSize({width: 320, height: 568});
+    await expect(dialog.getByRole('button', {name: 'Create connection'})).toBeInViewport({ratio: 1});
+    await expect(dialog.getByRole('button', {name: 'Cancel'})).toBeInViewport({ratio: 1});
+    await dialog.getByRole('button', {name: 'Close', exact: true}).click();
+    await expect(dialog).toHaveCount(0);
+});
+
 test('非空公共 API 的名称和 URL 保持原值，行内操作及确认框随语言更新', async ({page}) => {
     const apiName = '客户自定义查询 API';
     const apiUrl = '/api/tenant/report/客户列表';

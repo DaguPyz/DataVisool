@@ -92,7 +92,7 @@ async function search(page: Page, term: string) {
 }
 
 async function save(page: Page, endpoint: 'add' | 'update') {
-    const {body, request} = await action(page, endpoint, () => button(page, '提交').click());
+    const {body, request} = await action(page, endpoint, () => button(page, endpoint === 'add' ? '创建连接' : '保存修改').click());
     expect(body.code, body.msg).toBe(200);
     expect(Object.keys(request.postDataJSON()).sort()).toEqual(['encryptedAesKey', 'encryptedData', 'iv']);
     await expect(panel(page)).toBeHidden();
@@ -113,6 +113,7 @@ async function fillNew(page: Page, target: Target, name: string, url = '', descr
     await form.getByPlaceholder('请输入用户名').fill(target.user);
     await form.getByPlaceholder('请输入密码').fill(target.password);
     await form.getByPlaceholder('请输入数据库名称').fill(target.database);
+    if (url || description) await form.getByText('更多设置').click();
     if (url) await form.getByPlaceholder('请输入 URL', {exact: false}).fill(url);
     if (description) await form.getByPlaceholder('请输入描述信息...').fill(description);
     if (scripts) await form.getByRole('switch').click();
@@ -229,10 +230,12 @@ test('刷新后列表和编辑显示已保存的描述；只改名称保留描�
     await expect(card(page, name).getByText('SQL脚本')).toBeVisible();
     await edit(page, name);
     const form = panel(page);
+    await form.getByText('更多设置').click();
     expect.soft(await form.getByPlaceholder('请输入描述信息...').inputValue(), '编辑回显描述').toBe(des);
     await expect(form.getByRole('switch')).toBeChecked();
     await expect(form.getByPlaceholder('请输入 URL', {exact: false})).toHaveValue(mysql!.url);
     await form.getByRole('switch').click();
+    await form.getByText('更多设置').click();
     const renamed = name + '-已改';
     await form.getByPlaceholder('请输入数据库显示名称').fill(renamed);
     await save(page, 'update');
@@ -334,12 +337,14 @@ test('多尺寸列表和新建窗口的可见范围、操作位置与截图', as
         const field = dialog.getByPlaceholder('请输入数据库显示名称');
         await field.click();
         const bounds = (await dialog.boundingBox())!;
-        const submit = (await button(page, '提交').boundingBox())!;
+        const submit = (await button(page, '创建连接').boundingBox())!;
         measurements.push({width, height, ...dimensions, dialog: bounds, submit});
         expect.soft(bounds.x + bounds.width, width + 'px 窗口右缘').toBeLessThanOrEqual(width + 1);
         expect.soft(submit.x + submit.width, width + 'px 提交按钮右缘').toBeLessThanOrEqual(width + 1);
         if (width === 390 || width === 1440) await shot(page, info, '新建-' + width);
         const lastField = dialog.getByPlaceholder('请输入描述信息...');
+        await expect(lastField).toBeHidden();
+        await dialog.getByText('更多设置').click();
         await dialog.locator('.datasource-panel-content').hover();
         await page.mouse.wheel(0, 1600);
         await expect(lastField).toBeInViewport();
@@ -439,6 +444,7 @@ test('已发布数据查询随连接更换生效，保留发布时的 SQL，连�
         await edit(page, name);
         const form = panel(page);
         await form.getByPlaceholder('请输入数据库名称').fill(replacement.database);
+        await form.getByText('更多设置').click();
         await form.getByPlaceholder('请输入 URL', {exact: false}).fill(replacement.url);
         await form.getByPlaceholder('请输入用户名').fill(replacement.user);
         await form.getByPlaceholder('请输入密码').fill(replacement.password);
@@ -515,7 +521,7 @@ test('页面应拦截空白名称及无效端口，元库不应产生记录', as
         await fillNew(page, mysql!, item.name);
         const form = panel(page);
         await form.getByPlaceholder('请输入端口').fill(item.port);
-        await button(page, '提交').click();
+        await button(page, '创建连接').click();
         await expect(form.locator('.datasource-form-error').filter({hasText: item.error})).toBeVisible();
         await button(page, '取消').click();
         await expect(form).toBeHidden();
@@ -559,6 +565,7 @@ test('新建和编辑都能保存 500 字描述，刷新后仍可查询', async 
     const id = String(await save(page, 'add'));
     expect(stored(id).des).toBe(original);
     await edit(page, name);
+    await form.getByText('更多设置').click();
     await expect(form.getByPlaceholder('请输入描述信息...')).toHaveValue(original);
     await form.getByPlaceholder('请输入描述信息...').fill(changed);
     await save(page, 'update');

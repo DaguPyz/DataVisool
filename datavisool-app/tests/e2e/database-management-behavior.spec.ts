@@ -368,7 +368,7 @@ test.describe('数据源管理页面行为', () => {
             if (new URL(request.url()).pathname === addPath) requests++;
         });
         const panel = await openCreatePanel(page);
-        await panel.getByRole('button', {name: '提交', exact: true}).click();
+        await panel.getByRole('button', {name: '创建连接', exact: true}).click();
         for (const error of ['请选择数据库类型', '请输入数据库显示名称', '请输入IP/域名', '请输入端口', '请输入用户名', '请输入密码', '请输入数据库名称'])
             await expect(panel.locator('.datasource-form-error').filter({hasText: error})).toBeVisible();
         expect(requests).toBe(0);
@@ -403,6 +403,8 @@ test.describe('数据源管理页面行为', () => {
         await page.getByText('MySQL', {exact: true}).last().click();
         await fillRequiredFields(panel, name);
         const description = panel.getByPlaceholder('请输入描述信息...');
+        await expect(description).toBeHidden();
+        await panel.getByText('更多设置').click();
         await description.fill('描'.repeat(520));
         await expect(description).toHaveValue('描'.repeat(500));
         await expect(panel.locator('.datasource-description-count')).toContainText('500 / 500');
@@ -420,12 +422,11 @@ test.describe('数据源管理页面行为', () => {
         await panel.getByRole('button', {name: '隐藏密码'}).click();
         await expect(passwordInput).toHaveAttribute('type', 'password');
 
-        // The UI accepts 500 characters, while the database column stores at most 255.
         await description.fill('描'.repeat(255));
 
         const added = page.waitForResponse((response) => new URL(response.url()).pathname === addPath);
         const refreshed = page.waitForResponse((response) => new URL(response.url()).pathname === pageListPath);
-        await panel.getByRole('button', {name: '提交', exact: true}).click();
+        await panel.getByRole('button', {name: '创建连接', exact: true}).click();
         const body = await (await added).json();
         expect(body.code).toBe(200);
         createdIds.push(String(body.data));
@@ -444,6 +445,7 @@ test.describe('数据源管理页面行为', () => {
         await fillRequiredFields(panel, `取消重置_${uniqueSuffix()}`);
         await panel.getByPlaceholder('请输入密码').fill('one-off-password');
         await panel.getByRole('switch').click();
+        await panel.getByText('更多设置').click();
         await panel.getByPlaceholder('请输入描述信息...').fill('临时描述');
         await panel.getByRole('button', {name: '取消', exact: true}).click();
         await expect(panel).toHaveCount(0);
@@ -451,6 +453,8 @@ test.describe('数据源管理页面行为', () => {
         const reopened = await openCreatePanel(page);
         await expect(reopened.getByPlaceholder('请输入数据库显示名称')).toHaveValue('');
         await expect(reopened.getByPlaceholder('请输入密码')).toHaveValue('');
+        await expect(reopened.getByPlaceholder('请输入描述信息...')).toBeHidden();
+        await reopened.getByText('更多设置').click();
         await expect(reopened.getByPlaceholder('请输入描述信息...')).toHaveValue('');
         await expect(reopened.getByRole('switch')).toHaveAttribute('aria-checked', 'false');
         await expect(reopened.getByText('高风险操作', {exact: true})).toHaveCount(0);
@@ -485,7 +489,7 @@ test.describe('数据源管理页面行为', () => {
         await panel.getByRole('combobox').click();
         await page.getByRole('option', {name: 'MySQL', exact: true}).click();
         await fillRequiredFields(panel, name);
-        const submit = panel.getByRole('button', {name: '提交', exact: true});
+        const submit = panel.getByRole('button', {name: '创建连接', exact: true});
         await submit.click();
         await expect(page.getByText('本次写入失败，请重试', {exact: true})).toBeVisible();
         await expect(panel.getByPlaceholder('请输入数据库显示名称')).toHaveValue(name);
@@ -521,7 +525,7 @@ test.describe('数据源管理页面行为', () => {
             await panel.locator('.datasource-select').click();
             await page.getByText('MySQL', {exact: true}).last().click();
             await fillRequiredFields(panel, name);
-            const submit = panel.getByRole('button', {name: '提交', exact: true});
+            const submit = panel.getByRole('button', {name: '创建连接', exact: true});
             await submit.click();
             await expect.poll(() => requests.length).toBeGreaterThan(0);
             await expect(submit).toBeDisabled();
