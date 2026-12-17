@@ -1631,6 +1631,122 @@ test('Agent 工作台拦截纯文字型号粘贴图片，切换型号后移除�
     expect(submissions[0]).toMatchObject({runtimeModelId:'text',inputText:'检查柱状图颜色',attachments:[],context:{attachments:[]}});
 });
 
+test('Agent 工作台运行时仅显示停止按钮，支持追加要求和中断恢复，等待时扫光并更新上下文环', async ({page}) => {
+    const connection = {id:'8',name:'工作账号',provider:'compatible',defaultVariant:'demo',variants:[
+        {modelId:'demo',displayName:'演示模型',enabled:true,contextWindow:64000,tools:true},
+    ]};
+    let thread: Record<string,unknown> | undefined;
+    let task: {threadId:string; turnStatus:string; runId:string; [key:string]:unknown};
+    let waiting = true;
+    let interrupted = false;
+    let releaseStop!: () => void;
+    const stopResponse = new Promise<void>(resolve => { releaseStop = resolve; });
+    const calls: Record<string,unknown>[] = [];
+    await page.route('**/api/ai*/**', async route => {
+        const path = new URL(route.request().url()).pathname;
+        const body = route.request().postDataJSON() ?? {};
+        let data: unknown = [];
+        if (path.endsWith('configuredList')) data = [connection];
+        if (path.endsWith('/thread/create')) data = thread = {...body,status:'active'};
+        if (path.endsWith('/thread/list') && thread) data = [thread];
+        if (path.endsWith('/task/submit')) {
+            data = task = {projectId:body.projectId,threadId:body.threadId,requestId:body.requestId,turnId:'turn-1',
+                runId:'run-1',turnStatus:'waiting_frontend_tool',inputText:body.inputText,workspaceScope:body.context.canvasSnapshot.workspaceScope,
+                usage:{inputTokens:6900,outputTokens:140,activeContextTokens:7040,contextCapacityTokens:64000}};
+        }
+        if (path.endsWith('/task/status')) data = task;
+        if (path.endsWith('/turn/list') && task) data = [{...task,status:task.turnStatus,recoverable:task.turnStatus==='interrupted'}];
+        if (path.endsWith('/task/events') && body.runId==='run-1') {
+            if (!waiting && task.turnStatus === 'waiting_frontend_tool') task.turnStatus = 'running';
+            if (interrupted && task.runId === body.runId) task.turnStatus = 'interrupted';
+            data = [
+                {...task,eventId:'wait',sequence:1,type:'approval.required',payload:{status:'waitingFrontendTool'}},
+                ...(!waiting ? [{...task,eventId:'resume',sequence:2,type:'turn.resumed',payload:{}}] : []),
+                ...(task.turnStatus==='interrupted' ? [{...task,eventId:'interrupted',sequence:3,type:'run.interrupted',payload:{}}] : []),
+            ].filter(event => event.sequence > body.cursor);
+        }
+        if (/\/task\/(steer|pause|resume|cancel)$/.test(path)) {
+            calls.push({action:path.split('/').at(-1),...body});
+            if (path.endsWith('/resume')) task = {...task,turnStatus:'running',runId:'run-2'};
+            if (path.endsWith('/cancel')) {
+                await stopResponse;
+                task.turnStatus = 'cancelled';
+            }
+            data = task;
+        }
+        return route.fulfill({json:{code:200,msg:'',data}});
+    });
+    await page.goto('/designer?id=10');
+    await expect(page.locator('#designer-ds-content')).toBeVisible({timeout:projectViewTimeout});
+    await page.getByRole('button',{name:'Agent 工作台',exact:true}).click();
+    const workbench = page.locator('.agent-workbench');
+    const input = workbench.locator('.aw-input');
+    const button = (name:string) => input.getByRole('button',{name,exact:true});
+    const prompt = input.locator('textarea');
+    const context = input.locator('.aw-permission + .aw-context');
+    await expect(workbench.locator('.aw-compose').getByRole('button',{name:'整个画布'})).toHaveCount(0);
+    await expect(context).toHaveText('0%');
+    await expect(context.locator('circle')).toHaveCount(1);
+    await expect(button('发送')).toBeDisabled();
+    await prompt.fill('隐藏这个图表横坐标上的网格线');
+    await expect(button('发送')).toBeEnabled();
+    await input.screenshot({path:test.info().outputPath('send.png')});
+    await button('发送').click();
+    const notice = workbench.getByText('正在等待前端工具返回',{exact:true});
+    await expect(notice).toBeVisible();
+    await expect(notice).toHaveCSS('animation-duration','2s');
+    await expect(notice).toHaveCSS('animation-timing-function',/^steps\(48(, end)?\)$/);
+    await expect(notice).toHaveCSS('background-clip','text');
+    const offset = await notice.evaluate(el => getComputedStyle(el).backgroundPositionX);
+    await expect.poll(() => notice.evaluate(el => getComputedStyle(el).backgroundPositionX)).not.toBe(offset);
+    await expect(workbench.locator('.aw-compose > .aw-row')).toHaveCount(0);
+    const expectOnlyStop = async () => {
+        await expect(input.locator('.aw-actions button')).toHaveCount(1);
+        await expect(button('停止')).toBeEnabled();
+        await expect(button('暂停')).toHaveCount(0);
+    };
+    await expectOnlyStop();
+    await expect(context).toHaveText('11%');
+    await expect(context.locator('circle').last()).toHaveAttribute('stroke-dasharray','11 100');
+    await workbench.locator('main').screenshot({path:test.info().outputPath('waiting.png')});
+    await page.emulateMedia({reducedMotion:'reduce'});
+    await expect(notice).toHaveCSS('animation-name','none');
+    await expect(notice).toBeVisible();
+    waiting = false;
+    await expect(notice).toHaveCount(0);
+    await page.emulateMedia({reducedMotion:'no-preference'});
+    await expect(workbench.getByText('正在执行',{exact:true})).toHaveCSS('animation-duration','2s');
+    await expectOnlyStop();
+    await input.screenshot({path:test.info().outputPath('running.png')});
+    await workbench.getByTitle('收起会话').click();
+    await page.setViewportSize({width:320,height:700});
+    await prompt.fill('保留横坐标文字');
+    for (const name of ['停止','追加要求']) await button(name).click({trial:true,timeout:3000});
+    await expect(button('暂停')).toHaveCount(0);
+    await expect(context).toBeInViewport({ratio:1});
+    await workbench.locator('main').screenshot({path:test.info().outputPath('steer-320.png')});
+    await button('追加要求').click();
+    await expect(prompt).toHaveValue('');
+    await expectOnlyStop();
+    interrupted = true;
+    await expect(button('恢复任务')).toBeEnabled();
+    await expect(button('停止')).toHaveCount(0);
+    await workbench.locator('.aw-compose').screenshot({path:test.info().outputPath('interrupted.png')});
+    await button('恢复任务').click();
+    await expectOnlyStop();
+    await button('停止').click();
+    await expect(button('正在停止')).toBeDisabled();
+    releaseStop();
+    await expect(button('发送')).toBeDisabled();
+    await expect(button('恢复任务')).toHaveCount(0);
+    const scope = {projectId:'10',threadId:thread?.threadId,turnId:'turn-1'};
+    expect(calls).toMatchObject([
+        {...scope,action:'steer',runId:'run-1',inputText:'保留横坐标文字'},
+        {...scope,action:'resume',previousRunId:'run-1'},
+        {...scope,action:'cancel',runId:'run-2'},
+    ]);
+});
+
 test('Agent 工作台按帧顺序显示多段回复，批量完成和切换历史时始终只有一个输出光标', async ({page}) => {
     const first = '我先确认当前选中的是哪个组件，然后读取它的实时配置。';
     const second = '当前选中的是区域营收排行条形图。接下来检查网格线样式。';
@@ -1793,7 +1909,7 @@ test('Agent 工作台在草稿内创建和选中组件，整批应用后一次�
     await expect(hits).toHaveCount(2);
     await hits.first().click();
     await hits.last().click({modifiers:['Shift']});
-    await expect(workbench.locator('.aw-options')).toContainText('已选 2 个组件');
+    await expect(workbench.locator('.aw-review')).toContainText('已选 2 个组件');
     await expect(workbench.locator('.aw-surface [data-layer-transform]')).toHaveCount(2);
     await workbench.getByRole('button',{name:'修改前',exact:true}).click();
     await expect(workbench.locator('.aw-surface [data-layer-transform]')).toHaveCount(0);
@@ -1801,7 +1917,7 @@ test('Agent 工作台在草稿内创建和选中组件，整批应用后一次�
     await expect(workbench.locator('.aw-surface [data-layer-transform]')).toHaveCount(2);
     await expect(workbench.locator('main > header')).toContainText('创建两个色块');
     await expect(workbench.locator('.aw-messages')).toContainText('已在草稿中创建');
-    await expect(workbench.locator('.aw-options')).toContainText('8%');
+    await expect(workbench.locator('.aw-context')).toHaveText('8%');
     await page.screenshot({path:test.info().outputPath('agent-review.png')});
     await workbench.getByRole('button',{name:'应用整屏草稿'}).click();
     await expect(workbench).toContainText('已应用到画布，尚未保存');
@@ -2364,7 +2480,7 @@ test('Agent 工作台搜索早期对话、合并工具回执，并在切换会�
             data = copy;
         }
         if (path.endsWith('/turn/list') && body.threadId==='t34') data = [{...body,turnId:'turn34',inputText:'分析画布',
-            status:'completed',createdAt:123,usage:{activeContextTokens:321,contextCapacityTokens:1000,totalTokens:500}}];
+            status:'completed',createdAt:123,usage:{activeContextTokens:321,contextCapacityTokens:1000,totalTokens:500,compactionCount:2}}];
         if (path.endsWith('/item/list') && body.turnId==='turn34') {
             const item = (type:string,content:unknown,sequence:number) => ({type,content,turnId:'turn34',threadId:'t34',
                 itemId:'i'+sequence,createdAt:sequence*1000,sequence});
@@ -2388,11 +2504,18 @@ test('Agent 工作台搜索早期对话、合并工具回执，并在切换会�
     await expect(conversation.locator('details')).not.toHaveAttribute('open');
     await conversation.locator('summary').click();
     await expect(conversation.locator('pre')).toContainText('840');
-    await expect(workbench.locator('.aw-options')).toContainText('32%');
+    const contextButton = workbench.getByRole('button',{name:'上下文 32%',exact:true});
+    await contextButton.click();
+    const contextPopup = workbench.locator('.aw-popup');
+    await expect(contextPopup).toContainText(/当前占用 321 \/ 1,?000 Token/);
+    await expect(contextPopup).toContainText('已压缩 2 次');
+    await expect(contextPopup).not.toContainText(/本轮累计|500 Token/);
+    await expect(contextPopup.getByRole('button',{name:'手动压缩上下文'})).toBeVisible();
+    await contextButton.click();
     await conversation.getByRole('button',{name:'从此处分叉'}).click();
     await expect(workbench.locator('main > header')).toContainText('销售分析分支');
     expect(branch).toEqual({projectId:'10',itemId:'i5'});
-    await expect(workbench.locator('.aw-options')).not.toContainText('32%');
+    await expect(workbench.locator('.aw-context')).not.toHaveText('32%');
     await workbench.getByRole('button',{name:'记忆管理'}).click();
     const memory = workbench.getByRole('dialog');
     await expect(memory.locator('textarea').first()).toHaveValue('简洁回答');

@@ -45,6 +45,7 @@ import type {
 } from "./types/AiDrivenTaskSubmitTypes.ts";
 import {isAiDrivenUserActionRequired} from "./types/AiDrivenTaskSubmitTypes.ts";
 import {AiDrivenHistoryStore} from "./thread/AiDrivenHistoryStore.ts";
+import type {IAiDrivenTurn} from "./thread/AiDrivenThreadTypes.ts";
 import {AiDrivenThreadStore} from "./thread/AiDrivenThreadStore.ts";
 import {AiDrivenHistoryIntegration} from "./AiDrivenHistoryIntegration.ts";
 import {aiDrivenDevError, aiDrivenDevWarn} from "./AiDrivenDevLogger.ts";
@@ -111,6 +112,8 @@ class AiDrivenBarStore {
             currentThreadId: observable,
             currentTurnId: observable,
             currentRunId: observable,
+            latestTurn: computed,
+            pausedTurn: computed,
             selectedModelProvider: computed,
             selectedModel: computed,
             setMounted: action,
@@ -144,7 +147,7 @@ class AiDrivenBarStore {
         this.taskRunMonitor = new AiDrivenTaskRunMonitor({
             isAvailable: scope => this.componentAlive && getCurrentProjectId(this.canvas) === scope.projectId,
             onActive: (scope, restored, result) => {
-                this.startRunningTask(scope.requestId, scope.projectId, scope.threadId, scope.turnId, scope.runId, activeRunState(scope.status));
+                this.startRunningTask(scope.requestId, scope.projectId, scope.threadId, scope.turnId, scope.runId, scope.status);
                 this.acceptRunningTask(scope.requestId, scope.threadId, scope.turnId, scope.runId);
                 this.terminal.setRuntimeSnapshot(result?.runtime);
                 if (restored) this.terminal.appendLog({level: "info", message: this.i18n.translate("已恢复正在执行的任务")});
@@ -212,6 +215,18 @@ class AiDrivenBarStore {
     readonly threadStore = new AiDrivenThreadStore();
     readonly historyStore = new AiDrivenHistoryStore();
     private readonly historyIntegration = new AiDrivenHistoryIntegration(this.historyStore);
+
+    get latestTurn() {
+        return this.historyStore.turns.reduce<IAiDrivenTurn | undefined>(
+            (last, item) => !last || item.turnSequence > last.turnSequence ? item : last, undefined);
+    }
+
+    get pausedTurn() {
+        const turn = this.latestTurn;
+        return !this.running && turn?.status === 'interrupted' && turn.recoverable !== false &&
+            turn.threadId === this.threadStore.selectedThreadId && this.threadStore.selectedThread?.status !== 'archived'
+            ? turn : undefined;
+    }
 
     /** 当前 AI驱动面板会话 id，用于串联本次打开期间的上传和提交。 */
     aiDrivenSessionId: string = createAiDrivenSessionId();
@@ -313,10 +328,10 @@ class AiDrivenBarStore {
         threadId: string,
         turnId: string = "",
         runId: string = "",
-        runState: "running" | "waiting" = "running",
+        status?: AiDrivenTaskSubmitStatus,
     ) => {
         if (this.currentRequestId !== requestId) this.liveInputs = [];
-        this.terminal.startRun(requestId, runState);
+        this.terminal.startRun(requestId, activeRunState(status));
         this.running = true;
         this.stopping = false;
         this.submitting = true;
@@ -476,7 +491,7 @@ class AiDrivenBarStore {
     /** 提交当前 AI驱动提示词任务。 */
     submitPrompt = async (input: {reviews: ReviewSessions; tools: AgentToolRegistry; builtinNames(): Promise<string[]>; ids: string[];
         revision: number; permission: 'read' | 'default'; compact?: boolean; receipt?: string}) => {
-        if (this.submitting) return;
+        if (this.submitting || this.stopping) return;
         if (this.running) {
             await this.steerCurrentTask();
             return;

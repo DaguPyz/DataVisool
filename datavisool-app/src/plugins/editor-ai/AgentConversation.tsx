@@ -86,7 +86,7 @@ const HistoryTurn = observer(({store, turn, fork, resume, finishing}: {
         })}
         {history.itemErrorsByTurn[id] && <button onClick={() => history.loadItems(id,true)}>{t('重新加载回复')}</button>}
         {history.nextItemCursorByTurn[id] != null && <button onClick={() => history.loadItems(id)}>{t('更多记录')}</button>}
-        {!live && ['interrupted','budgetExhausted'].includes(turn.status) && turn.recoverable !== false &&
+        {!live && store.pausedTurn?.turnId !== id && ['interrupted','budgetExhausted'].includes(turn.status) && turn.recoverable !== false &&
             <button className="aw-primary" disabled={store.running} onClick={() => resume(turn)}>
                 {turn.status === 'budgetExhausted' ? t('增加预算并继续') : t('恢复任务')}</button>}
     </>;

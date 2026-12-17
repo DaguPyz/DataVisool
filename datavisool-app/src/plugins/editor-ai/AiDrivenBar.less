@@ -22,7 +22,7 @@
     button, input, textarea, select { color: inherit; background: transparent; border: 0; font: inherit; }
     input:focus, textarea:focus { outline: none; }
     button, select { display: inline-flex; align-items: center; gap: 7px; justify-content: center; padding: 6px 9px; border-radius: 6px; color: #bcc9dc; cursor: pointer; white-space: nowrap; }
-    button:not(:disabled):hover, select:hover { color: white; background: #222d3d; }
+    button:not(:disabled):hover, select:not(:disabled):hover { color: white; background: #222d3d; }
     button[aria-pressed=true], .aw-thread[data-active=true] { background: var(--aw-active); color: #a8ceff; }
     button:disabled { cursor: default; opacity: .48; }
     button.aw-primary { color: white; background: #326bce; padding: 7px 13px; }
@@ -33,7 +33,7 @@
     [role=alert] { padding: 8px 16px; color: #ffb396; }
   }
   .aw-fill { flex: 1; }
-  .aw-line, .aw-options, .aw-row { display: flex; gap: 4px; align-items: center; }
+  .aw-line, .aw-row { display: flex; gap: 4px; align-items: center; }
   .aw-muted, small, summary { color: var(--aw-muted); }
   .aw-left {
     width: clamp(196px,16vw,266px); flex: none; border-right: 1px solid var(--aw-line); padding-bottom: 14px;
@@ -76,9 +76,35 @@
     .aw-input:focus-within { border-color: #4b6791; }
     .aw-input img { width: 44px; height: 44px; object-fit: cover; border-radius: 6px; }
     textarea { display: block; resize: none; width: 100%; padding: 3px 6px; min-height: 67px; font-size: 14px; }
-    .aw-model { min-width: 0; span { overflow: hidden; text-overflow: ellipsis; } }
-    button.aw-send { width: 34px; height: 34px; border-radius: 50%; background: #e7effc; color: #142238; }
-    .aw-options { font-size: 12px; color: var(--aw-muted); padding-top: 4px; button,select { padding: 6px; color: inherit; } button:first-child { display:block; max-width: 40%; overflow: hidden; text-overflow: ellipsis; } }
+    .aw-toolbar { flex-wrap: wrap; }
+    .aw-actions { margin-left: auto; }
+    .aw-model {
+      flex: 1 1 76px; min-width: 0; max-width: max-content;
+      span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+      svg { flex: none; }
+    }
+    .aw-permission {
+      position: relative; display: flex; align-items: center; flex: none; color: #bcc9dc;
+      select { appearance: none; field-sizing: content; padding-right: 28px; }
+      svg { position: absolute; right: 9px; pointer-events: none; }
+      &:has(:disabled) { opacity: .48; select { cursor: default; } }
+    }
+    button.aw-action {
+      flex: none; width: 32px; height: 32px; padding: 0; border-radius: 50%;
+      background: #ffffff10; color: #e9f3f4;
+      &:not(:disabled):hover { background: #ffffff24; }
+      &:last-child {
+        background: #effefe; color: #353b3b;
+        &:not(:disabled):hover { background: #d7e6e6; }
+      }
+      &:focus-visible { outline: 2px solid #84b7ff; outline-offset: 2px; }
+      @media (prefers-reduced-motion: no-preference) {
+        transition: background-color .15s, transform .12s;
+        &:not(:disabled):active { transform: scale(.94); }
+        &[aria-busy] svg { animation: aw-spin .9s linear infinite; }
+      }
+    }
+    button.aw-context { flex: none; gap: 6px; padding: 6px; font-size: 12px; font-variant-numeric: tabular-nums; color: #b1bdbd; }
     .aw-popup { position: absolute; bottom: calc(100% + 6px); width: ~"min(400px,100%)"; max-height: 42vh; overflow-y: auto; background: #19212d; border: 1px solid #354456; border-radius: 12px; box-shadow: 0 14px 35px #0006; padding: 12px; z-index: 2;
       input { background: #10151d; padding: 9px; width: 100%; border-radius: 5px; }
       b { display: block; padding: 10px; color: var(--aw-muted); }
@@ -112,11 +138,10 @@
   @media(max-width:660px) {
     .aw-left { position: absolute; inset: 0 auto 0 0; width: ~"min(290px,95vw)"; z-index: 3; box-shadow: 8px 0 30px #0007; }
     .aw-compose { width: ~"calc(100% - 20px)"; }
-    .aw-options, .aw-review > header, .aw-review > footer, .aw-review .aw-row { flex-wrap: wrap; gap: 3px; }
+    .aw-review > header, .aw-review > footer, .aw-review .aw-row { flex-wrap: wrap; gap: 3px; }
     .aw-review > header, .aw-review > footer, .aw-review .aw-row { padding: 7px; }
     .aw-review .aw-muted { display: none; }
     .aw-review button { padding-inline: 6px; }
-    .aw-compose .aw-model { max-width: ~"calc(100% - 88px)"; }
   }
 }
 
@@ -124,3 +149,5 @@
   from { background-position: -100% 0; }
   to { background-position: 250% 0; }
 }
+
+@keyframes aw-spin { to { transform: rotate(360deg); } }

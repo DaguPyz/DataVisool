@@ -393,7 +393,6 @@ export const sourceTextEnUS: Record<string, string> = {
     "搜索型号或连接": "Search models or connections",
     "请先在 AI 模型管理中启用连接和型号。": "Enable a connection and model in AI Model Management.",
     "手动压缩上下文": "Compact context",
-    "暂停": "Pause",
     "任务执行中": "Task in progress",
     "任务计划": "Plan",
     "从此处分叉": "Branch from here",

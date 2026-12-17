@@ -1,9 +1,9 @@
 /* Licensed under the DataVisool License. */
 import {useDataVisoolUITranslate} from '@datavisool/ui/basic';
-import {useEffect, useRef, useState} from 'react';
+import {useCallback, useEffect, useRef, useState} from 'react';
 import {createPortal} from 'react-dom';
 import {observer} from 'mobx-react';
-import {IconChevronDown,IconPanels,IconPlus,IconSend,IconX} from '@datavisool/icons';
+import {IconChevronDown,IconPanels,IconPlus,IconX} from '@datavisool/icons';
 import type {AgentConnection} from '@datavisool/sdk/plugin/contracts/agent';
 import type {EditorAiEditingSession, EditorAiReview} from '@datavisool/sdk/plugin/contracts/editorCanvas';
 import {useEditorProject} from '@/shared/designer/EditorProjectContext.ts';
@@ -11,9 +11,12 @@ import AiDrivenBarStore from './AiDrivenBarStore.ts';
 import {getEditorAiRequest} from './api/backendRequest.ts';
 import {getAiDrivenShortcutCommands} from './AiDrivenShortcutCommands.ts';
 import {resumeInterruptedTask} from './AiDrivenTaskResumeController.ts';
+import type {IAiDrivenTurn} from './thread/AiDrivenThreadTypes.ts';
+import type {IAiDrivenBudgetExtension} from './types/AiDrivenTaskSubmitTypes.ts';
 import AiDrivenSettingsPanel from './AiDrivenSettingsPanel.tsx';
 import {AgentSidebar} from './AgentSidebar.tsx';
 import {AgentConversation} from './AgentConversation.tsx';
+import {ComposerActions, ContextUsage} from './AgentComposerControls.tsx';
 import ReviewPane from './ReviewPane.tsx';
 import type {AgentToolRegistry, ReviewSessions} from './ReviewSessions.ts';
 import './AiDrivenBar.less';
@@ -56,7 +59,9 @@ const Workbench = observer((props: Props) => {
         if (props.open) prompt.current?.focus();
         terminal.setInlineHostAvailable(props.open);
     }, [props.open,terminal]);
-    const fail = (error: unknown) => globalMessage.error(error instanceof Error ? error.message : String(error));
+    const fail = useCallback((error: unknown) => {
+        globalMessage.error(error instanceof Error ? error.message : String(error));
+    }, [globalMessage]);
     useEffect(() => {
         if (!props.open) return;
         let alive = true;
@@ -72,7 +77,7 @@ const Workbench = observer((props: Props) => {
             alive = false;
             window.removeEventListener('focus',load);
         };
-    },[store,models,props.open]);
+    },[store,models,props.open,fail]);
     useEffect(() => {
         terminal.setInlineHostAvailable(true);
         store.setComponentAlive(true);
@@ -90,7 +95,7 @@ const Workbench = observer((props: Props) => {
         }
         if (thread) store.selectThreadFromHistory(thread);
         else store.startNewConversation();
-    }, [thread,store,store.running]);
+    }, [thread,store,store.running,terminal]);
     useEffect(() => {
         let disposed = false;
         let stop: (() => void) | undefined;
@@ -111,7 +116,7 @@ const Workbench = observer((props: Props) => {
             refresh();
         }).catch(error => { if (!disposed) fail(error); });
         return () => { disposed = true; stop?.(); };
-    }, [thread,reviews,props.open]);
+    }, [thread,reviews,props.open,fail]);
     const send = async (compact = false) => {
         if (!review || sending) return;
         setMenu('');
@@ -121,17 +126,17 @@ const Workbench = observer((props: Props) => {
         } catch (error) { fail(error); }
         finally { setSending(false); }
     };
+    const resume = (turn: IAiDrivenTurn, extension?: IAiDrivenBudgetExtension) => {
+        void resumeInterruptedTask(store,projectId,turn,extension,canvas,terminal,globalMessage,i18n.translate);
+    };
     const connection = store.modelConfigs.find(item => item.id === store.modelConfigId);
     const model = store.selectedModel;
-    const latest = store.historyStore.turns.reduce<typeof store.historyStore.turns[number] | undefined>(
-        (last, item) => !last || item.turnSequence > last.turnSequence ? item : last, undefined);
-    const usage = store.running ? terminal.tokenUsage : latest?.usage ?? terminal.tokenUsage;
+    const usage = store.running ? terminal.tokenUsage : store.latestTurn?.usage ?? terminal.tokenUsage;
     const used = Number(usage?.activeContextTokens ?? 0);
     const limit = Number(model?.contextWindow || usage?.contextCapacityTokens || 0);
     const candidates = review?.canvas.components.filter(item => item.type !== 'group') ?? [];
     const mention = store.content.match(/@([^@\s]*)$/);
     const commands = getAiDrivenShortcutCommands(store.content);
-    const range = selection.length > 1 ? '已选 ' + selection.length + ' 个组件' : candidates.find(item => item.id === selection[0])?.name || (selection.length ? '已选 1 个组件' : t('整个画布'));
     const toggle = (key: string) => {setSearch(''); setMenu(menu === key ? '' : key);};
     const api = getEditorAiRequest();
     if (!props.open) return null;
@@ -185,13 +190,9 @@ const Workbench = observer((props: Props) => {
                     if (!window.confirm('将累计预算调整为以下上限并继续？\n'+Object.entries(extension)
                         .map(([key,value]) => labels[key]+' '+value).join('\n'))) return;
                 }
-                void resumeInterruptedTask(store,projectId,turn,budget ? extension : undefined,canvas,terminal,globalMessage,i18n.translate);
+                resume(turn,budget ? extension : undefined);
             }}/>
             <div className="aw-compose">
-                {store.running && <div className="aw-row"><span>{store.stopping ? t('正在停止') : t('任务执行中')}</span>
-                    <div className="aw-fill"/>
-                    <button disabled={!store.currentRunId} onClick={() => api.post('/api/aiDriven/task/pause',{projectId,threadId:store.currentThreadId,turnId:store.currentTurnId,runId:store.currentRunId})}>{t('暂停')}</button>
-                    <button disabled={store.stopping} onClick={store.stopCurrentTask}>{t('停止')}</button></div>}
                 {menu === 'model' ? <div className="aw-popup">
                     <input autoFocus placeholder={t('搜索型号或连接')} value={search} onChange={e => setSearch(e.target.value)}/>
                     {!store.modelConfigs.length && <p>{t('请先在 AI 模型管理中启用连接和型号。')}</p>}
@@ -203,7 +204,7 @@ const Workbench = observer((props: Props) => {
                             }}>{item.displayName} <small>{item.modelId}{row.defaultVariant === item.modelId ? ' · 默认' : ''}</small></button>)}</section>;
                     })}
                 </div> : menu === 'context' ? <div className="aw-popup"><p>当前占用 {used.toLocaleString()} / {limit.toLocaleString()} Token</p>
-                    <p>本轮累计 {Number(usage?.totalTokens || 0)} Token　已压缩 {Number(usage?.compactionCount || 0)} 次</p>
+                    <p>已压缩 {Number(usage?.compactionCount || 0)} 次</p>
                     <button disabled={store.running || !thread || !model} onClick={() => send(true)}>{t('手动压缩上下文')}</button></div>
                     : mention ? <div className="aw-popup">
                         {candidates.filter(item => (item.name || item.id).includes(mention[1])).map(item =>
@@ -213,7 +214,7 @@ const Workbench = observer((props: Props) => {
                             }}>{item.name || item.id}</button>)}
                         {!candidates.length && <p>{t('当前画布没有组件')}</p>}</div>
                     : commands.length > 0 && <div className="aw-popup">{commands.map(item => <button key={item.command}
-                        onClick={() => {store.setContent('/'+item.command+' '); prompt.current?.focus();}}>/{item.command}　{item.summary}</button>)}</div>}
+                        onClick={() => {store.setContent('/'+item.command+' '); prompt.current?.focus();}}>/{item.command}&emsp;{item.summary}</button>)}</div>}
                 <div className="aw-input">
                     <div>{store.imageAttachments.map(image => <button key={image.id} onClick={() => store.removeImageAttachment(image.id)}>
                         <img src={image.previewUrl} alt={image.originalName}/> ×</button>)}</div>
@@ -221,19 +222,23 @@ const Workbench = observer((props: Props) => {
                         onFocus={() => setMenu('')} onChange={e => store.setContent(e.target.value)}
                         onPaste={e => {if (e.clipboardData.files.length) void store.uploadPastedImageFiles(Array.from(e.clipboardData.files));}}
                         onKeyDown={e => {if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {e.preventDefault(); void send();}}}/>
-                    <div className="aw-line">
+                    <div className="aw-line aw-toolbar">
                         <input ref={file} type="file" hidden multiple accept="image/*" onChange={e => {void store.uploadPastedImageFiles(Array.from(e.target.files ?? [])); e.target.value='';}}/>
                         <button title={t('附加图片')} disabled={store.running || model?.vision === false} onClick={() => file.current?.click()}><IconPlus size={17}/></button>
                         <button className="aw-model" disabled={store.running} onClick={() => toggle('model')}><span>{model ? model.displayName+' · '+connection?.name : t('选择模型')}</span><IconChevronDown size={12}/></button>
-                        <div className="aw-fill"/>
-                        <button className="aw-send" aria-label={store.running ? t('追加要求') : t('发送')} disabled={sending || !review || store.submitting || !store.content.trim() || (!store.running && !model)} onClick={() => send()}><IconSend size={16}/></button>
+                        <div className="aw-line">
+                            <label className="aw-permission">
+                                <select aria-label={t('权限模式')} disabled={store.running} value={mode} onChange={e => setMode(e.target.value as typeof mode)}>
+                                    <option value="default">{t('默认权限')}</option><option value="read">{t('只读')}</option>
+                                </select>
+                                <IconChevronDown size={12}/>
+                            </label>
+                            <ContextUsage used={used} limit={limit} open={menu === 'context'} toggle={() => toggle('context')}/>
+                        </div>
+                        <div className="aw-line aw-actions">
+                            <ComposerActions store={store} sending={sending} ready={!!review} send={() => send()} resume={resume}/>
+                        </div>
                     </div>
-                </div>
-                <div className="aw-options">
-                    <button title={range} onClick={() => showPane(true)}>{range}</button>
-                    <select aria-label={t('权限模式')} disabled={store.running} value={mode} onChange={e => setMode(e.target.value as typeof mode)}>
-                        <option value="default">{t('默认权限')}</option><option value="read">{t('只读')}</option></select>
-                    <div className="aw-fill"/><button onClick={() => toggle('context')}>{t('上下文')} {limit ? Math.round(used*100/limit)+'%' : '—'}</button>
                 </div>
             </div>
         </main>
