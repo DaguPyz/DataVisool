@@ -42,6 +42,7 @@ import java.util.UUID;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
+import static com.zsq.datavisoolservice.asset.AssetFixture.storedItems;
 import static org.junit.Assert.*;
 
 public class ThreeDModelValidationTest {
@@ -117,7 +118,8 @@ public class ThreeDModelValidationTest {
         assertEquals(Long.valueOf(0), jdbc.queryForObject("SELECT COUNT(*) FROM three_d_model", Long.class));
         ThreeDModelDTO result = service.batchUpload(List.of(file("valid.glb", valid))).get(0);
         assertNotNull(result.getId());
-        assertArrayEquals(valid, Files.readAllBytes(Path.of(AppBaseConfig.getModelPath(), result.getUrl().substring(result.getUrl().lastIndexOf('/') + 1))));
+        assertTrue(result.getUrl().matches("models/[0-9]{4}/[0-9]{2}/[0-9]{2}/[a-f0-9]{32}[.]glb"));
+        assertArrayEquals(valid, Files.readAllBytes(Path.of(AppBaseConfig.getModelPath(), result.getUrl().substring("models/".length()))));
     }
 
     @Test
@@ -138,7 +140,7 @@ public class ThreeDModelValidationTest {
         }
         assertThrows(AppException.class, () -> service.batchUpload(List.of(file("bad.zip", bytes.toByteArray()))));
         assertEquals(Long.valueOf(0), jdbc.queryForObject("SELECT COUNT(*) FROM three_d_model", Long.class));
-        try (var files = Files.list(Path.of(AppBaseConfig.getModelPath()))) { assertEquals(0, files.count()); }
+        assertEquals(0, storedItems(Path.of(AppBaseConfig.getModelPath())));
     }
 
     @Test
@@ -149,7 +151,7 @@ public class ThreeDModelValidationTest {
         TransactionSynchronizationManager.initSynchronization();
         ThreeDModelDTO result = service.replaceModel(42L, List.of(file("new.glb", glb("{\"asset\":{\"version\":\"2.0\"}}"))));
         assertEquals(Long.valueOf(42), result.getId());
-        Path replacement = directory.resolve(result.getUrl().substring(result.getUrl().lastIndexOf('/') + 1));
+        Path replacement = directory.resolve(result.getUrl().substring("models/".length()));
         assertTrue(Files.exists(replacement)); assertArrayEquals(oldBytes, Files.readAllBytes(oldFile));
         for (TransactionSynchronization callback : TransactionSynchronizationManager.getSynchronizations()) callback.afterCompletion(TransactionSynchronization.STATUS_ROLLED_BACK);
         assertFalse(Files.exists(replacement)); assertArrayEquals(oldBytes, Files.readAllBytes(oldFile));

@@ -7,6 +7,7 @@
 package com.zsq.datavisoolservice.service.impl;
 
 import com.zsq.datavisoolservice.asset.AssetCatalog;
+import com.zsq.datavisoolservice.asset.AssetKind;
 import com.zsq.datavisoolservice.asset.AssetSource;
 
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
@@ -25,7 +26,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -45,7 +45,7 @@ public class ImageServiceImpl implements ImageService {
         ImagePO po = createImage(imageDTO);
         if (po == null || po.getId() == null)
             return null;
-        return Paths.get(AppBaseConfig.IMAGE_PATH, po.getUrl()).toString();
+        return AssetKind.IMAGE.prefix() + po.getUrl();
     }
 
     @Override
@@ -53,7 +53,7 @@ public class ImageServiceImpl implements ImageService {
         if (projectId == null || projectId <= 0)
             throw new AppException(500, "项目id错误");
         List<ImageDTO> imageDTOList = getSourceImageListNoPathConvert(projectId);
-        imageDTOList.forEach((image) -> image.setUrl(String.join(AppBaseConfig.SEPARATOR, AppBaseConfig.IMAGE_PATH, image.getUrl())));
+        imageDTOList.forEach((image) -> image.setUrl(AssetKind.IMAGE.prefix() + image.getUrl()));
         return imageDTOList;
     }
 
@@ -90,7 +90,7 @@ public class ImageServiceImpl implements ImageService {
         imagePOS.forEach((image) -> {
             ImageDTO imageDTO = new ImageDTO();
             BeanUtils.copyProperties(image, imageDTO);
-            imageDTO.setUrl(String.join(AppBaseConfig.SEPARATOR, AppBaseConfig.IMAGE_PATH, image.getUrl()));
+            imageDTO.setUrl(AssetKind.IMAGE.prefix() + image.getUrl());
             imageDTOS.add(imageDTO);
         });
         return imageDTOS;

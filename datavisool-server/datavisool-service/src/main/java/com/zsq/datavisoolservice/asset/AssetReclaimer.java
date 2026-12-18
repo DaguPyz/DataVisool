@@ -34,7 +34,7 @@ public class AssetReclaimer {
         retentionMillis = Duration.ofHours(hours).toMillis();
     }
 
-    record Target(AssetKind kind, String storage) {}
+    record Target(AssetKind kind, String storage, String entry) {}
 
     @Scheduled(cron = "${datavisool.assets.cleanup-cron:0 15 3 * * *}")
     public void collect() {
@@ -99,12 +99,15 @@ public class AssetReclaimer {
     }
 
     private void deleteFiles(Target target) throws IOException {
+        // A shared date directory must never become the target of a recursive deletion.
+        AssetPath location = AssetPath.parse(target.kind, target.storage);
+        if (location.isPackage()) throw new IOException("资源存储路径不合法");
         Path path = target.kind.resolve(target.storage);
         if (!Files.isDirectory(path, LinkOption.NOFOLLOW_LINKS)) {
             Files.deleteIfExists(path);
             return;
         }
-        if (target.kind != AssetKind.MODEL && target.kind != AssetKind.COMPONENT)
+        if (target.storage.equals(target.entry) || (target.kind != AssetKind.MODEL && target.kind != AssetKind.COMPONENT))
             throw new IOException("非资源包不能删除目录");
         try (var files = Files.walk(path)) {
             for (Path file : files.sorted(Comparator.reverseOrder()).toList()) Files.deleteIfExists(file);
@@ -113,9 +116,9 @@ public class AssetReclaimer {
 
     private Target claim(long id, long cutoff) {
         var candidates = db.query("""
-                select kind,storage_key from asset_version where id=? and
+                select kind,storage_key,entry_path from asset_version where id=? and
                 (state='DELETING' or (state='UNUSED' and unreferenced_at<=?)) for update
-                """, (rs, i) -> new Target(AssetKind.valueOf(rs.getString(1)), rs.getString(2)), id, cutoff);
+                """, (rs, i) -> new Target(AssetKind.valueOf(rs.getString(1)), rs.getString(2), rs.getString(3)), id, cutoff);
         if (candidates.isEmpty()) return null;
         if (!db.queryForList("select version_id from asset_ref where version_id=? limit 1 for update", Long.class, id).isEmpty())
             throw new IllegalStateException("待回收资源仍被引用");

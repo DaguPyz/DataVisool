@@ -3,6 +3,7 @@ package com.zsq.datavisoolservice.service.impl;
 
 import com.zsq.datavisoolservice.asset.AssetCatalog;
 import com.zsq.datavisoolservice.asset.AssetKind;
+import com.zsq.datavisoolservice.asset.AssetPath;
 import com.zsq.datavisoolservice.asset.AssetSource;
 
 import com.alibaba.fastjson.JSON;
@@ -1079,16 +1080,17 @@ class ProjectArchiveCompatHelper {
                 throw new ProjectComponentConversionException(StringUtils.defaultIfBlank(item.getString("name"), fileName),
                         new IllegalArgumentException("组件压缩包格式无效", error));
             }
-            String packageId = reserveImportedComponentPackageId(fileStem(fileName));
             Path root = Path.of(AppBaseConfig.getRemoteComponentPath()).toAbsolutePath().normalize();
+            String prefix = AssetPath.uploadPrefix(root);
+            root = root.resolve(prefix);
+            String packageId = reserveImportedComponentPackageId(root, fileStem(fileName));
             Path tempDir = root.resolve(".import-" + packageId).normalize();
             Path finalDir = root.resolve(packageId).normalize();
             if (!tempDir.startsWith(root) || !finalDir.startsWith(root)) {
                 throw new RuntimeException("组件包路径不合法");
             }
+            Files.createDirectory(tempDir);
             try {
-                Files.createDirectories(root);
-                Files.createDirectories(tempDir);
                 extractComponentPackage(packageZip, tempDir, importSizeGuard);
                 try (var paths = Files.walk(tempDir)) {
                     var files = paths.filter(Files::isRegularFile).toList();
@@ -1115,11 +1117,10 @@ class ProjectArchiveCompatHelper {
                 importWriteContext.recordDirectory(finalDir);
             } catch (IOException | RuntimeException e) {
                 deleteDirectoryQuietly(tempDir);
-                deleteDirectoryQuietly(finalDir);
                 throw e;
             }
 
-            String storedUrl = normalizePath(packageId + "/" + entry);
+            String storedUrl = normalizePath(prefix + packageId + "/" + entry);
             RemoteComponentPO po = new RemoteComponentPO();
             po.setUrl(storedUrl);
             po.setComponentName(StringUtils.defaultIfBlank(item.getString("name"), extractFileName(entry)));
@@ -1227,14 +1228,14 @@ class ProjectArchiveCompatHelper {
                 continue;
             }
             Path modelBaseRoot = Path.of(AppBaseConfig.getModelPath()).toAbsolutePath().normalize();
-            String storedPackageId = createImportedDirectoryName("model");
+            String storedPackageId = AssetPath.uploadPrefix(modelBaseRoot) + createImportedDirectoryName("model");
             assertSafeRelativePath(entry, "模型入口路径不合法");
             assertAllowedImportFileType(entry, MODEL_ENTRY_FILE_TYPES, "模型入口文件");
             Path modelRoot = modelBaseRoot.resolve(storedPackageId).normalize();
             if (!modelRoot.startsWith(modelBaseRoot)) {
                 throw new RuntimeException("模型路径不合法");
             }
-            Files.createDirectories(modelRoot);
+            Files.createDirectory(modelRoot);
             importWriteContext.recordDirectory(modelRoot);
 
             long totalSize = 0L;
@@ -2266,7 +2267,7 @@ class ProjectArchiveCompatHelper {
                 warnings.add("【图片缺失】" + file);
                 continue;
             }
-            Path filePath = resolveExportTarget(Path.of(AppBaseConfig.getImagePath()), row.getUrl(), "图片路径不合法");
+            Path filePath = resolveExportTarget(AssetKind.IMAGE, row.getUrl(), "图片路径不合法");
             if (!Files.exists(filePath)) {
                 warnings.add("【图片缺失】" + file);
                 continue;
@@ -2299,7 +2300,7 @@ class ProjectArchiveCompatHelper {
                 warnings.add("【字体缺失】" + fontName);
                 continue;
             }
-            Path filePath = resolveExportTarget(Path.of(AppBaseConfig.getFontPath()), row.getUrl(), "字体路径不合法");
+            Path filePath = resolveExportTarget(AssetKind.FONT, row.getUrl(), "字体路径不合法");
             if (!Files.exists(filePath)) {
                 warnings.add("【字体缺失】" + fontName);
                 continue;
@@ -2341,7 +2342,7 @@ class ProjectArchiveCompatHelper {
                 warnings.add("【视频缺失】" + file);
                 continue;
             }
-            Path filePath = resolveExportTarget(Path.of(AppBaseConfig.getVideoPath()), row.getUrl(), "视频路径不合法");
+            Path filePath = resolveExportTarget(AssetKind.VIDEO, row.getUrl(), "视频路径不合法");
             if (!Files.exists(filePath)) {
                 warnings.add("【视频缺失】" + file);
                 continue;
@@ -2374,23 +2375,18 @@ class ProjectArchiveCompatHelper {
                 warnings.add("【组件缺失】" + file);
                 continue;
             }
-            Path filePath = resolveExportTarget(Path.of(AppBaseConfig.getRemoteComponentPath()), row.getUrl(), "组件路径不合法");
+            Path filePath = resolveExportTarget(AssetKind.COMPONENT, row.getUrl(), "组件路径不合法");
             if (!Files.exists(filePath)) {
                 warnings.add("【组件缺失】" + file);
                 continue;
             }
             String normalizedUrl = normalizePath(row.getUrl());
+            AssetPath location = AssetPath.parse(AssetKind.COMPONENT, normalizedUrl);
             String blobPath;
-            if (normalizedUrl.contains("/")) {
-                String packageId = normalizedUrl.substring(0, normalizedUrl.indexOf('/'));
-                Path packageDir = resolveExportTarget(Path.of(AppBaseConfig.getRemoteComponentPath()), packageId, "组件路径不合法");
-                if (Files.isDirectory(packageDir)) {
-                    blobPath = "blobs/components/" + packageId + ".zip";
-                    putZippedDirectoryEntryIfAbsent(archiveEntries, blobPath, packageDir, exportSizeGuard);
-                } else {
-                    blobPath = "blobs/components/" + normalizedUrl;
-                    putFileEntry(archiveEntries, blobPath, filePath, exportSizeGuard);
-                }
+            if (location.isPackage()) {
+                Path packageDir = AssetKind.COMPONENT.resolve(location.storage());
+                blobPath = "blobs/components/" + location.storage() + ".zip";
+                putZippedDirectoryEntryIfAbsent(archiveEntries, blobPath, packageDir, exportSizeGuard);
             } else {
                 blobPath = "blobs/components/" + normalizedUrl;
                 putFileEntry(archiveEntries, blobPath, filePath, exportSizeGuard);
@@ -2435,8 +2431,8 @@ class ProjectArchiveCompatHelper {
                 ));
                 continue;
             }
-            String fileName = extractFileName(row.getUrl());
-            Path filePath = resolveExportTarget(Path.of(AppBaseConfig.getDynamicScriptPath()), fileName, "动态脚本路径不合法");
+            String fileName = AssetKind.SCRIPT.stored(row.getUrl());
+            Path filePath = resolveExportTarget(AssetKind.SCRIPT, fileName, "动态脚本路径不合法");
             if (!Files.exists(filePath)) {
                 warnings.add("【三方脚本缺失】" + fileName);
                 continue;
@@ -2491,20 +2487,16 @@ class ProjectArchiveCompatHelper {
             }
             assertSafeRelativePath(normalizedUrl, "模型路径不合法");
 
-            String packageId;
-            String entry;
-            int slashIndex = normalizedUrl.indexOf('/');
-            if (slashIndex >= 0) {
-                packageId = normalizedUrl.substring(0, slashIndex);
-                entry = normalizedUrl.substring(slashIndex + 1);
-            } else {
-                packageId = "root";
-                entry = extractFileName(normalizedUrl);
-            }
-
+            AssetPath location = AssetPath.parse(AssetKind.MODEL, normalizedUrl);
+            String packageId = location.isPackage() ? location.storage() : "root";
+            String entry = location.isPackage() ? location.entry() : extractFileName(normalizedUrl);
             List<Map<String, Object>> modelFileRefs = new ArrayList<>();
-            Path modelDir = resolveExportTarget(Path.of(AppBaseConfig.getModelPath()), packageId, "模型路径不合法");
-            if (Files.isDirectory(modelDir)) {
+            if (location.isPackage()) {
+                Path modelDir = AssetKind.MODEL.resolve(location.storage());
+                if (!Files.isRegularFile(AssetKind.MODEL.resolve(normalizedUrl))) {
+                    warnings.add("【模型缺失】" + modelKey);
+                    continue;
+                }
                 List<Path> allFiles;
                 try (var paths = Files.walk(modelDir)) {
                     allFiles = paths
@@ -2519,7 +2511,7 @@ class ProjectArchiveCompatHelper {
                     modelFileRefs.add(modelFileRef(relPath, zipPath));
                 }
             } else {
-                Path modelFile = resolveExportTarget(Path.of(AppBaseConfig.getModelPath()), normalizedUrl, "模型路径不合法");
+                Path modelFile = resolveExportTarget(AssetKind.MODEL, normalizedUrl, "模型路径不合法");
                 if (!Files.exists(modelFile)) {
                     warnings.add("【模型缺失】" + modelKey);
                     continue;
@@ -2899,9 +2891,9 @@ class ProjectArchiveCompatHelper {
                                            ImportSizeGuard importSizeGuard,
                                            ImportWriteContext importWriteContext) throws IOException {
         Path root = targetDir.toAbsolutePath().normalize();
-        Files.createDirectories(root);
+        String prefix = AssetPath.uploadPrefix(root);
         for (int i = 0; i < 10; i++) {
-            String storedFileName = createImportedFileName(originalFileName);
+            String storedFileName = prefix + createImportedFileName(originalFileName);
             Path target = root.resolve(storedFileName).normalize();
             if (!target.startsWith(root)) {
                 throw new RuntimeException("导入包路径不合法");
@@ -2975,9 +2967,8 @@ class ProjectArchiveCompatHelper {
         return normalizeText(prefix) + "-" + UUID.randomUUID();
     }
 
-    private String reserveImportedComponentPackageId(String sourceId) {
+    private String reserveImportedComponentPackageId(Path root, String sourceId) {
         String base = sanitizePackageId(sourceId) + "-" + UUID.randomUUID().toString().replace("-", "");
-        Path root = Path.of(AppBaseConfig.getRemoteComponentPath()).toAbsolutePath().normalize();
         for (int i = 0; i < 100; i++) {
             String packageId = i == 0 ? base : base + "-" + i;
             Path finalDir = root.resolve(packageId).normalize();
@@ -3015,11 +3006,13 @@ class ProjectArchiveCompatHelper {
         }
         String marker = "static/components/";
         int index = raw.lastIndexOf(marker);
-        if (index >= 0) {
-            String after = raw.substring(index + marker.length()).replaceFirst("^/+", "");
-            String[] parts = after.split("/");
-            if (parts.length >= 2) {
-                return String.join("/", java.util.Arrays.copyOfRange(parts, 1, parts.length));
+        // New archives store relative keys, older ones may contain the public URL or just an entry hint.
+        if (index >= 0 || raw.matches("[0-9]{4}/[0-9]{2}/[0-9]{2}/.*")) {
+            String after = index < 0 ? raw : raw.substring(index + marker.length()).replaceFirst("^/+", "");
+            String path = after.split("[?#]", 2)[0];
+            if (!path.isBlank()) {
+                AssetPath location = AssetPath.parse(AssetKind.COMPONENT, path);
+                if (location.isPackage()) return location.entry();
             }
         }
         return raw;
@@ -3363,14 +3356,9 @@ class ProjectArchiveCompatHelper {
         archiveEntries.put(normalizedZipPath, entry);
     }
 
-    private Path resolveExportTarget(Path root, String relativePath, String errorMessage) {
+    private Path resolveExportTarget(AssetKind kind, String relativePath, String errorMessage) {
         assertSafeRelativePath(relativePath, errorMessage);
-        Path normalizedRoot = root.toAbsolutePath().normalize();
-        Path target = normalizedRoot.resolve(normalizePath(relativePath)).normalize();
-        if (!target.startsWith(normalizedRoot)) {
-            throw new RuntimeException(errorMessage);
-        }
-        return target;
+        return kind.resolve(normalizePath(relativePath));
     }
 
     private void deleteDirectoryQuietly(Path directory) {

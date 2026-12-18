@@ -7,6 +7,8 @@
 package com.zsq.datavisoolservice.service.impl;
 
 import com.zsq.datavisoolservice.asset.AssetCatalog;
+import com.zsq.datavisoolservice.asset.AssetKind;
+import com.zsq.datavisoolservice.asset.AssetPath;
 import com.zsq.datavisoolservice.asset.AssetSource;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
@@ -176,19 +178,20 @@ public class ThreeDModelServiceImpl extends ServiceImpl<ThreeDModelMapper, Three
 
     private void deleteStagedModel(ThreeDModelPO po) {
         if (po.getUrl() == null) return;
-        Path root = Paths.get(AppBaseConfig.getModelPath()).toAbsolutePath().normalize();
-        String[] parts = po.getUrl().replace('\\', '/').split("/", 2);
-        if (Integer.valueOf(1).equals(po.getIsCompressed())) {
-            if (parts.length == 2 && parts[0].matches("[0-9a-f]{32}")) deleteDirectoryQuietly(root.resolve(parts[0]));
-        } else if (parts.length == 1 && parts[0].matches("[0-9a-f]{32}\\.[a-z0-9]+")) {
-            try {
-                Files.deleteIfExists(root.resolve(parts[0]));
-            } catch (IOException error) {
-                log.warn("Failed to clean staged model: {}", parts[0], error);
+        try {
+            AssetPath location = AssetPath.parse(AssetKind.MODEL, po.getUrl());
+            Path target = AssetKind.MODEL.resolve(location.storage());
+            String name = target.getFileName().toString();
+            if (location.isPackage() && Integer.valueOf(1).equals(po.getIsCompressed()) && name.matches("[0-9a-f]{32}")) {
+                deleteDirectoryQuietly(target);
+            } else if (!location.isPackage() && name.matches("[0-9a-f]{32}\\.[a-z0-9]+")) {
+                Files.deleteIfExists(target);
             }
+        } catch (IOException | RuntimeException error) {
+            log.warn("Failed to clean staged model: {}", po.getUrl(), error);
         }
     }
-    
+
     private void handleSingleFileUpload(MultipartFile file, ThreeDModelPO po) {
         String fileName = MultipartFileUtil.saveFile(file,
                 AppBaseConfig.getModelPath(),
@@ -201,17 +204,20 @@ public class ThreeDModelServiceImpl extends ServiceImpl<ThreeDModelMapper, Three
     }
     
     private void handleZipUpload(MultipartFile file, ThreeDModelPO po) {
-        String uuid = UUID.randomUUID().toString().replace("-", "");
         Path modelRoot = Paths.get(AppBaseConfig.getModelPath()).toAbsolutePath().normalize();
-        Path targetDir = modelRoot.resolve(uuid).normalize();
+        String packageKey = AssetPath.uploadPrefix(modelRoot) + UUID.randomUUID().toString().replace("-", "");
+        Path targetDir = modelRoot.resolve(packageKey).normalize();
         if (!targetDir.startsWith(modelRoot)) {
             throw new AppException(AppStatusCode.INVALID_PARAM, "模型路径不合法");
         }
         
         try {
-            // 创建解压目录
-            Files.createDirectories(targetDir);
-            
+            Files.createDirectory(targetDir);
+        } catch (IOException e) {
+            throw new AppException(AppStatusCode.SYSTEM_ERR, "模型目录创建失败：" + e.getMessage());
+        }
+
+        try {
             // 解压 ZIP
             String mainFilePath = null;
             ZipExtractionGuard guard = new ZipExtractionGuard(modelZipUncompressedLimit());
@@ -280,13 +286,9 @@ public class ThreeDModelServiceImpl extends ServiceImpl<ThreeDModelMapper, Three
                 }
             }
             
-            // 设置相对路径：uuid/mainFile
-            po.setUrl(uuid + "/" + mainFilePath);
+            po.setUrl(packageKey + "/" + mainFilePath);
             po.setIsCompressed(1);
             
-        } catch (AppException e) {
-            deleteDirectoryQuietly(targetDir);
-            throw e;
         } catch (IOException e) {
             deleteDirectoryQuietly(targetDir);
             log.error("Failed to extract model zip", e);

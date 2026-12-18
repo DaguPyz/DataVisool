@@ -6,6 +6,7 @@
 
 package com.zsq.datavisoolservice.util;
 
+import com.zsq.datavisoolservice.asset.AssetPath;
 import com.zsq.datavisoolservice.config.AppBaseConfig;
 import com.zsq.datavisoolservice.global.AppException;
 import com.zsq.datavisoolservice.global.AppStatusCode;
@@ -33,7 +34,7 @@ public class MultipartFileUtil {
      * @param fileName    文件名。不传时默认使用UUID生成文件名
      * @param maxSize     允许上传的最大文件大小，单位：字节
      * @param allowFormat 允许上传的文件格式，不传则不做校验
-     * @return 保存后的文件名
+     * @return 相对资源类型根目录的路径，自动命名的文件包含上传日期
      */
     public static String saveFile(MultipartFile file, String parentPath, String fileName, Long maxSize, String[] allowFormat) {
         //是否需要校验hash
@@ -53,13 +54,11 @@ public class MultipartFileUtil {
         if (!Arrays.asList(allowFormat).contains(suffix))
             throw new AppException(AppStatusCode.INVALID_PARAM, "不支持该格式的文件");
 
-        boolean generated = fileName == null;
-        if (generated)
-            fileName = UUID.randomUUID().toString().replaceAll("-", "") + suffix;
-
-        //构建父路径
         Path uploadPath = Paths.get(parentPath);
-        if (!Files.exists(uploadPath)) {
+        boolean generated = fileName == null;
+        if (generated) {
+            fileName = AssetPath.uploadPrefix(uploadPath) + UUID.randomUUID().toString().replace("-", "") + suffix;
+        } else if (!Files.exists(uploadPath)) {
             try {
                 Files.createDirectories(uploadPath);
             } catch (IOException e) {

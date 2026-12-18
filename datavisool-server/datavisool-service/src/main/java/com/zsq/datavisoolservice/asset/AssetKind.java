@@ -52,7 +52,7 @@ public enum AssetKind {
         return this != AVATAR && this != COVER && this != TEMPLATE_COVER;
     }
 
-    String stored(String value) {
+    public String stored(String value) {
         String path = value.replace('\\', '/').replaceFirst("^/+", "");
         if (path.startsWith(prefix().substring(1))) path = path.substring(prefix().length() - 1);
         return safe(path);
@@ -66,7 +66,7 @@ public enum AssetKind {
         return relative;
     }
 
-    Path resolve(String relative) {
+    public Path resolve(String relative) {
         Path current = root();
         if (Files.isSymbolicLink(current)) throw invalid();
         for (String part : safe(relative).split("/")) {
@@ -74,13 +74,6 @@ public enum AssetKind {
             if (Files.isSymbolicLink(current)) throw invalid();
         }
         return current;
-    }
-
-    String storage(String relative) {
-        int separator = relative.indexOf('/');
-        if (separator < 0) return relative;
-        if (this != COMPONENT && this != MODEL) throw invalid();
-        return relative.substring(0, separator);
     }
 
     static String hash(String value) {

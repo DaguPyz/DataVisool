@@ -53,6 +53,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
+import static com.zsq.datavisoolservice.asset.AssetFixture.storedItems;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
@@ -152,7 +153,7 @@ class ProjectArchiveTransactionTest {
         assertEquals(2, insertedImages.get());
         assertEquals(0, jdbc.queryForObject("select count(*) from image", Integer.class));
         assertEquals("{\"name\":\"原项目\"}", jdbc.queryForObject("select data_json from project where id=42", String.class));
-        try (var files = Files.list(root.resolve("images"))) { assertEquals(0, files.count()); }
+        assertEquals(0, storedItems(root.resolve("images")));
     }
 
     @Test void validImageImportCommitsRecordAndProject() throws Exception {
@@ -191,8 +192,8 @@ class ProjectArchiveTransactionTest {
         assertEquals(1, insertedFonts.get());
         assertEquals(0, jdbc.queryForObject("select count(*) from font", Integer.class));
         assertEquals("{\"name\":\"原项目\"}", jdbc.queryForObject("select data_json from project where id=42", String.class));
-        try (var files = Files.list(root.resolve("fonts"))) { assertEquals(0, files.count()); }
-        try (var files = Files.list(root.resolve("components"))) { assertEquals(0, files.count()); }
+        assertEquals(0, storedItems(root.resolve("fonts")));
+        assertEquals(0, storedItems(root.resolve("components")));
     }
 
     @Test void unexpectedErrorsRemainGeneric() throws Exception {
@@ -213,7 +214,7 @@ class ProjectArchiveTransactionTest {
         assertEquals(1, insertedImages.get());
         assertEquals(0, jdbc.queryForObject("select count(*) from image", Integer.class));
         assertEquals("{\"name\":\"原项目\"}", jdbc.queryForObject("select data_json from project where id=42", String.class));
-        try (var files = Files.list(root.resolve("images"))) { assertEquals(0, files.count()); }
+        assertEquals(0, storedItems(root.resolve("images")));
     }
 
     @Test void losingProjectWriteAccessBeforeSaveRollsBackImportedImage() throws Exception {
@@ -227,7 +228,7 @@ class ProjectArchiveTransactionTest {
         assertEquals(0, jdbc.queryForObject("select count(*) from image", Integer.class));
         assertEquals(0, jdbc.queryForObject("select deleted from project where id=42", Integer.class));
         assertEquals("{\"name\":\"原项目\"}", jdbc.queryForObject("select data_json from project where id=42", String.class));
-        try (var files = Files.list(root.resolve("images"))) { assertEquals(0, files.count()); }
+        assertEquals(0, storedItems(root.resolve("images")));
     }
 
     @Test void unauthenticatedAndOtherUsersCannotImportIntoProject() throws Exception {
@@ -259,7 +260,7 @@ class ProjectArchiveTransactionTest {
         assertTrue(controller.importProject(fontImportParam("Demo Font", new byte[]{1, 2})).getData());
         assertEquals(2, jdbc.queryForObject("select count(*) from font where user_id=7", Integer.class));
         assertTrue(jdbc.queryForObject("select data_json from project where id=42", String.class).contains(alias));
-        try (var files = Files.list(root.resolve("fonts"))) { assertEquals(2, files.count()); }
+        assertEquals(2, storedItems(root.resolve("fonts")));
     }
 
     @Test void anotherUsersFontDoesNotCauseANameConflict() throws Exception {
@@ -285,7 +286,7 @@ class ProjectArchiveTransactionTest {
         assertEquals(1, jdbc.queryForObject("select count(*) from font where user_id=7", Integer.class));
         assertEquals("{\"name\":\"原项目\"}", jdbc.queryForObject("select data_json from project where id=42", String.class));
         assertArrayEquals(new byte[]{9}, Files.readAllBytes(root.resolve("fonts/existing.woff2")));
-        try (var files = Files.list(root.resolve("fonts"))) { assertEquals(1, files.count()); }
+        assertEquals(1, storedItems(root.resolve("fonts")));
     }
 
     @Test void rollbackAfterGlobalScriptReusePreservesExistingFileAndNewScriptRollbackRemovesOnlyNewFile() throws Exception {
@@ -303,7 +304,7 @@ class ProjectArchiveTransactionTest {
         });
         assertEquals(1, jdbc.queryForObject("select count(*) from dynamic_script where user_id=7 and deleted=0", Integer.class));
         assertArrayEquals(existingContent, Files.readAllBytes(root.resolve("scripts/existing.js")));
-        try (var files = Files.list(root.resolve("scripts"))) { assertEquals(1, files.count()); }
+        assertEquals(1, storedItems(root.resolve("scripts")));
 
         byte[] newContent = "window.fresh = true;".getBytes(java.nio.charset.StandardCharsets.UTF_8);
         ProjectImportParamDTO fresh = scriptImportParam("fresh.js", newContent);
@@ -314,7 +315,7 @@ class ProjectArchiveTransactionTest {
         });
         assertEquals(1, jdbc.queryForObject("select count(*) from dynamic_script where user_id=7 and deleted=0", Integer.class));
         assertArrayEquals(existingContent, Files.readAllBytes(root.resolve("scripts/existing.js")));
-        try (var files = Files.list(root.resolve("scripts"))) { assertEquals(1, files.count()); }
+        assertEquals(1, storedItems(root.resolve("scripts")));
     }
 
     @Test void concurrentSameUserGlobalScriptImportsSerializeAndReuseCommittedFile() throws Exception {
@@ -359,7 +360,7 @@ class ProjectArchiveTransactionTest {
         assertEquals(1, jdbc.queryForObject("select count(*) from dynamic_script where user_id=7 and project_id is null and deleted=0", Integer.class));
         String url = jdbc.queryForObject("select url from dynamic_script where user_id=7 and project_id is null and deleted=0", String.class);
         assertArrayEquals(content, Files.readAllBytes(root.resolve("scripts").resolve(url)));
-        try (var files = Files.list(root.resolve("scripts"))) { assertEquals(1, files.count()); }
+        assertEquals(1, storedItems(root.resolve("scripts")));
     }
 
     @Test void rollbackAndExistingDuplicateRemoteGlobalRecordsArePreserved() throws Exception {

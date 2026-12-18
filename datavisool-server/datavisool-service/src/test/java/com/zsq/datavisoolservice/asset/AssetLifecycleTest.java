@@ -69,6 +69,44 @@ class AssetLifecycleTest {
     }
 
     @Test
+    void datedPackagesRegisterAndReclaimOnlyTheirOwnMembers() throws Exception {
+        for (AssetKind kind : List.of(AssetKind.COMPONENT, AssetKind.MODEL)) {
+            String day = "2026/12/18/";
+            String suffix = kind == AssetKind.COMPONENT ? ".js" : ".gltf";
+            String entry = "sub/main" + suffix;
+            for (String pack : List.of("legacy", day + "first", day + "second")) {
+                Files.createDirectories(kind.resolve(pack + "/sub"));
+                Files.writeString(kind.resolve(pack + "/" + entry), pack);
+                Files.writeString(kind.resolve(pack + "/tex.png"), "texture");
+            }
+            String single = day + "single" + suffix;
+            Files.writeString(kind.resolve(single), "single");
+            long first = fixture.versions.register(kind, 7, day + "first/" + entry);
+            var texture = fixture.versions.find(kind.hashPath(day + "first/tex.png"));
+            assertEquals(first, texture.id());
+            assertEquals(day + "first", texture.storage());
+            assertEquals(entry, texture.entry());
+            assertEquals("tex.png", texture.member());
+            assertNull(fixture.versions.find(kind.hashPath(day + "second/tex.png")));
+            assertNull(fixture.versions.find(kind.hashPath(single)));
+            long second = fixture.versions.register(kind, 8, day + "second/" + entry);
+            long legacy = fixture.versions.register(kind, 7, "legacy/" + entry);
+            long fileId = fixture.versions.register(kind, 7, single);
+            var collector = new AssetReclaimer(db, tx, true, 0);
+            db.update("update asset_version set state='UNUSED',unreferenced_at=0 where id=?", first);
+            collector.collect();
+            assertFalse(Files.exists(kind.resolve(day + "first")));
+            assertEquals("single", Files.readString(kind.resolve(single)));
+            db.update("update asset_version set state='UNUSED',unreferenced_at=0 where id=?", fileId);
+            collector.collect();
+            assertFalse(Files.exists(kind.resolve(single)));
+            assertEquals(second, fixture.versions.register(kind, 8, day + "second/" + entry));
+            assertEquals(legacy, fixture.versions.register(kind, 7, "legacy/" + entry));
+            assertEquals("texture", Files.readString(kind.resolve(day + "second/tex.png")));
+        }
+    }
+
+    @Test
     void expiredAccessAndPrivateScriptLiteralsAreRejected() throws Exception {
         var expired = new ReleaseAssets.Scope(1, 1, 1, false, java.time.Instant.now().getEpochSecond() - 1, 1);
         assertThrows(AppException.class, expired::check);
@@ -218,14 +256,15 @@ class AssetLifecycleTest {
     }
 
     @Test
-    void rollbackCleansOnlyTheNewFileAndRestoresReferences() {
+    void rollbackCleansOnlyTheNewFileAndRestoresReferences() throws Exception {
         tx.executeWithoutResult(status -> {
             MultipartFileUtil.saveFile(new MockMultipartFile("file", "new.png", "image/png", new byte[]{1}),
                     file.getParent().toString(), null, 10L, new String[]{".png"});
             removeImage();
             status.setRollbackOnly();
         });
-        assertArrayEquals(new String[]{"a.png"}, file.getParent().toFile().list());
+        assertEquals(1, AssetFixture.storedItems(file.getParent()));
+        assertEquals("image", Files.readString(file));
         assertEquals("ACTIVE", db.queryForObject("select state from asset_version", String.class));
         assertEquals(1, db.queryForObject("select count(*) from asset_ref", Integer.class));
     }

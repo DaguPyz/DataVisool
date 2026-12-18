@@ -7,6 +7,8 @@
 package com.zsq.datavisoolservice.service.impl;
 
 import com.zsq.datavisoolservice.asset.AssetCatalog;
+import com.zsq.datavisoolservice.asset.AssetKind;
+import com.zsq.datavisoolservice.asset.AssetPath;
 import com.zsq.datavisoolservice.asset.AssetSource;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
@@ -153,16 +155,19 @@ public class RemoteComponentServiceImpl implements RemoteComponentService {
         String sourceId = sanitizePackageId(fileStem(originalFilename));
         String packageId = sourceId + "-" + UUID.randomUUID().toString().replace("-", "");
         Path root = Path.of(AppBaseConfig.getRemoteComponentPath()).toAbsolutePath().normalize();
+        String prefix = AssetPath.uploadPrefix(root);
+        root = root.resolve(prefix);
         Path tempDir = root.resolve(".import-" + packageId).normalize();
         Path finalDir = root.resolve(packageId).normalize();
         if (!tempDir.startsWith(root) || !finalDir.startsWith(root)) {
             throw new AppException(AppStatusCode.INVALID_PARAM, "组件包名称不合法");
         }
+        boolean created = false;
         try {
             byte[] bytes = componentFile.getBytes();
             String entry = scanComponentPackageEntry(bytes);
-            Files.createDirectories(root);
-            Files.createDirectories(tempDir);
+            Files.createDirectory(tempDir);
+            created = true;
             extractComponentPackage(bytes, tempDir);
             var documentIndex = componentDocuments.inspectPackage(tempDir);
             if (!documentIndex.isEmpty()) entry = String.valueOf(documentIndex.get("codeEntry"));
@@ -171,14 +176,12 @@ public class RemoteComponentServiceImpl implements RemoteComponentService {
                 throw new AppException(AppStatusCode.INVALID_PARAM, "组件包入口不存在");
             ComponentScriptValidator.validate(Files.readAllBytes(entryPath), entry);
             moveDirectory(tempDir, finalDir);
-            return packageId + AppBaseConfig.SEPARATOR + entry;
+            return prefix + packageId + AppBaseConfig.SEPARATOR + entry;
         } catch (IOException e) {
-            deleteDirectoryQuietly(tempDir);
-            deleteDirectoryQuietly(finalDir);
+            if (created) deleteDirectoryQuietly(tempDir);
             throw new AppException(AppStatusCode.SYSTEM_ERR, "服务器组件包保存失败：" + e.getMessage());
         } catch (RuntimeException e) {
-            deleteDirectoryQuietly(tempDir);
-            deleteDirectoryQuietly(finalDir);
+            if (created) deleteDirectoryQuietly(tempDir);
             throw e;
         }
     }
@@ -330,15 +333,6 @@ public class RemoteComponentServiceImpl implements RemoteComponentService {
         return String.join(AppBaseConfig.SEPARATOR, AppBaseConfig.REMOTE_COMPONENT_PATH, normalized);
     }
 
-    private String normalizeStoredComponentUrl(String raw) {
-        String normalized = raw == null ? "" : raw.trim().replace('\\', '/').replaceFirst("^/+", "");
-        String marker = AppBaseConfig.REMOTE_COMPONENT_PATH.replace('\\', '/').replaceFirst("^/+", "") + "/";
-        if (normalized.startsWith(marker)) {
-            normalized = normalized.substring(marker.length());
-        }
-        return normalized;
-    }
-
     private void moveDirectory(Path tempDir, Path finalDir) throws IOException {
         try {
             Files.move(tempDir, finalDir, StandardCopyOption.ATOMIC_MOVE);
@@ -481,11 +475,9 @@ public class RemoteComponentServiceImpl implements RemoteComponentService {
     }
 
     private void registerComponentDocuments(String url, RemoteComponentPO component) {
-        String normalized = normalizeStoredComponentUrl(url);
-        if (!normalized.contains("/")) return;
-        Path root = Path.of(AppBaseConfig.getRemoteComponentPath()).toAbsolutePath().normalize();
-        Path directory = root.resolve(normalized.substring(0, normalized.indexOf('/'))).normalize();
-        if (!directory.startsWith(root)) throw new AppException(AppStatusCode.INVALID_PARAM, "组件文档路径不合法");
+        AssetPath location = AssetPath.parse(AssetKind.COMPONENT, AssetKind.COMPONENT.stored(url));
+        if (!location.isPackage()) return;
+        Path directory = AssetKind.COMPONENT.resolve(location.storage());
         try {componentDocuments.registerPackage(directory, url, component);}
         catch (RuntimeException e) {deleteComponentFile(url); throw e;}
     }
@@ -500,29 +492,11 @@ public class RemoteComponentServiceImpl implements RemoteComponentService {
     private void deleteComponentFile(String relativePath) {
         if (relativePath == null || relativePath.isBlank())
             return;
-        String normalized = relativePath.replace('\\', '/').replaceFirst("^/+", "");
-        String marker = AppBaseConfig.REMOTE_COMPONENT_PATH.replace('\\', '/').replaceFirst("^/+", "") + "/";
-        if (normalized.startsWith(marker)) {
-            normalized = normalized.substring(marker.length());
-        }
-        if (normalized.isBlank()) {
-            return;
-        }
-        Path root = Path.of(AppBaseConfig.getRemoteComponentPath()).toAbsolutePath().normalize();
         try {
-            if (normalized.contains("/")) {
-                Path packageDir = root.resolve(normalized.substring(0, normalized.indexOf('/'))).normalize();
-                if (packageDir.startsWith(root)) {
-                    deleteDirectoryQuietly(packageDir);
-                }
-                return;
-            }
-            Path componentPath = root.resolve(normalized).normalize();
-            if (!componentPath.startsWith(root)) {
-                return;
-            }
-            if (Files.exists(componentPath) && !Files.deleteIfExists(componentPath))
-                log.error("delete file failed, target path: {}", componentPath);
+            AssetPath location = AssetPath.parse(AssetKind.COMPONENT, AssetKind.COMPONENT.stored(relativePath));
+            Path target = AssetKind.COMPONENT.resolve(location.storage());
+            if (location.isPackage()) deleteDirectoryQuietly(target);
+            else Files.deleteIfExists(target);
         } catch (IOException | RuntimeException e) {
             log.error("delete component failed, relative path: {}", relativePath, e);
         }

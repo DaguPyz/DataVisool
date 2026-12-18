@@ -28,26 +28,19 @@ import com.zsq.datavisoolservice.util.AppContextUtil;
 import com.zsq.datavisoolservice.util.FileUtil;
 import com.zsq.datavisoolservice.util.MultipartFileUtil;
 import jakarta.annotation.Resource;
-import lombok.extern.log4j.Log4j2;
 import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.support.TransactionSynchronization;
-import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.net.URL;
-import java.nio.file.Files;
-import java.nio.file.InvalidPathException;
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
-@Log4j2
 @Service
 public class DynamicScriptServiceImpl implements DynamicScriptService {
     @jakarta.annotation.Resource
@@ -372,54 +365,6 @@ public class DynamicScriptServiceImpl implements DynamicScriptService {
     }
 
     private String storeLocalScript(MultipartFile scriptFile) {
-        String fileName = MultipartFileUtil.saveFile(scriptFile, AppBaseConfig.getDynamicScriptPath(), null, null, new String[]{".js"});
-        deleteAfterTransaction(fileName, TransactionSynchronization.STATUS_ROLLED_BACK);
-        return fileName;
-    }
-
-    private void deleteAfterTransaction(String fileName, int requiredStatus) {
-        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-            @Override
-            public void afterCompletion(int status) {
-                if (status == requiredStatus) deleteLocalScriptFile(fileName);
-            }
-        });
-    }
-
-    private void deleteLocalScriptFile(String relativePath) {
-        Path target = resolveStoredFile(AppBaseConfig.getDynamicScriptPath(), relativePath);
-        if (target == null) {
-            if (relativePath != null && !relativePath.isBlank()) {
-                log.warn("Skip unsafe dynamic script deletion, fileName: {}", relativePath);
-            }
-            return;
-        }
-        try {
-            Files.deleteIfExists(target);
-        } catch (IOException e) {
-            log.error("delete file failed, target path: {}", target, e);
-        }
-    }
-
-    private Path resolveStoredFile(String rootPath, String fileName) {
-        if (fileName == null || fileName.isBlank()) {
-            return null;
-        }
-        try {
-            Path relative = Path.of(fileName);
-            if (relative.isAbsolute()
-                    || relative.getNameCount() != 1
-                    || fileName.contains("/")
-                    || fileName.contains("\\")
-                    || ".".equals(fileName)
-                    || "..".equals(fileName)) {
-                return null;
-            }
-            Path root = Path.of(rootPath).toAbsolutePath().normalize();
-            Path target = root.resolve(relative).normalize();
-            return target.startsWith(root) ? target : null;
-        } catch (InvalidPathException e) {
-            return null;
-        }
+        return MultipartFileUtil.saveFile(scriptFile, AppBaseConfig.getDynamicScriptPath(), null, null, new String[]{".js"});
     }
 }

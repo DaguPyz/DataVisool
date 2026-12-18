@@ -69,7 +69,7 @@ async function submitCover(page: Page, dialog: Locator) {
     const saved = waitForCover(page);
     await dialog.getByRole('button', {name: '保存封面', exact: true}).click();
     const url = await responseData<string>(await saved);
-    expect(url).toMatch(/^\/static\/covers\//);
+    expect(url).toMatch(/^\/static\/covers\/\d{4}\/\d{2}\/\d{2}\//);
     await expect(dialog).toHaveCount(0);
     return url;
 }
@@ -142,7 +142,7 @@ test('从子项目设置主项目封面，取消与移除不上传，保存后�
     await input.setInputFiles(picture);
     const url = await submitCover(page, dialog);
     expect(uploads).toBe(1);
-    expect((await getProject(page, headers, project))?.cover).toBe(url.split('/').at(-1));
+    expect((await getProject(page, headers, project))?.cover).toBe(url.split('/static/covers/').pop());
     expect((await getProject(page, headers, child))?.cover ?? null).toBeNull();
     await expectStoredCover(page, project.id, url, picture);
     await openProjectList(page, project.name);
@@ -209,7 +209,7 @@ test('损坏的 PNG 和扩展名不匹配的图片被后端拒绝，项目原封
     ]) {
         const result = await uploadCover(page, headers, project, file);
         expect((await result.json()).code, file.name).not.toBe(200);
-        expect((await getProject(page, headers, project))?.cover).toBe(url.split('/').at(-1));
+        expect((await getProject(page, headers, project))?.cover).toBe(url.split('/static/covers/').pop());
         await expectStoredCover(page, project.id, url, initial);
     }
 });
@@ -242,10 +242,10 @@ test('封面写入遇到真实数据库错误时回滚新文件，原封面保�
     const trigger = `cover_rollback_${project.id}`;
     const coverDir = join(process.env.DATAVISOOL_TEST_RESOURCE_ROOT!, 'static', 'covers');
     const hasReplacementBytes = async () => {
-        const files = await readdir(coverDir, {withFileTypes: true});
+        const files = await readdir(coverDir, {withFileTypes: true, recursive: true});
         for (const file of files) {
             if (!file.isFile()) continue;
-            const content = await readFile(join(coverDir, file.name)).catch((error: NodeJS.ErrnoException) => {
+            const content = await readFile(join(file.parentPath, file.name)).catch((error: NodeJS.ErrnoException) => {
                 if (error.code === 'ENOENT') return undefined;
                 throw error;
             });
@@ -288,7 +288,7 @@ DELIMITER ;`);
         expect((await (await denied).json()).code).not.toBe(200);
         await expect(page.getByText('封面生成失败！', {exact: true})).toBeVisible();
         await expect(dialog.locator('.cover-file-name')).toHaveText(replacement.name);
-        expect((await getProject(page, headers, project))?.cover).toBe(initialUrl.split('/').at(-1));
+        expect((await getProject(page, headers, project))?.cover).toBe(initialUrl.split('/static/covers/').pop());
         await expectStoredCover(page, project.id, initialUrl, initial);
         expect(await hasReplacementBytes()).toBe(false);
     } finally {

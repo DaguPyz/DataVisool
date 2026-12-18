@@ -1,6 +1,8 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 package com.zsq.datavisoolservice.service.impl.ai;
 
+import com.zsq.datavisoolservice.asset.AssetKind;
+import com.zsq.datavisoolservice.asset.AssetPath;
 import com.alibaba.fastjson2.JSON;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.zsq.datavisoolservice.mapper.RemoteComponentDocumentMapper;
@@ -667,9 +669,10 @@ public class ComponentDocumentService {
         String url = raw.replace('\\', '/').replaceFirst("^/+", "");
         String marker = AppBaseConfig.REMOTE_COMPONENT_PATH.replace('\\', '/').replaceFirst("^/+", "") + "/";
         if (url.startsWith(marker)) url = url.substring(marker.length());
-        final String key = url.contains("/") ? url.substring(0, url.indexOf('/') + 1) : url;
+        AssetPath location = AssetPath.parse(AssetKind.COMPONENT, url);
+        String key = location.isPackage() ? location.storage() + "/" : location.storage();
         var query = new LambdaQueryWrapper<RemoteComponentPO>();
-        if (url.contains("/")) query.and(q -> q.likeRight(RemoteComponentPO::getUrl, key).or()
+        if (location.isPackage()) query.and(q -> q.likeRight(RemoteComponentPO::getUrl, key).or()
                 .likeRight(RemoteComponentPO::getUrl, marker + key).or().likeRight(RemoteComponentPO::getUrl, "/" + marker + key));
         else query.and(q -> q.eq(RemoteComponentPO::getUrl, key).or().eq(RemoteComponentPO::getUrl, marker + key)
                 .or().eq(RemoteComponentPO::getUrl, "/" + marker + key));

@@ -7,7 +7,20 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.LinkOption;
+import java.nio.file.Path;
+
 public final class AssetFixture {
+    /** Count payloads, including abandoned package directories. Shared calendar folders may stay empty. */
+    public static long storedItems(Path root) throws IOException {
+        try (var paths = Files.walk(root, 4)) {
+            return paths.skip(1).filter(path -> !Files.isDirectory(path, LinkOption.NOFOLLOW_LINKS)
+                    || !root.relativize(path).toString().replace('\\', '/').matches("[0-9]{4}(/[0-9]{2}){0,2}")).count();
+        }
+    }
+
     public final AssetCatalog catalog;
     public final AssetVersions versions;
     public final AssetTickets tickets;

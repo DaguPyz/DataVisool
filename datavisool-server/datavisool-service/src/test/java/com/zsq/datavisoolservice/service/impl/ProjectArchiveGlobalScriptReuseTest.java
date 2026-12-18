@@ -35,6 +35,7 @@ import java.util.concurrent.atomic.AtomicLong;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
+import static com.zsq.datavisoolservice.asset.AssetFixture.storedItems;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
@@ -97,9 +98,7 @@ class ProjectArchiveGlobalScriptReuseTest {
         assertEquals(ScriptEnum.LOCAL, saved.getType());
         assertEquals("shared.js", saved.getName());
         assertArrayEquals(content, Files.readAllBytes(root.resolve("scripts").resolve(saved.getUrl())));
-        try (var files = Files.list(root.resolve("scripts"))) {
-            assertEquals(1, files.count(), "duplicate temporary files must be removed");
-        }
+        assertEquals(1, storedItems(root.resolve("scripts")), "duplicate temporary files must be removed");
     }
 
     @Test void preservesSameNameDifferentContentAndDifferentNameSameContent() throws Exception {
@@ -121,7 +120,7 @@ class ProjectArchiveGlobalScriptReuseTest {
                 bytesAt(row).equals(java.util.Arrays.toString(second))));
         assertTrue(rows.stream().anyMatch(row -> "another.js".equals(row.getName()) &&
                 bytesAt(row).equals(java.util.Arrays.toString(first))));
-        try (var files = Files.list(root.resolve("scripts"))) { assertEquals(3, files.count()); }
+        assertEquals(3, storedItems(root.resolve("scripts")));
     }
 
     @Test void doesNotReuseDifferentUsersProjectScriptsDeletedRowsOrUnsafePaths() throws Exception {

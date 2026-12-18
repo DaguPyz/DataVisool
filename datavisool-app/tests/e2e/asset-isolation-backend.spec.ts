@@ -9,6 +9,7 @@ import {encryptApiPayload} from './fixtures/encrypted-api-payload';
 const url = process.env.DATAVISOOL_E2E_APP_URL;
 const mode = process.env.DATAVISOOL_ASSET_PHASE;
 const fixture = process.env.DATAVISOOL_ASSET_FIXTURE || '';
+const mixedFixture = fixture.replace(/legacy\.json$/, 'mixed.json');
 const password = process.env.DATAVISOOL_E2E_PASSWORD;
 const image = {name: 'test.png', mimeType: 'image/png', buffer: Buffer.from(
     'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/a9sAAAAASUVORK5CYII=', 'base64')};
@@ -49,12 +50,16 @@ function canvas(path: string) {
     }};
 }
 
+const datedImage = /^\/static\/images\/\d{4}\/\d{2}\/\d{2}\/[0-9a-f-]+\.png$/;
+const imageKey = (path: string) => path.split('/static/images/').pop()!;
+
 async function createRelease(page: Page) {
     const {username, headers} = await account(page);
     const file = await data<string>(page.request.post('/api/image/upload', {headers, multipart: {file: image}}));
+    if (mode !== 'seed') expect(file).toMatch(datedImage);
     const projectJson = JSON.stringify(canvas(file));
     const id = await data<string>(page.request.post('/api/project/create', {headers, data: {name: username, dataJson: projectJson}}));
-    const dependencies = [{id, name: username, images: [file.split('/').pop()], projectJson}];
+    const dependencies = [{id, name: username, images: [imageKey(file)], projectJson}];
     async function publish(protectedPage: boolean) {
         return data<string>(page.request.post('/api/release/release', {headers, data: {
             projectId: id, dependencies, releaseType: 'INCREMENT', encrypt: protectedPage, expirationDate: 7,
@@ -103,13 +108,93 @@ test('升级后私有地址隔离，原公开及加密发布链接仍可读取�
     expect((await page.request.get(original.file)).status()).toBe(401);
 });
 
+function mixedImagePaths(json: string): [string, string] {
+    const config = JSON.parse(json);
+    return [config.layerManager.elemConfigs.img.style.localUrl, config.canvasManager.assetDependencies.badge];
+}
+
+async function publishedImages(page: Page, release: string) {
+    const published = await data<{dataJson: string}>(page.request.post('/api/release/getReleaseData', {data: {id: release}}));
+    const urls = mixedImagePaths(JSON.parse(published.dataJson).projectJson);
+    expect(urls[0]).not.toBe(urls[1]);
+    for (const url of urls) expect(url).toContain('/api/release/assets/' + release + '/');
+    return urls;
+}
+
+async function verifyMixedImages(page: Page, [legacy, current]: [string, string], png: string) {
+    expect(await (await page.request.get(legacy)).body()).toEqual(image.buffer);
+    expect(await (await page.request.get(current)).body()).toEqual(Buffer.from(png, 'base64'));
+}
+
+test('新旧图片可混合发布和导出，重新导入只为副本生成日期路径', async ({page}) => {
+    test.skip(mode !== 'all' && mode !== 'verify');
+    const original = JSON.parse(readFileSync(fixture, 'utf8'));
+    const api = page.request;
+    const headers = await signIn(page, original.username);
+    const png = await page.evaluate(() => {
+        const canvas = document.createElement('canvas');
+        canvas.width = 2;
+        canvas.height = 1;
+        return canvas.toDataURL('image/png').split(',')[1];
+    });
+    const newImage = {...image, buffer: Buffer.from(png, 'base64')};
+    const file = await data<string>(api.post('/api/image/upload', {headers, multipart: {file: newImage}}));
+    expect(original.file).toMatch(/^\/static\/images\/[^/]+\.png$/);
+    expect(file).toMatch(datedImage);
+    const screen = canvas(original.file);
+    const projectJson = JSON.stringify({...screen, canvasManager: {...screen.canvasManager, assetDependencies: {badge: file}}});
+    const create = (name: string) => data<string>(api.post('/api/project/create', {headers, data: {name, dataJson: projectJson}}));
+    const id = await create('mixed-' + randomUUID().slice(0, 8));
+    const dependency = {id, name: 'mixed', projectJson, images: [original.file, file].map(imageKey)};
+    const release = await data<string>(api.post('/api/release/release', {headers, data: {
+        projectId: id, dependencies: [dependency], releaseType: 'INCREMENT', encrypt: false,
+    }}));
+    await verifyMixedImages(page, await publishedImages(page, release), png);
+    const exported = await api.post('/api/export/exportProject', {headers, data: dependency});
+    const bytes = await exported.body();
+    const files = unzipSync(new Uint8Array(bytes));
+    const manifest = JSON.parse(strFromU8(files['manifest.json']));
+    expect(manifest.assets.images).toHaveLength(2);
+    const images = manifest.assets.images.map((item: {blob: string}) => Buffer.from(files[item.blob]));
+    expect(images).toEqual(expect.arrayContaining([image.buffer, newImage.buffer]));
+    const target = await create('copy-' + randomUUID().slice(0, 8));
+    await data(api.post('/api/import/importProject', {headers, multipart: {
+        projectId: target, file: {name: 'project.zip', mimeType: 'application/zip', buffer: bytes},
+    }}));
+    const readPaths = async (project: string) => mixedImagePaths((await data<{dataJson: string}>(
+        api.get('/api/project/getProjectData/' + project, {headers}))).dataJson);
+    const imported = await readPaths(target);
+    expect(await readPaths(id)).toEqual([original.file, file]);
+    expect(new Set([original.file, file, ...imported]).size).toBe(4);
+    for (const path of imported) expect(path).toMatch(datedImage);
+    await verifyMixedImages(page, [original.file, file], png);
+    await verifyMixedImages(page, imported, png);
+    // The restart phase must reopen these exact projects and release without uploading again.
+    writeFileSync(mixedFixture, JSON.stringify({id, target, release, file, imported, png}));
+});
+
+test('重启后原混合项目、导入副本和发布仍可读取两张不同的图片', async ({page}) => {
+    test.skip(mode !== 'restart');
+    const original = JSON.parse(readFileSync(fixture, 'utf8'));
+    const {id, target, release, file, imported, png} = JSON.parse(readFileSync(mixedFixture, 'utf8'));
+    const api = page.request;
+    await verifyMixedImages(page, await publishedImages(page, release), png);
+    const headers = await signIn(page, original.username);
+    for (const [project, expected] of [[id, [original.file, file]], [target, imported]]) {
+        const info = await data<{dataJson: string}>(api.get('/api/project/getProjectData/' + project, {headers}));
+        const paths = mixedImagePaths(info.dataJson);
+        expect(paths).toEqual(expected);
+        await verifyMixedImages(page, paths, png);
+    }
+});
+
 async function reject(response: Promise<APIResponse>) {
     const body = await (await response).json();
     expect(body.code, body.msg).not.toBe(200);
 }
 
 test('原公开和加密发布画布均能加载真实图片', async ({page}) => {
-    test.skip(mode !== 'all' && mode !== 'lifecycle');
+    test.skip(mode !== 'all' && mode !== 'lifecycle' && mode !== 'restart');
     await page.clock.install();
     const original = JSON.parse(readFileSync(fixture, 'utf8'));
     for (const id of [original.open, original.locked]) {
@@ -144,6 +229,7 @@ test('删除和覆盖只改变相关引用，过时的并发覆盖被拒绝', as
     expect((await api.head(original)).status()).toBe(200);
     expect((await api.get(original + '.map')).status()).toBe(404);
     expect((await api.get(original.replace('/1/' + open + '/', '/1/' + locked + '/'))).status()).toBe(404);
+    if (mode !== 'seed') expect(file).toMatch(datedImage);
     const projectJson = JSON.stringify(canvas(file));
     const template = await data<number>(api.post('/api/template/create', {headers, multipart: {
         name: username, templateJson: projectJson, coverFile: image,
@@ -270,6 +356,7 @@ test('真实媒体、包成员、封面、跨账号、分段播放和字体替�
     const id = await data<string>(api.post('/api/project/create', {headers, data: {name: username, dataJson: projectJson}}));
     const cover = await data<string>(upload('project/cover', {id, file: image}));
     const paths = [cover, font.url, video.url, model.url, component.url, script.url].map(path => '/' + path.replace(/^\/+/, ''));
+    for (const path of paths) expect(path).toMatch(/^\/static\/[^/]+\/\d{4}\/\d{2}\/\d{2}\/.+/);
     const visitor = await browser.newPage({baseURL: url});
     try {
         for (const path of paths) {
@@ -283,6 +370,21 @@ test('真实媒体、包成员、封面、跨账号、分段播放和字体替�
     } finally { await visitor.close(); }
     const key = component.url.split('/components/').pop()!;
     const dependencies = [{id, name: username, projectJson, fonts: [font.name], components: [key], componentBindings: {TestComponent: key}}];
+    const mediaExport = await api.post('/api/export/exportProject', {headers, data: {
+        ...dependencies[0], models: [model.url.split('/models/').pop()], videos: [video.url.split('/videos/').pop()],
+    }});
+    const mediaBytes = await mediaExport.body();
+    const files = unzipSync(new Uint8Array(mediaBytes));
+    const assets = JSON.parse(strFromU8(files['manifest.json'])).assets;
+    expect(assets.models).toHaveLength(1);
+    expect(assets.models[0].entry).toBe('world.gltf');
+    expect(assets.models[0].files.map((item: {path: string}) => item.path).sort()).toEqual(['textures/tex.png', 'world.gltf']);
+    expect(assets.components).toHaveLength(1);
+    const componentFiles = unzipSync(files[assets.components[0].blob]);
+    expect(strFromU8(componentFiles['index.js'])).toBe('window.dvTestComponent=true;');
+    expect(strFromU8(componentFiles['chunks/other.js'])).toBe('window.dvTestChunk=true;');
+    expect(strFromU8(files[assets.dynamicScripts[0].blob])).toBe('window.dvTestScript=true;');
+    expect(Buffer.from(files[assets.videos[0].blob])).toEqual(videoFile.buffer);
     const publish = (target?: object) => data<string>(api.post('/api/release/release', {headers, data: {
         projectId: id, dependencies, releaseType: target ? 'OVERWRITE' : 'INCREMENT', ...target, encrypt: false,
     }}));
@@ -321,6 +423,9 @@ test('真实媒体、包成员、封面、跨账号、分段播放和字体替�
         return [face.status, video.videoWidth, video.currentTime];
     }, {original, src})).toEqual(['loaded', 160, 1]);
     await data(upload('font/upload', {fontFile, id: font.id}));
+    const [replacement] = await data<Asset[]>(api.get('/api/font/list', {headers}));
+    expect(replacement.url).toMatch(/\/\d{4}\/\d{2}\/\d{2}\/[^/]+\.ttf$/);
+    expect(replacement.url).not.toBe(font.url);
     expect((await api.get(font.url)).status()).toBe(404);
     expect((await api.get(original)).status()).toBe(200);
     const target = await data<object>(api.get('/api/release/target/' + id, {headers}));
@@ -329,6 +434,23 @@ test('真实媒体、包成员、封面、跨账号、分段播放和字体替�
     expect(updated.split('/').at(-1)).not.toBe(original.split('/').at(-1));
     await data(api.post('/api/font/batchDel', {headers, data: [font.id]}));
     for (const path of [updated, original]) expect((await api.get(path)).status()).toBe(200);
+
+    const copy = await data<string>(api.post('/api/project/create', {headers, data: {name: 'copy', dataJson: projectJson}}));
+    await data(api.post('/api/import/importProject', {headers, multipart: {
+        projectId: copy, file: {name: 'media.zip', mimeType: 'application/zip', buffer: mediaBytes},
+    }}));
+    const imported = await data<{dataJson: string}>(api.get('/api/project/getProjectData/' + copy, {headers}));
+    const copied = JSON.parse(imported.dataJson).layerManager.elemConfigs;
+    const copiedModel = copied.model.style.source.url;
+    expect(copiedModel).toMatch(/\/models\/\d{4}\/\d{2}\/\d{2}\/[^/]+\/world\.gltf$/);
+    expect(copiedModel).not.toBe(model.url);
+    expect(await (await api.get(copiedModel.replace('world.gltf', 'textures/tex.png'))).body()).toEqual(image.buffer);
+    expect(copied.video.style.src).not.toBe(video.url);
+    expect(await (await api.get(copied.video.style.src)).body()).toEqual(videoFile.buffer);
+    const components = await data<Asset[]>(api.get('/api/remote/component/list', {headers}));
+    const copiedComponent = components.find(item => item.id !== component.id)!;
+    expect(copiedComponent.url).toMatch(/\/components\/\d{4}\/\d{2}\/\d{2}\/[^/]+\/index\.js$/);
+    expect(await (await api.get(copiedComponent.url.replace('index.js', 'chunks/other.js'))).text()).toContain('dvTestChunk');
 });
 
 test('管理入口按业务授权，模板和导出的旧图片不依赖已删除的资源库记录', async ({page, browser}) => {
@@ -341,6 +463,8 @@ test('管理入口按业务授权，模板和导出的旧图片不依赖已删�
     const template = await data<number>(api.post('/api/template/create', {headers, multipart: {
         name: username, templateJson: projectJson, coverFile: image,
     }}));
+    const templateInfo = await data<{coverUrl:string}>(api.get('/api/template/getTemplate/' + template, {headers}));
+    expect(templateInfo.coverUrl).toMatch(/\/\d{4}\/\d{2}\/\d{2}\/[^/]+\.png$/);
     const user = await data<{id:string}[]>(api.get('/api/image/getUserUploadedImageList', {headers}));
     await data(api.get('/api/image/del/' + user[0].id, {headers}));
     const admin = await browser.newPage({baseURL: url});
@@ -366,7 +490,7 @@ test('管理入口按业务授权，模板和导出的旧图片不依赖已删�
     expect(stored.dataJson).toContain(file);
     expect(stored.dataJson).not.toContain('managed/');
     const exported = await api.post('/api/export/exportProject', {headers, data: {
-        name: 'old', id, projectJson, images: [file.split('/').pop()],
+        name: 'old', id, projectJson, images: [imageKey(file)],
     }});
     const bytes = await exported.body();
     const files = unzipSync(new Uint8Array(bytes));

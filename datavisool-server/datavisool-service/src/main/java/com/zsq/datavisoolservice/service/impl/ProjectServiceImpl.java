@@ -25,20 +25,15 @@ import com.zsq.datavisoolservice.util.AppContextUtil;
 import com.zsq.datavisoolservice.util.ImageFileValidator;
 import com.zsq.datavisoolservice.util.MultipartFileUtil;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.log4j.Log4j2;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.BeanUtils;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.support.TransactionSynchronization;
-import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBody;
 
 import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -48,7 +43,6 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-@Log4j2
 @Service
 @RequiredArgsConstructor
 public class ProjectServiceImpl implements ProjectService {
@@ -191,12 +185,6 @@ public class ProjectServiceImpl implements ProjectService {
 
         String extension = fileName.substring(fileName.lastIndexOf('.') + 1);
         String format = "jpg".equals(extension) ? "jpeg" : extension;
-        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-            @Override
-            public void afterCompletion(int status) {
-                if (status == STATUS_ROLLED_BACK) deleteStoredCoverFile(fileName, record.getId());
-            }
-        });
         ImageFileValidator.validate(Path.of(AppBaseConfig.getCoverPath(), fileName), Set.of(format), "图片文件无效");
 
         ProjectPO update = new ProjectPO();
@@ -408,45 +396,6 @@ public class ProjectServiceImpl implements ProjectService {
             throw new AppException(AppStatusCode.UNAUTHORIZED);
         }
         return user;
-    }
-
-    private void deleteStoredCoverFile(String fileName, Long projectId) {
-        Path target = resolveStoredFile(AppBaseConfig.getCoverPath(), fileName);
-        if (target == null) {
-            if (StringUtils.isNotBlank(fileName)) {
-                log.warn("Skip unsafe cover deletion, projectId:{}, fileName:{}", projectId, fileName);
-            }
-            return;
-        }
-        try {
-            if (!Files.deleteIfExists(target)) {
-                return;
-            }
-        } catch (IOException e) {
-            log.error("Failed to delete old cover, projectId:{}, fileName:{}", projectId, fileName, e);
-        }
-    }
-
-    private Path resolveStoredFile(String rootPath, String fileName) {
-        if (StringUtils.isBlank(fileName)) {
-            return null;
-        }
-        try {
-            Path relative = Path.of(fileName);
-            if (relative.isAbsolute()
-                    || relative.getNameCount() != 1
-                    || fileName.contains("/")
-                    || fileName.contains("\\")
-                    || ".".equals(fileName)
-                    || "..".equals(fileName)) {
-                return null;
-            }
-            Path root = Path.of(rootPath).toAbsolutePath().normalize();
-            Path target = root.resolve(relative).normalize();
-            return target.startsWith(root) ? target : null;
-        } catch (InvalidPathException e) {
-            return null;
-        }
     }
 
     private void validateProjectName(String name) {

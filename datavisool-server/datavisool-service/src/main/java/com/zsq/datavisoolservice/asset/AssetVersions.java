@@ -77,7 +77,8 @@ public class AssetVersions {
 
     public long register(AssetKind kind, long owner, String stored) {
         String path = kind.stored(stored);
-        String storage = kind.storage(path);
+        AssetPath location = AssetPath.parse(kind, path);
+        String storage = location.storage();
         File existing = find(kind.hashPath(path));
         if (existing != null) {
             if (existing.owner != owner || !existing.relative().equals(path)) throw AssetKind.invalid();
@@ -85,14 +86,14 @@ public class AssetVersions {
             return existing.id;
         }
         long id = IdWorker.getId();
-        String entry = path.equals(storage) ? path : path.substring(storage.length() + 1);
+        String entry = location.isPackage() ? location.entry() : path;
         Path base = kind.resolve(storage);
         if (!Files.isRegularFile(kind.resolve(path), LinkOption.NOFOLLOW_LINKS)) throw AssetKind.invalid();
         db.update("""
                 insert into asset_version(id,owner_user_id,kind,storage_key,storage_hash,entry_path,state)
                 values(?,?,?,?,?,?,'ACTIVE')
                 """, id, owner, kind.name(), storage, kind.hashPath(storage), entry);
-        if (path.equals(storage)) {
+        if (!location.isPackage()) {
             registerFile(kind, id, entry, entry);
         } else {
             try (var walk = Files.walk(base)) {

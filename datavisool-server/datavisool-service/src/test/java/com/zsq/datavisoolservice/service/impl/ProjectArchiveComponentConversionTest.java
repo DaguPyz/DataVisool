@@ -53,6 +53,7 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 import java.util.zip.ZipInputStream;
 
+import static com.zsq.datavisoolservice.asset.AssetFixture.storedItems;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
@@ -164,7 +165,7 @@ class ProjectArchiveComponentConversionTest {
                 () -> importArchive(manifestArchive("component.js", unknownSelector.getBytes(StandardCharsets.UTF_8))));
         assertTrue(unknown.getMessage().contains("Example"));
         verify(componentService, never()).createRemoteComponent(any());
-        try (var files = Files.list(root.resolve("components"))) { assertEquals(0, files.count()); }
+        assertEquals(0, storedItems(root.resolve("components")));
 
         String dynamic = "const styleEl=document.createElement('style');" +
                 "styleEl.textContent=`[ /*x*/ class/*y*/ ~='lcp-button']{color:${color}}`;";
@@ -173,14 +174,14 @@ class ProjectArchiveComponentConversionTest {
                 () -> importArchive(manifestArchive("component.js", dynamic.getBytes(StandardCharsets.UTF_8))));
         assertTrue(dynamicError.getMessage().contains("Example"));
         verify(componentService, never()).createRemoteComponent(any());
-        try (var files = Files.list(root.resolve("components"))) { assertEquals(0, files.count()); }
+        assertEquals(0, storedItems(root.resolve("components")));
 
         String unresolvedReference = "const css=\"[cl/*x*/ass~='lcp-button']{color:red}\";";
         RuntimeException unresolved = assertThrows(RuntimeException.class,
                 () -> importArchive(manifestArchive("component.js", unresolvedReference.getBytes(StandardCharsets.UTF_8))));
         assertTrue(unresolved.getMessage().contains("Example"));
         verify(componentService, never()).createRemoteComponent(any());
-        try (var files = Files.list(root.resolve("components"))) { assertEquals(0, files.count()); }
+        assertEquals(0, storedItems(root.resolve("components")));
     }
 
     @Test void rejectsLegacyClassAttributeSelectorWithCommentInsideClassNameDuringImport() throws Exception {
@@ -191,7 +192,7 @@ class ProjectArchiveComponentConversionTest {
                 () -> importArchive(manifestArchive("component.js", component.getBytes(StandardCharsets.UTF_8))));
         assertTrue(error.getMessage().contains("Example"));
         verify(componentService, never()).createRemoteComponent(any());
-        try (var files = Files.list(root.resolve("components"))) { assertEquals(0, files.count()); }
+        assertEquals(0, storedItems(root.resolve("components")));
     }
 
     @Test void rejectsObfuscatedInlineClassAttributeNameDuringImportButPreservesOrdinaryJs() throws Exception {
@@ -205,7 +206,7 @@ class ProjectArchiveComponentConversionTest {
             RuntimeException error = assertThrows(RuntimeException.class,
                     () -> importArchive(manifestArchive("component.js", component.getBytes(StandardCharsets.UTF_8))));
             assertTrue(error.getMessage().contains("Example"));
-            try (var files = Files.list(root.resolve("components"))) { assertEquals(0, files.count()); }
+            assertEquals(0, storedItems(root.resolve("components")));
         }
         verify(componentService, never()).createRemoteComponent(any());
 
@@ -365,7 +366,7 @@ class ProjectArchiveComponentConversionTest {
         importArchive(archive);
         verify(fontService, never()).createFont(any());
         assertArrayEquals(fontBytes, Files.readAllBytes(root.resolve("fonts/demo.woff2")));
-        try (var files = Files.list(root.resolve("fonts"))) { assertEquals(1, files.count()); }
+        assertEquals(1, storedItems(root.resolve("fonts")));
     }
 
     @Test void renamesConflictingImportedFontAndUpdatesProjectFontFamilies() throws Exception {
@@ -408,7 +409,7 @@ class ProjectArchiveComponentConversionTest {
                 "blobs/a.woff2", new byte[]{1}, "blobs/b.woff2", new byte[]{2}))));
         assertTrue(error.getMessage().contains("同名字体"));
         verify(projects, never()).update(isNull(), any());
-        try (var files = Files.list(root.resolve("fonts"))) { assertEquals(0, files.count()); }
+        assertEquals(0, storedItems(root.resolve("fonts")));
     }
 
     @Test void importsIdenticalSameNameFontsOnlyOnce() throws Exception {
@@ -420,7 +421,7 @@ class ProjectArchiveComponentConversionTest {
                 "project/project.json", "{}".getBytes(StandardCharsets.UTF_8),
                 "blobs/a.woff2", new byte[]{1}, "blobs/b.woff2", new byte[]{1})));
         verify(fontService, times(1)).createFont(any());
-        try (var files = Files.list(root.resolve("fonts"))) { assertEquals(1, files.count()); }
+        assertEquals(1, storedItems(root.resolve("fonts")));
     }
 
     @Test void failedFontRecordCreationDoesNotLeaveImportedFontFile() throws Exception {
@@ -433,7 +434,7 @@ class ProjectArchiveComponentConversionTest {
                 "blobs/a.woff2", new byte[]{1}))));
         assertTrue(error.getMessage().contains("导入字体记录失败"));
         verify(projects, never()).update(isNull(), any());
-        try (var files = Files.list(root.resolve("fonts"))) { assertEquals(0, files.count()); }
+        assertEquals(0, storedItems(root.resolve("fonts")));
     }
 
     @Test void renamesConflictingFontWhenImportingLegacyArchive() throws Exception {
@@ -504,7 +505,7 @@ class ProjectArchiveComponentConversionTest {
         assertTrue(error.getMessage().contains("FetchUtil"));
         verify(projects, never()).update(isNull(), any());
         verify(componentService, never()).createRemoteComponent(any());
-        try (var files = Files.list(root.resolve("components"))) { assertEquals(0, files.count()); }
+        assertEquals(0, storedItems(root.resolve("components")));
     }
 
     @Test void legacyScanDoesNotDecompressUnusedArchiveEntries() throws Exception {
@@ -525,7 +526,7 @@ class ProjectArchiveComponentConversionTest {
         assertThrows(RuntimeException.class, () -> importArchive(archive));
         verify(imageService, never()).createImage(any(ImagePO.class));
         verify(projects, never()).update(isNull(), any());
-        try (var files = Files.list(root.resolve("images"))) { assertEquals(0, files.count()); }
+        assertEquals(0, storedItems(root.resolve("images")));
     }
 
     @Test void legacyImportChecksUsedAssetCrcBeforeCreatingRecord() throws Exception {
@@ -536,7 +537,7 @@ class ProjectArchiveComponentConversionTest {
         assertTrue(error.getMessage().contains("旧项目包文件校验失败"));
         verify(imageService, never()).createImage(any(ImagePO.class));
         verify(projects, never()).update(isNull(), any());
-        try (var files = Files.list(root.resolve("images"))) { assertEquals(0, files.count()); }
+        assertEquals(0, storedItems(root.resolve("images")));
     }
 
     @Test void legacyArchiveDistinguishesImageAndComponentWithOverlappingNames() throws Exception {
@@ -814,7 +815,7 @@ class ProjectArchiveComponentConversionTest {
                 "blobs/a/shared.png", new byte[]{1}, "blobs/b/shared.png", new byte[]{2}))));
         assertTrue(error.getMessage().contains("多个同名文件"));
         verify(projects, never()).update(any(), any());
-        try (var files = Files.list(root.resolve("images"))) { assertEquals(0, files.count()); }
+        assertEquals(0, storedItems(root.resolve("images")));
     }
 
     @Test void explicitImageReferenceTakesPriorityOverAnotherFilesSameName() throws Exception {
@@ -1613,7 +1614,7 @@ class ProjectArchiveComponentConversionTest {
         assertTrue(error.getMessage().contains("FetchUtil"));
         assertTrue(error.getMessage().contains("Example"));
         verify(componentService, never()).createRemoteComponent(any());
-        try (var files = Files.list(root.resolve("components"))) { assertEquals(0, files.count()); }
+        assertEquals(0, storedItems(root.resolve("components")));
     }
 
     @Test void failedImageRecordCreationCleansFileAndRejectsImport() throws Exception {
@@ -1623,7 +1624,7 @@ class ProjectArchiveComponentConversionTest {
         RuntimeException error = assertThrows(RuntimeException.class, () -> importArchive(archive));
         assertTrue(error.getMessage().contains("导入图片记录失败"));
         verify(projects, never()).update(isNull(), any());
-        try (var files = Files.list(root.resolve("images"))) { assertEquals(0, files.count()); }
+        assertEquals(0, storedItems(root.resolve("images")));
     }
 
     @Test void failedComponentRecordCreationCleansFileOrPackageAndRejectsImport() throws Exception {
@@ -1634,7 +1635,7 @@ class ProjectArchiveComponentConversionTest {
             RuntimeException error = assertThrows(RuntimeException.class,
                     () -> importArchive(manifestArchive(nested ? "component.zip" : "component.js", component)));
             assertTrue(error.getMessage().contains("导入组件记录失败"));
-            try (var files = Files.list(root.resolve("components"))) { assertEquals(0, files.count()); }
+            assertEquals(0, storedItems(root.resolve("components")));
         }
         verify(projects, never()).update(isNull(), any());
     }
@@ -1645,7 +1646,7 @@ class ProjectArchiveComponentConversionTest {
                 "images/image.png", new byte[]{1}));
         RuntimeException error = assertThrows(RuntimeException.class, () -> importArchive(archive));
         assertTrue(error.getMessage().contains("保存导入项目数据失败"));
-        try (var files = Files.list(root.resolve("images"))) { assertEquals(0, files.count()); }
+        assertEquals(0, storedItems(root.resolve("images")));
     }
 
     @Test void unchangedProjectDataIsAcceptedWhenDatabaseReportsZeroChangedRows() throws Exception {
@@ -1675,7 +1676,7 @@ class ProjectArchiveComponentConversionTest {
                     "project/project.json", "{}".getBytes(StandardCharsets.UTF_8), blobs.get(i), new byte[]{1}));
             RuntimeException error = assertThrows(RuntimeException.class, () -> importArchive(archive));
             assertTrue(error.getMessage().contains(errors.get(i)));
-            try (var files = Files.list(root.resolve(directories.get(i)))) { assertEquals(0, files.count()); }
+            assertEquals(0, storedItems(root.resolve(directories.get(i))));
         }
         verify(projects, never()).update(isNull(), any());
     }
@@ -1769,7 +1770,7 @@ class ProjectArchiveComponentConversionTest {
         assertFalse(Files.exists(root.resolve("outside.js")));
         Path componentRoot = root.resolve("components");
         if (Files.exists(componentRoot)) {
-            try (var files = Files.list(componentRoot)) { assertEquals(0, files.count()); }
+            assertEquals(0, storedItems(componentRoot));
         }
     }
 
@@ -1781,7 +1782,7 @@ class ProjectArchiveComponentConversionTest {
         assertTrue(error.getMessage().contains("旧 UI 样式"));
         assertTrue(error.getMessage().contains("Example"));
         verify(componentService, never()).createRemoteComponent(any());
-        try (var files = Files.list(root.resolve("components"))) { assertEquals(0, files.count()); }
+        assertEquals(0, storedItems(root.resolve("components")));
     }
 
     @Test void doesNotInterpretCurrentComponentStylesAsLegacy() throws Exception {

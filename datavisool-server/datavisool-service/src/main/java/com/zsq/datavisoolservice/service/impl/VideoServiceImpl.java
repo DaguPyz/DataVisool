@@ -7,6 +7,7 @@
 package com.zsq.datavisoolservice.service.impl;
 
 import com.zsq.datavisoolservice.asset.AssetCatalog;
+import com.zsq.datavisoolservice.asset.AssetKind;
 import com.zsq.datavisoolservice.asset.AssetSource;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
@@ -30,7 +31,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -82,7 +82,7 @@ public class VideoServiceImpl extends ServiceImpl<VideoMapper, VideoPO> implemen
             VideoDTO dto = new VideoDTO();
             BeanUtils.copyProperties(videoPO, dto);
             // 拼接完整URL返回
-            dto.setUrl(Paths.get(AppBaseConfig.VIDEO_PATH, fileName).toString());
+            dto.setUrl(AssetKind.VIDEO.prefix() + fileName);
             resultList.add(dto);
         }
 
