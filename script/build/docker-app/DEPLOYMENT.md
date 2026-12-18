@@ -11,6 +11,21 @@
 
 The launcher selects Chinese or English from the system language and falls back to Chinese. Set `DATAVISOOL_LANG=zh-CN` or `DATAVISOOL_LANG=en-US` to override it. On Linux/macOS, run `DATAVISOOL_LANG=en-US ./deploy_linux.sh`; in Windows CMD, run `set DATAVISOOL_LANG=en-US` before `deploy_windows.cmd`. Application, database and Docker logs are not translated by this setting.
 
+## 升级提醒
+
+从 `2026.11.0` 升级需要停机。全新部署可跳过本节。Docker 启动脚本不提供一键备份或升级，`--restart` 只重启当前版本。
+
+1. **核对发布有效期。** 新版将 0 天和负数视为永久有效，请提前停用不应继续开放的大屏。
+2. **停机备份。** 用旧包的 `--stop` 停止应用容器，同时备份外部数据库和宿主机发布目录（含 `.env`、`config/`、`resource/`、`run/` 和 `.datavisool-deployment`）。新版容器须沿用原数据库和数据挂载。
+3. **检查素材地址。** 若项目用完整网址引用本站素材，在 `config/application.yml` 中设置 `datavisool.assets.legacy-origins`，如 `https://old.example.com:8443`，多个来源用英文逗号分隔。取消 Nginx 对用户文件目录的直接映射，清除 CDN 旧缓存。
+4. **首次只启动一个新版实例。** 保持 `datavisool.migration.enable: true`。系统会自动升级数据库并核对素材。若因缺少文件、归属冲突或脚本直连私有素材而中止，请按日志修复后重启。回退时须一起恢复原程序、配置、数据库和文件。
+
+**恢复访问前**，刷新编辑器，用原链接验证公开和加密大屏的有效期、密码及素材加载情况。
+
+- 个人素材直链需要登录，对外请分享大屏发布链接。脚本动态加载本地图片、视频或模型时，请在 `canvasManager.assetDependencies` 中声明素材并使用系统提供的地址。仍被引用的文件会保留，自动清理默认关闭。
+- 在 **AI 模型管理** 中核对默认型号并点击 **测试连接**。OpenAI 改用 Responses API，仅支持 Chat Completions 的网关请新建 **OpenAI 兼容** 连接。
+- **插件管理** 仅列出已安装的外部插件，内置插件仍随应用加载。
+
 ## 启动
 
 解压发布包后，在包根目录运行对应系统入口：Linux 执行 `./deploy_linux.sh`，macOS 执行 `./deploy_macos.command`，Windows 双击 `deploy_windows.cmd`。Windows 和 macOS 使用 Docker Desktop 的 Linux 容器模式。
@@ -42,5 +57,3 @@ Linux/macOS 首次启动时，留空的 `APP_UID` 和 `APP_GID` 自动使用当�
 上传资源、外部插件（`resource/app-plugins/`）、AI 工作文件和模型密钥保存在 `resource/`，应用日志保存在 `logs/`。保留原发布目录、`.datavisool-deployment` 和 `run/`，并沿用 `.env` 中既有的 `DATAVISOOL_PROJECT_NAME`。
 
 应用使用外部 MySQL 或 PostgreSQL，发布包不会创建或管理数据库。数据库账号需具备应用运行所需的读写和数据库迁移权限。
-
-当前一键启动入口暂不提供升级或备份命令。
