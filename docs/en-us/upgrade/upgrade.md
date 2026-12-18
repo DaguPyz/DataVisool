@@ -1,6 +1,6 @@
 # Web Upgrade Guide
 
-This guide covers DataVisool Web `2026.11.0`. Find the current version under **Settings** ➔ **About**. The application checks for updates when a system administrator enters the workbench. Read the target release notes before upgrading.
+This guide covers DataVisool Web `2026.12.0`. Find the current version under **Settings** ➔ **About**. The application checks for updates when a system administrator enters the workbench. Read the target release notes before upgrading.
 
 ## Identify the Deployment Type
 

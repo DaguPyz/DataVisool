@@ -4,7 +4,7 @@
     <parent>
         <groupId>com.zsq</groupId>
         <artifactId>datavisool-server</artifactId>
-        <version>2026.11.0</version>
+        <version>2026.12.0</version>
     </parent>
     <artifactId>datavisool-agent-core</artifactId>
     <dependencies>
