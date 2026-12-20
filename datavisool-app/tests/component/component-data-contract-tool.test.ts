@@ -2,7 +2,7 @@
 import {describe, expect, test} from "vitest";
 import type {EditorAiEditingSession} from "@datavisool/sdk/plugin/contracts/editorCanvas";
 import type {DesignerCatalog} from "@datavisool/sdk/plugin/contracts/designerCatalog";
-import {runGetComponentDataContractTool} from "@/plugins/editor-ai/frontend-effect/tools/GetComponentDataContractTool.ts";
+import {runGetComponentDataContractTool} from "@/plugins/designer-runtime/agent/GetComponentDataContractTool.ts";
 
 const identity = {
     componentType: "AntdBaseColumn", source: "remote", componentId: "42", componentVersion: "code-v1",

@@ -1,10 +1,10 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 import {getLoadedComponentCatalogEntries, runGetComponentCatalogTool} from "./GetComponentCatalogTool.ts";
-import {FrontendEffectClientError} from "../FrontendEffectClientError.ts";
-import {getEditorAiRequest} from '../../api/backendRequest.ts';
+import {FrontendEffectClientError} from "@/shared/agent/FrontendEffectClientError.ts";
+import type {BackendRequestService} from '@datavisool/sdk/plugin/contracts/backendRequest';
 import type {DesignerCatalog} from "@datavisool/sdk/plugin/contracts/designerCatalog";
 
-const requestDocument = async (operation: string, payload: unknown, designerCatalog: DesignerCatalog) => {
+const requestDocument = async (operation: string, payload: unknown, designerCatalog: DesignerCatalog, backend: BackendRequestService, signal?: AbortSignal) => {
     const request = asRecord(payload) || {};
     const catalog = getLoadedComponentCatalogEntries(designerCatalog).map(item => ({
         componentType: item.componentType, source: item.documentInfo?.source ?? "builtin",
@@ -12,7 +12,7 @@ const requestDocument = async (operation: string, payload: unknown, designerCata
         sha256: item.documentInfo?.sha256,
         corpusVersion: item.documentInfo?.corpusVersion,
     }));
-    const result = await getEditorAiRequest().postOrThrow<Record<string, any>>(`/api/component-documents/${operation}`, {...request, catalog});
+    const result = await backend.postOrThrow<Record<string, any>>(`/api/component-documents/${operation}`, {...request, catalog}, {signal});
     if (result.status === "error") {
         const {code, message, ...details} = result;
         throw new FrontendEffectClientError(code, message, details);
@@ -20,7 +20,7 @@ const requestDocument = async (operation: string, payload: unknown, designerCata
     return result;
 };
 
-export const runResolveComponentSpecsTool = (payload: unknown, designerCatalog: DesignerCatalog) => {
+export const runResolveComponentSpecsTool = (payload: unknown, designerCatalog: DesignerCatalog, backend: BackendRequestService, signal?: AbortSignal) => {
     const request = asRecord(payload);
     if (!Array.isArray(request?.componentTypes) || request.componentTypes.some((type: unknown) => typeof type !== "string"))
         throw new FrontendEffectClientError("agent.component_specs.component_types_required", "componentTypes 必须是组件类型字符串数组", {
@@ -38,10 +38,10 @@ export const runResolveComponentSpecsTool = (payload: unknown, designerCatalog: 
         throw new FrontendEffectClientError("agent.component_specs.intent_invalid", "intent 必须为 create 或 patch", {
             fieldPath: "intent", actualValue: request.intent, allowedValues: ["create", "patch"],
         });
-    return requestDocument("resolve_component_specs", {...request, componentTypes}, designerCatalog);
+    return requestDocument("resolve_component_specs", {...request, componentTypes}, designerCatalog, backend, signal);
 };
-export const runGetComponentDocumentTool = (payload: unknown, designerCatalog: DesignerCatalog) => requestDocument("get_component_document", payload, designerCatalog);
-export const runSearchComponentDocumentsTool = (payload: unknown, designerCatalog: DesignerCatalog) => requestDocument("search_component_documents", payload, designerCatalog);
+export const runGetComponentDocumentTool = (payload: unknown, designerCatalog: DesignerCatalog, backend: BackendRequestService, signal?: AbortSignal) => requestDocument("get_component_document", payload, designerCatalog, backend, signal);
+export const runSearchComponentDocumentsTool = (payload: unknown, designerCatalog: DesignerCatalog, backend: BackendRequestService, signal?: AbortSignal) => requestDocument("search_component_documents", payload, designerCatalog, backend, signal);
 
 export const runSearchAvailableComponentsTool = async (payload: unknown, designerCatalog: DesignerCatalog) => {
     const request = asRecord(payload), query = text(request?.query).toLowerCase();

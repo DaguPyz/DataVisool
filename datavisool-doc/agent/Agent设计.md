@@ -165,6 +165,44 @@ Agent 核心
 
 模型只接收工具名称、用途和参数规范。执行端和权限要求由工具管理服务从注册信息中读取，模型不能通过调用参数更改它们。
 
+#### 前端业务插件如何新增工具
+
+前端的 `agent-tools` 插件独立提供 `agentToolsKey` 服务。工作台通过 `requires` 获取服务，业务插件通过
+`runtimeRequires` 注册自己的工具。以已有站点插件添加查询能力为例，插件只需在自己的入口中声明依赖并登记工具。
+
+```ts
+import type {Plugin} from '@datavisool/sdk/plugin';
+import {agentToolsKey} from '@datavisool/sdk/plugin/contracts/agent';
+import {findStation} from './findStation';
+
+// 示例省略了站点插件原有的依赖和激活逻辑。findStation 由站点插件实现。
+export const stationPlugin: Plugin = {
+    id: 'station', version: '0.1.0', requires: [], provides: [],
+    runtimeRequires: [agentToolsKey],
+    activate(context) {
+        context.onRuntimeService(agentToolsKey, tools => tools.register({
+            name: 'lookup_station',
+            executor: 'frontend',
+            permission: 'read',
+            description: '按站名查询换乘线路',
+            presentation: {title: '查询换乘站', detail: '按站名查询换乘线路'},
+            parameters: {
+                type: 'object',
+                properties: {station: {type: 'string'}},
+                required: ['station'],
+                additionalProperties: false,
+            },
+            execute: (input, _session, signal) => findStation(String(input.station), signal),
+        }));
+    },
+};
+```
+
+- `register` 返回撤回函数。将它返回给 `onRuntimeService`，服务下线或业务插件停用时会自动撤回。多个工具可用 `registerAll` 一起登记。执行中的异步请求应传递 `signal`。
+- 每轮提交时，工作台使用 `snapshot()` 取得可用名称、参数定义和展示信息。服务端保存这一轮的展示信息，历史回放沿用当时的标题。当前调用始终通过仍有效的注册执行。
+- `read` 可在只读任务中运行，`write` 按序执行，`approval` 需要用户同意。普通写操作不会自动生成画布修改回执。业务工具拿到只读画布视图，画布插件自己持有编辑会话。
+- 新工具默认随本轮请求提交定义，无需修改工作台、工具管理插件或 Java 工具清单。`serverDefined` 仅用于兼容已有的服务端协议。需要新后端接口时，由对应业务服务实现并校验资源权限。
+
 ### 5. 实际调用流程
 
 假设用户要求“将当前选中的柱状图绑定到销售数据库”。

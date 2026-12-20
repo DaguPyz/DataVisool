@@ -5,7 +5,7 @@
  */
 
 import {cloneDeep} from "lodash";
-import {FrontendEffectClientError} from "@/plugins/editor-ai/frontend-effect/FrontendEffectClientError.ts";
+import {FrontendEffectClientError} from "@/shared/agent/FrontendEffectClientError.ts";
 import type {EditorAiEditingSession} from "@datavisool/sdk/plugin/contracts/editorCanvas";
 
 /** 统一样式补丁协议：顶层只能包含非空 style。 */

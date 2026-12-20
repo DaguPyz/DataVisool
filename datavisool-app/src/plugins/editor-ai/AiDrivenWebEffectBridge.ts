@@ -1,43 +1,21 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
-import {assertComponentDocumentVersions} from '@/plugins/editor-ai/frontend-effect/component-docs/ComponentDocumentVersions.ts';
-import {completeAiDrivenFrontendOperation, steerAiDrivenTask} from '@/plugins/editor-ai/api/AiDrivenTaskApi.ts';
-import {runApplyComponentPatchTool} from '@/plugins/editor-ai/frontend-effect/tools/ApplyComponentPatchTool.ts';
-import {runGetComponentCatalogTool} from '@/plugins/editor-ai/frontend-effect/tools/GetComponentCatalogTool.ts';
-import {runGetComponentDataContractTool} from '@/plugins/editor-ai/frontend-effect/tools/GetComponentDataContractTool.ts';
-import {runGetComponentSnapshotsTool} from '@/plugins/editor-ai/frontend-effect/tools/GetComponentSnapshotsTool.ts';
-import {
-    runGetComponentDocumentTool,
-    runResolveComponentSpecsTool,
-    runSearchAvailableComponentsTool,
-    runSearchComponentDocumentsTool,
-} from '@/plugins/editor-ai/frontend-effect/tools/ComponentDocumentationTools.ts';
-import {runGetCurrentCanvasRevisionTool, runGetProjectSnapshotTool} from '@/plugins/editor-ai/frontend-effect/tools/CanvasContextTools.ts';
-import {runConfirmCanvasPatchTool} from '@/plugins/editor-ai/frontend-effect/tools/ConfirmCanvasPatchTool.ts';
-import {runDeleteCanvasComponentsTool} from '@/plugins/editor-ai/frontend-effect/tools/DeleteCanvasComponentsTool.ts';
-import {runRequestComponentSelectionTool, runShowPreviewTool} from '@/plugins/editor-ai/frontend-effect/tools/PreviewInteractionTools.ts';
-import {acceptRenderedDraftAfterUserConfirmation, runRenderDraftTool} from '@/plugins/editor-ai/frontend-effect/tools/RenderDraftTool.ts';
-import {runUserInputTool} from '@/plugins/editor-ai/frontend-effect/tools/UserInputTool.ts';
-import {runPushAiDrivenProgressLogTool} from '@/plugins/editor-ai/frontend-effect/tools/PushAiDrivenProgressLogTool.ts';
+import type {AgentToolHandle, AgentToolsService} from '@datavisool/sdk/plugin/contracts/agent';
+import {completeAiDrivenFrontendOperation, steerAiDrivenTask} from './api/AiDrivenTaskApi.ts';
+import {runUserInputTool} from './frontend-effect/tools/UserInputTool.ts';
 import {aiDrivenDevWarn} from './AiDrivenDevLogger.ts';
 import type {IAiDrivenTaskEvent} from './types/AiDrivenTaskSubmitTypes.ts';
-import {FrontendEffectClientError, serializeFrontendEffectError} from '@/plugins/editor-ai/frontend-effect/FrontendEffectClientError.ts';
-import {createCanvasOperationJournal} from '@/plugins/editor-ai/frontend-effect/CanvasOperationJournal.ts';
+import {FrontendEffectClientError, serializeFrontendEffectError} from '@/shared/agent/FrontendEffectClientError.ts';
 import type {EditorAiEditingSession, EditorCanvasService} from '@datavisool/sdk/plugin/contracts/editorCanvas';
 import type {GlobalModalService} from '@datavisool/sdk/plugin/contracts/globalModal';
-import type {DesignerCatalog} from '@datavisool/sdk/plugin/contracts/designerCatalog';
 import type {DesignerWorkspaceIdentity} from '@datavisool/sdk/plugin/contracts/designerRuntime';
 import type {AiDrivenProgressTerminalStore} from './AiDrivenProgressTerminalStore.ts';
-
-import type {AgentToolRegistry, ReviewSessions} from './ReviewSessions.ts';
-
-type EffectTool = (payload: unknown, session: EditorAiEditingSession, signal: AbortSignal, ownerKey: string) => Promise<unknown> | unknown;
+import type {ReviewSessions} from './ReviewSessions.ts';
 
 interface AiDrivenWebEffectBridgeDependencies {
     readonly reviews?: ReviewSessions;
-    readonly tools?: AgentToolRegistry;
+    readonly tools: AgentToolsService;
     readonly canvas: EditorCanvasService;
-    readonly catalog: DesignerCatalog;
     readonly terminal: AiDrivenProgressTerminalStore;
     readonly globalModal: GlobalModalService;
 }
@@ -61,13 +39,12 @@ interface TurnResources {
 
 /** Per-activation Web effect bridge. Queues, sessions and abort controllers die with the plugin. */
 export function createAiDrivenWebEffectBridge(dependencies: AiDrivenWebEffectBridgeDependencies) {
-    const {canvas, catalog, terminal, globalModal} = dependencies;
+    const {canvas, tools, terminal, globalModal} = dependencies;
     const activeEffectIds = new Set<string>();
     const effectQueues = new Map<string, {exclusive: Promise<void>; reads: Set<Promise<void>>; pending: number}>();
     const endedRuns = new Set<string>();
     const activeEffectControllers = new Map<string, {controller: AbortController; projectId: string; threadId: string; turnId: string; runId: string}>();
     const turns = new Map<string, TurnResources>();
-    const journal = createCanvasOperationJournal();
     const inflight = new Set<Promise<void>>();
     let accepting = true;
     let stopping = false;
@@ -185,119 +162,6 @@ export function createAiDrivenWebEffectBridge(dependencies: AiDrivenWebEffectBri
         return {scope, resources, session};
     };
 
-    const forTool = (session: EditorAiEditingSession) => Object.freeze({
-        readCanvas: session.readCanvas,
-        readSelection: session.readSelection,
-        readComponents: session.readComponents,
-        readReview() {
-            const review = session.readReview();
-            return review && {revision: review.revision, changes: review.changes, conflicted: review.conflicted};
-        },
-    });
-    const readTools: Record<string, EffectTool> = {
-        inspect_current_page: (payload, session) => runGetComponentSnapshotsTool({...asRecord(payload), allPage: true}, session),
-        get_component_catalog: () => runGetComponentCatalogTool(catalog),
-        get_component_snapshots: (payload, session) => runGetComponentSnapshotsTool(payload, session),
-        get_component_data_contract: (payload, session) => runGetComponentDataContractTool(payload, session, catalog),
-        get_project_snapshot: async (_payload, session, signal) => runGetProjectSnapshotTool(session,
-            await dependencies.tools?.get('get_current_canvas_selection')?.execute({},forTool(session),signal)),
-        get_current_canvas_revision: (_payload, session) => runGetCurrentCanvasRevisionTool(session),
-        get_component_document: (payload) => runGetComponentDocumentTool(payload, catalog),
-        resolve_component_specs: (payload) => runResolveComponentSpecsTool(payload, catalog),
-        search_component_documents: (payload) => runSearchComponentDocumentsTool(payload, catalog),
-        search_available_components: (payload) => runSearchAvailableComponentsTool(payload, catalog),
-        push_ai_driven_progress_log: (payload) => runPushAiDrivenProgressLogTool(payload, terminal),
-    };
-    const stage = (session: EditorAiEditingSession, signal: AbortSignal, draftId: string, revision?: number) => {
-        if (signal.aborted || !session.isActive()) throw new Error('草稿任务已停止');
-        const result = session.acceptDraft(draftId, revision);
-        if (!result) throw new Error('无法合并草稿，请重新读取画布版本');
-        return {status: 'draft-staged', reviewOnly: true, draftId, revision, layerCount: result.appliedLayerIds.length,
-            componentBindings: result.componentBindings, resultRevision: String(session.readReview()!.revision)};
-    };
-
-    const discardDraft: EffectTool = (_payload, session, _signal, ownerKey) =>
-        runRenderDraftTool({action: 'clear', ownerKey}, session, journal);
-
-    const previewDraft: EffectTool = async (raw, session, signal, ownerKey) => {
-        const request = asRecord(raw) ?? {};
-        const ready = asRecord(await runRenderDraftTool({...request, action: 'preview', ownerKey}, session, journal));
-        if (ready?.status !== 'draft-preview-ready') return ready;
-        const draftId = text(ready.draftId);
-        const revision = typeof ready.revision === 'number' ? ready.revision : Number.NaN;
-        if (!draftId || revision !== request.expectedDraftRevision)
-            throw new FrontendEffectClientError('draft_revision_conflict', '分区草稿版本与请求不一致，请重新预览', {
-                fieldPath: 'expectedDraftRevision', actualValue: revision, expectedValue: request.expectedDraftRevision,
-            });
-        if (session.readReview?.()) return stage(session, signal, draftId, revision);
-        try {
-            const preview = await runShowPreviewTool({draftId, message: text(request.message) || '请检查完整页面预览。确认后将统一写入正式画布。'}, session, terminal, globalModal, signal);
-            if (!preview.confirmed) {
-                if (!signal.aborted) session.clearDraft(ownerKey);
-                return {status: 'draft-rejected', confirmed: false, draftId, layerCount: 0};
-            }
-            if (signal.aborted || !session.isActive())
-                throw new FrontendEffectClientError('effect_cancelled', '等待预览确认期间任务已停止');
-            const currentDraft = session.readDraft();
-            if (!currentDraft || currentDraft.draftId !== draftId || currentDraft.revision !== revision)
-                throw new FrontendEffectClientError('draft_revision_conflict', '确认前分区草稿已变化，请重新预览', {
-                    fieldPath: 'draft.revision', actualValue: currentDraft?.revision ?? null, expectedValue: revision,
-                });
-            return {...acceptRenderedDraftAfterUserConfirmation(draftId, revision, session), confirmed: true};
-        } catch (error) {
-            if (!signal.aborted && session.isActive()) session.clearDraft(ownerKey);
-            throw error;
-        }
-    };
-
-    const executeCreateOrRender = async (raw: unknown, session: EditorAiEditingSession, signal: AbortSignal, ownerKey: string, draft: boolean) => {
-        const request = asRecord(raw) ?? {};
-        const isPartitionRender = draft
-            && (request.layout != null || request.regionId != null || request.draftId != null);
-        const rendered = asRecord(await runRenderDraftTool({...request, action: draft ? text(request.action) || 'render' : 'render', ownerKey}, session, journal));
-        if (!isPartitionRender && session.readReview?.() && rendered?.status === 'draft-rendered')
-            return stage(session, signal, text(rendered.draftId), Number(rendered.revision));
-        if (isPartitionRender || request.interactive === false)
-            return rendered;
-        const draftId = text(rendered?.draftId);
-        const revision = typeof rendered?.revision === 'number' ? rendered.revision : undefined;
-        if (rendered?.status !== 'draft-rendered' || !draftId) return rendered;
-        try {
-            const preview = await runShowPreviewTool({
-                draftId,
-                message: text(request.message) || '请检查画布上的临时页面预览。确认后将写入正式画布。',
-            }, session, terminal, globalModal, signal);
-            if (!preview.confirmed) {
-                if (!signal.aborted) session.clearDraft(ownerKey);
-                return {status: 'draft-rejected', confirmed: false, draftId, layerCount: 0};
-            }
-            if (signal.aborted || !session.isActive())
-                throw new FrontendEffectClientError('effect_cancelled', '等待预览确认期间任务已停止');
-            return {...acceptRenderedDraftAfterUserConfirmation(draftId, revision, session), confirmed: true};
-        } catch (error) {
-            if (!signal.aborted && session.isActive()) session.clearDraft(ownerKey);
-            throw error;
-        }
-    };
-
-    const effectTools: Record<string, EffectTool> = {
-        ...readTools,
-        create_canvas_components: (payload, session, signal, ownerKey) => executeCreateOrRender(payload, session, signal, ownerKey, false),
-        patch_canvas_components: (payload, session) => runApplyComponentPatchTool(payload, session, journal),
-        delete_canvas_components: (payload, session) => runDeleteCanvasComponentsTool(payload, session, journal),
-        render_draft: (payload, session, signal, ownerKey) => {
-            // 已经入库的旧版待执行事件仍使用 action。
-            const action = text(asRecord(payload)?.action);
-            if (action === 'preview') return previewDraft(payload, session, signal, ownerKey);
-            if (action === 'clear') return discardDraft(payload, session, signal, ownerKey);
-            return executeCreateOrRender(payload, session, signal, ownerKey, true);
-        },
-        preview_draft: previewDraft,
-        discard_canvas_draft: discardDraft,
-        confirm_canvas_patch: (payload, _session, signal) => runConfirmCanvasPatchTool(payload, globalModal, signal),
-        request_component_selection: (payload, _session, signal) => runRequestComponentSelectionTool(payload, terminal, globalModal, signal),
-    };
-
     const completeFailedOperation = async (event: IAiDrivenTaskEvent, operationId: string, error: unknown) => {
         await completeAiDrivenFrontendOperation({
             operationId, status: 'failed', projectId: event.projectId, threadId: event.threadId,
@@ -305,17 +169,13 @@ export function createAiDrivenWebEffectBridge(dependencies: AiDrivenWebEffectBri
         }, {suppressErrorMessage: true});
     };
 
-    const handleCanvasOperation = async (event: IAiDrivenTaskEvent) => {
+    const handleTool = async (event: IAiDrivenTaskEvent, tool: AgentToolHandle | undefined) => {
         const operationId = text(event.payload.operationId);
         if (!operationId || activeEffectIds.has(operationId)) return;
         const operationType = text(event.payload.operationType);
-        const registered = Object.hasOwn(effectTools,operationType) ? undefined : dependencies.tools?.get(operationType);
-        const tool: EffectTool | undefined = registered
-            ? (input, session, signal) => registered.execute(asRecord(input) ?? {}, forTool(session), signal)
-            : Object.hasOwn(effectTools, operationType) ? effectTools[operationType] : undefined;
         if (!tool) {
             await completeFailedOperation(event, operationId, new FrontendEffectClientError('tool_not_supported', 'Web 端未注册前端工具：' + operationType, {
-                fieldPath: 'operationType', actualValue: operationType, expectedValue: Object.keys(effectTools).sort(),
+                fieldPath: 'operationType', actualValue: operationType, expectedValue: tools.list().map(item => item.name).sort(),
             }));
             return;
         }
@@ -326,60 +186,33 @@ export function createAiDrivenWebEffectBridge(dependencies: AiDrivenWebEffectBri
         try {
             const request = asRecord(event.payload.request) ?? event.payload;
             const {scope, resources, session} = await prepareSession(event, request, controller.signal);
-            const identityPayload = {
-                ...request,
-                operationId: request.operationId ?? event.payload.operationId,
-                operationFingerprint: request.operationFingerprint ?? event.payload.operationFingerprint,
-            };
-            assertComponentDocumentVersions(request, catalog);
-            const permission = registered?.permission ?? (Object.hasOwn(readTools, operationType) ? 'read' : 'write');
-            if (asRecord(request.agentScope)?.permission === 'read' && permission !== 'read')
-                throw new Error('只读任务禁止写入');
-            if (permission === 'approval') {
-                const inline = terminal.requestInlineInteraction({kind:'approval',title:'请求执行 '+operationType,
-                    message:JSON.stringify(request,null,2)},controller.signal);
-                const approved = inline ? (await inline).action === 'submit' :
-                    await globalModal.confirmUntilAborted(controller.signal, false, finish => ({
-                    title: '批准执行 ' + operationType + '？', content: JSON.stringify(request), okText: '批准', cancelText: '拒绝',
-                    onOk: () => finish(true), onCancel: () => finish(false),
-                }));
-                if (!approved) {
-                    await completeAiDrivenFrontendOperation({operationId,status:'rejected',projectId:event.projectId,
-                        threadId:event.threadId,turnId:event.turnId,runId:event.runId,result:{code:'user_rejected',confirmed:false}});
-                    return;
-                }
-            }
-            const execute = () => {
-                if (controller.signal.aborted || !session.isActive() || registered && registered !== dependencies.tools?.get(operationType))
-                    throw new Error('工具或工作空间已失效');
-                return tool(request, session, controller.signal, resources.ownerKey);
-            };
-            const isDraftOperation = ['render_draft', 'preview_draft', 'create_canvas_components', 'discard_canvas_draft'].includes(operationType);
-            const hasOperationId = Boolean(text(identityPayload.operationId));
-            const hasFingerprint = Boolean(text(identityPayload.operationFingerprint));
-            if (isDraftOperation && hasOperationId !== hasFingerprint)
-                throw new FrontendEffectClientError('invalid_operation_identity', '画布草稿动作必须同时携带 operationId 和 operationFingerprint', {
-                    fieldPath: hasOperationId ? 'operationFingerprint' : 'operationId',
-                    actualValue: hasOperationId ? identityPayload.operationFingerprint : identityPayload.operationId,
-                    expectedValue: 'non-empty string',
-                });
-            const acceptsDraftInternally = operationType === 'render_draft' && text(request.action) === 'accept';
-            const result = isDraftOperation && hasOperationId && !acceptsDraftInternally
-                ? await journal.run(identityPayload, execute, result => classifyEffectCompletion(operationType, asRecord(result)).status !== 'failed')
-                : await execute();
-            if (controller.signal.aborted) {
-                if (!endedRuns.has(runKey(event)))
-                    await completeFailedOperation(event, operationId, new FrontendEffectClientError('effect_cancelled', '前端插件正在停止，画布操作已中止'));
-                return;
-            }
+            const input = tool.mutatesCanvas
+                ? {...request, operationId: request.operationId ?? operationId,
+                    operationFingerprint: request.operationFingerprint ?? event.payload.operationFingerprint}
+                : request;
+            const view = canvas.createAgentToolSession(session, resources.ownerKey, terminal);
+            const result = await tool.execute(input, view, controller.signal, {
+                readOnly: asRecord(request.agentScope)?.permission === 'read',
+                isActive: () => accepting && session.isActive() && !resources.controller.signal.aborted && currentScopeMatches(scope),
+                async approve(title, signal) {
+                    const inline = terminal.requestInlineInteraction({kind: 'approval', title: '请求执行 ' + title,
+                        message: JSON.stringify(request, null, 2)}, signal);
+                    if (inline) return (await inline).action === 'submit';
+                    return globalModal.confirmUntilAborted(signal, false, finish => ({
+                        title: '批准执行 ' + title + '？', content: JSON.stringify(request), okText: '批准', cancelText: '拒绝',
+                        onOk: () => finish(true), onCancel: () => finish(false),
+                    }));
+                },
+            });
+            controller.signal.throwIfAborted();
             if (!accepting || !session.isActive() || !currentScopeMatches(scope) || resources.controller.signal.aborted)
                 throw new FrontendEffectClientError('agent_scope_changed_after_effect', '任务在执行期间切换工作空间，拒绝提交迟到结果', {
                     fieldPath: 'agentScope.workspaceScope', actualValue: canvas.readAiWorkspace()?.scope ?? null, expectedValue: scope.workspace,
                 });
-            const record = resources.shared && permission !== 'read' && asRecord(result)
+            const record = resources.shared && tool.mutatesCanvas && asRecord(result)
                 ? {...asRecord(result), reviewOnly: true, draftRevision: session.readReview()?.revision} as Record<string, unknown>
                 : asRecord(result);
-            const completion = classifyEffectCompletion(operationType, record);
+            const completion = classifyEffectCompletion(tool.mutatesCanvas === true, record);
             const resultRevision = typeof record?.resultRevision === 'number' || typeof record?.resultRevision === 'string'
                 ? record.resultRevision : typeof record?.revision === 'string' ? record.revision : undefined;
             await completeAiDrivenFrontendOperation({
@@ -464,15 +297,16 @@ export function createAiDrivenWebEffectBridge(dependencies: AiDrivenWebEffectBri
                 cleanupTurn(event);
                 return;
             }
-            const action = event.kind === 'agent.canvas_operation.prepared' || event.kind === 'agent.frontend_tool.prepared'
-                ? () => handleCanvasOperation(event)
+            const requested = event.kind === 'agent.canvas_operation.prepared' || event.kind === 'agent.frontend_tool.prepared';
+            // Capture the registration before queueing. A replacement cannot inherit a pending call.
+            const tool = requested ? tools.get(text(event.payload.operationType)) : undefined;
+            const action = requested ? () => handleTool(event, tool)
                 : event.kind === 'turn.waiting' && event.payload.status === 'waitingUserInput' ? () => handleUserInput(event) : null;
             if (!action || endedRuns.has(runKey(event))) return;
             const key = turnKey(event);
             const queue = effectQueues.get(key) ?? {exclusive: Promise.resolve(), reads: new Set<Promise<void>>(), pending: 0};
             effectQueues.set(key, queue);
-            const isRead = (event.kind === 'agent.canvas_operation.prepared' || event.kind === 'agent.frontend_tool.prepared')
-                && Object.prototype.hasOwnProperty.call(readTools, text(event.payload.operationType));
+            const isRead = tool?.permission === 'read' && !tool.exclusive;
             const predecessors = isRead ? [queue.exclusive] : [queue.exclusive, ...queue.reads];
             const queued = Promise.all(predecessors.map(predecessor => predecessor.catch(() => undefined))).then(async () => {
                 if (accepting && !endedRuns.has(runKey(event))) await action();
@@ -584,13 +418,12 @@ export function createAiDrivenWebEffectBridge(dependencies: AiDrivenWebEffectBri
                 && (sceneVersion === undefined || resources.session.sceneVersion === sceneVersion)) return resources.session;
         return undefined;
     };
-    return {builtinNames: Object.keys(effectTools), handleEvent, pause, prepareStop, cancelStop, withdraw, readDraftSession, invalidateInactiveScopes};
+    return {handleEvent, pause, prepareStop, cancelStop, withdraw, readDraftSession, invalidateInactiveScopes};
 }
 
-function classifyEffectCompletion(operationType: string, record: Record<string, unknown> | null): {status: 'applied' | 'rejected' | 'failed'; partial: boolean} {
+function classifyEffectCompletion(mutatesCanvas: boolean, record: Record<string, unknown> | null): {status: 'applied' | 'rejected' | 'failed'; partial: boolean} {
     if (record?.confirmed === false) return {status: 'rejected', partial: false};
-    const writes = new Set(['create_canvas_components', 'patch_canvas_components', 'delete_canvas_components', 'render_draft', 'preview_draft', 'discard_canvas_draft']);
-    if (!writes.has(operationType) || !record || !Array.isArray(record.failed) || record.failed.length === 0)
+    if (!mutatesCanvas || !record || !Array.isArray(record.failed) || record.failed.length === 0)
         return {status: 'applied', partial: false};
     const hasApplied = (Array.isArray(record.applied) && record.applied.length > 0)
         || (Array.isArray(record.deletedComponentIds) && record.deletedComponentIds.length > 0)

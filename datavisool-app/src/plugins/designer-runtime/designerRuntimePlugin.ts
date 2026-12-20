@@ -1,6 +1,8 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
 import type {Plugin} from '@datavisool/sdk/plugin';
+import {agentToolsKey} from '@datavisool/sdk/plugin/contracts/agent';
+import {catalogTools} from './agent/catalogTools.ts';
 import {blueprintRuntimeKey} from '@datavisool/sdk/plugin/contracts/blueprintRuntime';
 import {dataSourcesKey} from '@datavisool/sdk/plugin/contracts/dataSources';
 import {designerRuntimeKey, type DesignerEditingWorkspace, type DesignerWorkspaceIdentity} from '@datavisool/sdk/plugin/contracts/designerRuntime';
@@ -35,6 +37,7 @@ export function createDesignerRuntimePlugin(): Plugin {
         category: 'service',
         version: '0.1.0',
         requires: [backendRequestKey, globalMessageKey, blueprintRuntimeKey, dataSourcesKey, i18nKey],
+        runtimeRequires: [agentToolsKey],
         provides: [designerRuntimeKey, designerCatalogKey, designerProjectHostKey, designerLayerRenderersKey],
         async activate(context) {
             const {default: DesignerRuntimeContext} = await import('./internal/DesignerRuntimeContext.ts');
@@ -268,7 +271,14 @@ export function createDesignerRuntimePlugin(): Plugin {
                 },
                 registerHostConfigPanels: registerHostPanels,
             }, {registerHostConfigPanels: 'cleanup'});
+            context.onRuntimeService(agentToolsKey, tools =>
+                tools.registerAll(catalogTools(prepareCatalog, context.get(backendRequestKey))));
             context.provide(designerCatalogKey, {
+                async assertComponentDocumentVersions(request) {
+                    if (!Array.isArray(request.componentDocumentIdentities)) return;
+                    const {assertComponentDocumentVersions} = await import('./agent/ComponentDocumentVersions.ts');
+                    assertComponentDocumentVersions(request, await prepareCatalog());
+                },
                 prepare() {
                     return prepareCatalog();
                 },

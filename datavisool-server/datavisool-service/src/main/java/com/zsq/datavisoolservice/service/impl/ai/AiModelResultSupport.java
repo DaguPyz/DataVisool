@@ -1989,6 +1989,9 @@ public final class AiModelResultSupport {
             case "number" -> value instanceof Number number && Double.isFinite(number.doubleValue());
             case "boolean" -> value instanceof Boolean;
             case "array" -> value instanceof JSONArray;
+            case "numberArray" -> value instanceof JSONArray array && isNumberOrNumberArray(array)
+                    && (!rule.containsKey("minItems") || array.size() >= rule.getIntValue("minItems"))
+                    && (!rule.containsKey("maxItems") || array.size() <= rule.getIntValue("maxItems"));
             case "object" -> value instanceof JSONObject;
             case "null" -> value == null;
             case "colorOrColorArray" -> value instanceof String

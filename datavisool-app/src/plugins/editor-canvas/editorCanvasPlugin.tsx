@@ -21,7 +21,8 @@ import {designerCatalogKey} from '@datavisool/sdk/plugin/contracts/designerCatal
 import {contextMenuKey} from '@datavisool/sdk/plugin/contracts/contextMenu';
 import {editorHistoryKey} from '@datavisool/sdk/plugin/contracts/editorHistory';
 import {editorTemplatesKey} from '@datavisool/sdk/plugin/contracts/editorTemplates';
-import {runGetCurrentCanvasSelectionTool} from './agentSelection.ts';
+import {createCanvasTools} from './agent/canvasTools.ts';
+import {globalModalKey} from '@datavisool/sdk/plugin/contracts/globalModal';
 import {agentToolsKey} from '@datavisool/sdk/plugin/contracts/agent';
 import {editorToolbarKey} from '@datavisool/sdk/plugin/contracts/editorToolbar';
 
@@ -43,26 +44,12 @@ export function createEditorCanvasPlugin(): Plugin {
         logo: {type: 'icon', name: 'IconRectangle'},
         category: 'editor',
         version: '0.1.0',
-        requires: [globalMessageKey, i18nKey, designerSessionKey, designerCatalogKey, editorLayoutKey, contextMenuKey, editorHistoryKey, editorProjectActionsKey],
+        requires: [globalMessageKey, globalModalKey, i18nKey, designerSessionKey, designerCatalogKey, editorLayoutKey, contextMenuKey, editorHistoryKey, editorProjectActionsKey],
         runtimeRequires: [agentToolsKey, editorTemplatesKey, editorToolbarKey],
         provides: [editorCanvasKey],
         activate(context) {
-            context.onRuntimeService(agentToolsKey, tools => tools.register({
-                name:'get_current_canvas_selection', executor:'frontend', permission:'read',
-                description:'获取本回合已锁定的画布选区及组件实例信息',
-                parameters:{type:'object',properties:{},additionalProperties:false},
-                execute: (_,session) => runGetCurrentCanvasSelectionTool(session),
-            }));
-            context.onRuntimeService(agentToolsKey, tools => tools.register({
-                name: 'inspect_canvas_changes', executor: 'frontend', permission: 'read',
-                description: '列出本会话完整草稿的待应用变更、版本和画布冲突。不会应用或保存。',
-                parameters: {type: 'object', properties: {}, additionalProperties: false},
-                execute(_, session) {
-                    const review = session.readReview();
-                    if (!review) throw new Error('请先打开当前项目的画布审查');
-                    return {revision: review.revision, changes: review.changes, conflicted: review.conflicted};
-                },
-            }));
+            const agent = createCanvasTools(context.get(designerCatalogKey), context.get(globalModalKey));
+            context.onRuntimeService(agentToolsKey, tools => tools.registerAll(agent.tools));
             let pluginActive = true;
             const selectionMenuItems = observable.map<string, EditorCanvasSelectionMenuItem>(undefined, {deep: false});
             const readSelectionMenuItems = () => [...selectionMenuItems.values()];
@@ -106,6 +93,7 @@ export function createEditorCanvasPlugin(): Plugin {
             };
 
             const canvas: EditorCanvasService = {
+                createAgentToolSession: agent.createSession,
                 readControls: () => currentService()?.readControls?.(),
                 registerShortcutInput: shortcutInput.register,
                 registerSelectionMenuItem(item) {

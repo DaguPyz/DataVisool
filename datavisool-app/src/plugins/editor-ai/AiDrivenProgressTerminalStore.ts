@@ -571,6 +571,7 @@ export class AiDrivenProgressTerminalStore {
         if (![
             "agent.frontend_tool.applied",
             "agent.frontend_tool.failed",
+            "agent.frontend_tool.rejected",
             "agent.canvas_operation.applied",
             "agent.canvas_operation.rejected",
             "agent.canvas_operation.failed",

@@ -5,7 +5,7 @@
  */
 
 import {cloneDeep, merge} from "lodash";
-import {FrontendEffectClientError, sanitizeFrontendEffectDetails} from "@/plugins/editor-ai/frontend-effect/FrontendEffectClientError.ts";
+import {FrontendEffectClientError, sanitizeFrontendEffectDetails} from "@/shared/agent/FrontendEffectClientError.ts";
 import {
     findInvalidExpressionInPatch,
     findSensitiveFieldInPatch,
@@ -16,7 +16,7 @@ import {
     COMPONENT_DATA_FIELD_MAPPING_KEYS,
     validateComponentFieldMappings,
 } from "@/util/DataSourceContractUtil.ts";
-import {canvasRevision, type CanvasOperationJournal} from "@/plugins/editor-ai/frontend-effect/CanvasOperationJournal.ts";
+import {canvasRevision, type CanvasOperationJournal} from "@/plugins/editor-canvas/agent/CanvasOperationJournal.ts";
 import {diffSnapshots} from "@/util/SerializableSnapshot.ts";
 import type {EditorAiEditingSession, EditorAiExpectedComponentSnapshot, EditorAiComponentPatch} from "@datavisool/sdk/plugin/contracts/editorCanvas";
 

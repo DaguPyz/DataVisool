@@ -6,13 +6,16 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {appRoot, describeDocument, generateComponentDocs} from './component-docs.mjs';
 
-test('56 份组件文档按类型命名，48 份完整规格；索引不含正文和完整规则', () => {
+test('56 份组件文档按类型命名，49 份完整规格；索引不含正文和完整规则', () => {
     const dir = mkdtempSync(join(tmpdir(), 'datavisool-docs-'));
     try {
         const index = generateComponentDocs({outputRoot: join(dir, 'docs'), summaryFile: join(dir, 'summary.json')});
         assert.equal(index.documents.length, 56);
         assert.equal(index.documents.find(d => d.componentType === 'UniversalCode')?.componentInfo.selectable, false);
-        assert.equal(index.documents.filter(d => d.hasFullSpec).length, 48);
+        assert.equal(index.documents.filter(d => d.hasFullSpec).length, 49);
+        const viewer = index.documents.find(d => d.componentType === 'ThreeModel');
+        assert.equal(viewer.componentInfo.componentName, '3D 模型查看器');
+        assert.equal(viewer.componentInfo.selectable, true);
         assert(index.documents.every(d => d.path.endsWith(`/${d.componentType}.md`)));
         assert(!JSON.stringify(index).includes('allowedStylePaths'));
         assert(!readFileSync(join(dir, 'summary.json'), 'utf8').includes('配置字段'));

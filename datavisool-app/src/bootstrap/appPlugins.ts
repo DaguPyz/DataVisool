@@ -1,6 +1,7 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
 import {createAccessDeniedPlugin} from '@/plugins/access-denied/accessDeniedPlugin.tsx';
+import {createAgentToolsPlugin} from '@/plugins/agent-tools/agentToolsPlugin.ts';
 import {createAiModelManagementPlugin} from '@/plugins/ai-model-management/aiModelManagementPlugin.tsx';
 import {createApiManagementPlugin} from '@/plugins/api-management/apiManagementPlugin.tsx';
 import {createBackendRequestPlugin} from '@/plugins/backend-request/backendRequestPlugin.ts';
@@ -234,6 +235,7 @@ export function createAppPlugins(
         createRemoteComponentPlugin(),
         createReleaseManagementPlugin(),
         createAiModelManagementPlugin(),
+        createAgentToolsPlugin(),
         createUserManagementPlugin(),
         createBlueprintRuntimePlugin(),
         createDataSourcePlugin(),

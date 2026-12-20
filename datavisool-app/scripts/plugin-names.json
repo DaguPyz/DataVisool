@@ -1,7 +1,8 @@
 {
-  "3d-model": "3D模型",
+  "3d-model": "3D 模型查看器",
   "a-map": "自定义高德地图",
   "access-denied": "无权限提示页",
+  "agent-tools": "Agent 工具管理",
   "ai-model-management": "AI 模型管理",
   "antd-base-area": "Antd基础面积图",
   "antd-base-bar": "Antd基础条形图",

@@ -2,7 +2,7 @@
 import {createGlobalModalFixture} from './support/globalModalFixture.ts';
 import {afterEach, describe, expect, test, vi} from "vitest";
 import {AiDrivenProgressTerminalStore} from "@/plugins/editor-ai/AiDrivenProgressTerminalStore.ts";
-import {runShowPreviewTool} from "@/plugins/editor-ai/frontend-effect/tools/PreviewInteractionTools.ts";
+import {runShowPreviewTool} from "@/plugins/editor-canvas/agent/tools/PreviewInteractionTools.ts";
 import type {EditorAiEditingSession} from "@datavisool/sdk/plugin/contracts/editorCanvas";
 import {identityI18n} from './support/i18nFixture.ts';
 

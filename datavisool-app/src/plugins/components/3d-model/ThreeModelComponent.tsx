@@ -151,6 +151,7 @@ export const ThreeModelComponent = React.forwardRef((props: ThreeModelComponentP
     const modelScale = display.scale || 1;
     const autoCenter = display.autoCenter || false;
     const modelTarget = camera.target;
+    const interactive = camera.controls?.interactive !== false;
     const hasCustomCameraPosition = Array.isArray(camera.position) && camera.position.length === 3;
     const hasCustomCameraTarget = Array.isArray(modelTarget) && modelTarget.length === 3;
 
@@ -242,9 +243,11 @@ export const ThreeModelComponent = React.forwardRef((props: ThreeModelComponentP
                         {camera.controls?.enable !== false && (
                             <OrbitControls
                                 target={modelTarget || [0, 0, 0]}
-                                enabled={camera.controls?.interactive}
+                                enableRotate={interactive}
+                                enableZoom={interactive}
+                                enablePan={interactive}
                                 autoRotate={camera.controls?.autoRotate}
-                                autoRotateSpeed={camera.controls?.autoRotateSpeed || 1}
+                                autoRotateSpeed={camera.controls?.autoRotateSpeed ?? 1}
                                 enableDamping={camera.controls?.enableDamping !== false}
                                 makeDefault
                             />

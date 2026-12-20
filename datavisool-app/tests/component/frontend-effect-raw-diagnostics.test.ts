@@ -16,14 +16,14 @@ vi.hoisted(() => {
             configurable: true,
         });
 });
-import {serializeFrontendEffectError} from "@/plugins/editor-ai/frontend-effect/FrontendEffectClientError.ts";
-import {runApplyComponentPatchTool} from "@/plugins/editor-ai/frontend-effect/tools/ApplyComponentPatchTool.ts";
-import {runApplyComponentStylePatchTool} from "@/plugins/editor-ai/frontend-effect/tools/ApplyComponentStylePatchTool.ts";
-import {runGetComponentDataContractTool} from "@/plugins/editor-ai/frontend-effect/tools/GetComponentDataContractTool.ts";
-import {normalizeComponentSelectionPayload} from "@/plugins/editor-ai/frontend-effect/tools/PreviewInteractionTools.ts";
-import {runRenderDraftTool} from "@/plugins/editor-ai/frontend-effect/tools/RenderDraftTool.ts";
+import {serializeFrontendEffectError} from "@/shared/agent/FrontendEffectClientError.ts";
+import {runApplyComponentPatchTool} from "@/plugins/editor-canvas/agent/tools/ApplyComponentPatchTool.ts";
+import {runApplyComponentStylePatchTool} from "@/plugins/editor-canvas/agent/tools/ApplyComponentStylePatchTool.ts";
+import {runGetComponentDataContractTool} from "@/plugins/designer-runtime/agent/GetComponentDataContractTool.ts";
+import {normalizeComponentSelectionPayload} from "@/plugins/editor-canvas/agent/tools/PreviewInteractionTools.ts";
+import {runRenderDraftTool} from "@/plugins/editor-canvas/agent/tools/RenderDraftTool.ts";
 import {runUserInputTool} from "@/plugins/editor-ai/frontend-effect/tools/UserInputTool.ts";
-import {CanvasOperationJournal} from "@/plugins/editor-ai/frontend-effect/CanvasOperationJournal.ts";
+import {CanvasOperationJournal} from "@/plugins/editor-canvas/agent/CanvasOperationJournal.ts";
 
 describe("frontend tool raw input diagnostics", () => {
     test("preserves the actual arrays and reports their type separately from their count", async () => {

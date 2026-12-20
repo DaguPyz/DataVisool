@@ -6,17 +6,31 @@
 
 import {createElement, useState} from "react";
 import type {GlobalModalService} from '@datavisool/sdk/plugin/contracts/globalModal';
-import {FrontendEffectClientError} from "@/plugins/editor-ai/frontend-effect/FrontendEffectClientError.ts";
-import type {
-    ComponentSelectionPayload,
-    PreviewConfirmationPayload,
-} from "@/plugins/editor-ai/frontend-effect/FrontendEffectTypes.ts";
-import type {EditorAiEditingSession} from "@datavisool/sdk/plugin/contracts/editorCanvas";
-import type {AiDrivenProgressTerminalStore} from "@/plugins/editor-ai/AiDrivenProgressTerminalStore.ts";
-import {
-    type IAiDrivenInlineInteractionCompletion,
-} from "@/plugins/editor-ai/AiDrivenProgressTerminalStore.ts";
+import {FrontendEffectClientError} from "@/shared/agent/FrontendEffectClientError.ts";
+import type {AgentCanvasInteraction, AgentCanvasResponse, EditorAiEditingSession} from "@datavisool/sdk/plugin/contracts/editorCanvas";
 
+export interface PreviewConfirmationPayload {
+    /** renderDraft 返回的临时草稿 id。 */
+    draftId: string;
+    /** 本次预览的简短说明。 */
+    message?: string;
+}
+
+/** 允许用户选择的单个组件候选。 */
+export interface ComponentSelectionCandidatePayload {
+    componentType: string;
+    displayName: string;
+    description?: string;
+    defaultSelected?: boolean;
+}
+
+/** 有限候选组件选择载荷。 */
+export interface ComponentSelectionPayload {
+    message: string;
+    candidates: ComponentSelectionCandidatePayload[];
+    minSelected?: number;
+    maxSelected?: number;
+}
 export interface PreviewConfirmationResult {
     confirmed: boolean;
     draftId: string;
@@ -41,7 +55,7 @@ interface NormalizedSelectionRequest {
 }
 
 /** 确认当前临时草稿；确认结果由任务完成流程写入正式画布。 */
-export function runShowPreviewTool(payload: unknown, session: EditorAiEditingSession, terminal: AiDrivenProgressTerminalStore, globalModal: GlobalModalService, signal?: AbortSignal): Promise<PreviewConfirmationResult> {
+export function runShowPreviewTool(payload: unknown, session: EditorAiEditingSession, terminal: AgentCanvasInteraction, globalModal: GlobalModalService, signal?: AbortSignal): Promise<PreviewConfirmationResult> {
     const request = normalizePreviewConfirmationPayload(payload);
     const activeDraft = session.readDraft();
     if (!activeDraft || activeDraft.draftId !== request.draftId) {
@@ -157,7 +171,7 @@ function runPreviewModal(
 }
 
 /** 从服务端给定的有限候选中选择组件，不接受任意文本组件类型。 */
-export function runRequestComponentSelectionTool(payload: unknown, terminal: AiDrivenProgressTerminalStore, globalModal: GlobalModalService, signal?: AbortSignal): Promise<ComponentSelectionToolResult> {
+export function runRequestComponentSelectionTool(payload: unknown, terminal: AgentCanvasInteraction, globalModal: GlobalModalService, signal?: AbortSignal): Promise<ComponentSelectionToolResult> {
     const request = normalizeComponentSelectionPayload(payload);
     const inlineCompletion = terminal.requestInlineInteraction({
         kind: "componentSelection",
@@ -223,7 +237,7 @@ function runComponentSelectionModal(
 }
 
 function resolveInlinePreview(
-    completion: IAiDrivenInlineInteractionCompletion,
+    completion: AgentCanvasResponse,
     request: PreviewConfirmationPayload,
     session: EditorAiEditingSession,
     globalModal: GlobalModalService,
@@ -247,7 +261,7 @@ function resolveInlinePreview(
 }
 
 function resolveInlineComponentSelection(
-    completion: IAiDrivenInlineInteractionCompletion,
+    completion: AgentCanvasResponse,
     request: NormalizedSelectionRequest,
     globalModal: GlobalModalService,
     signal?: AbortSignal,

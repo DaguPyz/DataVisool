@@ -5,6 +5,8 @@ import type {DataConfigType} from '@datavisool/sdk/types';
 import type {Map as MapLibreMap} from 'maplibre-gl';
 import ProjectDataCodecUtil from '../../src/util/ProjectDataCodecUtil.ts';
 import {communicationBlueprint, connectionButton} from './fixtures/transport-blueprint';
+import {measureRedMesh, routeLocalComponentAssets} from './fixtures/component-assets';
+import {glb} from './fixtures/triangle-model';
 
 const editingProject = {canvasManager: {width: 840, height: 480, adaptationType: 'none'}};
 const publishedProject = {canvasManager: {width: 960, height: 540, adaptationType: 'none'}};
@@ -166,6 +168,60 @@ test('主编辑器、预览和发布沿用各自的数据来源及运行模式',
     expect((await releaseRequest).postDataJSON()).toEqual({id: 'published', password: null});
     await expect(page.locator('.datavisool-project-release')).toHaveCSS('width', '960px', {timeout: projectViewTimeout});
     await expect.poll(() => page.evaluate(() => window.DATAVISOOL_ENV.mode)).toBe('2');
+});
+
+test('历史 ThreeModel 预览保留鼠标与触摸交互，关闭交互后仍可自动旋转', async ({page, context, baseURL}) => {
+    await routeLocalComponentAssets(context, baseURL!, 'ThreeModel');
+    const base = {id: 'viewer', name: '3D模型', type: 'ThreeModel'};
+    await page.route('**/api/project/getProjectData/viewer-*', route => {
+        const id = new URL(route.request().url()).pathname.split('/').at(-1)!;
+        const controls = {interactive: id === 'viewer-manual', autoRotate: true,
+            autoRotateSpeed: id === 'viewer-auto' ? 15 : 0, enableDamping: false};
+        const dataJson = JSON.stringify({...editingProject, layerManager: {
+            layerHeader: 'viewer', layerTail: 'viewer',
+            layerConfigs: {viewer: {...base, x: 50, y: 50, width: 400, height: 300, order: 1}},
+            elemConfigs: {viewer: {base, style: {
+                source: {url: 'https://threejs.org/examples/models/gltf/Parrot.glb', format: 'glb'},
+                camera: {position: [0, 0, 3], target: [0, 0, 0], controls}, display: {autoCenter: true},
+            }}},
+        }});
+        return route.fulfill({json: {code: 200, msg: '', data: {id, name: '模型', dataJson}}});
+    });
+    const canvas = page.locator('.datavisool-project-view canvas');
+    const open = async (mode: string) => {
+        await page.goto('/preview?id=viewer-' + mode);
+        await expect(canvas).toBeVisible({timeout: projectViewTimeout});
+        await expect.poll(async () => (await measureRedMesh(canvas)).pixels, {timeout: 15000}).toBeGreaterThan(100);
+        return measureRedMesh(canvas);
+    };
+    const manual = await open('manual');
+    await canvas.hover();
+    await page.mouse.wheel(0, -100);
+    await expect.poll(async () => (await measureRedMesh(canvas)).pixels).toBeGreaterThan(manual.pixels * 1.05);
+    const enlarged = await measureRedMesh(canvas);
+    const box = (await canvas.boundingBox())!;
+    const drag = async (button: 'left' | 'right', dx: number) => {
+        await page.mouse.move(box.x + 200, box.y + 150);
+        await page.mouse.down({button});
+        await page.mouse.move(box.x + 200 + dx, box.y + 150, {steps: 4});
+        await page.mouse.up({button});
+    };
+    await drag('right', 35);
+    await expect.poll(async () => (await measureRedMesh(canvas)).centerX).toBeGreaterThan(enlarged.centerX! + 5);
+    await drag('left', 50);
+    await expect.poll(async () => (await measureRedMesh(canvas)).pixels).toBeLessThan(enlarged.pixels * 0.8);
+    // 单指反向拖动，恢复先前的观察角度。
+    for (const [type, x] of [['pointerdown', 250], ['pointermove', 200], ['pointerup', 200]] as const) {
+        await canvas.dispatchEvent(type, {pointerType: 'touch', pointerId: 1, clientX: box.x + x, clientY: box.y + 150});
+    }
+    await expect.poll(async () => (await measureRedMesh(canvas)).pixels).toBeGreaterThan(enlarged.pixels * 0.9);
+
+    const locked = await open('locked');
+    await drag('left', 50);
+    await page.mouse.wheel(0, -100);
+    expect((await measureRedMesh(canvas, 5)).pixels).toBe(locked.pixels);
+    await open('auto');
+    await expect.poll(async () => (await measureRedMesh(canvas, 20)).movement, {timeout: 12000}).toBeGreaterThan(3);
 });
 
 test('高德地图随当前画布缩放并在切换到原尺寸时恢复', async ({page}) => {
@@ -1997,6 +2053,219 @@ test('Agent 工作台在草稿内创建和选中组件，整批应用后一次�
     await expect(page.locator('#designer-ds-content [data-layer-transform]')).toHaveCount(0);
 });
 
+test('模型资源插件只读搜索支持分页、重命名和压缩包入口，Agent 工作台停用后仍可使用', async ({page}) => {
+    const requests: unknown[] = [];
+    await page.route('**/api/model/page', route => {
+        const body = route.request().postDataJSON();
+        requests.push({body, authorization: route.request().headers().authorization});
+        const records = body.searchValue ? [] : [
+            {name: '模型包.zip', url: '/static/models/parts/Main.GLTF'},
+            {name: '设备.glb', url: '/static/models/asset.FBX?v=1'},
+            {name: '外壳', url: '/static/models/shell.obj'},
+        ];
+        return route.fulfill({json: {code: 200, msg: '', data: {
+            records, current: body.current, size: body.size, total: body.searchValue ? 0 : 24,
+        }}});
+    });
+    await page.goto('/designer?id=10');
+    await expect(page.locator('#designer-ds-content')).toBeVisible({timeout: projectViewTimeout});
+    const result = await page.evaluate(async () => {
+        const {startApplication} = await import(/* @vite-ignore */ '/src/bootstrap/startApplication.ts');
+        const app = await startApplication();
+        const tools = app.get('agentTools');
+        const tool = tools.get('search_3d_models');
+        const signal = new AbortController().signal;
+        const list = await tool.execute({page: 2}, {}, signal);
+        await app.stopPlugin('editor-ai');
+        const retained = app.get('agentTools') === tools && tools.get(tool.name) === tool;
+        const empty = await tools.get(tool.name).execute({query: '  不存在  '}, {}, signal);
+        await app.stopPlugin('agent-tools');
+        return {list, empty, retained, withdrawn: !tools.get(tool.name)};
+    });
+    expect(requests).toEqual([
+        {body: {current: 2, size: 10, searchValue: null}, authorization: 'Bearer fixture-token'},
+        {body: {current: 1, size: 10, searchValue: '不存在'}, authorization: 'Bearer fixture-token'},
+    ]);
+    expect(result.list).toMatchObject({models: [{format: 'gltf'}, {format: 'fbx'}, {format: 'obj'}], page: 2, hasMore: true});
+    expect(result.empty).toEqual({models: [], page: 1, total: 0, hasMore: false});
+    expect(result.retained).toBe(true);
+    expect(result.withdrawn).toBe(true);
+});
+
+test('Agent 工作台自动发现第三方工具，按注册信息执行并在撤回后保留历史标题', async ({page}) => {
+    let task: any, thread: any, submitted: any, receipt: any;
+    const name = 'lookup_station';
+    const title = '查询换乘站';
+    await page.route('**/api/ai*/**', route => {
+        const path = new URL(route.request().url()).pathname;
+        const body = route.request().postDataJSON() ?? {};
+        let data: unknown = [];
+        if (path.endsWith('configuredList')) data = [{id: '8', name: '工作账号', provider: 'compatible',
+            defaultVariant: 'demo', variants: [{modelId: 'demo', displayName: '演示模型', enabled: true, contextWindow: 64000, tools: true}]}];
+        if (path.endsWith('/thread/create')) data = thread = {...body, status: 'active'};
+        if (path.endsWith('/thread/list')) data = thread ? [thread] : [];
+        if (path.endsWith('/task/submit')) {
+            submitted = body.context;
+            data = task = {projectId: body.projectId, threadId: body.threadId, requestId: body.requestId,
+                turnId: 'plugin-turn', runId: 'plugin-run', turnStatus: 'running'};
+        }
+        if (path.endsWith('/task/status')) data = task;
+        if (path.endsWith('/task/events')) {
+            const agentScope = {projectId: task.projectId, workspaceScope: submitted.canvasSnapshot.workspaceScope,
+                review: true, reviewId: submitted.reviewId, draftRevision: 0, permission: 'read', targetIds: []};
+            const event = (sequence: number, type: string, payload: object) =>
+                ({...task, sequence, eventId: 'station-' + sequence, type, payload});
+            const events = [event(1, 'tool.requested', {name, requestId: 'call', arguments: '{}'}),
+                event(2, 'frontend.effect.requested', {operationId: 'station', operationType: name,
+                    request: {agentScope, station: '东湖路'}})];
+            if (task.turnStatus === 'completed') events.push(event(3, 'run.completed', {}));
+            data = events.filter(event => event.sequence > body.cursor);
+        }
+        if (path.endsWith('/operation/complete')) { receipt = body; data = true; }
+        if (task?.turnStatus === 'completed' && path.endsWith('/turn/list'))
+            data = [{...task, inputText: '查换乘站', status: 'completed', createdAt: 123}];
+        if (task?.turnStatus === 'completed' && path.endsWith('/item/list')) {
+            const presentation = submitted.toolPresentations[name];
+            const item = (sequence: number, type: string, value: object) => ({type, sequence, turnId: task.turnId,
+                itemId: 'result' + sequence, createdAt: sequence * 1000, content: {requestId: 'call', name, presentation, ...value}});
+            data = [item(1, 'tool_call', {arguments: '{}'}), item(2, 'tool_result', {result: receipt.result}),
+                item(3, 'assistant_message', {text: '已查到换乘站。'})];
+        }
+        return route.fulfill({json: {code: 200, msg: '', data}});
+    });
+    await page.goto('/designer?id=10');
+    await expect(page.locator('#designer-ds-content')).toBeVisible({timeout: projectViewTimeout});
+    await page.getByRole('button', {name: 'Agent 工作台', exact: true}).click();
+    const workbench = page.locator('.agent-workbench');
+    await workbench.locator('textarea').fill('查换乘站');
+    await page.evaluate(async ({name, title}) => {
+        const {startApplication} = await import(/* @vite-ignore */ '/src/bootstrap/startApplication.ts');
+        const app = await startApplication();
+        await app.registerPlugin({
+            id: 'station-test', version: '1.0.0', requires: [], runtimeRequires: ['agentTools'], provides: [],
+            activate(ctx) {
+                ctx.onRuntimeService('agentTools', tools => tools.register({
+                    name, executor: 'frontend', permission: 'read', description: '按站名查询',
+                    presentation: {title, detail: '匹配站名'},
+                    parameters: {type: 'object', properties: {station: {type: 'string'}}},
+                    execute: (input, session) => ({station: input.station, canApply: 'acceptDraft' in session}),
+                }));
+            },
+        });
+    }, {name, title});
+    await workbench.getByRole('button', {name: '发送', exact: true}).click();
+    await expect.poll(() => receipt, {timeout: 15000}).toMatchObject({status: 'applied', result: {station: '东湖路', canApply: false}});
+    expect(submitted.frontendTools).toContain(name);
+    expect(submitted.frontendDefinitions.find((tool: any) => tool.name === name)).toEqual({
+        name, executor: 'frontend', permission: 'read', description: '按站名查询',
+        parameters: {type: 'object', properties: {station: {type: 'string'}}},
+    });
+    expect(submitted.toolPresentations[name]).toEqual({title, detail: '匹配站名'});
+    await expect(workbench.locator('.aw-messages summary')).toContainText(title);
+    expect(await page.evaluate(async name => {
+        const {startApplication} = await import(/* @vite-ignore */ '/src/bootstrap/startApplication.ts');
+        const app = await startApplication();
+        await app.stopPlugin('station-test');
+        return app.get('agentTools').snapshot().frontendTools.includes(name);
+    }, name)).toBe(false);
+    task.turnStatus = 'completed';
+    await expect(workbench.locator('.aw-messages')).toContainText('已查到换乘站。');
+    await expect(workbench.locator('.aw-messages summary')).toHaveText(title + ' · 1.0 秒');
+});
+
+test('Agent 工作台查询模型库，在草稿中创建和修改 3D 模型查看器，应用后可撤销', async ({page, context, baseURL}) => {
+    await page.setViewportSize({width: 1440, height: 900});
+    await routeLocalComponentAssets(context, baseURL!, 'ThreeModel');
+    const url = '/static/models/package/engine.GLB';
+    await page.route('**' + url, route => route.fulfill({body: glb, contentType: 'model/gltf-binary'}));
+    const searches: unknown[] = [];
+    await page.route('**/api/model/page', route => {
+        searches.push(route.request().postDataJSON());
+        return route.fulfill({json: {code: 200, msg: '', data: {current: 1, size: 10, total: 1,
+            records: [{name: '发动机.zip', url, userId: 'private', isCompressed: 1}]}}});
+    });
+    const receipts: Record<string, any> = {};
+    let task: any, submitted: any, thread: any;
+    await page.route('**/api/ai*/**', route => {
+        const path = new URL(route.request().url()).pathname;
+        const body = route.request().postDataJSON() ?? {};
+        let data: unknown = [];
+        if (path.endsWith('configuredList')) data = [{id: '8', name: '工作账号', provider: 'compatible',
+            defaultVariant: 'demo', variants: [{modelId: 'demo', displayName: '演示模型', enabled: true, contextWindow: 64000, tools: true}]}];
+        if (path.endsWith('/thread/create')) data = thread = {...body, status: 'active'};
+        if (path.endsWith('/thread/list')) data = thread ? [thread] : [];
+        if (path.endsWith('/task/submit')) {
+            submitted = body.context;
+            data = task = {projectId: body.projectId, threadId: body.threadId, requestId: body.requestId,
+                turnId: 'model-turn', runId: 'model-run', turnStatus: 'running'};
+        }
+        if (path.endsWith('/task/status')) data = task;
+        if (path.endsWith('/task/events')) {
+            const agentScope = {projectId: task.projectId, workspaceScope: submitted.canvasSnapshot.workspaceScope,
+                review: true, reviewId: submitted.reviewId, draftRevision: 0, permission: 'default', targetIds: []};
+            const effect = (sequence: number, operationType: string, request: object) => ({
+                ...task, eventId: 'model-' + sequence, sequence, type: 'frontend.effect.requested',
+                payload: {operationId: operationType, operationFingerprint: 'fingerprint-' + sequence,
+                    operationType, request: {agentScope, ...request}},
+            });
+            const model = receipts.search_3d_models?.result.models?.[0];
+            const componentId = receipts.create_canvas_components?.result.componentBindings?.viewer;
+            const events = [effect(1, 'get_component_catalog', {})];
+            if (receipts.get_component_catalog) events.push(effect(2, 'search_3d_models', {query: '发动机'}));
+            if (model) events.push(effect(3, 'create_canvas_components', {components: [{
+                id: 'viewer', type: 'ThreeModel', name: '发动机', x: 220, y: 90, width: 400, height: 300,
+                config: {style: {source: {url: model.url, format: model.format}, camera: {controls: {autoRotate: false}}}},
+            }]}));
+            if (componentId) events.push(effect(4, 'patch_canvas_components', {patches: [{
+                componentId, componentType: 'ThreeModel', stylePatch: {style: {
+                    camera: {controls: {interactive: true}}, display: {autoCenter: true}, animation: {speed: 0.5},
+                }},
+            }]}));
+            if (receipts.patch_canvas_components) events.push({...task, eventId: 'model-end', sequence: 5, type: 'run.completed', payload: {}});
+            data = events.filter(event => event.sequence > body.cursor);
+        }
+        if (path.endsWith('/operation/complete')) {
+            receipts[body.operationId] = body;
+            if (body.operationId === 'patch_canvas_components') task.turnStatus = 'completed';
+            data = true;
+        }
+        return route.fulfill({json: {code: 200, msg: '', data}});
+    });
+    await page.goto('/designer?id=10');
+    await expect(page.locator('#designer-ds-content')).toBeVisible({timeout: projectViewTimeout});
+    await page.getByRole('button', {name: 'Agent 工作台', exact: true}).click();
+    const workbench = page.locator('.agent-workbench');
+    await workbench.locator('textarea').fill('从资源库添加发动机模型，打开交互，动画半速播放');
+    await workbench.getByRole('button', {name: '发送', exact: true}).click();
+    await expect.poll(() => receipts.get_component_catalog?.result.components, {timeout: 15000})
+        .toContainEqual(expect.objectContaining({componentType: 'ThreeModel', componentName: '3D 模型查看器'}));
+    expect(submitted.frontendDefinitions).toContainEqual(expect.objectContaining({
+        name: 'search_3d_models', permission: 'read', executor: 'frontend',
+    }));
+    await expect.poll(() => receipts.search_3d_models?.result).toEqual({
+        models: [{name: '发动机.zip', url, format: 'glb'}], total: 1, page: 1, hasMore: false,
+    });
+    expect(searches).toEqual([{current: 1, size: 10, searchValue: '发动机'}]);
+    await expect.poll(() => receipts.create_canvas_components).toMatchObject({status: 'applied', result: {reviewOnly: true, layerCount: 1}});
+    await expect.poll(() => receipts.patch_canvas_components).toMatchObject({status: 'applied', result: {reviewOnly: true, failed: []}});
+    const layers = page.locator('#designer-ds-content [data-layer-transform]');
+    await expect(layers).toHaveCount(0);
+    const draft = workbench.locator('.aw-surface [data-layer-transform] canvas');
+    await expect(draft).toBeVisible({timeout: projectViewTimeout});
+    await expect.poll(async () => (await measureRedMesh(draft)).pixels, {timeout: 15000}).toBeGreaterThan(40);
+    await workbench.getByRole('button', {name: '应用整屏草稿'}).click();
+    await expect(layers).toHaveCount(1);
+    const config = await page.evaluate(async id => {
+        const {startApplication} = await import(/* @vite-ignore */ '/src/bootstrap/startApplication.ts');
+        const canvas = (await startApplication()).get('editorCanvas');
+        return (await canvas.prepareInspectorDomain()).createControllerFacade(id)?.getConfig();
+    }, receipts.create_canvas_components.result.componentBindings.viewer);
+    expect(config).toMatchObject({base: {type: 'ThreeModel'}, style: {source: {url, format: 'glb'},
+        camera: {controls: {interactive: true, autoRotate: false}}, animation: {speed: 0.5}, display: {autoCenter: true}}});
+    await workbench.getByRole('button', {name: '撤销本次应用'}).click();
+    await expect(layers).toHaveCount(0);
+});
+
 test('Agent 工作台独立渲染、预览和丢弃分区草稿，41 个图层只合并一次', async ({page}) => {
     test.setTimeout(75000);
     await page.setViewportSize({width: 1440, height: 900});
@@ -2383,7 +2652,7 @@ test('Agent 工作台的换乘站表格和百分比图表同步草稿、数据�
     const review = await page.evaluateHandle(async rows => {
         const {startApplication} = await import(/* @vite-ignore */ '/src/bootstrap/startApplication.ts');
         const {createRoot} = await import('react-dom/client');
-        const effects = '/src/plugins/editor-ai/frontend-effect/';
+        const effects = '/src/plugins/editor-canvas/agent/';
         const {CanvasOperationJournal} = await import(/* @vite-ignore */ effects + 'CanvasOperationJournal.ts');
         const {runApplyComponentPatchTool} = await import(/* @vite-ignore */ effects + 'tools/ApplyComponentPatchTool.ts');
         const canvas = (await startApplication()).get('editorCanvas');
@@ -2460,7 +2729,7 @@ test('Agent 工作台能逐个或批量清空画布，仍拒绝过期的图层�
     await expect(page.locator('#designer-ds-content')).toBeVisible({timeout: projectViewTimeout});
     const result = await page.evaluate(async () => {
         const {startApplication} = await import(/* @vite-ignore */ '/src/bootstrap/startApplication.ts');
-        const effects = '/src/plugins/editor-ai/frontend-effect/';
+        const effects = '/src/plugins/editor-canvas/agent/';
         const {CanvasOperationJournal} = await import(/* @vite-ignore */ effects + 'CanvasOperationJournal.ts');
         const {runGetComponentSnapshotsTool} = await import(/* @vite-ignore */ effects + 'tools/GetComponentSnapshotsTool.ts');
         const {runApplyComponentPatchTool} = await import(/* @vite-ignore */ effects + 'tools/ApplyComponentPatchTool.ts');

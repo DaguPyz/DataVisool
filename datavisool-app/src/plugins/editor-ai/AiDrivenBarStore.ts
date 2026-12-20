@@ -4,8 +4,8 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
-import type {AgentConnection} from '@datavisool/sdk/plugin/contracts/agent';
-import type {AgentToolRegistry, ReviewSessions} from './ReviewSessions.ts';
+import type {AgentConnection, AgentToolsService} from '@datavisool/sdk/plugin/contracts/agent';
+import type {ReviewSessions} from './ReviewSessions.ts';
 import {action, computed, makeObservable, observable} from "mobx";
 import type {GlobalMessageService} from "@datavisool/sdk/plugin/contracts/globalMessage";
 import type {I18nService} from '@datavisool/sdk/plugin/contracts/i18n';
@@ -489,7 +489,7 @@ class AiDrivenBarStore {
     };
 
     /** 提交当前 AI驱动提示词任务。 */
-    submitPrompt = async (input: {reviews: ReviewSessions; tools: AgentToolRegistry; builtinNames(): Promise<string[]>; ids: string[];
+    submitPrompt = async (input: {reviews: ReviewSessions; tools: AgentToolsService; ids: string[];
         revision: number; permission: 'read' | 'default'; compact?: boolean; receipt?: string}) => {
         if (this.submitting || this.stopping) return;
         if (this.running) {
@@ -552,7 +552,7 @@ class AiDrivenBarStore {
         }
 
         const entry = input.reviews.get(thread.threadId);
-        const [session, builtinNames] = await Promise.all([entry.ready, input.builtinNames()]);
+        const session = await entry.ready;
         const review = session.readReview();
         if (!review || review.revision !== input.revision || !this.componentAlive ||
             this.threadStore.selectedThreadId !== thread.threadId || this.running || getCurrentProjectId(this.canvas) !== projectId)
@@ -561,11 +561,10 @@ class AiDrivenBarStore {
         const components = review.canvas.components.filter(component => ids.includes(component.id))
             .map(({id, type, name}) => ({id, type, name}));
         if (components.length !== ids.length) throw new Error('选中组件已变化，请重新选择');
-        const frontendDefinitions = input.tools.list().filter(tool => !builtinNames.includes(tool.name));
         payload.selection = {targetIds: ids, components, mode: ids.length > 1 ? 'multiple' : ids.length ? 'single' : 'none'};
         payload.clientContext = {...payload.clientContext, review: true, reviewId: entry.id, draftRevision: review.revision,
             permission: input.compact ? 'read' : input.permission, compact: !!input.compact,
-            frontendDefinitions, frontendTools: [...builtinNames,...frontendDefinitions.map(tool => tool.name)],
+            ...input.tools.snapshot(),
             reviewReceipt: input.receipt};
         const workspaceScope = payload.canvasSnapshot.workspaceScope;
         if (!workspaceScope) {

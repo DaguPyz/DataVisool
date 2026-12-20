@@ -7,7 +7,8 @@ import static com.zsq.datavisoolservice.service.impl.ai.AiAgentDataValidation.*;
 /** 按桌面端 Schema 递归检查字段、联合类型、数组元素、数量和数值范围。 */
 final class AiAgentStyleValidation {
     private static final Set<String> TYPES = Set.of("boolean", "number", "string", "color", "colorOrColorArray", "array",
-            "numberOrArray", "numberOrArrayOrAuto", "numberOrString", "string-or-string-array", "null");
+            "numberArray", "numberOrArray", "numberOrArrayOrAuto", "numberOrString", "string-or-string-array", "null");
+    private static final Set<String> NUMERIC_ARRAY_TYPES = Set.of("numberArray", "numberOrArray", "numberOrArrayOrAuto");
 
     static void validate(Map<String, Object> style, Map<String, Object> schema) {
         Object rawVersion = schema.get("schemaVersion");
@@ -129,7 +130,7 @@ final class AiAgentStyleValidation {
             case "boolean" -> value instanceof Boolean;
             case "number" -> finite(value);
             case "string", "color" -> value instanceof String;
-            case "array" -> value instanceof List<?>;
+            case "array", "numberArray" -> value instanceof List<?>;
             case "numberOrArray", "numberOrArrayOrAuto" -> finite(value) || value instanceof List<?> || type.equals("numberOrArrayOrAuto") && "auto".equals(value);
             case "numberOrString" -> finite(value) || value instanceof String;
             case "colorOrColorArray", "string-or-string-array" -> value instanceof String || value instanceof List<?>;
@@ -144,13 +145,13 @@ final class AiAgentStyleValidation {
         if (value instanceof Number n && !type.equals("numberOrString")) checkBounds(n.doubleValue(), n, rule, "min", "max", path);
         if (value instanceof List<?> values) {
             checkArrayBounds(values, path, rule);
-            if (Set.of("numberOrArray", "numberOrArrayOrAuto").contains(type))
+            if (NUMERIC_ARRAY_TYPES.contains(type))
                 for (int i = 0; i < values.size(); i++) checkBounds(((Number) values.get(i)).doubleValue(), values.get(i), rule, "min", "max", path + "[" + i + "]");
         }
     }
 
     private static void validateArray(List<?> values, String path, Map<String, Object> rule, String type) {
-        if (Set.of("numberOrArray", "numberOrArrayOrAuto").contains(type)) {
+        if (NUMERIC_ARRAY_TYPES.contains(type)) {
             for (int i = 0; i < values.size(); i++) if (!finite(values.get(i)))
                 throw invalid(path + "[" + i + "]", "数组元素必须是有限数", values.get(i), "finite number");
         } else if (Set.of("colorOrColorArray", "string-or-string-array").contains(type)) {
@@ -173,6 +174,7 @@ final class AiAgentStyleValidation {
             case "string", "color" -> "string";
             case "colorOrColorArray" -> Map.of("oneOf", List.of("string", "array<string>"));
             case "array" -> "array";
+            case "numberArray" -> "array<finite number>";
             case "numberOrArray" -> Map.of("oneOf", List.of("finite number", "array<finite number>"));
             case "numberOrArrayOrAuto" -> Map.of("oneOf", List.of("finite number", "array<finite number>", "auto"));
             case "numberOrString" -> Map.of("oneOf", List.of("finite number", "string"));

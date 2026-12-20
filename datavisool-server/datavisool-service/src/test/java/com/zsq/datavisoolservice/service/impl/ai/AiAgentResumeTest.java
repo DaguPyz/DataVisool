@@ -495,6 +495,17 @@ public class AiAgentResumeTest {
     }
 
     @Test
+    public void aBusinessToolCanReportFailedJobsWithoutCreatingACanvasFailure() {
+        pendingFrontendOperation("query-jobs", "list_jobs");
+        var payload = Map.<String, Object>of("failed", List.of("job-1"), "completed", List.of("job-2"));
+        var request = new AiAgentService.FrontendOperationCompleteRequest("query-jobs", "applied", null, payload,
+                "10", "thread-1", "turn-1", "run-1");
+        var completed = transactions.execute(status -> service.completeOperation(request));
+        assertEquals("applied", completed.status());
+        assertEquals(payload, completed.result());
+    }
+
+    @Test
     public void aLegacyAppliedReceiptWithFailedItemsPersistsFailureAndPreservesThePartialResult() {
         pendingFrontendOperation("partial-patch", "patch_canvas_components");
         var failure = Map.of("componentId", "bad", "code", "invalid_payload", "fieldPath", "patches[1].layerPatch.width",

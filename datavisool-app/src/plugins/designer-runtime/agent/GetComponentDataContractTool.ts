@@ -5,7 +5,7 @@
  */
 
 import {cloneDeep} from "lodash";
-import {FrontendEffectClientError} from "@/plugins/editor-ai/frontend-effect/FrontendEffectClientError.ts";
+import {FrontendEffectClientError} from "@/shared/agent/FrontendEffectClientError.ts";
 import {buildSafeDataShape} from "@/util/DataSourceAiPolicy.ts";
 import {
     buildDataSourceRuntimeContract,
@@ -15,13 +15,13 @@ import {
     validateDataConfigContract,
 } from "@/util/DataSourceContractUtil.ts";
 import {getDataSourceStrategyList, type DataSourceType} from "@/util/DataSourceConfigUtil.ts";
-import {getLoadedComponentDocumentIdentity} from "@/plugins/editor-ai/frontend-effect/component-docs/ComponentDocumentVersions.ts";
+import {getLoadedComponentDocumentIdentity} from "@/plugins/designer-runtime/agent/ComponentDocumentVersions.ts";
 import type {EditorAiEditingSession} from "@datavisool/sdk/plugin/contracts/editorCanvas";
 import type {DesignerCatalog} from "@datavisool/sdk/plugin/contracts/designerCatalog";
 
 const DATA_EXAMPLE_ARRAY_LIMIT = 3;
 /** 返回目标组件的单数据源契约、专属数据说明和当前样例。 */
-export function runGetComponentDataContractTool(payload: unknown, session: EditorAiEditingSession, catalog: DesignerCatalog) {
+export function runGetComponentDataContractTool(payload: unknown, session: Pick<EditorAiEditingSession, "readComponents">, catalog: DesignerCatalog) {
     const {componentIds, sourceType} = normalizePayload(payload);
     const read = session.readComponents(componentIds, ['layer', 'config']);
     const components: Record<string, unknown>[] = [];

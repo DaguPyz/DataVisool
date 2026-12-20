@@ -4,7 +4,7 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
-import {FrontendEffectClientError} from "@/plugins/editor-ai/frontend-effect/FrontendEffectClientError.ts";
+import {FrontendEffectClientError} from "@/shared/agent/FrontendEffectClientError.ts";
 import {toSerializableSnapshot} from "@/util/SerializableSnapshot.ts";
 import type {EditorAiEditingSession} from "@datavisool/sdk/plugin/contracts/editorCanvas";
 

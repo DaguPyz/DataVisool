@@ -1,7 +1,8 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 
 import {agentModelsKey, agentToolsKey} from '@datavisool/sdk/plugin/contracts/agent';
-import {AgentToolRegistry, ReviewSessions} from './ReviewSessions.ts';
+import {ReviewSessions} from './ReviewSessions.ts';
+import {createProgressTool} from './progressTool.ts';
 import {lazy} from 'react';
 import {observable, runInAction} from 'mobx';
 import {observer} from 'mobx-react';
@@ -18,7 +19,6 @@ import type {IAiDrivenTaskEvent} from './types/AiDrivenTaskSubmitTypes.ts';
 import {backendRequestKey} from '@datavisool/sdk/plugin/contracts/backendRequest';
 import {globalMessageKey} from '@datavisool/sdk/plugin/contracts/globalMessage';
 import {globalModalKey} from '@datavisool/sdk/plugin/contracts/globalModal';
-import {designerCatalogKey} from '@datavisool/sdk/plugin/contracts/designerCatalog';
 import {i18nKey} from '@datavisool/sdk/plugin/contracts/i18n';
 
 const panelId = 'assistant';
@@ -42,31 +42,29 @@ export function createEditorAiPlugin(): Plugin {
         logo: {type: 'icon', name: 'IconBrain'},
         category: 'editor',
         version: '0.1.0',
-        requires: [agentModelsKey, backendRequestKey, globalMessageKey, globalModalKey, designerRuntimeKey, editorCanvasKey, designerCatalogKey, editorLayoutKey, i18nKey],
+        requires: [agentModelsKey, backendRequestKey, globalMessageKey, globalModalKey, designerRuntimeKey, editorCanvasKey, agentToolsKey, editorLayoutKey, i18nKey],
         runtimeRequires: [editorShortcutsKey],
-        provides: [agentToolsKey],
+        provides: [],
         activate(context) {
             const reviews = new ReviewSessions(context.get(editorCanvasKey));
-            const tools = new AgentToolRegistry();
-            context.provide(agentToolsKey, tools);
+            const tools = context.get(agentToolsKey);
             let active = true;
             let accepting = true;
             let generation = 0;
             let bridge: ReturnType<typeof createAiDrivenWebEffectBridge> | undefined;
             let pendingBridge: Promise<ReturnType<typeof createAiDrivenWebEffectBridge>> | undefined;
             const terminal = new AiDrivenProgressTerminalStore(context.get(i18nKey));
+            context.onDispose(tools.register(createProgressTool(terminal)));
             let pausedDraftView: PausedDraftView | undefined;
             const prepareBridge = () => {
                 if (!active || !accepting) return Promise.reject(new DOMException('AI 插件已暂停或停止。', 'AbortError'));
                 if (bridge) return Promise.resolve(bridge);
                 if (pendingBridge) return pendingBridge;
                 const requestGeneration = generation;
-                const request = Promise.all([
-                    context.get(designerCatalogKey).prepare(), import('./AiDrivenWebEffectBridge.ts'),
-                ]).then(([catalog, {createAiDrivenWebEffectBridge}]) => {
+                const request = import('./AiDrivenWebEffectBridge.ts').then(({createAiDrivenWebEffectBridge}) => {
                     if (!active || !accepting || generation !== requestGeneration)
                         throw new DOMException('AI 插件的准备请求已失效。', 'AbortError');
-                    return bridge = createAiDrivenWebEffectBridge({reviews, tools, canvas: context.get(editorCanvasKey), catalog, terminal, globalModal: context.get(globalModalKey)});
+                    return bridge = createAiDrivenWebEffectBridge({reviews, tools, canvas: context.get(editorCanvasKey), terminal, globalModal: context.get(globalModalKey)});
                 }).finally(() => { if (pendingBridge === request) pendingBridge = undefined; });
                 pendingBridge = request;
                 return request;
@@ -167,7 +165,7 @@ export function createEditorAiPlugin(): Plugin {
                 Panel: lazy(async () => {
                     const {default: AiDrivenBar} = await import('./AiDrivenBar.tsx');
                     return {default: ({open = true, onClose}: EditorDockPanelProps) =>
-                        <AiDrivenBar builtinNames={async () => (await prepareBridge()).builtinNames} reviews={reviews} tools={tools} models={context.get(agentModelsKey)} globalMessage={context.get(globalMessageKey)} open={open} onClose={onClose} canvas={context.get(editorCanvasKey)} terminal={terminal} i18n={context.get(i18nKey)} onTaskEvent={onTaskEvent}/>};
+                        <AiDrivenBar reviews={reviews} tools={tools} models={context.get(agentModelsKey)} globalMessage={context.get(globalMessageKey)} open={open} onClose={onClose} canvas={context.get(editorCanvasKey)} terminal={terminal} i18n={context.get(i18nKey)} onTaskEvent={onTaskEvent}/>};
                 }),
             }));
             const DraftCanvas = lazy(async () => {

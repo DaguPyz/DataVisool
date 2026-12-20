@@ -6,8 +6,8 @@ const mocks = vi.hoisted(() => ({
     components: [] as Array<{key: string; baseInfo: any; aiDocumentation?: any}>,
 }));
 
-import {getLoadedComponentCatalogEntries, runGetComponentCatalogTool} from "@/plugins/editor-ai/frontend-effect/tools/GetComponentCatalogTool.ts";
-import {assertComponentDocumentVersions, getLoadedComponentDocumentIdentity} from "@/plugins/editor-ai/frontend-effect/component-docs/ComponentDocumentVersions.ts";
+import {getLoadedComponentCatalogEntries, runGetComponentCatalogTool} from "@/plugins/designer-runtime/agent/GetComponentCatalogTool.ts";
+import {assertComponentDocumentVersions, getLoadedComponentDocumentIdentity} from "@/plugins/designer-runtime/agent/ComponentDocumentVersions.ts";
 
 function register(type: string, overrides = {}) {
     const documentInfo = {

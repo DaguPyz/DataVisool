@@ -169,6 +169,7 @@ export interface IAiDrivenClientContext {
     draftRevision?: number;
     compact?: boolean;
     permission?: 'read' | 'default';
+    toolPresentations?: import('@datavisool/sdk/plugin/contracts/agent').AgentToolSnapshot['toolPresentations'];
     frontendTools?: string[];
     frontendDefinitions?: import('@datavisool/sdk/plugin/contracts/agent').AgentToolDefinition[];
     /** 前端当前语言。 */

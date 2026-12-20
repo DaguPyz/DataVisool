@@ -8,11 +8,12 @@ import type {AiDrivenProgressTerminalStore, IAiDrivenAgentMessageItem} from './A
 import type {IAiDrivenTurn} from './thread/AiDrivenThreadTypes.ts';
 import AiDrivenInlineInteraction from './AiDrivenInlineInteraction.tsx';
 import AiDrivenStreamingMessage from './AiDrivenStreamingMessage.tsx';
-import {humanizeAiDrivenToolNames} from './AiDrivenActivityPresentation.ts';
+import {toolPresentation} from './AiDrivenActivityPresentation.ts';
 import './AiDrivenProgressTerminal.less';
 
-function Operation({name, duration, payload}: {name: unknown; duration?: number; payload: unknown}) {
-    return <details><summary>{humanizeAiDrivenToolNames(String(name || '执行操作'))}
+function Operation({name, duration, payload}: {name: unknown; duration?: number; payload: Record<string, unknown>}) {
+    const title = toolPresentation(payload)?.title ?? String(name || '执行操作');
+    return <details><summary>{title}
         {duration != null && <> · {Math.max(0,duration / 1000).toFixed(1)} 秒</>}</summary>
         <pre>{JSON.stringify(payload, null, 2)}</pre></details>;
 }
@@ -81,7 +82,7 @@ const HistoryTurn = observer(({store, turn, fork, resume, finishing}: {
                 return <Operation key={itemId} name={payload.name} payload={{...payload,...reply?.payload}}
                     duration={reply && reply.updatedAt - createdAt}/>;
             }
-            return <Operation key={itemId} name={payload.toolName ?? payload.name ?? payload.kind ?? payload.explanation ?? itemType}
+            return <Operation key={itemId} name={payload.toolName ?? payload.name ?? payload.operationType ?? payload.kind ?? payload.explanation ?? itemType}
                 duration={Number(payload.durationMs ?? updatedAt-createdAt) || undefined} payload={payload}/>;
         })}
         {history.itemErrorsByTurn[id] && <button onClick={() => history.loadItems(id,true)}>{t('重新加载回复')}</button>}

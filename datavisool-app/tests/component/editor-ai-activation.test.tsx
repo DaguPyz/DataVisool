@@ -2,8 +2,11 @@
 
 import {createGlobalModalFixture} from './support/globalModalFixture.ts';
 import {withServiceLookup} from './support/pluginContextFixture.ts';
-import {Suspense} from 'react';
-import {act, cleanup, render, waitFor} from '@testing-library/react';
+import {Suspense, type ReactNode} from 'react';
+import {createRoot} from 'react-dom/client';
+import {act} from 'react-dom/test-utils';
+import {identityI18n} from './support/i18nFixture.ts';
+import {createAgentTools} from '@/plugins/agent-tools/registry.ts';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import type {PluginStopParticipant} from '@datavisool/sdk/plugin';
 import type {EditorDockPanel} from '@datavisool/sdk/plugin/contracts/editorLayout';
@@ -31,6 +34,7 @@ vi.mock('@/plugins/editor-ai/AiDrivenWebEffectBridge.ts', () => ({
 const cleanups: Array<() => void | Promise<void>> = [];
 const stableScope = Object.freeze({rootId: '10', activeId: '10', nested: false, loopPath: Object.freeze([])});
 beforeEach(() => {
+    vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
     vi.clearAllMocks();
     mocks.onTaskEvent = undefined;
     mocks.terminal = undefined;
@@ -38,18 +42,28 @@ beforeEach(() => {
     mocks.createBridge.mockReturnValue({...mocks, invalidateInactiveScopes() {}, readDraftSession: mocks.readDraftSession});
 });
 afterEach(async () => {
-    cleanup();
     for (const dispose of cleanups.splice(0).reverse()) await dispose();
+    vi.unstubAllGlobals();
 });
 
-function fixture(catalog: Promise<unknown> = Promise.resolve({})) {
+async function render(node: ReactNode) {
+    const container = document.createElement('div');
+    const root = createRoot(container);
+    cleanups.push(async () => { await act(async () => root.unmount()); });
+    await act(async () => {
+        root.render(node);
+    });
+    return container;
+}
+
+function fixture() {
     const views = new Map<string, any>();
     const panels = new Map<string, EditorDockPanel>();
     const listeners = new Map<unknown, (value: any) => void>();
     let stop!: PluginStopParticipant;
-    const prepare = vi.fn(() => catalog);
+    const prepare = vi.fn();
     const context = {
-        globalModal: createGlobalModalFixture(),
+        globalModal: createGlobalModalFixture(), i18n: identityI18n, agentTools: createAgentTools().service,
         designerCatalog: {prepare}, editorCanvas: {readAiWorkspace: () => ({scope: stableScope, sceneVersion: 7})},
         editorLayout: {
             registerView: (id: string, view: unknown) => { views.set(id, view); return () => { views.delete(id); }; },
@@ -70,12 +84,13 @@ function fixture(catalog: Promise<unknown> = Promise.resolve({})) {
 
 async function mountAssistant(panels: Map<string, EditorDockPanel>) {
     const Panel = panels.get('assistant')!.Panel;
-    render(<Suspense fallback={null}><Panel open onClose={() => {}}/></Suspense>);
-    await waitFor(() => expect(mocks.onTaskEvent).toBeTypeOf('function'));
+    await import('@/plugins/editor-ai/AiDrivenBar.tsx');
+    await render(<Suspense fallback={null}><Panel open onClose={() => {}}/></Suspense>);
+    await vi.waitFor(() => expect(mocks.onTaskEvent).toBeTypeOf('function'));
 }
 
 describe('AI activation owns lazy task initialization', () => {
-    it('prepares the catalog and effect tools only when the first task event arrives', async () => {
+    it('loads the task bridge on demand without preparing other plugins’ tools', async () => {
         const {prepare, panels} = fixture();
         expect(prepare).not.toHaveBeenCalled();
         expect(mocks.createBridge).not.toHaveBeenCalled();
@@ -83,19 +98,16 @@ describe('AI activation owns lazy task initialization', () => {
         expect(prepare).not.toHaveBeenCalled();
         await mocks.onTaskEvent!({eventId: 'first'} as never);
         await mocks.onTaskEvent!({eventId: 'second'} as never);
-        expect(prepare).toHaveBeenCalledOnce();
+        expect(prepare).not.toHaveBeenCalled();
         expect(mocks.createBridge).toHaveBeenCalledOnce();
         expect(mocks.handleEvent).toHaveBeenCalledTimes(2);
     });
 
     it('rejects initialization that finishes after pause and creates a fresh bridge after cancel', async () => {
-        let resolve!: (value: unknown) => void;
-        const {prepare, panels, stop} = fixture(new Promise(done => { resolve = done; }));
+        const {panels, stop} = fixture();
         await mountAssistant(panels);
         const pending = mocks.onTaskEvent!({eventId: 'before-pause'} as never);
-        await waitFor(() => expect(prepare).toHaveBeenCalledOnce());
         await stop.pause?.('plugin');
-        resolve({});
         await pending;
         expect(mocks.createBridge).not.toHaveBeenCalled();
         await stop.cancel?.('plugin');
@@ -105,29 +117,29 @@ describe('AI activation owns lazy task initialization', () => {
     });
 
     it('reports a failed lazy preparation and retries on the next task event', async () => {
-        let reject!: (error: Error) => void;
-        const {prepare, panels} = fixture(new Promise((_resolve, fail) => { reject = fail; }));
+        const {panels} = fixture();
+        mocks.createBridge.mockImplementationOnce(() => { throw new Error('bridge unavailable'); });
         await mountAssistant(panels);
         const pending = mocks.onTaskEvent!({eventId: 'failed-prepare'} as never);
-        reject(new Error('catalog unavailable'));
         await expect(pending).resolves.toBeUndefined();
-        expect(mocks.createBridge).not.toHaveBeenCalled();
-        expect(mocks.terminal?.logs).toContainEqual(expect.objectContaining({level: 'error', message: expect.stringContaining('catalog unavailable')}));
-        prepare.mockResolvedValueOnce({});
+        expect(mocks.createBridge).toHaveBeenCalledOnce();
+        expect(mocks.terminal?.logs).toContainEqual(expect.objectContaining({level: 'error', message: expect.stringContaining('bridge unavailable')}));
         await mocks.onTaskEvent!({eventId: 'retry-prepare'} as never);
-        expect(prepare).toHaveBeenCalledTimes(2);
+        expect(mocks.createBridge).toHaveBeenCalledTimes(2);
         expect(mocks.handleEvent).toHaveBeenCalledWith({eventId: 'retry-prepare'});
     });
 
-    it('ignores a failed lazy preparation that returns after the plugin paused', async () => {
+    it('ignores an event failure that returns after the plugin paused', async () => {
         let reject!: (error: Error) => void;
-        const {panels, stop} = fixture(new Promise((_resolve, fail) => { reject = fail; }));
+        const {panels, stop} = fixture();
+        mocks.handleEvent.mockImplementationOnce(() => new Promise<void>((_, fail) => { reject = fail; }));
         await mountAssistant(panels);
         const pending = mocks.onTaskEvent!({eventId: 'stale-prepare'} as never);
+        await vi.waitFor(() => expect(mocks.handleEvent).toHaveBeenCalledOnce());
         await stop.pause?.('plugin');
-        reject(new Error('late catalog failure'));
+        reject(new Error('late event failure'));
         await expect(pending).resolves.toBeUndefined();
-        expect(mocks.createBridge).not.toHaveBeenCalled();
+        expect(mocks.createBridge).toHaveBeenCalledOnce();
         expect(mocks.terminal?.logs).toEqual([]);
     });
 
@@ -150,15 +162,16 @@ describe('AI activation owns lazy task initialization', () => {
         emit(editorAiDraftChangedKey, {sceneIdentity, sceneVersion: 7, scope: stableScope, revision: 6});
 
         const DraftCanvas = views.get('canvasDraft');
-        const mounted = render(<Suspense fallback={null}><DraftCanvas/></Suspense>);
-        await waitFor(() => expect(mounted.getByTestId('ai-draft-batch')).toBeTruthy());
+        await import('@/plugins/editor-ai/AiLayerDraftCanvas.tsx');
+        const mounted = await render(<Suspense fallback={null}><DraftCanvas/></Suspense>);
+        await vi.waitFor(() => expect(mounted.querySelector('[data-testid=ai-draft-batch]')).toBeTruthy());
 
         await act(async () => { await stop.pause?.('plugin'); });
-        expect(mounted.queryByTestId('ai-draft-batch')).toBeNull();
+        expect(mounted.querySelector('[data-testid=ai-draft-batch]')).toBeNull();
         await stop.prepare?.('plugin');
         await act(async () => { await stop.cancel?.('plugin'); });
 
-        await waitFor(() => expect(mounted.getByTestId('ai-draft-batch')).toBeTruthy());
+        await vi.waitFor(() => expect(mounted.querySelector('[data-testid=ai-draft-batch]')).toBeTruthy());
         expect(session.readDraft()).toBe(draft);
         expect(session.renderDraftBatch).toHaveBeenCalledWith('batch-kept');
     });

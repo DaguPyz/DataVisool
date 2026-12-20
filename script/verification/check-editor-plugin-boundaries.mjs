@@ -134,6 +134,7 @@ const entries = new Map([
     ['editor-template-library', 'editorTemplateLibraryPlugin.tsx'],
     ['editor-variables', 'editorVariablesPlugin.tsx'],
     ['editor-subprojects', 'editorSubprojectsPlugin.tsx'],
+    ['agent-tools', 'agentToolsPlugin.ts'],
     ['editor-ai', 'editorAiPlugin.tsx'],
 ]);
 const bootstrap = path.join(sourceRoot, 'bootstrap/appPlugins.ts');

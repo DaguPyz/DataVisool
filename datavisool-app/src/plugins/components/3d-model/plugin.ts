@@ -13,7 +13,7 @@ import thumbnail from './three-model.webp';
 function createComponent(request: Pick<BackendRequestService, 'post'>): DesignerReactComponent<ThreeModelComponentProps, ThreeModelComponentRef> {
     return {
         baseInfo: {
-            compName: "3D模型",
+            compName: "3D 模型查看器",
             compKey: "ThreeModel",
             categorize: "model",
             subCategorize: "3d",
@@ -26,7 +26,7 @@ function createComponent(request: Pick<BackendRequestService, 'post'>): Designer
             return {
                 base: {
                     id: "",
-                    name: "3D模型",
+                    name: "3D 模型查看器",
                     type: "ThreeModel",
                 },
                 style: {
@@ -97,14 +97,14 @@ function createComponent(request: Pick<BackendRequestService, 'post'>): Designer
         getAiFeatureInfo() {
             return {
                 compKey: "ThreeModel",
-                compName: "3D模型",
-                summary: "3D模型，用于承载三维模型和空间内容展示。",
+                compName: "3D 模型查看器",
+                summary: "加载并展示三维模型，支持调整视角和播放模型动画。",
                 featureTags: ["3D模型", "三维展示", "媒体内容", "可视化"],
                 applicableScenes: ["三维模型预览", "空间展示", "工业看板", "数字孪生"],
                 capabilities: ["支持三维模型加载", "支持旋转缩放", "支持空间内容展示"],
-                constraints: [],
-                aliases: ["3D Model", "Three Model"],
-                categorize: "media",
+                constraints: ["仅调整展示效果，不编辑模型结构或源文件。"],
+                aliases: ["3D模型", "3D 模型", "3D Model Viewer", "3D Model", "Three Model"],
+                categorize: "model",
                 subCategorize: "3d",
             };
         },
@@ -112,28 +112,21 @@ function createComponent(request: Pick<BackendRequestService, 'post'>): Designer
             return `export interface ComponentStyle {
   /** 来源。 */
   source?: {
-    /** 类型。 */
-    type?: string;
     /** 地址。 */
     url?: string;
-    /** 格式字符串。 */
-    format?: string;
+    format?: 'glb' | 'gltf' | 'fbx' | 'obj';
   };
   /** scene 配置。 */
   scene?: {
     /** 背景配置/背景颜色。 */
     background?: {
-      /** 类型。 */
-      type?: string;
+      type?: 'transparent' | 'color' | 'sky' | 'environment';
       /** 值。 */
       value?: string;
     };
     /** environment 配置。 */
     environment?: {
-      /** preset 配置。 */
-      preset?: string;
-      /** intensity 配置。 */
-      intensity?: number;
+      preset?: 'city' | 'park' | 'lobby' | 'studio' | 'night' | 'forest' | 'sunset';
       /** blur 配置。 */
       blur?: number;
     };
@@ -143,8 +136,10 @@ function createComponent(request: Pick<BackendRequestService, 'post'>): Designer
     /** 视场角。 */
     fov?: number;
     /** 位置。 */
-    position?: number[];
-    /** 是否显示控制条。 */
+    position?: [number, number, number];
+    /** 相机目标点。 */
+    target?: [number, number, number];
+    /** 视角交互和自动旋转。 */
     controls?: {
       /** enable 配置。 */
       enable?: boolean;
@@ -174,17 +169,22 @@ function createComponent(request: Pick<BackendRequestService, 'post'>): Designer
       /** 颜色。 */
       color?: string;
       /** 位置。 */
-      position?: number[];
+      position?: [number, number, number];
     };
   };
   /** display 配置。 */
   display?: {
     /** 模式。 */
-    mode?: string;
+    mode?: 'standard' | 'wireframe' | 'clay';
     /** 缩放比例。 */
     scale?: number;
     /** 是否自动居中。 */
     autoCenter?: boolean;
+  };
+  /** 模型自带动画。 */
+  animation?: {
+    enabled?: boolean;
+    speed?: number;
   };
 }`.trim();
         },
@@ -194,7 +194,7 @@ function createComponent(request: Pick<BackendRequestService, 'post'>): Designer
 export function createThreeModelPlugin(): Plugin {
     return {
         id: '3d-model',
-        name: '3D模型',
+        name: '3D 模型查看器',
         description: '在画布中加载并展示三维模型。',
         logo: {type: 'icon', name: 'IconCube'},
         category: 'component',

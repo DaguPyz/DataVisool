@@ -1,6 +1,6 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 import {describe, expect, test, vi} from "vitest";
-import {createCanvasOperationJournal} from "@/plugins/editor-ai/frontend-effect/CanvasOperationJournal.ts";
+import {createCanvasOperationJournal} from "@/plugins/editor-canvas/agent/CanvasOperationJournal.ts";
 import {useMemoryLocalStorage} from './support/localStorageFixture.ts';
 
 useMemoryLocalStorage();

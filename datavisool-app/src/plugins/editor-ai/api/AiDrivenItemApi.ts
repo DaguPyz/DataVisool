@@ -5,6 +5,7 @@
  */
 
 import type {BackendRequestOptions} from '@datavisool/sdk/plugin/contracts/backendRequest';
+import {canvasKind} from './eventProjection.ts';
 import {getEditorAiRequest} from './backendRequest.ts';
 import type {
     IAiDrivenItem,
@@ -31,7 +32,6 @@ const normalizeItemType = (value: string): string => {
         tool_call: "toolCall",
         tool_result: "toolCall",
         input_required: "userInput",
-        frontend_effect: "canvasOperation",
         progress_log: "progress",
         diagnostic: "error",
     };
@@ -44,7 +44,9 @@ const toItem = (value: WebItemResponse): IAiDrivenItem => ({
     itemSequence: value.sequence,
     sourceRunId: null,
     logicalKey: value.itemId,
-    itemType: normalizeItemType(value.type),
+    itemType: value.type === 'frontend_effect'
+        ? canvasKind(value.content ?? {}) ? 'canvasOperation' : 'toolCall'
+        : normalizeItemType(value.type),
     status: "completed" as AiDrivenItemStatus,
     schemaVersion: 1,
     payload: value.content ?? {},

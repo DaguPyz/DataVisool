@@ -3,8 +3,8 @@ import {createElement} from "react";
 import {cloneDeep} from "lodash";
 import {diffSnapshots} from "@/util/SerializableSnapshot.ts";
 import type {GlobalModalService} from '@datavisool/sdk/plugin/contracts/globalModal';
-import {FrontendEffectClientError, sanitizeFrontendEffectDetails, serializeFrontendEffectError} from "@/plugins/editor-ai/frontend-effect/FrontendEffectClientError.ts";
-import {canvasRevision, type CanvasOperationJournal} from "@/plugins/editor-ai/frontend-effect/CanvasOperationJournal.ts";
+import {FrontendEffectClientError, sanitizeFrontendEffectDetails, serializeFrontendEffectError} from "@/shared/agent/FrontendEffectClientError.ts";
+import {canvasRevision, type CanvasOperationJournal} from "@/plugins/editor-canvas/agent/CanvasOperationJournal.ts";
 import type {EditorAiEditingSession} from "@datavisool/sdk/plugin/contracts/editorCanvas";
 
 interface DeleteTarget {

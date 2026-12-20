@@ -4,9 +4,9 @@ useMemoryLocalStorage();
 import {describe, expect, test, vi} from "vitest";
 import type {EditorAiEditingSession} from "@datavisool/sdk/plugin/contracts/editorCanvas";
 import type {DesignerAiDraftSnapshot} from "@datavisool/sdk/plugin/contracts/designerRuntime";
-import {CanvasOperationJournal} from "@/plugins/editor-ai/frontend-effect/CanvasOperationJournal.ts";
-import {FrontendEffectClientError} from "@/plugins/editor-ai/frontend-effect/FrontendEffectClientError.ts";
-import {runRenderDraftTool} from "@/plugins/editor-ai/frontend-effect/tools/RenderDraftTool.ts";
+import {CanvasOperationJournal} from "@/plugins/editor-canvas/agent/CanvasOperationJournal.ts";
+import {FrontendEffectClientError} from "@/shared/agent/FrontendEffectClientError.ts";
+import {runRenderDraftTool} from "@/plugins/editor-canvas/agent/tools/RenderDraftTool.ts";
 
 const draft: DesignerAiDraftSnapshot = {
     draftId: "draft-1", revision: 3, layerCount: 1, interactive: false,

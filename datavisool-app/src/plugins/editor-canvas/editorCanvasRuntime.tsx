@@ -70,7 +70,7 @@ const sameWorkspace = (left: DesignerWorkspaceIdentity | undefined, right: Desig
 const abortError = (message: string) => new DOMException(message, 'AbortError');
 
 export interface EditorCanvasRuntime {
-    readonly service: Omit<EditorCanvasService, 'prepareRepair' | 'registerSelectionMenuItem'>;
+    readonly service: Omit<EditorCanvasService, 'prepareRepair' | 'registerSelectionMenuItem' | 'createAgentToolSession'>;
     readonly contribution: EditorCanvasContribution;
     pause(): void;
     prepare(): Promise<void>;

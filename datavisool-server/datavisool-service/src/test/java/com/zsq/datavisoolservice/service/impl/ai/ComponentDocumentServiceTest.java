@@ -66,7 +66,7 @@ class ComponentDocumentServiceTest {
     }
     Path file(String type) {return root.resolve("builtin").resolve(version).resolve("components/" + type + "/" + type + ".md");}
 
-    @Test void all48CreateAndPatchSpecsRemainComplete() {
+    @Test void allCreateAndPatchSpecsRemainComplete() {
         int count = 0;
         for (var entry : entries()) if (Boolean.TRUE.equals(entry.get("hasFullSpec"))) {
             String type = String.valueOf(entry.get("componentType")); count++;
@@ -83,7 +83,36 @@ class ComponentDocumentServiceTest {
             assertEquals(spec.get("dataRequirements"), patchSpec.get("dataRequirements"), type);
             service.verifyResultIdentities(created, 7L);
         }
-        assertEquals(48, count);
+        assertEquals(49, count);
+    }
+    @Test void modelViewerValidatesCameraLightingAndAnimationWithoutAllowingModelEditing() {
+        var types = List.of("ThreeModel");
+        var resolved = resolve(types, "patch");
+        var evidence = AiAgentComponentSpecs.completeEvidence(request(types, "patch"), resolved);
+        var spec = (Map<?, ?>) ((List<?>) resolved.get("specs")).get(0);
+        assertEquals(false, spec.get("supportsDataInput"));
+        assertTrue(spec.get("constraints").toString().contains("search_3d_models"));
+        java.util.function.Consumer<Map<String, Object>> patch = style -> service.validateWrite(
+                "patch_canvas_components", Map.of("patches", List.of(Map.of("componentId", "viewer",
+                        "componentType", "ThreeModel", "stylePatch", Map.of("style", style)))), evidence, 7L);
+        patch.accept(Map.of(
+                "source", Map.of("url", "/static/models/package/scene.gltf", "format", "gltf"),
+                "camera", Map.of("position", List.of(0, 1.5, 6), "target", List.of(0, 0, 0), "fov", 40,
+                        "controls", Map.of("interactive", false, "autoRotate", true, "autoRotateSpeed", 0)),
+                "lights", Map.of("directional", Map.of("position", List.of(-3, 5, 2), "intensity", 2)),
+                "animation", Map.of("enabled", true, "speed", 0),
+                "display", Map.of("mode", "wireframe", "scale", 0.8)));
+        for (var invalid : List.<Map<String, Object>>of(
+                Map.of("camera", Map.of("target", 3)),
+                Map.of("camera", Map.of("position", List.of(1, 2))),
+                Map.of("lights", Map.of("directional", Map.of("position", List.of(1, 2, "3")))),
+                Map.of("source", Map.of("format", "zip")),
+                Map.of("camera", Map.of("controls", Map.of("interactive", "true"))),
+                Map.of("animation", Map.of("speed", 11)),
+                Map.of("display", Map.of("scale", 0)),
+                Map.of("mesh", Map.of("vertices", List.of(0, 1, 2))))) {
+            assertThrows(AiAgentDataValidation.Violation.class, () -> patch.accept(invalid), invalid.toString());
+        }
     }
     @Test void contradictoryOrMissingDataDeclarationsCannotProduceSpecifications() throws Exception {
         String content = Files.readString(file("BaseText"));
@@ -92,7 +121,7 @@ class ComponentDocumentServiceTest {
             assertThrows(ComponentDocumentParser.DocumentException.class,
                     () -> ComponentDocumentParser.fullSpec(content.replace(declaration, replacement), "create"));
     }
-    @Test void all48DocumentedCreateExamplesPassTheSameBusinessRules() {
+    @Test void allDocumentedCreateExamplesPassTheSameBusinessRules() {
         for (var entry : entries()) if (Boolean.TRUE.equals(entry.get("hasFullSpec"))) {
             String type = String.valueOf(entry.get("componentType"));
             var resolved = resolve(List.of(type), "create");
@@ -126,8 +155,8 @@ class ComponentDocumentServiceTest {
             }
         }
     }
-    @Test void scalarChartsAndNativeButtonReachFrontendWithoutInventedDataOrMappings() {
-        for (String type : List.of("BaseButton", "AntdGauge", "AntdLiquid", "AntdRingProgress")) {
+    @Test void componentsReachFrontendWithoutInventedDataOrMappings() {
+        for (String type : List.of("BaseButton", "ThreeModel", "AntdGauge", "AntdLiquid", "AntdRingProgress")) {
             var resolved = resolve(List.of(type), "create");
             var spec = ComponentDocumentParser.cast((Map<?, ?>) ((List<?>) resolved.get("specs")).get(0));
             var config = ComponentDocumentParser.cast((Map<?, ?>) ComponentDocumentParser.cast((Map<?, ?>) spec.get("example")).get("config"));
@@ -152,14 +181,15 @@ class ComponentDocumentServiceTest {
             assertEquals("pending", result.status(), type + " " + result.result());
             assertEquals(List.of("create_canvas_components"), reached, type);
             var invalidConfig = new LinkedHashMap<>(config);
-            if (type.equals("BaseButton")) invalidConfig.put("data", Map.of("sourceType", "static", "staticData", Map.of("value", "unexpected")));
+            boolean supportsData = Boolean.TRUE.equals(spec.get("supportsDataInput"));
+            if (!supportsData) invalidConfig.put("data", Map.of("sourceType", "static", "staticData", Map.of("value", "unexpected")));
             else {invalidConfig.remove("data"); invalidConfig.putIfAbsent("style", Map.of());}
             var invalidComponent = new LinkedHashMap<>(component); invalidComponent.put("config", invalidConfig);
             var invalidCall = com.zsq.model.Messages.ToolExecutionRequest.builder().id("invalid-create").name("create_canvas_components")
                     .arguments(JSON.toJSONString(Map.of("components", List.of(invalidComponent)))).build();
             var invalidResult = StagedToolTestSupport.validate(catalog, invalidCall.name(), invalidCall.arguments(), context);
             assertEquals("repair_required", invalidResult.status(), type);
-            assertEquals(type.equals("BaseButton") ? "agent.operation.data_patch_not_allowed" : "agent.operation.create_data_required",
+            assertEquals(supportsData ? "agent.operation.create_data_required" : "agent.operation.data_patch_not_allowed",
                     invalidResult.result().get("code"), type);
             assertEquals(List.of("create_canvas_components"), reached, "invalid config reached frontend: " + type);
         }

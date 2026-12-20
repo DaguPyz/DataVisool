@@ -1,6 +1,6 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
-import {getLoadedComponentCatalogEntries} from '../tools/GetComponentCatalogTool.ts';
-import {FrontendEffectClientError} from '../FrontendEffectClientError.ts';
+import {getLoadedComponentCatalogEntries} from './GetComponentCatalogTool.ts';
+import {FrontendEffectClientError} from '@/shared/agent/FrontendEffectClientError.ts';
 import type {DesignerCatalog} from '@datavisool/sdk/plugin/contracts/designerCatalog';
 
 /** 数据说明书回执携带实际加载组件的文档身份，由后端校验并补充专属数据要求。 */

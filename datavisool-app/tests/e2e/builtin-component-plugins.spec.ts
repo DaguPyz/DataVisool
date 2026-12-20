@@ -140,7 +140,11 @@ test('内置组件独立启用，旧类型可编辑保存、预览和发布，�
     }, builtins);
     for (const [index, [, type]] of builtins.entries()) {
         expect(registered[index], type).toMatchObject({version: '0.1.0', keys: [type], docType: type});
-        expect(JSON.parse(JSON.stringify(registered[index].config)), type).toEqual(legacyDefaults[type]);
+        const original = legacyDefaults[type];
+        const expected = type === 'ThreeModel'
+            ? {...original, base: {...original.base, name: '3D 模型查看器'}}
+            : original;
+        expect(JSON.parse(JSON.stringify(registered[index].config)), type).toEqual(expected);
     }
     expect(viewPaths.filter(path => requested.has(path))).toEqual([]);
 

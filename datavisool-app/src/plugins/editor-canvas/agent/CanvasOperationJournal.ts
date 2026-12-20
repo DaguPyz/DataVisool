@@ -1,7 +1,6 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 import CryptoJS from "crypto-js";
-import {FrontendEffectClientError, serializeFrontendEffectError} from "@/plugins/editor-ai/frontend-effect/FrontendEffectClientError.ts";
-import {aiDrivenDevError} from "@/plugins/editor-ai/AiDrivenDevLogger.ts";
+import {FrontendEffectClientError, serializeFrontendEffectError} from "@/shared/agent/FrontendEffectClientError.ts";
 
 type CanvasOperationStatus = "applying" | "applied" | "failed";
 
@@ -156,7 +155,7 @@ function writeRecord(record: CanvasOperationRecord, memoryJournal: Map<string, C
                 error instanceof Error ? error.message : "前端动作回执持久化失败",
             );
         }
-        aiDrivenDevError("Canvas operation receipt persistence failed:", error);
+        if (import.meta.env.DEV) console.error("Canvas operation receipt persistence failed:", error);
     }
 }
 

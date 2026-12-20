@@ -150,7 +150,7 @@ export const describeAiDrivenTaskEvent = (event: IAiDrivenTaskEvent): string | n
         case "item.started": {
             const item = asRecord(event.payload.item);
             const payload = asRecord(item?.payload);
-            return item?.itemType === "toolCall" ? describeTool(String(payload?.toolName ?? "")) : null;
+            return item?.itemType === "toolCall" ? describeTool(payload ?? {}) : null;
         }
         case "agent.tool_call.strategy_required":
             return "同类工具失败已发生两次，正在调整执行策略";
@@ -196,11 +196,15 @@ export const describeAiDrivenTaskEvent = (event: IAiDrivenTaskEvent): string | n
         case "agent.canvas_operation.failed":
             return operationMessage(event, "画布动作未生效");
         case "agent.frontend_tool.prepared":
-            return `正在读取${frontendToolMessage(event)}`;
         case "agent.frontend_tool.applied":
-            return `已读取${frontendToolMessage(event)}`;
-        case "agent.frontend_tool.failed":
-            return `读取${frontendToolMessage(event)}失败`;
+        case "agent.frontend_tool.rejected":
+        case "agent.frontend_tool.failed": {
+            const {title, subject} = getAiDrivenToolPresentation(event.payload);
+            const action = subject ? "读取" + subject : title;
+            if (event.kind.endsWith(".rejected")) return "已拒绝" + action;
+            if (event.kind.endsWith(".failed")) return action + "失败";
+            return (event.kind.endsWith(".prepared") ? "正在" : "已") + action;
+        }
         default:
             return null;
     }
@@ -221,7 +225,7 @@ export const aiDrivenTaskNoticeKind = (event: IAiDrivenTaskEvent): AiDrivenTaskN
             return "rejected";
         return check.status === "waiting" ? "waiting" : "executionError";
     }
-    if (event.kind === "agent.canvas_operation.rejected")
+    if (event.kind === "agent.canvas_operation.rejected" || event.kind === "agent.frontend_tool.rejected")
         return "rejected";
     if (["agent.canvas_operation.failed", "agent.frontend_tool.failed"].includes(event.kind))
         return "executionError";
@@ -234,23 +238,6 @@ const operationMessage = (event: IAiDrivenTaskEvent, fallback: string): string =
     const operation = asRecord(event.payload.operation);
     const componentIds = Array.isArray(operation?.componentIds) ? operation.componentIds : [];
     return componentIds.length > 0 ? `${fallback}（${componentIds.length} 个组件）` : fallback;
-};
-
-const frontendToolMessage = (event: IAiDrivenTaskEvent): string => {
-    const operationType = typeof event.payload.operationType === "string" ? event.payload.operationType : "画布信息";
-    switch (operationType) {
-        case "inspect_current_page":
-        case "get_component_snapshots":
-            return "组件实时快照";
-        case "get_component_data_contract":
-            return "组件数据契约";
-        case "get_component_catalog":
-            return "组件目录";
-        case "get_current_canvas_selection":
-            return "当前选区";
-        default:
-            return "画布状态";
-    }
 };
 
 const describeWaiting = (payload: Record<string, unknown>): string => {
@@ -332,8 +319,7 @@ const asRecord = (value: unknown): Record<string, unknown> | null => {
         : null;
 };
 
-const describeTool = (toolName: string): string | null => {
-    if (toolName === "report_progress")
-        return null;
-    return `正在${getAiDrivenToolPresentation(toolName).title}`;
+const describeTool = (payload: Record<string, unknown>): string | null => {
+    const presentation = getAiDrivenToolPresentation(payload);
+    return presentation.hidden ? null : '正在' + presentation.title;
 };

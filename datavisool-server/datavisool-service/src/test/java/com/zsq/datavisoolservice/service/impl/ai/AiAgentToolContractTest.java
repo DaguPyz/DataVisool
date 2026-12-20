@@ -16,11 +16,31 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class AiAgentToolContractTest {
     @Test
+    void pluginPresentationsSurviveReplayWithoutChangingExecutionOrModelInputs() {
+        var context = new java.util.LinkedHashMap<String,Object>();
+        context.put("frontendTools", List.of("lookup_station"));
+        context.put("toolPresentations", Map.of("lookup_station", Map.of("title", "查询站点", "detail", "按名称查询",
+                "permission", "write", "executor", "backend"), "unknown", Map.of("title", "不存在")));
+        AiAgentToolDefinitions.snapshotPresentations(context);
+        var replay = JSON.parseObject(JSON.toJSONString(context));
+        for (var type : List.of("tool.requested", "tool.completed", "tool_call", "tool_result",
+                "frontend_effect", "frontend.effect.requested", "frontend.effect.completed")) {
+            var payload = Map.<String,Object>of(type.startsWith("tool") ? "name" : "operationType", "lookup_station");
+            var view = AiAgentToolDefinitions.forDisplay(replay, type, payload);
+            assertEquals(Map.of("title", "查询站点", "detail", "按名称查询"), view.get("presentation"));
+            assertFalse(payload.containsKey("presentation"));
+        }
+        assertFalse(AiAgentToolDefinitions.forDisplay(replay, "tool_call", Map.of("name", "unknown")).containsKey("presentation"));
+        assertTrue(AiAgentToolDefinitions.forDisplay(Map.of(), "tool_call", Map.of("name", "update_plan")).containsKey("presentation"));
+        assertFalse(AiAgentToolDefinitions.specification("update_plan").toJson().contains("presentation"));
+    }
+
+    @Test
     void serializedSnapshotEnumsMatchTheBrowserAcceptedFields() throws Exception {
         Path root = Path.of("").toAbsolutePath();
         while (root != null && !Files.isDirectory(root.resolve("datavisool-app"))) root = root.getParent();
         assertNotNull(root, "必须在项目中运行，核对模型定义与浏览器实现");
-        String source = Files.readString(root.resolve("datavisool-app/src/plugins/editor-ai/frontend-effect/tools/GetComponentSnapshotsTool.ts"));
+        String source = Files.readString(root.resolve("datavisool-app/src/plugins/editor-canvas/agent/tools/GetComponentSnapshotsTool.ts"));
         var declaration = Pattern.compile("SNAPSHOT_FIELDS = \\[(.*?)\\] as const").matcher(source);
         assertTrue(declaration.find());
         var quoted = Pattern.compile("\"([^\"]+)\"").matcher(declaration.group(1));

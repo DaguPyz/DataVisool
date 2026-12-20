@@ -284,7 +284,26 @@ export interface EditorCanvasLayerEditing {
     focus(): void;
 }
 
+/** Canvas-owned preview UI can use the active conversation or fall back to a modal. */
+export interface AgentCanvasInteraction {
+    readonly pendingInlineInteraction: {id: string} | null;
+    requestInlineInteraction(request: {
+        kind: 'preview'; title: string; message: string; draftId: string; layerCount: number;
+    } | {
+        kind: 'componentSelection'; title: string; message: string;
+        candidates: Array<{componentType: string; displayName: string; description?: string; defaultSelected: boolean}>;
+        minSelected: number; maxSelected: number; initialSelected: string[];
+    }, signal?: AbortSignal): Promise<AgentCanvasResponse> | null;
+    completeInlineInteraction(response: AgentCanvasResponse): void;
+}
+export interface AgentCanvasResponse {
+    action: 'submit' | 'cancel' | 'abort' | 'unavailable';
+    data?: unknown;
+}
+
 export interface EditorCanvasService {
+    /** Keep editing rights private to the canvas. Tools see a read-only view for this call. */
+    createAgentToolSession(session: EditorAiEditingSession, ownerKey: string, interaction: AgentCanvasInteraction): import('./agent.js').AgentToolSession;
     /** Reactive controls become available when the canvas binds its active editing scene. */
     readControls?(): EditorCanvasControls | undefined;
     registerShortcutInput(query: EditorShortcutInputQuery): () => void;

@@ -1,22 +1,5 @@
 /* Licensed under the DataVisool License. */
-import type {AgentFrontendTool, AgentToolDefinition} from '@datavisool/sdk/plugin/contracts/agent';
 import type {EditorAiEditingSession, EditorCanvasService} from '@datavisool/sdk/plugin/contracts/editorCanvas';
-
-export class AgentToolRegistry {
-    private readonly tools = new Map<string, AgentFrontendTool>();
-    register(tool: AgentFrontendTool) {
-        if (!/^[a-zA-Z0-9_-]{1,64}$/.test(tool.name) || this.tools.has(tool.name) || tool.executor !== 'frontend'
-            || !['read','write','approval'].includes(tool.permission) || tool.parameters.type !== 'object')
-            throw new Error('Agent 工具无效或重复注册 ' + tool.name);
-        this.tools.set(tool.name, tool);
-        return () => { if (this.get(tool.name) === tool) this.tools.delete(tool.name); };
-    }
-    get(name: string) { return this.tools.get(name); }
-    list(): AgentToolDefinition[] {
-        return [...this.tools.values()].map(({name, executor, description, permission, parameters}) =>
-            ({name, executor, description, permission, parameters}));
-    }
-}
 
 interface ReviewEntry {
     controller: AbortController;

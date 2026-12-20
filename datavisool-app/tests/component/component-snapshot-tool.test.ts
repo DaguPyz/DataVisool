@@ -1,7 +1,7 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 import {describe, expect, test} from "vitest";
 import type {EditorAiEditingSession} from "@datavisool/sdk/plugin/contracts/editorCanvas";
-import {runGetComponentSnapshotsTool, SNAPSHOT_FIELDS} from "@/plugins/editor-ai/frontend-effect/tools/GetComponentSnapshotsTool.ts";
+import {runGetComponentSnapshotsTool, SNAPSHOT_FIELDS} from "@/plugins/editor-canvas/agent/tools/GetComponentSnapshotsTool.ts";
 
 function makeSession(components: Array<{id: string; type?: string; name?: string; layer: Record<string, unknown>; config?: Record<string, unknown>}>) {
     return {

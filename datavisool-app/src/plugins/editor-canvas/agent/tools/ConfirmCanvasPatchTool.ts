@@ -1,7 +1,7 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 import {createElement} from "react";
 import type {GlobalModalService} from '@datavisool/sdk/plugin/contracts/globalModal';
-import {FrontendEffectClientError} from "@/plugins/editor-ai/frontend-effect/FrontendEffectClientError.ts";
+import {FrontendEffectClientError} from "@/shared/agent/FrontendEffectClientError.ts";
 
 interface PatchSummary {
     componentId: string;

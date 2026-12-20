@@ -4,9 +4,9 @@ useMemoryLocalStorage();
 import {beforeEach, describe, expect, test, vi} from "vitest";
 import {cloneDeep} from "lodash";
 import type {EditorAiEditingSession} from "@datavisool/sdk/plugin/contracts/editorCanvas";
-import {CanvasOperationJournal} from "@/plugins/editor-ai/frontend-effect/CanvasOperationJournal.ts";
-import {serializeFrontendEffectError} from "@/plugins/editor-ai/frontend-effect/FrontendEffectClientError.ts";
-import {runDeleteCanvasComponentsTool} from "@/plugins/editor-ai/frontend-effect/tools/DeleteCanvasComponentsTool.ts";
+import {CanvasOperationJournal} from "@/plugins/editor-canvas/agent/CanvasOperationJournal.ts";
+import {serializeFrontendEffectError} from "@/shared/agent/FrontendEffectClientError.ts";
+import {runDeleteCanvasComponentsTool} from "@/plugins/editor-canvas/agent/tools/DeleteCanvasComponentsTool.ts";
 
 function makeSession() {
     const state = new Map([

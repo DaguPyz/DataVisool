@@ -38,6 +38,8 @@ export const sourceTextEnUS: Record<string, string> = {
     "卸载将移除此插件的安装记录和插件包。": "Uninstalling removes the installation record and plugin files.",
     // Built-in plugin descriptions.
     "在当前账号缺少访问权限时显示提示和返回工作台的入口。": "Explains when the current account lacks access and links back to the workbench.",
+    "Agent 工具管理": "Agent Tools",
+    "管理业务插件提供的 Agent 工具，校验权限并转发调用。": "Manages Agent tools, checks permissions and dispatches calls to plugins.",
     "配置工作台中的 AI 模型及其连接参数。": "Configures AI models and their connection settings in the workbench.",
     "在工作台配置和维护可供项目使用的 API 数据源。": "Configures and maintains API data sources for projects.",
     "统一向后端发送请求，附带登录凭证并处理接口错误。": "Sends backend requests with session credentials and handles API errors.",
@@ -634,6 +636,13 @@ export const sourceTextEnUS: Record<string, string> = {
     '动态脚本': 'Dynamic Scripts',
     '视频': 'Video',
     '3D模型': '3D Models',
+    '3D 模型查看器': '3D Model Viewer',
+    '查找 3D 模型': 'Find 3D models',
+    '3D 模型资源': '3D model resources',
+    '组件规格': 'Component specifications',
+    '读取组件规格': 'Read component specifications',
+    '确认可配置的字段和取值范围': 'Check configurable fields and allowed values',
+    '按名称查询当前账号的模型资源': 'Search this account’s model resources by name',
     '帮助文档': 'Documentation',
     '用户协议': 'User Agreement',
     '开源软件声明': 'Open Source Notices',
@@ -1378,7 +1387,8 @@ Object.assign(sourceTextEnUS, {
 });
 
 Object.assign(sourceTextEnUS, {
-    '3D模型，用于承载三维模型和空间内容展示。': '3D model for hosting 3D models and spatial content.',
+    '加载并展示三维模型，支持调整视角和播放模型动画。': 'View 3D models, adjust the camera and play embedded animations.',
+    '仅调整展示效果，不编辑模型结构或源文件。': 'Only display settings can be changed. Model geometry and source files are read-only.',
     '按钮，用于触发操作、提交动作或绑定交互事件。': 'Button for triggering operations, submitting actions, or binding interactions.',
     '按钮选项卡，用于切换内容分区和组织多个展示区域。': 'Button tabs for switching content sections and organizing multiple display areas.',
     '基础文本，用于展示静态文案、说明文字和标签信息。': 'Base text for static copy, descriptions, and labels.',

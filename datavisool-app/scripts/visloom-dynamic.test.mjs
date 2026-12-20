@@ -2,6 +2,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {createEventKey, PluginStopCancelledError} from '@datavisool/sdk/plugin';
+import {createAgentToolsPlugin} from '../src/plugins/agent-tools/agentToolsPlugin.ts';
+import {agentToolsKey} from '@datavisool/sdk/plugin/contracts/agent';
 import {Visloom, PluginLifecycleError, PluginStopBlockedError} from '../src/visloom/index.ts';
 
 const plugin = (id, options = {}) => ({id, version: '1.0.0', requires: [], provides: [], activate() {}, ...options});
@@ -250,5 +252,43 @@ test('P still rejects missing dependencies and rolls back the whole startup batc
     assert.deepEqual(app.getPluginStatuses(), []);
     await app.start([a]);
     assert.equal(app.get('service'), 1);
+    await app.stop();
+});
+
+test('业务插件可先启动，工具服务重新启用后自动登记，旧调用失效', async () => {
+    const app = new Visloom();
+    const started = Promise.withResolvers();
+    const lookup = plugin('station-directory', {
+        runtimeRequires: [agentToolsKey],
+        activate(ctx) {
+            ctx.onRuntimeService(agentToolsKey, tools => tools.register({
+                name: 'find_station', description: '按名称搜索站点', permission: 'read',
+                executor: 'frontend', parameters: {type: 'object'},
+                execute(input, session, signal) {
+                    started.resolve(signal);
+                    return new Promise(resolve => signal.addEventListener('abort', () => resolve('late')));
+                },
+            }));
+        },
+    });
+    await app.start([lookup]);
+    assert.equal(status(app, lookup.id), 'active');
+    await app.registerPlugin(createAgentToolsPlugin());
+    const first = app.get(agentToolsKey);
+    const handle = first.get('find_station');
+    const signal = new AbortController().signal;
+    const pending = handle.execute({}, {}, signal);
+    const call = await started.promise;
+    await app.stopPlugin('agent-tools');
+    assert.ok(call.aborted);
+    await assert.rejects(pending, {name: 'AbortError'});
+    assert.deepEqual(first.list(), []);
+    await app.registerPlugin(createAgentToolsPlugin());
+    const second = app.get(agentToolsKey);
+    assert.notEqual(second, first);
+    assert.deepEqual(second.snapshot().frontendTools, ['find_station']);
+    await assert.rejects(handle.execute({}, {}, signal), {name: 'AbortError'});
+    await app.stopPlugin(lookup.id);
+    assert.deepEqual(second.list(), []);
     await app.stop();
 });

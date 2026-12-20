@@ -84,6 +84,8 @@ public class AiAgentService implements com.zsq.agent.AgentContext.Storage {
 
     private static final Logger log = LoggerFactory.getLogger(AiAgentService.class);
     private static final int MAX_EVENT_LIMIT = 500;
+    private static final List<String> CANVAS_WRITES = List.of(
+            "create_canvas_components", "render_draft", "preview_draft", "patch_canvas_components", "delete_canvas_components");
     private static final int MAX_ITEM_LIMIT = 500;
     private static final int MAX_INPUT_LENGTH = 32_000;
     private static final int MAX_EVENT_SEQUENCE_RESERVATION_RETRIES = 8;
@@ -231,7 +233,9 @@ public class AiAgentService implements com.zsq.agent.AgentContext.Storage {
             turn.setRequestId(id("fork"));
             turn.setInputText(source.getInputText().split("\n\n追加要求：", 2)[0]);
             turn.setInputAttachments("[]");
-            turn.setContextJson("{}");
+            // A fork retains historical labels, without inheriting executable tool definitions or permissions.
+            Object labels = parseMap(source.getContextJson()).get("toolPresentations");
+            turn.setContextJson(labels == null ? "{}" : JSON.toJSONString(Map.of("toolPresentations", labels)));
             turn.setStatus("completed");
             turn.setCreatedAt(source.getCreatedAt());
             turn.setEndedAt(source.getEndedAt());
@@ -300,12 +304,13 @@ public class AiAgentService implements com.zsq.agent.AgentContext.Storage {
         AiAgentThreadPO thread = requireThreadForCurrentUser(turn.getThreadId());
         requireScopeValue(request.projectId(), thread.getProjectId(), "projectId");
         int limit = boundedLimit(request.limit(), MAX_ITEM_LIMIT);
+        var context = parseMap(turn.getContextJson());
         return itemMapper.selectList(new LambdaQueryWrapper<AiAgentItemPO>()
                         .gt(request.cursor() != null, AiAgentItemPO::getSequenceNo, request.cursor())
                         .eq(AiAgentItemPO::getTurnId, turn.getTurnId())
                         .orderByAsc(AiAgentItemPO::getSequenceNo)
                         .last("limit " + limit))
-                .stream().map(this::toItemView).toList();
+                .stream().map(item -> toItemView(item, context)).toList();
     }
 
     public ItemView readItem(String itemId, String projectId) {
@@ -316,7 +321,7 @@ public class AiAgentService implements com.zsq.agent.AgentContext.Storage {
         AiAgentTurnPO turn = requireTurnForCurrentUser(item.getTurnId());
         AiAgentThreadPO thread = requireThreadForCurrentUser(turn.getThreadId());
         requireScopeValue(projectId, thread.getProjectId(), "projectId");
-        return toItemView(item);
+        return toItemView(item, parseMap(turn.getContextJson()));
     }
 
     @Transactional(rollbackFor = Exception.class)
@@ -391,6 +396,7 @@ public class AiAgentService implements com.zsq.agent.AgentContext.Storage {
             Map<String, Object> executionContext = request.context() == null
                     ? new LinkedHashMap<>()
                     : new LinkedHashMap<>(request.context());
+            AiAgentToolDefinitions.snapshotPresentations(executionContext);
             executionContext.put("schemaVersion", request.schemaVersion());
             executionContext.put("requestId", request.requestId());
             executionContext.put("sessionId", request.sessionId());
@@ -862,7 +868,9 @@ public class AiAgentService implements com.zsq.agent.AgentContext.Storage {
         requireScopeValue(request.runId(), operation.getRunId(), "runId");
         Map<String, Object> result = request.result() == null ? new LinkedHashMap<>() : new LinkedHashMap<>(request.result());
         String status = normalizeOperationStatus(request.status());
-        if (result.get("failed") instanceof List<?> failures && !failures.isEmpty()) {
+        // Only legacy canvas receipts use a failed item list to override the submitted status.
+        if (CANVAS_WRITES.contains(operation.getOperationType())
+                && result.get("failed") instanceof List<?> failures && !failures.isEmpty()) {
             status = "failed";
             boolean partial = Boolean.TRUE.equals(result.get("partial")) || Boolean.TRUE.equals(result.get("partiallyApplied"))
                     || result.get("applied") instanceof List<?> applied && !applied.isEmpty()
@@ -1399,10 +1407,7 @@ public class AiAgentService implements com.zsq.agent.AgentContext.Storage {
         long appliedCanvasWrites = operationMapper.selectCount(new LambdaQueryWrapper<AiAgentOperationPO>()
                 .eq(AiAgentOperationPO::getTurnId, context.turnId())
                 .eq(AiAgentOperationPO::getStatus, "applied")
-                .in(AiAgentOperationPO::getOperationType, List.of(
-                        "create_canvas_components", "render_draft", "preview_draft", "patch_canvas_components",
-                        "delete_canvas_components"
-                )));
+                .in(AiAgentOperationPO::getOperationType, CANVAS_WRITES));
         boolean forcePatch = "style".equals(shortcutCommand(context)) || "data".equals(shortcutCommand(context));
         return mergeCompletionRequirements(requestedEffects, previousEffects, appliedCanvasWrites > 0, forcePatch);
     }
@@ -2303,15 +2308,22 @@ public class AiAgentService implements com.zsq.agent.AgentContext.Storage {
     }
 
     private ItemView toItemView(AiAgentItemPO value) {
+        return toItemView(value, Map.of());
+    }
+
+    private ItemView toItemView(AiAgentItemPO value, Map<String,Object> context) {
         return new ItemView(value.getItemId(), value.getThreadId(), value.getTurnId(), value.getItemType(),
-                parseMap(value.getContentJson()), value.getSequenceNo(), value.getCreatedAt());
+                AiAgentToolDefinitions.forDisplay(context, value.getItemType(), parseMap(value.getContentJson())),
+                value.getSequenceNo(), value.getCreatedAt());
     }
 
     private EventView toEventView(AiAgentEventPO value, String projectId) {
         AiAgentTurnPO turn = value.getTurnId() == null ? null : turnMapper.selectById(value.getTurnId());
         Map<String, Object> context = turn == null ? Map.of() : parseMap(turn.getContextJson());
         return new EventView(value.getEventId(), value.getThreadId(), value.getTurnId(), value.getRunId(),
-                value.getSequenceNo(), value.getEventType(), parseMap(value.getPayloadJson()), value.getCreatedAt(), projectId,
+                value.getSequenceNo(), value.getEventType(),
+                AiAgentToolDefinitions.forDisplay(context, value.getEventType(), parseMap(value.getPayloadJson())),
+                value.getCreatedAt(), projectId,
                 stringValue(context.get("requestId")), "ai-driven-task/v3");
     }
 

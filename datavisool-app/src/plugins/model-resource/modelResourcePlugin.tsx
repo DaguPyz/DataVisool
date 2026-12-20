@@ -8,6 +8,8 @@ import {resources} from '@/shared/workbench/menuGroups.tsx';
 import {createResourcePageServices} from '@/shared/workbench/pageServices.ts';
 import {registerWorkbenchPage, workbenchIconProps} from '@/shared/workbench/registerWorkbenchPage.ts';
 import {backendRequestKey} from '@datavisool/sdk/plugin/contracts/backendRequest';
+import {agentToolsKey} from '@datavisool/sdk/plugin/contracts/agent';
+import {createModelSearchTool} from './modelSearchTool.ts';
 import {globalMessageKey} from '@datavisool/sdk/plugin/contracts/globalMessage';
 import {globalModalKey} from '@datavisool/sdk/plugin/contracts/globalModal';
 import {i18nKey} from '@datavisool/sdk/plugin/contracts/i18n';
@@ -25,8 +27,10 @@ export function createModelResourcePlugin(): Plugin {
         category: 'workbench',
         version: '0.1.0',
         requires: [privateAssetAccessKey, backendRequestKey, globalMessageKey, globalModalKey, i18nKey, sessionKey, workbenchPagesKey],
+        runtimeRequires: [agentToolsKey],
         provides: [],
         activate(context) {
+            context.onRuntimeService(agentToolsKey, tools => tools.register(createModelSearchTool(context.get(backendRequestKey))));
             const services = createResourcePageServices(context);
             registerWorkbenchPage(context, {
                 key: 'modelResource', render: () => <ThreeDModelResourceManagement services={services}/>,

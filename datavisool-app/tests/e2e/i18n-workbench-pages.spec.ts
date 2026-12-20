@@ -32,6 +32,8 @@ test.beforeEach(async ({page}) => {
     await page.route(url => url.pathname.startsWith('/api/') && url.pathname !== '/api/setup/status', route => {
         const path = new URL(route.request().url()).pathname;
         const data = path === '/api/user/getUser/1' ? {id: '1', name: 'Test User', username: 'tester'}
+            : path === '/api/assets/session' ? true
+            : path === '/api/app-plugins/enabled' ? []
             : /(?:page|pageList)$/.test(path) ? {records: [], total: 0, size: 10, current: 1}
                 : path.endsWith('/list') ? [] : null;
         return route.fulfill({json: {code: 200, msg: '', data}});

@@ -9,6 +9,10 @@ import type {IAiDrivenItem} from "@/plugins/editor-ai/thread/AiDrivenThreadTypes
 import {identityI18n} from './support/i18nFixture.ts';
 
 const mocks = vi.hoisted(() => ({post: vi.fn(), postOrThrow: vi.fn()}));
+vi.mock("@/visloom/index.ts", () => ({
+    getContext: () => ({get: () => ({get: (name: string) => name === "render_draft"
+        ? {presentation: {title: "渲染画布草稿", detail: "渲染", canvasOperation: "draft"}} : undefined})}),
+}));
 const terminalStore = new AiDrivenProgressTerminalStore(identityI18n);
 vi.mock("@/plugins/editor-ai/api/backendRequest.ts", () => ({getEditorAiRequest: () => mocks}));
 
@@ -90,8 +94,8 @@ describe("Web AI recovery protocol", () => {
 
         const result = await getAiDrivenTaskEvents({projectId: "10", threadId: "thread", turnId: "turn", runId: "run", afterSequence: 0});
         expect(result?.events.map((event) => event.kind)).toEqual([
-            "agent.canvas_operation.prepared", "agent.canvas_operation.prepared",
-            "agent.canvas_operation.prepared", "agent.canvas_operation.prepared",
+            "agent.frontend_tool.prepared", "agent.frontend_tool.prepared",
+            "agent.frontend_tool.prepared", "agent.canvas_operation.prepared",
         ]);
         expect(result?.events[0].payload).toMatchObject({operationId: "region", operationType: "render_draft",
             request: {action: "render", interactive: false, regionId: "hero", draftId: "draft-1"}});

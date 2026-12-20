@@ -7,7 +7,7 @@
 import {createElement, useState} from "react";
 import {TextArea} from "@datavisool/ui";
 import type {GlobalModalService} from '@datavisool/sdk/plugin/contracts/globalModal';
-import {FrontendEffectClientError} from "@/plugins/editor-ai/frontend-effect/FrontendEffectClientError.ts";
+import {FrontendEffectClientError} from "@/shared/agent/FrontendEffectClientError.ts";
 import type {UserInputDialogPayload, UserInputQuestionPayload} from "@/plugins/editor-ai/frontend-effect/FrontendEffectTypes.ts";
 import type {AiDrivenProgressTerminalStore} from "@/plugins/editor-ai/AiDrivenProgressTerminalStore.ts";
 import {

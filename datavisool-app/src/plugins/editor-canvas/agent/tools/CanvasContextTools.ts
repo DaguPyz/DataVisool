@@ -1,5 +1,5 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
-import {canvasRevision} from "@/plugins/editor-ai/frontend-effect/CanvasOperationJournal.ts";
+import {canvasRevision} from "@/plugins/editor-canvas/agent/CanvasOperationJournal.ts";
 import type {EditorAiEditingSession} from "@datavisool/sdk/plugin/contracts/editorCanvas";
 
 interface CanvasLayerSummary {

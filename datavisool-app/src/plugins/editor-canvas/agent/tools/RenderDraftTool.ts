@@ -4,8 +4,8 @@
  * Licensed under the DataVisool License. See the LICENSE file distributed with this software.
  */
 
-import {FrontendEffectClientError} from "@/plugins/editor-ai/frontend-effect/FrontendEffectClientError.ts";
-import {canvasRevision, type CanvasOperationJournal} from "@/plugins/editor-ai/frontend-effect/CanvasOperationJournal.ts";
+import {FrontendEffectClientError} from "@/shared/agent/FrontendEffectClientError.ts";
+import {canvasRevision, type CanvasOperationJournal} from "@/plugins/editor-canvas/agent/CanvasOperationJournal.ts";
 import type {EditorAiEditingSession} from "@datavisool/sdk/plugin/contracts/editorCanvas";
 import type {DesignerAiDraftComponent, DesignerAiDraftRegion} from "@datavisool/sdk/plugin/contracts/designerRuntime";
 

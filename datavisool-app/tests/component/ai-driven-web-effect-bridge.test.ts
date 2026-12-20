@@ -22,32 +22,34 @@ vi.mock("@/plugins/editor-ai/api/AiDrivenTaskApi.ts", () => ({
     completeAiDrivenFrontendOperation: mocks.completeOperation,
     steerAiDrivenTask: mocks.steerTask,
 }));
-vi.mock("@/plugins/editor-ai/frontend-effect/component-docs/ComponentDocumentVersions.ts", () => ({assertComponentDocumentVersions: vi.fn()}));
-vi.mock("@/plugins/editor-ai/frontend-effect/tools/ApplyComponentPatchTool.ts", () => ({runApplyComponentPatchTool: mocks.patchCanvas}));
-vi.mock("@/plugins/editor-ai/frontend-effect/tools/ApplyComponentStylePatchTool.ts", () => ({runApplyComponentStylePatchTool: vi.fn()}));
-vi.mock("@/plugins/editor-ai/frontend-effect/tools/GetComponentCatalogTool.ts", () => ({runGetComponentCatalogTool: mocks.catalog}));
-vi.mock("@/plugins/editor-ai/frontend-effect/tools/GetComponentDataContractTool.ts", () => ({runGetComponentDataContractTool: vi.fn()}));
-vi.mock("@/plugins/editor-ai/frontend-effect/tools/GetComponentSnapshotsTool.ts", () => ({runGetComponentSnapshotsTool: vi.fn()}));
-vi.mock("@/plugins/editor-ai/frontend-effect/tools/GetCurrentCanvasSelectionTool.ts", () => ({runGetCurrentCanvasSelectionTool: vi.fn()}));
-vi.mock("@/plugins/editor-ai/frontend-effect/tools/ComponentDocumentationTools.ts", () => ({
+vi.mock("@/plugins/designer-runtime/agent/ComponentDocumentVersions.ts", () => ({assertComponentDocumentVersions: vi.fn()}));
+vi.mock("@/plugins/editor-canvas/agent/tools/ApplyComponentPatchTool.ts", () => ({runApplyComponentPatchTool: mocks.patchCanvas}));
+vi.mock("@/plugins/editor-canvas/agent/tools/ApplyComponentStylePatchTool.ts", () => ({runApplyComponentStylePatchTool: vi.fn()}));
+vi.mock("@/plugins/designer-runtime/agent/GetComponentCatalogTool.ts", () => ({runGetComponentCatalogTool: mocks.catalog}));
+vi.mock("@/plugins/designer-runtime/agent/GetComponentDataContractTool.ts", () => ({runGetComponentDataContractTool: vi.fn()}));
+vi.mock("@/plugins/editor-canvas/agent/tools/GetComponentSnapshotsTool.ts", () => ({runGetComponentSnapshotsTool: vi.fn()}));
+vi.mock("@/plugins/designer-runtime/agent/ComponentDocumentationTools.ts", () => ({
     runGetComponentDocumentTool: vi.fn(), runResolveComponentSpecsTool: mocks.resolveSpecs,
     runSearchAvailableComponentsTool: vi.fn(), runSearchComponentDocumentsTool: vi.fn(),
 }));
-vi.mock("@/plugins/editor-ai/frontend-effect/tools/CanvasContextTools.ts", () => ({
+vi.mock("@/plugins/editor-canvas/agent/tools/CanvasContextTools.ts", () => ({
     runGetCurrentCanvasRevisionTool: vi.fn(), runGetProjectSnapshotTool: vi.fn(),
 }));
-vi.mock("@/plugins/editor-ai/frontend-effect/tools/ConfirmCanvasPatchTool.ts", () => ({runConfirmCanvasPatchTool: vi.fn()}));
-vi.mock("@/plugins/editor-ai/frontend-effect/tools/DeleteCanvasComponentsTool.ts", () => ({runDeleteCanvasComponentsTool: vi.fn()}));
-vi.mock("@/plugins/editor-ai/frontend-effect/tools/PreviewInteractionTools.ts", () => ({
+vi.mock("@/plugins/editor-canvas/agent/tools/ConfirmCanvasPatchTool.ts", () => ({runConfirmCanvasPatchTool: vi.fn()}));
+vi.mock("@/plugins/editor-canvas/agent/tools/DeleteCanvasComponentsTool.ts", () => ({runDeleteCanvasComponentsTool: vi.fn()}));
+vi.mock("@/plugins/editor-canvas/agent/tools/PreviewInteractionTools.ts", () => ({
     runRequestComponentSelectionTool: vi.fn(), runShowPreviewTool: mocks.showPreview,
 }));
-vi.mock("@/plugins/editor-ai/frontend-effect/tools/RenderDraftTool.ts", () => ({
+vi.mock("@/plugins/editor-canvas/agent/tools/RenderDraftTool.ts", () => ({
     acceptRenderedDraftAfterUserConfirmation: mocks.acceptDraft, runRenderDraftTool: mocks.renderDraft,
 }));
 vi.mock("@/plugins/editor-ai/frontend-effect/tools/UserInputTool.ts", () => ({runUserInputTool: vi.fn()}));
 vi.mock("@/plugins/editor-ai/frontend-effect/tools/PushAiDrivenProgressLogTool.ts", () => ({runPushAiDrivenProgressLogTool: mocks.terminalLog}));
 vi.mock("@/plugins/editor-ai/AiDrivenDevLogger.ts", () => ({aiDrivenDevWarn: mocks.warn, aiDrivenDevError: vi.fn()}));
 
+import {createAgentTools} from "@/plugins/agent-tools/registry.ts";
+import {createCanvasTools} from "@/plugins/editor-canvas/agent/canvasTools.ts";
+import {catalogTools} from "@/plugins/designer-runtime/agent/catalogTools.ts";
 import {createAiDrivenWebEffectBridge} from "@/plugins/editor-ai/AiDrivenWebEffectBridge.ts";
 import type {EditorAiEditingSession} from "@datavisool/sdk/plugin/contracts/editorCanvas";
 import type {DesignerWorkspaceIdentity} from "@datavisool/sdk/plugin/contracts/designerRuntime";
@@ -74,6 +76,7 @@ function makeSession(sceneVersion = 7) {
             isActive: vi.fn(() => active),
             dispose: vi.fn(() => {active = false;}),
             clearDraft: vi.fn(() => {draft = undefined; return true;}),
+            readReview: vi.fn(),
             readDraft: vi.fn(() => active ? draft : undefined),
             renderDraftBatch: vi.fn((batchId: string) => batchId === "batch-retained" ? renderedBatch : null),
         } as unknown as EditorAiEditingSession,
@@ -102,6 +105,7 @@ describe("Web Agent frontend effect bridge", () => {
 
     beforeEach(() => {
         vi.resetAllMocks();
+        localStorage.clear();
         currentScope = stableScope;
         currentSceneVersion = 7;
         sessions = [];
@@ -111,13 +115,18 @@ describe("Web Agent frontend effect bridge", () => {
             return next.session;
         });
         globalModal = createGlobalModalFixture();
+        const {service: tools} = createAgentTools();
+        const catalog = {prepare: async () => ({} as never), assertComponentDocumentVersions: vi.fn()};
+        const canvasTools = createCanvasTools(catalog, globalModal);
+        tools.registerAll(canvasTools.tools);
+        tools.registerAll(catalogTools(catalog.prepare, {} as never));
         bridge = createAiDrivenWebEffectBridge({
-            globalModal,
+            globalModal, tools,
             canvas: {
+                createAgentToolSession: canvasTools.createSession,
                 readAiWorkspace: () => ({scope: currentScope, sceneVersion: currentSceneVersion}),
                 prepareAiEditing,
             } as any,
-            catalog: {} as any,
             terminal: {appendLog: mocks.terminalLog} as any,
         });
         mocks.catalog.mockResolvedValue({components: []});
@@ -160,6 +169,16 @@ describe("Web Agent frontend effect bridge", () => {
 
         expect(mocks.patchCanvas).toHaveBeenCalledWith(expect.anything(), sessions[0].session, expect.anything());
         expect(mocks.completeOperation).toHaveBeenCalledWith(expect.objectContaining({status: "failed", result: {applied, failed, partial: true}}), {suppressErrorMessage: true});
+    });
+
+    test.each(["create_canvas_components", "render_draft"])("rejects %s without its operation fingerprint", async operation => {
+        const event = eventFor(operation, operation === "render_draft" ? {...operationScope, action: "accept"} : operationScope);
+        await bridge.handleEvent({...event, payload: {...event.payload, operationFingerprint: undefined}});
+
+        expect(mocks.renderDraft).not.toHaveBeenCalled();
+        expect(mocks.completeOperation).toHaveBeenCalledWith(expect.objectContaining({
+            status: "failed", result: expect.objectContaining({code: "invalid_operation_identity"}),
+        }), {suppressErrorMessage: true});
     });
 
     test("accepts a confirmed draft through the bound session and reports its revision", async () => {

@@ -4,7 +4,7 @@ import {useCallback, useEffect, useRef, useState} from 'react';
 import {createPortal} from 'react-dom';
 import {observer} from 'mobx-react';
 import {IconChevronDown,IconPanels,IconPlus,IconX} from '@datavisool/icons';
-import type {AgentConnection} from '@datavisool/sdk/plugin/contracts/agent';
+import type {AgentConnection, AgentToolsService} from '@datavisool/sdk/plugin/contracts/agent';
 import type {EditorAiEditingSession, EditorAiReview} from '@datavisool/sdk/plugin/contracts/editorCanvas';
 import {useEditorProject} from '@/shared/designer/EditorProjectContext.ts';
 import AiDrivenBarStore from './AiDrivenBarStore.ts';
@@ -19,15 +19,14 @@ import {AgentConversation} from './AgentConversation.tsx';
 import {ComposerActions, ContextUsage} from './AgentComposerControls.tsx';
 import ReviewPane from './ReviewPane.tsx';
 import ReviewSplit from './ReviewSplit.tsx';
-import type {AgentToolRegistry, ReviewSessions} from './ReviewSessions.ts';
+import type {ReviewSessions} from './ReviewSessions.ts';
 import './AiDrivenBar.less';
 
 type Props = ConstructorParameters<typeof AiDrivenBarStore>[1] & {
     open: boolean;
     onClose(): void;
     reviews: ReviewSessions;
-    tools: AgentToolRegistry;
-    builtinNames(): Promise<string[]>;
+    tools: AgentToolsService;
     models: {list(): Promise<AgentConnection[]>};
 };
 type Memory = {projectId: string; user: string; project: string};
@@ -123,7 +122,7 @@ const Workbench = observer((props: Props) => {
         setMenu('');
         setSending(true);
         try {
-            await store.submitPrompt({reviews,tools,builtinNames:props.builtinNames,ids:[...selection],revision:review.revision,permission:mode,compact,receipt});
+            await store.submitPrompt({reviews,tools,ids:[...selection],revision:review.revision,permission:mode,compact,receipt});
         } catch (error) { fail(error); }
         finally { setSending(false); }
     };

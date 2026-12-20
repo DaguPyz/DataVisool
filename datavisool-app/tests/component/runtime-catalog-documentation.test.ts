@@ -4,8 +4,8 @@ import {componentDocumentIndex} from '@/plugins/designer-runtime/internal/catalo
 
 it('keeps generated runtime documentation metadata immutable at every exposed level', () => {
     const before = JSON.stringify(componentDocumentIndex);
-    expect(componentDocumentIndex.documents).toHaveLength(55);
-    expect(componentDocumentIndex.documents.filter(document => document.hasFullSpec)).toHaveLength(48);
+    expect(componentDocumentIndex.documents).toHaveLength(56);
+    expect(componentDocumentIndex.documents.filter(document => document.hasFullSpec)).toHaveLength(49);
     expect(Object.isFrozen(componentDocumentIndex)).toBe(true);
     expect(Object.isFrozen(componentDocumentIndex.documents)).toBe(true);
     for (const document of componentDocumentIndex.documents) {

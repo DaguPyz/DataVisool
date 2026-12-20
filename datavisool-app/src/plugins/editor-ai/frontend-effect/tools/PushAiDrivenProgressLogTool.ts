@@ -8,7 +8,7 @@ import type {AiDrivenProgressTerminalStore} from "@/plugins/editor-ai/AiDrivenPr
 import {
     type AiDrivenProgressLogLevel,
 } from "@/plugins/editor-ai/AiDrivenProgressTerminalStore.ts";
-import {FrontendEffectClientError} from "@/plugins/editor-ai/frontend-effect/FrontendEffectClientError.ts";
+import {FrontendEffectClientError} from "@/shared/agent/FrontendEffectClientError.ts";
 
 /**
  * AI驱动进度日志推送请求。

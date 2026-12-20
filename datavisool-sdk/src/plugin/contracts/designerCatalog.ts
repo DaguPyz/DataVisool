@@ -53,6 +53,7 @@ export interface DesignerCatalog {
 
 export interface DesignerCatalogAccess {
     prepare(): Promise<DesignerCatalog>;
+    assertComponentDocumentVersions(request: Readonly<Record<string, unknown>>): Promise<void>;
 }
 
 export const designerCatalogKey = createServiceKey<DesignerCatalogAccess>('designerCatalog');

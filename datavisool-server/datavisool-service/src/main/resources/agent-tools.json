@@ -174,6 +174,7 @@
   },
   {
     "name": "get_canvas_operation_status",
+    "presentation": {"title": "查询画布动作", "detail": "校准尚未确认的动作结果"},
     "description": "查询已有前端操作，operationId 必须来自真实工具回执；返回 operationType/status/result/baseRevision/resultRevision。pending/prepared/applying 表示未完成，按最终结果判断效果。",
     "parameters": {
       "type": "object",
@@ -613,6 +614,7 @@
   },
   {
     "name": "list_workspace_files",
+    "presentation": {"title": "查看工作区文件", "detail": "了解已有草稿和文档"},
     "description": "分页列出项目文件；返回 entries（path/entryType/byteSize/modifiedRevision）、workspaceRevision/totalEntries/hasMore/nextOffset。",
     "parameters": {
       "type": "object",
@@ -641,6 +643,7 @@
   },
   {
     "name": "search_workspace_files",
+    "presentation": {"title": "搜索工作区文件", "detail": "查找相关内容"},
     "description": "搜索项目文件路径和 UTF-8 内容，返回 matches/workspaceRevision/hasMore/truncated/truncationReason；query 为空无效。",
     "parameters": {
       "type": "object",
@@ -700,6 +703,7 @@
   },
   {
     "name": "read_workspace_file",
+    "presentation": {"title": "读取工作区文件", "detail": "检查文件内容"},
     "description": "按包含首尾的行号读取 UTF-8 文本，最多400行；返回 excerpt（content/startLine/endLine/totalLines/contentSha256/modifiedRevision/workspaceRevision）、hasMore/nextStartLine。",
     "parameters": {
       "type": "object",
@@ -727,6 +731,7 @@
   },
   {
     "name": "apply_workspace_patch",
+    "presentation": {"title": "修改工作区文件", "detail": "写入文件变更"},
     "description": "一次事务应用文件补丁，返回新 workspaceRevision 和变更清单。格式为 *** Begin Patch、*** Add File: 相对路径（内容每行以+开头）或 *** Update File: 路径（@@块）或 *** Delete File: 路径、*** End Patch；更新文件移动使用 *** Move to: 路径。",
     "parameters": {
       "type": "object",
@@ -751,6 +756,7 @@
   },
   {
     "name": "move_workspace_path",
+    "presentation": {"title": "移动工作区路径", "detail": "移动或重命名文件与目录"},
     "description": "事务移动/重命名文件或目录树；返回新 workspaceRevision 和变更清单，目标不能覆盖已有路径。",
     "parameters": {
       "type": "object",
@@ -780,6 +786,7 @@
   },
   {
     "name": "delete_workspace_path",
+    "presentation": {"title": "删除工作区路径", "detail": "删除文件或目录"},
     "description": "事务删除文件或目录树；返回新 workspaceRevision 和变更清单。",
     "parameters": {
       "type": "object",
@@ -804,6 +811,7 @@
   },
   {
     "name": "begin_canvas_artifact",
+    "presentation": {"title": "准备画布草稿", "detail": "创建本次修改使用的草稿文件"},
     "description": "开始分阶段生成一个画布工具产物；按 toolName 绑定最终提交工具并创建独立空文件。复杂 render_draft 页面按区域分别 begin，每区一个完整 components 文件，不把整页塞进单文件。返回 status=writing、path、workspaceRevision。之后分块调用 write_canvas_artifact；系统累计完整文本后整体格式化并写入产物文件。写完调用 validate_canvas_artifact；校验通过后才提交该区域。",
     "parameters": {
       "type": "object",
@@ -828,6 +836,7 @@
   },
   {
     "name": "write_canvas_artifact",
+    "presentation": {"title": "写入草稿文件", "detail": "准备组件配置和布局"},
     "description": "向 begin_canvas_artifact 创建的产物追加一段非空 UTF-8 原始文本，每次传入最多8192字节。系统会累计所有文本，对完整内容整体格式化后写入文件；不要分别格式化文本块。传最近工具回执的 workspaceRevision；成功返回 status=writing 和最新 workspaceRevision。每次都使用最新回执版本，冲突后先 read_workspace_file 读取最新版本再继续。文件只写 JSON 参数体，不要包额外说明或 Markdown。",
     "parameters": {
       "type": "object",
@@ -857,6 +866,7 @@
   },
   {
     "name": "validate_canvas_artifact",
+    "presentation": {"title": "校验草稿文件", "detail": "检查草稿内容和组件配置"},
     "description": "先格式化并写回完整 staged JSON 文件，再从文件重读校验语法、结构及组件配置；错误位置和 errorContext 对应格式化后的文件。复杂页面先在首个 render 文件提交完整 layout 区域清单和当前 regionId，之后每个区域单独建立完整组件文件并独立校验/修复；分区组件仍须完整，不要求整个页面只用一个文件。传最近工具回执的 workspaceRevision。成功返回 status=validated/path/workspaceRevision/contentSha256；这仅表示该文件版本可以提交，不表示画布创建或修改成功。失败返回 repair_required 和错误位置/原因；repair_artifact 修补后系统会格式化完整结果、写回并自动重新读取校验，成功直接返回 validated。只有之后又用 write_canvas_artifact 或 Workspace 工具改过文件，才需要显式重新校验。版本冲突先读取最新文件和修订。",
     "parameters": {
       "type": "object",
@@ -881,6 +891,7 @@
   },
   {
     "name": "request_user_input",
+    "presentation": {"title": "等待补充信息", "detail": "需要更多信息后继续"},
     "description": "继续执行缺少用户选择/信息时提出结构化问题，等待回答后继续。每题2–3个建议选项，界面自动追加其他文本输入。回答为 answers[id].answers 字符串数组，取消不能视为确认。",
     "parameters": {
       "type": "object",
@@ -946,6 +957,7 @@
   },
   {
     "name": "update_plan",
+    "presentation": {"title": "更新任务计划", "detail": "调整后续执行步骤", "hidden": true},
     "description": "可选进度展示，不是结束前提。提交完整步骤列表，最多一个 in_progress；返回保存的 plan。completionRequirements 可省略，已声明的效果仍按真实回执验证，省略时保留已有要求。",
     "parameters": {
       "type": "object",
@@ -1014,6 +1026,7 @@
   },
   {
     "name": "push_progress_log",
+    "presentation": {"title": "更新任务状态", "detail": "同步当前执行进度"},
     "description": "向用户报告进度，不修改画布；返回保存的 message。",
     "parameters": {
       "type": "object",
@@ -1033,6 +1046,7 @@
   },
   {
     "name": "repair_artifact",
+    "presentation": {"title": "修复草稿文件", "detail": "根据校验结果调整草稿内容"},
     "description": "局部修复校验失败回执中的临时产物。对 staged 产物，文件是格式化后的 JSON 参数体；传回执 path、最新 workspaceRevision 作为 expectedRevision，以及 1–64 个局部 edits。oldText 必须从当前文件或 errorContext 复制并在文件中精确匹配一次；不要依据最初未格式化的输出生成补丁。系统按顺序应用全部 edits，再格式化完整结果、写回并从文件重读校验：成功返回 status=validated，不会自动执行；仍失败返回 repair_required 和格式化后文件中的最新错误，继续局部修补。通过后仍须用对应画布工具传 path 和最新 expectedRevision 提交。旧历史中的 inline 产物仍可按其历史回执修复并遵循回执给出的恢复步骤。每项 oldText 必须在当前文件中精确匹配一次，newText 是替换内容，可为空；按顺序原子应用。根据最新回执中的错误和 errorContext 修补；片段不足、匹配失败或修订冲突时 read_workspace_file 读取必要范围，配置问题可按需读取组件规格；禁止重新输出整份产物。成功后使用 repair_artifact 回执中的 validated 状态及最新 workspaceRevision 提交；若随后经 write_canvas_artifact 或 Workspace 工具改动文件，先显式调用 validate_canvas_artifact。",
     "parameters": {
       "type": "object",

@@ -6,7 +6,7 @@ import { Dialog, FieldChangeData, DatavisoolGUI } from "@datavisool/ui";
 import { Control } from "@datavisool/ui";
 import { IconCube } from "@datavisool/icons";
 import type {IPage} from "@datavisool/sdk/types";
-import {modelResourcePagePath, type IThreeDModelResource} from "@/api/ModelResourceApi.ts";
+import {modelResourceFormat, modelResourcePagePath, type IThreeDModelResource} from "@/api/ModelResourceApi.ts";
 import './ThreeModelStyleConfig.less';
 import type {BackendRequestService} from '@datavisool/sdk/plugin/contracts/backendRequest';
 
@@ -29,12 +29,7 @@ function ModelSelectorContent({onSelect, request}: {
 
     const handleSelect = (item: IThreeDModelResource) => {
         if (!item.url) return;
-        let format = 'glb';
-        if (item.name?.endsWith('.fbx')) format = 'fbx';
-        else if (item.name?.endsWith('.obj')) format = 'obj';
-        else if (item.name?.endsWith('.gltf')) format = 'gltf';
-
-        onSelect(item.url, format);
+        onSelect(item.url, modelResourceFormat(item) ?? 'glb');
     };
 
     const formatSize = (size?: number) => {

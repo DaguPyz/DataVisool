@@ -72,27 +72,3 @@ export interface UserInputQuestionPayload {
     question: string;
     options: Array<{label: string; description: string}>;
 }
-
-/** 已渲染页面草稿的用户确认载荷。 */
-export interface PreviewConfirmationPayload {
-    /** renderDraft 返回的临时草稿 id。 */
-    draftId: string;
-    /** 本次预览的简短说明。 */
-    message?: string;
-}
-
-/** 允许用户选择的单个组件候选。 */
-export interface ComponentSelectionCandidatePayload {
-    componentType: string;
-    displayName: string;
-    description?: string;
-    defaultSelected?: boolean;
-}
-
-/** 有限候选组件选择载荷。 */
-export interface ComponentSelectionPayload {
-    message: string;
-    candidates: ComponentSelectionCandidatePayload[];
-    minSelected?: number;
-    maxSelected?: number;
-}

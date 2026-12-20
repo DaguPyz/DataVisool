@@ -102,7 +102,7 @@ function atomicWrite(path, value) {
 export function generateComponentDocs({sourceRoot,
     additionalSourceRoots = sourceRoot === undefined ? componentSourceRoots : [], outputRoot = docsRoot,
     summaryFile = join(appRoot, 'src/plugins/designer-runtime/internal/catalog/generated/component-document-index.json'),
-    fragmentFile = join(appRoot, 'src/plugins/editor-ai/frontend-effect/component-docs/G2Plot公共配置分块说明.md')} = {}) {
+    fragmentFile = join(appRoot, 'src/plugins/designer-runtime/internal/catalog/G2Plot公共配置分块说明.md')} = {}) {
     const fileRoots = new Map();
     const primaryRoot = sourceRoot === undefined ? undefined : resolve(sourceRoot);
     const roots = primaryRoot === undefined ? additionalSourceRoots : [primaryRoot, ...additionalSourceRoots];

@@ -2,8 +2,8 @@
 import {describe, expect, test, vi} from "vitest";
 import {cloneDeep, merge} from "lodash";
 import type {EditorAiEditingSession} from "@datavisool/sdk/plugin/contracts/editorCanvas";
-import {CanvasOperationJournal} from "@/plugins/editor-ai/frontend-effect/CanvasOperationJournal.ts";
-import {runApplyComponentPatchTool} from "@/plugins/editor-ai/frontend-effect/tools/ApplyComponentPatchTool.ts";
+import {CanvasOperationJournal} from "@/plugins/editor-canvas/agent/CanvasOperationJournal.ts";
+import {runApplyComponentPatchTool} from "@/plugins/editor-canvas/agent/tools/ApplyComponentPatchTool.ts";
 
 type Component = {id: string; type: string; name?: string; layer: Record<string, any>; config: Record<string, any>};
 

@@ -10,7 +10,6 @@ import {useCallback, useEffect, useMemo, useRef, useState, type RefObject} from 
 import {observer} from "mobx-react";
 import {
     getAiDrivenToolPresentation,
-    hiddenLiveToolNames,
     humanizeAiDrivenToolNames,
 } from "./AiDrivenActivityPresentation.ts";
 import AiDrivenInlineInteraction from "./AiDrivenInlineInteraction.tsx";
@@ -432,7 +431,7 @@ const shouldShowTimelineItem = (item: IAiDrivenTimelineItem) => {
         return item.status === "inProgress" || Boolean(readableAgentMessage(stringValue(item.payload.text)));
     if (item.type !== "toolCall")
         return true;
-    return !hiddenLiveToolNames.has(stringValue(item.payload.toolName));
+    return !getAiDrivenToolPresentation(item.payload).hidden;
 };
 
 const shouldAnimateInitialMessage = (item: IAiDrivenTimelineItem, animatedIds: Set<string>) => {
@@ -454,7 +453,7 @@ const LIVE_TIMELINE_ITEM_TYPES = new Set([
 
 const timelinePresentation = (item: IAiDrivenTimelineItem) => {
     if (item.type === "toolCall")
-        return getAiDrivenToolPresentation(stringValue(item.payload.toolName));
+        return getAiDrivenToolPresentation(item.payload);
     if (item.type === "userInput")
         return {title: "补充信息", detail: stringValue(item.payload.prompt) || "等待用户补充信息"};
     if (item.type === "approval")
