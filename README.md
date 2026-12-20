@@ -10,6 +10,7 @@
 
   <p>
     <a href="#features">Features</a> &nbsp;·&nbsp;
+    <a href="#system-requirements">System Requirements</a> &nbsp;·&nbsp;
     <a href="#getting-started">Getting Started</a> &nbsp;·&nbsp;
     <a href="#migrate-from-lcp">Migrate from LCP</a> &nbsp;·&nbsp;
     <a href="#run-from-source">Run from Source</a> &nbsp;·&nbsp;
@@ -45,6 +46,43 @@ DataVisool Web brings canvas editing, data configuration, and visual interaction
 | **Visual canvas**<br>Add charts, text, images, video, maps, and 3D models; adjust their layout and appearance. | **Data connections**<br>Configure static data, APIs, databases, WebSocket, and MQTT sources. |
 | **Blueprint interactions**<br>Connect component events and actions to build interactive behavior. | **AI assistance**<br>Configure a model and use AI-driven features in the designer. |
 | **Extensions**<br>Add canvas components, workbench pages, and services with plugins, or maintain existing server components. | **Project management**<br>Preview and publish projects, manage access settings, and import or export project packages. |
+
+## System Requirements
+
+For a small deployment with the application and database on one host, start with **2 CPU cores, 4 GB of RAM, and 20 GB of free SSD space**. If you use an existing site, only the client specifications apply.
+
+[![Minimum and recommended server and client specifications for DataVisool Web](docs/media/datavisool-requirements-en.png)](docs/media/datavisool-requirements-en.png)
+
+<details>
+<summary>View specifications and deployment dependencies as text</summary>
+
+| Environment | Suggested minimum | Recommended |
+| --- | --- | --- |
+| Server (application and database together) | 2 cores, 4 GB RAM, 20 GB free SSD space | 4 cores, 8 GB RAM, 50 GB free SSD space |
+| Client (browser) | 4 cores, 8 GB RAM, integrated graphics, 1366 × 768 | 6 cores, 16 GB RAM, dedicated GPU, 1920 × 1080 |
+
+- **Server** — We recommend 64-bit Linux. No dedicated GPU is required. Allow extra storage for uploaded images, videos, 3D models, and backups.
+- **Deployment** — Use Java 17 or Docker. We recommend Docker Engine with Docker Compose v2.20+. Provide a separate MySQL 8.0 or PostgreSQL instance. See the [Web deployment guide](docs/en-us/deploy/web.md).
+- **Client** — Use the latest stable release of Chrome or Edge. Viewing 3D models requires WebGL 2.0 support in the browser and graphics hardware. Client specifications are estimates. Test your dashboard on the target device.
+
+</details>
+
+<details>
+<summary>View resource-limited test results for 2026.12.0</summary>
+
+We tested the Linux ARM64 release image locally with MySQL 8.0.46 under separate CPU and memory limits. The table shows the highest memory usage recorded for each container across two runs.
+
+| Container | CPU limit | Memory limit | Peak memory |
+| --- | --- | --- | --- |
+| DataVisool Web | 1 core | 512 MiB | ~487 MiB |
+| MySQL | 1 core | 768 MiB | ~618 MiB |
+
+- In **Chrome**, we signed in, uploaded an image, saved the project, and verified that the image loaded after publication. On a separate 1920 × 1080 dashboard built with ECharts, all 12 charts rendered in both the designer and the published view.
+- **Concurrent access** used two text-only projects and six readers. Over 60 seconds, 940 reads and 76 save-and-publish cycles completed successfully. All version and content checks passed.
+
+Container figures exclude host operating system overhead. A 2-core host with 2 GB of RAM may be suitable for a light trial, but we did not test that host configuration. The tests did not cover low-end client devices, large 3D scenes, or sustained high concurrency.
+
+</details>
 
 ## Getting Started
 
