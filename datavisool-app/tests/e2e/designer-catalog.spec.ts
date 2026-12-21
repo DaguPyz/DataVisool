@@ -104,6 +104,36 @@ test('公开运行时目录只提供元数据，配置工厂每次返回独立�
     expect(result.hasDefinitionMethods).toBe(false);
 });
 
+test('仅两款过时地图在组件库和搜索结果中显示提示，仍可插入', async ({page}) => {
+    await openEditor(page);
+    const notice = '该组件已过时，不再维护，将在未来版本中移除。';
+    const library = page.getByRole('button', {name: '组件库', exact: true});
+    await library.click();
+    const panel = page.locator('.dl-component-list');
+    await expect(panel.getByText('已过时', {exact: true})).toHaveCount(2);
+    await panel.getByRole('button', {name: '地图', exact: true}).click();
+    for (const [type, name] of [['AMap', '自定义高德地图'], ['MapLibreGis', 'GIS(MapLibre)']]) {
+        const card = panel.locator(`[data-type="${type}"]`);
+        await expect(card).toHaveAccessibleName(name);
+        await expect(card).toHaveAttribute('title', notice);
+        await expect(card.getByText('已过时')).toBeVisible();
+        await expect(card).toBeEnabled();
+    }
+    await library.click();
+    await library.focus();
+    await page.keyboard.press('ControlOrMeta+KeyF');
+    const search = page.getByPlaceholder('请输入图层名、组件名或组件 Key');
+    for (const type of ['AMap', 'MapLibreGis']) {
+        await search.fill(type);
+        const result = page.locator('.search-layer-component-item').filter({hasText: type});
+        await expect(result.getByText('已过时')).toBeVisible();
+        await expect(result).toHaveAttribute('title', /不再维护，将在未来版本中移除/);
+        await expect(result).toBeEnabled();
+    }
+    await page.locator('.search-layer-component-item').filter({hasText: 'MapLibreGis'}).click();
+    await expect(page.locator('#designer-ds-content [data-type="MapLibreGis"]')).toBeVisible();
+});
+
 test('分类只在编辑器计算，组件库合并默认和自定义分类并响应登记变化', async ({page}) => {
     const classificationRequests: string[] = [];
     page.on('request', request => {

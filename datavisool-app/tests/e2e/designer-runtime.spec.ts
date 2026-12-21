@@ -264,6 +264,7 @@ test('高德地图随当前画布缩放并在切换到原尺寸时恢复', async
         (await startApplication()).get('editorCanvas').select(['amap'], 'canvas', {kind: 'inspect', id: 'amap'});
     });
     await expect(page.locator('#datavisool-config-panel[data-config-menu="style"] .datavisool-gui').first()).toBeVisible();
+    await expect(page.locator('#datavisool-config-panel .component-info-deprecated')).toHaveText('该组件已过时，不再维护，将在未来版本中移除。');
 
     await navigate(page, '/preview?id=scaled-map');
     const previewMap = page.locator('.datavisool-project-view .a-map');
@@ -386,6 +387,7 @@ test('MapLibre 地图插件打开已有配置、转发蓝图事件并释放地�
     }, id);
     await page.getByRole('button', {name: '数据源', exact: true}).click();
     await expect(page.locator('#datavisool-config-panel')).toHaveAttribute('data-config-menu', 'sources');
+    await expect(page.locator('#datavisool-config-panel .component-info-deprecated')).toHaveText('该组件已过时，不再维护，将在未来版本中移除。');
     await expect(page.locator('#datavisool-config-panel').getByRole('button', {name: '新增数据源'})).toBeVisible();
 
     await navigate(page, '/preview?id=maplibre-plugin-project');

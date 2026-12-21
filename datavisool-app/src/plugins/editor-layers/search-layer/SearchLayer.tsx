@@ -27,6 +27,7 @@ interface SearchLayerResult {
 interface SearchComponentResult {
     compKey: string;
     compName: string;
+    deprecated?: string;
     source?: string;
     categorize?: string;
     subCategorize?: string;
@@ -75,6 +76,7 @@ const getComponentResults = (keyword: string, catalog: DesignerCatalog): SearchC
     .map(component => ({
         compKey: component.key,
         compName: component.baseInfo.compName,
+        deprecated: component.baseInfo.deprecated,
         source: component.baseInfo.source,
         categorize: component.baseInfo.categorize,
         subCategorize: component.baseInfo.subCategorize,
@@ -256,13 +258,20 @@ export const SearchLayer = ({
                         <div className="search-layer-list">
                             {componentResults.length > 0 ? componentResults.map(item => {
                                 const categoryText = [item.categorize, item.subCategorize].filter(Boolean).join(' / ');
+                                const notice = item.deprecated && uiTranslate(item.deprecated);
+                                const hint = uiTranslate('点击后插入到画布并选中');
                                 return (
-                                    <button key={item.compKey} type="button" className="search-layer-item search-layer-component-item" onClick={() => addComponent(item)} title={uiTranslate("点击后插入到画布并选中")}>
+                                    <button key={item.compKey} type="button" className="search-layer-item search-layer-component-item" onClick={() => addComponent(item)}
+                                            title={notice ? `${notice}\n${hint}` : hint}>
                                         <div className="search-layer-component-body">
                                             <span className="search-layer-item-icon search-layer-item-icon-purple"><IconPlusCircle size={18}/></span>
                                             <div className="search-layer-item-main">
                                                 <div className="search-layer-item-title">{item.compName}</div>
-                                                <div className="search-layer-item-meta"><Tag color="purple">{item.compKey}</Tag>{item.source ? <Tag color="cyan">{item.source}</Tag> : null}</div>
+                                                <div className="search-layer-item-meta">
+                                                    <Tag color="purple">{item.compKey}</Tag>
+                                                    {notice && <Tag color="orange">{uiTranslate('已过时')}</Tag>}
+                                                    {item.source && <Tag color="cyan">{item.source}</Tag>}
+                                                </div>
                                                 {categoryText ? <div className="search-layer-item-sub" title={categoryText}>{categoryText}</div> : null}
                                             </div>
                                             <div className={`search-layer-item-preview ${item.chartImg ? 'search-layer-item-preview-has-img' : 'search-layer-item-preview-empty'}`}>

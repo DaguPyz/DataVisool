@@ -69,6 +69,19 @@
           object-fit: contain;
         }
 
+        .item-deprecated {
+          position: absolute;
+          top: 6px;
+          left: 6px;
+          padding: 1px 6px;
+          border-radius: 4px;
+          background: var(--datavisool-color-bg-panel);
+          color: var(--datavisool-color-warning);
+          font-size: 11px;
+          font-weight: 600;
+          line-height: 18px;
+        }
+
         &[data-empty='true']::before {
           content: '';
           width: 34px;

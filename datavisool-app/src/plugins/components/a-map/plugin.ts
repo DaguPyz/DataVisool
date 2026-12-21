@@ -12,9 +12,11 @@ import {globalMessageKey, type GlobalMessageService} from '@datavisool/sdk/plugi
 import type {AMapComponentProps, AMapComponentRef} from './AMapComponent.tsx';
 import thumbnail from './a-map.webp';
 
+const deprecationNotice = '该组件已过时，不再维护，将在未来版本中移除。';
+
 function createComponent(globalMessage: GlobalMessageService): DesignerReactComponent<AMapComponentProps, AMapComponentRef> {
     return {
-        baseInfo: {compName: '自定义高德地图', compKey: 'AMap', categorize: 'map'},
+        baseInfo: {compName: '自定义高德地图', compKey: 'AMap', categorize: 'map', deprecated: deprecationNotice},
         thumbnail,
         events: [{id: 'click', name: '点击时'}],
         loadView: () => import('./AMapComponent.tsx').then(({CanvasView}) => ({default: CanvasView})),
@@ -44,7 +46,7 @@ function createComponent(globalMessage: GlobalMessageService): DesignerReactComp
                 featureTags: ["自定义高德地图", "地图", "地理信息", "空间可视化", "地图组件"],
                 applicableScenes: ["地理位置展示", "区域分布分析", "轨迹/点位展示", "地图看板"],
                 capabilities: ["支持地图底图", "支持坐标点位", "支持空间数据展示"],
-                constraints: [],
+                constraints: [deprecationNotice],
                 aliases: ["AMap", "Map"],
                 categorize: "map",
             };

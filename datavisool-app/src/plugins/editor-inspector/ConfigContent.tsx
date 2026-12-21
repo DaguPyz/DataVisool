@@ -182,6 +182,9 @@ const ConfigContent = observer(({domain, store, trackTask}: {
                             <span className="component-info-meta-item"><span className="component-info-meta-label">{uiTranslate('类型')}</span><span>{String(componentInfo?.type ?? '')}</span></span>
                             <span className="component-info-meta-item"><span className="component-info-meta-label">{uiTranslate('版本')}</span><span>{String(componentInfo?.version ?? uiTranslate('无版本信息'))}</span></span>
                         </div>
+                        {componentInfo?.deprecated && (
+                            <div className="component-info-deprecated">{uiTranslate(componentInfo.deprecated)}</div>
+                        )}
                     </div>
                     {buildConfigContent()}
                 </div>

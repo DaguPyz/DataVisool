@@ -843,6 +843,8 @@ export const sourceTextEnUS: Record<string, string> = {
     '大屏引用': 'Screen Reference',
     '四角辉光边框': 'Four-corner Glow Border',
     '自定义高德地图': 'Custom AMap',
+    '已过时': 'Deprecated',
+    '该组件已过时，不再维护，将在未来版本中移除。': 'This component is deprecated and no longer maintained. It will be removed in a future release.',
     'FLV视频流': 'FLV Stream',
     'HLS视频流': 'HLS Stream',
     '视频播放': 'Video Playback',

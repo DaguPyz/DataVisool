@@ -13,8 +13,10 @@ import {globalMessageKey, type GlobalMessageService} from '@datavisool/sdk/plugi
 import type {MapLibreGisComponentProps} from './MapLibreGisComponent.tsx';
 import thumbnail from './maplibre.webp';
 
+const deprecationNotice = '该组件已过时，不再维护，将在未来版本中移除。';
+
 const component: DesignerReactComponent<MapLibreGisComponentProps> = {
-    baseInfo: {compName: 'GIS(MapLibre)', compKey: 'MapLibreGis', categorize: 'map', width: 640, height: 360},
+    baseInfo: {compName: 'GIS(MapLibre)', compKey: 'MapLibreGis', categorize: 'map', width: 640, height: 360, deprecated: deprecationNotice},
     thumbnail,
     events: [
         {id: 'click', name: '地图点击'},
@@ -32,7 +34,7 @@ const component: DesignerReactComponent<MapLibreGisComponentProps> = {
             featureTags: ["GIS(MapLibre)", "GIS地图", "空间可视化", "地图渲染", "地理信息"],
             applicableScenes: ["区域分布分析", "地理位置展示", "轨迹/点位展示", "地图看板"],
             capabilities: ["支持地图底图", "支持地理空间数据", "支持交互缩放平移"],
-            constraints: [],
+            constraints: [deprecationNotice],
             aliases: ["MapLibre GIS", "GIS Map"],
             categorize: "map",
         };

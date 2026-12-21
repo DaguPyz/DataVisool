@@ -19,6 +19,8 @@ export interface BaseInfoType {
      * 组件标识
      */
     compKey: string;
+    /** 已过时组件的提示文案，仅用于编辑器展示。 */
+    deprecated?: string;
     /**
      * 主分类
      */

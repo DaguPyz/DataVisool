@@ -157,10 +157,12 @@ const CompList = observer(({canvas, catalog, store}: {canvas: EditorCanvasServic
         return compArr.map(({key: compKey, baseInfo, chartImage}) => {
             const {compName} = baseInfo;
             const displayCompName = tx(compName);
+            const notice = baseInfo.deprecated && tx(baseInfo.deprecated);
             const chartImg = chartImage;
 
             return (
                 <button type="button" key={compKey} className="list-item droppable-element" aria-label={displayCompName}
+                     title={notice} aria-description={notice}
                      onMouseDown={(e) => {
                          if (e.button !== 0) return;
                          e.preventDefault();
@@ -186,6 +188,7 @@ const CompList = observer(({canvas, catalog, store}: {canvas: EditorCanvasServic
                                     }}
                                 />
                             )}
+                            {notice && <span className="item-deprecated">{tx('已过时')}</span>}
                         </div>
                         <div className="item-header">
                             <div className="item-name">{displayCompName}</div>
