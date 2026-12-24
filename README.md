@@ -164,6 +164,4 @@ Use the repository hosting platform's issue tracker to report problems or sugges
 
 ## License
 
-This project uses the [DataVisool License](LICENSE). Personal use, teaching and research, nonprofit activities, and an organization's own internal business use are permitted free of charge. Providing or distributing the software to third parties, client projects, and other specified commercial uses require prior written authorization. Organizations must retain the DataVisool branding during internal use.
-
-**The current license is not an open-source license as defined by the OSI.** Please read the full license and applicable third-party licenses before using, modifying, or sharing the software.
+See [LICENSE](LICENSE) for the license terms.

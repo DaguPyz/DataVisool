@@ -31,10 +31,10 @@ I. Dependency and asset index
 @antv/scale@0.3.18 | license metadata: "MIT" | notice SHA256: 2bd132691d5fe5f4c7f5981ef43d7382e08ca0faeb0caf3ea765c8671f0b5b45
 @antv/util@2.0.17 | license metadata: "ISC" | notice SHA256: MISSING LOCAL LICENSE/NOTICE TEXT
 @babel/runtime@7.29.2 | license metadata: "MIT" | notice SHA256: 117da2af0d4ce0fe1c8e19b5cff9dcd806adf973d328d27b11d4448c4ff24f76
-@datavisool/icons@0.1.1 | license metadata: "SEE LICENSE IN LICENSE" | notice SHA256: cfa26d2d1f1b14409a90c88178027745f0feb014ab97fc0fd83bf4c27d31bbb9
-@datavisool/interaction-engine@0.1.0 | license metadata: "SEE LICENSE IN LICENSE" | notice SHA256: cfa26d2d1f1b14409a90c88178027745f0feb014ab97fc0fd83bf4c27d31bbb9
-@datavisool/sdk@0.1.1 | license metadata: "SEE LICENSE IN LICENSE" | notice SHA256: cfa26d2d1f1b14409a90c88178027745f0feb014ab97fc0fd83bf4c27d31bbb9
-@datavisool/ui@0.1.1 | license metadata: "SEE LICENSE IN LICENSE" | notice SHA256: cfa26d2d1f1b14409a90c88178027745f0feb014ab97fc0fd83bf4c27d31bbb9, 168a4becc968f5001e2ee2e0291b6e4daabafc1894a11ade1e11d56e96096e07
+@datavisool/icons@0.2.0 | license metadata: "SEE LICENSE IN LICENSE" | notice SHA256: c46e8e4540c199eb45022eaa14897105af53e38ddb5b29de46cc95f7ce87ccb3
+@datavisool/interaction-engine@0.2.0 | license metadata: "SEE LICENSE IN LICENSE" | notice SHA256: c46e8e4540c199eb45022eaa14897105af53e38ddb5b29de46cc95f7ce87ccb3
+@datavisool/sdk@0.2.0 | license metadata: "SEE LICENSE IN LICENSE" | notice SHA256: c46e8e4540c199eb45022eaa14897105af53e38ddb5b29de46cc95f7ce87ccb3
+@datavisool/ui@0.2.0 | license metadata: "SEE LICENSE IN LICENSE" | notice SHA256: c46e8e4540c199eb45022eaa14897105af53e38ddb5b29de46cc95f7ce87ccb3, 168a4becc968f5001e2ee2e0291b6e4daabafc1894a11ade1e11d56e96096e07
 @dimforge/rapier3d-compat@0.12.0 | license metadata: "Apache-2.0" | notice SHA256: 4c05555705e3efde601fb1252ae48f1d63992af8a8fb8947745b7fa834e8f519
 @emotion/hash@0.8.0 | license metadata: "MIT" | notice SHA256: 6e8d23763cf7cb707ad8f6677aa502ebeca1dda447e6d6e57f6549c1625b9c4a
 @emotion/unitless@0.7.5 | license metadata: "MIT" | notice SHA256: 6e8d23763cf7cb707ad8f6677aa502ebeca1dda447e6d6e57f6549c1625b9c4a
@@ -583,7 +583,9 @@ com.twelvemonkeys.imageio:imageio-core@3.12.0 | license metadata: [{"name": "The
 com.twelvemonkeys.imageio:imageio-metadata@3.12.0 | license metadata: [{"name": "The BSD License", "url": "https://github.com/haraldk/TwelveMonkeys#license"}] | notice SHA256: MISSING LOCAL LICENSE/NOTICE TEXT
 com.twelvemonkeys.imageio:imageio-webp@3.12.0 | license metadata: [{"name": "The BSD License", "url": "https://github.com/haraldk/TwelveMonkeys#license"}] | notice SHA256: MISSING LOCAL LICENSE/NOTICE TEXT
 com.zaxxer:HikariCP@5.0.1 | license metadata: [{"name": "The Apache Software License, Version 2.0", "url": "http://www.apache.org/licenses/LICENSE-2.0.txt"}] | notice SHA256: MISSING LOCAL LICENSE/NOTICE TEXT
-com.zsq:datavisool-common@2026.12.0 | license metadata: [{"name": "DataVisool License 1.0", "url": ""}] | notice SHA256: cfa26d2d1f1b14409a90c88178027745f0feb014ab97fc0fd83bf4c27d31bbb9
+com.zsq:datavisool-agent-core@2026.12.0 | license metadata: [] | notice SHA256: MISSING LOCAL LICENSE/NOTICE TEXT
+com.zsq:datavisool-common@2026.12.0 | license metadata: [{"name": "DataVisool License 2.0", "url": ""}] | notice SHA256: c46e8e4540c199eb45022eaa14897105af53e38ddb5b29de46cc95f7ce87ccb3
+com.zsq:datavisool-model-client@2026.12.0 | license metadata: [] | notice SHA256: MISSING LOCAL LICENSE/NOTICE TEXT
 de.vandermeer:ascii-utf-themes@0.0.1 | license metadata: [{"name": "Apache 2", "url": "http://www.apache.org/licenses/LICENSE-2.0.txt"}] | notice SHA256: b40930bbcf80744c86c46a12bc9da056641d722716c378f5659b9e555ef833e1
 de.vandermeer:asciitable@0.3.2 | license metadata: [{"name": "Apache 2", "url": "http://www.apache.org/licenses/LICENSE-2.0.txt"}] | notice SHA256: MISSING LOCAL LICENSE/NOTICE TEXT
 de.vandermeer:char-translation@0.0.2 | license metadata: [{"name": "Apache 2", "url": "http://www.apache.org/licenses/LICENSE-2.0.txt"}] | notice SHA256: b40930bbcf80744c86c46a12bc9da056641d722716c378f5659b9e555ef833e1
@@ -9679,6 +9681,99 @@ COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
 IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
+===== c46e8e4540c199eb45022eaa14897105af53e38ddb5b29de46cc95f7ce87ccb3 =====
+# DataVisool License
+
+Version: 2.0
+
+Copyright © 2023–2026 xiaopujun. All rights reserved.
+
+This license covers the DataVisool source code, executables, and documentation distributed with it, to the extent the copyright holder (the “Licensor”) has the right to license them (the “Software”). DataVisool is source-available and does not meet the Open Source Initiative's definition of open source.
+
+**Check the software each end user actually runs and how it is used. Rebranding, changing DataVisool's program logic, integrating its features into another system, and operating an online service for others are licensed separately. If none applies, use is free with no time limit. Sections 1 and 2 preserve existing rights and free uses.**
+
+## 1. Which terms apply
+
+This license applies only to copies distributed under DataVisool License 2.0. Earlier licenses and written agreements continue to govern the rights already granted under them. An earlier grant covers later releases only to the extent it provides. A separate written authorization from the Licensor controls within its stated scope if its terms differ from this license. No additional fee is due for a use already covered.
+
+Nothing in this license limits rights you have under applicable law. These include, where applicable, the right of the owner of a lawful copy to make necessary changes to adapt it to the actual computing environment or improve functionality or performance. The right to make such changes does not by itself authorize providing the modified Software to others. Rights granted under third-party licenses and repository hosting terms, including rights to view and fork a public repository, remain unaffected.
+
+## 2. Free use
+
+Subject to these terms, the Licensor grants you a worldwide, non-exclusive, royalty-free license to download, install, run, read, study, build, and make reasonably necessary copies of the Software for the purposes below. This grant has no time limit, subject to Section 8.
+
+- Individuals may use and modify the Software for personal, non-commercial purposes.
+- Educational institutions may use and modify it for their own teaching, learning, and research. Nonprofit organizations may do so for their own nonprofit activities.
+- You may develop and test internally in a non-production environment for free, even without a customer or order. This includes changing branding or program logic, testing integrations, and running a sample demonstration yourself. This exception ends at production use, delivery for customer use, or external access, including a customer-operated trial. Assess those activities separately under this license.
+- Organizations and business operators may use the Software in production for free when none of the four activities in Section 4 applies. This includes building unmodified code, configuring the Software, connecting data sources, creating dashboards, and using official extensions within the limits below. There is no limit on users, projects, dashboards, or the number of such free installations.
+
+## 3. Who needs authorization and what counts as one installation
+
+The end user is the organization or business operator that actually uses the Software. If a customer can take over the working system and run it without the provider, either itself or through a replacement contractor, the customer is the end user. This remains true if the provider supplies servers or charges for maintenance. A data export or backup alone does not establish that the customer can run the system.
+
+If external customers depend on the provider for ongoing online features and cannot run that system independently, the actual service operator is the end user. Its customers need no separate grant for access to that service. Assess an independently usable delivery and any separate online service according to the end user, tables, and activities for each. If the customer receives neither an independently usable system nor ongoing online features, there is no customer use of the Software to count.
+
+**One independently used set of DataVisool platform tables counts as one installation.** These tables hold projects, settings, publication records, and similar platform data. Count each independent set even within a single database. A cluster sharing one set, replicas, and standby copies used solely for failover count together as one. A copy put to independent use counts separately. The number of databases, business data sources, servers, connected systems, platforms, or customers does not determine the count.
+
+**Each paid grant is tied to the identified end user and one identified table set. It cannot be transferred, reassigned, or sublicensed, even after use stops.** The party that paid, wrote the code, changed the branding, or installed the system does not determine who holds the grant.
+
+## 4. Four separately licensed activities
+
+Unless Section 1 or 2 covers the use, obtain the Licensor's written authorization for each applicable activity before it begins. Assess the actual version and use of each installation, including changes made by a supplier or contractor.
+
+1. **Rebranding.** Replacing, removing, or hiding the DataVisool name, logo, or other platform branding counts, including through configuration or an overlay. Edits to text, images, or styles solely to change branding count only here. A customer's logo in dashboard content with the platform branding intact does not count.
+2. **Changing source code.** Directly changing DataVisool's own program logic counts, whether by editing source, patching a build, or injecting scripts. Ordinary configuration and plugins or components using official extension mechanisms without altering existing platform logic do not count. A change to program logic does not include permission to rebrand.
+3. **System integration.** Another system using DataVisool features counts, including internal systems and products supplied to others. Examples include embedding a dashboard or designer, calling a DataVisool feature API, and connecting via single sign-on. An integration counts even if it uses only official APIs or extensions. DataVisool reading another system's database or calling its API to fetch data, and ordinary links opening a separate DataVisool page, do not count.
+4. **Operating an online service for others.** This applies when external customers receive ongoing DataVisool features online and cannot run the system independently of the provider. It includes read-only dashboards, editing, APIs, and free customer trials that meet these conditions. Internal use, maintenance of a system the customer can take over, displaying your own information, and delivering static reports alone do not count.
+
+**Keep copyright, license, and applicable third-party notices intact, including when rebranding is authorized.** See Section 9 for ownership and claims about who developed the Software.
+
+## 5. Resale, delivery, and work performed for others
+
+You may sell, resell, or deliver copies to an end user, directly or through intermediaries, on their own or bundled with another product. You may install, customize, and maintain the Software within that end user's rights. You may make the copies and changes needed for that work. Supply this license, applicable notices, and any relevant written terms with the delivery. Explain material limits to the recipient. Ensure any required grants are in place for the end user before the covered use begins. Section 2 governs development and testing.
+
+A sale, a resale margin, the number of intermediaries, and fees for these services do not themselves trigger a license fee. A reseller or contractor may arrange and pay for a grant directly in the end user's name. It acquires no rights of its own by doing so. Each recipient relies on this license and its own grants. Assess a provider's own use or operation separately.
+
+A contractor may access only what it needs for the work and must return agreed materials and remove copies it has no right to retain when the work ends. Agree on the features, access, configuration, data, and other materials needed for an independent handover. Permission to deliver runnable software or modify code does not entitle the recipient to development sources or authorize their distribution. Any source delivery requires its own legal or contractual basis. Perpetual rights do not extend a separate product subscription. This section does not authorize unrestricted public redistribution or sublicensing.
+
+## 6. Written grants, fees, and expiry
+
+Contact the Licensor through the official DataVisool project channels. Identify the end user, table set, covered version, activities, territory, term, and agreed fees in the written grant. A price list, estimate, or payment alone grants no rights. All rights not expressly granted are reserved by their respective holders.
+
+**Fees add up. No activity covers another.** For each installation, rebranding, changing source code, and system integration each carry a one-time fee for perpetual use within the agreed scope. When adding one of these activities, pay only for the newly added rights. Each covered activity is charged only once for the same end user and table set. The operating fee is annual per installation, regardless of the number of platforms or customers served.
+
+State the start date (inclusive) and expiry date (exclusive) of each annual operating grant. Correct omissions before signing. A missing date or erroneous perpetual designation does not make operating rights perpetual. If the grant expires without renewal, stop providing the external service to all customers. Existing perpetual grants remain in force on their own terms. Only designated administrators may use a migration period expressly agreed in writing, for up to 30 calendar days of read-only export, return, and migration of existing data.
+
+Reconcile payments, credits, and refunds once per end user, table set, activity, and applicable operating year at the agreed prices. Once eligible and in receipt of sufficient records, the Licensor has five business days to verify and refund any excess to the original payer. A credit instead requires mutual written agreement and is limited to the same end user, table set, and activity. Statutory remedies and separate written agreements remain unaffected.
+
+## 7. User content and third-party materials
+
+Your projects, data, and independently created content do not transfer to the Licensor or become subject to this license solely because you use the Software.
+
+You may use an authorized copy to create, share, and sell standalone templates, layouts, configurations, images, or reports that you have the right to distribute. No separate authorization is required for this activity if the content contains no Software code or runtime and the transaction supplies no platform functionality, online service, or client implementation. A recipient needs its own right to use any Software required to run the content. Sections 3 through 5 apply to implementation, product delivery, and services, regardless of how an invoice describes them.
+
+Any Software code included in an export remains subject to the applicable license. Third-party code, libraries, icons, fonts, services, and other materials remain subject to their own terms.
+
+## 8. Termination
+
+If you breach this license, the Licensor may require you to stop the breach and, to the extent allowed by law, terminate your rights under this license. You must then stop the affected use. Termination does not automatically cancel rights independently held by another party or rights under applicable law, third-party licenses, or separate agreements.
+
+## 9. Intellectual property
+
+**DataVisool itself.** The respective rights holders retain their rights in the existing DataVisool code, documentation, names, and marks. Obtaining a copy, paying a license fee, or receiving a perpetual grant does not transfer ownership of DataVisool itself or assign any copyright, trademark, or other intellectual property rights in it. This does not affect ownership of a lawfully acquired copy or the rights preserved in Section 1.
+
+**New development.** Applicable law and valid agreements between the parties determine who owns the rights in original additions, including new code, plugins, components, and custom modules. Where mainland Chinese law governs commissioned software development, the contractor holds the copyright in the new software unless the parties clearly agree otherwise in writing or the law provides otherwise. This license does not transfer rights in those additions to the Licensor. Rights in new work do not extend to pre-existing DataVisool or third-party material. Use and distribution of a combined product must respect the rights in each part. Permission to modify DataVisool does not by itself require delivery of development sources or authorize their redistribution (Section 5).
+
+**Rebranding and authorship.** You may describe the work you actually performed, such as developing a plugin or integrating a dashboard. Even after rebranding or modifying the code, you must not present DataVisool or its pre-existing parts as your own work, or claim you independently developed the entire product when it includes DataVisool. You may identify the Software's origin. This license does not authorize use of DataVisool marks to advertise a product or imply endorsement. The notice requirements in Section 4 still apply.
+
+## 10. Disclaimer
+
+**The Software is provided “as is.”** To the extent permitted by law and subject to any separate written commitments, the Licensor makes no warranty of suitability, availability, or results and excludes liability for losses arising from use of or inability to use the Software.
+
+**Unlawful use is prohibited.** You must not use the Software to engage in any activity that violates applicable laws or regulations, including but not limited to committing online fraud, unlawfully obtaining or disclosing personal information, infringing the lawful rights and interests of others, disseminating unlawful information, or assisting others in carrying out unlawful activities.
+
+Under applicable law, you bear all consequences and legal liability arising from your unlawful use of the Software. To the extent permitted by law, the Licensor assumes no liability arising from such use.
+
 ===== c4af2d404e917d9f6e95b8ee0c2fe4b2660f3ff109d28b17b35cc144eda8f62a =====
 The MIT License
 
@@ -10695,72 +10790,6 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
-===== cfa26d2d1f1b14409a90c88178027745f0feb014ab97fc0fd83bf4c27d31bbb9 =====
-# DataVisool License
-
-Version: 1.0
-
-Copyright © 2023–2026 xiaopujun. All rights reserved.
-
-This license is granted by the copyright holder of DataVisool (the “Licensor”) and applies to the portions of the DataVisool source code, executables, and related documentation accompanying this license that the Licensor has the right to license (collectively, the “Software”).
-
-The Software is source-available. Because this license restricts certain uses and redistribution, it is not an open-source license as defined by the Open Source Initiative (OSI).
-
-## 1. License Grant
-
-Subject to the terms and conditions of this license, the Licensor grants you a free, non-exclusive license to download, install, run, read, study, copy, modify, and build the Software and modified versions of the Software for the following purposes:
-
-- Personal use by individuals;
-- Teaching, learning, or research by educational institutions;
-- A nonprofit organization's own nonprofit activities; and
-- An organization's own internal business purposes, including use in an internal production environment.
-
-The permission for internal business purposes is not limited to a trial period. You may make copies reasonably necessary for permitted use within your own organization. This license does not grant permission to use the Software for the restricted purposes in Section 2.
-
-## 2. Restrictions
-
-Unless the Licensor has granted prior written authorization, you may not:
-
-1. Provide, make available, or distribute the Software or a modified version to any third party, whether for payment or free of charge;
-2. Use the Software or a modified version to create or deliver projects for clients or to provide commercial services to third parties; or
-3. Sell the Software or a modified version, or integrate either into a product offered for sale to third parties.
-
-Copying the Software within your own organization as reasonably necessary for a permitted internal use is not a provision or distribution to a third party under this section.
-
-This section does not limit rights separately granted by the Licensor under the applicable terms of a hosting service, including the right to view and fork a public repository on GitHub through that service, or rights under applicable law or third-party licenses. It does not grant additional rights to distribute or use the Software outside those rights.
-
-## 3. Brand and Notices
-
-When an enterprise or other organization uses the Software or a modified version for its own internal purposes, it may not remove, conceal, or modify the DataVisool name, logo, or other branding displayed by or included with the Software.
-
-You must preserve the Licensor's copyright and license notices and applicable third-party notices. This license does not grant rights to use the DataVisool name, logo, or other marks for product advertising, promotion, or to imply official endorsement, except for references necessary to identify the Software's origin.
-
-## 4. Separate Authorization
-
-The Licensor may grant separate written authorization for uses or distribution not permitted by this license. The scope, duration, fees, and other terms of any such authorization are governed by the applicable written agreement. For authorization inquiries, contact the Licensor through the official contact information published by the DataVisool project.
-
-## 5. User-Created Content
-
-Rights in projects, data, and other content created by users with the Software do not automatically transfer to the Licensor through use of the Software, and such content does not automatically become subject to this license solely because the Software was used.
-
-If created or exported content includes code from the Software or third-party code, that code remains subject to its applicable license. This section does not authorize a use of the Software restricted by Section 2.
-
-## 6. Third-Party Materials
-
-The Software may include or use third-party code, libraries, icons, fonts, services, and other materials. Third-party materials are subject to their own licenses and terms of service. This license does not alter rights granted by third-party rights holders or relieve you of obligations under third-party terms.
-
-## 7. Termination
-
-If you violate this license, the Licensor may require you to stop the violation and, to the extent permitted by applicable law, terminate your authorization under this license. After termination, you must stop the relevant use. Rights held under third-party licenses or applicable law do not automatically terminate as a result.
-
-## 8. Disclaimer
-
-The Software is provided “as is.” To the maximum extent permitted by applicable law, the Licensor makes no warranties concerning the Software's suitability, availability, or results of operation, and is not liable for losses arising from use of or inability to use the Software, unless the parties have agreed otherwise in writing.
-
-## 9. Other Rights
-
-Rights not expressly granted by this license are reserved by their respective rights holders. This license does not restrict rights you have under applicable law or third-party licenses, and does not automatically revoke authorizations previously obtained under a prior license or separate agreement.
 
 ===== cfc3f455254c0af0655cc3ff46a41ed644b67599f6043346169d285bf2b3cf3b =====
 MIT License

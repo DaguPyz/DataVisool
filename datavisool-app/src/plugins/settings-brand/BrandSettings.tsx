@@ -46,7 +46,7 @@ const BrandSettings = observer(function BrandSettings({images, upload}: BrandSet
             </div>
             <p id={licenseNoticeId} className={styles.brandLicenseNotice}>
                 <IconInfo size={16} aria-hidden="true"/>
-                <span>{tx('根据 DataVisool 许可证，企业或其他组织内部使用本软件时须保留 DataVisool 品牌标识。替换品牌主图或 LOGO 前，须取得许可方的书面授权。')}</span>
+                <span>{tx('内部非生产研发测试可免费换标。除许可允许的免费情形外，最终使用企业须为每组独立使用的 DV 平台数据表取得修改品牌授权。')}</span>
             </p>
             <div className={styles.brandGrid}>
                 {choices.map(({logo, title, size, fallback}) => (

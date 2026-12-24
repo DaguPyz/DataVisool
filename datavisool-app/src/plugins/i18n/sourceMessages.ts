@@ -677,7 +677,7 @@ export const sourceTextEnUS: Record<string, string> = {
     '品牌': 'Brand',
     '品牌设置': 'Brand settings',
     '设置系统主界面与登录页展示的品牌图片。': 'Set brand images displayed on the main interface and login page.',
-    '根据 DataVisool 许可证，企业或其他组织内部使用本软件时须保留 DataVisool 品牌标识。替换品牌主图或 LOGO 前，须取得许可方的书面授权。': 'The DataVisool License requires enterprises and other organizations to retain DataVisool branding when using the software internally. Obtain written authorization from the Licensor before replacing the brand hero image or logo.',
+    '内部非生产研发测试可免费换标。除许可允许的免费情形外，最终使用企业须为每组独立使用的 DV 平台数据表取得修改品牌授权。': 'Rebranding is free for internal, non-production development and testing. Unless free use applies, the end user needs rebranding rights for each independently used set of DV platform tables.',
     '品牌主图': 'Brand hero image',
     '品牌LOGO': 'Brand logo',
     '建议尺寸 320x120px': 'Recommended size 320x120px',

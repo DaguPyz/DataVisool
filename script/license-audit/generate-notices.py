@@ -141,8 +141,12 @@ def get_maven(texts):
                     if not item.endswith('/') and license_file_name(item):
                         notices.append(collect_text(z.read(item), item, texts))
         if internal:
-            licenses = [{'name': 'DataVisool License 1.0', 'url': ''}]
-            notices.append(collect_text((ROOT / 'LICENSE').read_bytes(), 'project LICENSE', texts))
+            project_license = (ROOT / 'LICENSE').read_bytes()
+            version_match = re.search(r'^Version: (\d+\.\d+)$', project_license.decode('utf-8').replace('\r\n', '\n'), re.MULTILINE)
+            if not version_match:
+                raise ValueError('Missing DataVisool license version in LICENSE')
+            licenses = [{'name': f'DataVisool License {version_match[1]}', 'url': ''}]
+            notices.append(collect_text(project_license, 'project LICENSE', texts))
         result.append({'package': f'{group}:{artifact}', 'version': version, 'scope': scope,
                        'licenses': licenses, 'notices': notices,
                        'needs_review': not licenses or not any(n.get('sha256') for n in notices)})

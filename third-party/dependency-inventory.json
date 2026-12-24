@@ -1,13 +1,13 @@
 {
   "description": "Runtime dependency metadata collected from local packages; not a legal assessment.",
   "input_sha256": {
-    "pnpm-lock.yaml": "a348a7a5b0c14c0ae2d3b9a18755b7af5035a3b64f92dc6e4eb42ea8f75bd223",
+    "pnpm-lock.yaml": "97ae952e091d17f9eaa432a5998df3cccca8bebd1a88e9eb27e13a86330f0e68",
     "pnpm-workspace.yaml": "5a659a317c72d6f6d61093cf7fdfb61e68d6b8475bbdf9abaad4c4b27b595724",
     "datavisool-app/package.json": "a4bd15d77768fea21f4369e90c4a66539d0261655de4b13565de3276531875f6",
-    "datavisool-icons/package.json": "2b39eac6f12565c8b8e35ceac4df5eec4ac9c6f945f44bdd02752d5a507f8eca",
-    "datavisool-interaction-engine/package.json": "5a08b974800599d2feaf719bdc1096b264f9fa124718eb13af06aef7f10f36a1",
-    "datavisool-sdk/package.json": "dc48a3bbcca57d0af15e4fc53954d2eeb75e13cbaef9222e253be400d9608b35",
-    "datavisool-ui/package.json": "521718def3750f387601583a358f6c356787d029c439531663d7de88dd7ea9b4",
+    "datavisool-icons/package.json": "a2c6020c595203259834a488efc7bedc6d5aaacd2957b4ef612a21537327c03d",
+    "datavisool-interaction-engine/package.json": "e526cc13da5f7d485784669d9dbcc8b646890207af4067a56591960d7245aa38",
+    "datavisool-sdk/package.json": "d65f77714cc7521c98068d7cb10b354500c95941407aabaa2bf34e282697e56d",
+    "datavisool-ui/package.json": "db061c34ad927521de942f2daff8bb931c10b7a92f24f79aaaa1d9e5de7b6456",
     "datavisool-server/pom.xml": "25881e5546283879710ba6e67b92d06c2db7d6605f6b09606caa99c4d16a8be5",
     "datavisool-server/datavisool-service/pom.xml": "44a9c5a71563a8962b5512935a3e1b1fba4d97f7978eb409c489f4bc0d61596a",
     "third-party/pinned-sources.json": "3d5afcd9a6f452c7f3f19352cc70eda10d716d69951613ab33f597b86fa484c9"
@@ -316,52 +316,52 @@
     },
     {
       "package": "@datavisool/icons",
-      "version": "0.1.1",
+      "version": "0.2.0",
       "license": "SEE LICENSE IN LICENSE",
       "repository": null,
       "notices": [
         {
           "source": "LICENSE",
-          "sha256": "cfa26d2d1f1b14409a90c88178027745f0feb014ab97fc0fd83bf4c27d31bbb9"
+          "sha256": "c46e8e4540c199eb45022eaa14897105af53e38ddb5b29de46cc95f7ce87ccb3"
         }
       ],
       "needs_review": false
     },
     {
       "package": "@datavisool/interaction-engine",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "license": "SEE LICENSE IN LICENSE",
       "repository": null,
       "notices": [
         {
           "source": "LICENSE",
-          "sha256": "cfa26d2d1f1b14409a90c88178027745f0feb014ab97fc0fd83bf4c27d31bbb9"
+          "sha256": "c46e8e4540c199eb45022eaa14897105af53e38ddb5b29de46cc95f7ce87ccb3"
         }
       ],
       "needs_review": false
     },
     {
       "package": "@datavisool/sdk",
-      "version": "0.1.1",
+      "version": "0.2.0",
       "license": "SEE LICENSE IN LICENSE",
       "repository": null,
       "notices": [
         {
           "source": "LICENSE",
-          "sha256": "cfa26d2d1f1b14409a90c88178027745f0feb014ab97fc0fd83bf4c27d31bbb9"
+          "sha256": "c46e8e4540c199eb45022eaa14897105af53e38ddb5b29de46cc95f7ce87ccb3"
         }
       ],
       "needs_review": false
     },
     {
       "package": "@datavisool/ui",
-      "version": "0.1.1",
+      "version": "0.2.0",
       "license": "SEE LICENSE IN LICENSE",
       "repository": null,
       "notices": [
         {
           "source": "LICENSE",
-          "sha256": "cfa26d2d1f1b14409a90c88178027745f0feb014ab97fc0fd83bf4c27d31bbb9"
+          "sha256": "c46e8e4540c199eb45022eaa14897105af53e38ddb5b29de46cc95f7ce87ccb3"
         },
         {
           "source": "licenses/codemirror/LICENSE",
@@ -7579,22 +7579,38 @@
       "needs_review": true
     },
     {
+      "package": "com.zsq:datavisool-agent-core",
+      "version": "2026.12.0",
+      "scope": "compile",
+      "licenses": [],
+      "notices": [],
+      "needs_review": true
+    },
+    {
       "package": "com.zsq:datavisool-common",
       "version": "2026.12.0",
       "scope": "compile",
       "licenses": [
         {
-          "name": "DataVisool License 1.0",
+          "name": "DataVisool License 2.0",
           "url": ""
         }
       ],
       "notices": [
         {
           "source": "project LICENSE",
-          "sha256": "cfa26d2d1f1b14409a90c88178027745f0feb014ab97fc0fd83bf4c27d31bbb9"
+          "sha256": "c46e8e4540c199eb45022eaa14897105af53e38ddb5b29de46cc95f7ce87ccb3"
         }
       ],
       "needs_review": false
+    },
+    {
+      "package": "com.zsq:datavisool-model-client",
+      "version": "2026.12.0",
+      "scope": "compile",
+      "licenses": [],
+      "notices": [],
+      "needs_review": true
     },
     {
       "package": "de.vandermeer:ascii-utf-themes",
