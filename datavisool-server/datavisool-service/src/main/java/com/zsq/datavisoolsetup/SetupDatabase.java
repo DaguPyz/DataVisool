@@ -6,7 +6,6 @@ import org.springframework.core.env.ConfigurableEnvironment;
 import org.springframework.core.env.MapPropertySource;
 
 import java.net.URI;
-import java.nio.charset.StandardCharsets;
 import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.util.Locale;
@@ -15,7 +14,8 @@ import java.util.Properties;
 import java.util.Set;
 import java.util.regex.Pattern;
 
-record SetupDatabase(String type, String host, Integer port, String database, String username, String password) {
+record SetupDatabase(String type, String host, Integer port, String database, String username, String password,
+                     boolean trustServerCertificate) {
     static final String DRIVER = "spring.datasource.driver-class-name";
     static final String DRUID = "spring.datasource.druid.";
     private static final Pattern ENV_REFERENCE = Pattern.compile("\\$\\{([A-Za-z_][A-Za-z_0-9]*)}");
@@ -39,19 +39,11 @@ record SetupDatabase(String type, String host, Integer port, String database, St
         }
         String rawPassword = password == null ? "" : password;
         String resolved = resolvePassword(rawPassword, environment);
-        byte[] databaseBytes = database.strip().getBytes(StandardCharsets.UTF_8);
-        // Encode the database name as exactly one JDBC path segment.
-        StringBuilder encoded = new StringBuilder();
-        for (byte value : databaseBytes) {
-            int c = value & 0xff;
-            if (c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9'
-                    || c == '-' || c == '_' || c == '.') {
-                encoded.append((char) c);
-            } else {
-                encoded.append('%').append(Character.forDigit(c >>> 4, 16)).append(Character.forDigit(c & 15, 16));
-            }
+        if (engine == SystemDatabase.SQLSERVER && (database.contains("${") || database.strip().length() > 128)) {
+            throw new SetupFailure("invalid_database_name");
         }
-        return new ConnectionSettings(engine, engine.jdbcUrl(hostName, port, encoded.toString()), username.strip(), rawPassword, resolved);
+        String url = engine.jdbcUrl(hostName, port, database.strip(), trustServerCertificate);
+        return new ConnectionSettings(engine, url, username.strip(), rawPassword, resolved);
     }
 
     private static boolean validHost(String host) {
@@ -89,7 +81,10 @@ record SetupDatabase(String type, String host, Integer port, String database, St
             Properties credentials = new Properties();
             credentials.setProperty("user", username);
             credentials.setProperty("password", resolvedPassword);
-            if (engine == SystemDatabase.MYSQL) {
+            if (engine == SystemDatabase.SQLSERVER) {
+                credentials.setProperty("loginTimeout", "5");
+                credentials.setProperty("socketTimeout", "5000");
+            } else if (engine == SystemDatabase.MYSQL) {
                 credentials.setProperty("connectTimeout", "5000");
                 credentials.setProperty("socketTimeout", "5000");
             } else {
@@ -102,9 +97,8 @@ record SetupDatabase(String type, String host, Integer port, String database, St
                 if (tables.isEmpty()) return "empty";
                 if (tables.containsAll(Set.of("user", "local_auth", "project"))) {
                     // Confirm the catalog contains the account schema used by DataVisool.
-                    String quote = connection.getMetaData().getIdentifierQuoteString().trim();
                     try (var statement = connection.createStatement();
-                         var account = statement.executeQuery("select a.password from " + quote + "user" + quote + " u"
+                         var account = statement.executeQuery("select a.password from " + engine.dialect().userTable() + " u"
                                  + " join local_auth a on a.user_id = u.id where u.username = 'admin'")) {
                         if (account.next()) {
                             String hash = account.getString(1);
@@ -120,6 +114,12 @@ record SetupDatabase(String type, String host, Integer port, String database, St
 
         private static String connectionError(SQLException e) {
             String state = e.getSQLState();
+            if ("3F000".equals(state)) return "invalid_database_schema";
+            if (e.getErrorCode() == 18456 || e.getErrorCode() == 229) return "database_access_denied";
+            if (e.getErrorCode() == 4060) return "database_open_failed";
+            for (Throwable cause = e; cause != null; cause = cause.getCause()) {
+                if (cause instanceof javax.net.ssl.SSLException) return "database_tls_failed";
+            }
             if ("3D000".equals(state) || e.getErrorCode() == 1049) return "database_not_found";
             if (state != null && state.startsWith("28")) return "database_access_denied";
             if (e.getErrorCode() == 1044 || "42501".equals(state)) return "database_access_denied";

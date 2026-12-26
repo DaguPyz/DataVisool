@@ -18,7 +18,7 @@ import java.time.LocalDateTime;
 @Data
 @TableName("project_release")
 public class ProjectReleasePO implements Serializable {
-    @TableId(type = IdType.AUTO)
+    @TableId(type = IdType.ASSIGN_ID)
     private Long id;
     private String name;
     private Integer state;

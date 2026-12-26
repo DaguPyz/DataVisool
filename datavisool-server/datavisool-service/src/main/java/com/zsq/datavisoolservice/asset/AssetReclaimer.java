@@ -1,6 +1,7 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 package com.zsq.datavisoolservice.asset;
 
+import com.zsq.datavisoolservice.core.dialect.DatabaseDialect;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -20,14 +21,16 @@ import java.util.List;
 public class AssetReclaimer {
     private static final Logger log = LoggerFactory.getLogger(AssetReclaimer.class);
     private final JdbcTemplate db;
+    private final DatabaseDialect dialect;
     private final TransactionTemplate tx;
     private final boolean enabled;
     private final long retentionMillis;
 
-    public AssetReclaimer(JdbcTemplate db, TransactionTemplate tx,
+    public AssetReclaimer(JdbcTemplate db, TransactionTemplate tx, DatabaseDialect dialect,
                           @Value("${datavisool.assets.cleanup-enabled:false}") boolean enabled,
                           @Value("${datavisool.assets.retention-hours:168}") long hours) {
         this.db = db;
+        this.dialect = dialect;
         this.tx = tx;
         this.enabled = enabled;
         if (hours < 0) throw new IllegalArgumentException("资源保留时间不能为负数");
@@ -56,7 +59,7 @@ public class AssetReclaimer {
                 // A second collector or a restarted process may see DELETING. Only the
                 // worker holding the row lock may touch the path, even during recovery.
                 tx.executeWithoutResult(status -> {
-                    if (db.queryForList("select id from asset_version where id=? and state='DELETING' for update",
+                    if (db.queryForList(dialect.select("select id from asset_version where id=? and state='DELETING' for update"),
                             Long.class, id).isEmpty()) return;
                     try {
                         deleteFiles(target);
@@ -77,7 +80,7 @@ public class AssetReclaimer {
         // guess a replacement from a similarly named library entry.
         long cursor = 0;
         while (true) {
-            List<Long> ids = db.queryForList("select id from asset_version where state='ACTIVE' and id>? order by id limit 100",
+            List<Long> ids = db.queryForList(dialect.select("select id from asset_version where state='ACTIVE' and id>? order by id limit 100"),
                     Long.class, cursor);
             if (ids.isEmpty()) break;
             for (long id : ids) {
@@ -115,12 +118,12 @@ public class AssetReclaimer {
     }
 
     private Target claim(long id, long cutoff) {
-        var candidates = db.query("""
+        var candidates = db.query(dialect.select("""
                 select kind,storage_key,entry_path from asset_version where id=? and
                 (state='DELETING' or (state='UNUSED' and unreferenced_at<=?)) for update
-                """, (rs, i) -> new Target(AssetKind.valueOf(rs.getString(1)), rs.getString(2), rs.getString(3)), id, cutoff);
+                """), (rs, i) -> new Target(AssetKind.valueOf(rs.getString(1)), rs.getString(2), rs.getString(3)), id, cutoff);
         if (candidates.isEmpty()) return null;
-        if (!db.queryForList("select version_id from asset_ref where version_id=? limit 1 for update", Long.class, id).isEmpty())
+        if (!db.queryForList(dialect.select("select version_id from asset_ref where version_id=? limit 1 for update"), Long.class, id).isEmpty())
             throw new IllegalStateException("待回收资源仍被引用");
         db.update("update asset_version set state='DELETING' where id=?", id);
         return candidates.get(0);

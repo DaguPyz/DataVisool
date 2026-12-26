@@ -1,7 +1,7 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 package com.zsq.datavisoolservice.asset;
 
-import com.zsq.datavisoolservice.core.migration.SystemDatabase;
+import com.zsq.datavisoolservice.core.dialect.DatabaseDialect;
 
 /** The only tables permitted to register asset owners. No request parameter becomes a table name. */
 public enum AssetSource {
@@ -32,15 +32,15 @@ public enum AssetSource {
         this.body = body;
     }
 
-    public String table(SystemDatabase dialect) {
-        if (this == AVATAR) return dialect == SystemDatabase.POSTGRESQL ? "\"user\"" : "`user`";
+    public String table(DatabaseDialect dialect) {
+        if (this == AVATAR) return dialect.userTable();
         return table;
     }
 
-    String query(SystemDatabase dialect) {
+    String query(DatabaseDialect dialect) {
         String owner = this == AVATAR ? "id" : "user_id";
         String file = this == SCRIPT ? "case when type='LOCAL' then url else null end" : path;
-        return "select " + owner + ",deleted," + file + "," + (body == null ? "null" : body)
-                + " from " + table(dialect) + " where id=? for update";
+        return dialect.select("select " + owner + ",deleted," + file + "," + (body == null ? "null" : body)
+                + " from " + table(dialect) + " where id=? for update");
     }
 }

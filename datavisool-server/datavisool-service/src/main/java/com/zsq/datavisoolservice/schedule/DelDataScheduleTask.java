@@ -6,7 +6,7 @@
 
 package com.zsq.datavisoolservice.schedule;
 
-import com.zsq.datavisoolservice.core.migration.SystemDatabase;
+import com.zsq.datavisoolservice.core.dialect.DatabaseDialect;
 import jakarta.annotation.Resource;
 import lombok.extern.log4j.Log4j2;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -26,7 +26,7 @@ public class DelDataScheduleTask {
     private JdbcTemplate jdbcTemplate;
 
     @Resource
-    private SystemDatabase systemDatabase;
+    private DatabaseDialect dialect;
 
     private static final String[] TABLES = new String[]{
             "project",
@@ -57,7 +57,7 @@ public class DelDataScheduleTask {
 
     private void deleteExpiredData() {
         for (String table : TABLES) {
-            String tableName = systemDatabase == SystemDatabase.POSTGRESQL && "user".equals(table) ? "\"user\"" : table;
+            String tableName = "user".equals(table) ? dialect.userTable() : table;
             jdbcTemplate.execute(String.format(DELETE_SQL, tableName));
         }
     }

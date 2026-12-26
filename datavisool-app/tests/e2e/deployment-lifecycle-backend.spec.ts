@@ -117,7 +117,11 @@ test('登录并打开已保存的项目，原有发布链接仍显示文字和�
         const canvas = visitor.locator('.datavisool-project-release');
         await expect(canvas.getByText(fixture.label, {exact: true})).toBeVisible();
         const image = canvas.locator(`#${imageId} img`);
-        await expect(image).toHaveAttribute('src', fixture.imageUrl);
+        // A release serves its own versioned copy, independent of the editor's private URL.
+        const releasePath = await image.getAttribute('src');
+        expect(releasePath).toMatch(/^\/api\/release\/assets\/\d+\/\d+\/\d+\/\d+\//);
+        expect(releasePath?.split('/').slice(4, 7)).toEqual([fixture.releaseId, '1', fixture.releaseId]);
+        expect(releasePath?.endsWith(fixture.imageUrl.slice('/static/images'.length))).toBe(true);
         await expect.poll(() => image.evaluate(node => (node as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
         if (fixture.plugin) {
             const component = canvas.locator(`[data-layer-transform="${probeLayerId}"]`);

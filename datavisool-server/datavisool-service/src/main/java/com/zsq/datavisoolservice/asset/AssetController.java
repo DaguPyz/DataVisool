@@ -1,6 +1,7 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 package com.zsq.datavisoolservice.asset;
 
+import com.zsq.datavisoolservice.core.dialect.DatabaseDialect;
 import com.zsq.datavisoolcommon.model.response.ApiResponse;
 import com.zsq.datavisoolservice.global.AppException;
 import com.zsq.datavisoolservice.mapper.AuthRoleMapper;
@@ -25,6 +26,7 @@ public class AssetController {
     private final ReleaseAssets releases;
     private final AuthRoleMapper roles;
     private final JdbcTemplate db;
+    private final DatabaseDialect dialect;
 
     @PostMapping("/api/assets/session")
     public ApiResponse<Boolean> session(@RequestHeader("Authorization") String header) {
@@ -81,10 +83,10 @@ public class AssetController {
             if (!path.startsWith(kind.prefix())) continue;
             var file = versions.find(kind.hashPath(path.substring(kind.prefix().length())));
             if (file == null || file.owner() != user.longValue()) return denied(404);
-            if (db.queryForList("""
+            if (db.queryForList(dialect.select("""
                     select holder_id from asset_ref where version_id=?
                     and holder_type not in ('RELEASE','DOCUMENT') limit 1
-                    """, Long.class, file.id()).isEmpty()) return denied(404);
+                    """), Long.class, file.id()).isEmpty()) return denied(404);
             return serve(file);
         }
         return denied(404);

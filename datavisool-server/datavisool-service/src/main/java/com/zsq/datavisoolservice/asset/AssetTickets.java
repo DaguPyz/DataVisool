@@ -1,7 +1,7 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 package com.zsq.datavisoolservice.asset;
 
-import com.zsq.datavisoolservice.core.migration.SystemDatabase;
+import com.zsq.datavisoolservice.core.dialect.DatabaseDialect;
 import com.zsq.datavisoolservice.global.AppException;
 import com.zsq.datavisoolservice.util.JwtUtils;
 import io.jsonwebtoken.Claims;
@@ -30,9 +30,9 @@ public class AssetTickets {
     private final JdbcTemplate db;
     private final String users;
 
-    public AssetTickets(JdbcTemplate db, SystemDatabase database) {
+    public AssetTickets(JdbcTemplate db, DatabaseDialect dialect) {
         this.db = db;
-        this.users = AssetSource.AVATAR.table(database);
+        this.users = AssetSource.AVATAR.table(dialect);
     }
 
     private static ServletRequestAttributes http() {

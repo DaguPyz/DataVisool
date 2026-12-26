@@ -11,7 +11,7 @@
 - `config/application.yml`
 - `deploy_linux.sh` 及包内其他文件
 
-部署机需安装 Java 17，并准备可访问的 MySQL 或 PostgreSQL 数据库和有读写及迁移权限的账号。
+部署机需安装 Java 17，并准备可访问的 MySQL、PostgreSQL 或 SQL Server 数据库和有读写及迁移权限的账号。
 
 使用空库时，在引导页设置管理员密码。已有部署沿用原连接配置和管理员账号。
 

@@ -6,17 +6,17 @@
 
 | 方式 | 保留的数据与配置 | 升级时要注意 |
 | --- | --- | --- |
-| 常规部署 | MySQL 或 PostgreSQL 应用数据库、`config/application.yml`、实际资源和 AI 存储目录 | 配套更新 `server.jar` 和同次构建的 `component-docs/` |
-| Docker app | 外部 MySQL 或 PostgreSQL、包根目录的 `.env`、`config/`、`resource/`、`logs/`、`run/` 和 `.datavisool-deployment`（如有） | 选择匹配主机架构的包，保留部署标识、数据和连接配置 |
+| 常规部署 | MySQL、PostgreSQL 或 SQL Server 应用数据库、`config/application.yml`、实际资源和 AI 存储目录 | 配套更新 `server.jar` 和同次构建的 `component-docs/` |
+| Docker app | 外部 MySQL、PostgreSQL 或 SQL Server、包根目录的 `.env`、`config/`、`resource/`、`logs/`、`run/` 和 `.datavisool-deployment`（如有） | 选择匹配主机架构的包，保留部署标识、数据和连接配置 |
 
-当前 Docker 入口没有一键升级或备份命令。跨版本或部署方式迁移前，请按目标包说明确认兼容性。升级时沿用原数据库类型，切换数据库类型需要另行迁移数据。
+当前 Docker 入口没有一键升级或备份命令。跨版本或部署方式迁移前，请按目标包说明确认兼容性。新版服务根据应用数据库的 JDBC 地址选择升级脚本。请沿用原数据库类型，切换类型需要另行迁移数据。
 
 ## 升级前
 
 1. 记录当前版本、部署路径、访问地址及端口。
-2. 备份应用数据库（MySQL 或 PostgreSQL）、外部配置、资源、AI 存储和密钥文件。若已安装外部插件，请一并备份实际资源目录中的 `app-plugins/`。
+2. 备份应用数据库（MySQL、PostgreSQL 或 SQL Server）、外部配置、资源、AI 存储和密钥文件。若已安装外部插件，请一并备份实际资源目录中的 `app-plugins/`。
 3. 保留可回退的原部署包，并确认备份可读取。数据库若已发生结构迁移，回退时也需要匹配的数据库备份，不能只换回旧 JAR。
-4. 在测试环境验证目标版本能加载现有项目和资源。
+4. 在测试环境验证目标版本能加载现有项目和资源。如果项目连接了 SQL Server 外部数据源，请重新测试连接。新版 JDBC 驱动默认验证服务器证书，请确认连接主机名与证书匹配，且 Java 环境信任签发证书的 CA。
 
 ## 更新与验证
 

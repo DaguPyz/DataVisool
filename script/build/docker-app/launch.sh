@@ -13,7 +13,7 @@ fail() { printf "$(dv_msg '错误：%s\n' 'Error: %s\n')" "$1" >&2; exit 1; }
 usage() {
   if [ "$DATAVISOOL_LANG" = en-US ]; then
     cat <<'EOF'
-Docker app (application with an existing MySQL or PostgreSQL database)
+Docker app (application with an existing MySQL, PostgreSQL, or SQL Server database)
 Usage: deploy_linux.sh [--check|--status|--stop|--restart|--logs|--help]
        deploy_linux.sh [--restart] [--wait-timeout SECONDS]
 Without options, start the application from the local image.
@@ -27,7 +27,7 @@ EOF
     return
   fi
   cat <<'EOF'
-Docker app 一键部署（应用连接已有 MySQL 或 PostgreSQL）
+Docker app 一键部署（应用连接已有 MySQL、PostgreSQL 或 SQL Server）
 用法：deploy_linux.sh [--check|--status|--stop|--restart|--logs|--help]
       deploy_linux.sh [--restart] [--wait-timeout 秒数]
 无参数启动应用，缺少镜像时从包内导入。

@@ -92,7 +92,7 @@ class AssetLifecycleTest {
             long second = fixture.versions.register(kind, 8, day + "second/" + entry);
             long legacy = fixture.versions.register(kind, 7, "legacy/" + entry);
             long fileId = fixture.versions.register(kind, 7, single);
-            var collector = new AssetReclaimer(db, tx, true, 0);
+            var collector = new AssetReclaimer(db, tx, SystemDatabase.MYSQL.dialect(), true, 0);
             db.update("update asset_version set state='UNUSED',unreferenced_at=0 where id=?", first);
             collector.collect();
             assertFalse(Files.exists(kind.resolve(day + "first")));
@@ -125,7 +125,7 @@ class AssetLifecycleTest {
         db.update("delete from asset_migration");
         for (var source : AssetSource.values()) {
             if (source == AssetSource.IMAGE || source == AssetSource.PROJECT || source == AssetSource.TEMPLATE) continue;
-            db.execute("create table " + source.table(SystemDatabase.MYSQL) + "(id bigint primary key)");
+            db.execute("create table " + source.table(SystemDatabase.MYSQL.dialect()) + "(id bigint primary key)");
         }
         db.execute("""
                 create table project_release(id bigint primary key, user_id bigint, group_id bigint,
@@ -136,7 +136,7 @@ class AssetLifecycleTest {
         String child = JSON.toJSONString(Map.of("projectJson", ProjectDataCodecUtil.encode(DATA)));
         db.update("insert into project_release values(101,7,123,1,1,?,0),(102,7,123,0,1,?,0),(103,7,123,0,1,?,0)",
                 master, child, child);
-        var migration = new AssetMigration(fixture.catalog, fixture.releases, fixture.documents, db, tx, SystemDatabase.MYSQL);
+        var migration = new AssetMigration(fixture.catalog, fixture.releases, fixture.documents, db, tx, SystemDatabase.MYSQL.dialect());
         // Project 2 belongs to user 8 and names user 7's private file. This entire batch must roll back.
         var error = assertThrows(IllegalStateException.class, migration::afterSingletonsInstantiated);
         assertTrue(error.getMessage().contains("PROJECT 记录 2"));
@@ -155,7 +155,7 @@ class AssetLifecycleTest {
 
     @Test
     void migratedAvatarRequiresSelfOrAdministratorAndAnExactUserBinding() throws Exception {
-        var table = AssetSource.AVATAR.table(SystemDatabase.MYSQL);
+        var table = AssetSource.AVATAR.table(SystemDatabase.MYSQL.dialect());
         db.execute("create table " + table + "(id bigint primary key, avatar varchar(255), deleted int)");
         Files.writeString(Files.createDirectories(AssetKind.AVATAR.root()).resolve("face.png"), "face");
         db.update("insert into " + table + " values(7,'face.png',0)");
@@ -165,7 +165,7 @@ class AssetLifecycleTest {
         long version = Long.parseLong(url.split("/")[5]);
         var tickets = mock(AssetTickets.class);
         var roles = mock(AuthRoleMapper.class);
-        var controller = new AssetController(fixture.versions, tickets, fixture.releases, roles, db);
+        var controller = new AssetController(fixture.versions, tickets, fixture.releases, roles, db, SystemDatabase.MYSQL.dialect());
         when(tickets.user()).thenReturn(null);
         assertEquals(401, controller.managed("AVATAR", 7, version, "/face.png").getStatusCode().value());
         when(tickets.user()).thenReturn(7L);
@@ -272,12 +272,12 @@ class AssetLifecycleTest {
     @Test
     void dryRunGracePeriodAndInterruptedDeletionAreIdempotent() {
         removeImage();
-        new AssetReclaimer(db, tx, false, 0).collect();
-        new AssetReclaimer(db, tx, true, 168).collect();
+        new AssetReclaimer(db, tx, SystemDatabase.MYSQL.dialect(), false, 0).collect();
+        new AssetReclaimer(db, tx, SystemDatabase.MYSQL.dialect(), true, 168).collect();
         assertTrue(Files.exists(file));
         db.update("update asset_version set state='DELETING'");
         assertThrows(AppException.class, () -> sync(AssetSource.PROJECT, 1));
-        var task = new AssetReclaimer(db, tx, true, 0);
+        var task = new AssetReclaimer(db, tx, SystemDatabase.MYSQL.dialect(), true, 0);
         task.collect();
         task.collect();
         assertFalse(Files.exists(file));
@@ -289,7 +289,7 @@ class AssetLifecycleTest {
         tx.executeWithoutResult(status -> fixture.catalog.publish(100, 1, 1, 7,
                 JSON.toJSONString(Map.of("projectJson", DATA)), false));
         removeImage();
-        var task = new AssetReclaimer(db, tx, true, 0);
+        var task = new AssetReclaimer(db, tx, SystemDatabase.MYSQL.dialect(), true, 0);
         task.collect();
         assertTrue(Files.exists(file));
         tx.executeWithoutResult(status -> fixture.catalog.removePage(100));

@@ -18,13 +18,15 @@ node script/build/native/deploy.js --dry-run
 node script/build/native/deploy.js
 ```
 
-每个常规部署产物单独生成一个 ZIP：`script/build/release/datavisool-web-v<版本号>-release.zip`，包内包含应用 `server.jar`、同次构建的 `component-docs/`、对应部署说明、`config/application.yml` 和四个平台入口脚本。组件文档只打包 `current.json` 指向的内置版本及其索引引用的文件；缺失或内容校验失败时停止打包。默认读取本地 JAR 同目录的 `component-docs`，使用 `--local-jar` 复用其他位置的 JAR 时，也可用 `--component-docs DIR` 显式指定同次构建的文档。部署机需预先安装 Java 17，并准备可用的 MySQL 或 PostgreSQL 数据库；部署机不需要 Node.js。
+每个常规部署产物单独生成一个 ZIP：`script/build/release/datavisool-web-v<版本号>-release.zip`，包内包含应用 `server.jar`、同次构建的 `component-docs/`、对应部署说明、`config/application.yml` 和四个平台入口脚本。组件文档只打包 `current.json` 指向的内置版本及其索引引用的文件；缺失或内容校验失败时停止打包。默认读取本地 JAR 同目录的 `component-docs`，使用 `--local-jar` 复用其他位置的 JAR 时，也可用 `--component-docs DIR` 显式指定同次构建的文档。部署机需预先安装 Java 17，并准备可用的 MySQL、PostgreSQL 或 SQL Server 数据库；部署机不需要 Node.js。
 
 打包使用每次独立的临时目录，清理时只移除本次创建的目录；不会删除输出目录下已有的同名文件夹。ZIP 完整生成后才发布到最终路径，归档失败不会留下占用正式文件名的半成品；已存在的最终 ZIP（包括并发构建刚生成的文件）不会被覆盖。
 
 单独运行 Docker 构建脚本时，必须先准备好同一次常规构建生成的 JAR 与 `datavisool-server/datavisool-service/target/component-docs`；Docker 脚本默认读取这两处，不会自动编译，缺少时直接报错。可用 `--jar PATH` 和 `--component-docs DIR` 指定产物路径。Docker 镜像使用专用 JAR 副本，其中不含内置 `application*.yml`；常规 ZIP 仍使用常规部署 JAR。
 
-解压后启动。Windows 双击 `deploy_windows.cmd`，macOS 双击 `deploy_macos.command`，Linux 运行 `sh deploy_linux.sh`。使用新包模板时，从浏览器打开启动脚本输出的地址，选择语言，选择 MySQL（默认端口 `3306`）或 PostgreSQL（默认端口 `5432`），填写并测试应用数据库连接，在空库时设置 `admin` 的初始密码，最后确认初始化。数据库连接保存到 `config/application.yml`，数据库密码可填写明文或 `${DB_PASSWORD}` 一类的占位符。使用占位符时，在启动 Java 的环境中提供对应变量。
+解压后启动。Windows 双击 `deploy_windows.cmd`，macOS 双击 `deploy_macos.command`，Linux 运行 `sh deploy_linux.sh`。使用新包模板时，从浏览器打开启动脚本输出的地址，选择语言，选择 MySQL（默认端口 `3306`）、PostgreSQL（默认端口 `5432`）或 SQL Server（默认端口 `1433`），填写并测试应用数据库连接，在空库时设置 `admin` 的初始密码，最后确认初始化。数据库连接保存到 `config/application.yml`，数据库密码可填写明文或 `${DB_PASSWORD}` 一类的占位符。使用占位符时，在启动 Java 的环境中提供对应变量。
+
+使用 SQL Server 2019 或 2022 时，请预先建库，使用 SQL Server 账号登录，将默认架构设为 `dbo`，数据库兼容级别至少为 130。账号需能读写数据并创建表、索引和触发器。连接默认加密并验证服务器证书。生产环境请使用证书对应的主机名，并让运行服务的 Java 环境信任签发证书的 CA。仅在隔离测试环境中勾选“跳过服务器证书验证”。
 
 应用启动时会在数据库初始化前检查实际解析后的 HTTP 监听端口和地址；如果无法绑定，会提示端口可能被占用或地址不可用。`server.port=0` 使用系统分配的端口，跳过固定端口检查。检查不会预留端口；`--check` 不启动应用，也不会检查端口。
 

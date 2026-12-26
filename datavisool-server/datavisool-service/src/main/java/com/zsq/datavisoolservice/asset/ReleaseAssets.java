@@ -1,6 +1,7 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 package com.zsq.datavisoolservice.asset;
 
+import com.zsq.datavisoolservice.core.dialect.DatabaseDialect;
 import com.zsq.datavisoolservice.global.AppException;
 import com.zsq.datavisoolservice.global.AppStatusCode;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -17,14 +18,16 @@ import java.util.*;
 public class ReleaseAssets {
     private final AssetCatalog catalog;
     private final JdbcTemplate db;
+    private final DatabaseDialect dialect;
     private final AssetDocument documents;
     private final AssetVersions versions;
     private final AssetTickets tickets;
 
     public ReleaseAssets(AssetCatalog catalog, JdbcTemplate db, AssetDocument documents,
-                         AssetVersions versions, AssetTickets tickets) {
+                         AssetVersions versions, AssetTickets tickets, DatabaseDialect dialect) {
         this.catalog = catalog;
         this.db = db;
+        this.dialect = dialect;
         this.documents = documents;
         this.versions = versions;
         this.tickets = tickets;
@@ -93,15 +96,15 @@ public class ReleaseAssets {
     }
 
     public long owner(long project) {
-        var ids = db.queryForList("select user_id from project where id=? and deleted=0 for update", Long.class, project);
+        var ids = db.queryForList(dialect.select("select user_id from project where id=? and deleted=0 for update"), Long.class, project);
         if (ids.isEmpty()) throw new AppException(AppStatusCode.UNAUTHORIZED);
         return ids.get(0);
     }
 
     public long next(long main, Long expected) {
-        var values = db.queryForList("""
+        var values = db.queryForList(dialect.select("""
                 select content_revision from asset_release where release_id=? and main_release_id=? for update
-                """, Long.class, main, main);
+                """), Long.class, main, main);
         if (values.isEmpty() || (expected != null && !expected.equals(values.get(0)))) throw changed();
         return values.get(0) + 1;
     }

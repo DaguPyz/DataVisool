@@ -6,8 +6,8 @@ There are two deployment methods:
 
 | Method | What runs | Database | Runtime environment |
 | --- | --- | --- | --- |
-| Standard deployment | `server.jar` | External MySQL or PostgreSQL | Java 17 |
-| Docker app | Application container | External MySQL 8.0 or PostgreSQL | Docker Engine and Docker Compose v2.20+ |
+| Standard deployment | `server.jar` | External MySQL, PostgreSQL, or SQL Server | Java 17 |
+| Docker app | Application container | External MySQL 8.0, PostgreSQL, or SQL Server | Docker Engine and Docker Compose v2.20+ |
 
 ## Standard Package
 
@@ -22,8 +22,10 @@ Use the startup entry point included in the package. It checks for Java 17 and r
 
 Both packages use an application database to store projects, users, and settings. Prepare an empty database or use an existing DataVisool database. The application needs network access and an account with read, write, and migration permissions.
 
+For SQL Server 2019 or 2022, create the database beforehand. Use SQL Server authentication, the `dbo` default schema and compatibility level 130 or higher. The account needs read and write access and permission to create tables, indexes and triggers. Connections use encryption and certificate verification by default. Use the host name on the certificate and configure Java to trust the issuing CA. Skip certificate verification only in isolated test environments.
+
 1. After startup, open the URL printed by the launcher and select a language in the browser.
-2. Choose MySQL (default port `3306`) or PostgreSQL (default port `5432`). Enter the host, port, database, username, and password, then select **Test connection**.
+2. Choose MySQL (default port `3306`), PostgreSQL (default port `5432`), or SQL Server (default port `1433`). Enter the host, port, database, username, and password, then select **Test connection**.
 3. For an empty database, set an initial `admin` password of at least 8 characters and at most 72 UTF-8 bytes. Existing databases keep their administrator accounts.
 4. Review the connection and select **Start initialization**. Sign in with the administrator account when setup succeeds.
 

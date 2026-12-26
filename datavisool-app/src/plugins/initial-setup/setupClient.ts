@@ -2,7 +2,7 @@
 
 import {readSetupStatus, SetupApiError, type SetupStatus} from './setupStatus.ts';
 
-export type DatabaseType = 'mysql' | 'postgresql';
+export type DatabaseType = 'mysql' | 'postgresql' | 'sqlserver';
 export type DatabaseKind = 'empty' | 'existing';
 
 export interface DatabaseFields {
@@ -12,6 +12,7 @@ export interface DatabaseFields {
     database: string;
     username: string;
     password: string;
+    trustServerCertificate?: boolean;
 }
 
 export async function postSetup(path: string, body: object, signal: AbortSignal) {

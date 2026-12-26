@@ -6,8 +6,8 @@
 
 | 方式 | 运行内容 | 数据库 | 运行环境 |
 | --- | --- | --- | --- |
-| 常规部署 | `server.jar` | 外部 MySQL 或 PostgreSQL | Java 17 |
-| Docker app | 应用容器 | 外部 MySQL 8.0 或 PostgreSQL | Docker Engine、Docker Compose v2.20+ |
+| 常规部署 | `server.jar` | 外部 MySQL、PostgreSQL 或 SQL Server | Java 17 |
+| Docker app | 应用容器 | 外部 MySQL 8.0、PostgreSQL 或 SQL Server | Docker Engine、Docker Compose v2.20+ |
 
 ## 从旧版本升级静态资源
 
@@ -30,8 +30,10 @@
 
 常规包和 Docker app 都要连接应用数据库，用于保存项目、用户和设置。提前创建空库，或接入已有的 DataVisool 数据库。请确保应用能访问该库，账号具备读写和迁移权限。
 
+使用 SQL Server 2019 或 2022 时，请预先建库，使用 SQL Server 账号登录，将默认架构设为 `dbo`，数据库兼容级别至少为 130。账号需能读写数据并创建表、索引和触发器。连接默认加密并验证服务器证书。生产环境请使用证书对应的主机名，并让运行服务的 Java 环境信任签发证书的 CA。仅在隔离测试环境中勾选“跳过服务器证书验证”。
+
 1. 启动后打开脚本输出的地址，在浏览器选择语言。
-2. 选择 MySQL（默认端口 `3306`）或 PostgreSQL（默认端口 `5432`），填写主机、端口、库名、用户名和密码，点击 **测试连接**。
+2. 选择 MySQL（默认端口 `3306`）、PostgreSQL（默认端口 `5432`）或 SQL Server（默认端口 `1433`），填写主机、端口、库名、用户名和密码，点击 **测试连接**。
 3. 空库需设置 `admin` 的初始密码，至少 8 个字符、最多 72 个 UTF-8 字节。已有库沿用原管理员账号。
 4. 核对连接信息，点击 **开始初始化**。成功后用管理员账号登录。
 

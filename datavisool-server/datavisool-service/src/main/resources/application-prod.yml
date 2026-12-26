@@ -6,7 +6,7 @@ spring:
       max-request-size: 1GB
   datasource:
     type: com.alibaba.druid.pool.DruidDataSource
-    driver-class-name: com.mysql.cj.jdbc.Driver
+    driver-class-name: ${DB_DRIVER:com.mysql.cj.jdbc.Driver}
     druid:
       url: ${DB_URL}
       username: ${DB_USER}

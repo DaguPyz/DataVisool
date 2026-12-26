@@ -1,6 +1,7 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 package com.zsq.datavisoolservice.service.impl;
 
+import com.zsq.datavisoolservice.core.dialect.DatabaseDialect;
 import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONObject;
 import com.zsq.datavisoolcommon.model.dto.ProjectDependenciesDTO;
@@ -23,11 +24,12 @@ import java.util.*;
 @RequiredArgsConstructor
 public class ReleaseDependencyResolver {
     private final JdbcTemplate db;
+    private final DatabaseDialect dialect;
     private final AssetDocument documents;
 
     public ProjectDependenciesDTO resolve(ProjectDependencyParamDTO input) {
         var user = AppContextUtil.getCurrentUser();
-        var owners = db.queryForList("select user_id from project where id=? and deleted=0 for update", Long.class, input.getId());
+        var owners = db.queryForList(dialect.select("select user_id from project where id=? and deleted=0 for update"), Long.class, input.getId());
         if (user == null || owners.isEmpty() || (!user.isAdmin() && !user.getId().equals(owners.get(0))))
             throw new AppException(403, "无法访问该项目");
         long owner = owners.get(0);
@@ -55,10 +57,10 @@ public class ReleaseDependencyResolver {
             }, owner);
         }
         output.setFonts(fonts);
-        output.setDynamicScripts(db.query("""
+        output.setDynamicScripts(db.query(dialect.select("""
                 select name,url,type from dynamic_script where user_id=? and deleted=0
                   and (project_id is null or project_id=?) order by id for share
-                """, (r, n) -> new ProjectDependencyItemDTO(r.getString(1),
+                """), (r, n) -> new ProjectDependencyItemDTO(r.getString(1),
                 ("LOCAL".equals(r.getString(3)) ? AssetKind.SCRIPT.prefix() : "") + r.getString(2)), owner, input.getId()));
         output.setComponents(components(owner, types, input));
         return output;

@@ -1,6 +1,7 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 package com.zsq.datavisoolservice.service.impl;
 
+import com.zsq.datavisoolservice.core.migration.SystemDatabase;
 import com.zsq.datavisoolservice.asset.AssetFixture;
 import com.zsq.datavisoolservice.asset.AssetReclaimer;
 import com.zsq.datavisoolservice.asset.AssetSource;
@@ -31,7 +32,7 @@ class ProjectCoverLifecycleTest {
 
         var assets = new AssetFixture(jdbc);
         var tx = new TransactionTemplate(new DataSourceTransactionManager(source));
-        var cleanup = new AssetReclaimer(jdbc, tx, true, 0);
+        var cleanup = new AssetReclaimer(jdbc, tx, SystemDatabase.MYSQL.dialect(), true, 0);
         String previousRoot = AppBaseConfig.ROOT_PATH;
         String previousCoverPath = AppBaseConfig.COVER_PATH;
         AppBaseConfig.ROOT_PATH = resourceRoot.toString();

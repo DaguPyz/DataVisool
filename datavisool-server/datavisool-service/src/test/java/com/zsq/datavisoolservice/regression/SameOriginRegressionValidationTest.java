@@ -305,6 +305,7 @@ public class SameOriginRegressionValidationTest {
             AuthenticateController.class,
             com.zsq.datavisoolservice.asset.PublicAssetController.class,
             com.zsq.datavisoolservice.asset.AssetController.class,
+            com.zsq.datavisoolservice.core.dialect.MySqlDialect.class,
             ProjectController.class,
             ProjectReleaseController.class,
             ImageController.class,

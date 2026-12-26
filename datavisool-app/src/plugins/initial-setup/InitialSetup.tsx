@@ -9,8 +9,8 @@ import {awaitSetup, type DatabaseFields, type DatabaseKind, type DatabaseType, p
 import {describeSetupError, SetupApiError, type SetupStatus} from './setupStatus.ts';
 import './initialSetup.css';
 
-const databaseTypes = {mysql: 'MySQL', postgresql: 'PostgreSQL'};
-const defaultPorts = {mysql: '3306', postgresql: '5432'};
+const databaseTypes = {mysql: 'MySQL', postgresql: 'PostgreSQL', sqlserver: 'SQL Server'};
+const defaultPorts = {mysql: '3306', postgresql: '5432', sqlserver: '1433'};
 const languages = {'zh-CN': '简体中文', 'en-US': 'English'} as const;
 
 function Summary({title, edit, children, onEdit}: {title: string; edit: string; children: ReactNode; onEdit: () => void}) {
@@ -81,8 +81,8 @@ export function InitialSetup({i18n, status: entry, signal}: {i18n: I18nService; 
 
     function updateDatabase<Key extends keyof DatabaseFields>(key: Key, value: DatabaseFields[Key]) {
         setDatabase(current => key === 'type'
-            ? {...current, type: value as DatabaseType, port: defaultPorts[value as DatabaseType]}
-            : {...current, [key]: value});
+            ? {...current, type: value as DatabaseType, port: defaultPorts[value as DatabaseType], trustServerCertificate: undefined}
+            : {...current, [key]: value, ...(key === 'host' || key === 'port' ? {trustServerCertificate: undefined} : {})});
         setTested(undefined);
         setTestError(undefined);
         setFailure(undefined);
@@ -218,6 +218,11 @@ export function InitialSetup({i18n, status: entry, signal}: {i18n: I18nService; 
                             </div>
                             <small id="setup-password-hint">{t.passwordHint}</small>
                         </div>
+                        {database.type === 'sqlserver' && <label className="dv-setup__choice dv-setup__full">
+                            <input type="checkbox" checked={!!database.trustServerCertificate}
+                                   onChange={e => updateDatabase('trustServerCertificate', e.target.checked)}/>
+                            {t.trustCertificate}
+                        </label>}
                     </fieldset>
                     <p className="dv-setup__feedback" role={testError ? 'alert' : 'status'}>
                         {testError ? describeSetupError(testError, locale) : testing ? t.testing
@@ -258,6 +263,8 @@ export function InitialSetup({i18n, status: entry, signal}: {i18n: I18nService; 
                     </Summary>
                     <Summary title={t.nav[1]} edit={t.edit} onEdit={() => goTo(1)}>
                         <Detail name={t.databaseType}>{databaseTypes[database.type]}</Detail>
+                        {database.type === 'sqlserver' && database.trustServerCertificate &&
+                            <Detail name="TLS">{t.trustCertificate}</Detail>}
                         <Detail name={t.host}>{database.host}</Detail>
                         <Detail name={t.port}>{database.port}</Detail>
                         <Detail name={t.database}>{database.database}</Detail>

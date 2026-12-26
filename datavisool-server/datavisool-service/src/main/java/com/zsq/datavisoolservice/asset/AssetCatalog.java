@@ -1,7 +1,7 @@
 /* Licensed under the DataVisool License. See the LICENSE file distributed with this software. */
 package com.zsq.datavisoolservice.asset;
 
-import com.zsq.datavisoolservice.core.migration.SystemDatabase;
+import com.zsq.datavisoolservice.core.dialect.DatabaseDialect;
 import com.zsq.datavisoolservice.global.AppException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -18,11 +18,11 @@ import java.util.*;
 @Transactional(propagation = Propagation.MANDATORY)
 public class AssetCatalog {
     private final JdbcTemplate db;
-    private final SystemDatabase dialect;
+    private final DatabaseDialect dialect;
     private final AssetVersions versions;
     private final AssetDocument documents;
 
-    public AssetCatalog(JdbcTemplate db, SystemDatabase dialect, AssetVersions versions, AssetDocument documents) {
+    public AssetCatalog(JdbcTemplate db, DatabaseDialect dialect, AssetVersions versions, AssetDocument documents) {
         this.db = db;
         this.dialect = dialect;
         this.versions = versions;
@@ -101,8 +101,8 @@ public class AssetCatalog {
     public void detachDeleted(AssetSource source, Collection<Long> ids) {
         // Batch requests may also include rows the caller could not delete.
         for (long id : new TreeSet<>(ids)) {
-            if (db.queryForList("select id from " + source.table(dialect)
-                    + " where id=? and deleted=1 for update", Long.class, id).isEmpty()) continue;
+            if (db.queryForList(dialect.select("select id from " + source.table(dialect)
+                    + " where id=? and deleted=1 for update"), Long.class, id).isEmpty()) continue;
             if (source == AssetSource.COMPONENT) syncComponent(id);
             else sync(source, id);
         }
@@ -189,22 +189,22 @@ public class AssetCatalog {
     }
 
     private boolean hasSource(long version, String type, long id, Long copiedFrom) {
-        return !db.queryForList("""
+        return !db.queryForList(dialect.select("""
                 select version_id from asset_ref where version_id=? and
                 (holder_type in ('IMAGE','FONT','COMPONENT','VIDEO','MODEL','SCRIPT')
                  or (holder_type=? and holder_id in (?,?))) limit 1 for update
-                """, Long.class, version, type, id, copiedFrom == null ? id : copiedFrom).isEmpty();
+                """), Long.class, version, type, id, copiedFrom == null ? id : copiedFrom).isEmpty();
     }
 
     /** Lock both old and new versions in a deterministic order. GC takes the same row lock. */
     private void replace(String holder, long id, long revision, Set<Ref> refs,
                          String source, long sourceId, Long copiedFrom) {
         TreeSet<Long> affected = new TreeSet<>(db.queryForList(
-                "select version_id from asset_ref where holder_type=? and holder_id=? for update", Long.class, holder, id));
+                dialect.select("select version_id from asset_ref where holder_type=? and holder_id=? for update"), Long.class, holder, id));
         for (Ref ref : refs) affected.add(ref.version);
         if (affected.isEmpty()) return;
         for (long version : affected) {
-            String state = db.queryForObject("select state from asset_version where id=? for update", String.class, version);
+            String state = db.queryForObject(dialect.select("select state from asset_version where id=? for update"), String.class, version);
             if (!"ACTIVE".equals(state) && !"UNUSED".equals(state)) throw AssetKind.invalid();
         }
         if (source != null) {
@@ -228,8 +228,8 @@ public class AssetCatalog {
     }
 
     private void markUnused(long version) {
-        db.queryForObject("select id from asset_version where id=? for update", Long.class, version);
-        if (db.queryForList("select version_id from asset_ref where version_id=? limit 1 for update", Long.class, version).isEmpty())
+        db.queryForObject(dialect.select("select id from asset_version where id=? for update"), Long.class, version);
+        if (db.queryForList(dialect.select("select version_id from asset_ref where version_id=? limit 1 for update"), Long.class, version).isEmpty())
             db.update("update asset_version set state='UNUSED',unreferenced_at=? where id=? and state='ACTIVE'",
                     System.currentTimeMillis(), version);
     }

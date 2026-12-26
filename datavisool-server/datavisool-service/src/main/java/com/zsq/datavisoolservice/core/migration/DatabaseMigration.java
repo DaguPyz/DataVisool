@@ -54,20 +54,6 @@ public class DatabaseMigration {
 
     private TreeSet<Migration> allMigrations;
 
-    /**
-     * 创建migration表
-     */
-    private static final String TABLE_CREATE_SQL = """
-            CREATE TABLE IF NOT EXISTS migration_history (
-              id varchar(32) NOT NULL PRIMARY KEY,
-              version varchar(128) NOT NULL,
-              file_name varchar(255) NOT NULL,
-              execute_user varchar(128) NOT NULL,
-              execute_date timestamp NOT NULL,
-              success smallint NOT NULL
-            )
-            """;
-
     @Value("${spring.datasource.druid.url}")
     private String url;
 
@@ -99,14 +85,14 @@ public class DatabaseMigration {
         //自动脚本执行前准备工作，创建migration表
         prepareMigrationTable();
         //获取需要执行的脚本
-        Set<Migration> migrations = getMigrations();
+        TreeSet<Migration> migrations = getMigrations();
         if (CollectionUtils.isEmpty(migrations)) {
             printCurrentVersion();
             log.info("无需执行脚本，当前数据库版本为 " + getAllMigrations().last().getVersion());
             return;
         }
         //执行脚本
-        RuntimeException exception = doMigrations((TreeSet<Migration>) migrations);
+        RuntimeException exception = doMigrations(migrations);
         //打印当前数据库版本
         printCurrentVersion();
         if (exception != null)
@@ -116,24 +102,15 @@ public class DatabaseMigration {
     /**
      * 获取需要执行的脚本
      */
-    private Set<Migration> getMigrations() throws IOException {
+    private TreeSet<Migration> getMigrations() throws IOException {
         //获取所有符合格式的脚本
         TreeSet<Migration> migrations = getAllMigrations();
-        if (migrations.isEmpty()) {
-            log.warn("未找到任何脚本文件!");
-            return Collections.emptySet();
-        }
         //查询脚本执行历史记录
         TreeSet<Migration> migrationHistories = new TreeSet<>(jdbcTemplate.query("select * from migration_history", new BeanPropertyRowMapper<>(Migration.class)));
-        //过滤出本次需要执行的脚本
-        Set<Migration> migrationsToDo;
-        if (CollectionUtils.isEmpty(migrationHistories)) {
-            return new TreeSet<>(migrations);
-        } else {
-            Migration lastMigration = migrationHistories.last();
-            migrationsToDo = migrations.tailSet(lastMigration, !lastMigration.isSuccess());
-        }
-        return migrationsToDo;
+        // doMigrations removes the baseline from its work list, so don't pass a view of the cache.
+        if (migrationHistories.isEmpty()) return new TreeSet<>(migrations);
+        Migration lastMigration = migrationHistories.last();
+        return new TreeSet<>(migrations.tailSet(lastMigration, !lastMigration.isSuccess()));
     }
 
     private RuntimeException doMigrations(TreeSet<Migration> migrations) throws SQLException {
@@ -188,6 +165,10 @@ public class DatabaseMigration {
         Set<String> tables = tableNames();
         tables.remove(MIGRATION_TABLE_NAME);
         if (!CollectionUtils.isEmpty(tables)) {
+            // SQL Server has no pre-migration installations. Never mark an incomplete baseline successful.
+            if (SystemDatabase.SQLSERVER.matches(url) && !tables.containsAll(Set.of("user", "local_auth", "project"))) {
+                throw new IllegalStateException("SQL Server 目标库非空，未找到完整的 DataVisool 账号及项目表。");
+            }
             log.info("在非空数据库上执行基线脚本...");
             baseline.setSuccess(true);
         } else {
@@ -206,8 +187,7 @@ public class DatabaseMigration {
      */
     private void prepareMigrationTable() {
         if (!tableNames().contains(MIGRATION_TABLE_NAME)) {
-            String options = SystemDatabase.forUrl(url) == SystemDatabase.MYSQL ? " ENGINE=InnoDB DEFAULT CHARSET=utf8mb4" : "";
-            jdbcTemplate.execute(TABLE_CREATE_SQL + options);
+            jdbcTemplate.execute(SystemDatabase.forUrl(url).dialect().migrationTableSql());
         }
     }
 

@@ -85,6 +85,35 @@ test('an existing database uses its administrator and selecting PostgreSQL picks
     await expect(page.getByLabel('Initial password')).toHaveCount(0);
 });
 
+test('SQL Server defaults to certificate verification and retests when the server changes', async ({page}) => {
+    await page.addInitScript(() => localStorage.setItem('datavisool-i18n-locale', 'en-US'));
+    await page.route('**/api/setup/status', route => route.fulfill({json: {status: 'setup_required'}}));
+    await page.route('**/api/setup/database/test', route => {
+        expect(route.request().postDataJSON()).toMatchObject({type: 'sqlserver', port: 1433, trustServerCertificate: true});
+        return route.fulfill({json: {database: 'empty'}});
+    });
+    await page.goto('/');
+    const next = page.getByRole('button', {name: 'Next'});
+    await next.click();
+    await page.getByRole('radio', {name: 'SQL Server'}).check();
+    const trust = page.getByRole('checkbox', {name: /Skip server certificate/});
+    await expect(trust).not.toBeChecked();
+    await expect(page.getByLabel('Port', {exact: true})).toHaveValue('1433');
+    const host = page.getByLabel('Host', {exact: true});
+    await host.fill('test.local');
+    await page.getByLabel('Database name', {exact: true}).fill('datavisool');
+    await page.getByLabel('Database username').fill('datavisool');
+    await trust.check();
+    await page.getByRole('button', {name: 'Test connection'}).click();
+    await expect(next).toBeEnabled();
+    await host.fill('prod.local');
+    await expect(trust).not.toBeChecked();
+    await expect(next).toBeDisabled();
+    await page.getByRole('radio', {name: 'MySQL'}).check();
+    await expect(trust).toHaveCount(0);
+    await expect(page.getByLabel('Port', {exact: true})).toHaveValue('3306');
+});
+
 test('a startup failure keeps the normal application and the setup form closed', async ({page}) => {
     await page.addInitScript(() => localStorage.setItem('datavisool-i18n-locale', 'en-US'));
     await page.route('**/api/setup/status', route => route.fulfill({

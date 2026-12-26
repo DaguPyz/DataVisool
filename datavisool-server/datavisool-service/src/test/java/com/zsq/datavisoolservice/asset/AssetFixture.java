@@ -32,9 +32,9 @@ public final class AssetFixture {
                 .execute(jdbc.getDataSource());
         jdbc.update("insert into asset_migration(stage,last_id,finished) values('READY',0,1)");
         versions = new AssetVersions(jdbc);
-        catalog = new AssetCatalog(jdbc, SystemDatabase.MYSQL, versions, documents);
-        tickets = new AssetTickets(jdbc, SystemDatabase.MYSQL);
-        releases = new ReleaseAssets(catalog, jdbc, documents, versions, tickets);
+        catalog = new AssetCatalog(jdbc, SystemDatabase.MYSQL.dialect(), versions, documents);
+        tickets = new AssetTickets(jdbc, SystemDatabase.MYSQL.dialect());
+        releases = new ReleaseAssets(catalog, jdbc, documents, versions, tickets, SystemDatabase.MYSQL.dialect());
         for (Object service : services) ReflectionTestUtils.setField(service, "assets", catalog);
     }
 }

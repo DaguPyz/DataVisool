@@ -11,7 +11,7 @@ For example, extract the package to `C:\datavisool-web\`. Keep these files and d
 - `config\application.yml`
 - `deploy_windows.cmd` and the other package files
 
-Install Java 17 and prepare a reachable MySQL or PostgreSQL database and an account with read, write, and migration permissions.
+Install Java 17 and prepare a reachable MySQL, PostgreSQL, or SQL Server database and an account with read, write, and migration permissions.
 
 Set the administrator password in the setup page for an empty database. Existing deployments keep the original connection settings and administrator account.
 

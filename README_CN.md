@@ -5,7 +5,7 @@
 
   <p><strong>把数据、画面与交互，组合成你的可视化作品。</strong></p>
   <p>一个在浏览器中搭建数据大屏与可视化看板的设计器。</p>
-  <p>React · TypeScript · Spring Boot · MySQL · PostgreSQL</p>
+  <p>React · TypeScript · Spring Boot · MySQL · PostgreSQL · SQL Server</p>
   <p>简体中文 &nbsp; | &nbsp; <a href="README.md">English</a></p>
 
   <p>
@@ -62,7 +62,7 @@ DataVisool Web 将画布编辑、数据配置和蓝图交互带到浏览器中�
 | 客户端（浏览器） | 4 核、8 GB 内存、集成显卡、1366 × 768 | 6 核、16 GB 内存、独立显卡、1920 × 1080 |
 
 - **服务器**建议使用 64 位 Linux，无需独立显卡。请为上传的图片、视频、3D 模型和备份另留空间。
-- **部署环境**可选 Java 17 或 Docker。推荐使用 Docker Engine 和 Docker Compose v2.20+，另行准备 MySQL 8.0 或 PostgreSQL。详见 [Web 部署指南](docs/zh-cn/deploy/web.md)。
+- **部署环境**可选 Java 17 或 Docker。推荐使用 Docker Engine 和 Docker Compose v2.20+，另行准备 MySQL 8.0、PostgreSQL 或 SQL Server。详见 [Web 部署指南](docs/zh-cn/deploy/web.md)。
 - **客户端**建议使用 Chrome 或 Edge 最新稳定版。显示 3D 模型需要浏览器和显卡支持 WebGL 2.0。客户端配置为估算，建议用实际看板在目标设备上验证。
 
 </details>
@@ -110,7 +110,7 @@ DataVisool Web 将画布编辑、数据配置和蓝图交互带到浏览器中�
 
 ## 从源码运行
 
-准备 Node.js、pnpm、JDK 17、Maven 和 MySQL（源码 `dev` 配置的默认数据库）。首次部署发布包时也可选择 PostgreSQL。启动后端前，准备本地或隔离数据库，在 `datavisool-server/datavisool-service/src/main/resources/application-dev.yml` 中配置连接，并设置环境变量 `DB_PASSWORD`。全新数据库还需设置 `DATAVISOOL_ADMIN_PASSWORD` 作为 `admin` 初始密码（至少 8 个字符且不超过 72 个 UTF-8 字节）；初始化完成后可移除该变量，已有数据库的管理员密码不会被重置。默认开发配置会执行数据库检查和迁移。
+准备 Node.js、pnpm、JDK 17、Maven 和 MySQL（源码 `dev` 配置的默认数据库）。首次部署发布包时也可选择 PostgreSQL 或 SQL Server。启动后端前，准备本地或隔离数据库，在 `datavisool-server/datavisool-service/src/main/resources/application-dev.yml` 中配置连接，并设置环境变量 `DB_PASSWORD`。全新数据库还需设置 `DATAVISOOL_ADMIN_PASSWORD` 作为 `admin` 初始密码（至少 8 个字符且不超过 72 个 UTF-8 字节）；初始化完成后可移除该变量，已有数据库的管理员密码不会被重置。默认开发配置会执行数据库检查和迁移。
 
 在仓库根目录执行：
 

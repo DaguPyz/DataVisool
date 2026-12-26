@@ -47,5 +47,14 @@ public interface ProjectReleaseMapper extends BaseMapper<ProjectReleasePO> {
                 WHERE deleted = 0 AND datavisool_release_has_dynamic_script(data_json, #{path})
             )
             """, databaseId = "POSTGRESQL")
+    @Select(value = """
+            SELECT CASE WHEN EXISTS (
+                SELECT 1 FROM project_release r
+                CROSS APPLY OPENJSON(CASE WHEN ISJSON(r.data_json) = 1 THEN r.data_json END, '$.dynamicScripts')
+                    WITH (script_path nvarchar(max) '$.value') AS script
+                WHERE r.deleted = 0 AND script.script_path COLLATE Latin1_General_100_BIN2
+                    IN (#{path}, CONCAT(N'/', #{path}))
+            ) THEN 1 ELSE 0 END
+            """, databaseId = "SQLSERVER")
     boolean hasDynamicScriptReference(@Param("path") String path);
 }

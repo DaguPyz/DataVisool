@@ -21,5 +21,13 @@ public interface UserAgentConfigMapper extends BaseMapper<UserAgentConfigPO> {
             on conflict (user_id, config_key) do update
             set config_value = excluded.config_value, update_time = CURRENT_TIMESTAMP
             """, databaseId = "POSTGRESQL")
+    @Insert(value = """
+            MERGE INTO user_agent_config WITH (HOLDLOCK) AS target
+            USING (VALUES (#{userId}, #{key}, #{value})) AS source(user_id, config_key, config_value)
+            ON target.user_id = source.user_id AND target.config_key = source.config_key
+            WHEN MATCHED THEN UPDATE SET config_value = source.config_value, update_time = SYSDATETIME()
+            WHEN NOT MATCHED THEN INSERT (user_id, config_key, config_value)
+                VALUES (source.user_id, source.config_key, source.config_value);
+            """, databaseId = "SQLSERVER")
     int upsert(@Param("userId") Long userId, @Param("key") String key, @Param("value") String value);
 }

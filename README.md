@@ -5,7 +5,7 @@
 
   <p><strong>Bring data, visuals, and interactions together.</strong></p>
   <p>A browser-based designer for dashboards and data visualizations.</p>
-  <p>React · TypeScript · Spring Boot · MySQL · PostgreSQL</p>
+  <p>React · TypeScript · Spring Boot · MySQL · PostgreSQL · SQL Server</p>
   <p><a href="README_CN.md">简体中文</a> &nbsp; | &nbsp; English</p>
 
   <p>
@@ -62,7 +62,7 @@ For a small deployment with the application and database on one host, start with
 | Client (browser) | 4 cores, 8 GB RAM, integrated graphics, 1366 × 768 | 6 cores, 16 GB RAM, dedicated GPU, 1920 × 1080 |
 
 - **Server** — We recommend 64-bit Linux. No dedicated GPU is required. Allow extra storage for uploaded images, videos, 3D models, and backups.
-- **Deployment** — Use Java 17 or Docker. We recommend Docker Engine with Docker Compose v2.20+. Provide a separate MySQL 8.0 or PostgreSQL instance. See the [Web deployment guide](docs/en-us/deploy/web.md).
+- **Deployment** — Use Java 17 or Docker. We recommend Docker Engine with Docker Compose v2.20+. Provide a separate MySQL 8.0, PostgreSQL, or SQL Server instance. See the [Web deployment guide](docs/en-us/deploy/web.md).
 - **Client** — Use the latest stable release of Chrome or Edge. Viewing 3D models requires WebGL 2.0 support in the browser and graphics hardware. Client specifications are estimates. Test your dashboard on the target device.
 
 </details>
@@ -110,7 +110,7 @@ Back up the original, import into an empty DataVisool Web project, and check the
 
 ## Run from Source
 
-Install Node.js, pnpm, JDK 17, Maven, and MySQL for the default `dev` profile. Release packages also offer PostgreSQL during initial setup. Set up a local or isolated database and configure its connection in `datavisool-server/datavisool-service/src/main/resources/application-dev.yml` before starting the server. Set `DB_PASSWORD` in the environment; for a new database also set `DATAVISOOL_ADMIN_PASSWORD` to the initial `admin` password (at least 8 characters and at most 72 UTF-8 bytes). Remove the latter after initialization. Existing databases retain their administrator password. The default development profile enables database checks and migrations.
+Install Node.js, pnpm, JDK 17, Maven, and MySQL for the default `dev` profile. Release packages also offer PostgreSQL and SQL Server during initial setup. Set up a local or isolated database and configure its connection in `datavisool-server/datavisool-service/src/main/resources/application-dev.yml` before starting the server. Set `DB_PASSWORD` in the environment; for a new database also set `DATAVISOOL_ADMIN_PASSWORD` to the initial `admin` password (at least 8 characters and at most 72 UTF-8 bytes). Remove the latter after initialization. Existing databases retain their administrator password. The default development profile enables database checks and migrations.
 
 From the repository root:
 
