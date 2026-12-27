@@ -583,9 +583,9 @@ com.twelvemonkeys.imageio:imageio-core@3.12.0 | license metadata: [{"name": "The
 com.twelvemonkeys.imageio:imageio-metadata@3.12.0 | license metadata: [{"name": "The BSD License", "url": "https://github.com/haraldk/TwelveMonkeys#license"}] | notice SHA256: MISSING LOCAL LICENSE/NOTICE TEXT
 com.twelvemonkeys.imageio:imageio-webp@3.12.0 | license metadata: [{"name": "The BSD License", "url": "https://github.com/haraldk/TwelveMonkeys#license"}] | notice SHA256: MISSING LOCAL LICENSE/NOTICE TEXT
 com.zaxxer:HikariCP@5.0.1 | license metadata: [{"name": "The Apache Software License, Version 2.0", "url": "http://www.apache.org/licenses/LICENSE-2.0.txt"}] | notice SHA256: MISSING LOCAL LICENSE/NOTICE TEXT
-com.zsq:datavisool-agent-core@2026.12.0 | license metadata: [] | notice SHA256: MISSING LOCAL LICENSE/NOTICE TEXT
-com.zsq:datavisool-common@2026.12.0 | license metadata: [{"name": "DataVisool License 2.0", "url": ""}] | notice SHA256: c46e8e4540c199eb45022eaa14897105af53e38ddb5b29de46cc95f7ce87ccb3
-com.zsq:datavisool-model-client@2026.12.0 | license metadata: [] | notice SHA256: MISSING LOCAL LICENSE/NOTICE TEXT
+com.zsq:datavisool-agent-core@2026.13.0 | license metadata: [] | notice SHA256: MISSING LOCAL LICENSE/NOTICE TEXT
+com.zsq:datavisool-common@2026.13.0 | license metadata: [{"name": "DataVisool License 2.0", "url": ""}] | notice SHA256: c46e8e4540c199eb45022eaa14897105af53e38ddb5b29de46cc95f7ce87ccb3
+com.zsq:datavisool-model-client@2026.13.0 | license metadata: [] | notice SHA256: MISSING LOCAL LICENSE/NOTICE TEXT
 de.vandermeer:ascii-utf-themes@0.0.1 | license metadata: [{"name": "Apache 2", "url": "http://www.apache.org/licenses/LICENSE-2.0.txt"}] | notice SHA256: b40930bbcf80744c86c46a12bc9da056641d722716c378f5659b9e555ef833e1
 de.vandermeer:asciitable@0.3.2 | license metadata: [{"name": "Apache 2", "url": "http://www.apache.org/licenses/LICENSE-2.0.txt"}] | notice SHA256: MISSING LOCAL LICENSE/NOTICE TEXT
 de.vandermeer:char-translation@0.0.2 | license metadata: [{"name": "Apache 2", "url": "http://www.apache.org/licenses/LICENSE-2.0.txt"}] | notice SHA256: b40930bbcf80744c86c46a12bc9da056641d722716c378f5659b9e555ef833e1

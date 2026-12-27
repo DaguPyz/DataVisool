@@ -3,13 +3,13 @@
   "input_sha256": {
     "pnpm-lock.yaml": "97ae952e091d17f9eaa432a5998df3cccca8bebd1a88e9eb27e13a86330f0e68",
     "pnpm-workspace.yaml": "5a659a317c72d6f6d61093cf7fdfb61e68d6b8475bbdf9abaad4c4b27b595724",
-    "datavisool-app/package.json": "a4bd15d77768fea21f4369e90c4a66539d0261655de4b13565de3276531875f6",
+    "datavisool-app/package.json": "732ca967dad771eb156170a5ef09422df02e516dd5d522c94b41e830025642f3",
     "datavisool-icons/package.json": "a2c6020c595203259834a488efc7bedc6d5aaacd2957b4ef612a21537327c03d",
     "datavisool-interaction-engine/package.json": "e526cc13da5f7d485784669d9dbcc8b646890207af4067a56591960d7245aa38",
     "datavisool-sdk/package.json": "d65f77714cc7521c98068d7cb10b354500c95941407aabaa2bf34e282697e56d",
     "datavisool-ui/package.json": "db061c34ad927521de942f2daff8bb931c10b7a92f24f79aaaa1d9e5de7b6456",
-    "datavisool-server/pom.xml": "25881e5546283879710ba6e67b92d06c2db7d6605f6b09606caa99c4d16a8be5",
-    "datavisool-server/datavisool-service/pom.xml": "44a9c5a71563a8962b5512935a3e1b1fba4d97f7978eb409c489f4bc0d61596a",
+    "datavisool-server/pom.xml": "30799fe3ec852fc29339a302ea64c290cd1324d057b1b7cfc1042a0136cb4458",
+    "datavisool-server/datavisool-service/pom.xml": "ee99c708ef38876af8340d009c0206c22a727d6d82a9634daeaad41a4f7e4f05",
     "third-party/pinned-sources.json": "3d5afcd9a6f452c7f3f19352cc70eda10d716d69951613ab33f597b86fa484c9"
   },
   "npm": [
@@ -7580,7 +7580,7 @@
     },
     {
       "package": "com.zsq:datavisool-agent-core",
-      "version": "2026.12.0",
+      "version": "2026.13.0",
       "scope": "compile",
       "licenses": [],
       "notices": [],
@@ -7588,7 +7588,7 @@
     },
     {
       "package": "com.zsq:datavisool-common",
-      "version": "2026.12.0",
+      "version": "2026.13.0",
       "scope": "compile",
       "licenses": [
         {
@@ -7606,7 +7606,7 @@
     },
     {
       "package": "com.zsq:datavisool-model-client",
-      "version": "2026.12.0",
+      "version": "2026.13.0",
       "scope": "compile",
       "licenses": [],
       "notices": [],
